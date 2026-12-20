@@ -1,6 +1,6 @@
 // src/data/gil/allies.js
 // Allies who fight alongside Gil. Transcribed from the workbook's Allies tab.
-import { SPIRIT_TIER, SHADOW_TIER } from './tiers';
+import { SPIRIT_TIER, SHADOW_TIER, AIR_TIER } from './tiers';
 
 export const AIDA = {
   id: 'aida',
@@ -113,4 +113,44 @@ export const KITANA = {
   ],
 };
 
-export const ALLIES = [AIDA, KITANA];
+export const SENECA = {
+  id: 'seneca',
+  name: 'Seneca',
+  role: 'Treasure Hunter',
+  image: '/images/characters/Seneca.webp',
+  affinity: 'Air',
+  weakness: 'Earth',
+  tier: AIR_TIER,
+  resource: { key: 'galePoints', label: 'Gale Points', start: 0 },
+  stats: [
+    { label: 'Health', value: 180 },
+    { label: 'Defense', value: 18 },
+    { label: 'Accuracy', value: 8 },
+    { label: 'Damage Dice', value: '3d8' },
+    { label: 'Dodge', value: 3 },
+    { label: 'Resist', value: 1 },
+    { label: 'Barrier', value: 1 },
+  ],
+
+  passives: [
+    { type: 'Affinity', name: 'Air Affinity', desc: 'Weakness to Earth Affinity damage.' },
+    { type: 'Aura', name: 'Gale Kicks', desc: 'The first time a Gale Kick misses, may Reroll the Attack.' },
+    { type: 'Passive', name: 'Gale Points', desc: 'Whenever a spell is cast, gain 1 Gale Point for each spell level.' },
+    { type: 'Passive', name: 'Secretary Legs', desc: 'Can use Movement phase to Super Jump.' },
+    { type: 'Passive', name: 'Wind Force', desc: 'Attacks after landing from a Super Jump have an extra +2d8 Air dmg.' },
+  ],
+
+  // Techniques — `charges` is the number from the sheet; null ("-") has no limit.
+  techniques: [
+    { charges: null, name: 'Gale Kicks', desc: 'Attack, 2d8 Air dmg, gain 1 Gale Point.' },
+    { charges: 3, name: 'Whirlwind Kick', desc: 'Shift up to 2, then Attack, Wave 1, 1d8 Air dmg, Knockback 2. Gain a Gale Point if only 1 target is damaged.' },
+    { charges: 3, name: 'Wind Tunnel Roundhouse', desc: 'Attack, 1d8 Air dmg, Knockback 10. Gain a Gale Point if they collide with an object.' },
+    { charges: 2, name: 'Cyclotron', desc: 'Attack, Range 8, Dash to target and make 6 Attacks, each dealing 1d8 Air dmg.' },
+    { charges: 2, name: 'Vacuum Wave', desc: 'Attack, Wave 1, 2d8 Air dmg, Knockback 3. Can pull any number of targets up to 5 before attacking (if the pull would move them into Wave 1).' },
+    { charges: 2, name: 'Gale Feet', desc: '(Enhance) The next 5 successful Kick attacks deal +1d8 Air dmg and have Knockback + 1. While active, cannot be Immobilized or movement impaired.' },
+    { charges: 1, name: '10 Trigrams Cyclonic Fury', desc: 'Only usable if the target is exactly 8 spaces away. Make 10 attacks, each dealing 1d8 Air dmg with Knockback 1. Gain a Gale Point for each attack that hits.' },
+    { charges: 1, name: 'Wind Scythe', desc: 'Teleport behind target and Attack with Advantage, dealing 30d8 Wind dmg.' },
+  ],
+};
+
+export const ALLIES = [AIDA, KITANA, SENECA];

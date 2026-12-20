@@ -22,4 +22,10 @@ export const SHADOW_TIER = {
   soft: 'text-violet-300', strong: 'text-violet-400', focus: 'focus:border-violet-500',
 };
 
+// Seneca is Air-aligned.
+export const AIR_TIER = {
+  name: 'text-cyan-200', label: 'text-cyan-500', pip: 'bg-cyan-400',
+  soft: 'text-cyan-300', strong: 'text-cyan-400', focus: 'focus:border-cyan-500',
+};
+
 export const SHORT_TYPE = { Intermediate: 'Int', Essential: 'Essential', Minor: 'Minor', Advanced: 'Adv' };

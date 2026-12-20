@@ -24,7 +24,7 @@ const DEFAULT = {
   uses: {}, // { [ability name]: times used this fight }
   flowers: { ...FLOWER_START }, // { [flower name]: count in play }
   bloom: {}, // { [sin]: true }
-  ally: { battery: 100, techPoints: 5 }, // Aida's Ether Battery, Kitana's Tech Points
+  ally: { battery: 100, techPoints: 5, galePoints: 0 }, // Aida's Ether Battery, Kitana's Tech Points, Seneca's Gale Points
   allyUses: {}, // { [technique name]: times used this fight }
 };
 

@@ -71,7 +71,9 @@ export default function AllySheet({ ally, resource, onResource, uses, onUse }) {
                   onChange={(e) => onResource(Number(e.target.value))}
                   className={`w-14 rounded border border-neutral-800 bg-black px-1 py-0.5 text-right font-mono text-sm font-semibold tabular-nums outline-none ${tier.strong} ${tier.focus}`}
                 />
-                <span className="font-mono text-[11px] text-neutral-600">/ {ally.resource.start}</span>
+                {ally.resource.start > 0 && (
+                  <span className="font-mono text-[11px] text-neutral-600">/ {ally.resource.start}</span>
+                )}
               </div>
             </div>
           </div>
