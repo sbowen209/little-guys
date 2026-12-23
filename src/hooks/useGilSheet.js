@@ -4,7 +4,8 @@
 // resource + burst counters, bloom-bingo flags, and the Ardenvale toggle.
 import { useCallback, useEffect, useState } from 'react';
 import { SCHOOL_BY_ID, SCHOOLS, AFFINITY_ORDER } from '../data/gil/schools';
-import { BURSTS, RESOURCES, PETAL_AFFINITIES, MAX_HP, FLOWERS } from '../data/gil/core';
+import { ALLIES } from '../data/gil/allies';
+import { BURSTS, RESOURCES, PETAL_AFFINITIES, MAX_HP, ARDEN_HP, FLOWERS } from '../data/gil/core';
 
 const KEY = 'gil-sheet-v1';
 
@@ -24,9 +25,21 @@ const DEFAULT = {
   uses: {}, // { [ability name]: times used this fight }
   flowers: { ...FLOWER_START }, // { [flower name]: count in play }
   bloom: {}, // { [sin]: true }
-  ally: { battery: 100, techPoints: 5, galePoints: 0 }, // Aida's Ether Battery, Kitana's Tech Points, Seneca's Gale Points
+  ally: Object.fromEntries(ALLIES.map((a) => [a.resource.key, a.resource.start])), // each ally's own counter
   allyUses: {}, // { [technique name]: times used this fight }
+  allyHp: {}, // { [ally id]: { hp, max } } — absent until it changes from the sheet
+  allyStats: {}, // { ['ally id:stat']: typed value } over an ally's editable stats
+  symbiosis: false, // Blackrose is on the field and sharing Gil's damage
 };
+
+const ALLY_BY_ID = Object.fromEntries(ALLIES.map((a) => [a.id, a]));
+
+// An ally's Health right now; null while the sheet has no number for it.
+function allyHealth(state, id) {
+  if (state.allyHp[id]) return state.allyHp[id];
+  const start = ALLY_BY_ID[id].health;
+  return start == null ? null : { hp: start, max: start };
+}
 
 // Fisher-Yates, so every ordering is equally likely.
 function shuffle(input) {
@@ -55,6 +68,8 @@ function load() {
       bloom: { ...(parsed.bloom || {}) },
       ally: { ...DEFAULT.ally, ...(parsed.ally || {}) },
       allyUses: { ...(parsed.allyUses || {}) },
+      allyHp: { ...(parsed.allyHp || {}) },
+      allyStats: { ...(parsed.allyStats || {}) },
     };
   } catch {
     return structuredClone(DEFAULT);
@@ -156,7 +171,57 @@ export function useGilSheet() {
     setState((prev) => ({ ...prev, [group]: { ...prev[group], [key]: Math.max(0, value | 0) } }));
   }, []);
 
-  const toggleArdenvale = useCallback(() => setState((p) => ({ ...p, ardenvale: !p.ardenvale })), []);
+  // ── Health ───────────────────────────────────────────────────────────
+  // Symbiosis: while Blackrose is out she takes whatever Gil takes, and he
+  // cannot drop below 1.
+  const damage = useCallback((n) => {
+    setState((prev) => {
+      const floor = prev.symbiosis ? 1 : 0;
+      const vitals = { ...prev.vitals, hp: Math.max(Math.min(floor, prev.vitals.hp), prev.vitals.hp - n) };
+      const rose = prev.symbiosis ? allyHealth(prev, 'blackrose') : null;
+      if (!rose) return { ...prev, vitals };
+      return { ...prev, vitals, allyHp: { ...prev.allyHp, blackrose: { ...rose, hp: Math.max(0, rose.hp - n) } } };
+    });
+  }, []);
+
+  const heal = useCallback((n) => {
+    setState((prev) => {
+      const max = prev.ardenvale ? ARDEN_HP : MAX_HP;
+      return { ...prev, vitals: { ...prev.vitals, hp: Math.max(prev.vitals.hp, Math.min(max, prev.vitals.hp + n)) } };
+    });
+  }, []);
+
+  // Damage is negative, healing positive.
+  const changeAllyHp = useCallback((id, delta) => {
+    setState((prev) => {
+      const cur = allyHealth(prev, id);
+      if (!cur) return prev;
+      const hp = Math.max(0, delta > 0 ? Math.max(cur.hp, Math.min(cur.max, cur.hp + delta)) : cur.hp + delta);
+      return { ...prev, allyHp: { ...prev.allyHp, [id]: { ...cur, hp } } };
+    });
+  }, []);
+
+  // Typing a total. Where the sheet has no maximum, the highest total typed is it.
+  const setAllyHp = useCallback((id, hp) => {
+    setState((prev) => {
+      const fixed = ALLY_BY_ID[id].health;
+      const max = fixed ?? Math.max(hp, allyHealth(prev, id)?.max ?? 0);
+      return { ...prev, allyHp: { ...prev.allyHp, [id]: { hp, max } } };
+    });
+  }, []);
+
+  const setAllyStat = useCallback((key, value) => {
+    setState((prev) => ({ ...prev, allyStats: { ...prev.allyStats, [key]: value } }));
+  }, []);
+
+  const toggleSymbiosis = useCallback(() => setState((p) => ({ ...p, symbiosis: !p.symbiosis })), []);
+
+  // Entering at full Health fills the larger pool; leaving can't keep the excess.
+  const toggleArdenvale = useCallback(() => setState((p) => {
+    const { hp } = p.vitals;
+    const next = p.ardenvale ? Math.min(hp, MAX_HP) : (hp === MAX_HP ? ARDEN_HP : hp);
+    return { ...p, ardenvale: !p.ardenvale, vitals: { ...p.vitals, hp: next } };
+  }), []);
 
   const toggleBloom = useCallback((sin) => {
     setState((prev) => ({ ...prev, bloom: { ...prev.bloom, [sin]: !prev.bloom[sin] } }));
@@ -174,6 +239,9 @@ export function useGilSheet() {
       bloom: {},
       ally: structuredClone(DEFAULT.ally),
       allyUses: {},
+      allyHp: {},
+      allyStats: {},
+      symbiosis: false,
       ardenvale: false,
     }));
   }, []);
@@ -182,6 +250,8 @@ export function useGilSheet() {
     state, setPart,
     toggleSchool, blockReason, clearLoadout, applyLoadout, randomizeLoadout,
     saveCurrentLoadout, deleteSaved,
+    damage, heal, changeAllyHp, setAllyHp, setAllyStat, toggleSymbiosis,
+    allyHealth: (id) => allyHealth(state, id),
     bump, setCounter, toggleArdenvale, toggleBloom, resetTrackers,
   };
 }

@@ -6,63 +6,7 @@
 // Intermediate, 4 Petals = that school's (locked) Advanced spell with no roll.
 // Loadout rule: pick 4 schools, each of a DIFFERENT affinity.
 
-export const AFFINITIES = {
-  Earth:  { icon: '🌿', blurb: '5 schools' },
-  Water:  { icon: '💧', blurb: '6 schools' },
-  Air:    { icon: '🌪️', blurb: '4 schools' },
-  Fire:   { icon: '🔥', blurb: '3 schools' },
-  Spirit: { icon: '✨', blurb: '5 schools' },
-  Shadow: { icon: '🌑', blurb: '6 schools' },
-};
-
 export const AFFINITY_ORDER = ['Earth', 'Water', 'Air', 'Fire', 'Spirit', 'Shadow'];
-
-// Literal Tailwind class strings per affinity (kept literal so Tailwind's
-// scanner never purges them).
-export const AFF_STYLE = {
-  Earth: {
-    text: 'text-lime-300', ring: 'ring-lime-400/60', border: 'border-lime-500/50',
-    solid: 'bg-lime-500', softBg: 'bg-lime-500/10', hover: 'hover:border-lime-400',
-    chip: 'bg-lime-500/15 text-lime-200 border border-lime-500/40',
-    glow: 'shadow-[0_0_35px_-8px_rgba(132,204,22,0.55)]', grad: 'from-lime-500/20',
-    dot: 'bg-lime-400',
-  },
-  Water: {
-    text: 'text-sky-300', ring: 'ring-sky-400/60', border: 'border-sky-500/50',
-    solid: 'bg-sky-500', softBg: 'bg-sky-500/10', hover: 'hover:border-sky-400',
-    chip: 'bg-sky-500/15 text-sky-200 border border-sky-500/40',
-    glow: 'shadow-[0_0_35px_-8px_rgba(14,165,233,0.55)]', grad: 'from-sky-500/20',
-    dot: 'bg-sky-400',
-  },
-  Air: {
-    text: 'text-cyan-300', ring: 'ring-cyan-400/60', border: 'border-cyan-500/50',
-    solid: 'bg-cyan-500', softBg: 'bg-cyan-500/10', hover: 'hover:border-cyan-400',
-    chip: 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/40',
-    glow: 'shadow-[0_0_35px_-8px_rgba(6,182,212,0.55)]', grad: 'from-cyan-500/20',
-    dot: 'bg-cyan-400',
-  },
-  Fire: {
-    text: 'text-orange-300', ring: 'ring-orange-400/60', border: 'border-orange-500/50',
-    solid: 'bg-orange-500', softBg: 'bg-orange-500/10', hover: 'hover:border-orange-400',
-    chip: 'bg-orange-500/15 text-orange-200 border border-orange-500/40',
-    glow: 'shadow-[0_0_35px_-8px_rgba(249,115,22,0.55)]', grad: 'from-orange-500/20',
-    dot: 'bg-orange-400',
-  },
-  Spirit: {
-    text: 'text-fuchsia-300', ring: 'ring-fuchsia-400/60', border: 'border-fuchsia-500/50',
-    solid: 'bg-fuchsia-500', softBg: 'bg-fuchsia-500/10', hover: 'hover:border-fuchsia-400',
-    chip: 'bg-fuchsia-500/15 text-fuchsia-200 border border-fuchsia-500/40',
-    glow: 'shadow-[0_0_35px_-8px_rgba(217,70,239,0.55)]', grad: 'from-fuchsia-500/20',
-    dot: 'bg-fuchsia-400',
-  },
-  Shadow: {
-    text: 'text-violet-300', ring: 'ring-violet-400/60', border: 'border-violet-500/50',
-    solid: 'bg-violet-500', softBg: 'bg-violet-500/10', hover: 'hover:border-violet-400',
-    chip: 'bg-violet-500/15 text-violet-200 border border-violet-500/40',
-    glow: 'shadow-[0_0_35px_-8px_rgba(139,92,246,0.55)]', grad: 'from-violet-500/20',
-    dot: 'bg-violet-400',
-  },
-};
 
 // Each school: id, name, affinity, minorDie, interDie, traits[] (passive/debuff/
 // buff/summon lines), minors[], inters[], advanced ({name,desc} | null).

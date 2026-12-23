@@ -1,143 +1,164 @@
 // src/components/gil/AllySheet.jsx
-// An ally's play sheet — same language as Gil's: black ground, hairline rules,
-// charge pips, rules text in tooltips. Sections render only when the ally has
-// that data (stats, battery actions, drones), and colour follows `ally.tier`.
+// The allies tab: a row of portraits, then the chosen ally's sheet in their own
+// colours (`ally.look`). Sections render only when the ally has that data.
 import { assetUrl } from '../../utils/assets';
-import { Section, HoverName, Charges } from './ui';
+import { ALLIES } from '../../data/gil/allies';
+import { Motif, RoseIcon } from './art';
+import { Ability, Charges, CommitField, Heading, Health, Rules, Stepper } from './ui';
 
-function TechniqueTable({ techniques, tier, uses, onUse }) {
+const lookVars = (look) => ({ '--ground': look.ground, '--field': look.field, '--accent': look.accent, '--hero-ink': look.ink });
+
+function Resource({ ally, value, onSet }) {
+  const r = ally.resource;
   return (
-    <div className="overflow-hidden rounded border border-neutral-800">
-      <div className="grid grid-cols-[86px_1fr] items-center gap-2 border-b border-neutral-800 bg-neutral-950 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
-        <span>Uses</span><span>Technique</span>
+    <div className="g-resource">
+      <div className="head">
+        <CommitField numeric value={value} label={r.label} onCommit={onSet} className="big" />
+        <div><h3>{r.label}</h3>{r.note && <p>{r.note}</p>}</div>
+        <Stepper value={value} label={r.label} onChange={(d) => onSet(Math.max(0, value + d))} />
       </div>
-      {techniques.map((t) => {
-        const spentOut = t.charges != null && (uses[t.name] || 0) >= t.charges;
-        return (
-          <div key={t.name} className="grid grid-cols-[86px_1fr] items-center gap-2 border-b border-neutral-900 px-2.5 py-1.5 transition last:border-b-0 hover:bg-neutral-950">
-            <Charges total={t.charges} used={uses[t.name] || 0} tier={tier} onSet={(v) => onUse(t.name, v)} />
-            <HoverName title={t.name} desc={t.desc} accent={tier.name}
-              className={`text-sm font-medium ${tier.name} ${spentOut ? 'opacity-40' : ''}`} />
+      {r.perPoint && (
+        <>
+          <div className="roses" aria-hidden="true">
+            {Array.from({ length: Math.max(6, Math.min(value, 24)) }, (_, i) => <RoseIcon key={i} bloomed={i < value} />)}
           </div>
+          <ul className="yield">
+            {r.perPoint.map((p) => <li key={p.after}><b>{value ? `${p.before}${value * p.dice}d${p.sides}` : '0'}</b> {p.after}</li>)}
+          </ul>
+        </>
+      )}
+      {r.start >= 20 && <div className="meter" aria-hidden="true"><i style={{ width: `${Math.min(100, (value / r.start) * 100)}%` }} /></div>}
+      {r.spendAll && <button type="button" className="g-button" disabled={!value} onClick={() => onSet(0)}>{r.spendAll}</button>}
+    </div>
+  );
+}
+
+function Techniques({ ally, title, list, uses, onUse, full }) {
+  return (
+    <div className="tier">
+      <h3>{title}</h3>
+      {list.map((t) => {
+        const used = uses[t.name] || 0;
+        return (
+          <Ability key={t.name} name={t.name} desc={t.desc} full={full} spent={t.charges != null && used >= t.charges}
+            side={<Charges total={t.charges} used={used} label={`${ally.name}'s ${t.name}`} onSet={(v) => onUse(t.name, v)} />} />
         );
       })}
     </div>
   );
 }
 
-export default function AllySheet({ ally, resource, onResource, uses, onUse }) {
-  const { tier } = ally;
+function AllySheet({ ally, gil, full }) {
+  const { state } = gil;
+  const hp = gil.allyHealth(ally.id);
+  const points = state.ally[ally.resource.key] ?? ally.resource.start;
+  const setPoints = (v) => gil.setCounter('ally', ally.resource.key, v);
+  const onUse = (name, v) => gil.setCounter('allyUses', name, v);
   const groups = [...new Set(ally.techniques.map((t) => t.group || null))];
-  const pipHint = <span className="text-[10px] text-neutral-600">click a pip to spend a use</span>;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[272px_1fr]">
-      {/* left rail */}
-      <aside className="space-y-5 lg:sticky lg:top-14 lg:self-start">
+    <div className={`g-ally ally-${ally.id}`}>
+      <section className={`g-hero ally ${ally.painted ? 'painted' : ''}`}>
+        <div className="stage">
+          <Motif kind={ally.look.motif} />
+          <img src={assetUrl(ally.image)} alt={ally.name} />
+        </div>
+        <div className="vitals">
+          <h1>{ally.name}</h1>
+          <p className="byline">{ally.role}, {ally.affinity} affinity, weak to {ally.weakness}{ally.imagePlaceholder ? '. Placeholder art' : ''}</p>
+          {ally.symbiosis && (
+            <button type="button" className="g-veil" role="switch" aria-checked={state.symbiosis} onClick={gil.toggleSymbiosis}>
+              <RoseIcon bloomed={state.symbiosis} />
+              <span>{state.symbiosis ? 'On the field, sharing Virgil’s damage' : 'Summon to the field'}</span>
+            </button>
+          )}
+          <Health id={ally.id} who={ally.name} hp={hp?.hp} max={hp?.max} onSet={(v) => gil.setAllyHp(ally.id, v)}
+            onDamage={(n) => gil.changeAllyHp(ally.id, -n)} onHeal={(n) => gil.changeAllyHp(ally.id, n)}>
+            {!hp && <p className="bond">{ally.healthNote || 'Type a Health total in place of the x to start tracking it.'}</p>}
+          </Health>
+          {ally.stats && (
+            <dl className="g-stats">
+              {ally.stats.map((s) => {
+                const key = `${ally.id}:${s.label}`;
+                return (
+                  <div key={s.label}>
+                    <dt>{s.label}</dt>
+                    <dd>
+                      {/* clearing an edited stat brings its starting value back */}
+                      {s.editable ? <CommitField value={state.allyStats[key] || s.value} label={`${ally.name} ${s.label}`} onCommit={(v) => gil.setAllyStat(key, v)} /> : s.value}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          )}
+          {ally.statsNote && <p className="footnote">{ally.statsNote}</p>}
+          {ally.bursts && (
+            <ul className="g-ally-bursts" aria-label="Bursts">
+              {ally.bursts.map((b) => {
+                const key = `${ally.id}:${b.label}`;
+                return <li key={key}><span>{b.label}</span><Charges total={b.total} used={state.allyUses[key] || 0} label={`${ally.name}'s ${b.label}`} onSet={(v) => onUse(key, v)} /></li>;
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section className="g-band g-ally-body">
+        <Resource ally={ally} value={points} onSet={setPoints} />
         <div>
-          <img
-            src={assetUrl(ally.image)}
-            alt={ally.name}
-            className="aspect-[3/4] w-full rounded border border-neutral-800 bg-neutral-950 object-contain p-1"
-          />
-          {ally.imagePlaceholder && (
-            <p className="mt-1 text-[10px] italic text-neutral-600">placeholder art — swap when {ally.name}'s portrait exists</p>
-          )}
-          <h1 className="mt-2 text-3xl font-semibold leading-none text-neutral-50">{ally.name}</h1>
-          <p className={`mt-1 text-[11px] ${tier.label}`}>{ally.role}</p>
-        </div>
+          <Heading>Techniques</Heading>
+          <div className={`g-actions ${groups.length === 1 && ally.techniques.length < 4 ? 'single' : ''}`}>
+            {groups.length > 1
+              ? groups.map((g) => <Techniques key={g} ally={ally} title={g} list={ally.techniques.filter((t) => t.group === g)} uses={state.allyUses} onUse={onUse} full={full} />)
+              : <Techniques ally={ally} title="" list={ally.techniques} uses={state.allyUses} onUse={onUse} full={full} />}
+          </div>
 
-        {ally.stats && (
-          <Section title="Stats">
-            <div className="rounded border border-neutral-800">
-              {ally.stats.map((s) => (
-                <div key={s.label} className="flex items-center justify-between border-b border-neutral-900 px-2.5 py-1 last:border-b-0">
-                  <span className="text-[12px] text-neutral-400">{s.label}</span>
-                  <span className="font-mono text-sm font-semibold tabular-nums text-neutral-100">{s.value}</span>
-                </div>
-              ))}
-            </div>
-          </Section>
-        )}
-
-        <Section title={ally.resource.label}>
-          <div className="rounded border border-neutral-800">
-            <div className="flex items-center justify-between px-2.5 py-1.5">
-              <span className="text-[12px] text-neutral-400">Current</span>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  value={resource}
-                  onChange={(e) => onResource(Number(e.target.value))}
-                  className={`w-14 rounded border border-neutral-800 bg-black px-1 py-0.5 text-right font-mono text-sm font-semibold tabular-nums outline-none ${tier.strong} ${tier.focus}`}
-                />
-                {ally.resource.start > 0 && (
-                  <span className="font-mono text-[11px] text-neutral-600">/ {ally.resource.start}</span>
-                )}
+          {ally.batterySpends && (
+            <>
+              <Heading>{ally.resource.label} actions</Heading>
+              <div className="g-columns">
+                {ally.batterySpends.map((s) => (
+                  <Ability key={s.name} name={s.name} desc={s.desc} full={full}
+                    side={s.cost === 'X' ? <span className="g-atwill">Costs X</span>
+                      : <button type="button" className="cast" disabled={points < Number(s.cost)} onClick={() => setPoints(points - Number(s.cost))}>Spend {s.cost}</button>} />
+                ))}
               </div>
-            </div>
-          </div>
-          {(ally.resource.note || ally.statsNote) && (
-            <p className="mt-1.5 text-[10px] text-neutral-600">{ally.resource.note || ally.statsNote}</p>
+            </>
           )}
-        </Section>
+          {ally.droneAbilities && (
+            <>
+              <Heading>Halo Drone abilities</Heading>
+              <Rules>{ally.droneNote}</Rules>
+              <div className="g-columns">
+                {ally.droneAbilities.map((d) => <Ability key={d.n} name={d.name} desc={d.desc} mark={d.n} full={full} />)}
+              </div>
+            </>
+          )}
 
-        <Section title="Passives">
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-            {ally.passives.map((p) => (
-              <HoverName
-                key={p.name}
-                title={p.name}
-                desc={p.type === 'Passive' ? p.desc : `${p.type} — ${p.desc}`}
-                accent={tier.soft}
-                className={`text-[12px] ${p.type === 'Affinity' ? tier.strong : 'text-neutral-400'}`}
-              />
-            ))}
+          <Heading>Passives</Heading>
+          <div className="g-columns">
+            {ally.passives.map((p) => <Ability key={p.name} name={p.name} note={p.type === 'Passive' ? null : p.type} desc={p.desc} full={full} />)}
           </div>
-        </Section>
-      </aside>
-
-      {/* right */}
-      <div className="min-w-0 space-y-5">
-        <div className={groups.length > 1 ? 'grid gap-5 xl:grid-cols-2' : ''}>
-          {groups.map((g, i) => (
-            <Section key={g || 'all'} title={g ? `${g} Techniques` : 'Techniques'} right={i === 0 ? pipHint : null}>
-              <TechniqueTable techniques={ally.techniques.filter((t) => (t.group || null) === g)} tier={tier} uses={uses} onUse={onUse} />
-            </Section>
-          ))}
         </div>
+      </section>
+    </div>
+  );
+}
 
-        {(ally.batterySpends || ally.droneAbilities) && (
-          <div className="grid gap-5 xl:grid-cols-2">
-            {ally.batterySpends && (
-              <Section title={`${ally.resource.label} Actions`} right={<span className="text-[10px] text-neutral-600">cost</span>}>
-                <div className="overflow-hidden rounded border border-neutral-800">
-                  {ally.batterySpends.map((s) => (
-                    <div key={s.name} className="flex items-center gap-3 border-b border-neutral-900 px-2.5 py-1.5 last:border-b-0 hover:bg-neutral-950">
-                      <span className={`w-7 shrink-0 text-right font-mono text-[11px] font-semibold ${tier.label}`}>{s.cost}</span>
-                      <HoverName title={s.name} desc={s.desc} accent={tier.soft} className="text-[13px] text-neutral-200" />
-                    </div>
-                  ))}
-                </div>
-              </Section>
-            )}
-
-            {ally.droneAbilities && (
-              <Section title="Halo Drone Abilities">
-                <div className="overflow-hidden rounded border border-neutral-800">
-                  {ally.droneAbilities.map((d) => (
-                    <div key={d.n} className="flex items-center gap-3 border-b border-neutral-900 px-2.5 py-1.5 last:border-b-0 hover:bg-neutral-950">
-                      <span className="w-3 shrink-0 font-mono text-[10px] text-neutral-600">{d.n}</span>
-                      <HoverName title={d.name} desc={d.desc} accent={tier.soft} className="text-[13px] text-neutral-200" />
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-1.5 text-[10px] leading-relaxed text-neutral-600">{ally.droneNote}</p>
-              </Section>
-            )}
-          </div>
-        )}
-      </div>
+export default function AlliesTab({ gil, full, allyId, onPick }) {
+  const ally = ALLIES.find((a) => a.id === allyId) || ALLIES[0];
+  return (
+    <div className="g-allies" style={lookVars(ally.look)}>
+      <nav className="g-roster" aria-label="Allies">
+        {ALLIES.map((a) => (
+          <button key={a.id} type="button" style={lookVars(a.look)} aria-pressed={a.id === ally.id} className={a.painted ? 'painted' : ''} onClick={() => onPick(a.id)}>
+            <span className="frame"><img src={assetUrl(a.image)} alt="" /></span>
+            <b>{a.name}</b>
+          </button>
+        ))}
+      </nav>
+      <AllySheet key={ally.id} ally={ally} gil={gil} full={full} />
     </div>
   );
 }

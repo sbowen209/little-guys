@@ -1,6 +1,10 @@
 // src/data/gil/allies.js
 // Allies who fight alongside Gil. Transcribed from the workbook's Allies tab.
-import { SPIRIT_TIER, SHADOW_TIER, AIR_TIER } from './tiers';
+//
+// `look` is each ally's own colour world, applied as CSS variables:
+//   ground = page, field = hero backdrop, accent = names and trackers,
+//   ink = text on the hero. `motif` picks the shape drawn behind the portrait.
+// `health: null` means the sheet has no number ("x"); it is typed in at the table.
 
 export const AIDA = {
   id: 'aida',
@@ -11,7 +15,8 @@ export const AIDA = {
   imagePlaceholder: true,
   affinity: 'Spirit',
   weakness: 'Shadow',
-  tier: SPIRIT_TIER,
+  look: { ground: '#160a15', field: '#5b1a45', accent: '#f5a3dc', ink: '#fbeaf5', motif: 'gear' },
+  health: null,
   resource: { key: 'battery', label: 'Ether Battery', start: 100 },
   // Health / Defense / Accuracy / Damage were never filled in on the sheet.
   statsNote: 'Health, Defense, Accuracy and Damage are not recorded on the sheet yet.',
@@ -71,17 +76,19 @@ export const KITANA = {
   image: '/images/characters/Kitana.webp',
   affinity: 'Shadow',
   weakness: 'Spirit',
-  tier: SHADOW_TIER,
+  look: { ground: '#0b0d19', field: '#272f63', accent: '#b9bbff', ink: '#eef0ff', motif: 'moon' },
+  health: 150,
   // Technical: begin combat with 5 Tech Points, +1 per Basic Attack.
   resource: { key: 'techPoints', label: 'Tech Points', start: 5, note: 'Begin combat with 5. Gain 1 when using a Basic Attack.' },
   stats: [
-    { label: 'Health', value: 150 },
     { label: 'Defense', value: 18 },
     { label: 'Accuracy', value: 8 },
     { label: 'Damage', value: '1d12+8' },
-    { label: 'Dodge', value: 3 },
-    { label: 'Resist', value: 2 },
-    { label: 'Restore', value: 1 },
+  ],
+  bursts: [
+    { label: 'Dodge', total: 3 },
+    { label: 'Resist', total: 2 },
+    { label: 'Restore', total: 1 },
   ],
 
   passives: [
@@ -120,16 +127,18 @@ export const SENECA = {
   image: '/images/characters/Seneca.webp',
   affinity: 'Air',
   weakness: 'Earth',
-  tier: AIR_TIER,
+  look: { ground: '#081517', field: '#1f5d63', accent: '#8fe9e0', ink: '#eafbf9', motif: 'gale' },
+  health: 180,
   resource: { key: 'galePoints', label: 'Gale Points', start: 0 },
   stats: [
-    { label: 'Health', value: 180 },
     { label: 'Defense', value: 18 },
     { label: 'Accuracy', value: 8 },
     { label: 'Damage Dice', value: '3d8' },
-    { label: 'Dodge', value: 3 },
-    { label: 'Resist', value: 1 },
-    { label: 'Barrier', value: 1 },
+  ],
+  bursts: [
+    { label: 'Dodge', total: 3 },
+    { label: 'Resist', total: 1 },
+    { label: 'Barrier', total: 1 },
   ],
 
   passives: [
@@ -153,4 +162,52 @@ export const SENECA = {
   ],
 };
 
-export const ALLIES = [AIDA, KITANA, SENECA];
+export const BLACKROSE = {
+  id: 'blackrose',
+  name: 'Blackrose',
+  role: 'Undead',
+  image: '/images/characters/Blackrose.webp',
+  // Painted on a pale ground, so her hero is pale too and the art runs into it.
+  painted: true,
+  affinity: 'Shadow',
+  weakness: 'Spirit',
+  look: { ground: '#120908', field: '#cbc3b6', accent: '#ff9259', ink: '#1d0f0b', motif: 'none' },
+  // "x" on her own sheet, so these start from the Void school's Black Rose. They
+  // stay editable because Void's Advanced summons a stronger version. Health is
+  // whatever the Black Garden has when she is summoned, so it is typed in.
+  health: null,
+  stats: [
+    { label: 'Defense', value: 15, editable: true },
+    { label: 'Accuracy', value: 10, editable: true },
+    { label: 'Damage Dice', value: '1d10+10', editable: true },
+    { label: 'Shadow Reduction', value: 10 },
+  ],
+  healthNote: "Type in the Black Garden's Health when she's summoned.",
+  statsNote: "From the Void school's Black Rose. Summoned with Void's Advanced, she has 17 Defense and +5 damage; click a number to change it.",
+  // Symbiosis ties her to Virgil's Health tracker while she is on the field.
+  symbiosis: true,
+
+  resource: {
+    key: 'blackPetals', label: 'Petals on her', start: 0,
+    note: 'Grown by her Cultivation rolls.',
+    spendAll: 'Harvest with Vine Helix',
+    // [text before, dice per petal, text after]
+    perPoint: [
+      { dice: 1, sides: 6, before: '+', after: 'dmg on her attacks' },
+      { dice: 2, sides: 6, before: '', after: 'HP to Virgil if harvested' },
+    ],
+  },
+
+  passives: [
+    { type: 'Racial', name: 'Undead', desc: 'Shadow Reduction 10. Weak to Spirit. Immune to certain Debuffs.' },
+    { type: 'Passive', name: 'Cultivate', desc: 'At the end of each turn she rolls 2 Cultivation rolls. If she generates petals, they grow on her body.' },
+    { type: 'Passive', name: 'Harvest', desc: 'Gains +1d6 dmg for each Petal on her. If targeted with a Vine Helix, Virgil can take the petals and regain 2d6 HP for each petal.' },
+    { type: 'Passive', name: 'Symbiosis', desc: 'Whenever Virgil takes dmg, Blackrose takes the same amount. While Blackrose is summoned, Virgil cannot go below 1.' },
+  ],
+
+  techniques: [
+    { charges: null, name: 'Pirouette', desc: 'Shift to a space within measure distance 4. She then immediately makes a Basic Attack at Wave 1. She can then shift back to her original space if she desires.' },
+  ],
+};
+
+export const ALLIES = [AIDA, KITANA, SENECA, BLACKROSE];

@@ -3,7 +3,8 @@
 // Transcribed from the workbook's Gil tab.
 
 export const IDENTITY = {
-  name: 'Gil',
+  name: 'Virgil',
+  byline: '“Gil” Bowen, Champion of the Arden Veil',
   fullName: 'Virgil "Gil" Bowen',
   title: 'Champion of the Arden Veil',
   affinity: 'Shadow',
@@ -21,8 +22,8 @@ export const STATS = [
   { key: 'health', label: 'Health', base: MAX_HP, ardenvale: ARDEN_HP },
   { key: 'defense', label: 'Defense', base: 17, ardenvale: 20 },
   { key: 'accuracy', label: 'Accuracy', base: 7, ardenvale: 10 },
-  { key: 'damage', label: 'Damage (DM)', base: 7, ardenvale: 10 },
-  { key: 'damageDice', label: 'Damage Dice', base: '1d10+5', ardenvale: '1d10+5' },
+  { key: 'damage', label: 'Damage', base: 7, ardenvale: 10 },
+  { key: 'damageDice', label: 'Dice', base: '1d10+5', ardenvale: '1d10+5' },
   { key: 'movement', label: 'Movement', base: 5, ardenvale: 5 },
 ];
 
@@ -67,14 +68,15 @@ export const CORE_KIT = [
   { type: 'Advanced', charges: 1, name: 'Rainbow Garden', desc: 'Usable only after at least one of each Flower type has bloomed this fight. Plant a Flower for each of the 4 Affinities in his loadout. Each produces Petals of its own Affinity, and is replanted when picked up.' },
 ];
 
-// The Garden — flowers.
+// The Garden — flowers. Oni has no art of its own yet, so it borrows Blue's with
+// `hue` turned toward violet.
 export const FLOWERS = [
-  { name: 'Red', color: 'red', desc: 'Free at the start of combat. Blooms 86+. Grants 1 Petal; can be collected to restore Health.' },
-  { name: 'Blue', color: 'blue', desc: 'Free at the start of combat. Blooms 86+. Grants 1 Petal; can be collected to restore Health.' },
-  { name: 'Yellow', color: 'yellow', desc: 'Planted by spending 1 Petal (Yellow Bloom). Blooms 86+. Grants 3 Petals of that affinity.' },
-  { name: 'Green', color: 'green', desc: 'Planted. Blooms 86+. Grants no Petal — instead Cultivation becomes 3d100 instead of 2d100.' },
-  { name: 'Black Root', color: 'black', desc: 'Planted. Shadow only. Blooms 86+. Cannot be collected for Health. Keeps generating Petals repeatedly — it does not wither when it blooms.' },
-  { name: 'Oni', color: 'oni', desc: 'Planted. Blooms 86+. Lets Gil cast a spell from the Book of Envy.' },
+  { name: 'Red', image: '/images/resources/Flower_Red.webp', desc: 'Free at the start of combat. Blooms 86+. Grants 1 Petal; can be collected to restore Health.' },
+  { name: 'Blue', image: '/images/resources/Flower_Blue.webp', desc: 'Free at the start of combat. Blooms 86+. Grants 1 Petal; can be collected to restore Health.' },
+  { name: 'Yellow', image: '/images/resources/Flower_Gold.webp', desc: 'Planted by spending 1 Petal (Yellow Bloom). Blooms 86+. Grants 3 Petals of that affinity.' },
+  { name: 'Green', image: '/images/resources/Flower_Green.webp', desc: 'Planted. Blooms 86+. Grants no Petal — instead Cultivation becomes 3d100 instead of 2d100.' },
+  { name: 'Black Root', image: '/images/resources/Flower_Black.webp', desc: 'Planted. Shadow only. Blooms 86+. Cannot be collected for Health. Keeps generating Petals repeatedly — it does not wither when it blooms.' },
+  { name: 'Oni', image: '/images/resources/Flower_Blue.webp', hue: 60, desc: 'Planted. Blooms 86+. Lets Gil cast a spell from the Book of Envy.' },
 ];
 
 // Blessed items.
