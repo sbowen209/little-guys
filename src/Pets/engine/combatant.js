@@ -40,9 +40,13 @@ export const createCombatant = (entry, side, slot) => {
     hasEntered: false,
     /** Turns this pet has begun while on the field — 1 during its very first one. */
     turnsInPlay: 0,
+    /** Scratch space passives use to remember things. The engine never reads it. */
+    memo: Object.create(null),
     passives,
     ability: abilityDef(species.special),
     debuffImmune: passives.some((p) => p.debuffImmune),
+    /** Specific statuses this pet refuses, whatever their kind (Venom Blood). */
+    statusImmune: new Set(passives.flatMap((p) => p.statusImmune ?? [])),
   };
 };
 
@@ -72,7 +76,15 @@ export const removeStacks = (pet, id, count = 1) => {
 
 export const clearStatus = (pet, id) => { delete pet.statuses[id]; };
 
-export const blocksStatus = (pet, id) => pet.debuffImmune && isDebuff(id);
+export const blocksStatus = (pet, id) =>
+  (pet.debuffImmune && isDebuff(id)) || pet.statusImmune?.has(id) === true;
+
+/** The passive that refuses `id`, for the IMMUNE readout. */
+export const immunityLabel = (pet, id) => {
+  const specific = pet.passives.find((p) => p.statusImmune?.includes(id));
+  if (specific) return specific.name;
+  return pet.passives.find((p) => p.debuffImmune)?.name ?? 'Immune';
+};
 
 /* ── DECLARATIVE STATUS BEHAVIOUR ────────────────────────────────── */
 
@@ -105,11 +117,27 @@ export const specialBlocked = (pet) => statusesWith(pet, 'blocksSpecial').some((
 export const statusThorns = (pet) =>
   statusesWith(pet, 'thorns').reduce((n, { def }) => n + def.thorns, 0);
 
+/**
+ * Max SPC after any passive that resizes the die (Lovey Dovey).
+ *
+ * `maxSpcScale` is a plain field on the passive rather than a ctx hook,
+ * precisely so this stays a pure function of the pet — the HUD, the initiative
+ * roll and the charge roll all read the same number and cannot drift apart.
+ * The largest multiplier wins rather than stacking.
+ */
+export const maxSpcDie = (pet) => {
+  let mult = 1;
+  for (const passive of pet.passives) {
+    if (passive.maxSpcScale) mult = Math.max(mult, passive.maxSpcScale(pet) || 1);
+  }
+  return Math.max(1, Math.round(pet.stats.spc * mult));
+};
+
 /** How many dice to roll for Special charge, and how big, after statuses. */
 export const spcRollPlan = (pet) => {
   const dice = statusesWith(pet, 'spcDice').reduce((n, { def }) => Math.max(n, def.spcDice), 1);
   const mult = statusesWith(pet, 'spcMult').reduce((n, { def }) => n * def.spcMult, 1);
-  return { dice, size: Math.max(1, Math.floor(pet.stats.spc * mult)) };
+  return { dice, size: Math.max(1, Math.floor(maxSpcDie(pet) * mult)) };
 };
 
 /* ── DERIVED STATS ───────────────────────────────────────────────── */
@@ -159,7 +187,14 @@ export const attackDie = (pet, { scale = 1, targetFade = false, fromDef = false,
 /* ── SNAPSHOTS ───────────────────────────────────────────────────── */
 
 const snapshotStatuses = (pet) =>
-  Object.entries(pet.statuses).map(([id, entry]) => ({ id, stacks: entry.stacks }));
+  Object.entries(pet.statuses).map(([id, entry]) => (
+    // `washable` only exists on Damp, and only for the share of the stack that
+    // Wear Down ground on. Surfaced so the harness can prove the two flavours
+    // behave differently.
+    entry.washable === undefined
+      ? { id, stacks: entry.stacks }
+      : { id, stacks: entry.stacks, washable: entry.washable }
+  ));
 
 /** A frozen, plain-object view of a pet for the UI. Cheap enough to store per event. */
 export const snapshotPet = (pet) => ({
@@ -176,7 +211,7 @@ export const snapshotPet = (pet) => ({
   fainted: pet.fainted,
   atkDie: attackDie(pet),
   defDie: defenseDie(pet),
-  spcDie: pet.stats.spc,
+  spcDie: maxSpcDie(pet),
   baseAtkDie: pet.stats.atk,
   baseDefDie: pet.stats.def,
   heartCounters: pet.heartCounters,
