@@ -13,13 +13,9 @@ import { PETS, PET_IDS } from '../data/pets.js';
 import { PASSIVES } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
 import { ACE_TEXT, ATTACK_LABEL, exposure, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
+import { SCREEN_ORDER } from './layout.js';
 import { AceTag, AttackChip, AttackIcon, DrawnTag, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 
-/** Cells in reading order on screen. The enemy grid is mirrored. */
-const SCREEN_ORDER = {
-  0: [1, 4, 7, 2, 5, 8, 3, 6, 9],
-  1: [7, 4, 1, 8, 5, 2, 9, 6, 3],
-};
 const names = (cells) => Object.fromEntries(Object.entries(cells).map(([cell, id]) => [cell, unitDef(id).name]));
 
 /** Cells on the other side this unit's attack could pick right now. */
@@ -194,8 +190,9 @@ function Inspector({ focus, cells, ace, fixed, team, onRemove }) {
  *   team                { name, level, cells, ace } on the other side
  *   elsewhere           { petId: label } for pets another squad of yours is using
  *   onPlace(id, cell), onRemove(id)   return a notice when it is not allowed
+ *   actions             the buttons above the unit card
  */
-export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [], team, elsewhere = {}, onPlace, onRemove, children }) {
+export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [], team, elsewhere = {}, onPlace, onRemove, actions, children }) {
   const [picked, setPicked] = useState(null);
   const [hovered, setHovered] = useState(null);
   /** Kept with the formation it was about, so it goes away as soon as anything moves. */
@@ -284,7 +281,10 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
 
         <p className="sq-notice" role="status">{notice?.cells === cells ? notice.text : hint}</p>
       </section>
-      <Inspector focus={focus} cells={cells} ace={ace} fixed={fixed} team={team} onRemove={remove} />
+      <div className="sq-rail">
+        <div className="sq-rail__actions">{actions}</div>
+        <Inspector focus={focus} cells={cells} ace={ace} fixed={fixed} team={team} onRemove={remove} />
+      </div>
     </div>
   );
 }

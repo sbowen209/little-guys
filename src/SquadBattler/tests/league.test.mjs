@@ -175,9 +175,10 @@ test('a stored match is kept only if it still makes sense', () => {
   const match = newMatch(LORD, 8);
   assert.ok(isMatch(JSON.parse(JSON.stringify(match))));
   assert.ok(isMatch(playOut(match, [true, false])));
+  for (const finished of [[true, true], [false, true, false]]) assert.ok(isMatch(playOut(match, finished)), 'it waits to be saved or discarded');
   const broken = [
     null, {}, 'x', { ...match, lord: 'nobody' }, { ...match, games: null }, { ...match, squads: [match.squads[0]] },
-    { ...match, squads: [match.squads[0], match.squads[0]] }, playOut(match, [true, true]),
+    { ...match, squads: [match.squads[0], match.squads[0]] }, { ...playOut(match, [true, false]), squads: match.squads },
     { ...match, squads: [{ ...match.squads[0], cells: {} }, match.squads[1]] },
     { ...match, squads: [{ ...match.squads[0], cells: { ...match.squads[0].cells, 9: 'constructor' } }, match.squads[1]] },
   ];

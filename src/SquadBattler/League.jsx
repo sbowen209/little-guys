@@ -1,13 +1,13 @@
 /**
- * League matches. Like SquadBattler.jsx for single fights, this file only moves between
- * the screens. The rules are in rules/league.js and the lords in data/lords.js.
+ * The league page. This file only moves between its screens: the ladder, a match, a fight and
+ * its result. The rules are in rules/league.js and the lords in data/lords.js.
  */
 
 import { useCallback, useState } from 'react';
 import { simulate } from './rules/simulate.js';
 import { isDecider, isOver, lineup, newMatch, nextGame, opponentOf, recordGame, scoreOf, wonMatch } from './rules/league.js';
-import { lordOf, recordOf } from './data/lords.js';
-import { useLeagueStore } from './useLeagueStore.js';
+import { lordOf } from './data/lords.js';
+import { matchEntry } from './codex/entries.js';
 import LeagueScreen from './ui/LeagueScreen.jsx';
 import MatchScreen from './ui/MatchScreen.jsx';
 import FightScreen from './ui/FightScreen.jsx';
@@ -17,32 +17,50 @@ import { gameTitle, squadTitle } from './ui/describe.js';
 const newSeed = () => (Math.random() * 0xffffffff) >>> 0;
 
 /** One line about what this game did to the match. */
-const headlineOf = ({ match, index }, results) => {
+const headlineOf = ({ match, index }) => {
   const lord = lordOf(match.lord);
   const { own, lord: theirs } = scoreOf(match);
-  if (isOver(match)) {
-    const { won, lost } = recordOf(lord, results);
-    return `You ${wonMatch(match) ? 'win' : 'lose'} the match ${own}–${theirs}. ${lord.name} is now ${won}–${lost}.`;
-  }
+  if (isOver(match)) return `You ${wonMatch(match) ? 'win' : 'lose'} the match against ${lord.name}, ${own}–${theirs}.`;
   if (isDecider(nextGame(match))) return `One game each. ${lord.name} brings five from both teams, and you get a new draw.`;
   return `${gameTitle(index)} is ${own ? 'yours' : `${lord.name}'s`}. The match stands at ${own}–${theirs}.`;
 };
 
-/** `results` is the shared count of matches against each lord. `onResult(lordId, won)` adds one to it. */
-export default function League({ results, onResult, onBack, cloudStatus }) {
-  const { open, log, keep, close } = useLeagueStore();
-  const [screen, setScreen] = useState('table');
-  const [lordId, setLordId] = useState(null);
+/**
+ *   store       the open matches (useLeagueStore.js)
+ *   results     the shared count of matches against each lord
+ *   challenge   a lord to go straight to, from the home page
+ *   onSave(entry, won)   writes a match to the Codex and counts it
+ *   onRecap(id)          opens a page of the Codex
+ */
+export default function League({ store, results, challenge, onSave, onReset, onRecap, shared }) {
+  const { open, keep, discard } = store;
+  const [lordId, setLordId] = useState(challenge);
+  const [screen, setScreen] = useState(() => (challenge && open[challenge] && !isOver(open[challenge]) ? 'match' : 'ladder'));
   const [fight, setFight] = useState(null);
   const [speed, setSpeed] = useState(1);
+  const [saved, setSaved] = useState(null);
 
   const enter = (id) => {
     if (!open[id]) keep(newMatch(id, newSeed()));
     setLordId(id);
+    setSaved(null);
     setScreen('match');
   };
 
-  /** The result is saved before the fight is shown, so leaving halfway does not undo a loss. */
+  /** A finished match counts only when you say so. */
+  const settle = (match) => {
+    const made = matchEntry(match);
+    onSave(made, wonMatch(match));
+    setSaved(made.entry);
+    drop(match);
+  };
+  const drop = (match) => {
+    discard(match);
+    setLordId(match.lord);
+    setScreen('ladder');
+  };
+
+  /** The game is stored before it is shown, so closing the page halfway does not play it again. */
   const play = () => {
     const before = open[lordId];
     const index = nextGame(before);
@@ -51,10 +69,7 @@ export default function League({ results, onResult, onBack, cloudStatus }) {
     const played = simulate({ ...sides, seed });
     const match = recordGame(before, { won: played.winner === 0, seed });
     setFight({ ...played, sides, match, index, team: opponentOf(match, index) });
-    if (isOver(match)) {
-      close(match, lordOf(lordId).name);
-      onResult(lordId, wonMatch(match));
-    } else keep(match);
+    keep(match);
     setScreen('fight');
   };
 
@@ -62,24 +77,28 @@ export default function League({ results, onResult, onBack, cloudStatus }) {
   const finish = useCallback((lastSpeed) => { setSpeed(lastSpeed); showResult(); }, [showResult]);
 
   if (screen === 'fight') {
-    return <FightScreen key={fight.seed} fight={fight} team={fight.team} startSpeed={speed} onDone={finish} onLeave={showResult} />;
+    return <FightScreen key={fight.seed} fight={fight} team={fight.team} title={squadTitle(fight.index)} startSpeed={speed} onDone={finish} onLeave={showResult} />;
   }
   if (screen === 'result') {
-    const over = isOver(fight.match);
-    const next = nextGame(fight.match);
     return (
-      <ResultScreen fight={fight} team={fight.team} title={squadTitle(fight.index)} headline={headlineOf(fight, results)}>
-        {over
-          ? <button type="button" className="sq-btn sq-btn--go" onClick={() => setScreen('table')}>Back to the league</button>
-          : <button type="button" className="sq-btn sq-btn--go" onClick={() => setScreen('match')}>{isDecider(next) ? 'Pick your tiebreaker squad' : 'On to game 2'}</button>}
-        {over && <button type="button" className="sq-btn" onClick={() => enter(lordId)}>Rematch</button>}
-        <button type="button" className="sq-btn sq-btn--quiet" onClick={() => setScreen('fight')}>Watch this fight again</button>
+      <ResultScreen fight={fight} team={fight.team} title={squadTitle(fight.index)} headline={headlineOf(fight)}>
+        {isOver(fight.match) ? (
+          <>
+            <button type="button" className="sq-btn sq-btn--go" onClick={() => settle(fight.match)}>Save to the Codex</button>
+            <button type="button" className="sq-btn sq-btn--quiet" onClick={() => drop(fight.match)}>Don&apos;t save it</button>
+          </>
+        ) : (
+          <button type="button" className="sq-btn sq-btn--go" onClick={() => setScreen('match')}>
+            {isDecider(nextGame(fight.match)) ? 'Pick your tiebreaker squad' : 'On to game 2'}
+          </button>
+        )}
+        <button type="button" className="sq-btn sq-btn--quiet" onClick={() => setScreen('fight')}>Watch it again</button>
       </ResultScreen>
     );
   }
   if (screen === 'match') {
     const match = open[lordId];
-    return <MatchScreen key={`${lordId}${match.games.length}`} match={match} onChange={keep} onFight={play} onBack={() => setScreen('table')} />;
+    return <MatchScreen key={`${lordId}${match.games.length}`} match={match} onChange={keep} onFight={play} onDiscard={() => drop(match)} onBack={() => setScreen('ladder')} />;
   }
-  return <LeagueScreen open={open} log={log} results={results} onEnter={enter} onBack={onBack} cloudStatus={cloudStatus} />;
+  return <LeagueScreen open={open} results={results} first={lordId} saved={saved} onEnter={enter} onSettle={settle} onDiscard={drop} onReset={onReset} onRecap={onRecap} shared={shared} />;
 }

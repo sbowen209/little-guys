@@ -1,9 +1,12 @@
-/** Small pieces shared by the squad, fight and result screens. */
+/** Small pieces shared by the pages and the fight. */
 
+import { useState } from 'react';
 import { SHAPES, shapeCells } from '../rules/grid.js';
+import { unitDef } from '../rules/simulate.js';
 import { ROLES } from '../data/roles.js';
 import { assetUrl } from '../../utils/assets.js';
 import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, typeMeta } from './describe.js';
+import { SCREEN_ORDER } from './layout.js';
 
 /** Art is drawn facing one way; this turns it so squad A looks right and B looks left. */
 export function Sprite({ def, side, className = '', style }) {
@@ -17,6 +20,42 @@ export function Sprite({ def, side, className = '', style }) {
       style={{ ...style, transform: flip ? 'scaleX(-1)' : undefined }}
     />
   );
+}
+
+/** A team as a line of faces, its Ace ringed in gold. */
+export function Faces({ cells, ace, side }) {
+  return (
+    <span className="sq-faces">
+      {Object.values(cells).map((id) => (
+        <span key={id} className={id === ace ? 'is-ace' : ''} title={`${unitDef(id).name}${id === ace ? ', Ace' : ''}`}><Sprite def={unitDef(id)} side={side} /></span>
+      ))}
+    </span>
+  );
+}
+
+/** A formation at a glance, laid out the way it stands on the sand. */
+export function MiniGrid({ cells, ace, side, title, note }) {
+  return (
+    <figure className={`sq-mini sq-mini--${side === 0 ? 'own' : 'foe'}`}>
+      <figcaption><strong>{title}</strong>{note && <span>{note}</span>}</figcaption>
+      <div>
+        {SCREEN_ORDER[side].map((cell) => {
+          const id = cells[cell];
+          return <span key={cell} className={id ? (id === ace ? 'is-ace' : 'is-filled') : ''} title={id && `${unitDef(id).name}${id === ace ? ', Ace' : ''}`}>{id && <Sprite def={unitDef(id)} side={side} />}</span>;
+        })}
+      </div>
+    </figure>
+  );
+}
+
+/** A lord's shield, with the Ace of their first team on it. */
+export function Crest({ lord, small = false }) {
+  return <span className={`sq-crest ${small ? 'sq-crest--small' : ''}`} style={{ '--crest': lord.colour }}><Sprite def={unitDef(lord.teams[0].ace)} side={1} /></span>;
+}
+
+/** How far along something is, as a row of studs. */
+export function Pips({ count, of, label }) {
+  return <span className="sq-pips" role="img" aria-label={`${label ? `${label} ` : ''}${count} of ${of}`}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < count ? 'is-on' : ''} />)}</span>;
 }
 
 /** `kind` adds whether the damage is physical or affinity. */
@@ -36,6 +75,16 @@ export function AceTag() {
 /** One of the two pets a league squad has to field. */
 export function DrawnTag() {
   return <span className="sq-drawn" title="Drawn for this squad: it has to play">Drawn</span>;
+}
+
+/** Asks once more on the first click, and forgets it when you go elsewhere. */
+export function ConfirmButton({ ask, onConfirm, children }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <button type="button" className={`sq-btn ${asking ? 'sq-btn--danger' : 'sq-btn--quiet'}`} onClick={() => (asking ? onConfirm() : setAsking(true))} onBlur={() => setAsking(false)} onMouseLeave={() => setAsking(false)}>
+      {asking ? ask : children}
+    </button>
+  );
 }
 
 const SHARED_STATUS = {

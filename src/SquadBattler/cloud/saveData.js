@@ -19,9 +19,10 @@ import { TEAMS } from '../data/enemies.js';
 const count = (value) => (Number.isInteger(value) && value > 0 ? value : 0);
 const object = (value) => (value && typeof value === 'object' ? value : {});
 
-// Sorted, because the database does not keep the order of keys.
+// Sorted, because the database does not keep the order of keys. A reset leaves nothing behind, not zeros.
 const cleanTally = (raw) => Object.fromEntries(Object.entries(object(raw)).sort(([a], [b]) => (a < b ? -1 : 1))
-  .map(([id, r]) => [id, { won: count(object(r).won), fought: count(object(r).fought) }]));
+  .map(([id, r]) => [id, { won: count(object(r).won), fought: count(object(r).fought) }])
+  .filter(([, r]) => r.fought > 0));
 
 /** Keeps only what this version of the game understands. Saves come from storage and the network, so trust nothing. */
 export const cleanSave = (raw) => {

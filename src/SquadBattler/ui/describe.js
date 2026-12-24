@@ -101,3 +101,9 @@ export const effectWord = (effect) => (effect > 1 ? 'Super effective' : effect <
 /** The games of a league match, and your squads in them. */
 export const gameTitle = (index) => ['Game 1', 'Game 2', 'Tiebreaker'][index];
 export const squadTitle = (index) => `Squad ${index + 1}`;
+
+/** How a fight went, in one line. */
+export const recapLine = ({ stats, rounds, won }, foe) => {
+  const left = stats.filter((s) => s.side === (won ? 0 : 1));
+  return `${left.filter((s) => s.alive).length} of ${left.length} ${won ? 'pets' : 'enemies'} left standing after ${rounds} turns against ${foe}.`;
+};

@@ -327,7 +327,7 @@ const TABS = [
   { id: 'compare', label: 'Compare', on: 'border-sky-400 text-sky-300 shadow-[0_4px_20px_-5px_rgba(56,189,248,0.4)]' },
 ];
 
-export default function UnitsScreen({ onBack }) {
+export default function UnitsScreen() {
   const [tab, setTab] = useState('own');
   const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0] });
   const roster = tab === 'own' ? OWN : WILD;
@@ -352,8 +352,8 @@ export default function UnitsScreen({ onBack }) {
   };
 
   return (
-    <div className="sq-units relative flex min-h-screen w-full flex-col overflow-hidden bg-stone-950 font-sans text-stone-200 lg:h-screen">
-      <div className="pointer-events-none absolute left-[-10%] top-[-20%] h-[60%] w-[60%] rounded-full bg-indigo-900/20 mix-blend-screen blur-[150px]" />
+    <div className="sq-units relative flex min-h-screen w-full flex-col overflow-hidden bg-[#1c1308] pt-3 font-sans text-stone-200 lg:h-[calc(100dvh-58px)] lg:min-h-0">
+      <div className="pointer-events-none absolute left-[-10%] top-[-20%] h-[60%] w-[60%] rounded-full bg-teal-800/20 mix-blend-screen blur-[150px]" />
       <div className="pointer-events-none absolute bottom-[-20%] right-[-10%] h-[70%] w-[70%] rounded-full bg-amber-900/10 mix-blend-screen blur-[150px]" />
 
       <header className="relative z-20 order-first flex shrink-0 flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 lg:px-8 lg:[@media(max-height:800px)]:py-2">
@@ -371,9 +371,6 @@ export default function UnitsScreen({ onBack }) {
             </button>
           ))}
         </nav>
-        <button type="button" onClick={onBack} className="ml-auto rounded-lg border border-stone-700 px-5 py-2.5 text-sm font-bold uppercase tracking-wider text-stone-300 transition hover:border-stone-500 hover:text-white">
-          Back to squad
-        </button>
       </header>
 
       {tab === 'compare' ? <CompareTable onOpen={open} /> : (

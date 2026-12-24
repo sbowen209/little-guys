@@ -50,7 +50,7 @@ test('a save from outside is reduced to what the game understands', () => {
   assert.deepEqual(cleanSave(null), { squad: {}, teamId: T1, record: {}, league: {} });
   assert.deepEqual(cleanSave({ squad: 'x', teamId: 'nope', record: [1] }).squad, {});
   const dirty = cleanSave({ squad: { 1: PET_A, 2: PET_A, 3: 'constructor', 12: PET_B }, teamId: T2, record: { [T1]: { won: '<b>', fought: -4 } } });
-  assert.deepEqual(dirty, { squad: { 1: PET_A }, teamId: T2, record: wins(0), league: {} });
+  assert.deepEqual(dirty, { squad: { 1: PET_A }, teamId: T2, record: {}, league: {} });
 });
 
 test('the order of keys does not count as a change', () => {
@@ -165,6 +165,23 @@ test('an old page that saves without the league does not erase it', async () => 
   await me.sync.syncNow(true);
   assert.deepEqual([me.save.league, friend.save.league, cloud.row.save.league], [matches(5, 6), matches(5, 6), matches(5, 6)]);
   assert.deepEqual(cloud.row.save.record, wins(1));
+});
+
+test('a reset clears the shared wins for both friends, and keeps a match played meanwhile', async () => {
+  const cloud = pretendCloud();
+  const [me, friend] = [device(cloud), device(cloud)];
+  me.play(make({ record: wins(4, 9), league: matches(5, 6) }));
+  await me.sync.syncNow(true);
+  await friend.sync.syncNow(true);
+  me.play(make());
+  await me.sync.syncNow();
+  friend.play(make({ record: wins(4, 9), league: matches(6, 7) }));
+  await friend.sync.syncNow();
+  await me.sync.syncNow(true);
+  for (const save of [me.save, friend.save, cloud.row.save]) assert.deepEqual([save.record, save.league], [{}, matches(1)]);
+  const reopened = friend.reopen();
+  await reopened.sync.syncNow(true);
+  assert.deepEqual([reopened.save.record, cloud.row.save.league], [{}, matches(1)], 'nothing comes back');
 });
 
 test('a full save fits in the database', () => {

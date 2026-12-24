@@ -3,34 +3,32 @@
 import { useState } from 'react';
 import { benchPet, fillSquads, isDecider, nextGame, opponentOf, placePet, scoreOf, shortSquads, squadHolding, swapOpponents } from '../rules/league.js';
 import { sizeOf } from '../rules/formation.js';
-import { unitDef } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS } from '../data/pets.js';
 import { lordOf } from '../data/lords.js';
 import { gameTitle, squadTitle } from './describe.js';
 import SquadBoard from './SquadBoard.jsx';
-import { Sprite } from './Parts.jsx';
+import { ConfirmButton, Crest, Sprite } from './Parts.jsx';
 
 function GameTab({ match, index, shown, onShow }) {
   const squad = match.squads[index];
   const game = match.games[index];
   if (!squad) {
     return (
-      <div className="sq-team sq-game is-closed">
-        <span className="sq-team__text"><strong>{gameTitle(index)}</strong><span>Only if the match is 1–1</span></span>
+      <div className="sq-game is-closed">
+        <span className="sq-game__text"><strong>{gameTitle(index)}</strong><span>Only if the match is 1–1</span></span>
       </div>
     );
   }
   const team = opponentOf(match, index);
   const state = game ? (game.won ? 'Won' : 'Lost') : `${sizeOf(squad.cells)} of ${TUNING.MAX_SQUAD} pets`;
   return (
-    <button type="button" role="radio" aria-checked={shown} className={`sq-team sq-game ${shown ? 'is-chosen' : ''} ${game ? 'is-played' : ''}`} onClick={onShow}>
-      <span className="sq-team__faces">{squad.fixed.map((id) => <Sprite key={id} def={PETS[id]} side={0} />)}</span>
-      <span className="sq-team__text">
+    <button type="button" role="radio" aria-checked={shown} className={`sq-game ${shown ? 'is-chosen' : ''} ${game ? 'is-played' : ''}`} onClick={onShow}>
+      <span className="sq-game__faces">{squad.fixed.map((id) => <Sprite key={id} def={PETS[id]} side={0} />)}</span>
+      <span className="sq-game__text">
         <strong>{gameTitle(index)}: {state}</strong>
         <span>{squadTitle(index)} against {team.name}</span>
       </span>
-      <span className="sq-team__faces">{Object.values(team.cells).map((id) => <Sprite key={id} def={unitDef(id)} side={1} />)}</span>
     </button>
   );
 }
@@ -38,7 +36,7 @@ function GameTab({ match, index, shown, onShow }) {
 const names = (ids) => ids.map((id) => PETS[id].name);
 const pets = (n) => `${n} more pet${n > 1 ? 's' : ''}`;
 
-export default function MatchScreen({ match, onChange, onFight, onBack }) {
+export default function MatchScreen({ match, onChange, onFight, onDiscard, onBack }) {
   const next = nextGame(match);
   const [shown, setShown] = useState(next);
   const squad = match.squads[shown];
@@ -57,20 +55,19 @@ export default function MatchScreen({ match, onChange, onFight, onBack }) {
   const [aceName, otherName] = names([ace, other]);
 
   return (
-    <div className="sq-setup">
-      <header className="sq-top">
-        <button type="button" className="sq-btn sq-btn--quiet" onClick={onBack}>Back to the league</button>
-        <h1>{lord.name}</h1>
-        <p className="sq-score" aria-label={`You ${score.own}, ${lord.name} ${score.lord}`}>{score.own}–{score.lord}</p>
-        <div className="sq-actions">
-          {!next && <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onChange(swapOpponents(match))}>Swap opponents</button>}
-          <button type="button" className="sq-btn sq-btn--quiet" disabled={!short.length} onClick={() => onChange(fillSquads(match))}>Fill empty places</button>
-          <button type="button" className="sq-btn sq-btn--go" disabled={short.length > 0} onClick={onFight}>Play {gameTitle(next).toLowerCase()}</button>
+    <main className="sq-page sq-page--board">
+      <div className="sq-match">
+        <header className="sq-match__lord" style={{ '--crest': lord.colour }}>
+          <Crest lord={lord} small />
+          <div>
+            <h1>{lord.name}</h1>
+            <button type="button" onClick={onBack}>See all lords</button>
+          </div>
+          <p className="sq-score" aria-label={`You ${score.own}, ${lord.name} ${score.lord}`}>{score.own}–{score.lord}</p>
+        </header>
+        <div className="sq-match__games" role="radiogroup" aria-label="Games in this match">
+          {[0, 1, 2].map((index) => <GameTab key={index} match={match} index={index} shown={index === shown} onShow={() => setShown(index)} />)}
         </div>
-      </header>
-
-      <div className="sq-teams sq-teams--match" role="radiogroup" aria-label="Games in this match">
-        {[0, 1, 2].map((index) => <GameTab key={index} match={match} index={index} shown={index === shown} onShow={() => setShown(index)} />)}
       </div>
 
       <SquadBoard
@@ -83,12 +80,20 @@ export default function MatchScreen({ match, onChange, onFight, onBack }) {
         elsewhere={elsewhere}
         onPlace={(id, cell) => attempt(placePet(match, shown, id, cell))}
         onRemove={(id) => attempt(benchPet(match, shown, id))}
+        actions={(
+          <>
+            <button type="button" className="sq-btn sq-btn--go" disabled={short.length > 0} onClick={onFight}>Play {gameTitle(next).toLowerCase()}</button>
+            <button type="button" className="sq-btn sq-btn--quiet" disabled={!short.length} onClick={() => onChange(fillSquads(match))}>Fill empty places</button>
+            {!next && <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onChange(swapOpponents(match))}>Swap opponents</button>}
+            <ConfirmButton ask="Really discard it?" onConfirm={onDiscard}>Discard match</ConfirmButton>
+          </>
+        )}
       >
         <strong>{aceName} is the Ace, and {otherName} has to play too.</strong>{' '}
         {short.length > 0
           ? `${short.map(({ index, short: n }) => `${squadTitle(index)} needs ${pets(n)}`).join('. ')}.`
           : isDecider(shown) ? 'The other three can be any of your pets.' : 'Move them wherever you like. A pet can only be in one of your two squads.'}
       </SquadBoard>
-    </div>
+    </main>
   );
 }

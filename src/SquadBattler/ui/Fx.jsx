@@ -53,8 +53,8 @@ const MARKS = {
 };
 
 function Mark({ unit, kind, colour, big }) {
-  const { x, y } = unitCentre(unit);
-  const size = big ? 230 : 170;
+  const { x, y, scale } = unitCentre(unit);
+  const size = (big ? 240 : 176) * scale;
   return (
     <svg className={`sq-mark sq-mark--${kind}`} viewBox="0 0 180 180" width={size} height={size} style={{ left: x - size / 2, top: y - size / 2 - 14, color: colour }}>
       {MARKS[kind]}

@@ -17,7 +17,7 @@
 import { createRng } from '../../Pets/engine/rng.js';
 import { PETS, PET_IDS } from '../data/pets.js';
 import { teamSlots } from '../data/enemies.js';
-import { lordOf } from '../data/lords.js';
+import { LORDS, lordOf } from '../data/lords.js';
 import { CELLS } from './grid.js';
 import { TUNING } from './tuning.js';
 import { cellOf, isFull, put, sizeOf, without } from './formation.js';
@@ -120,7 +120,7 @@ export const recordGame = (match, { won, seed }) => {
   return own === 1 && lord === 1 ? { ...next, squads: [...match.squads, ...drawSquads(createRng(seed), [DECIDER])] } : next;
 };
 
-/** Is this a match in progress that today's pets, lords and rules still understand? For matches read from storage. */
+/** Is this a match that today's pets, lords and rules still understand? For matches read from storage. */
 export const isMatch = (match) => {
   const goodSquad = ({ cells, fixed, ace, team }, i) => {
     const ids = Object.values(cells);
@@ -131,9 +131,16 @@ export const isMatch = (match) => {
   };
   try {
     const { squads, games, lord } = match;
-    const tied = games.length === 2 && scoreOf(match).own === 1;
-    return Boolean(lordOf(lord)) && !isOver(match) && squads.length === (tied ? 3 : 2) && squads.every(goodSquad) && squads[0].team !== squads[1].team;
+    const wentToDecider = games.length === 3 || (games.length === 2 && scoreOf(match).own === 1);
+    return Boolean(lordOf(lord)) && games.length <= 3 && squads.length === (wentToDecider ? 3 : 2) && squads.every(goodSquad) && squads[0].team !== squads[1].team;
   } catch {
     return false;
   }
+};
+
+/** Who to play next: a match you have begun, or else the weakest lord you have not beaten yet. */
+export const nextChallenge = (open, results) => {
+  const begun = Object.values(open).sort((a, b) => b.games.length - a.games.length)[0];
+  const lord = begun ? lordOf(begun.lord) : LORDS.find(({ id }) => !results[id]?.won) ?? LORDS.at(-1);
+  return { lord, match: open[lord.id] };
 };

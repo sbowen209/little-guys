@@ -1,5 +1,5 @@
 // src/App.jsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import MainMenu from './views/MainMenu';
 import RunSetup from './views/RunSetup';
 import ActiveRun from './views/ActiveRun';
@@ -13,8 +13,16 @@ import { PetBattler } from './Pets';
 import { SquadBattler } from './SquadBattler';
 
 function App() {
-  // A link ending in #squad-battler opens the prototype directly, for sharing.
+  // Links starting with #squad-battler open that game directly. Its pages are links too, so Back works.
   const [appMode, setAppMode] = useState(() => (window.location.hash.startsWith('#squad-battler') ? 'squadbattler' : 'gateway')); // gateway | adventure | racing | petbattler | squadbattler | gil
+  useEffect(() => {
+    const follow = () => setAppMode((mode) => {
+      if (window.location.hash.startsWith('#squad-battler')) return 'squadbattler';
+      return mode === 'squadbattler' ? 'gateway' : mode;
+    });
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
   const [currentView, setCurrentView] = useState('menu'); // menu | setup | run | stats | race | battle
   const [runConfig, setRunConfig] = useState(null);
   
@@ -89,7 +97,7 @@ function App() {
 
           {/* SQUAD BATTLER PROTOTYPE ENTRY POINT */}
           <button
-            onClick={() => setAppMode('squadbattler')}
+            onClick={() => { window.location.hash = 'squad-battler'; }}
             className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-lime-500 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(132,204,22,0.3)]"
           >
             <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
@@ -98,7 +106,7 @@ function App() {
               Squad Battler
             </h2>
             <p className="text-xs leading-relaxed text-stone-400">
-              Prototype. Place five pets on a 3x3 grid, then watch two squads fight it out.
+              Line up your pets in the coliseum and take on the ten lords of the league.
             </p>
           </button>
 
@@ -144,7 +152,7 @@ function App() {
   // SQUAD BATTLER PROTOTYPE ROUTING
   // ---------------------------------------------------------------------------
   if (appMode === 'squadbattler') {
-    return <SquadBattler onBack={() => setAppMode('gateway')} />;
+    return <SquadBattler onBack={() => { window.location.hash = ''; }} />;
   }
 
   // ---------------------------------------------------------------------------

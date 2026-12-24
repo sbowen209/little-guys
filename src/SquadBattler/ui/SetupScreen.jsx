@@ -1,14 +1,15 @@
-/** The squad screen: choose an enemy team, pick up to five pets and place them. */
+/** Single fights: choose a wild team, pick up to five pets and place them. */
 
 import { useState } from 'react';
 import { put, sizeOf, without } from '../rules/formation.js';
-import { unitDef } from '../rules/simulate.js';
 import { SUGGESTED } from '../data/pets.js';
 import { TEAMS } from '../data/enemies.js';
 import SquadBoard from './SquadBoard.jsx';
-import { SharedStatus, Sprite } from './Parts.jsx';
+import { Faces, Pips } from './Parts.jsx';
 
-export default function SetupScreen({ squad, setSquad, team, setTeamId, record, onFight, onUnits, onLeague, onBack, cloudStatus }) {
+const HARDEST = Math.max(...TEAMS.map((t) => t.difficulty));
+
+export default function SetupScreen({ squad, setSquad, team, setTeamId, record, onFight }) {
   /** A new key gives a fresh board, with nothing selected. */
   const [fresh, setFresh] = useState(0);
   const count = sizeOf(squad);
@@ -22,44 +23,34 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
   };
 
   return (
-    <div className="sq-setup">
-      <header className="sq-top">
-        <button type="button" className="sq-btn sq-btn--quiet" onClick={onBack}>Back to menu</button>
-        <h1>Squad Battler</h1>
-        <button type="button" className="sq-btn" onClick={onLeague}>League</button>
-        <button type="button" className="sq-btn" onClick={onUnits}>Unit guide</button>
-        <SharedStatus status={cloudStatus} />
-        <div className="sq-actions">
-          <button type="button" className="sq-btn sq-btn--quiet" onClick={() => replace(SUGGESTED)}>Suggest a squad</button>
-          <button type="button" className="sq-btn sq-btn--quiet" disabled={!count} onClick={() => replace({})}>Clear</button>
-          <button type="button" className="sq-btn sq-btn--go" disabled={!count} onClick={onFight}>Fight {team.name}</button>
-        </div>
-      </header>
-
-      <div className="sq-teams" role="radiogroup" aria-label="Enemy team">
+    <main className="sq-page sq-page--board">
+      <h1 className="sq-hidden">Single fights</h1>
+      <div className="sq-picks" role="radiogroup" aria-label="Wild team to fight">
         {TEAMS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="radio"
-            aria-checked={t.id === team.id}
-            className={`sq-team ${t.id === team.id ? 'is-chosen' : ''}`}
-            onClick={() => setTeamId(t.id)}
-          >
-            <span className="sq-team__faces">
-              {Object.values(t.cells).map((id, i) => <Sprite key={i} def={unitDef(id)} side={1} />)}
-            </span>
-            <span className="sq-team__text">
-              <strong>{t.name}</strong>
-              <span>{t.label}{record[t.id] ? ` · won ${record[t.id].won} of ${record[t.id].fought}` : ''}</span>
-            </span>
+          <button key={t.id} type="button" role="radio" aria-checked={t.id === team.id} className={`sq-pick ${t.id === team.id ? 'is-chosen' : ''}`} onClick={() => setTeamId(t.id)}>
+            <span className="sq-pick__name"><strong>{t.name}</strong><Pips count={t.difficulty} of={HARDEST} label={`${t.label}, difficulty`} /></span>
+            <Faces cells={t.cells} side={1} />
+            <span className="sq-pick__record">{t.label}{record[t.id] ? `, won ${record[t.id].won} of ${record[t.id].fought}` : ', not fought yet'}</span>
           </button>
         ))}
       </div>
 
-      <SquadBoard key={`${team.id}${fresh}`} cells={squad} team={team} onPlace={place} onRemove={(id) => { setSquad(without(squad, id)); }}>
+      <SquadBoard
+        key={`${team.id}${fresh}`}
+        cells={squad}
+        team={team}
+        onPlace={place}
+        onRemove={(id) => { setSquad(without(squad, id)); }}
+        actions={(
+          <>
+            <button type="button" className="sq-btn sq-btn--go" disabled={!count} onClick={onFight}>Fight {team.name}</button>
+            <button type="button" className="sq-btn sq-btn--quiet" onClick={() => replace(SUGGESTED)}>Suggest</button>
+            <button type="button" className="sq-btn sq-btn--quiet" disabled={!count} onClick={() => replace({})}>Clear</button>
+          </>
+        )}
+      >
         <strong>{team.lesson}</strong> {team.tip}
       </SquadBoard>
-    </div>
+    </main>
   );
 }
