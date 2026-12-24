@@ -44,9 +44,3 @@ export const mergeSaves = (base, local, remote) => {
     record: Object.fromEntries(ids.map((id) => [id, { won: total(id, 'won'), fought: total(id, 'fought') }])),
   });
 };
-
-/** Tidies a typed code to the form the database made: ABCD-EFGH-JKMN. Null if it cannot be one. */
-export const tidyCode = (typed) => {
-  const letters = String(typed).toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
-  return /^[0-9A-HJKMNP-TV-Z]{12}$/.test(letters) ? letters.match(/.{4}/g).join('-') : null;
-};

@@ -41,7 +41,7 @@ export default function SquadBattler({ onBack }) {
   const team = TEAMS.find((t) => t.id === saved.teamId);
 
   const adopt = useCallback((next) => { setSaved(next); save(next); }, []);
-  const cloud = useCloudSave(saved, adopt);
+  const cloudStatus = useCloudSave(saved, adopt);
 
   const update = (patch) => {
     const next = { ...saved, ...patch };
@@ -84,7 +84,7 @@ export default function SquadBattler({ onBack }) {
           onFight={() => start(squadSlots(saved.squad), team)}
           onUnits={() => setScreen('units')}
           onBack={onBack}
-          cloud={cloud}
+          cloudStatus={cloudStatus}
         />
       )}
       {screen === 'fight' && (

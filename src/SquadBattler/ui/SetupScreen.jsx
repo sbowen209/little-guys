@@ -14,12 +14,18 @@ import { PASSIVES } from '../data/passives.js';
 import { ATTACK_LABEL, exposure, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
 import { ROLES } from '../data/roles.js';
 import { AttackChip, AttackIcon, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
-import CloudSave from './CloudSave.jsx';
 
 /** Cells in reading order on screen. The enemy grid is mirrored. */
 const SCREEN_ORDER = {
   0: [1, 4, 7, 2, 5, 8, 3, 6, 9],
   1: [7, 4, 1, 8, 5, 2, 9, 6, 3],
+};
+const SHARED_STATUS = {
+  connecting: 'Shared save: connecting…',
+  saving: 'Shared save: saving…',
+  saved: 'Shared save: up to date',
+  offline: 'Offline: saved on this device',
+  missing: 'Not shared: saved on this device',
 };
 const names = (cells) => Object.fromEntries(Object.entries(cells).map(([cell, id]) => [cell, unitDef(id).name]));
 const cellOf = (cells, id) => Number(Object.keys(cells).find((cell) => cells[cell] === id)) || null;
@@ -188,7 +194,7 @@ function Inspector({ focus, cells, team, onRemove }) {
 
 /* ── THE SCREEN ──────────────────────────────────────────────────── */
 
-export default function SetupScreen({ squad, setSquad, team, setTeamId, record, onFight, onUnits, onBack, cloud }) {
+export default function SetupScreen({ squad, setSquad, team, setTeamId, record, onFight, onUnits, onBack, cloudStatus }) {
   const [picked, setPicked] = useState(null);
   const [hovered, setHovered] = useState(null);
   const [notice, setNotice] = useState('');
@@ -250,7 +256,7 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
         <button type="button" className="sq-btn sq-btn--quiet" onClick={onBack}>Back to menu</button>
         <h1>Squad Battler</h1>
         <button type="button" className="sq-btn" onClick={onUnits}>Unit guide</button>
-        <CloudSave cloud={cloud} />
+        {cloudStatus && <span className="sq-shared" role="status" title="Everyone who plays here shares the same wins">{SHARED_STATUS[cloudStatus]}</span>}
         <div className="sq-actions">
           <button type="button" className="sq-btn sq-btn--quiet" onClick={() => { setSquad(SUGGESTED); setPicked(null); }}>Suggest a squad</button>
           <button type="button" className="sq-btn sq-btn--quiet" disabled={!count} onClick={() => { setSquad({}); setPicked(null); }}>Clear</button>

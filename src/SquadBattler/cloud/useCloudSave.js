@@ -1,10 +1,11 @@
 /**
  * @file cloud/useCloudSave.js
- * @description Connects cloud/sync.js to the game. Returns null when cloud saves are not set up.
+ * @description Connects cloud/sync.js to the game. Returns how saving is going:
+ * 'connecting', 'saving', 'saved', 'offline' or 'missing', or null when it is not set up.
  */
 
-import { useEffect, useMemo, useState } from 'react';
-import { api, cloudAvailable } from './api.js';
+import { useEffect, useState } from 'react';
+import { SHARED_SAVE, api, cloudAvailable } from './api.js';
 import { cleanSave } from './saveData.js';
 import { createCloudSync } from './sync.js';
 
@@ -22,16 +23,16 @@ const loadLink = () => {
 
 const storeLink = (link) => {
   try {
-    if (link) localStorage.setItem(LINK_KEY, JSON.stringify(link));
-    else localStorage.removeItem(LINK_KEY);
+    localStorage.setItem(LINK_KEY, JSON.stringify(link));
   } catch { /* Storage can be off; the game still works. */ }
 };
 
 /** `adopt` receives a save that came from the cloud. It must not change between renders. */
 export function useCloudSave(saved, adopt) {
-  const [link] = useState(loadLink);
-  const [state, setState] = useState({ code: link?.code ?? null, status: 'saved' });
-  const [sync] = useState(() => (cloudAvailable ? createCloudSync({ api, link, local: saved, storeLink, adopt, onState: setState }) : null));
+  const [status, setStatus] = useState('connecting');
+  const [sync] = useState(() => (cloudAvailable
+    ? createCloudSync({ api, code: SHARED_SAVE, link: loadLink(), local: saved, storeLink, adopt, onStatus: setStatus })
+    : null));
 
   useEffect(() => { sync?.changed(saved); }, [sync, saved]);
 
@@ -50,5 +51,5 @@ export function useCloudSave(saved, adopt) {
     };
   }, [sync]);
 
-  return useMemo(() => sync && { ...state, create: sync.create, open: sync.open, leave: sync.leave }, [sync, state]);
+  return sync && status;
 }

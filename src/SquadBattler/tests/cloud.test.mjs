@@ -6,7 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanSave, mergeSaves, sameSave, tidyCode } from '../cloud/saveData.js';
+import { cleanSave, mergeSaves, sameSave } from '../cloud/saveData.js';
 import { createCloudSync } from '../cloud/sync.js';
 import { PET_IDS } from '../data/pets.js';
 import { TEAMS } from '../data/enemies.js';
@@ -16,19 +16,18 @@ const [T1, T2] = TEAMS.map((t) => t.id);
 const make = ({ squad = {}, teamId = T1, record = {} } = {}) => cleanSave({ squad, teamId, record });
 const wins = (won, fought = won) => ({ [T1]: { won, fought } });
 
-/** The same rules as supabase/migrations, in memory. */
-const pretendCloud = () => {
-  const rows = new Map();
+const CODE = 'SHARED';
+
+/** The same rules as supabase/migrations, in memory, holding the one shared save. */
+const pretendCloud = (save = make()) => {
   const cloud = {
-    rows, down: false, loseAnswer: false,
-    create: async (save) => { cloud.check(); const code = `CODE-${rows.size}`; rows.set(code, { save, revision: 1 }); return { code, revision: 1 }; },
-    load: async (code) => { cloud.check(); return rows.has(code) ? { ...rows.get(code) } : null; },
-    write: async (code, revision, save) => {
+    row: { save, revision: 1 }, down: false, loseAnswer: false,
+    load: async (code) => { cloud.check(); return code === CODE && cloud.row ? { ...cloud.row } : null; },
+    write: async (code, revision, next) => {
       cloud.check();
-      const row = rows.get(code);
-      if (!row) return null;
-      if (row.revision !== revision) return { ok: false, ...row };
-      rows.set(code, { save, revision: revision + 1 });
+      if (code !== CODE || !cloud.row) return null;
+      if (cloud.row.revision !== revision) return { ok: false, ...cloud.row };
+      cloud.row = { save: next, revision: revision + 1 };
       if (cloud.loseAnswer) { cloud.loseAnswer = false; throw new Error('lost'); }
       return { ok: true, revision: revision + 1 };
     },
@@ -37,10 +36,12 @@ const pretendCloud = () => {
   return cloud;
 };
 
-const device = (api, local = make()) => {
-  const d = { save: local, link: null, state: null };
-  d.sync = createCloudSync({ api, link: null, local, storeLink: (l) => { d.link = l; }, adopt: (s) => { d.save = s; }, onState: (s) => { d.state = s; } });
+/** One player's browser. `reopen` is the same browser loading the page again. */
+const device = (api, local = make(), link = null) => {
+  const d = { save: local, link, status: null };
+  d.sync = createCloudSync({ api, code: CODE, link, local, storeLink: (l) => { d.link = l; }, adopt: (s) => { d.save = s; }, onStatus: (s) => { d.status = s; } });
   d.play = (save) => { d.save = save; d.sync.changed(save); };
+  d.reopen = () => { d.sync.stop(); return device(api, d.save, d.link); };
   return d;
 };
 
@@ -64,67 +65,73 @@ test('merging adds up fights from both devices and keeps the squad that changed'
   assert.deepEqual(merged, make({ squad: { 1: PET_B }, teamId: T2, record: wins(6, 10) }));
 });
 
-test('codes can be typed loosely', () => {
-  assert.equal(tidyCode(' abcd efgh-jkmo '), 'ABCD-EFGH-JKM0');
-  assert.equal(tidyCode('ABCD-EFGH'), null);
-  assert.equal(tidyCode('ABCD-EFGH-JKMU'), null);
+test('two friends open the game and share one save, with nothing to type in', async () => {
+  const cloud = pretendCloud();
+  const me = device(cloud, make({ squad: { 1: PET_A }, record: wins(2, 3) }));
+  await me.sync.syncNow(true);
+  const friend = device(cloud, make({ squad: { 5: PET_C }, record: wins(1, 1) }));
+  await friend.sync.syncNow(true);
+  assert.deepEqual(friend.save, make({ squad: { 1: PET_A }, record: wins(3, 4) }), 'the shared squad, and wins from both');
+  assert.deepEqual(cloud.row.save, friend.save);
 });
 
-test('two devices share one save', async () => {
+test('opening the page again does not add the same wins twice', async () => {
   const cloud = pretendCloud();
-  const a = device(cloud, make({ squad: { 1: PET_A }, record: wins(2) }));
-  await a.sync.create();
-  const b = device(cloud, make({ squad: { 5: PET_C }, record: wins(9) }));
-  assert.equal(await b.sync.open('CODE-9'), false);
-  assert.deepEqual(b.save.record, wins(9), 'a wrong code changes nothing');
-  assert.equal(await b.sync.open(a.link.code), true);
-  assert.deepEqual(b.save, a.save);
+  let me = device(cloud, make({ record: wins(2) }));
+  for (let i = 0; i < 3; i += 1) { await me.sync.syncNow(true); me = me.reopen(); }
+  await me.sync.syncNow(true);
+  assert.deepEqual(cloud.row.save.record, wins(2));
+});
 
-  a.play(make({ squad: { 1: PET_A }, record: wins(3) }));
-  b.play(make({ squad: { 1: PET_B }, record: wins(4) }));
-  await a.sync.syncNow();
-  await b.sync.syncNow();
-  await a.sync.syncNow(true);
-  assert.deepEqual(a.save, make({ squad: { 1: PET_B }, record: wins(5) }));
-  assert.deepEqual(b.save, a.save);
+test('playing at the same time adds up wins and never moves the other player\'s pets', async () => {
+  const cloud = pretendCloud(make({ squad: { 1: PET_A } }));
+  const [me, friend] = [device(cloud), device(cloud)];
+  await Promise.all([me.sync.syncNow(true), friend.sync.syncNow(true)]);
+  friend.play(make({ squad: { 1: PET_B }, record: wins(1) }));
+  await friend.sync.syncNow();
+  me.play(make({ squad: { 1: PET_A }, record: wins(1) }));
+  await me.sync.syncNow();
+  await friend.sync.syncNow(true);
+  assert.deepEqual([me.save.record, friend.save.record], [wins(2), wins(2)]);
+  assert.deepEqual([me.save.squad, friend.save.squad], [{ 1: PET_A }, { 1: PET_B }]);
+  me.sync.stop();
+  friend.sync.stop();
 });
 
 test('nothing is lost while the cloud is down', async () => {
   const cloud = pretendCloud();
-  const a = device(cloud);
-  await a.sync.create();
+  const me = device(cloud);
+  await me.sync.syncNow(true);
   cloud.down = true;
-  a.play(make({ record: wins(1) }));
-  await a.sync.syncNow();
-  assert.equal(a.state.status, 'offline');
-  assert.deepEqual(a.save.record, wins(1));
+  me.play(make({ record: wins(1) }));
+  await me.sync.syncNow();
+  assert.equal(me.status, 'offline');
+  assert.deepEqual(me.save.record, wins(1));
   cloud.down = false;
-  await a.sync.syncNow(true);
-  assert.equal(a.state.status, 'saved');
-  assert.deepEqual(cloud.rows.get(a.link.code).save.record, wins(1));
+  await me.sync.syncNow(true);
+  assert.equal(me.status, 'saved');
+  assert.deepEqual(cloud.row.save.record, wins(1));
 });
 
 test('a write whose answer got lost is not counted twice', async () => {
   const cloud = pretendCloud();
-  const a = device(cloud);
-  await a.sync.create();
+  const me = device(cloud);
+  await me.sync.syncNow(true);
   cloud.loseAnswer = true;
-  a.play(make({ record: wins(1) }));
-  await a.sync.syncNow();
-  assert.equal(a.state.status, 'offline');
-  a.play(make({ record: wins(2) }));
-  await a.sync.syncNow();
-  assert.deepEqual(a.save.record, wins(2));
-  assert.deepEqual(cloud.rows.get(a.link.code).save.record, wins(2));
+  me.play(make({ record: wins(1) }));
+  await me.sync.syncNow();
+  assert.equal(me.status, 'offline');
+  me.play(make({ record: wins(2) }));
+  await me.sync.syncNow();
+  assert.deepEqual(me.save.record, wins(2));
+  assert.deepEqual(cloud.row.save.record, wins(2));
 });
 
-test('a deleted save is reported, and leaving forgets the code', async () => {
+test('a missing shared save leaves the device\'s own save alone', async () => {
   const cloud = pretendCloud();
-  const a = device(cloud);
-  await a.sync.create();
-  cloud.rows.clear();
-  await a.sync.syncNow(true);
-  assert.equal(a.state.status, 'missing');
-  a.sync.leave();
-  assert.deepEqual([a.link, a.state.code], [null, null]);
+  cloud.row = null;
+  const me = device(cloud, make({ record: wins(4) }));
+  await me.sync.syncNow(true);
+  assert.equal(me.status, 'missing');
+  assert.deepEqual(me.save.record, wins(4));
 });

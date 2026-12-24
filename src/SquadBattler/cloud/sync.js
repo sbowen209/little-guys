@@ -1,12 +1,16 @@
 /**
  * @file cloud/sync.js
- * @description Keeps the save on this device and the one in the cloud the same.
- * The device always comes first: every change is already in localStorage before
- * this file hears about it, so a failed request loses nothing.
+ * @description Keeps the save on this device and the shared one in the cloud the same.
+ * Everyone who plays uses the same shared save. The device always comes first: every
+ * change is already in localStorage before this file hears about it, so a failed
+ * request loses nothing.
  *
  *   link = { code, revision, base, pending }
  *     base      the last copy this device and the cloud agreed on
  *     pending   a write we never heard back about. It may have arrived
+ *
+ * Wins from everyone are added together. The shared squad is only picked up when the
+ * game opens, so a friend's changes never move your pets while you are playing.
  *
  * `api` is cloud/api.js, or a fake one in the tests.
  */
@@ -15,61 +19,55 @@ import { cleanSave, mergeSaves, sameSave } from './saveData.js';
 
 const WAIT = 1200;
 
-export function createCloudSync({ api, link: savedLink, local: firstLocal, storeLink, adopt, onState }) {
-  let link = savedLink;
+export function createCloudSync({ api, code, link: savedLink, local: firstLocal, storeLink, adopt, onStatus }) {
+  let link = savedLink?.code === code ? savedLink : null;
   let local = firstLocal;
-  let status = 'saved'; // saved | saving | offline | missing
+  let opening = true;
   let timer = null;
   let running = false;
   let queued = false;
 
-  const report = (next = status) => { status = next; onState({ code: link?.code ?? null, status }); };
   const setLink = (next) => { link = next; storeLink(next); };
+
+  /** First time on this device: use the shared squad if there is one, and add this device's own wins. */
+  const firstBase = (remote) => cleanSave(Object.keys(remote.squad).length ? { ...local, record: {} } : null);
 
   const takeIn = ({ save, revision }) => {
     const remote = cleanSave(save);
     // If the cloud holds exactly what we last sent, that write did arrive: do not count its fights twice.
-    const base = link.pending && sameSave(remote, link.pending) ? link.pending : link.base;
+    const base = !link ? firstBase(remote) : link.pending && sameSave(remote, link.pending) ? link.pending : link.base;
     const merged = mergeSaves(base, local, remote);
-    setLink({ code: link.code, revision, base: remote });
-    if (!sameSave(merged, local)) { local = merged; adopt(merged); }
+    const next = opening ? merged : { ...merged, squad: local.squad, teamId: local.teamId };
+    setLink({ code, revision, base: remote });
+    if (!sameSave(next, local)) { local = next; adopt(next); }
   };
 
   const exchange = async (pull) => {
-    const { code } = link;
-    const left = () => link?.code !== code;
-    if (pull || link.pending) {
+    if (pull || !link || link.pending) {
       const found = await api.load(code);
-      if (left()) return;
-      if (!found) { report('missing'); return; }
-      if (found.revision !== link.revision) takeIn(found);
+      if (!found) { onStatus('missing'); return; }
+      if (found.revision !== link?.revision) takeIn(found);
+      opening = false;
     }
     while (!sameSave(local, link.base)) {
       const sent = local;
-      report('saving');
+      onStatus('saving');
       setLink({ ...link, pending: sent });
       const answer = await api.write(code, link.revision, sent);
-      if (left()) return;
-      if (!answer) { report('missing'); return; }
+      if (!answer) { onStatus('missing'); return; }
       if (answer.ok) setLink({ code, revision: answer.revision, base: sent });
       else takeIn(answer);
     }
     setLink({ code, revision: link.revision, base: link.base });
-    report('saved');
+    onStatus('saved');
   };
 
   /** One exchange at a time. Asking during one runs another straight after. */
   const syncNow = async (pull = false) => {
     clearTimeout(timer);
-    if (!link) return;
     if (running) { queued = true; return; }
     running = true;
-    const { code } = link;
-    try {
-      await exchange(pull);
-    } catch {
-      if (link?.code === code) report('offline');
-    }
+    try { await exchange(pull); } catch { onStatus('offline'); }
     running = false;
     if (queued) { queued = false; await syncNow(true); }
   };
@@ -77,39 +75,11 @@ export function createCloudSync({ api, link: savedLink, local: firstLocal, store
   return {
     syncNow,
     stop: () => clearTimeout(timer),
-
     changed(save) {
       local = save;
-      if (!link || sameSave(local, link.base)) return;
+      if (link && sameSave(local, link.base)) return;
       clearTimeout(timer);
       timer = setTimeout(syncNow, WAIT);
-    },
-
-    /** Puts this device's save in the cloud under a new code. */
-    async create() {
-      const sent = local;
-      const { code, revision } = await api.create(sent);
-      setLink({ code, revision, base: sent });
-      report('saved');
-      await syncNow();
-    },
-
-    /** Replaces this device's save with the one that has this code. False if there is none. */
-    async open(code) {
-      const found = await api.load(code);
-      if (!found) return false;
-      local = cleanSave(found.save);
-      setLink({ code, revision: found.revision, base: local });
-      adopt(local);
-      report('saved');
-      return true;
-    },
-
-    /** Forgets the code on this device. Both copies stay where they are. */
-    leave() {
-      clearTimeout(timer);
-      setLink(null);
-      report('saved');
     },
   };
 }
