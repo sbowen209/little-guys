@@ -102,14 +102,14 @@ const KITS = {
   }),
 
   /* ── The Howling ────────────────────────────────────────────────── */
-  ...pack({ hp: 1.05, atk: 1.08 }, {
+  ...pack({ hp: 1.15, atk: 1.1 }, {
     thunder_lion: {
       reach: 'melee', passives: ['electrofang', 'electrocyclone'], size: 1.1, look: { vfx: 'zap', tint: '#7dd3fc' },
       special: { name: 'Thunderstorm', attack: 'hybrid', shape: 'all', power: 24, gain: [{ status: 'zaptap', amount: 20 }] },
     },
     hellhound_affinity: {
       name: 'Affinity Hellhound', reach: 'ranged', passives: ['hellfire', 'hell_flames'], size: 1.05, look: { vfx: 'orb' },
-      special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 64, spill: 0.5, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
+      special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 52, spill: 0.4, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
     },
     hellhound_physical: {
       name: 'Physical Hellhound', reach: 'melee', passives: ['intimidating', 'relentless'], size: 1.05, look: { vfx: 'bite' },

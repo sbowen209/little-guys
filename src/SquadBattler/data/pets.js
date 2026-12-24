@@ -31,7 +31,7 @@ const KITS = {
   fluffy: {
     reach: 'ranged', passives: ['hellfire', 'hell_flames'], size: 1.08, tune: { atk: 0.94 },
     look: { vfx: 'orb' },
-    special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 62, spill: 0.4, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
+    special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 52, spill: 0.4, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
   },
   fuzzy: {
     reach: 'melee', passives: ['intimidating', 'relentless'], size: 1.08,
@@ -66,12 +66,13 @@ const KITS = {
     special: { name: 'Static Charge', attack: 'hybrid', shape: 'chain', power: 46, spill: 0.8, pick: 'widest', gain: [{ status: 'zaptap', amount: 20 }] },
   },
   syrup: {
-    reach: 'ranged', passives: ['toxic_terrain', 'venom_blood', 'septic_burst'], size: 1,
+    reach: 'ranged', passives: ['toxic_terrain', 'venom_blood', 'septic_burst'], size: 1, tune: { hp: 1.08 },
     look: { vfx: 'orb', tint: '#84cc16' },
-    special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 12, inflict: [{ status: 'poison', amount: 2 }], vfx: 'rain' },
+    special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 24, inflict: [{ status: 'poison', amount: 3 }], vfx: 'rain' },
   },
   birthday_phoenix: {
     reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15,
+    tune: { hp: 1.25, atk: 1.2, physical: 1.25, spc: 1.1 },
     look: { vfx: 'orb', tint: '#f0abfc' },
     special: { name: 'Birthday Beam', attack: 'hybrid', shape: 'single', gamble: [0, 40, 80, 120], randomStatus: true, vfx: 'bolt' },
   },

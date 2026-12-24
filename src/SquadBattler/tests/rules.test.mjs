@@ -311,6 +311,24 @@ test('Tanks draw attacks: with a choice of targets, they are picked far more oft
   assert.ok(Math.abs(tank / other - TUNING.TANK_DRAW) < 1.2, `${tank} to ${other}`);
 });
 
+test('Toxic Terrain poisons both squads but never Syrup, and allies are not blamed for it', () => {
+  const teamA = [{ id: 'syrup', cell: 2 }, { id: 'fish_sticks', cell: 8 }];
+  let fainted = 0;
+  for (let seed = 0; seed < 600; seed += 1) {
+    const { beats } = simulate({ teamA, teamB: teamSlots(TEAMS[seed % TEAMS.length]), seed });
+    const terrain = beats.find((b) => b.name === 'Toxic Terrain');
+    const poison = (uid) => terrain.units.find((u) => u.uid === uid).status.poison ?? 0;
+    assert.deepEqual([poison('a2'), poison('a8')], [0, 1]);
+    assert.ok(terrain.units.filter((u) => u.side === 1).every((u) => u.status.poison === 1 || u.id === 'scruffy'));
+    for (const beat of beats) {
+      assert.ok(!beat.units.find((u) => u.id === 'syrup').status.poison);
+      if (beat.type === 'roundEnd' && beat.hits.some((h) => h.uid === 'a8' && h.ko)) fainted += 1;
+      if (beat.name === 'Last Bite') assert.equal(beat.cellSide, 1);
+    }
+  }
+  assert.ok(fainted > 5, `only ${fainted} allies fainted to a tick`);
+});
+
 test('a Support charges its whole squad whenever it acts', () => {
   const teamA = [{ id: 'syrup', cell: 2 }, { id: 'fuzzy', cell: 8 }];
   for (let seed = 0; seed < 100; seed += 1) {

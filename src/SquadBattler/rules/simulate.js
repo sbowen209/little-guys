@@ -141,7 +141,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
         if (source.alive) fire(source, 'onKill', { target: unit, battle });
       }
       note(unit, { ko: true });
-      fallen.push({ unit, killer: source });
+      // Fainting to an ally's poison leaves nobody to blame, so nothing hits back at the squad.
+      fallen.push({ unit, killer: source && source.side !== unit.side ? source : null });
     }
   };
 

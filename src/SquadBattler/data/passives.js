@@ -124,12 +124,12 @@ export const PASSIVES = {
 
   toxic_terrain: {
     name: 'Toxic Terrain',
-    text: 'Every round starts with 1 Poison on every enemy.',
+    text: 'Every round starts with 1 Poison on everyone else, allies too.',
     onRoundStart: ({ self, battle }) => {
-      const foes = battle.foesOf(self);
+      const others = [...battle.foesOf(self), ...battle.alliesOf(self).filter((ally) => ally !== self)];
       battle.effect(self, 'Toxic Terrain', () => {
-        for (const foe of foes) battle.inflict(self, foe, { status: 'poison', amount: 1 });
-      }, foes.map((f) => f.cell), 1 - self.side, { quick: true });
+        for (const unit of others) battle.inflict(self, unit, { status: 'poison', amount: 1 });
+      }, [], null, { quick: true });
     },
   },
 
