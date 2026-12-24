@@ -13,6 +13,7 @@
  *   windup    a unit steps up: move, target and the cells it will cover
  *   impact    one strike lands: `hits` says who, how much and how effective
  *   assist    Lovey or Dovey joins in
+ *   hearts    a Healer's third Heart Counter heals someone
  *   stunned   a unit loses its action
  *   effect    a passive goes off
  *   roundEnd  burn, poison and regrowth tick together, in one beat
@@ -20,34 +21,36 @@
  */
 
 import { createRng } from '../../Pets/engine/rng.js';
-import { canReach, columnOf, shapeCells } from './grid.js';
+import { canReach, shapeCells } from './grid.js';
 import { typeMultiplier } from './types.js';
 import { TUNING as T } from './tuning.js';
+import { ROLE } from '../../Pets/data/constants.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
-import { passiveOf } from '../data/passives.js';
+import { fire, isImmune, multiply } from '../data/passives.js';
+import { STATUSES } from '../data/statuses.js';
 
 export const unitDef = (id) => PETS[id] ?? ENEMIES[id];
 
-/** The move a unit uses from a cell. */
-export const moveFor = (def, cell) => def.moves.any ?? def.moves[columnOf(cell)];
-
-/** A unit's stats at a level. Pets have no level here: theirs is already in their numbers. */
+/** A unit's stats at a team level. Virgil's pets pass none: their levels are already on their cards. */
 export const statsAt = (def, level = 1) => {
   const grow = 1 + (level - 1) * T.LEVEL_GROWTH;
-  return { hp: Math.round(def.hp * grow), atk: Math.round(def.atk * grow), def: def.def };
+  return { hp: Math.round(def.hp * grow), atk: Math.round(def.atk * grow), physDef: def.physDef, affDef: def.affDef, spc: def.spc };
 };
+
+/** The Special charge stat right now, with any bond counted in. */
+export const spcOf = (unit, allies) => Math.round(unit.spc * multiply(unit, 'spcScale', { allies }));
 
 const createUnit = ({ id, cell, level }, side) => {
   const def = unitDef(id);
   if (!def) throw new Error(`Unknown unit "${id}"`);
-  const { hp, atk } = statsAt(def, level);
+  const stats = statsAt(def, level);
   return {
     uid: `${side === 0 ? 'a' : 'b'}${cell}`,
     id, side, cell, def_: def,
-    name: def.name, passive: def.passive,
-    attackType: def.attackType, defenceType: def.defenceType,
-    maxHp: hp, hp, atk, def: def.def,
+    name: def.name, passives: def.passives,
+    attackType: def.attackType, defenceType: def.defenceType, kind: def.kind,
+    ...stats, maxHp: stats.hp,
     charge: T.CHARGE_START, shield: 0, shieldFrom: null,
     alive: true, acted: false, steadyUntil: 0,
     status: {}, memo: {},
@@ -70,11 +73,17 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   const occupied = (side) => new Set(standing(side).map((u) => u.cell));
   const over = () => !standing(0).length || !standing(1).length;
 
+  const nobodyHurt = (side) => standing(side).every((ally) => ally.hp === ally.maxHp);
+  /** Nothing stops this unit using its special. A healing special waits until someone is hurt. */
+  const specialOpen = (unit) =>
+    !unit.status.stunt && !(unit.def_.special.aim === 'mostHurt' && nobodyHurt(unit.side));
+
   /* ── RECORDING ─────────────────────────────────────────────────── */
 
   const snapshot = () => units.map((u) => ({
-    uid: u.uid, id: u.id, side: u.side, cell: u.cell, passive: u.passive,
+    uid: u.uid, id: u.id, side: u.side, cell: u.cell,
     hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge,
+    ready: u.alive && u.charge + spcOf(u, standing(u.side)) >= T.CHARGE_MAX && specialOpen(u),
     alive: u.alive, acted: u.acted,
     status: Object.fromEntries(Object.entries(u.status).map(([k, v]) => [k, v.amount])),
   }));
@@ -101,10 +110,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
 
   /* ── CHANGES TO UNITS ──────────────────────────────────────────── */
 
-  const gainCharge = (unit, amount) => {
-    const rate = passiveOf(unit)?.chargeRate?.({ self: unit, battle }) ?? 1;
-    unit.charge = Math.min(T.CHARGE_MAX, unit.charge + amount * rate);
-  };
+  const addCharge = (unit, amount) => { unit.charge = Math.min(T.CHARGE_MAX, unit.charge + amount); };
+  /** A share of the unit's own Special charge stat. */
+  const gainCharge = (unit, portion) => addCharge(unit, spcOf(unit, standing(unit.side)) * portion);
 
   /** Knockouts wait here so their passives go off after the beat that caused them. */
   const fallen = [];
@@ -125,7 +133,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       unit.alive = false;
       unit.status = {};
       unit.shield = 0;
-      if (source && source.side !== unit.side) source.stats.kos += 1;
+      if (source && source.side !== unit.side) {
+        source.stats.kos += 1;
+        if (source.alive) fire(source, 'onKill', { target: unit, battle });
+      }
       note(unit, { ko: true });
       fallen.push({ unit, killer: source });
     }
@@ -133,41 +144,70 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
 
   const fatigue = () => T.FATIGUE_GROWTH ** Math.max(0, round - T.FATIGUE_ROUND + 1);
 
-  const strike = (attacker, target, { type, power }) => {
+  const strike = (attacker, target, { type, power, using, versus }) => {
     const effect = typeMultiplier(type, target.defenceType);
-    const defence = target.def * (target.status.rend ? T.REND_DEFENCE : 1);
-    const cuts = target.status.cut?.amount ?? 0;
-    const dealt = passiveOf(attacker)?.dealt?.({ self: attacker, target, battle }) ?? 1;
-    const taken = passiveOf(target)?.taken?.({ self: target, attacker, battle }) ?? 1;
+    // A physical attack meets physical defence, an affinity attack affinity defence.
+    const defence = (attacker.kind === 'physical' ? target.physDef : target.affDef) * (target.status.rend ? T.REND_DEFENCE : 1);
+    const attack = using === 'defence' ? attacker.physDef : attacker.atk + (using === 'both' ? attacker.physDef : 0);
+    const slices = target.status.sliced?.amount ?? 0;
+    const bonus = versus?.roles.includes(target.def_.role) ? versus.times : 1;
+    const cursed = attacker.status.curse ? T.CURSE_DAMAGE : 1;
+    const dealt = multiply(attacker, 'dealt', { target, battle });
+    const taken = multiply(target, 'taken', { attacker, battle });
     const spread = 1 - T.SPREAD + rng.float() * T.SPREAD * 2;
     const amount = Math.max(1, Math.round(
-      power * (attacker.atk / defence) * effect * (1 + cuts * T.CUT_BONUS) * dealt * taken * spread * fatigue(),
+      power * (attack / defence) * effect * (1 + slices * T.SLICE_BONUS) * bonus * cursed * dealt * taken * spread * fatigue(),
     ));
     note(target, { effect });
     loseHp(target, amount, attacker);
-    if (target.alive) gainCharge(target, T.CHARGE_ON_HIT);
-    if (target.status.static && attacker.alive) {
-      loseHp(attacker, target.status.static.amount, target);
+    if (target.alive) {
+      gainCharge(target, T.CHARGE_HIT_SHARE);
+      if (attacker.alive) fire(target, 'onStruck', { attacker, battle });
+    }
+    if (target.status.zaptap && attacker.alive) {
+      loseHp(attacker, target.status.zaptap.amount, target);
       note(attacker, { statuses: ['shocked'] });
     }
+    return amount;
+  };
+
+  const stun = (source, target) => {
+    delete target.status.counter;
+    target.status.stun = { amount: 1 };
+    note(target, { statuses: ['stun'] });
+    fire(source, 'onStun', { target, battle });
   };
 
   const inflict = (source, target, { status, amount = 1, chance = 1 }) => {
     if (!target.alive) return;
     if (chance < 1 && rng.float() >= chance) return;
+    if (!STATUSES[status].good && isImmune(target, status)) {
+      note(target, { statuses: ['immune'] });
+      return;
+    }
     const current = target.status[status];
+    const steady = Boolean(target.status.stun) || target.steadyUntil >= round;
     if (status === 'stun') {
-      if (current || target.steadyUntil >= round) return;
-      target.status.stun = { amount: 1 };
+      if (!steady) stun(source, target);
+      return;
+    }
+    if (status === 'counter') {
+      const count = (current?.amount ?? 0) + amount;
+      if (count >= T.STUN_COUNTERS && !steady) {
+        stun(source, target);
+        return;
+      }
+      // Someone who has just been stunned can be loaded up, but not tipped over yet.
+      target.status.counter = { amount: Math.min(count, T.STUN_COUNTERS - 1) };
     } else if (status === 'burn') {
-      const power = Math.round(T.BURN_POWER * (passiveOf(source)?.burnPower ?? 1));
+      const power = Math.round(T.BURN_POWER * multiply(source, 'burnPower'));
       target.status.burn = { amount: T.BURN_ROUNDS, power: Math.max(power, current?.power ?? 0), source: source.uid };
     } else if (status === 'rend') {
       target.status.rend = { amount: 2 };
-    } else if (status === 'static') {
-      target.status.static = { amount, rounds: 2 };
-    } else if (status === 'cut') {
-      target.status.cut = { amount: Math.min(T.CUT_MAX, (current?.amount ?? 0) + amount) };
+    } else if (status === 'zaptap') {
+      target.status.zaptap = { amount, rounds: 2 };
+    } else if (status === 'sliced') {
+      target.status.sliced = { amount: Math.min(T.SLICE_MAX, (current?.amount ?? 0) + amount) };
     } else {
       target.status[status] = { amount: (current?.amount ?? 0) + amount, source: source.uid };
     }
@@ -192,6 +232,19 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     note(unit, { shield: gained });
   };
 
+  /** A Healer's counters. The heal itself is shown as its own beat by payHearts. */
+  const addHearts = (unit, count) => {
+    unit.status.heart = { amount: Math.min(T.HEART_COUNTERS, (unit.status.heart?.amount ?? 0) + count) };
+  };
+  const payHearts = (unit) => {
+    if (!unit.alive || (unit.status.heart?.amount ?? 0) < T.HEART_COUNTERS) return;
+    const patient = best(standing(unit.side), (ally) => -share(ally));
+    if (patient.hp === patient.maxHp) return;
+    delete unit.status.heart;
+    heal(patient, T.HEART_HEAL, unit);
+    beat('hearts', { actor: unit.uid, name: 'Heart Counters', target: patient.uid, cells: [patient.cell], cellSide: unit.side });
+  };
+
   /* ── THE API PASSIVES SEE ──────────────────────────────────────── */
 
   const battle = {
@@ -201,6 +254,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     isStunned: (unit) => Boolean(unit.status.stun),
     inflict,
     heal,
+    shield,
+    addHearts,
+    addCharge: (unit, amount, { show = false } = {}) => {
+      addCharge(unit, amount);
+      if (show) note(unit, { statuses: ['charged'] });
+    },
     flatDamage: (unit, amount, source) => loseHp(unit, amount, source),
     /** A passive going off: run it, then show it as its own beat. */
     effect: (unit, name, run, cells, side, { quick = false } = {}) => {
@@ -224,7 +283,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   function settleFallen() {
     while (fallen.length) {
       const { unit, killer } = fallen.shift();
-      if (!over()) passiveOf(unit)?.onKO?.({ self: unit, killer, battle });
+      if (!over()) fire(unit, 'onKO', { killer, battle });
     }
   }
 
@@ -261,12 +320,13 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       const ally = at(side, cell);
       if (!ally) continue;
       if (move.cleanse) {
-        for (const status of ['burn', 'poison', 'cut', 'rend']) delete ally.status[status];
+        for (const status of Object.keys(ally.status)) if (!STATUSES[status].good && status !== 'stun') delete ally.status[status];
         note(ally, { statuses: ['cleansed'] });
       }
       if (move.heal) heal(ally, move.heal, unit);
       if (move.shield) shield(ally, move.shield, unit);
     }
+    for (const effect of move.gain ?? []) inflict(unit, unit, effect);
     beat('impact', { actor: unit.uid, target: target.uid, move, special, cells, cellSide: side });
   };
 
@@ -284,16 +344,24 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       const struck = cells.map((cell) => at(foeSide, cell)).filter(Boolean);
       for (const foe of struck) {
         const main = foe === target;
-        strike(unit, foe, { type: move.type, power: move.power * (main ? 1 : move.spill ?? 1) });
+        const dealt = strike(unit, foe, { ...move, power: move.power * (main ? 1 : move.spill ?? 1) });
+        if (move.siphon) {
+          const stolen = Math.min(foe.charge, unit.spc);
+          foe.charge -= stolen;
+          addCharge(unit, stolen);
+          heal(unit, Math.round(dealt / 2), unit);
+        }
+        if (unit.def_.role === ROLE.STUNNER) inflict(unit, foe, { status: 'counter' });
+        if (unit.def_.role === ROLE.HEALER) addHearts(unit, 1);
         for (const effect of move.inflict ?? []) if (main || !effect.targetOnly) inflict(unit, foe, effect);
-        if (foe.alive) passiveOf(unit)?.onHit?.({ self: unit, target: foe, main, battle });
+        if (foe.alive) fire(unit, 'onHit', { target: foe, main, battle });
       }
-      if (move.selfShield) shield(unit, move.selfShield, unit);
       if (swing === 0) for (const effect of move.gain ?? []) inflict(unit, unit, effect);
       beat('impact', shot);
       settleFallen();
     }
-    if (target?.alive && unit.alive && !over()) passiveOf(unit)?.onAttackDone?.({ self: unit, target, battle });
+    if (move.refund && unit.alive) addCharge(unit, move.refund);
+    if (target?.alive && unit.alive && !over()) fire(unit, 'onAttackDone', { target, battle });
   };
 
   const act = (unit) => {
@@ -306,15 +374,19 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       beat('stunned', { actor: unit.uid });
       return;
     }
-    const special = unit.charge >= T.CHARGE_MAX;
+    // As in the Pet Battler: charge comes first, and reaching 100 fires the special at once.
+    gainCharge(unit, 1);
+    const special = unit.charge >= T.CHARGE_MAX && specialOpen(unit);
     if (special) unit.charge = 0;
-    else gainCharge(unit, T.CHARGE_ON_ACT);
+    for (const ally of standing(unit.side)) if (ally !== unit && ally.def_.role === ROLE.SUPPORT) gainCharge(ally, T.SUPPORT_SHARE);
+    // A curse picked up during this very action is spared, so it always costs a full one.
+    const cursed = Boolean(unit.status.curse);
 
-    let move = special ? unit.def_.special : moveFor(unit.def_, unit.cell);
-    // A heal with nobody hurt would waste the action, so that unit attacks instead.
-    if (move.aim === 'mostHurt' && standing(unit.side).every((ally) => ally.hp === ally.maxHp)) move = unit.def_.moves.mid;
+    const move = special ? unit.def_.special : unit.def_.attack;
     if (move.attack === 'support') support(unit, move, special);
     else attack(unit, move, special);
+    if (cursed && unit.status.curse && (unit.status.curse.amount -= 1) <= 0) delete unit.status.curse;
+    if (!over()) payHearts(unit);
   };
 
   /* ── ROUNDS ────────────────────────────────────────────────────── */
@@ -324,7 +396,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     const order = [...units].filter((u) => u.alive).map((u) => [rng.float(), u]).sort((x, y) => x[0] - y[0]);
     for (const [, unit] of order) {
       if (over()) break;
-      const { burn, poison, rend, static: charged } = unit.status;
+      const { burn, poison, rend, zaptap, stunt } = unit.status;
       if (burn) {
         loseHp(unit, burn.power, byUid.get(burn.source));
         note(unit, { statuses: ['burn'] });
@@ -336,8 +408,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
         note(unit, { statuses: ['poison'] });
       }
       if (rend && (rend.amount -= 1) <= 0) delete unit.status.rend;
-      if (charged && (charged.rounds -= 1) <= 0) delete unit.status.static;
-      if (unit.alive) passiveOf(unit)?.onRoundEnd?.({ self: unit, battle });
+      if (zaptap && (zaptap.rounds -= 1) <= 0) delete unit.status.zaptap;
+      if (stunt && (stunt.amount -= 1) <= 0) delete unit.status.stunt;
+      if (unit.alive) fire(unit, 'onRoundEnd', { battle });
     }
     if (hits.length) beat('roundEnd');
     settleFallen();
@@ -350,7 +423,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     round += 1;
     for (const unit of units) unit.acted = false;
     beat('round', { fatigue: fatigue() });
-    for (const unit of units) if (unit.alive && !over()) passiveOf(unit)?.onRoundStart?.({ self: unit, battle });
+    if (round === 1) for (const unit of units) fire(unit, 'onFightStart', { battle });
+    for (const unit of units) if (unit.alive && !over()) fire(unit, 'onRoundStart', { battle });
 
     while (!over()) {
       const ready = [0, 1].map((s) => standing(s).filter((u) => !u.acted));

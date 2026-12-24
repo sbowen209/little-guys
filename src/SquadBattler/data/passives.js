@@ -1,108 +1,146 @@
 /**
  * @file data/passives.js
- * @description What makes each unit itself. The simulator never names a unit; it
- * calls these hooks. `battle` is the API at the bottom of rules/simulate.js.
+ * @description What makes each unit itself, adapted from its Pet Battler passive.
+ * A unit has a list of them. The simulator never names a unit; it calls these hooks
+ * on every passive in the list. `battle` is the API in rules/simulate.js.
  *
+ *   attack         { ... }          merged into the unit's basic attack (cards.js)
  *   burnPower      number           multiplies the damage of burns this unit causes
- *   chargeRate     ({ self, battle })                 -> multiplier on charge gained
+ *   debuffImmune   true             no debuff sticks.   immuneTo   one status that does not
+ *   spcScale       ({ self, allies })                 -> multiplier on its Special charge stat
  *   dealt          ({ self, target, battle })         -> multiplier on damage dealt
  *   taken          ({ self, attacker, battle })       -> multiplier on damage taken
  *   onHit          ({ self, target, main, battle })   after a hit that leaves an enemy standing; main = it was the target
+ *   onStruck       ({ self, attacker, battle })       after surviving a hit
+ *   onStun         ({ self, target, battle })         its Stun Counters just stunned an enemy
+ *   onKill         ({ self, target, battle })         it knocked an enemy out
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
+ *   onFightStart   ({ self, battle })
  *   onRoundStart   ({ self, battle })
  *   onRoundEnd     ({ self, battle })
  *   onKO           ({ self, killer, battle })         this unit was knocked out
- *   badge          ({ self, allies })                 -> true while the bonus is active (for the UI)
+ *   tag            { icon, title, when({ self, allies }) }  a badge beside the unit while active
  */
 
 import { areAdjacent } from '../rules/grid.js';
+import { ROLE } from '../../Pets/data/constants.js';
 
-const LAST_LEGS_MAX = 1;
 const BOND_GUARD = 0.75;
-const BOND_CHARGE = 1.25;
+const BOND_SPC = 1.5;
 const BOND_POWER = 14;
-const TERRAIN_POISON = 1;
 const BURST_PER_STACK = 7;
-const REGEN = 12;
-const BODYGUARD = 0.55;
-const ENRAGE = 1.35;
+const PACK_GUARD = 0.55;
+const PACK_RAGE = 1.35;
 
-const partnerOf = (self, allies) =>
-  allies.find((ally) => ally !== self && ally.alive !== false && ally.passive === 'lovey_dovey' && areAdjacent(ally.cell, self.cell));
-
-const guardsOf = (self, allies) =>
+const neighbours = (self, allies) =>
   allies.filter((ally) => ally !== self && ally.alive !== false && areAdjacent(ally.cell, self.cell));
+const partnerOf = (self, allies) => neighbours(self, allies).find((ally) => ally.passives.includes('lovey_dovey'));
 
 export const PASSIVES = {
+  /* ── Virgil's pets ──────────────────────────────────────────────── */
+  hellfire: {
+    name: 'Hellfire',
+    text: 'Attacks have a 1 in 3 chance to burn.',
+    attack: { inflict: [{ status: 'burn', chance: 1 / 3 }] },
+  },
+
   hell_flames: {
     name: 'Hell Flames',
-    text: 'Fluffy\'s burns hurt twice as much as anyone else\'s.',
+    text: 'Its burns hurt twice as much as anyone else\'s.',
     burnPower: 2,
   },
 
-  bully: {
-    name: 'Bully and Finisher',
-    text: '35% more damage to enemies above 85% health, and to enemies below 35%.',
-    dealt: ({ target }) => {
-      const share = target.hp / target.maxHp;
-      return share > 0.85 || share < 0.35 ? 1.35 : 1;
-    },
+  intimidating: {
+    name: 'Intimidating',
+    text: '35% more damage to enemies above 85% health.',
+    dealt: ({ target }) => (target.hp / target.maxHp > 0.85 ? 1.35 : 1),
+  },
+
+  relentless: {
+    name: 'Relentless',
+    text: '35% more damage to enemies below 35% health.',
+    dealt: ({ target }) => (target.hp / target.maxHp < 0.35 ? 1.35 : 1),
   },
 
   lovey_dovey: {
     name: 'Lovey Dovey',
-    text: 'While Lovey and Dovey stand in adjacent cells: both take 25% less damage from hits, both charge 25% faster, and when one attacks the other throws a bubble too.',
-    bond: true,
-    chargeRate: ({ self, battle }) => (partnerOf(self, battle.alliesOf(self)) ? BOND_CHARGE : 1),
+    text: 'While Lovey and Dovey stand in adjacent cells, both have 50% more Special charge and take 25% less damage from hits.',
+    spcScale: ({ self, allies }) => (partnerOf(self, allies) ? BOND_SPC : 1),
     taken: ({ self, battle }) => (partnerOf(self, battle.alliesOf(self)) ? BOND_GUARD : 1),
+  },
+
+  together: {
+    name: 'Together',
+    text: 'When an adjacent partner attacks, throws a small bubble at the same enemy.',
     onAttackDone: ({ self, target, battle }) => {
       const partner = partnerOf(self, battle.alliesOf(self));
       if (!partner || battle.isStunned(partner)) return;
       battle.assist(partner, target, {
-        name: 'Together', type: partner.attackType, power: BOND_POWER, vfx: 'orb', tint: partner.def_.moves.back.tint,
+        name: 'Together', attack: 'hybrid', shape: 'single', type: partner.attackType, power: BOND_POWER, vfx: 'orb', tint: partner.def_.special.tint,
       });
     },
-    badge: ({ self, allies }) => Boolean(partnerOf(self, allies)),
   },
 
-  last_legs: {
-    name: 'Last Legs',
-    text: 'The closer to being knocked out, the harder it hits, up to double damage. Stuns whoever knocks it out.',
-    dealt: ({ self }) => 1 + LAST_LEGS_MAX * (1 - self.hp / self.maxHp),
+  dolphangs: {
+    name: 'Dolphangs',
+    text: 'The closer to being knocked out, the harder it hits, up to double damage.',
+    dealt: ({ self }) => 2 - self.hp / self.maxHp,
+  },
+
+  last_bite: {
+    name: 'Last Bite',
+    text: 'Stuns whoever knocks it out.',
     onKO: ({ self, killer, battle }) => {
-      if (!killer || !killer.alive) return;
+      if (!killer?.alive) return;
       battle.effect(self, 'Last Bite', () => battle.inflict(self, killer, { status: 'stun' }), [killer.cell], killer.side);
     },
-    badge: ({ self }) => self.hp < self.maxHp / 2,
+  },
+
+  wristblades: {
+    name: 'Wristblades',
+    text: 'Attacks leave the enemy Sliced: every stack makes all later hits on it hurt 12% more, whoever lands them.',
+    attack: { inflict: [{ status: 'sliced', amount: 1 }] },
   },
 
   open_wounds: {
     name: 'Open Wounds',
-    text: 'Celery\'s hits leave Cuts. Every Cut makes all later hits on that enemy hurt 12% more, whoever lands them.',
+    text: '30% more damage to enemies that are already Sliced.',
+    dealt: ({ target }) => (target.status.sliced ? 1.3 : 1),
   },
 
   first_impression: {
     name: 'First Impression',
-    text: 'The first time Peanut targets each enemy, that enemy is stunned.',
+    text: 'The first time it targets each enemy, it adds 2 extra Stun Counters. With the Stunner\'s own, that is a stun.',
     onHit: ({ self, target, main, battle }) => {
       if (!main) return;
       self.memo.met ??= new Set();
       if (self.memo.met.has(target.uid)) return;
       self.memo.met.add(target.uid);
-      battle.inflict(self, target, { status: 'stun' });
+      battle.inflict(self, target, { status: 'counter', amount: 2 });
     },
   },
 
   toxic_terrain: {
     name: 'Toxic Terrain',
-    text: `Every round starts with 1 Poison on every enemy. Charges 50% faster. When Syrup is knocked out, all Poison on the enemy squad bursts for ${BURST_PER_STACK} damage a stack.`,
-    chargeRate: () => 1.5,
+    text: 'Every round starts with 1 Poison on every enemy.',
     onRoundStart: ({ self, battle }) => {
       const foes = battle.foesOf(self);
       battle.effect(self, 'Toxic Terrain', () => {
-        for (const foe of foes) battle.inflict(self, foe, { status: 'poison', amount: TERRAIN_POISON });
+        for (const foe of foes) battle.inflict(self, foe, { status: 'poison', amount: 1 });
       }, foes.map((f) => f.cell), 1 - self.side, { quick: true });
     },
+  },
+
+  venom_blood: {
+    name: 'Venom Blood',
+    text: 'Immune to Poison. Whoever hits it has a 50% chance to be Poisoned.',
+    immuneTo: 'poison',
+    onStruck: ({ self, attacker, battle }) => battle.inflict(self, attacker, { status: 'poison', amount: 1, chance: 0.5 }),
+  },
+
+  septic_burst: {
+    name: 'Septic Burst',
+    text: `When knocked out, all Poison on the enemy squad bursts for ${BURST_PER_STACK} damage a stack.`,
     onKO: ({ self, battle }) => {
       const poisoned = battle.foesOf(self).filter((foe) => foe.status.poison);
       if (!poisoned.length) return;
@@ -110,25 +148,152 @@ export const PASSIVES = {
         for (const foe of poisoned) {
           const stacks = foe.status.poison.amount;
           delete foe.status.poison;
-          battle.flatDamage(foe, stacks * BURST_PER_STACK, self, 'poison');
+          battle.flatDamage(foe, stacks * BURST_PER_STACK, self);
         }
       }, poisoned.map((f) => f.cell), 1 - self.side);
     },
   },
 
-  mire_regen: {
-    name: 'Mire Regrowth',
-    text: `Heals ${REGEN} at the end of every round.`,
-    onRoundEnd: ({ self, battle }) => battle.heal(self, REGEN, self),
+  /* ── Wild pets ──────────────────────────────────────────────────── */
+  thick_fur: {
+    name: 'Thick Fur',
+    text: 'Immune to burn, poison, stuns and every other debuff.',
+    debuffImmune: true,
   },
 
-  warlord: {
-    name: 'Warlord',
-    text: 'Takes 45% less damage while a bodyguard stands in an adjacent cell. Below half health, deals 35% more damage.',
-    taken: ({ self, battle }) => (guardsOf(self, battle.alliesOf(self)).length ? BODYGUARD : 1),
-    dealt: ({ self }) => (self.hp < self.maxHp / 2 ? ENRAGE : 1),
-    badge: ({ self, allies }) => guardsOf(self, allies).length > 0,
+  hex_claws: {
+    name: 'Hex Claws',
+    text: 'Attacks have a 25% chance to Curse: the enemy\'s next action deals half damage.',
+    attack: { inflict: [{ status: 'curse', amount: 1, chance: 0.25 }] },
+  },
+
+  vengeful_curse: {
+    name: 'Vengeful Curse',
+    text: 'When hit, 25% chance to Curse the attacker: its next action deals half damage.',
+    onStruck: ({ self, attacker, battle }) => battle.inflict(self, attacker, { status: 'curse', amount: 1, chance: 0.25 }),
+  },
+
+  photosynthesis: {
+    name: 'Photosynthesis',
+    text: 'Gains a Heart Counter at the start of every round.',
+    onRoundStart: ({ self, battle }) => battle.addHearts(self, 1),
+  },
+
+  famine_feast: {
+    name: 'Famine Feast',
+    text: 'After knocking out an enemy, gains 30 Attack for the rest of the fight.',
+    onKill: ({ self }) => { self.atk += 30; },
+  },
+
+  impenetrable: {
+    name: 'Impenetrable',
+    text: 'Takes 20% less damage from Attackers.',
+    taken: ({ attacker }) => (attacker.def_.role === ROLE.ATTACKER ? 0.8 : 1),
+  },
+
+  chain_lightning: {
+    name: 'Chain Lightning',
+    text: 'Attacks also arc to one unit next to the target for half damage.',
+    attack: { shape: 'fork', spill: 0.5 },
+  },
+
+  supercharge: {
+    name: 'Supercharge',
+    text: 'Gains 15 extra charge whenever it is hit.',
+    onStruck: ({ self, battle }) => battle.addCharge(self, 15),
+  },
+
+  flame_aura: {
+    name: 'Flame Aura',
+    text: 'Whoever hits it has a 25% chance to be burned.',
+    onStruck: ({ self, attacker, battle }) => battle.inflict(self, attacker, { status: 'burn', chance: 0.25 }),
+  },
+
+  afterburn: {
+    name: 'Afterburn',
+    text: 'When knocked out, burns every enemy in the front column of the squad that did it.',
+    onKO: ({ self, battle }) => {
+      const foes = battle.foesOf(self);
+      const depth = Math.max(...foes.map((f) => Math.floor((f.cell - 1) / 3)));
+      const front = foes.filter((f) => Math.floor((f.cell - 1) / 3) === depth);
+      battle.effect(self, 'Afterburn', () => { for (const foe of front) battle.inflict(self, foe, { status: 'burn' }); }, front.map((f) => f.cell), 1 - self.side);
+    },
+  },
+
+  parting_charge: {
+    name: 'Parting Charge',
+    text: 'When knocked out, fills the charge of the ally closest to its special.',
+    onKO: ({ self, battle }) => {
+      const heir = battle.alliesOf(self).filter((a) => a.charge < 100).sort((a, b) => b.charge - a.charge)[0];
+      if (!heir) return;
+      battle.effect(self, 'Parting Charge', () => battle.addCharge(heir, 100, { show: true }), [heir.cell], self.side);
+    },
+  },
+
+  bristleback: {
+    name: 'Bristleback',
+    text: 'Whoever hits it takes 6 damage back.',
+    onStruck: ({ self, attacker, battle }) => battle.flatDamage(attacker, 6, self),
+  },
+
+  pack_leader: {
+    name: 'Pack Leader',
+    text: 'Takes 45% less damage while a packmate stands in an adjacent cell. Below half health, deals 35% more damage.',
+    taken: ({ self, battle }) => (neighbours(self, battle.alliesOf(self)).length ? PACK_GUARD : 1),
+    dealt: ({ self }) => (self.hp < self.maxHp / 2 ? PACK_RAGE : 1),
+    tag: { icon: '⛨', title: 'Guarded: takes 45% less damage', when: ({ self, allies }) => neighbours(self, allies).length > 0 },
+  },
+
+  twin_bite: {
+    name: 'Twin Bite',
+    text: 'Attacks also hit one unit next to the target for half damage.',
+    attack: { shape: 'fork', spill: 0.5 },
+  },
+
+  ossuary_guard: {
+    name: 'Ossuary Guard',
+    text: 'Starts the fight with a Bone Shield that blocks 40 damage.',
+    onFightStart: ({ self, battle }) => battle.effect(self, 'Ossuary Guard', () => battle.shield(self, 40, self), [self.cell], self.side, { quick: true }),
+  },
+
+  stage_fright: {
+    name: 'Stage Fright',
+    text: 'When the fight starts, 2 random enemies are Stunted: they cannot use a special until the end of round 3.',
+    onFightStart: ({ self, battle }) => {
+      const pool = [...battle.foesOf(self)];
+      const chosen = [];
+      while (pool.length && chosen.length < 2) chosen.push(pool.splice(Math.floor(battle.rng.float() * pool.length), 1)[0]);
+      battle.effect(self, 'Stage Fright', () => { for (const foe of chosen) battle.inflict(self, foe, { status: 'stunt', amount: 3 }); }, chosen.map((f) => f.cell), 1 - self.side);
+    },
+  },
+
+  concussive_blast: {
+    name: 'Concussive Blast',
+    text: 'When it stuns an enemy, every unit next to that enemy takes 1 Stun Counter.',
+    onStun: ({ self, target, battle }) => {
+      for (const foe of battle.foesOf(self)) if (areAdjacent(foe.cell, target.cell)) battle.inflict(self, foe, { status: 'counter', amount: 1 });
+    },
+  },
+
+  second_stomach: {
+    name: 'Second Stomach',
+    text: 'Heals 10 at the end of every round.',
+    onRoundEnd: ({ self, battle }) => battle.heal(self, 10, self),
   },
 };
 
-export const passiveOf = (unit) => (unit.passive ? PASSIVES[unit.passive] : null);
+const listOf = (unit) => unit.passives.map((id) => PASSIVES[id]);
+
+/** Run a hook on every passive that has it. */
+export const fire = (unit, hook, args) => {
+  for (const passive of listOf(unit)) passive[hook]?.({ self: unit, ...args });
+};
+/** Multiply together a hook, or a plain number, across a unit's passives. */
+export const multiply = (unit, hook, args) =>
+  listOf(unit).reduce((total, passive) => {
+    const value = passive[hook];
+    return total * (typeof value === 'function' ? value({ self: unit, ...args }) : value ?? 1);
+  }, 1);
+export const isImmune = (unit, status) => listOf(unit).some((p) => p.debuffImmune || p.immuneTo === status);
+/** Badges to show beside a unit right now. */
+export const tagsOf = (unit, allies) => listOf(unit).filter((p) => p.tag?.when({ self: unit, allies })).map((p) => p.tag);

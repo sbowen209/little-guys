@@ -6,9 +6,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CELLS, COLUMNS, COLUMN_LABEL, areAdjacent, rowOf } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
-import { STAGE, cellCentre, unitCentre } from './layout.js';
+import { STAGE, cellCentre, sideOf, unitCentre } from './layout.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
-import { effectWord, moveColour, shapeText } from './describe.js';
+import { EVENT_WORDS, effectWord, moveColour, shapeText } from './describe.js';
 import { STATUSES } from '../data/statuses.js';
 import { AttackChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import FightUnit, { UnitReadout } from './FightUnit.jsx';
@@ -27,7 +27,7 @@ function useStageScale() {
   return [ref, scale];
 }
 
-/** Open marsh, and the channel of bog water that keeps the squads apart. */
+/** Open grass, and the stream that keeps the squads apart. */
 function Backdrop() {
   return (
     <svg className="sq-backdrop" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
@@ -55,7 +55,8 @@ const HURT_COLOUR = '#ff6a3c';
 
 function Cells({ beat, byUid }) {
   const lit = beat.cells && beat.type !== 'round' ? new Set(beat.cells) : new Set();
-  const colour = beat.move?.attack === 'support' ? HELP_COLOUR : HURT_COLOUR;
+  const helping = beat.move ? beat.move.attack === 'support' : beat.actor && sideOf(beat.actor) === beat.cellSide;
+  const colour = helping ? HELP_COLOUR : HURT_COLOUR;
   const target = beat.target ? Number(beat.target.slice(1)) : null;
   return (
     <div className="sq-layer">
@@ -139,7 +140,9 @@ function Outcome({ hit, byUid }) {
           {hit.blocked > 0 && <em className="is-shield">{hit.blocked} blocked</em>}
           {hit.heal > 0 && <em className="is-heal">+{hit.heal}</em>}
           {hit.shield > 0 && <em className="is-shield">+{hit.shield} shield</em>}
-          {!hit.ko && [...new Set(hit.statuses)].filter((s) => STATUSES[s]).map((s) => <em key={s} style={{ color: `color-mix(in srgb, ${STATUSES[s].hex} 60%, #fff)` }}>{STATUSES[s].label}</em>)}
+          {!hit.ko && [...new Set(hit.statuses)].map((s) => (
+            <em key={s} style={{ color: `color-mix(in srgb, ${STATUSES[s]?.hex ?? '#fff'} 60%, #fff)` }}>{STATUSES[s]?.label ?? EVENT_WORDS[s]}</em>
+          ))}
           {hit.ko ? <em className="is-ko">KO</em> : (hit.damage > 0 || hit.blocked > 0) && word && <em>{word}</em>}
         </b>
       </span>
@@ -152,7 +155,7 @@ function Caption({ beat, byUid }) {
   const def = actor && unitDef(actor.id);
   const { move, type } = beat;
   const line = {
-    round: beat.fatigue > 1 ? `Round ${beat.round}. The mire is rising: every hit now deals ${beat.fatigue.toFixed(1)} times damage.` : `Round ${beat.round} begins.`,
+    round: beat.fatigue > 1 ? `Round ${beat.round}. Tempers are rising: every hit now deals ${beat.fatigue.toFixed(1)} times damage.` : `Round ${beat.round} begins.`,
     stunned: 'Stunned, and loses its turn.',
     roundEnd: 'End of the round.',
     end: beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down.',
@@ -163,12 +166,12 @@ function Caption({ beat, byUid }) {
       <div className="sq-caption__who">
         {def && <span className="sq-caption__name">{nameOf(beat.actor, byUid)}{type === 'assist' ? ' joins in' : ''}</span>}
         {move && <strong className="sq-caption__move">{move.name}</strong>}
-        {type === 'effect' && <strong className="sq-caption__move">{beat.name}</strong>}
+        {(type === 'effect' || type === 'hearts') && <strong className="sq-caption__move">{beat.name}</strong>}
         {line && <strong className="sq-caption__move">{line}</strong>}
       </div>
       {move && type !== 'assist' && (
         <div className="sq-caption__how">
-          <span><TypeChip type={move.type} /><AttackChip attack={move.attack} /></span>
+          <span>{move.attack !== 'support' && <TypeChip type={move.type} kind={def.kind} />}<AttackChip attack={move.attack} /></span>
           <span className="sq-caption__shape"><ShapeIcon shape={move.shape} own={beat.cellSide === 0} help={move.attack === 'support'} size={30} />{shapeText(move)}{move.hits > 1 ? ', hits twice' : ''}</span>
         </div>
       )}

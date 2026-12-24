@@ -97,6 +97,14 @@ export const SHAPES = {
       ...present([offset(cell, -1, -1), offset(cell, -1, 1), offset(cell, 1, -1), offset(cell, 1, 1)]),
     ],
   },
+  fork: {
+    label: 'Fork',
+    text: 'the target and one unit next to it',
+    cells: (cell, { occupied, rng }) => {
+      const next = adjacentCells(cell).filter((c) => occupied.has(c));
+      return next.length ? [cell, rng ? rng.pick(next) : next[0]] : [cell];
+    },
+  },
   chain: {
     label: 'Chain',
     text: 'the target, then jumps to up to 2 more units standing next to each other',

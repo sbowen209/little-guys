@@ -25,7 +25,7 @@ const FIVES = [
   ['peanut', 'lovey', 'celery', 'fluffy', 'dovey'],
   ['peanut', 'fuzzy', 'fish_sticks', 'celery', 'syrup'],
 ];
-/** Laid out by hand from what each pet's card says it likes, and the reverse. */
+/** Laid out by hand: tanks covering soft pets and the bond kept, then the reverse. */
 const SENSIBLE = { 8: 'lovey', 5: 'dovey', 7: 'fuzzy', 1: 'fluffy', 2: 'syrup' };
 const BAD = { 8: 'syrup', 7: 'fluffy', 1: 'fuzzy', 3: 'dovey', 5: 'lovey' };
 const slots = (cells) => Object.entries(cells).map(([cell, id]) => ({ id, cell: Number(cell) }));

@@ -7,11 +7,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CELLS, adjacentCells, canReach, cellsBehind, cellsInFront, columnOf, rowOf, shapeCells } from '../rules/grid.js';
-import { moveFor, simulate, unitDef } from '../rules/simulate.js';
+import { simulate, unitDef } from '../rules/simulate.js';
 import { typeMultiplier } from '../rules/types.js';
 import { TUNING } from '../rules/tuning.js';
 import { createRng } from '../../Pets/engine/rng.js';
-import { PET_IDS } from '../data/pets.js';
+import { SPECIES } from '../../Pets/data/species.js';
+import { PRESETS } from '../../Pets/data/presets.js';
+import { PETS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, TEAMS, teamSlots } from '../data/enemies.js';
 
 const FIGHTS = 3000;
@@ -62,6 +64,8 @@ test('shapes cover the right cells', () => {
   assert.deepEqual(shapeCells('pierce', 2), [2]);
   assert.deepEqual(sorted(shapeCells('cross', 5)), [1, 3, 5, 7, 9]);
   assert.deepEqual(sorted(shapeCells('chain', 7, { occupied: new Set([7, 4, 3]) })), [4, 7]);
+  assert.deepEqual(shapeCells('fork', 8, { occupied: new Set([8, 5]) }), [8, 5]);
+  assert.deepEqual(shapeCells('fork', 8, { occupied: new Set([8, 1]) }), [8]);
   assert.equal(shapeCells('all', 5).length, 9);
 });
 
@@ -142,7 +146,7 @@ test('melee never picks a covered unit and ranged never picks one with a unit be
 test('only units inside the lit cells are hurt by an attack', () => {
   eachBeat((beat) => {
     if (beat.type !== 'impact' || beat.move.attack === 'support') return;
-    for (const hit of beat.hits) {
+    for (const hit of beat.hits.filter((h) => h.damage + h.blocked > 0)) {
       const side = hit.uid[0] === 'a' ? 0 : 1;
       if (side === beat.cellSide) assert.ok(beat.cells.includes(Number(hit.uid.slice(1))));
       else assert.equal(hit.uid, beat.actor, 'only the attacker can be hurt back');
@@ -150,14 +154,13 @@ test('only units inside the lit cells are hurt by an attack', () => {
   });
 });
 
-test('the move used is the one for that column', () => {
-  eachBeat((beat, previous) => {
+test('a unit has one attack, wherever it stands', () => {
+  eachBeat((beat) => {
     if (beat.type !== 'windup' || beat.special) return;
-    const actor = beat.units.find((u) => u.uid === beat.actor);
-    const def = unitDef(actor.id);
-    const expected = moveFor(def, actor.cell);
-    const healFallback = expected.aim === 'mostHurt' && previous.units.filter((u) => u.side === actor.side && u.alive).every((u) => u.hp === u.maxHp);
-    assert.equal(beat.move.name, (healFallback ? def.moves.mid : expected).name);
+    const def = unitDef(beat.units.find((u) => u.uid === beat.actor).id);
+    assert.equal(beat.move, def.attack);
+    assert.equal(beat.move.attack, def.reach);
+    assert.ok(['melee', 'ranged'].includes(def.reach));
   });
 });
 
@@ -194,4 +197,82 @@ test('the same seed gives the same fight, recorded or not', () => {
     assert.deepEqual(one, two);
     assert.deepEqual(one.stats, quiet.stats);
   }
+});
+
+/* ── ROLES, DEFENCES AND SPECIAL CHARGE ──────────────────────────── */
+
+/** Average damage of the first hit `attacker` lands on a lone `target`. */
+const firstHit = (attacker, target) => {
+  let total = 0;
+  for (let seed = 0; seed < 300; seed += 1) {
+    const fight = simulate({ teamA: [attacker], teamB: [{ id: target, cell: 5 }], seed });
+    total += fight.beats.find((b) => b.type === 'impact' && b.actor[0] === 'a').hits.filter((h) => h.uid === 'b5').reduce((sum, h) => sum + h.damage + h.blocked, 0);
+  }
+  return total / 300;
+};
+
+test('every unit is a Pet Battler pet, and its stats come from its card', () => {
+  for (const id of Object.keys(ENEMIES)) assert.ok(SPECIES[id], `${id} is not a Pet Battler species`);
+  for (const id of PET_IDS) {
+    assert.equal(PETS[id].spc, PRESETS[id].base.spc);
+    assert.equal(PETS[id].atk, 60 + PRESETS[id].base.atk);
+    assert.equal(PETS[id].role, PRESETS[id].role);
+  }
+});
+
+test('physical attacks meet physical defence and affinity attacks meet affinity defence', () => {
+  const fuzzy = { id: 'fuzzy', cell: 5 };
+  const fluffy = { id: 'fluffy', cell: 5 };
+  const physical = firstHit(fuzzy, 'dovey') / firstHit(fuzzy, 'lovey');
+  const affinity = firstHit(fluffy, 'lovey') / firstHit(fluffy, 'dovey');
+  assert.ok(Math.abs(physical - PETS.lovey.physDef / PETS.dovey.physDef) < 0.06, `physical ratio ${physical}`);
+  assert.ok(Math.abs(affinity - PETS.dovey.affDef / PETS.lovey.affDef) < 0.06, `affinity ratio ${affinity}`);
+});
+
+test('a special fires when charge reaches 100, never before, and never while Stunted', () => {
+  let specials = 0;
+  eachBeat((beat, previous) => {
+    if (beat.type !== 'windup' || beat.again) return;
+    const before = previous.units.find((u) => u.uid === beat.actor);
+    // Ravenous Bite hands back charge after its last beat, so the picture before it is out of date.
+    if (before.id === 'famine_wolf') return;
+    assert.equal(beat.special, before.ready, `${before.id} at ${before.charge} charge`);
+    if (beat.special) specials += 1;
+    if (before.status.stunt) assert.equal(beat.special, false);
+  });
+  assert.ok(specials > 1000, `only ${specials} specials were checked`);
+});
+
+test('a waiting Support still charges when its allies act', () => {
+  const teamA = [{ id: 'syrup', cell: 2 }, { id: 'fuzzy', cell: 8 }];
+  for (let seed = 0; seed < 100; seed += 1) {
+    const { beats } = simulate({ teamA, teamB: [{ id: 'scruffy', cell: 8 }], seed });
+    const i = beats.findIndex((b) => b.type === 'windup' && b.actor === 'a8');
+    const charge = (beat) => beat.units.find((u) => u.uid === 'a2').charge;
+    const before = charge(beats[i - 1]);
+    if (before < 90) assert.ok(Math.abs(charge(beats[i]) - before - PETS.syrup.spc * TUNING.SUPPORT_SHARE) < 0.01);
+  }
+});
+
+test('three Stun Counters become a stun, and Thick Fur shrugs off every debuff', () => {
+  let stuns = 0;
+  eachBeat((beat) => {
+    for (const unit of beat.units) {
+      assert.ok((unit.status.counter ?? 0) < TUNING.STUN_COUNTERS);
+      if (unit.id === 'scruffy') assert.deepEqual(Object.keys(unit.status), []);
+    }
+    if (beat.type === 'stunned') stuns += 1;
+  });
+  assert.ok(stuns > 500, `only ${stuns} stuns were seen`);
+});
+
+test('a Healer heals the most hurt ally on its third Heart Counter', () => {
+  let heals = 0;
+  eachBeat((beat, previous) => {
+    if (beat.type !== 'hearts') return;
+    heals += 1;
+    assert.equal(previous.units.find((u) => u.uid === beat.actor).status.heart, TUNING.HEART_COUNTERS);
+    assert.ok(beat.hits[0].heal > 0);
+  });
+  assert.ok(heals > 100, `only ${heals} heals were seen`);
 });

@@ -1,18 +1,19 @@
 /**
  * The squad screen: choose an enemy team, pick up to five pets and place them.
- * Everything a cell changes about a pet is written on the cell itself; the panel
- * on the right explains whichever unit is selected or hovered.
+ * Each cell says what matters about standing there; the panel on the right is the
+ * full card of whichever unit is selected or hovered.
  */
 
 import { useState } from 'react';
 import { COLUMNS, COLUMN_LABEL, columnOf, reachableCells } from '../rules/grid.js';
-import { moveFor, statsAt, unitDef } from '../rules/simulate.js';
+import { spcOf, statsAt, unitDef } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS, SUGGESTED } from '../data/pets.js';
 import { TEAMS } from '../data/enemies.js';
 import { PASSIVES } from '../data/passives.js';
-import { exposure, moveEffects, shapeText, ATTACK_LABEL } from './describe.js';
-import { AttackChip, AttackIcon, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
+import { ATTACK_LABEL, exposure, moveEffects, shapeText, typeMeta } from './describe.js';
+import { ROLES } from '../data/roles.js';
+import { AttackChip, AttackIcon, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 
 /** Cells in reading order on screen. The enemy grid is mirrored. */
 const SCREEN_ORDER = {
@@ -22,12 +23,8 @@ const SCREEN_ORDER = {
 const names = (cells) => Object.fromEntries(Object.entries(cells).map(([cell, id]) => [cell, unitDef(id).name]));
 const cellOf = (cells, id) => Number(Object.keys(cells).find((cell) => cells[cell] === id)) || null;
 
-/** Cells on the other side this unit's own move could pick right now. */
-const targetsOf = (def, cell, otherCells) => {
-  const move = moveFor(def, cell);
-  if (move.attack === 'support') return [];
-  return reachableCells(move.attack, new Set(Object.keys(otherCells).map(Number)));
-};
+/** Cells on the other side this unit's attack could pick right now. */
+const targetsOf = (def, otherCells) => reachableCells(def.reach, new Set(Object.keys(otherCells).map(Number)));
 
 function Exposure({ info }) {
   const line = (kind, open) => (
@@ -40,12 +37,11 @@ function Exposure({ info }) {
 
 function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   const def = id ? unitDef(id) : null;
-  const move = def ? moveFor(def, cell) : null;
   const [over, setOver] = useState(false);
   const own = side === 0;
   const label = `${own ? 'a' : 'b'}${cell}`;
   const spoken = def
-    ? `${label}, ${def.name}: ${move.name}. Enemy melee ${info.melee ? 'can' : 'cannot'} reach it, ranged ${info.ranged ? 'can' : 'cannot'}.`
+    ? `${label}, ${def.name}: ${ATTACK_LABEL[def.reach]} attack. Enemy melee ${info.melee ? 'can' : 'cannot'} reach it, ranged ${info.ranged ? 'can' : 'cannot'}.`
     : `${label}, empty, ${COLUMN_LABEL[columnOf(cell)]}`;
   return (
     <button
@@ -66,11 +62,8 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
         <>
           <Sprite def={def} side={side} className="sq-slab__art" />
           <span className="sq-slab__info">
-            <span className="sq-slab__move">{move.name}</span>
-            <span className="sq-slab__kind">
-              <ShapeIcon shape={move.shape} own={(move.attack === 'support') === own} help={move.attack === 'support'} size={18} />
-              {ATTACK_LABEL[move.attack]}
-            </span>
+            <span className="sq-slab__move">{ATTACK_LABEL[def.reach]} attack</span>
+            <span className="sq-slab__kind"><span aria-hidden="true">{typeMeta(def.attackType).icon}</span>{typeMeta(def.attackType).label} {def.atk}</span>
             <Exposure info={info} />
           </span>
         </>
@@ -106,24 +99,20 @@ function Grid({ side, cells, selected, targeted, onCell, onHover, onDrop }) {
 
 /* ── THE PANEL ───────────────────────────────────────────────────── */
 
-function MoveRow({ move, def, tag, active, side }) {
+function SpecialText({ move, def, side, charge }) {
   const help = move.attack === 'support';
+  const boosted = charge > def.spc;
   return (
-    <div className={`sq-move ${active ? 'is-active' : ''}`}>
-      <div className="sq-move__tag">{tag}</div>
-      <div className="sq-move__body">
-        <div className="sq-move__head">
-          <strong>{move.name}</strong>
-          {move.power ? <span className="sq-move__power">{move.power}{move.hits > 1 ? ` ×${move.hits}` : ''} power</span> : null}
-        </div>
-        <div className="sq-move__chips">
-          <TypeChip type={move.type} />
-          <AttackChip attack={move.attack} />
-          <span className="sq-move__shape"><ShapeIcon shape={move.shape} own={help === (side === 0)} help={help} size={20} />{shapeText(move)}</span>
-        </div>
-        {moveEffects(move, def).length > 0 && <p className="sq-move__effects">{moveEffects(move, def).join('. ')}.</p>}
+    <>
+      <div className="sq-special"><strong>{move.name}</strong>{move.power ? <span>{move.power} power</span> : null}</div>
+      <div className="sq-move__chips">
+        {!help && <TypeChip type={move.type} kind={def.kind} />}
+        <AttackChip attack={move.attack} />
+        <span className="sq-move__shape"><ShapeIcon shape={move.shape} own={help === (side === 0)} help={help} size={20} />{shapeText(move)}</span>
       </div>
-    </div>
+      {moveEffects(move).length > 0 && <p>{moveEffects(move).join('. ')}.</p>}
+      <p className={boosted ? 'is-up' : ''}>Charges {charge} an action{boosted ? `, up from ${def.spc}` : ''}, and fires at 100.</p>
+    </>
   );
 }
 
@@ -150,8 +139,10 @@ function Inspector({ focus, cells, team, onRemove }) {
         <h2>How it works</h2>
         <ol>
           <li>Pick a pet below, then a cell on your grid. You can also drag.</li>
-          <li><strong>The column decides the move.</strong> The same pet does different things in front, in the middle and at the back.</li>
-          <li><strong>The row decides who gets hit.</strong> Melee picks whoever stands first in a row. Ranged picks whoever stands last.</li>
+          <li><strong>Where a pet stands decides who can hit it.</strong> Melee picks whoever stands first in a row. Ranged picks whoever stands last.</li>
+          <li><strong>Neighbours matter.</strong> Splash hits, shields and some passives reach adjacent cells.</li>
+          <li><strong>Attacks are physical or affinity.</strong> Each meets its own defence, so match your tanks to the threat.</li>
+          <li><strong>Special charge fills a meter.</strong> At 100 the pet uses its special.</li>
           <li>Select any unit to light up what it can pick on the other side.</li>
         </ol>
       </aside>
@@ -161,33 +152,33 @@ function Inspector({ focus, cells, team, onRemove }) {
   const def = unitDef(id);
   const stats = statsAt(def, side === 1 ? team.level : 1);
   const placed = cell !== null;
-  const passive = def.passive ? PASSIVES[def.passive] : null;
-  const moves = def.moves.any ? [['any', 'Any cell']] : [['front', 'Front'], ['mid', 'Mid'], ['back', 'Back']];
   const sideCells = side === 0 ? cells : team.cells;
+  const squadmates = Object.entries(sideCells).map(([c, other]) => ({ cell: Number(c), passives: unitDef(other).passives }));
+  const charge = placed ? spcOf({ ...def, cell }, squadmates) : stats.spc;
+  const row = (label, value) => <div><dt>{label}</dt><dd>{value}</dd></div>;
   return (
     <aside className={`sq-panel sq-panel--${side === 0 ? 'own' : 'foe'}`}>
       <header className="sq-panel__head">
         <Sprite def={def} side={side} className="sq-panel__art" />
         <div>
           <h2>{def.name}</h2>
-          <p>{def.role}{side === 1 ? `, level ${team.level}` : ''}</p>
-          <div className="sq-move__chips"><TypeChip type={def.defenceType} prefix="Defends as" /></div>
+          <p>{def.boss ? 'Boss, level' : 'Level'} {side === 1 ? team.level : def.level}</p>
         </div>
       </header>
-      <dl className="sq-stats">
-        <div><dt>Health</dt><dd>{stats.hp}</dd></div>
-        <div><dt>Attack</dt><dd>{stats.atk}</dd></div>
-        <div><dt>Defence</dt><dd>{stats.def}</dd></div>
-      </dl>
       {placed && <ExposureText info={exposure(cell, names(sideCells))} />}
-      {passive && <p className="sq-passive"><strong>{passive.name}.</strong> {passive.text}</p>}
-      <div className="sq-moves">
-        {moves.map(([key, tag]) => (
-          <MoveRow key={key} side={side} tag={tag} move={def.moves[key]} def={def} active={placed && (key === 'any' || columnOf(cell) === key)} />
-        ))}
-        <MoveRow side={side} tag="Special" move={def.special} def={def} active={false} />
-      </div>
-      {side === 0 && <p className="sq-likes">Likes: {def.likes}.</p>}
+      <dl className="sq-card">
+        {row('Role', <><RoleChip role={def.role} /><p>{ROLES[def.role].text}</p></>)}
+        {row('Defensive affinity', <TypeChip type={def.defenceType} />)}
+        {row('Health', <b>{stats.hp}</b>)}
+        {row('Attack', <><b>{stats.atk}</b> <TypeChip type={def.attackType} kind={def.kind} /></>)}
+        {row('Melee or ranged', <AttackChip attack={def.reach} />)}
+        {row('Physical defence', <b>{stats.physDef}</b>)}
+        {row('Affinity defence', <b>{stats.affDef}</b>)}
+        {row('Special', <SpecialText move={def.special} def={def} side={side} charge={charge} />)}
+        {row(def.passives.length > 1 ? 'Passives' : 'Passive', def.passives.map((key) => (
+          <p key={key}><strong>{PASSIVES[key].name}.</strong> {PASSIVES[key].text}</p>
+        )))}
+      </dl>
       {side === 0 && placed && <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onRemove(id)}>Take {def.name} off the grid</button>}
     </aside>
   );
@@ -242,7 +233,7 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
 
   const aim = (side) => {
     if (!focus || focus.side === side || focus.cell === null) return [];
-    return targetsOf(unitDef(focus.id), focus.cell, side === 0 ? squad : team.cells);
+    return targetsOf(unitDef(focus.id), side === 0 ? squad : team.cells);
   };
 
   const hint = picked?.side === 0
@@ -317,7 +308,7 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
                 >
                   <Sprite def={def} side={0} />
                   <strong>{def.name}</strong>
-                  <span>{cell ? `In a${cell}` : def.role}</span>
+                  <span style={cell ? undefined : { color: ROLES[def.role].hex }}>{cell ? `In a${cell}` : ROLES[def.role].label}</span>
                 </button>
               );
             })}

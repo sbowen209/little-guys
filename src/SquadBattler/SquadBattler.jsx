@@ -13,7 +13,7 @@ import FightScreen from './ui/FightScreen.jsx';
 import ResultScreen from './ui/ResultScreen.jsx';
 import './ui/squad.css';
 
-const SAVE_KEY = 'squad_battler_v1';
+const SAVE_KEY = 'squad_battler_v2';
 
 const load = () => {
   try {

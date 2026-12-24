@@ -5,9 +5,8 @@
 
 import { memo } from 'react';
 import { unitDef } from '../rules/simulate.js';
-import { PASSIVES } from '../data/passives.js';
+import { tagsOf } from '../data/passives.js';
 import { STATUSES } from '../data/statuses.js';
-import { TUNING } from '../rules/tuning.js';
 import { cellCentre, unitCentre } from './layout.js';
 import { rowOf } from '../rules/grid.js';
 import { Sprite } from './Parts.jsx';
@@ -20,7 +19,7 @@ const poseFor = (unit, beat, hit) => {
     if (beat.type === 'impact') return beat.move.attack === 'support' ? 'cast' : beat.move.attack === 'melee' || beat.move.vfx === 'bite' ? 'lunge' : 'shoot';
     if (beat.type === 'assist') return 'shoot';
     if (beat.type === 'stunned') return 'dizzy';
-    if (beat.type === 'effect') return 'cast';
+    if (beat.type === 'effect' || beat.type === 'hearts') return 'cast';
   }
   if (hit && (hit.damage || hit.blocked)) return 'hurt';
   if (hit && (hit.heal || hit.shield)) return 'cast';
@@ -57,8 +56,8 @@ export const UnitReadout = memo(function UnitReadout({ unit, beat, allies }) {
   const def = unitDef(unit.id);
   const { x, y } = cellCentre(unit.side, unit.cell);
   const falling = beat.hits.some((h) => h.uid === unit.uid && h.ko);
-  const full = unit.charge >= TUNING.CHARGE_MAX;
-  const guarded = unit.passive === 'warlord' && PASSIVES.warlord.badge({ self: unit, allies });
+  const full = unit.ready;
+  const badges = tagsOf({ ...unit, passives: def.passives }, allies);
   if (!unit.alive && !falling) return null;
 
   return (
@@ -70,15 +69,15 @@ export const UnitReadout = memo(function UnitReadout({ unit, beat, allies }) {
           {unit.shield > 0 && <span className="sq-hp__shield" style={{ width: `${Math.min(100, (unit.shield / unit.maxHp) * 100)}%` }} />}
           <span className="sq-hp__text">{unit.hp}{unit.shield > 0 ? ` +${unit.shield}` : ''}<i>/{unit.maxHp}</i></span>
         </span>
-        <span className={`sq-charge ${full ? 'is-full' : ''}`} title="Special charge"><span style={{ width: `${unit.charge}%` }} /></span>
+        <span className={`sq-charge ${full ? 'is-full' : ''}`} title={`Special charge ${Math.floor(unit.charge)} of 100`}><span style={{ width: `${unit.charge}%` }} /></span>
       </div>
       {unit.alive && (
         <div className="sq-tags">
           {full && <span className="sq-tag sq-tag--special" title="Its next action is its special">★</span>}
-          {guarded && <span className="sq-tag sq-tag--guard" title="Guarded: takes 45% less damage">⛨</span>}
+          {badges.map((badge) => <span key={badge.title} className="sq-tag sq-tag--guard" title={badge.title}>{badge.icon}</span>)}
           {Object.entries(unit.status).map(([key, amount]) => (
             <span key={key} className="sq-tag" style={{ '--s': STATUSES[key].hex }} title={`${STATUSES[key].label}. ${STATUSES[key].text}`}>
-              {STATUSES[key].icon}{(key === 'poison' || key === 'cut') && <b>{amount}</b>}
+              {STATUSES[key].icon}{STATUSES[key].counted && <b>{amount}{key === 'counter' || key === 'heart' ? '/3' : ''}</b>}
             </span>
           ))}
         </div>

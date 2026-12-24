@@ -24,34 +24,42 @@ const PICKS = {
 };
 const pct = (n) => `${Math.round(n * 100)}%`;
 
+const VERBS = { burn: 'burn', stun: 'stun', curse: 'curse' };
+
 const inflictText = ({ status, amount = 1, chance = 1 }) => {
   const { label } = STATUSES[status];
-  if (status === 'poison' || status === 'cut') return `+${amount} ${label}`;
-  if (status === 'rend') return 'Halves defence until the end of next round';
-  return chance < 1 ? `${pct(chance)} chance to ${label.toLowerCase()}` : `${label}s`;
+  if (status === 'rend') return 'Halves both defences until the end of next round';
+  if (!VERBS[status]) return `+${amount} ${label}${amount > 1 && status === 'counter' ? 's' : ''}`;
+  const verb = VERBS[status];
+  return chance < 1 ? `${pct(chance)} chance to ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)}s`;
 };
 
-/** Short phrases for everything a move does beyond its power, type and shape. */
-export const moveEffects = (move, def) => {
+/** Short phrases for everything a special does beyond its power, type and shape. */
+export const moveEffects = (move) => {
   const out = [];
   if (move.hits > 1) out.push(TIMES[move.hits]);
+  if (move.using === 'defence') out.push('Hits with its physical defence instead of its attack');
+  if (move.using === 'both') out.push('Adds its physical defence to its attack');
+  if (move.versus) out.push(`${pct(move.versus.times - 1)} more damage to tanks`);
+  if (move.siphon) out.push('Heals for half the damage and steals special charge');
+  if (move.refund) out.push(`Regains ${move.refund} charge`);
   if (move.heal) out.push(`Heals ${move.heal}`);
   if (move.shield) out.push(`Shields for ${move.shield}`);
-  if (move.cleanse) out.push('Clears burn, poison, cuts and rend');
+  if (move.cleanse) out.push('Clears debuffs');
   for (const effect of move.inflict ?? []) out.push(inflictText(effect));
   if (move.selfShield) out.push(`Shields itself for ${move.selfShield}`);
   for (const { amount } of move.gain ?? []) out.push(`Until the end of next round, shocks anything that hits it for ${amount}`);
   if (move.attack !== 'support' && move.shape !== 'single' && move.spill) out.push(`Others hit take ${pct(move.spill)}`);
   if (move.pick) out.push(PICKS[move.pick]);
-  if (move.aim === 'mostHurt') out.push(`Picks the most hurt ally, or uses ${def?.moves.mid.name ?? 'its midline move'} if nobody is hurt`);
+  if (move.aim === 'mostHurt') out.push('Waits until someone is hurt');
   return out;
 };
 
 export const shapeText = (move) => {
   if (move.shape === 'single' && move.attack !== 'support') return 'Single target';
   if (move.attack !== 'support') return `${SHAPES[move.shape].label}: ${SHAPES[move.shape].text}`;
-  if (move.aim === 'mostHurt') return 'One ally';
-  return { row: 'Itself and allies in the same row', splash: 'Itself and allies in adjacent cells' }[move.shape];
+  if (move.aim === 'mostHurt') return move.shape === 'single' ? 'The most hurt ally' : 'The most hurt ally and those next to it';
+  return { row: 'Itself and allies in the same row', column: 'Itself and allies in the same column', splash: 'Itself and allies in adjacent cells' }[move.shape];
 };
 
 export const typeMeta = (type) => ELEMENT_META[type];
@@ -72,5 +80,8 @@ export const exposure = (cell, named) => {
     behind: nearest(cellsBehind(cell)),
   };
 };
+
+/** Things that happen to a unit without leaving a status on it. */
+export const EVENT_WORDS = { shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Full charge' };
 
 export const effectWord = (effect) => (effect > 1 ? 'Super effective' : effect < 1 ? 'Resisted' : null);

@@ -1,6 +1,7 @@
 /** Small pieces shared by the squad, fight and result screens. */
 
 import { SHAPES, shapeCells } from '../rules/grid.js';
+import { ROLES } from '../data/roles.js';
 import { assetUrl } from '../../utils/assets.js';
 import { ATTACK_LABEL, ATTACK_TEXT, typeMeta } from './describe.js';
 
@@ -18,11 +19,12 @@ export function Sprite({ def, side, className = '', style }) {
   );
 }
 
-export function TypeChip({ type, prefix }) {
+/** `kind` adds whether the damage is physical or affinity. */
+export function TypeChip({ type, prefix, kind }) {
   const { label, icon, hex } = typeMeta(type);
   return (
     <span className="sq-type" style={{ '--type': hex }}>
-      <span aria-hidden="true">{icon}</span>{prefix ? `${prefix} ` : ''}{label}
+      <span aria-hidden="true">{icon}</span>{prefix ? `${prefix} ` : ''}{label}{kind === 'affinity' ? ' affinity' : ''}
     </span>
   );
 }
@@ -43,6 +45,11 @@ export function AttackIcon({ attack, size = 16 }) {
   );
 }
 
+export function RoleChip({ role }) {
+  const { label, hex, text } = ROLES[role];
+  return <span className="sq-role" style={{ '--role': hex }} title={text}>{label}</span>;
+}
+
 export function AttackChip({ attack }) {
   return (
     <span className={`sq-attack sq-attack--${attack}`} title={ATTACK_TEXT[attack]}>
@@ -52,7 +59,8 @@ export function AttackChip({ attack }) {
 }
 
 const SHAPE_TARGET = { single: 5, splash: 5, row: 8, column: 8, pierce: 8, cross: 5, all: 5 };
-const CHAIN_SAMPLE = [8, 5, 4];
+/** Shapes that depend on who is standing there are drawn from an example. */
+const SAMPLES = { chain: [8, 5, 4], fork: [8, 5] };
 /** Left to right on screen: the enemy grid starts with its frontline, your own with its backline. */
 const COLUMN_ORDER = { enemy: [6, 3, 0], own: [0, 3, 6] };
 
@@ -61,7 +69,7 @@ const COLUMN_ORDER = { enemy: [6, 3, 0], own: [0, 3, 6] };
  * `own` draws it the way squad A's grid faces; `help` colours it as support.
  */
 export function ShapeIcon({ shape, own = false, help = false, size = 26 }) {
-  const lit = shape === 'chain' ? CHAIN_SAMPLE : shapeCells(shape, SHAPE_TARGET[shape]);
+  const lit = SAMPLES[shape] ?? shapeCells(shape, SHAPE_TARGET[shape]);
   const order = COLUMN_ORDER[own ? 'own' : 'enemy'];
   return (
     <svg width={size} height={size} viewBox="0 0 26 26" role="img" aria-label={`Shape: ${SHAPES[shape].label}`}>

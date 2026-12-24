@@ -1,99 +1,99 @@
 /**
  * @file data/enemies.js
- * @description Seven enemies and the three teams they form. Same shape as pets.js.
- * An enemy can use one move from every column (`moves.any`) or differ by column.
+ * @description Wild pets from the Pet Battler and the three teams they form. They
+ * use the same card as Virgil's pets; see pets.js for the fields. Stats and art come
+ * from src/Pets, and specials and passives keep their Pet Battler names.
  */
 
-import { ELEMENT } from '../rules/types.js';
+import { ROLE } from '../../Pets/data/constants.js';
+import { SPECIES } from '../../Pets/data/species.js';
+import { unitFromCard } from './cards.js';
 
-const { FIRE, WATER, AIR, EARTH, SPIRIT, PHYSICAL } = ELEMENT;
-const swamp = (file) => `/images/enemies/${file}.webp`;
+const KITS = {
+  /* ── The Hidden Hex ─────────────────────────────────────────────── */
+  scruffy: {
+    reach: 'melee', passives: ['thick_fur'], size: 1, look: { vfx: 'bump', tint: '#d6d3d1' },
+    special: { name: 'Shed', attack: 'melee', shape: 'single', power: 40, using: 'both' },
+  },
+  necrodoodle: {
+    reach: 'ranged', passives: ['hex_claws', 'vengeful_curse'], size: 1, look: { vfx: 'orb', tint: '#a855f7' },
+    special: { name: 'Doom Curse', attack: 'hybrid', shape: 'splash', power: 68, spill: 0.6, pick: 'widest', inflict: [{ status: 'curse', amount: 1 }], vfx: 'rain' },
+  },
+  mosstiff: {
+    reach: 'ranged', passives: ['photosynthesis'], size: 1, look: { vfx: 'orb', tint: '#4ade80' },
+    special: { name: 'Verdant Bloom', attack: 'support', shape: 'splash', aim: 'mostHurt', heal: 40, vfx: 'bubble' },
+  },
+  bone_boar: {
+    reach: 'melee', passives: ['ossuary_guard'], size: 1.05, look: { vfx: 'bump', tint: '#e7e5e4' },
+    special: { name: 'Bone Gore', attack: 'melee', shape: 'pierce', power: 66, spill: 0.6, versus: { roles: [ROLE.TANK, ROLE.AFF_TANK], times: 1.4 }, vfx: 'slash' },
+  },
 
-export const ENEMIES = {
-  mire_man: {
-    id: 'mire_man', name: 'Mire Man', role: 'Wall',
-    art: swamp('MireMan'), faces: 'left', size: 1.12,
-    attackType: EARTH, defenceType: EARTH,
-    hp: 178, atk: 84, def: 108,
-    passive: 'mire_regen',
-    moves: { any: { name: 'Mud Fist', type: EARTH, attack: 'melee', shape: 'single', power: 30, vfx: 'bump', tint: '#a16207' } },
-    special: { name: 'Mudslide', type: EARTH, attack: 'melee', shape: 'row', power: 44, spill: 0.8, pick: 'widest', vfx: 'wave', tint: '#a16207' },
+  /* ── The Storm Line ─────────────────────────────────────────────── */
+  dragon_turtle: {
+    reach: 'melee', passives: ['impenetrable'], size: 1.1, look: { vfx: 'bump', tint: '#a78bfa' },
+    special: { name: 'Shell Slam', attack: 'melee', shape: 'row', power: 44, spill: 0.8, using: 'defence', inflict: [{ status: 'burn' }], vfx: 'wave' },
   },
-  bog_bug: {
-    id: 'bog_bug', name: 'Bog Bug', role: 'Spitter',
-    art: swamp('BogBug'), faces: 'left', size: 0.95,
-    attackType: AIR, defenceType: AIR,
-    hp: 88, atk: 92, def: 70,
-    passive: null,
-    moves: { any: { name: 'Acid Drip', type: AIR, attack: 'ranged', shape: 'single', power: 25, inflict: [{ status: 'poison', amount: 1 }], vfx: 'orb', tint: '#a3e635' } },
-    special: { name: 'Swarm Dive', type: AIR, attack: 'ranged', shape: 'column', power: 34, pick: 'widest', inflict: [{ status: 'poison', amount: 1 }], vfx: 'rain', tint: '#a3e635' },
+  watthog: {
+    reach: 'ranged', passives: ['chain_lightning', 'supercharge'], size: 1, look: { vfx: 'zap', tint: '#7dd3fc' },
+    special: { name: 'Chain Shock', attack: 'ranged', shape: 'chain', power: 58, spill: 0.8, pick: 'widest' },
   },
-  mire_mantis: {
-    id: 'mire_mantis', name: 'Mire Mantis', role: 'Skewer',
-    art: swamp('MireMantis'), faces: 'left', size: 1.05,
-    attackType: PHYSICAL, defenceType: EARTH,
-    hp: 116, atk: 112, def: 78,
-    passive: null,
-    moves: { any: { name: 'Scythe Strike', type: PHYSICAL, attack: 'melee', shape: 'pierce', power: 27, spill: 0.8, vfx: 'slash', tint: '#4ade80' } },
-    special: { name: 'Reaping Dance', type: PHYSICAL, attack: 'melee', shape: 'column', power: 46, pick: 'widest', inflict: [{ status: 'cut', amount: 1 }], vfx: 'slash', tint: '#4ade80' },
+  emboar: {
+    reach: 'ranged', passives: ['flame_aura', 'afterburn'], size: 1, look: { vfx: 'orb' },
+    special: { name: 'Heat Up', attack: 'ranged', shape: 'splash', power: 52, spill: 0.7, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'rain' },
   },
-  salamandar: {
-    id: 'salamandar', name: 'Salamandar', role: 'Caster',
-    art: swamp('Salamandar'), faces: 'left', size: 1.05,
-    attackType: SPIRIT, defenceType: WATER,
-    hp: 112, atk: 112, def: 72,
-    passive: null,
-    moves: { any: { name: 'Glow Spit', type: SPIRIT, attack: 'hybrid', shape: 'splash', power: 23, spill: 0.6, vfx: 'orb', tint: '#e879f9' } },
-    special: { name: 'Violet Flood', type: SPIRIT, attack: 'hybrid', shape: 'splash', power: 60, spill: 0.6, pick: 'widest', vfx: 'rain', tint: '#e879f9' },
+  felightning: {
+    reach: 'ranged', passives: ['parting_charge'], size: 0.95, look: { vfx: 'zap', tint: '#a5f3fc' },
+    special: { name: 'Static Shock', attack: 'ranged', shape: 'single', power: 80, inflict: [{ status: 'counter', amount: 2 }] },
   },
-  poacher: {
-    id: 'poacher', name: 'Poacher', role: 'Marksman',
-    art: swamp('Merc'), faces: 'right', size: 1.05,
-    attackType: PHYSICAL, defenceType: PHYSICAL,
-    hp: 116, atk: 108, def: 88,
-    passive: null,
-    moves: { any: { name: 'Thrown Axe', type: PHYSICAL, attack: 'ranged', shape: 'single', power: 34, vfx: 'blade', tint: '#cbd5e1' } },
-    special: { name: 'Axe Volley', type: PHYSICAL, attack: 'ranged', shape: 'column', power: 48, pick: 'widest', vfx: 'blade', tint: '#cbd5e1' },
+  quillbacabra: {
+    reach: 'ranged', passives: ['bristleback'], size: 1, look: { vfx: 'blade', tint: '#e7e5e4' },
+    special: { name: 'Quill Guard', attack: 'support', shape: 'column', aim: 'self', shield: 30, gain: [{ status: 'zaptap', amount: 14 }], vfx: 'bubble' },
   },
+
+  /* ── The Pack ───────────────────────────────────────────────────── */
   cerberus: {
-    id: 'cerberus', name: 'Cerberus', role: 'Guard dog',
-    art: '/images/pets/Cerberus.webp', faces: 'right', size: 1.05,
-    attackType: PHYSICAL, defenceType: EARTH,
-    hp: 150, atk: 112, def: 84,
-    passive: null,
-    moves: { any: { name: 'Twin Bite', type: PHYSICAL, attack: 'melee', shape: 'single', power: 18, hits: 2, vfx: 'bite' } },
-    special: { name: 'Twin Fangs', type: PHYSICAL, attack: 'melee', shape: 'single', power: 38, hits: 2, vfx: 'bite' },
+    reach: 'melee', passives: ['pack_leader', 'twin_bite'], size: 1.2, boss: 1.8, look: { vfx: 'bite' },
+    special: { name: 'Twin Fangs', attack: 'melee', shape: 'column', power: 70, spill: 0.8, pick: 'widest' },
   },
-  brute: {
-    id: 'brute', name: 'Brute', role: 'Warlord', boss: true,
-    art: swamp('Brute'), faces: 'right', size: 1.2,
-    attackType: FIRE, defenceType: FIRE,
-    hp: 300, atk: 116, def: 104,
-    passive: 'warlord',
-    moves: { any: { name: 'Burning Cleave', type: FIRE, attack: 'melee', shape: 'column', power: 26, spill: 0.8, vfx: 'slash', tint: '#f97316' } },
-    special: { name: 'Warlord\'s Torch', type: FIRE, attack: 'hybrid', shape: 'splash', power: 62, spill: 0.6, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt', tint: '#f97316' },
+  famine_wolf: {
+    reach: 'melee', passives: ['famine_feast'], size: 1, look: { vfx: 'bite' },
+    special: { name: 'Ravenous Bite', attack: 'melee', shape: 'pierce', power: 74, spill: 0.6, refund: 50 },
+  },
+  bellybummer: {
+    reach: 'ranged', passives: ['stage_fright'], size: 1, look: { vfx: 'orb', tint: '#8b5cf6' },
+    special: { name: 'Lifesteal', attack: 'ranged', shape: 'single', power: 76, siphon: true, vfx: 'bolt' },
+  },
+  punchadillo: {
+    reach: 'melee', passives: ['concussive_blast'], size: 1, look: { vfx: 'bump', tint: '#fbbf24' },
+    special: { name: 'Haymaker', attack: 'melee', shape: 'all', power: 62, spill: 0.2 },
+  },
+  milk_truck: {
+    reach: 'ranged', passives: ['second_stomach'], size: 1.1, look: { vfx: 'orb', tint: '#f5d0fe' },
+    special: { name: 'Milk', attack: 'support', shape: 'splash', aim: 'self', heal: 34, cleanse: true, vfx: 'bubble' },
   },
 };
 
-/** Difficulty runs 1 to 3. `cells` maps a cell number to an enemy; `level` raises the whole team. */
+export const ENEMIES = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(SPECIES[id], kit)]));
+
+/** Difficulty runs 1 to 3. `cells` maps a cell number to a wild pet; `level` raises the whole team. */
 export const TEAMS = [
   {
-    id: 'sunken_row', name: 'The Sunken Row', difficulty: 1, level: 3, label: 'Warm-up',
-    cells: { 7: 'mire_mantis', 8: 'mire_man', 5: 'salamandar', 2: 'bog_bug' },
-    lesson: 'Salamandar sits in the middle of a full row, where plain melee and ranged attacks cannot pick it.',
-    tip: 'Bring hybrid attacks and shapes: Row, Pierce, Splash or Chain.',
+    id: 'hidden_hex', name: 'The Hidden Hex', difficulty: 1, level: 3, label: 'Warm-up',
+    cells: { 7: 'bone_boar', 8: 'scruffy', 5: 'necrodoodle', 2: 'mosstiff' },
+    lesson: 'Necrodoodle sits in the middle of a full row, where melee and ranged attacks cannot pick it.',
+    tip: 'Break the row from either end, or bring specials whose shape reaches the middle.',
   },
   {
-    id: 'firing_line', name: 'The Firing Line', difficulty: 2, level: 4, label: 'Tricky',
-    cells: { 1: 'poacher', 3: 'poacher', 4: 'bog_bug', 6: 'bog_bug', 8: 'mire_man' },
-    lesson: 'Four ranged attackers. They hit whoever stands last in each row, so a soft backline dies first.',
-    tip: 'Try something tough at the back of each row, and soft pets in front of it.',
+    id: 'storm_line', name: 'The Storm Line', difficulty: 2, level: 3, label: 'Tricky',
+    cells: { 1: 'watthog', 3: 'emboar', 4: 'felightning', 6: 'quillbacabra', 8: 'dragon_turtle' },
+    lesson: 'Four ranged attackers, three of them affinity. They hit whoever stands last in each row, so a soft backline goes down first.',
+    tip: 'Put something tough at the back of each row. High affinity defence is worth most here.',
   },
   {
-    id: 'warlords_camp', name: 'The Warlord\'s Camp', difficulty: 3, level: 4, label: 'Hard',
-    cells: { 5: 'brute', 8: 'cerberus', 2: 'poacher', 4: 'mire_mantis', 6: 'salamandar' },
-    lesson: 'Brute takes far less damage while a bodyguard stands in an adjacent cell, and gets angrier below half health.',
-    tip: 'All four guards stand next to Brute. A splash on the middle hits everyone; otherwise break the guard first.',
+    id: 'the_pack', name: 'The Pack', difficulty: 3, level: 3, label: 'Hard',
+    cells: { 5: 'cerberus', 8: 'famine_wolf', 2: 'bellybummer', 4: 'punchadillo', 6: 'milk_truck' },
+    lesson: 'Cerberus takes far less damage while a packmate stands in an adjacent cell, and hits harder below half health.',
+    tip: 'All four packmates stand next to Cerberus. A splash on the middle hits everyone; otherwise break the pack first.',
   },
 ];
 

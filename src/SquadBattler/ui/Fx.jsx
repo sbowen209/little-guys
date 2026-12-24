@@ -4,7 +4,7 @@
  */
 
 import { sideOf, unitCentre, cellCentre } from './layout.js';
-import { effectWord, moveColour } from './describe.js';
+import { EVENT_WORDS, effectWord, moveColour } from './describe.js';
 import { STATUSES } from '../data/statuses.js';
 
 /** How each move looks: what travels to the target and what mark it leaves. */
@@ -101,10 +101,6 @@ function Travel({ kind, beat, colour }) {
   );
 }
 
-/** Statuses that say something beyond the number they came with. */
-const QUIET = new Set(['shocked', 'cleansed']);
-const WORDS = { shocked: 'Shocked', cleansed: 'Cleansed' };
-
 function Pop({ hit, tick }) {
   const { x, y } = unitCentre(hit.uid);
   const word = hit.damage || hit.blocked ? effectWord(hit.effect) : null;
@@ -119,8 +115,8 @@ function Pop({ hit, tick }) {
       {hit.ko
         ? <span className="sq-pop__ko">Knocked out</span>
         : [...new Set(hit.statuses)].map((s) => (
-          QUIET.has(s)
-            ? <span key={s} className="sq-pop__status">{WORDS[s]}</span>
+          EVENT_WORDS[s]
+            ? <span key={s} className="sq-pop__status">{EVENT_WORDS[s]}</span>
             : <span key={s} className="sq-pop__status" style={{ '--s': STATUSES[s].hex }}>{STATUSES[s].icon}{tick ? '' : ` ${STATUSES[s].label}`}</span>
         ))}
     </div>
@@ -131,7 +127,8 @@ export default function Fx({ beat }) {
   const { type, move, hits } = beat;
   const landing = type === 'impact' || type === 'assist';
   const look = landing ? LOOKS[move.vfx] : null;
-  const colour = landing ? moveColour(move) : STATUSES.poison.hex;
+  const helping = type === 'effect' && beat.cellSide === sideOf(beat.actor);
+  const colour = landing ? moveColour(move) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
   const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide) : [];
   return (
     <div className="sq-layer sq-fx">
