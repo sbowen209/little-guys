@@ -6,8 +6,9 @@
 
 import { useCallback, useState } from 'react';
 import { simulate } from './rules/simulate.js';
-import { PETS } from './data/pets.js';
 import { TEAMS, teamSlots } from './data/enemies.js';
+import { cleanSave } from './cloud/saveData.js';
+import { useCloudSave } from './cloud/useCloudSave.js';
 import SetupScreen from './ui/SetupScreen.jsx';
 import FightScreen from './ui/FightScreen.jsx';
 import ResultScreen from './ui/ResultScreen.jsx';
@@ -18,12 +19,9 @@ const SAVE_KEY = 'squad_battler_v2';
 
 const load = () => {
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVE_KEY)) ?? {};
-    const squad = Object.fromEntries(Object.entries(saved.squad ?? {}).filter(([, id]) => PETS[id]));
-    const teamId = TEAMS.some((t) => t.id === saved.teamId) ? saved.teamId : TEAMS[0].id;
-    return { squad, teamId, record: saved.record ?? {} };
+    return cleanSave(JSON.parse(localStorage.getItem(SAVE_KEY)));
   } catch {
-    return { squad: {}, teamId: TEAMS[0].id, record: {} };
+    return cleanSave(null);
   }
 };
 
@@ -42,14 +40,18 @@ export default function SquadBattler({ onBack }) {
   const [speed, setSpeed] = useState(1);
   const team = TEAMS.find((t) => t.id === saved.teamId);
 
+  const adopt = useCallback((next) => { setSaved(next); save(next); }, []);
+  const cloud = useCloudSave(saved, adopt);
+
   const update = (patch) => {
     const next = { ...saved, ...patch };
     setSaved(next);
     save(next);
   };
 
-  const start = () => {
-    setFight({ ...simulate({ teamA: squadSlots(saved.squad), teamB: teamSlots(team), seed: newSeed() }), counted: false });
+  // A fight keeps its own squad and team, because a cloud save can change `saved` while it plays.
+  const start = (squad, against) => {
+    setFight({ ...simulate({ teamA: squad, teamB: teamSlots(against), seed: newSeed() }), squad, team: against, counted: false });
     setScreen('fight');
   };
 
@@ -59,8 +61,9 @@ export default function SquadBattler({ onBack }) {
     setFight((f) => ({ ...f, counted: true }));
     if (fight.counted) return;
     setSaved((s) => {
-      const old = s.record[s.teamId] ?? { won: 0, fought: 0 };
-      const next = { ...s, record: { ...s.record, [s.teamId]: { won: old.won + (fight.winner === 0 ? 1 : 0), fought: old.fought + 1 } } };
+      const { id } = fight.team;
+      const old = s.record[id] ?? { won: 0, fought: 0 };
+      const next = { ...s, record: { ...s.record, [id]: { won: old.won + (fight.winner === 0 ? 1 : 0), fought: old.fought + 1 } } };
       save(next);
       return next;
     });
@@ -78,20 +81,21 @@ export default function SquadBattler({ onBack }) {
           team={team}
           setTeamId={(teamId) => update({ teamId })}
           record={saved.record}
-          onFight={start}
+          onFight={() => start(squadSlots(saved.squad), team)}
           onUnits={() => setScreen('units')}
           onBack={onBack}
+          cloud={cloud}
         />
       )}
       {screen === 'fight' && (
-        <FightScreen key={fight.seed} fight={fight} team={team} startSpeed={speed} onDone={finish} onLeave={() => setScreen('setup')} />
+        <FightScreen key={fight.seed} fight={fight} team={fight.team} startSpeed={speed} onDone={finish} onLeave={() => setScreen('setup')} />
       )}
       {screen === 'result' && (
         <ResultScreen
           fight={fight}
-          team={team}
-          squad={squadSlots(saved.squad)}
-          onRetry={start}
+          team={fight.team}
+          squad={fight.squad}
+          onRetry={() => start(fight.squad, fight.team)}
           onReplay={() => setScreen('fight')}
           onChange={() => setScreen('setup')}
         />
