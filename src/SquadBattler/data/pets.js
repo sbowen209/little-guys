@@ -21,6 +21,7 @@
  */
 
 import { PRESETS } from '../../Pets/data/presets.js';
+import { SPECIES } from '../../Pets/data/species.js';
 import { unitFromCard } from './cards.js';
 
 const KITS = {
@@ -31,6 +32,7 @@ const KITS = {
   },
   fuzzy: {
     reach: 'melee', passives: ['intimidating', 'relentless'], size: 1.08,
+    flavour: SPECIES.hellhound_physical.flavor,
     look: { vfx: 'bite' },
     special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 90, pick: 'healthiest', inflict: [{ status: 'rend' }] },
   },
@@ -51,6 +53,7 @@ const KITS = {
   },
   celery: {
     reach: 'melee', passives: ['wristblades', 'open_wounds'], size: 1.1,
+    flavour: 'Nothing it cuts stops bleeding.',
     look: { vfx: 'slash', tint: '#2dd4bf' },
     special: { name: 'Sever', attack: 'melee', shape: 'cross', power: 84, spill: 0.7, pick: 'widest', inflict: [{ status: 'sliced', amount: 1 }] },
   },

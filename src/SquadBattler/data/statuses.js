@@ -10,7 +10,7 @@ import { TUNING as T } from '../rules/tuning.js';
 const pct = (n) => `${Math.round(n * 100)}%`;
 
 export const STATUSES = {
-  burn:    { label: 'Burn',   icon: '🔥', hex: '#f97316', text: `Takes damage at the end of the round, for ${T.BURN_ROUNDS} rounds.` },
+  burn:    { label: 'Burn',   icon: '🔥', hex: '#f97316', text: `Takes ${T.BURN_POWER} damage at the end of the round, for ${T.BURN_ROUNDS} rounds.` },
   poison:  { label: 'Poison', icon: '☠',  hex: '#84cc16', counted: true, text: `Takes ${T.POISON_PER_STACK} damage per stack at the end of every round. Does not wear off.` },
   sliced:  { label: 'Sliced', icon: '✂',  hex: '#22d3ee', counted: true, text: `Takes ${pct(T.SLICE_BONUS)} more damage from hits per stack, up to ${T.SLICE_MAX} stacks.` },
   rend:    { label: 'Rend',   icon: '⛨',  hex: '#f43f5e', text: 'Both defences are halved until the end of next round.' },

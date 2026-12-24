@@ -377,6 +377,18 @@
 .sq-outcome .is-shield { color: #a5deff; }
 .sq-outcome .is-ko { color: #ff9c86; }
 
+/* ── UNIT GUIDE: laid out in UnitsScreen.jsx; these are the parts utilities cannot say. ── */
+
+.sq-aura { position: absolute; left: 5%; bottom: 6%; width: 90%; height: 80%; border-radius: 50%; filter: blur(80px); opacity: 0.38; pointer-events: none; }
+.sq-aura--turn { animation: sqAura 9s linear infinite; }
+@keyframes sqAura { to { transform: rotate(360deg); } }
+.sq-portrait { position: absolute; inset: 0 5% 4%; display: flex; align-items: flex-end; justify-content: center; filter: drop-shadow(0 15px 30px rgb(0 0 0 / 0.7)); animation: sqPortrait 0.35s ease-out, sqFloat 7s 0.35s ease-in-out infinite; }
+@keyframes sqPortrait { from { opacity: 0; transform: translateX(40px); } }
+@keyframes sqFloat { 50% { transform: translateY(-12px); } }
+.sq-scroll { scrollbar-width: thin; scrollbar-color: rgb(120 113 108 / 0.5) transparent; }
+/* Says there is more below on short screens. */
+@media (min-width: 1024px) { .sq-scroll--fade { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); } }
+
 /* ── 4. RESULT ───────────────────────────────────────────────────── */
 
 .sq-result { max-width: 1400px; margin: 0 auto; padding: 34px 24px 40px; }
@@ -407,5 +419,5 @@
 @media (max-width: 1060px) { .sq-tables { grid-template-columns: 1fr; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-idle > .sq-unit__body, .sq-shake, .sq-cell.is-lit { animation: none; }
+  .is-idle > .sq-unit__body, .sq-shake, .sq-cell.is-lit, .sq-aura--turn, .sq-portrait { animation: none; }
 }

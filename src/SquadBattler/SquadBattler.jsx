@@ -1,6 +1,6 @@
 /**
  * Squad Battler: a prototype where two squads fight on 3x3 grids.
- * This file only moves between the three screens. Rules are in rules/, the pets
+ * This file only moves between the screens. Rules are in rules/, the pets
  * and enemies in data/, and everything visible in ui/.
  */
 
@@ -11,6 +11,7 @@ import { TEAMS, teamSlots } from './data/enemies.js';
 import SetupScreen from './ui/SetupScreen.jsx';
 import FightScreen from './ui/FightScreen.jsx';
 import ResultScreen from './ui/ResultScreen.jsx';
+import UnitsScreen from './ui/UnitsScreen.jsx';
 import './ui/squad.css';
 
 const SAVE_KEY = 'squad_battler_v2';
@@ -35,7 +36,8 @@ const newSeed = () => (Math.random() * 0xffffffff) >>> 0;
 
 export default function SquadBattler({ onBack }) {
   const [saved, setSaved] = useState(load);
-  const [screen, setScreen] = useState('setup');
+  // A link ending in #squad-battler-units opens the unit guide.
+  const [screen, setScreen] = useState(() => (window.location.hash === '#squad-battler-units' ? 'units' : 'setup'));
   const [fight, setFight] = useState(null);
   const [speed, setSpeed] = useState(1);
   const team = TEAMS.find((t) => t.id === saved.teamId);
@@ -64,6 +66,9 @@ export default function SquadBattler({ onBack }) {
     });
   }, [fight]);
 
+  // Its own look, borrowed from the Little Guys main menu, so it sits outside .sq-root.
+  if (screen === 'units') return <UnitsScreen onBack={() => setScreen('setup')} />;
+
   return (
     <div className="sq-root">
       {screen === 'setup' && (
@@ -74,6 +79,7 @@ export default function SquadBattler({ onBack }) {
           setTeamId={(teamId) => update({ teamId })}
           record={saved.record}
           onFight={start}
+          onUnits={() => setScreen('units')}
           onBack={onBack}
         />
       )}

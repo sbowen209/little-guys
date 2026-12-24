@@ -186,7 +186,7 @@ function Inspector({ focus, cells, team, onRemove }) {
 
 /* ── THE SCREEN ──────────────────────────────────────────────────── */
 
-export default function SetupScreen({ squad, setSquad, team, setTeamId, record, onFight, onBack }) {
+export default function SetupScreen({ squad, setSquad, team, setTeamId, record, onFight, onUnits, onBack }) {
   const [picked, setPicked] = useState(null);
   const [hovered, setHovered] = useState(null);
   const [notice, setNotice] = useState('');
@@ -245,6 +245,7 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
       <header className="sq-top">
         <button type="button" className="sq-btn sq-btn--quiet" onClick={onBack}>Back to menu</button>
         <h1>Squad Battler</h1>
+        <button type="button" className="sq-btn" onClick={onUnits}>Unit guide</button>
         <div className="sq-actions">
           <button type="button" className="sq-btn sq-btn--quiet" onClick={() => { setSquad(SUGGESTED); setPicked(null); }}>Suggest a squad</button>
           <button type="button" className="sq-btn sq-btn--quiet" disabled={!count} onClick={() => { setSquad({}); setPicked(null); }}>Clear</button>

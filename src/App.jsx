@@ -14,7 +14,7 @@ import { SquadBattler } from './SquadBattler';
 
 function App() {
   // A link ending in #squad-battler opens the prototype directly, for sharing.
-  const [appMode, setAppMode] = useState(() => (window.location.hash === '#squad-battler' ? 'squadbattler' : 'gateway')); // gateway | adventure | racing | petbattler | squadbattler | gil
+  const [appMode, setAppMode] = useState(() => (window.location.hash.startsWith('#squad-battler') ? 'squadbattler' : 'gateway')); // gateway | adventure | racing | petbattler | squadbattler | gil
   const [currentView, setCurrentView] = useState('menu'); // menu | setup | run | stats | race | battle
   const [runConfig, setRunConfig] = useState(null);
   

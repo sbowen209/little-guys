@@ -26,9 +26,10 @@ export const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'a
 
 /**
  * `kit` is what the Pet Battler card cannot say: { reach, special, passives, look }.
+ * `flavour` replaces a card's line that talks about dice; most cards keep their own.
  * The basic attack has the same power for everyone, so the Attack stat is what counts.
  */
-export const unitFromCard = (card, { reach, special, passives, look, size, boss = 1 }) => {
+export const unitFromCard = (card, { reach, special, passives, look, size, flavour = card.flavor, boss = 1 }) => {
   const { physical, affinity } = ROLES[card.role].defence;
   const type = card.typing.offensive;
   return {
@@ -37,7 +38,7 @@ export const unitFromCard = (card, { reach, special, passives, look, size, boss 
     level: card.level ?? null,
     art: card.art,
     faces: card.facing === 'Right' ? 'right' : 'left',
-    size, boss: boss > 1,
+    size, flavour, boss: boss > 1,
 
     role: card.role,
     defenceType: card.typing.defensive,
