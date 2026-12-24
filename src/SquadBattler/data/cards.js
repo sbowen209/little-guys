@@ -9,11 +9,14 @@
  * levels and stat lines have one home: level a pet up there and it is stronger here.
  *
  *   Pet Battler     Squad stat
- *   hearts          Health             40 + 16 per heart
+ *   hearts          Health             100 + 18 per heart
  *   ATK             Attack             60 + ATK, dealt as physical or affinity damage
- *   DEF             Physical defence   60 + DEF, leaning one way or the other by role
- *                   Affinity defence
+ *   DEF             Physical defence   60 + DEF
+ *                   Affinity defence   60 + DEF
  *   SPC             Special charge     used as it is
+ *
+ * The card is only the starting point. The role then shapes every stat (roles.js),
+ * and a unit's own `tune` gives the last nudge towards what it should feel like.
  */
 
 import { ELEMENT } from '../../Pets/data/constants.js';
@@ -26,11 +29,13 @@ export const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'a
 
 /**
  * `kit` is what the Pet Battler card cannot say: { reach, special, passives, look }.
+ * `tune` multiplies single stats: { hp, atk, physical, affinity, spc }.
  * `flavour` replaces a card's line that talks about dice; most cards keep their own.
  * The basic attack has the same power for everyone, so the Attack stat is what counts.
  */
-export const unitFromCard = (card, { name = card.name, reach, special, passives, look, size, flavour = card.flavor, boss = 1 }) => {
-  const { physical, affinity } = ROLES[card.role].defence;
+export const unitFromCard = (card, { name = card.name, reach, special, passives, look, size, flavour = card.flavor, tune = {}, boss = 1 }) => {
+  const role = ROLES[card.role].stats;
+  const stat = (value, key, share = 1) => Math.round(value * role[key] * (tune[key] ?? 1) * share);
   const type = card.typing.offensive;
   return {
     id: card.id,
@@ -42,14 +47,14 @@ export const unitFromCard = (card, { name = card.name, reach, special, passives,
 
     role: card.role,
     defenceType: card.typing.defensive,
-    hp: Math.round((40 + 16 * card.base.hp) * boss),
-    atk: 60 + card.base.atk,
+    hp: stat(100 + 18 * card.base.hp, 'hp', boss),
+    atk: stat(60 + card.base.atk, 'atk'),
     attackType: type,
     kind: attackKind(type),
     reach,
-    physDef: Math.round((60 + card.base.def) * physical),
-    affDef: Math.round((60 + card.base.def) * affinity),
-    spc: card.base.spc,
+    physDef: stat(60 + card.base.def, 'physical'),
+    affDef: stat(60 + card.base.def, 'affinity'),
+    spc: Math.round(card.base.spc * (tune.spc ?? 1)),
     special: { ...look, ...special, type },
     passives,
 

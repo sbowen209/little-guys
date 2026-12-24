@@ -143,7 +143,7 @@ async function report() {
   }
 
   console.log('\n2. PETS  points gained by bringing it | share of the best 100 squads | best squad with it');
-  console.log(`  ${''.padEnd(12)}${TEAMS.map((t) => t.name.padEnd(24)).join('')}where it wins most`);
+  console.log(`  ${''.padEnd(18)}${TEAMS.map((t) => t.name.padEnd(24)).join('')}where it wins most`);
   for (const id of PET_IDS) {
     const has = (t) => t.squad.some((u) => u.id === id);
     const cells = results.map(({ tried, finalists }) => {
@@ -155,7 +155,7 @@ async function report() {
       const rates = results.flatMap(({ tried }) => tried.filter((t) => t.squad.some((u) => u.id === id && columnOf(u.cell) === col)));
       return `${col}${pct(mean(rates, (t) => t.rate))}`;
     });
-    console.log(`  ${PETS[id].name.padEnd(12)}${cells.join('')}${by.join('  ')}`);
+    console.log(`  ${PETS[id].name.padEnd(18)}${cells.join('')}${by.join('  ')}`);
   }
 
   console.log('\n3. FORMATION  the same five pets in 160 layouts');

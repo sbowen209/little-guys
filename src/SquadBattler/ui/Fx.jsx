@@ -135,7 +135,8 @@ function Confetti() {
   ));
 }
 
-export default function Fx({ beat, byUid }) {
+export default function Fx({ beat }) {
+  const byUid = new Map(beat.units.map((u) => [u.uid, u]));
   const { type, move, hits } = beat;
   const landing = type === 'impact' || type === 'assist';
   const look = landing ? LOOKS[move.vfx] : null;

@@ -6,14 +6,14 @@
 
 export const holdFor = (beat) => {
   switch (beat.type) {
-    case 'round': return 750;
-    case 'windup': return beat.special ? 1400 : beat.again ? 450 : 750;
-    case 'impact': return beat.special ? 1100 : beat.swing > 0 ? 700 : 850;
-    case 'assist': return 600;
-    case 'hearts': return 900;
-    case 'stunned': return 750;
-    case 'effect': return beat.shuffle ? 1900 : beat.quick ? 600 : 1100;
-    case 'roundEnd': return 1000;
+    case 'round': return 650;
+    case 'windup': return beat.special ? 1300 : beat.again ? 400 : 620;
+    case 'impact': return beat.special ? 1000 : beat.swing > 0 ? 650 : 760;
+    case 'assist': return 520;
+    case 'hearts': return 780;
+    case 'stunned': return 650;
+    case 'effect': return beat.shuffle ? 1900 : beat.quick ? 450 : 1000;
+    case 'roundEnd': return 850;
     case 'end': return 1400;
     default: return 600;
   }

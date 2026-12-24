@@ -30,7 +30,7 @@ import { ROLE } from '../../Pets/data/constants.js';
 const BOND_GUARD = 0.75;
 const BOND_SPC = 1.5;
 const BOND_POWER = 14;
-const BURST_PER_STACK = 7;
+const BURST_PER_STACK = 6;
 const PACK_GUARD = 0.55;
 const PACK_RAGE = 1.35;
 
@@ -54,14 +54,14 @@ export const PASSIVES = {
 
   intimidating: {
     name: 'Intimidating',
-    text: '35% more damage to enemies above 85% health.',
-    dealt: ({ target }) => (target.hp / target.maxHp > 0.85 ? 1.35 : 1),
+    text: '50% more damage to enemies above 85% health.',
+    dealt: ({ target }) => (target.hp / target.maxHp > 0.85 ? 1.5 : 1),
   },
 
   relentless: {
     name: 'Relentless',
-    text: '35% more damage to enemies below 35% health.',
-    dealt: ({ target }) => (target.hp / target.maxHp < 0.35 ? 1.35 : 1),
+    text: '50% more damage to enemies below 35% health.',
+    dealt: ({ target }) => (target.hp / target.maxHp < 0.35 ? 1.5 : 1),
   },
 
   lovey_dovey: {
@@ -208,8 +208,8 @@ export const PASSIVES = {
 
   famine_feast: {
     name: 'Famine Feast',
-    text: 'After knocking out an enemy, gains 30 Attack for the rest of the fight.',
-    onKill: ({ self }) => { self.atk += 30; },
+    text: 'After knocking out an enemy, gains 25 Attack for the rest of the fight.',
+    onKill: ({ self }) => { self.atk += 25; },
   },
 
   impenetrable: {
@@ -259,8 +259,8 @@ export const PASSIVES = {
 
   bristleback: {
     name: 'Bristleback',
-    text: 'Whoever hits it takes 6 damage back.',
-    onStruck: ({ self, attacker, battle }) => battle.flatDamage(attacker, 6, self),
+    text: 'Whoever hits it takes 9 damage back.',
+    onStruck: ({ self, attacker, battle }) => battle.flatDamage(attacker, 9, self),
   },
 
   pack_leader: {
@@ -279,8 +279,8 @@ export const PASSIVES = {
 
   ossuary_guard: {
     name: 'Ossuary Guard',
-    text: 'Starts the fight with a Bone Shield that blocks 40 damage.',
-    onFightStart: ({ self, battle }) => battle.effect(self, 'Ossuary Guard', () => battle.shield(self, 40, self), [self.cell], self.side, { quick: true }),
+    text: 'Starts the fight with a Bone Shield that blocks 60 damage.',
+    onFightStart: ({ self, battle }) => battle.effect(self, 'Ossuary Guard', () => battle.shield(self, 60, self), [self.cell], self.side, { quick: true }),
   },
 
   stage_fright: {
@@ -304,8 +304,8 @@ export const PASSIVES = {
 
   second_stomach: {
     name: 'Second Stomach',
-    text: 'Heals 10 at the end of every round.',
-    onRoundEnd: ({ self, battle }) => battle.heal(self, 10, self),
+    text: 'Heals 15 at the end of every round.',
+    onRoundEnd: ({ self, battle }) => battle.heal(self, 15, self),
   },
 
   ghostly_blur: {
@@ -316,9 +316,9 @@ export const PASSIVES = {
 
   capitalize: {
     name: 'Capitalize',
-    text: 'When it stuns an enemy, that enemy also takes 15 damage and loses 50 charge.',
+    text: 'When it stuns an enemy, that enemy also takes 22 damage and loses 50 charge.',
     onStun: ({ self, target, battle }) => {
-      battle.flatDamage(target, 15, self);
+      battle.flatDamage(target, 22, self);
       battle.addCharge(target, -50);
     },
   },
@@ -364,8 +364,8 @@ export const PASSIVES = {
 
   electrocyclone: {
     name: 'Electrocyclone',
-    text: 'When hit, 25% chance to gain Zaptap: until the end of next round, it shocks anything that hits it for 14.',
-    onStruck: ({ self, battle }) => battle.inflict(self, self, { status: 'zaptap', amount: 14, chance: 0.25 }),
+    text: 'When hit, 25% chance to gain Zaptap: until the end of next round, it shocks anything that hits it for 20.',
+    onStruck: ({ self, battle }) => battle.inflict(self, self, { status: 'zaptap', amount: 20, chance: 0.25 }),
   },
 
   ambush_instinct: {

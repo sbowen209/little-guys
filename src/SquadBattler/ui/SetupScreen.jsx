@@ -140,6 +140,7 @@ function Inspector({ focus, cells, team, onRemove }) {
         <ol>
           <li>Pick a pet below, then a cell on your grid. You can also drag.</li>
           <li><strong>Where a pet stands decides who can hit it.</strong> Melee picks whoever stands first in a row. Ranged picks whoever stands last.</li>
+          <li><strong>Tanks draw attacks.</strong> Enemies that have a choice usually go for them.</li>
           <li><strong>Neighbours matter.</strong> Splash hits, shields and some passives reach adjacent cells.</li>
           <li><strong>Attacks are physical or affinity.</strong> Each meets its own defence, so match your tanks to the threat.</li>
           <li><strong>Special charge fills a meter.</strong> At 100 the pet uses its special.</li>

@@ -25,6 +25,7 @@ import { canReach, shapeCells } from './grid.js';
 import { typeMultiplier } from './types.js';
 import { TUNING as T } from './tuning.js';
 import { ROLE } from '../../Pets/data/constants.js';
+import { isTank } from '../data/roles.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
 import { fire, isImmune, multiply } from '../data/passives.js';
@@ -34,8 +35,8 @@ export const unitDef = (id) => PETS[id] ?? ENEMIES[id];
 
 /** A unit's stats at a team level. Virgil's pets pass none: their levels are already on their cards. */
 export const statsAt = (def, level = 1) => {
-  const grow = 1 + (level - 1) * T.LEVEL_GROWTH;
-  return { hp: Math.round(def.hp * grow), atk: Math.round(def.atk * grow), physDef: def.physDef, affDef: def.affDef, spc: def.spc };
+  const grow = (each) => 1 + (level - 1) * each;
+  return { hp: Math.round(def.hp * grow(T.LEVEL_HEALTH)), atk: Math.round(def.atk * grow(T.LEVEL_ATTACK)), physDef: def.physDef, affDef: def.affDef, spc: def.spc };
 };
 
 /** The Special charge stat right now, with any bond counted in. */
@@ -54,7 +55,7 @@ const createUnit = ({ id, cell, level }, side) => {
     charge: T.CHARGE_START, shield: 0, shieldFrom: null,
     alive: true, acted: false, steadyUntil: 0,
     status: {}, memo: {},
-    stats: { damage: 0, healing: 0, shielding: 0, taken: 0, kos: 0, actions: 0 },
+    stats: { damage: 0, healing: 0, shielding: 0, taken: 0, blocked: 0, kos: 0, actions: 0, fellIn: 0 },
   };
 };
 
@@ -121,6 +122,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     const absorbed = Math.min(unit.shield, amount);
     if (absorbed) {
       unit.shield -= absorbed;
+      unit.stats.blocked += absorbed;
       const shielder = byUid.get(unit.shieldFrom);
       if (shielder) shielder.stats.shielding += absorbed;
     }
@@ -131,6 +133,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     note(unit, { damage: amount - absorbed, blocked: absorbed });
     if (unit.hp <= 0 && unit.alive) {
       unit.alive = false;
+      unit.stats.fellIn = round;
       unit.status = {};
       unit.shield = 0;
       if (source && source.side !== unit.side) {
@@ -215,7 +218,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     } else if (status === 'sliced') {
       target.status.sliced = { amount: Math.min(T.SLICE_MAX, (current?.amount ?? 0) + amount) };
     } else {
-      target.status[status] = { amount: (current?.amount ?? 0) + amount, source: source.uid };
+      const most = status === 'poison' ? T.POISON_MAX : Infinity;
+      target.status[status] = { amount: Math.min(most, (current?.amount ?? 0) + amount), source: source.uid };
     }
     note(target, { statuses: [status] });
   };
@@ -333,7 +337,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     if (move.pick === 'widest') {
       return best(legal, (foe) => shapeCells(move.shape, foe.cell, { occupied: taken }).filter((c) => taken.has(c)).length);
     }
-    return rng.pick(legal);
+    // Tanks draw attacks: they go into the hat several times.
+    return rng.pick(legal.flatMap((foe) => Array(isTank(foe.def_.role) ? T.TANK_DRAW : 1).fill(foe)));
   };
 
   const at = (side, cell) => teams[side].find((u) => u.alive && u.cell === cell);
@@ -422,7 +427,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     }
     const special = unit.charge >= T.CHARGE_MAX && specialOpen(unit);
     if (special) unit.charge = 0;
-    for (const ally of standing(unit.side)) if (ally !== unit && ally.def_.role === ROLE.SUPPORT) gainCharge(ally, T.SUPPORT_SHARE);
+    // Supports charge the squad when they act, and themselves a little when anyone else does.
+    for (const ally of standing(unit.side)) {
+      if (ally === unit) continue;
+      if (unit.def_.role === ROLE.SUPPORT) addCharge(ally, T.SUPPORT_BOOST);
+      if (ally.def_.role === ROLE.SUPPORT) gainCharge(ally, T.SUPPORT_SHARE);
+    }
     // A curse picked up during this very action is spared, so it always costs a full one.
     const cursed = Boolean(unit.status.curse);
     const moods = ['advantage', 'disadvantage', 'powerful'].filter((key) => unit.status[key]);

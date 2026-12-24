@@ -29,33 +29,33 @@ import { NEW_CARDS } from './newCards.js';
 
 const KITS = {
   fluffy: {
-    reach: 'ranged', passives: ['hellfire', 'hell_flames'], size: 1.08,
+    reach: 'ranged', passives: ['hellfire', 'hell_flames'], size: 1.08, tune: { atk: 0.94 },
     look: { vfx: 'orb' },
-    special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 64, spill: 0.5, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
+    special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 62, spill: 0.4, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
   },
   fuzzy: {
     reach: 'melee', passives: ['intimidating', 'relentless'], size: 1.08,
     flavour: SPECIES.hellhound_physical.flavor,
     look: { vfx: 'bite' },
-    special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 90, pick: 'healthiest', inflict: [{ status: 'rend' }] },
+    special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 115, pick: 'healthiest', inflict: [{ status: 'rend' }] },
   },
   lovey: {
     reach: 'melee', passives: ['lovey_dovey', 'together'], size: 0.92,
     look: { vfx: 'bump', tint: '#38bdf8' },
-    special: { name: 'Bubble Shield', attack: 'support', shape: 'splash', aim: 'self', shield: 44, vfx: 'bubble' },
+    special: { name: 'Bubble Shield', attack: 'support', shape: 'splash', aim: 'self', shield: 56, vfx: 'bubble' },
   },
   dovey: {
     reach: 'ranged', passives: ['lovey_dovey', 'together'], size: 0.92,
     look: { vfx: 'orb', tint: '#f472b6' },
-    special: { name: 'Bubble Shield', attack: 'support', shape: 'splash', aim: 'self', shield: 28, heal: 28, cleanse: true, vfx: 'bubble' },
+    special: { name: 'Bubble Shield', attack: 'support', shape: 'splash', aim: 'self', shield: 42, heal: 42, cleanse: true, vfx: 'bubble' },
   },
   fish_sticks: {
-    reach: 'melee', passives: ['dolphangs', 'last_bite'], size: 1,
+    reach: 'melee', passives: ['dolphangs', 'last_bite'], size: 1, tune: { atk: 1.1 },
     look: { vfx: 'bite', tint: '#7dd3fc' },
     special: { name: 'Sonic Boom', attack: 'hybrid', shape: 'row', power: 40, pick: 'widest', inflict: [{ status: 'stun' }], vfx: 'ring' },
   },
   celery: {
-    reach: 'melee', passives: ['wristblades', 'open_wounds'], size: 1.1,
+    reach: 'melee', passives: ['wristblades', 'open_wounds'], size: 1.1, tune: { hp: 0.9, atk: 1.1 },
     flavour: 'Nothing it cuts stops bleeding.',
     look: { vfx: 'slash', tint: '#2dd4bf' },
     special: { name: 'Sever', attack: 'melee', shape: 'cross', power: 84, spill: 0.7, pick: 'widest', inflict: [{ status: 'sliced', amount: 1 }] },
@@ -63,12 +63,12 @@ const KITS = {
   peanut: {
     reach: 'melee', passives: ['first_impression'], size: 1.14,
     look: { vfx: 'zap', tint: '#fde047' },
-    special: { name: 'Static Charge', attack: 'hybrid', shape: 'chain', power: 46, spill: 0.8, pick: 'widest', gain: [{ status: 'zaptap', amount: 14 }] },
+    special: { name: 'Static Charge', attack: 'hybrid', shape: 'chain', power: 46, spill: 0.8, pick: 'widest', gain: [{ status: 'zaptap', amount: 20 }] },
   },
   syrup: {
     reach: 'ranged', passives: ['toxic_terrain', 'venom_blood', 'septic_burst'], size: 1,
     look: { vfx: 'orb', tint: '#84cc16' },
-    special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 22, inflict: [{ status: 'poison', amount: 2 }], vfx: 'rain' },
+    special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 12, inflict: [{ status: 'poison', amount: 2 }], vfx: 'rain' },
   },
   birthday_phoenix: {
     reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15,

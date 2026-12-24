@@ -11,7 +11,7 @@ const pct = (n) => `${Math.round(n * 100)}%`;
 
 export const STATUSES = {
   burn:    { label: 'Burn',   icon: '🔥', hex: '#f97316', text: `Takes ${T.BURN_POWER} damage at the end of the round, for ${T.BURN_ROUNDS} rounds.` },
-  poison:  { label: 'Poison', icon: '☠',  hex: '#84cc16', counted: true, text: `Takes ${T.POISON_PER_STACK} damage per stack at the end of every round. Does not wear off.` },
+  poison:  { label: 'Poison', icon: '☠',  hex: '#84cc16', counted: true, text: `Takes ${T.POISON_PER_STACK} damage per stack at the end of every round, up to ${T.POISON_MAX} stacks. Does not wear off.` },
   bleed:   { label: 'Bleed',  icon: '🩸', hex: '#ef4444', counted: true, text: `Takes ${T.BLEED_PER_STACK} damage per stack at the end of the round, then loses one stack.` },
   sliced:  { label: 'Sliced', icon: '✂',  hex: '#22d3ee', counted: true, text: `Takes ${pct(T.SLICE_BONUS)} more damage from hits per stack, up to ${T.SLICE_MAX} stacks.` },
   rend:    { label: 'Rend',   icon: '⛨',  hex: '#f43f5e', text: 'Both defences are halved until the end of next round.' },
@@ -34,4 +34,4 @@ export const STATUSES = {
 export const RANDOM_BUFFS = ['fade', 'zaptap', 'advantage', 'energized', 'powerful', 'bone_shield'];
 export const RANDOM_DEBUFFS = ['burn', 'rend', 'curse', 'paralyzed', 'disadvantage', 'stunt', 'bleed', 'damp', 'sliced', 'poison', 'stun'];
 /** Stacks when it is not simply 1: shock damage for Zaptap, rounds for Stunt. */
-export const RANDOM_AMOUNT = { zaptap: 14, stunt: 2 };
+export const RANDOM_AMOUNT = { zaptap: 20, stunt: 2 };

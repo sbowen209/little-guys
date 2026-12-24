@@ -228,8 +228,9 @@ export default function FightScreen({ fight, team, startSpeed, onDone, onLeave }
           <div className="sq-layer">
             {beat.units.map((unit) => <UnitReadout key={unit.uid} unit={unit} beat={beat} allies={sides[unit.side]} />)}
           </div>
-          <Fx key={index} beat={beat} byUid={byUid} />
         </div>
+        {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}
+        {[index - 1, index].filter((i) => i >= 0).map((i) => <Fx key={i} beat={fight.beats[i]} />)}
 
         {beat.type === 'round' && <div key={index} className="sq-round"><span>Round</span><strong>{beat.round}</strong></div>}
         {beat.type === 'windup' && beat.special && !beat.again && <CutIn key={index} beat={beat} byUid={byUid} />}

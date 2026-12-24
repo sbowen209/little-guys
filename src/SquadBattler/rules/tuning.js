@@ -26,18 +26,23 @@ export const TUNING = {
   /** Role traits. */
   STUN_COUNTERS: 3,
   HEART_COUNTERS: 3,
-  HEART_HEAL: 36,
+  HEART_HEAL: 54,
   /** Healers act two or three times a fight, not twenty as in a duel, so counters also come with each round. */
   HEART_PER_ROUND: 1,
   SUPPORT_SHARE: 0.15,
+  SUPPORT_BOOST: 18,
+  /** How much likelier a random pick is to land on a Tank than on anyone else in reach. */
+  TANK_DRAW: 4,
 
   /** Damage each stack deals at the end of every round. */
-  POISON_PER_STACK: 4,
-  BURN_POWER: 10,
+  POISON_PER_STACK: 2,
+  /** Longer fights would otherwise let poison run away. */
+  POISON_MAX: 8,
+  BURN_POWER: 12,
   BURN_ROUNDS: 2,
 
   /** Damage per Bleed stack at the end of a round. One stack closes each time. */
-  BLEED_PER_STACK: 8,
+  BLEED_PER_STACK: 11,
 
   /** A Faded unit takes this share of the next hit. */
   FADE_DAMAGE: 0.5,
@@ -64,7 +69,7 @@ export const TUNING = {
   PARALYZE_CHANCE: 0.25,
 
   /** Damage a single Bone Shield blocks. */
-  BONE_SHIELD: 20,
+  BONE_SHIELD: 30,
 
   /** Sunder and the like cannot take Attack below this. */
   WEAKEN_FLOOR: 50,
@@ -73,11 +78,12 @@ export const TUNING = {
   SHIELD_CAP: 0.6,
 
   /** From this round on, every hit is multiplied by this again each round, so no fight is endless. */
-  FATIGUE_ROUND: 6,
-  FATIGUE_GROWTH: 1.2,
+  FATIGUE_ROUND: 8,
+  FATIGUE_GROWTH: 1.25,
   /** Safety net only. The tests check that no fight gets near it. */
   ROUND_LIMIT: 40,
 
-  /** Health and attack a wild pet gains per level above 1. */
-  LEVEL_GROWTH: 0.1,
+  /** What a wild pet gains per level above 1. More attack than health, so harder teams are deadlier, not slower. */
+  LEVEL_HEALTH: 0.05,
+  LEVEL_ATTACK: 0.1,
 };

@@ -14,6 +14,8 @@ import { createRng } from '../../Pets/engine/rng.js';
 import { SPECIES } from '../../Pets/data/species.js';
 import { PETS, PET_CARDS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, TEAMS, teamSlots } from '../data/enemies.js';
+import { unitFromCard } from '../data/cards.js';
+import { ROLES } from '../data/roles.js';
 
 const FIGHTS = 3000;
 const sorted = (list) => [...list].sort((a, b) => a - b);
@@ -212,12 +214,18 @@ const firstHit = (attacker, target) => {
   return total / 300;
 };
 
-test('every unit is a Pet Battler pet, and its stats come from its card', () => {
+test('every unit is a Pet Battler pet, and its card still feeds its stats', () => {
   for (const id of Object.keys(ENEMIES)) assert.ok(SPECIES[id], `${id} is not a Pet Battler species`);
   for (const id of PET_IDS) {
-    assert.equal(PETS[id].spc, PET_CARDS[id].base.spc);
-    assert.equal(PETS[id].atk, 60 + PET_CARDS[id].base.atk);
-    assert.equal(PETS[id].role, PET_CARDS[id].role);
+    const card = PET_CARDS[id];
+    assert.equal(PETS[id].role, card.role);
+    assert.equal(PETS[id].defenceType, card.typing.defensive);
+    // A level-up in the Pet Battler must still make the unit stronger here.
+    const kit = { ...PETS[id], look: {}, boss: 1 };
+    const raise = (key) => unitFromCard({ ...card, base: { ...card.base, [key]: card.base[key] + 4 } }, kit);
+    const plain = unitFromCard(card, kit);
+    assert.ok(raise('atk').atk > plain.atk && raise('hp').hp > plain.hp && raise('spc').spc > plain.spc);
+    assert.ok(raise('def').physDef > plain.physDef && raise('def').affDef > plain.affDef);
   }
 });
 
@@ -290,6 +298,40 @@ test('a hit on a Faded unit does half damage', () => {
   assert.ok(Math.abs(mean(totals.faded) / mean(totals.plain) - TUNING.FADE_DAMAGE) < 0.05);
 });
 
+test('Tanks draw attacks: with a choice of targets, they are picked far more often', () => {
+  const teamB = [{ id: 'dragon_turtle', cell: 7 }, { id: 'wild_cat', cell: 9 }];
+  let tank = 0;
+  let other = 0;
+  for (let seed = 0; seed < 800; seed += 1) {
+    const { beats } = simulate({ teamA: [{ id: 'celery', cell: 8 }], teamB, seed });
+    const first = beats.find((b) => b.type === 'windup' && b.actor === 'a8' && !b.special);
+    if (!first || first.units.some((u) => u.side === 1 && !u.alive)) continue;
+    if (first.target === 'b7') tank += 1; else other += 1;
+  }
+  assert.ok(Math.abs(tank / other - TUNING.TANK_DRAW) < 1.2, `${tank} to ${other}`);
+});
+
+test('a Support charges its whole squad whenever it acts', () => {
+  const teamA = [{ id: 'syrup', cell: 2 }, { id: 'fuzzy', cell: 8 }];
+  for (let seed = 0; seed < 100; seed += 1) {
+    const { beats } = simulate({ teamA, teamB: [{ id: 'scruffy', cell: 8 }], seed });
+    const i = beats.findIndex((b) => b.type === 'windup' && b.actor === 'a2');
+    if (i < 0) continue;
+    const charge = (beat) => beat.units.find((u) => u.uid === 'a8').charge;
+    assert.ok(charge(beats[i]) === Math.min(100, charge(beats[i - 1]) + TUNING.SUPPORT_BOOST));
+  }
+});
+
+test('each role leads the squad at its own job', () => {
+  const role = (id) => PETS[id].role;
+  const best = (key) => role([...PET_IDS].sort((a, b) => PETS[b][key] - PETS[a][key])[0]);
+  assert.equal(best('physDef'), 'TANK');
+  assert.equal(best('affDef'), 'AFF_TANK');
+  assert.equal(best('atk'), 'ATTACKER');
+  assert.ok(['TANK', 'AFF_TANK'].includes(best('hp')));
+  assert.equal(Object.keys(ROLES).length, 7);
+});
+
 test('Surprise! shuffles both squads once, within the cells they already hold', () => {
   let moved = 0;
   for (const fight of fights) {
@@ -310,7 +352,9 @@ test('Cake gives two different buffs, and Birthday Beam always adds a debuff to 
     if (beat.name === 'Cake') {
       cakes += 1;
       const [hit] = beat.hits;
-      assert.equal(new Set(hit.statuses).size + (hit.shield > 0 ? 1 : 0), 2);
+      const phoenix = beat.units.find((u) => u.uid === beat.actor);
+      const full = phoenix.shield >= Math.round(phoenix.maxHp * TUNING.SHIELD_CAP); // No room for a Bone Shield.
+      assert.ok(new Set(hit.statuses).size + (hit.shield > 0 ? 1 : 0) === 2 || full);
     }
     if (beat.type === 'impact' && beat.move.name === 'Birthday Beam') {
       const hit = beat.hits.find((h) => h.uid === beat.target);
