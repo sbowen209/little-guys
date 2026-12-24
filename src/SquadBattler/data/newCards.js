@@ -6,6 +6,9 @@
  * Birthday Phoenix is as authored: 5 HP, 35 / 35 / 35, Healer, defends as Spirit,
  * Surprise!, Cake, Birthday Beam and Present. The card gives no offensive type, so
  * Spirit is used for that too.
+ *
+ * Fruit Punch came with a name and a picture. Its role, types and stats are a first
+ * draft, in the range of Virgil's other pets.
  */
 
 import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
@@ -21,5 +24,17 @@ export const NEW_CARDS = {
     level: 1,
     art: '/images/pets/BirthdayPhoenix.webp',
     facing: 'Right',
+  },
+  fruit_punch: {
+    id: 'fruit_punch',
+    name: 'Fruit Punch',
+    family: 'gorilla',
+    role: ROLE.TANK,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.SHADOW },
+    base: { hp: 6, atk: 34, def: 40, spc: 28 },
+    level: 1,
+    art: '/images/pets/FruitPunch.webp',
+    facing: 'Right',
+    flavor: 'Hits back harder. Every single time.',
   },
 };

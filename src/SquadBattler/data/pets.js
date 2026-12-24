@@ -76,6 +76,11 @@ const KITS = {
     look: { vfx: 'orb', tint: '#f0abfc' },
     special: { name: 'Birthday Beam', attack: 'hybrid', shape: 'single', gamble: [0, 40, 80, 120], randomStatus: true, vfx: 'bolt' },
   },
+  fruit_punch: {
+    reach: 'melee', passives: ['spiked'], size: 1.2, tune: { hp: 1.15, physical: 1.05, affinity: 1.05 },
+    look: { vfx: 'bump', tint: '#f43f5e' },
+    special: { name: 'Punch Drunk', attack: 'melee', shape: 'column', power: 50, spill: 0.8, pick: 'widest', inflict: [{ status: 'disadvantage', amount: 1 }] },
+  },
 };
 
 /** The card behind each pet: the Pet Battler's own, or a new one waiting to join it. */

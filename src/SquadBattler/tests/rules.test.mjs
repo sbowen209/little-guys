@@ -16,6 +16,7 @@ import { PETS, PET_CARDS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, TEAMS, teamSlots } from '../data/enemies.js';
 import { unitFromCard } from '../data/cards.js';
 import { ROLES } from '../data/roles.js';
+import { PASSIVES } from '../data/passives.js';
 
 const FIGHTS = 3000;
 const sorted = (list) => [...list].sort((a, b) => a - b);
@@ -404,4 +405,23 @@ test('a Healer heals the most hurt ally on its third Heart Counter', () => {
     assert.ok(beat.hits[0].heal > 0);
   });
   assert.ok(heals > 100, `only ${heals} heals were seen`);
+});
+
+test('Spiked adds 4 Attack for every hit, up to 40', () => {
+  const self = { atk: 80, memo: {} };
+  const attacks = Array.from({ length: 12 }, () => { PASSIVES.spiked.onStruck({ self }); return self.atk; });
+  assert.deepEqual([attacks[0], attacks[8], attacks[9], attacks[11]], [84, 116, 120, 120]);
+});
+
+test('Punch Drunk leaves everyone it hits, and does not knock out, at a disadvantage', () => {
+  let landed = 0; // Scruffy (b7) is left out: its Thick Fur blocks every debuff.
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const teamB = [{ id: 'scruffy', cell: 7 }, { id: 'mosstiff', cell: 8 }, { id: 'bone_boar', cell: 9 }];
+    const { beats } = simulate({ teamA: [{ id: 'fruit_punch', cell: 8 }, { id: 'dovey', cell: 5 }], teamB, seed });
+    for (const beat of beats.filter((b) => b.type === 'impact' && b.special && b.actor === 'a8')) {
+      const hit = beat.hits.filter((h) => h.uid[0] === 'b' && beat.units.find((u) => u.uid === h.uid).alive);
+      for (const h of hit.filter((x) => x.uid !== 'b7')) { landed += 1; assert.ok(beat.units.find((u) => u.uid === h.uid).status.disadvantage, h.uid); }
+    }
+  }
+  assert.ok(landed > 40);
 });

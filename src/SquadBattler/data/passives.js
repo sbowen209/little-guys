@@ -33,6 +33,8 @@ const BOND_POWER = 14;
 const BURST_PER_STACK = 6;
 const PACK_GUARD = 0.55;
 const PACK_RAGE = 1.35;
+const SPIKED_STEP = 4;
+const SPIKED_MAX = 40;
 
 const neighbours = (self, allies) =>
   allies.filter((ally) => ally !== self && ally.alive !== false && areAdjacent(ally.cell, self.cell));
@@ -178,6 +180,17 @@ export const PASSIVES = {
         battle.randomBuffs(self, ally, 1);
         if (killer?.alive) battle.randomDebuff(self, killer);
       }, [ally.cell], self.side);
+    },
+  },
+
+  spiked: {
+    name: 'Spiked',
+    text: `Every hit it takes adds ${SPIKED_STEP} Attack for the rest of the fight, up to ${SPIKED_MAX}.`,
+    onStruck: ({ self }) => {
+      const gained = self.memo.spiked ?? 0;
+      if (gained >= SPIKED_MAX) return;
+      self.memo.spiked = gained + SPIKED_STEP;
+      self.atk += SPIKED_STEP;
     },
   },
 
