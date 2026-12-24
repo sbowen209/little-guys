@@ -1,0 +1,90 @@
+/**
+ * One unit on the fight stage. The art and the readout (health, charge, statuses)
+ * are separate, so readouts can sit above every sprite and never be covered.
+ */
+
+import { memo } from 'react';
+import { unitDef } from '../rules/simulate.js';
+import { PASSIVES } from '../data/passives.js';
+import { STATUSES } from '../data/statuses.js';
+import { TUNING } from '../rules/tuning.js';
+import { cellCentre, unitCentre } from './layout.js';
+import { rowOf } from '../rules/grid.js';
+import { Sprite } from './Parts.jsx';
+
+const poseFor = (unit, beat, hit) => {
+  if (hit?.ko) return 'fall';
+  if (!unit.alive) return 'gone';
+  if (beat.actor === unit.uid) {
+    if (beat.type === 'windup') return beat.special ? 'charge' : 'ready';
+    if (beat.type === 'impact') return beat.move.attack === 'support' ? 'cast' : beat.move.attack === 'melee' || beat.move.vfx === 'bite' ? 'lunge' : 'shoot';
+    if (beat.type === 'assist') return 'shoot';
+    if (beat.type === 'stunned') return 'dizzy';
+    if (beat.type === 'effect') return 'cast';
+  }
+  if (hit && (hit.damage || hit.blocked)) return 'hurt';
+  if (hit && (hit.heal || hit.shield)) return 'cast';
+  return 'idle';
+};
+
+function FightUnit({ unit, beat, index }) {
+  const def = unitDef(unit.id);
+  const { x, y } = cellCentre(unit.side, unit.cell);
+  const hit = beat.hits.find((h) => h.uid === unit.uid);
+  const pose = poseFor(unit, beat, hit);
+  const dir = unit.side === 0 ? 1 : -1;
+
+  const vars = { '--dir': dir };
+  if (pose === 'lunge') {
+    const to = unitCentre(beat.target);
+    vars['--dx'] = `${to.x - x - dir * 118}px`;
+    vars['--dy'] = `${to.y - y}px`;
+  }
+  const front = pose === 'lunge' || pose === 'charge';
+
+  return (
+    <div className={`sq-unit sq-unit--${unit.side === 0 ? 'own' : 'foe'} is-${pose}`} style={{ left: x, top: y, zIndex: front ? 40 : 10 + rowOf(unit.cell), ...vars }}>
+      {pose !== 'gone' && <span className="sq-unit__shadow" />}
+      <div key={pose === 'idle' || pose === 'gone' ? pose : index} className="sq-unit__body">
+        <Sprite def={def} side={unit.side} className="sq-unit__art" style={{ height: 150 * (def.size ?? 1) }} />
+        {unit.shield > 0 && unit.alive && <span className="sq-unit__bubble" />}
+      </div>
+    </div>
+  );
+}
+
+export const UnitReadout = memo(function UnitReadout({ unit, beat, allies }) {
+  const def = unitDef(unit.id);
+  const { x, y } = cellCentre(unit.side, unit.cell);
+  const falling = beat.hits.some((h) => h.uid === unit.uid && h.ko);
+  const full = unit.charge >= TUNING.CHARGE_MAX;
+  const guarded = unit.passive === 'warlord' && PASSIVES.warlord.badge({ self: unit, allies });
+  if (!unit.alive && !falling) return null;
+
+  return (
+    <div className={`sq-unit sq-unit--${unit.side === 0 ? 'own' : 'foe'}`} style={{ left: x, top: y }}>
+      <div className="sq-plate">
+        <span className="sq-plate__name">{def.name}</span>
+        <span className={`sq-hp ${unit.hp / unit.maxHp < 0.35 ? 'is-low' : ''}`}>
+          <span className="sq-hp__fill" style={{ width: `${(unit.hp / unit.maxHp) * 100}%` }} />
+          {unit.shield > 0 && <span className="sq-hp__shield" style={{ width: `${Math.min(100, (unit.shield / unit.maxHp) * 100)}%` }} />}
+          <span className="sq-hp__text">{unit.hp}{unit.shield > 0 ? ` +${unit.shield}` : ''}<i>/{unit.maxHp}</i></span>
+        </span>
+        <span className={`sq-charge ${full ? 'is-full' : ''}`} title="Special charge"><span style={{ width: `${unit.charge}%` }} /></span>
+      </div>
+      {unit.alive && (
+        <div className="sq-tags">
+          {full && <span className="sq-tag sq-tag--special" title="Its next action is its special">★</span>}
+          {guarded && <span className="sq-tag sq-tag--guard" title="Guarded: takes 45% less damage">⛨</span>}
+          {Object.entries(unit.status).map(([key, amount]) => (
+            <span key={key} className="sq-tag" style={{ '--s': STATUSES[key].hex }} title={`${STATUSES[key].label}. ${STATUSES[key].text}`}>
+              {STATUSES[key].icon}{(key === 'poison' || key === 'cut') && <b>{amount}</b>}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});
+
+export default memo(FightUnit);

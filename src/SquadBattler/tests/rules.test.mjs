@@ -1,0 +1,197 @@
+/**
+ * @file tests/rules.test.mjs
+ * @description Checks the core rules, first on the grid itself and then by reading
+ * the beats of many random fights.   node --test src/SquadBattler/tests/
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CELLS, adjacentCells, canReach, cellsBehind, cellsInFront, columnOf, rowOf, shapeCells } from '../rules/grid.js';
+import { moveFor, simulate, unitDef } from '../rules/simulate.js';
+import { typeMultiplier } from '../rules/types.js';
+import { TUNING } from '../rules/tuning.js';
+import { createRng } from '../../Pets/engine/rng.js';
+import { PET_IDS } from '../data/pets.js';
+import { ENEMIES, TEAMS, teamSlots } from '../data/enemies.js';
+
+const FIGHTS = 3000;
+const sorted = (list) => [...list].sort((a, b) => a - b);
+
+const randomTeam = (rng, pool, size) => {
+  const ids = [...pool];
+  const cells = [...CELLS];
+  return Array.from({ length: size }, () => ({
+    id: ids.splice(Math.floor(rng.float() * ids.length), 1)[0],
+    cell: cells.splice(Math.floor(rng.float() * cells.length), 1)[0],
+  }));
+};
+
+const fights = (() => {
+  const rng = createRng(20261224);
+  return Array.from({ length: FIGHTS }, (_, i) => {
+    const teamA = randomTeam(rng, PET_IDS, 1 + Math.floor(rng.float() * 5));
+    const pick = i % 5;
+    const teamB = pick < 3 ? teamSlots(TEAMS[pick])
+      : pick === 3 ? randomTeam(rng, PET_IDS, 1 + Math.floor(rng.float() * 5))
+        : randomTeam(rng, Object.keys(ENEMIES), 1 + Math.floor(rng.float() * 5));
+    return simulate({ teamA, teamB, seed: i });
+  });
+})();
+
+const eachBeat = (visit) => {
+  for (const fight of fights) fight.beats.forEach((beat, i) => visit(beat, fight.beats[i - 1], fight));
+};
+const occupiedOn = (beat, side) => new Set(beat.units.filter((u) => u.side === side && u.alive).map((u) => u.cell));
+
+test('rows, columns, in front and behind match the drawing', () => {
+  assert.deepEqual(CELLS.filter((c) => rowOf(c) === rowOf(1)), [1, 4, 7]);
+  assert.deepEqual(CELLS.filter((c) => columnOf(c) === 'front'), [7, 8, 9]);
+  assert.deepEqual(CELLS.filter((c) => columnOf(c) === 'back'), [1, 2, 3]);
+  assert.deepEqual(cellsInFront(1), [4, 7]);
+  assert.deepEqual(cellsBehind(8), [2, 5]);
+  assert.deepEqual(sorted(adjacentCells(5)), [2, 4, 6, 8]);
+  assert.deepEqual(sorted(adjacentCells(1)), [2, 4]);
+});
+
+test('shapes cover the right cells', () => {
+  assert.deepEqual(sorted(shapeCells('splash', 5)), [2, 4, 5, 6, 8]);
+  assert.deepEqual(sorted(shapeCells('splash', 7)), [4, 7, 8]);
+  assert.deepEqual(sorted(shapeCells('row', 8)), [2, 5, 8]);
+  assert.deepEqual(sorted(shapeCells('column', 8)), [7, 8, 9]);
+  assert.deepEqual(shapeCells('pierce', 8), [8, 5]);
+  assert.deepEqual(shapeCells('pierce', 2), [2]);
+  assert.deepEqual(sorted(shapeCells('cross', 5)), [1, 3, 5, 7, 9]);
+  assert.deepEqual(sorted(shapeCells('chain', 7, { occupied: new Set([7, 4, 3]) })), [4, 7]);
+  assert.equal(shapeCells('all', 5).length, 9);
+});
+
+test('a full row hides its middle unit; a unit alone in its row is open to both', () => {
+  const full = new Set([2, 5, 8]);
+  assert.equal(canReach('melee', 5, full), false);
+  assert.equal(canReach('ranged', 5, full), false);
+  assert.equal(canReach('hybrid', 5, full), true);
+  assert.equal(canReach('melee', 8, full), true);
+  assert.equal(canReach('ranged', 2, full), true);
+  const alone = new Set([5]);
+  assert.equal(canReach('melee', 5, alone) && canReach('ranged', 5, alone), true);
+});
+
+test('a knocked-out unit stops covering the unit behind it', () => {
+  assert.equal(canReach('melee', 5, new Set([5, 8])), false);
+  assert.equal(canReach('melee', 5, new Set([5])), true);
+});
+
+test('type chart matches the prompt', () => {
+  for (const [a, b] of [['FIRE', 'EARTH'], ['EARTH', 'AIR'], ['AIR', 'WATER'], ['WATER', 'FIRE'], ['SHADOW', 'SPIRIT'], ['SPIRIT', 'SHADOW']]) {
+    assert.ok(typeMultiplier(a, b) > 1, `${a} beats ${b}`);
+  }
+  assert.equal(typeMultiplier('PHYSICAL', 'WATER'), 1);
+});
+
+test('no unit acts twice in a round, and everyone standing gets a turn', () => {
+  for (const fight of fights) {
+    let acted = new Map();
+    let units = null;
+    const closeRound = () => {
+      if (units) for (const u of units) if (u.alive) assert.equal(acted.get(u.uid), 1, `${u.uid} never acted`);
+    };
+    for (const beat of fight.beats) {
+      if (beat.type === 'round') { closeRound(); acted = new Map(); }
+      if (beat.type === 'stunned' || (beat.type === 'windup' && !beat.again)) {
+        const count = (acted.get(beat.actor) ?? 0) + 1;
+        assert.equal(count, 1, `${beat.actor} acted twice in round ${beat.round}`);
+        acted.set(beat.actor, count);
+      }
+      units = beat.units;
+    }
+  }
+});
+
+test('the teams swap after every action while both still have someone to act', () => {
+  for (const fight of fights) {
+    let last = null;
+    let before = null;
+    for (const beat of fight.beats) {
+      if (beat.type === 'stunned' || (beat.type === 'windup' && !beat.again)) {
+        const side = beat.actor[0] === 'a' ? 0 : 1;
+        if (side === last) {
+          const waiting = before.filter((u) => u.side !== side && u.alive && !u.acted);
+          assert.equal(waiting.length, 0, 'a team went twice while the other was still waiting');
+        }
+        last = side;
+      }
+      before = beat.units;
+    }
+  }
+});
+
+test('melee never picks a covered unit and ranged never picks one with a unit behind it', () => {
+  let melee = 0;
+  let ranged = 0;
+  eachBeat((beat, previous) => {
+    if (beat.type !== 'windup' || beat.move.attack === 'support') return;
+    const cell = Number(beat.target.slice(1));
+    const standing = occupiedOn(previous, beat.cellSide);
+    assert.ok(standing.has(cell), 'target was already down');
+    if (beat.move.attack === 'melee') { melee += 1; assert.ok(!cellsInFront(cell).some((c) => standing.has(c))); }
+    if (beat.move.attack === 'ranged') { ranged += 1; assert.ok(!cellsBehind(cell).some((c) => standing.has(c))); }
+  });
+  assert.ok(melee > 1000 && ranged > 1000, `only ${melee} melee and ${ranged} ranged attacks were checked`);
+});
+
+test('only units inside the lit cells are hurt by an attack', () => {
+  eachBeat((beat) => {
+    if (beat.type !== 'impact' || beat.move.attack === 'support') return;
+    for (const hit of beat.hits) {
+      const side = hit.uid[0] === 'a' ? 0 : 1;
+      if (side === beat.cellSide) assert.ok(beat.cells.includes(Number(hit.uid.slice(1))));
+      else assert.equal(hit.uid, beat.actor, 'only the attacker can be hurt back');
+    }
+  });
+});
+
+test('the move used is the one for that column', () => {
+  eachBeat((beat, previous) => {
+    if (beat.type !== 'windup' || beat.special) return;
+    const actor = beat.units.find((u) => u.uid === beat.actor);
+    const def = unitDef(actor.id);
+    const expected = moveFor(def, actor.cell);
+    const healFallback = expected.aim === 'mostHurt' && previous.units.filter((u) => u.side === actor.side && u.alive).every((u) => u.hp === u.maxHp);
+    assert.equal(beat.move.name, (healFallback ? def.moves.mid : expected).name);
+  });
+});
+
+test('every fight ends with exactly one squad standing, well inside the limit', () => {
+  let longest = 0;
+  for (const fight of fights) {
+    longest = Math.max(longest, fight.rounds);
+    assert.ok(fight.winner === 0 || fight.winner === 1);
+    const last = fight.beats.at(-1);
+    assert.equal(last.type, 'end');
+    assert.equal(last.units.some((u) => u.side !== fight.winner && u.alive), false);
+    assert.equal(last.units.some((u) => u.side === fight.winner && u.alive), true);
+  }
+  assert.ok(longest < TUNING.ROUND_LIMIT / 2, `longest fight took ${longest} rounds`);
+});
+
+test('health stays between 0 and max, and the dead stay down', () => {
+  eachBeat((beat, previous) => {
+    beat.units.forEach((u, i) => {
+      assert.ok(u.hp >= 0 && u.hp <= u.maxHp);
+      assert.equal(u.alive, u.hp > 0);
+      if (previous && previous.units.length && !previous.units[i].alive) assert.equal(u.alive, false);
+    });
+  });
+});
+
+test('the same seed gives the same fight, recorded or not', () => {
+  const teamA = [{ id: 'fluffy', cell: 2 }, { id: 'lovey', cell: 8 }, { id: 'dovey', cell: 5 }];
+  const teamB = teamSlots(TEAMS[2]);
+  for (let seed = 0; seed < 200; seed += 1) {
+    const one = simulate({ teamA, teamB, seed });
+    const two = simulate({ teamA, teamB, seed });
+    const quiet = simulate({ teamA, teamB, seed, record: false });
+    assert.deepEqual(one, two);
+    assert.deepEqual(one.stats, quiet.stats);
+  }
+});
