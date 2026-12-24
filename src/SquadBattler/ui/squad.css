@@ -63,15 +63,15 @@
 .sq-top { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-bottom: 12px; }
 .sq-top h1 { font-size: 1.9rem; }
 
-.sq-teams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+.sq-teams { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
 .sq-team {
-  display: flex; align-items: center; gap: 12px; padding: 8px 14px; text-align: left; border-radius: 10px;
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; text-align: left; border-radius: 10px;
   background: rgb(27 38 32 / 0.1); border: 2px solid transparent;
 }
 .sq-team:hover { background: rgb(27 38 32 / 0.18); }
 .sq-team.is-chosen { background: var(--peat); color: var(--text); border-color: var(--foe); }
 .sq-team__faces { display: flex; flex: none; }
-.sq-team__faces img { width: 40px; height: 44px; object-fit: contain; margin-right: -13px; }
+.sq-team__faces img { width: 36px; height: 40px; object-fit: contain; margin-right: -15px; }
 .sq-team__faces img:last-child { margin-right: 4px; }
 .sq-team__text { display: flex; flex-direction: column; min-width: 0; font-size: 0.86rem; }
 .sq-team__text strong { font-size: 1.02rem; }
@@ -110,7 +110,7 @@
 
 .sq-lesson { margin: 8px 0 10px; font-size: 0.95rem; line-height: 1.4; }
 
-.sq-roster { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.sq-roster { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 7px; }
 .sq-pet {
   display: flex; flex-direction: column; align-items: center; padding: 4px 4px 6px; border-radius: 10px;
   background: var(--peat); color: var(--text); border: 2px solid var(--peat); font-size: 0.8rem; line-height: 1.25;
@@ -157,6 +157,7 @@
 .sq-panel .sq-btn--quiet { margin-top: 10px; }
 .sq-panel .sq-btn--quiet:hover { background: var(--peat-3); }
 
+@media (max-width: 1400px) { .sq-team__faces img { width: 28px; height: 32px; margin-right: -12px; } .sq-team__text { font-size: 0.78rem; } .sq-team__text strong { font-size: 0.9rem; } }
 @media (max-width: 1400px) { .sq-reach-pair { gap: 5px; font-size: 0.7rem; } .sq-reach { gap: 2px; } }
 /* Short laptop screens: everything but the panel still fits without scrolling. */
 @media (max-height: 820px) and (min-width: 1181px) {
@@ -173,6 +174,7 @@
   .sq-notice { margin-top: 4px; }
 }
 @media (max-width: 1180px) {
+  .sq-teams { grid-template-columns: repeat(3, 1fr); }
   .sq-main { grid-template-columns: 1fr; }
   .sq-field__sides { gap: 18px; }
 }
@@ -180,7 +182,7 @@
   .sq-setup { padding: 12px 12px 24px; }
   .sq-teams { grid-template-columns: 1fr; gap: 6px; }
   .sq-field__sides { grid-template-columns: 1fr; }
-  .sq-roster { grid-template-columns: repeat(4, 1fr); }
+  .sq-roster { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* ── 3. FIGHT STAGE ──────────────────────────────────────────────── */
@@ -212,7 +214,7 @@
 .sq-bond .sq-bond__heart { fill: #f472b6; stroke: #fff; stroke-width: 3; stroke-dasharray: none; }
 
 .sq-units { isolation: isolate; }
-.sq-unit { position: absolute; width: 0; height: 0; }
+.sq-unit { position: absolute; width: 0; height: 0; transition: left calc(0.9s / var(--sp)) ease-in-out, top calc(0.9s / var(--sp)) ease-in-out; }
 .sq-unit__shadow { position: absolute; left: -62px; top: 34px; width: 124px; height: 24px; border-radius: 50%; background: rgb(27 38 32 / 0.28); }
 .sq-unit__body { position: absolute; left: -110px; bottom: -50px; width: 220px; display: flex; justify-content: center; align-items: flex-end; transform-origin: 50% 90%; }
 .sq-unit__art { max-width: 184px; object-fit: contain; object-position: bottom; }
@@ -262,6 +264,10 @@
 .sq-tag b { font-size: 14px; }
 .sq-tag--special { background: var(--gold); border-color: #7a5203; color: #2b1d02; font-size: 17px; }
 .sq-tag--guard { background: #e9edf2; color: #2a3340; border-color: #64748b; font-size: 17px; }
+
+/* Surprise! */
+.sq-confetti { position: absolute; top: 60px; width: 14px; height: 22px; border-radius: 3px; opacity: 0; animation: sqConfetti calc(1.3s / var(--sp)) calc(var(--late) / var(--sp)) ease-in both; }
+@keyframes sqConfetti { 0% { opacity: 1; transform: translateY(-40px); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--drift), 640px) rotate(var(--spin)); } }
 
 /* Things that fly, and the marks they leave. */
 .sq-fx { z-index: 60; pointer-events: none; }

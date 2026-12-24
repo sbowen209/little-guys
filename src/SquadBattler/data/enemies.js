@@ -1,6 +1,6 @@
 /**
  * @file data/enemies.js
- * @description Wild pets from the Pet Battler and the three teams they form. They
+ * @description Wild pets from the Pet Battler and the five teams they form. They
  * use the same card as Virgil's pets; see pets.js for the fields. Stats and art come
  * from src/Pets, and specials and passives keep their Pet Battler names.
  */
@@ -71,11 +71,47 @@ const KITS = {
     reach: 'ranged', passives: ['second_stomach'], size: 1.1, look: { vfx: 'orb', tint: '#f5d0fe' },
     special: { name: 'Milk', attack: 'support', shape: 'splash', aim: 'self', heal: 34, cleanse: true, vfx: 'bubble' },
   },
+
+  /* ── The Stampede ───────────────────────────────────────────────── */
+  wild_cat: {
+    reach: 'melee', passives: ['ambush_instinct', 'scent_of_blood'], size: 1, look: { vfx: 'slash', tint: '#fb923c' },
+    special: { name: 'Rip and Tear', attack: 'melee', shape: 'single', power: 72, inflict: [{ status: 'rend' }, { status: 'bleed', amount: 1 }] },
+  },
+  balto: {
+    reach: 'melee', passives: ['first_light'], size: 1.05, look: { vfx: 'bump', tint: '#fcd34d' },
+    special: { name: 'Sled Charge', attack: 'melee', shape: 'row', power: 56, spill: 0.8, pick: 'widest', vfx: 'wave' },
+  },
+  gnollbacabra: {
+    reach: 'melee', passives: ['crippling_bite', 'bonecrusher'], size: 1, look: { vfx: 'bite', tint: '#d6a46a' },
+    special: { name: 'Sunder', attack: 'melee', shape: 'single', power: 60, weaken: 30, vfx: 'slash' },
+  },
+  mega_chicken: {
+    reach: 'melee', passives: ['raking_spurs', 'death_throes'], size: 1, look: { vfx: 'slash', tint: '#f87171' },
+    special: { name: 'Talon Flurry', attack: 'melee', shape: 'column', power: 52, spill: 0.7, pick: 'widest', inflict: [{ status: 'bleed', amount: 2 }] },
+  },
+
+  /* ── The Howling ────────────────────────────────────────────────── */
+  thunder_lion: {
+    reach: 'melee', passives: ['electrofang', 'electrocyclone'], size: 1.1, look: { vfx: 'zap', tint: '#7dd3fc' },
+    special: { name: 'Thunderstorm', attack: 'hybrid', shape: 'all', power: 24, gain: [{ status: 'zaptap', amount: 14 }] },
+  },
+  hellhound_affinity: {
+    name: 'Affinity Hellhound', reach: 'ranged', passives: ['hellfire', 'hell_flames'], size: 1.05, look: { vfx: 'orb' },
+    special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 64, spill: 0.5, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
+  },
+  hellhound_physical: {
+    name: 'Physical Hellhound', reach: 'melee', passives: ['intimidating', 'relentless'], size: 1.05, look: { vfx: 'bite' },
+    special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 90, pick: 'healthiest', inflict: [{ status: 'rend' }] },
+  },
+  terror_terrier: {
+    reach: 'melee', passives: ['ghostly_blur', 'capitalize'], size: 0.95, look: { vfx: 'bite', tint: '#c4b5fd' },
+    special: { name: 'Terrorize', attack: 'melee', shape: 'splash', power: 46, spill: 0.6, pick: 'widest', inflict: [{ status: 'counter', amount: 2, targetOnly: true }], gain: [{ status: 'fade', amount: 2 }], vfx: 'ring' },
+  },
 };
 
 export const ENEMIES = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(SPECIES[id], kit)]));
 
-/** Difficulty runs 1 to 3. `cells` maps a cell number to a wild pet; `level` raises the whole team. */
+/** Difficulty runs 1 to 5. `cells` maps a cell number to a wild pet; `level` raises the whole team. */
 export const TEAMS = [
   {
     id: 'hidden_hex', name: 'The Hidden Hex', difficulty: 1, level: 3, label: 'Warm-up',
@@ -84,13 +120,25 @@ export const TEAMS = [
     tip: 'Break the row from either end, or bring specials whose shape reaches the middle.',
   },
   {
-    id: 'storm_line', name: 'The Storm Line', difficulty: 2, level: 3, label: 'Tricky',
+    id: 'stampede', name: 'The Stampede', difficulty: 2, level: 5, label: 'Steady',
+    cells: { 7: 'wild_cat', 8: 'balto', 9: 'mega_chicken', 5: 'gnollbacabra' },
+    lesson: 'Four melee attackers, all physical. They hit whoever stands first in each row, and hardest in the first round.',
+    tip: 'High physical defence in front stops most of it. Anyone standing behind a tank is safe until it falls.',
+  },
+  {
+    id: 'storm_line', name: 'The Storm Line', difficulty: 3, level: 3, label: 'Tricky',
     cells: { 1: 'watthog', 3: 'emboar', 4: 'felightning', 6: 'quillbacabra', 8: 'dragon_turtle' },
     lesson: 'Four ranged attackers, three of them affinity. They hit whoever stands last in each row, so a soft backline goes down first.',
     tip: 'Put something tough at the back of each row. High affinity defence is worth most here.',
   },
   {
-    id: 'the_pack', name: 'The Pack', difficulty: 3, level: 3, label: 'Hard',
+    id: 'the_howling', name: 'The Howling', difficulty: 4, level: 5, label: 'Tough',
+    cells: { 8: 'thunder_lion', 7: 'hellhound_physical', 4: 'terror_terrier', 2: 'hellhound_affinity' },
+    lesson: 'Splashes, fire and stuns that hit everyone standing close together.',
+    tip: 'Spread out. Leave gaps between your pets so a splash catches fewer of them.',
+  },
+  {
+    id: 'the_pack', name: 'The Pack', difficulty: 5, level: 3, label: 'Hard',
     cells: { 5: 'cerberus', 8: 'famine_wolf', 2: 'bellybummer', 4: 'punchadillo', 6: 'milk_truck' },
     lesson: 'Cerberus takes far less damage while a packmate stands in an adjacent cell, and hits harder below half health.',
     tip: 'All four packmates stand next to Cerberus. A splash on the middle hits everyone; otherwise break the pack first.',

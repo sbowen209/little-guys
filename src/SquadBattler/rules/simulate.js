@@ -14,9 +14,9 @@
  *   impact    one strike lands: `hits` says who, how much and how effective
  *   assist    Lovey or Dovey joins in
  *   hearts    a Healer's third Heart Counter heals someone
- *   stunned   a unit loses its action
- *   effect    a passive goes off
- *   roundEnd  burn, poison and regrowth tick together, in one beat
+ *   stunned   a unit loses its action, to a stun or to paralysis
+ *   effect    a passive goes off (`shuffle` when it moved everyone)
+ *   roundEnd  burn, poison, bleed and healing tick together, in one beat
  *   end       one squad is down
  */
 
@@ -28,7 +28,7 @@ import { ROLE } from '../../Pets/data/constants.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
 import { fire, isImmune, multiply } from '../data/passives.js';
-import { STATUSES } from '../data/statuses.js';
+import { RANDOM_AMOUNT, RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
 
 export const unitDef = (id) => PETS[id] ?? ENEMIES[id];
 
@@ -83,7 +83,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   const snapshot = () => units.map((u) => ({
     uid: u.uid, id: u.id, side: u.side, cell: u.cell,
     hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge,
-    ready: u.alive && u.charge + spcOf(u, standing(u.side)) >= T.CHARGE_MAX && specialOpen(u),
+    ready: u.alive && u.charge + spcOf(u, standing(u.side)) * (u.status.energized ? 2 : 1) >= T.CHARGE_MAX && specialOpen(u),
     alive: u.alive, acted: u.acted,
     status: Object.fromEntries(Object.entries(u.status).map(([k, v]) => [k, v.amount])),
   }));
@@ -110,7 +110,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
 
   /* ── CHANGES TO UNITS ──────────────────────────────────────────── */
 
-  const addCharge = (unit, amount) => { unit.charge = Math.min(T.CHARGE_MAX, unit.charge + amount); };
+  const addCharge = (unit, amount) => { unit.charge = Math.max(0, Math.min(T.CHARGE_MAX, unit.charge + amount)); };
   /** A share of the unit's own Special charge stat. */
   const gainCharge = (unit, portion) => addCharge(unit, spcOf(unit, standing(unit.side)) * portion);
 
@@ -147,16 +147,20 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   const strike = (attacker, target, { type, power, using, versus }) => {
     const effect = typeMultiplier(type, target.defenceType);
     // A physical attack meets physical defence, an affinity attack affinity defence.
-    const defence = (attacker.kind === 'physical' ? target.physDef : target.affDef) * (target.status.rend ? T.REND_DEFENCE : 1);
+    const guard = (attacker.kind === 'physical' ? target.physDef : target.affDef) - (target.status.damp?.amount ?? 0) * T.DAMP_DEFENCE;
+    const defence = Math.max(T.DEFENCE_FLOOR, guard) * (target.status.rend ? T.REND_DEFENCE : 1);
     const attack = using === 'defence' ? attacker.physDef : attacker.atk + (using === 'both' ? attacker.physDef : 0);
     const slices = target.status.sliced?.amount ?? 0;
     const bonus = versus?.roles.includes(target.def_.role) ? versus.times : 1;
     const cursed = attacker.status.curse ? T.CURSE_DAMAGE : 1;
+    const mood = ['advantage', 'disadvantage', 'powerful'].reduce((n, key) => n * (attacker.status[key] ? T[key.toUpperCase()] : 1), 1);
+    const faded = target.status.fade ? T.FADE_DAMAGE : 1;
+    if (target.status.fade && (target.status.fade.amount -= 1) <= 0) delete target.status.fade;
     const dealt = multiply(attacker, 'dealt', { target, battle });
     const taken = multiply(target, 'taken', { attacker, battle });
     const spread = 1 - T.SPREAD + rng.float() * T.SPREAD * 2;
     const amount = Math.max(1, Math.round(
-      power * (attack / defence) * effect * (1 + slices * T.SLICE_BONUS) * bonus * cursed * dealt * taken * spread * fatigue(),
+      power * (attack / defence) * effect * (1 + slices * T.SLICE_BONUS) * bonus * cursed * mood * faded * dealt * taken * spread * fatigue(),
     ));
     note(target, { effect });
     loseHp(target, amount, attacker);
@@ -204,6 +208,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       target.status.burn = { amount: T.BURN_ROUNDS, power: Math.max(power, current?.power ?? 0), source: source.uid };
     } else if (status === 'rend') {
       target.status.rend = { amount: 2 };
+    } else if (status === 'paralyzed') {
+      target.status.paralyzed = { amount: 1 };
     } else if (status === 'zaptap') {
       target.status.zaptap = { amount, rounds: 2 };
     } else if (status === 'sliced') {
@@ -243,6 +249,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     delete unit.status.heart;
     heal(patient, T.HEART_HEAL, unit);
     beat('hearts', { actor: unit.uid, name: 'Heart Counters', target: patient.uid, cells: [patient.cell], cellSide: unit.side });
+    fire(unit, 'onHearts', { battle });
   };
 
   /* ── THE API PASSIVES SEE ──────────────────────────────────────── */
@@ -251,6 +258,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     rng,
     alliesOf: (unit) => standing(unit.side),
     foesOf: (unit) => standing(1 - unit.side),
+    fallenFoesOf: (unit) => teams[1 - unit.side].filter((u) => !u.alive),
     isStunned: (unit) => Boolean(unit.status.stun),
     inflict,
     heal,
@@ -261,6 +269,27 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       if (show) note(unit, { statuses: ['charged'] });
     },
     flatDamage: (unit, amount, source) => loseHp(unit, amount, source),
+    /** Different random buffs for a unit, or one random debuff. */
+    randomBuffs: (source, target, count) => {
+      const pool = [...RANDOM_BUFFS];
+      for (let i = 0; i < count; i += 1) {
+        const [buff] = pool.splice(Math.floor(rng.float() * pool.length), 1);
+        if (buff === 'bone_shield') shield(target, T.BONE_SHIELD, source);
+        else inflict(source, target, { status: buff, amount: RANDOM_AMOUNT[buff] ?? 1 });
+      }
+    },
+    randomDebuff: (source, target) => {
+      const status = rng.pick(RANDOM_DEBUFFS);
+      inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
+    },
+    /** Everyone on both sides swaps places within the cells their squad already holds. */
+    shuffle: (unit, name) => {
+      for (const team of teams) {
+        const cells = team.map((u) => u.cell);
+        for (const u of team) u.cell = cells.splice(Math.floor(rng.float() * cells.length), 1)[0];
+      }
+      beat('effect', { actor: unit.uid, name, shuffle: true });
+    },
     /** A passive going off: run it, then show it as its own beat. */
     effect: (unit, name, run, cells, side, { quick = false } = {}) => {
       run();
@@ -344,7 +373,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       const struck = cells.map((cell) => at(foeSide, cell)).filter(Boolean);
       for (const foe of struck) {
         const main = foe === target;
-        const dealt = strike(unit, foe, { ...move, power: move.power * (main ? 1 : move.spill ?? 1) });
+        // Birthday Beam rolls its power. A roll of nothing still lands its status.
+        const power = move.gamble ? rng.pick(move.gamble) : move.power;
+        const dealt = power ? strike(unit, foe, { ...move, power: power * (main ? 1 : move.spill ?? 1) }) : 0;
+        if (!power) note(foe, { statuses: ['dud'] });
+        if (move.randomStatus && foe.alive) battle.randomDebuff(unit, foe);
         if (move.siphon) {
           const stolen = Math.min(foe.charge, unit.spc);
           foe.charge -= stolen;
@@ -353,6 +386,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
         }
         if (unit.def_.role === ROLE.STUNNER) inflict(unit, foe, { status: 'counter' });
         if (unit.def_.role === ROLE.HEALER) addHearts(unit, 1);
+        if (move.weaken && foe.alive) foe.atk = Math.max(T.WEAKEN_FLOOR, foe.atk - move.weaken);
         for (const effect of move.inflict ?? []) if (main || !effect.targetOnly) inflict(unit, foe, effect);
         if (foe.alive) fire(unit, 'onHit', { target: foe, main, battle });
       }
@@ -362,6 +396,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     }
     if (move.refund && unit.alive) addCharge(unit, move.refund);
     if (target?.alive && unit.alive && !over()) fire(unit, 'onAttackDone', { target, battle });
+  };
+
+  /** Use up one stack of a status. */
+  const spend = (unit, key) => {
+    if (unit.status[key] && (unit.status[key].amount -= 1) <= 0) delete unit.status[key];
   };
 
   const act = (unit) => {
@@ -375,17 +414,26 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       return;
     }
     // As in the Pet Battler: charge comes first, and reaching 100 fires the special at once.
-    gainCharge(unit, 1);
+    gainCharge(unit, unit.status.energized ? 2 : 1);
+    spend(unit, 'energized');
+    if (unit.status.paralyzed && rng.float() < T.PARALYZE_CHANCE) {
+      beat('stunned', { actor: unit.uid, paralyzed: true });
+      return;
+    }
     const special = unit.charge >= T.CHARGE_MAX && specialOpen(unit);
     if (special) unit.charge = 0;
     for (const ally of standing(unit.side)) if (ally !== unit && ally.def_.role === ROLE.SUPPORT) gainCharge(ally, T.SUPPORT_SHARE);
     // A curse picked up during this very action is spared, so it always costs a full one.
     const cursed = Boolean(unit.status.curse);
+    const moods = ['advantage', 'disadvantage', 'powerful'].filter((key) => unit.status[key]);
 
     const move = special ? unit.def_.special : unit.def_.attack;
     if (move.attack === 'support') support(unit, move, special);
-    else attack(unit, move, special);
-    if (cursed && unit.status.curse && (unit.status.curse.amount -= 1) <= 0) delete unit.status.curse;
+    else {
+      attack(unit, move, special);
+      for (const key of moods) spend(unit, key);
+    }
+    if (cursed) spend(unit, 'curse');
     if (!over()) payHearts(unit);
   };
 
@@ -396,7 +444,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     const order = [...units].filter((u) => u.alive).map((u) => [rng.float(), u]).sort((x, y) => x[0] - y[0]);
     for (const [, unit] of order) {
       if (over()) break;
-      const { burn, poison, rend, zaptap, stunt } = unit.status;
+      const { burn, poison, bleed, rend, zaptap, stunt } = unit.status;
       if (burn) {
         loseHp(unit, burn.power, byUid.get(burn.source));
         note(unit, { statuses: ['burn'] });
@@ -406,6 +454,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       if (unit.alive && poison) {
         loseHp(unit, poison.amount * T.POISON_PER_STACK, byUid.get(poison.source));
         note(unit, { statuses: ['poison'] });
+      }
+      if (unit.alive && bleed) {
+        loseHp(unit, bleed.amount * T.BLEED_PER_STACK, byUid.get(bleed.source));
+        note(unit, { statuses: ['bleed'] });
+        if ((bleed.amount -= 1) <= 0) delete unit.status.bleed;
       }
       if (rend && (rend.amount -= 1) <= 0) delete unit.status.rend;
       if (zaptap && (zaptap.rounds -= 1) <= 0) delete unit.status.zaptap;
@@ -423,8 +476,15 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     round += 1;
     for (const unit of units) unit.acted = false;
     beat('round', { fatigue: fatigue() });
+    if (round === 1) {
+      const shuffler = units.find((unit) => multiply(unit, 'shuffles') > 1);
+      if (shuffler) battle.shuffle(shuffler, 'Surprise!');
+    }
     if (round === 1) for (const unit of units) fire(unit, 'onFightStart', { battle });
-    for (const unit of units) if (unit.alive && !over()) fire(unit, 'onRoundStart', { battle });
+    for (const unit of units) if (unit.alive && !over()) {
+      if (unit.def_.role === ROLE.HEALER) addHearts(unit, T.HEART_PER_ROUND);
+      fire(unit, 'onRoundStart', { battle });
+    }
 
     while (!over()) {
       const ready = [0, 1].map((s) => standing(s).filter((u) => !u.acted));
@@ -442,7 +502,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   return {
     seed, winner, rounds: round, actions, beats,
     stats: units.map((u) => ({
-      uid: u.uid, id: u.id, side: u.side, alive: u.alive, hp: u.hp, maxHp: u.maxHp, ...u.stats,
+      uid: u.uid, id: u.id, side: u.side, cell: u.cell, alive: u.alive, hp: u.hp, maxHp: u.maxHp, ...u.stats,
     })),
   };
 }

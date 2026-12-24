@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { simulate, unitDef } from '../rules/simulate.js';
 import { teamSlots } from '../data/enemies.js';
+import { cellName } from './layout.js';
 import { Sprite } from './Parts.jsx';
 
 const ODDS_FIGHTS = 300;
@@ -20,7 +21,7 @@ function Table({ side, title, rows, most }) {
             <tr key={r.uid} className={r.alive ? '' : 'is-down'}>
               <th scope="row">
                 <Sprite def={unitDef(r.id)} side={side} />
-                <span>{unitDef(r.id).name} <small>{r.uid}</small><i>{r.alive ? `${r.hp} of ${r.maxHp} health left` : 'Knocked out'}</i></span>
+                <span>{unitDef(r.id).name} <small>{cellName(r)}</small><i>{r.alive ? `${r.hp} of ${r.maxHp} health left` : 'Knocked out'}</i></span>
               </th>
               <td className="sq-table__damage"><span style={{ '--share': r.damage / most }} /><b>{r.damage}</b></td>
               <td>{r.healing || '–'}</td><td>{r.shielding || '–'}</td><td>{r.taken}</td><td>{r.kos || '–'}</td>

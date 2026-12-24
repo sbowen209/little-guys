@@ -12,7 +12,7 @@ export const holdFor = (beat) => {
     case 'assist': return 600;
     case 'hearts': return 900;
     case 'stunned': return 750;
-    case 'effect': return beat.quick ? 600 : 1100;
+    case 'effect': return beat.shuffle ? 1900 : beat.quick ? 600 : 1100;
     case 'roundEnd': return 1000;
     case 'end': return 1400;
     default: return 600;

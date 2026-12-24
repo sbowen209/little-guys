@@ -12,8 +12,7 @@ import { typeMultiplier } from '../rules/types.js';
 import { TUNING } from '../rules/tuning.js';
 import { createRng } from '../../Pets/engine/rng.js';
 import { SPECIES } from '../../Pets/data/species.js';
-import { PRESETS } from '../../Pets/data/presets.js';
-import { PETS, PET_IDS } from '../data/pets.js';
+import { PETS, PET_CARDS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, TEAMS, teamSlots } from '../data/enemies.js';
 
 const FIGHTS = 3000;
@@ -32,9 +31,9 @@ const fights = (() => {
   const rng = createRng(20261224);
   return Array.from({ length: FIGHTS }, (_, i) => {
     const teamA = randomTeam(rng, PET_IDS, 1 + Math.floor(rng.float() * 5));
-    const pick = i % 5;
-    const teamB = pick < 3 ? teamSlots(TEAMS[pick])
-      : pick === 3 ? randomTeam(rng, PET_IDS, 1 + Math.floor(rng.float() * 5))
+    const pick = i % (TEAMS.length + 2);
+    const teamB = pick < TEAMS.length ? teamSlots(TEAMS[pick])
+      : pick === TEAMS.length ? randomTeam(rng, PET_IDS, 1 + Math.floor(rng.float() * 5))
         : randomTeam(rng, Object.keys(ENEMIES), 1 + Math.floor(rng.float() * 5));
     return simulate({ teamA, teamB, seed: i });
   });
@@ -43,6 +42,8 @@ const fights = (() => {
 const eachBeat = (visit) => {
   for (const fight of fights) fight.beats.forEach((beat, i) => visit(beat, fight.beats[i - 1], fight));
 };
+/** The cell a unit stands in now. Surprise! means it can differ from the one it started in. */
+const cellNow = (beat, uid) => beat.units.find((u) => u.uid === uid).cell;
 const occupiedOn = (beat, side) => new Set(beat.units.filter((u) => u.side === side && u.alive).map((u) => u.cell));
 
 test('rows, columns, in front and behind match the drawing', () => {
@@ -134,7 +135,7 @@ test('melee never picks a covered unit and ranged never picks one with a unit be
   let ranged = 0;
   eachBeat((beat, previous) => {
     if (beat.type !== 'windup' || beat.move.attack === 'support') return;
-    const cell = Number(beat.target.slice(1));
+    const cell = cellNow(beat, beat.target);
     const standing = occupiedOn(previous, beat.cellSide);
     assert.ok(standing.has(cell), 'target was already down');
     if (beat.move.attack === 'melee') { melee += 1; assert.ok(!cellsInFront(cell).some((c) => standing.has(c))); }
@@ -148,7 +149,7 @@ test('only units inside the lit cells are hurt by an attack', () => {
     if (beat.type !== 'impact' || beat.move.attack === 'support') return;
     for (const hit of beat.hits.filter((h) => h.damage + h.blocked > 0)) {
       const side = hit.uid[0] === 'a' ? 0 : 1;
-      if (side === beat.cellSide) assert.ok(beat.cells.includes(Number(hit.uid.slice(1))));
+      if (side === beat.cellSide) assert.ok(beat.cells.includes(cellNow(beat, hit.uid)));
       else assert.equal(hit.uid, beat.actor, 'only the attacker can be hurt back');
     }
   });
@@ -214,9 +215,9 @@ const firstHit = (attacker, target) => {
 test('every unit is a Pet Battler pet, and its stats come from its card', () => {
   for (const id of Object.keys(ENEMIES)) assert.ok(SPECIES[id], `${id} is not a Pet Battler species`);
   for (const id of PET_IDS) {
-    assert.equal(PETS[id].spc, PRESETS[id].base.spc);
-    assert.equal(PETS[id].atk, 60 + PRESETS[id].base.atk);
-    assert.equal(PETS[id].role, PRESETS[id].role);
+    assert.equal(PETS[id].spc, PET_CARDS[id].base.spc);
+    assert.equal(PETS[id].atk, 60 + PET_CARDS[id].base.atk);
+    assert.equal(PETS[id].role, PET_CARDS[id].role);
   }
 });
 
@@ -252,6 +253,72 @@ test('a waiting Support still charges when its allies act', () => {
     const before = charge(beats[i - 1]);
     if (before < 90) assert.ok(Math.abs(charge(beats[i]) - before - PETS.syrup.spc * TUNING.SUPPORT_SHARE) < 0.01);
   }
+});
+
+test('Bleed loses one stack at the end of every round', () => {
+  let bled = 0;
+  eachBeat((beat, previous) => {
+    // A round end that finishes the fight stops part-way through, so those are left out.
+    if (beat.type !== 'roundEnd' || !occupiedOn(beat, 0).size || !occupiedOn(beat, 1).size) return;
+    beat.units.forEach((u, i) => {
+      const before = previous.units[i].status.bleed;
+      if (!before || !u.alive) return;
+      bled += 1;
+      assert.equal(u.status.bleed ?? 0, before - 1);
+    });
+  });
+  assert.ok(bled > 50, `only ${bled} bleeds were seen`);
+});
+
+test('a hit on a Faded unit does half damage', () => {
+  const totals = { faded: [0, 0], plain: [0, 0] };
+  for (let seed = 0; seed < 400; seed += 1) {
+    const { beats } = simulate({ teamA: [{ id: 'lovey', cell: 5 }], teamB: [{ id: 'terror_terrier', cell: 5 }], seed });
+    beats.forEach((beat, i) => {
+      if (beat.type !== 'impact' || beat.actor !== 'a5' || beat.special || beat.round >= TUNING.FATIGUE_ROUND) return;
+      const before = beats[i - 1].units;
+      if (before.find((u) => u.uid === 'a5').status.curse) return;
+      const bucket = totals[before.find((u) => u.uid === 'b5').status.fade ? 'faded' : 'plain'];
+      const hit = beat.hits.find((h) => h.uid === 'b5');
+      if (hit.ko) return; // The last hit is cut short by the health that was left.
+      bucket[0] += hit.damage;
+      bucket[1] += 1;
+    });
+  }
+  const mean = ([sum, count]) => sum / count;
+  assert.ok(totals.faded[1] > 100 && totals.plain[1] > 100);
+  assert.ok(Math.abs(mean(totals.faded) / mean(totals.plain) - TUNING.FADE_DAMAGE) < 0.05);
+});
+
+test('Surprise! shuffles both squads once, within the cells they already hold', () => {
+  let moved = 0;
+  for (const fight of fights) {
+    const shuffles = fight.beats.filter((b) => b.shuffle);
+    const invited = fight.beats[0].units.some((u) => u.id === 'birthday_phoenix');
+    assert.equal(shuffles.length, invited ? 1 : 0);
+    const cells = (beat, side) => sorted(beat.units.filter((u) => u.side === side).map((u) => u.cell));
+    for (const side of [0, 1]) assert.deepEqual(cells(fight.beats.at(-1), side), cells(fight.beats[0], side));
+    if (invited && fight.beats[0].units.some((u, i) => u.cell !== shuffles[0].units[i].cell)) moved += 1;
+  }
+  assert.ok(moved > 300, `only ${moved} fights were really shuffled`);
+});
+
+test('Cake gives two different buffs, and Birthday Beam always adds a debuff to anyone it leaves standing', () => {
+  let cakes = 0;
+  let beams = 0;
+  eachBeat((beat) => {
+    if (beat.name === 'Cake') {
+      cakes += 1;
+      const [hit] = beat.hits;
+      assert.equal(new Set(hit.statuses).size + (hit.shield > 0 ? 1 : 0), 2);
+    }
+    if (beat.type === 'impact' && beat.move.name === 'Birthday Beam') {
+      const hit = beat.hits.find((h) => h.uid === beat.target);
+      // A stun can be shrugged off by someone who was only just stunned.
+      if (!hit.ko && hit.statuses.filter((s) => s !== 'dud').length) beams += 1;
+    }
+  });
+  assert.ok(cakes > 50 && beams > 100, `only ${cakes} cakes and ${beams} beams were seen`);
 });
 
 test('three Stun Counters become a stun, and Thick Fur shrugs off every debuff', () => {

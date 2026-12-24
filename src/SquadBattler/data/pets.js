@@ -1,6 +1,6 @@
 /**
  * @file data/pets.js
- * @description Virgil's eight pets: what each one adds to its Pet Battler card.
+ * @description Virgil's pets: what each one adds to its Pet Battler card.
  *
  *   reach     'melee' | 'ranged', the same from every cell
  *   passives  ids from passives.js
@@ -16,6 +16,8 @@
  *     heal / shield / cleanse   for support specials, with aim: 'self' | 'mostHurt'
  *     using    'defence' hits with physical defence, 'both' adds it to attack
  *     versus   { roles, times } extra damage against those roles
+ *     gamble   power is picked at random from this list.   randomStatus   adds one random debuff
+ *     weaken   takes this much Attack off everyone hit, for the rest of the fight
  *     refund   charge regained afterwards.   siphon   steals charge and heals from the damage
  *   look      { vfx, tint }: which projectile or slash the screen draws, and its colour
  */
@@ -23,6 +25,7 @@
 import { PRESETS } from '../../Pets/data/presets.js';
 import { SPECIES } from '../../Pets/data/species.js';
 import { unitFromCard } from './cards.js';
+import { NEW_CARDS } from './newCards.js';
 
 const KITS = {
   fluffy: {
@@ -67,9 +70,16 @@ const KITS = {
     look: { vfx: 'orb', tint: '#84cc16' },
     special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 22, inflict: [{ status: 'poison', amount: 2 }], vfx: 'rain' },
   },
+  birthday_phoenix: {
+    reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15,
+    look: { vfx: 'orb', tint: '#f0abfc' },
+    special: { name: 'Birthday Beam', attack: 'hybrid', shape: 'single', gamble: [0, 40, 80, 120], randomStatus: true, vfx: 'bolt' },
+  },
 };
 
-export const PETS = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(PRESETS[id], kit)]));
+/** The card behind each pet: the Pet Battler's own, or a new one waiting to join it. */
+export const PET_CARDS = { ...PRESETS, ...NEW_CARDS };
+export const PETS = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(PET_CARDS[id], kit)]));
 export const PET_IDS = Object.keys(PETS);
 
 /** What "Suggest a squad" places. Deliberately decent and not the answer to every team. */

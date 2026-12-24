@@ -26,7 +26,7 @@ const poseFor = (unit, beat, hit) => {
   return 'idle';
 };
 
-function FightUnit({ unit, beat, index }) {
+function FightUnit({ unit, beat, index, target }) {
   const def = unitDef(unit.id);
   const { x, y } = cellCentre(unit.side, unit.cell);
   const hit = beat.hits.find((h) => h.uid === unit.uid);
@@ -35,7 +35,7 @@ function FightUnit({ unit, beat, index }) {
 
   const vars = { '--dir': dir };
   if (pose === 'lunge') {
-    const to = unitCentre(beat.target);
+    const to = unitCentre(target);
     vars['--dx'] = `${to.x - x - dir * 118}px`;
     vars['--dy'] = `${to.y - y}px`;
   }

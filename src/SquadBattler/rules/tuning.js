@@ -27,12 +27,20 @@ export const TUNING = {
   STUN_COUNTERS: 3,
   HEART_COUNTERS: 3,
   HEART_HEAL: 36,
+  /** Healers act two or three times a fight, not twenty as in a duel, so counters also come with each round. */
+  HEART_PER_ROUND: 1,
   SUPPORT_SHARE: 0.15,
 
   /** Damage each stack deals at the end of every round. */
   POISON_PER_STACK: 4,
   BURN_POWER: 10,
   BURN_ROUNDS: 2,
+
+  /** Damage per Bleed stack at the end of a round. One stack closes each time. */
+  BLEED_PER_STACK: 8,
+
+  /** A Faded unit takes this share of the next hit. */
+  FADE_DAMAGE: 0.5,
 
   /** Extra damage taken per Sliced, and the most a unit can carry. */
   SLICE_BONUS: 0.12,
@@ -42,6 +50,24 @@ export const TUNING = {
   REND_DEFENCE: 0.5,
   /** A Cursed unit deals this share of its damage. */
   CURSE_DAMAGE: 0.5,
+
+  /** One stack each is spent per attack. */
+  ADVANTAGE: 1.3,
+  DISADVANTAGE: 0.7,
+  POWERFUL: 1.6,
+
+  /** Lost from both defences per Damp stack, down to the floor. */
+  DAMP_DEFENCE: 8,
+  DEFENCE_FLOOR: 30,
+
+  /** Chance a Paralyzed unit loses an action. */
+  PARALYZE_CHANCE: 0.25,
+
+  /** Damage a single Bone Shield blocks. */
+  BONE_SHIELD: 20,
+
+  /** Sunder and the like cannot take Attack below this. */
+  WEAKEN_FLOOR: 50,
 
   /** Shields stack up to this share of max HP. */
   SHIELD_CAP: 0.6,

@@ -14,7 +14,7 @@ import { ENEMIES, TEAMS } from '../data/enemies.js';
 import { PASSIVES } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
 import { STATUSES } from '../data/statuses.js';
-import { ATTACK_LABEL, ATTACK_TEXT, moveEffects, shapeText, typeMeta } from './describe.js';
+import { ATTACK_LABEL, ATTACK_TEXT, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
 import { AttackIcon, ShapeIcon, Sprite } from './Parts.jsx';
 
 /* ── DATA ────────────────────────────────────────────────────────── */
@@ -58,7 +58,7 @@ const matchups = ({ attackType, defenceType }) => {
 };
 
 /** Status words this unit uses that its own text does not explain. */
-const EXPLAIN = { burn: /burn/i, poison: /poison/i, sliced: /sliced/i, stun: /stun/i };
+const EXPLAIN = { burn: /burn/i, poison: /poison/i, bleed: /bleed/i, sliced: /sliced/i, stun: /stun/i, fade: /\d Fade/ };
 const keywords = (unit) => {
   const said = [...moveEffects(unit.special), ...unit.passives.map((id) => PASSIVES[id].text), ROLES[unit.role].text].join(' ');
   return Object.keys(EXPLAIN).filter((key) => EXPLAIN[key].test(said)).map((key) => STATUSES[key]);
@@ -112,7 +112,7 @@ function SpecialCard({ unit }) {
     <div className="rounded-lg border px-4 py-3 backdrop-blur-sm" style={{ borderColor: `${hex}88`, background: `linear-gradient(135deg, ${hex}26, rgb(28 25 23 / 0.75) 65%)` }}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-serif text-xl font-bold text-white">{move.name}</span>
-        {move.power && <span className="shrink-0 font-mono text-sm font-bold text-stone-200 tabular-nums">{move.power} power</span>}
+        {powerText(move) && <span className="shrink-0 font-mono text-sm font-bold text-stone-200 tabular-nums">{powerText(move)}</span>}
       </div>
       <p className="mt-1.5 flex items-center gap-2.5 text-sm text-stone-300">
         <ShapeIcon shape={move.shape} own={help !== unit.wild} help={help} size={34} />
@@ -128,12 +128,13 @@ function SpecialCard({ unit }) {
 }
 
 function Passive({ id }) {
-  const { name, text } = PASSIVES[id];
+  const { name, text, legendary } = PASSIVES[id];
   return (
     <li className={CARD}>
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className="text-amber-500">✦</span>
         <span className="font-serif font-bold tracking-wide text-stone-100">{name}</span>
+        {legendary && <span className="rounded border border-orange-400/50 bg-orange-400/10 px-1.5 text-xs font-semibold text-orange-300">Legendary</span>}
       </div>
       <p className="mt-0.5 pl-6 text-sm leading-snug text-stone-300">{text}</p>
     </li>

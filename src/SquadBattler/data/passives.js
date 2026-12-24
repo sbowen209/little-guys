@@ -15,6 +15,8 @@
  *   onStun         ({ self, target, battle })         its Stun Counters just stunned an enemy
  *   onKill         ({ self, target, battle })         it knocked an enemy out
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
+ *   shuffles       2                both squads change places before anything else (Surprise!)
+ *   onHearts       ({ self, battle })                 its Heart Counters just healed someone
  *   onFightStart   ({ self, battle })
  *   onRoundStart   ({ self, battle })
  *   onRoundEnd     ({ self, battle })
@@ -154,6 +156,31 @@ export const PASSIVES = {
     },
   },
 
+  surprise: {
+    name: 'Surprise!',
+    text: 'When the fight starts, both squads are shuffled: everyone swaps places at random within the cells their squad holds.',
+    legendary: true,
+    shuffles: 2,
+  },
+
+  cake: {
+    name: 'Cake',
+    text: 'When its Heart Counters heal an ally, it also gains two random buffs: Fade, Zaptap, Advantage, Energized, Powerful or Bone Shield.',
+    onHearts: ({ self, battle }) => battle.effect(self, 'Cake', () => battle.randomBuffs(self, self, 2), [self.cell], self.side),
+  },
+
+  present: {
+    name: 'Present',
+    text: 'When knocked out, gives a random ally one of Cake\'s buffs, and whoever did it one of Birthday Beam\'s debuffs.',
+    onKO: ({ self, killer, battle }) => {
+      const ally = battle.rng.pick(battle.alliesOf(self));
+      battle.effect(self, 'Present', () => {
+        battle.randomBuffs(self, ally, 1);
+        if (killer?.alive) battle.randomDebuff(self, killer);
+      }, [ally.cell], self.side);
+    },
+  },
+
   /* ── Wild pets ──────────────────────────────────────────────────── */
   thick_fur: {
     name: 'Thick Fur',
@@ -175,7 +202,7 @@ export const PASSIVES = {
 
   photosynthesis: {
     name: 'Photosynthesis',
-    text: 'Gains a Heart Counter at the start of every round.',
+    text: 'Gains an extra Heart Counter at the start of every round.',
     onRoundStart: ({ self, battle }) => battle.addHearts(self, 1),
   },
 
@@ -279,6 +306,78 @@ export const PASSIVES = {
     name: 'Second Stomach',
     text: 'Heals 10 at the end of every round.',
     onRoundEnd: ({ self, battle }) => battle.heal(self, 10, self),
+  },
+
+  ghostly_blur: {
+    name: 'Ghostly Blur',
+    text: 'When hit, 50% chance to Fade: the next hit against it does half damage.',
+    onStruck: ({ self, battle }) => battle.inflict(self, self, { status: 'fade', amount: 1, chance: 0.5 }),
+  },
+
+  capitalize: {
+    name: 'Capitalize',
+    text: 'When it stuns an enemy, that enemy also takes 15 damage and loses 50 charge.',
+    onStun: ({ self, target, battle }) => {
+      battle.flatDamage(target, 15, self);
+      battle.addCharge(target, -50);
+    },
+  },
+
+  crippling_bite: {
+    name: 'Crippling Bite',
+    text: 'Attacks have a 1 in 3 chance to Curse: the enemy\'s next action deals half damage.',
+    attack: { inflict: [{ status: 'curse', amount: 1, chance: 1 / 3 }] },
+  },
+
+  bonecrusher: {
+    name: 'Bonecrusher',
+    text: 'Whoever hits it has a 25% chance to have both defences halved until the end of next round.',
+    onStruck: ({ self, attacker, battle }) => battle.inflict(self, attacker, { status: 'rend', chance: 0.25 }),
+  },
+
+  first_light: {
+    name: 'First Light',
+    text: 'Deals double damage on its first action of the fight.',
+    dealt: ({ self }) => (self.stats.actions === 1 ? 2 : 1),
+  },
+
+  raking_spurs: {
+    name: 'Raking Spurs',
+    text: 'Attacks have a 50% chance to add 1 Bleed.',
+    attack: { inflict: [{ status: 'bleed', amount: 1, chance: 0.5 }] },
+  },
+
+  death_throes: {
+    name: 'Death Throes',
+    text: 'Whoever knocks it out has both defences halved until the end of next round.',
+    onKO: ({ self, killer, battle }) => {
+      if (!killer?.alive) return;
+      battle.effect(self, 'Death Throes', () => battle.inflict(self, killer, { status: 'rend' }), [killer.cell], killer.side);
+    },
+  },
+
+  electrofang: {
+    name: 'Electrofang',
+    text: 'Attacks have a 1 in 3 chance to add another Stun Counter.',
+    attack: { inflict: [{ status: 'counter', amount: 1, chance: 1 / 3 }] },
+  },
+
+  electrocyclone: {
+    name: 'Electrocyclone',
+    text: 'When hit, 25% chance to gain Zaptap: until the end of next round, it shocks anything that hits it for 14.',
+    onStruck: ({ self, battle }) => battle.inflict(self, self, { status: 'zaptap', amount: 14, chance: 0.25 }),
+  },
+
+  ambush_instinct: {
+    name: 'Ambush Instinct',
+    text: '35% more damage to enemies that are at least half charged.',
+    dealt: ({ target }) => (target.charge >= 50 ? 1.35 : 1),
+  },
+
+  scent_of_blood: {
+    name: 'Scent of Blood',
+    text: '10% more damage for every enemy already knocked out.',
+    dealt: ({ self, battle }) => 1 + 0.1 * battle.fallenFoesOf(self).length,
   },
 };
 

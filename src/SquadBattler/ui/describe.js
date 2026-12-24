@@ -42,18 +42,25 @@ export const moveEffects = (move) => {
   if (move.using === 'both') out.push('Adds its physical defence to its attack');
   if (move.versus) out.push(`${pct(move.versus.times - 1)} more damage to tanks`);
   if (move.siphon) out.push('Heals for half the damage and steals special charge');
+  if (move.gamble) out.push(`Power is a surprise: ${move.gamble.slice(0, -1).join(', ')} or ${move.gamble.at(-1)}`);
+  if (move.randomStatus) out.push('Adds one random debuff');
+  if (move.weaken) out.push(`Takes ${move.weaken} Attack off the enemy for the rest of the fight`);
   if (move.refund) out.push(`Regains ${move.refund} charge`);
   if (move.heal) out.push(`Heals ${move.heal}`);
   if (move.shield) out.push(`Shields for ${move.shield}`);
   if (move.cleanse) out.push('Clears debuffs');
   for (const effect of move.inflict ?? []) out.push(inflictText(effect));
   if (move.selfShield) out.push(`Shields itself for ${move.selfShield}`);
-  for (const { amount } of move.gain ?? []) out.push(`Until the end of next round, shocks anything that hits it for ${amount}`);
+  for (const { status, amount } of move.gain ?? []) {
+    out.push(status === 'zaptap' ? `Until the end of next round, shocks anything that hits it for ${amount}` : `Gains ${amount} ${STATUSES[status].label}`);
+  }
   if (move.attack !== 'support' && move.shape !== 'single' && move.spill) out.push(`Others hit take ${pct(move.spill)}`);
   if (move.pick) out.push(PICKS[move.pick]);
   if (move.aim === 'mostHurt') out.push('Waits until someone is hurt');
   return out;
 };
+
+export const powerText = (move) => (move.gamble ? `${move.gamble[0]} to ${move.gamble.at(-1)} power` : move.power ? `${move.power} power` : null);
 
 export const shapeText = (move) => {
   if (move.shape === 'single' && move.attack !== 'support') return 'Single target';
@@ -82,6 +89,6 @@ export const exposure = (cell, named) => {
 };
 
 /** Things that happen to a unit without leaving a status on it. */
-export const EVENT_WORDS = { shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Full charge' };
+export const EVENT_WORDS = { dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Full charge' };
 
 export const effectWord = (effect) => (effect > 1 ? 'Super effective' : effect < 1 ? 'Resisted' : null);

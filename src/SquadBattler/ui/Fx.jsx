@@ -52,8 +52,8 @@ const MARKS = {
   ),
 };
 
-function Mark({ uid, kind, colour, big }) {
-  const { x, y } = unitCentre(uid);
+function Mark({ unit, kind, colour, big }) {
+  const { x, y } = unitCentre(unit);
   const size = big ? 230 : 170;
   return (
     <svg className={`sq-mark sq-mark--${kind}`} viewBox="0 0 180 180" width={size} height={size} style={{ left: x - size / 2, top: y - size / 2 - 14, color: colour }}>
@@ -73,9 +73,9 @@ const lightning = (points) => points.slice(1).map((to, i) => {
   }).join(' ');
 }).join(' ');
 
-function Travel({ kind, beat, colour }) {
-  const from = unitCentre(beat.actor);
-  const to = unitCentre(beat.target);
+function Travel({ kind, beat, colour, byUid }) {
+  const from = unitCentre(byUid.get(beat.actor));
+  const to = unitCentre(byUid.get(beat.target));
   if (kind === 'zap') {
     const stops = beat.move.shape === 'chain' ? beat.cells.map((cell) => cellCentre(beat.cellSide, cell)) : [to];
     const path = lightning([from, ...stops]);
@@ -101,8 +101,8 @@ function Travel({ kind, beat, colour }) {
   );
 }
 
-function Pop({ hit, tick }) {
-  const { x, y } = unitCentre(hit.uid);
+function Pop({ hit, unit, tick }) {
+  const { x, y } = unitCentre(unit);
   const word = hit.damage || hit.blocked ? effectWord(hit.effect) : null;
   const tone = hit.effect > 1 ? 'super' : hit.effect < 1 ? 'weak' : '';
   return (
@@ -123,7 +123,19 @@ function Pop({ hit, tick }) {
   );
 }
 
-export default function Fx({ beat }) {
+/** Paper confetti for Surprise! Spread by index, so it is the same every time. */
+function Confetti() {
+  const colours = ['#f472b6', '#facc15', '#38bdf8', '#4ade80', '#a78bfa', '#fb923c'];
+  return Array.from({ length: 70 }, (_, i) => (
+    <span
+      key={i}
+      className="sq-confetti"
+      style={{ left: (i * 229) % 1600, background: colours[i % 6], '--late': `${((i * 37) % 60) / 100}s`, '--spin': `${360 + ((i * 97) % 540)}deg`, '--drift': `${((i * 53) % 160) - 80}px` }}
+    />
+  ));
+}
+
+export default function Fx({ beat, byUid }) {
   const { type, move, hits } = beat;
   const landing = type === 'impact' || type === 'assist';
   const look = landing ? LOOKS[move.vfx] : null;
@@ -132,10 +144,11 @@ export default function Fx({ beat }) {
   const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide) : [];
   return (
     <div className="sq-layer sq-fx">
-      {look?.travel && <Travel kind={look.travel} beat={beat} colour={colour} />}
-      {look && struck.map((h) => <Mark key={h.uid} uid={h.uid} kind={look.mark} colour={colour} big={beat.special && h.uid === beat.target} />)}
-      {type === 'effect' && !beat.quick && hits.map((h) => <Mark key={h.uid} uid={h.uid} kind="burst" colour={colour} />)}
-      {type !== 'windup' && hits.map((h) => <Pop key={h.uid} hit={h} tick={type === 'roundEnd' || beat.quick} />)}
+      {beat.shuffle && <Confetti />}
+      {look?.travel && <Travel kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
+      {look && struck.map((h) => <Mark key={h.uid} unit={byUid.get(h.uid)} kind={look.mark} colour={colour} big={beat.special && h.uid === beat.target} />)}
+      {type === 'effect' && !beat.quick && hits.map((h) => <Mark key={h.uid} unit={byUid.get(h.uid)} kind="burst" colour={colour} />)}
+      {type !== 'windup' && hits.map((h) => <Pop key={h.uid} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} />)}
     </div>
   );
 }

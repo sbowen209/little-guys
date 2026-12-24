@@ -11,7 +11,7 @@ import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS, SUGGESTED } from '../data/pets.js';
 import { TEAMS } from '../data/enemies.js';
 import { PASSIVES } from '../data/passives.js';
-import { ATTACK_LABEL, exposure, moveEffects, shapeText, typeMeta } from './describe.js';
+import { ATTACK_LABEL, exposure, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
 import { ROLES } from '../data/roles.js';
 import { AttackChip, AttackIcon, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 
@@ -104,7 +104,7 @@ function SpecialText({ move, def, side, charge }) {
   const boosted = charge > def.spc;
   return (
     <>
-      <div className="sq-special"><strong>{move.name}</strong>{move.power ? <span>{move.power} power</span> : null}</div>
+      <div className="sq-special"><strong>{move.name}</strong>{powerText(move) && <span>{powerText(move)}</span>}</div>
       <div className="sq-move__chips">
         {!help && <TypeChip type={move.type} kind={def.kind} />}
         <AttackChip attack={move.attack} />
@@ -238,7 +238,9 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
 
   const hint = picked?.side === 0
     ? pickedCell ? `Choose another cell to move ${PETS[picked.id].name}, or a pet to swap with.` : `Now choose a cell for ${PETS[picked.id].name}.`
-    : count ? '' : 'Choose a pet to begin.';
+    : Object.values(squad).some((id) => PETS[id].passives.some((key) => PASSIVES[key].shuffles))
+      ? 'Surprise! Birthday Phoenix will shuffle both squads when the fight starts. The cells you fill stay the same.'
+      : count ? '' : 'Choose a pet to begin.';
 
   return (
     <div className="sq-setup">

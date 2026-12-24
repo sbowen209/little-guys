@@ -19,4 +19,6 @@ export const cellCentre = (side, cell) => {
 };
 
 export const sideOf = (uid) => (uid[0] === 'a' ? 0 : 1);
-export const unitCentre = (uid) => cellCentre(sideOf(uid), Number(uid.slice(1)));
+/** Where a unit stands now. Its uid keeps the cell it started in, which Surprise! can change. */
+export const unitCentre = (unit) => cellCentre(unit.side, unit.cell);
+export const cellName = ({ side, cell }) => `${side === 0 ? 'a' : 'b'}${cell}`;

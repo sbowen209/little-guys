@@ -4,9 +4,9 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CELLS, COLUMNS, COLUMN_LABEL, areAdjacent, rowOf } from '../rules/grid.js';
+import { CELLS, COLUMNS, COLUMN_LABEL, areAdjacent } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
-import { STAGE, cellCentre, sideOf, unitCentre } from './layout.js';
+import { STAGE, cellCentre, cellName, sideOf, unitCentre } from './layout.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
 import { EVENT_WORDS, effectWord, moveColour, shapeText } from './describe.js';
 import { STATUSES } from '../data/statuses.js';
@@ -57,22 +57,23 @@ function Cells({ beat, byUid }) {
   const lit = beat.cells && beat.type !== 'round' ? new Set(beat.cells) : new Set();
   const helping = beat.move ? beat.move.attack === 'support' : beat.actor && sideOf(beat.actor) === beat.cellSide;
   const colour = helping ? HELP_COLOUR : HURT_COLOUR;
-  const target = beat.target ? Number(beat.target.slice(1)) : null;
+  const target = beat.target ? byUid.get(beat.target).cell : null;
+  const byCell = new Map(beat.units.map((u) => [cellName(u), u]));
   return (
     <div className="sq-layer">
       {[0, 1].map((side) => CELLS.map((cell) => {
         const { x, y } = cellCentre(side, cell);
-        const uid = `${side === 0 ? 'a' : 'b'}${cell}`;
-        const unit = byUid.get(uid);
+        const name = cellName({ side, cell });
+        const unit = byCell.get(name);
         const on = side === beat.cellSide && lit.has(cell);
         const classes = [
           'sq-cell', side === 0 ? 'sq-cell--own' : 'sq-cell--foe',
           on && 'is-lit', on && cell === target && 'is-target',
-          beat.actor === uid && 'is-acting', unit?.alive && unit.acted && 'has-acted', unit && !unit.alive && 'is-down',
+          unit && beat.actor === unit.uid && 'is-acting', unit?.alive && unit.acted && 'has-acted', unit && !unit.alive && 'is-down',
         ].filter(Boolean).join(' ');
         return (
-          <div key={uid} className={classes} style={{ left: x, top: y, '--c': colour }}>
-            <span className="sq-cell__id">{uid}</span>
+          <div key={name} className={classes} style={{ left: x, top: y, '--c': colour }}>
+            <span className="sq-cell__id">{name}</span>
             {unit && !unit.alive && <span className="sq-cell__ko">KO</span>}
           </div>
         );
@@ -90,8 +91,8 @@ function Bond({ units }) {
   return units.filter((u) => u.alive && u.id === 'lovey').map((lovey) => {
     const dovey = units.find((u) => u.alive && u.id === 'dovey' && u.side === lovey.side && areAdjacent(u.cell, lovey.cell));
     if (!dovey) return null;
-    const from = unitCentre(lovey.uid);
-    const to = unitCentre(dovey.uid);
+    const from = unitCentre(lovey);
+    const to = unitCentre(dovey);
     const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
     return (
       <svg key={lovey.uid} className="sq-layer sq-bond" viewBox="0 0 1600 900">
@@ -124,7 +125,7 @@ function Tracker({ units, beat }) {
 
 const nameOf = (uid, byUid) => {
   const unit = byUid.get(uid);
-  return <span>{unitDef(unit.id).name} <small>{uid}</small></span>;
+  return <span>{unitDef(unit.id).name} <small>{cellName(unit)}</small></span>;
 };
 
 function Outcome({ hit, byUid }) {
@@ -156,7 +157,7 @@ function Caption({ beat, byUid }) {
   const { move, type } = beat;
   const line = {
     round: beat.fatigue > 1 ? `Round ${beat.round}. Tempers are rising: every hit now deals ${beat.fatigue.toFixed(1)} times damage.` : `Round ${beat.round} begins.`,
-    stunned: 'Stunned, and loses its turn.',
+    stunned: beat.paralyzed ? 'Paralyzed, and loses its turn.' : 'Stunned, and loses its turn.',
     roundEnd: 'End of the round.',
     end: beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down.',
   }[type];
@@ -166,7 +167,7 @@ function Caption({ beat, byUid }) {
       <div className="sq-caption__who">
         {def && <span className="sq-caption__name">{nameOf(beat.actor, byUid)}{type === 'assist' ? ' joins in' : ''}</span>}
         {move && <strong className="sq-caption__move">{move.name}</strong>}
-        {(type === 'effect' || type === 'hearts') && <strong className="sq-caption__move">{beat.name}</strong>}
+        {(type === 'effect' || type === 'hearts') && <strong className="sq-caption__move">{beat.name}{beat.shuffle ? ' Everyone swaps places!' : ''}</strong>}
         {line && <strong className="sq-caption__move">{line}</strong>}
       </div>
       {move && type !== 'assist' && (
@@ -200,7 +201,6 @@ export default function FightScreen({ fight, team, startSpeed, onDone, onLeave }
   const [ref, scale] = useStageScale();
   const byUid = useMemo(() => new Map(beat.units.map((u) => [u.uid, u])), [beat]);
   const sides = useMemo(() => [0, 1].map((s) => beat.units.filter((u) => u.side === s)), [beat]);
-  const drawn = useMemo(() => [...beat.units].sort((a, b) => rowOf(a.cell) - rowOf(b.cell)), [beat]);
 
   useEffect(() => { if (finished) onDone(speed); }, [finished, onDone, speed]);
 
@@ -223,12 +223,12 @@ export default function FightScreen({ fight, team, startSpeed, onDone, onLeave }
           <Cells beat={beat} byUid={byUid} />
           <Bond units={beat.units} />
           <div className="sq-layer sq-units">
-            {drawn.map((unit) => <FightUnit key={unit.uid} unit={unit} beat={beat} index={index} />)}
+            {beat.units.map((unit) => <FightUnit key={unit.uid} unit={unit} beat={beat} index={index} target={byUid.get(beat.target)} />)}
           </div>
           <div className="sq-layer">
-            {drawn.map((unit) => <UnitReadout key={unit.uid} unit={unit} beat={beat} allies={sides[unit.side]} />)}
+            {beat.units.map((unit) => <UnitReadout key={unit.uid} unit={unit} beat={beat} allies={sides[unit.side]} />)}
           </div>
-          <Fx key={index} beat={beat} />
+          <Fx key={index} beat={beat} byUid={byUid} />
         </div>
 
         {beat.type === 'round' && <div key={index} className="sq-round"><span>Round</span><strong>{beat.round}</strong></div>}

@@ -29,12 +29,12 @@ export const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'a
  * `flavour` replaces a card's line that talks about dice; most cards keep their own.
  * The basic attack has the same power for everyone, so the Attack stat is what counts.
  */
-export const unitFromCard = (card, { reach, special, passives, look, size, flavour = card.flavor, boss = 1 }) => {
+export const unitFromCard = (card, { name = card.name, reach, special, passives, look, size, flavour = card.flavor, boss = 1 }) => {
   const { physical, affinity } = ROLES[card.role].defence;
   const type = card.typing.offensive;
   return {
     id: card.id,
-    name: card.name,
+    name,
     level: card.level ?? null,
     art: card.art,
     faces: card.facing === 'Right' ? 'right' : 'left',
