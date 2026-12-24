@@ -9,6 +9,7 @@ import { tagsOf } from '../data/passives.js';
 import { STATUSES } from '../data/statuses.js';
 import { cellCentre, unitCentre } from './layout.js';
 import { rowOf } from '../rules/grid.js';
+import { ACE_TEXT } from './describe.js';
 import { Sprite } from './Parts.jsx';
 
 const poseFor = (unit, beat, hit) => {
@@ -63,7 +64,7 @@ export const UnitReadout = memo(function UnitReadout({ unit, beat, allies }) {
   return (
     <div className={`sq-unit sq-unit--${unit.side === 0 ? 'own' : 'foe'}`} style={{ left: x, top: y }}>
       <div className="sq-plate">
-        <span className="sq-plate__name">{def.name}</span>
+        <span className={`sq-plate__name ${unit.ace ? 'is-ace' : ''}`} title={unit.ace ? ACE_TEXT : undefined}>{unit.ace && '♛ '}{def.name}</span>
         <span className={`sq-hp ${unit.hp / unit.maxHp < 0.35 ? 'is-low' : ''}`}>
           <span className="sq-hp__fill" style={{ width: `${(unit.hp / unit.maxHp) * 100}%` }} />
           {unit.shield > 0 && <span className="sq-hp__shield" style={{ width: `${Math.min(100, (unit.shield / unit.maxHp) * 100)}%` }} />}

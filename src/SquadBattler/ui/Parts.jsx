@@ -3,7 +3,7 @@
 import { SHAPES, shapeCells } from '../rules/grid.js';
 import { ROLES } from '../data/roles.js';
 import { assetUrl } from '../../utils/assets.js';
-import { ATTACK_LABEL, ATTACK_TEXT, typeMeta } from './describe.js';
+import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, typeMeta } from './describe.js';
 
 /** Art is drawn facing one way; this turns it so squad A looks right and B looks left. */
 export function Sprite({ def, side, className = '', style }) {
@@ -27,6 +27,29 @@ export function TypeChip({ type, prefix, kind }) {
       <span aria-hidden="true">{icon}</span>{prefix ? `${prefix} ` : ''}{label}{kind === 'affinity' ? ' affinity' : ''}
     </span>
   );
+}
+
+export function AceTag() {
+  return <span className="sq-ace" title={ACE_TEXT}><span aria-hidden="true">♛</span>Ace</span>;
+}
+
+/** One of the two pets a league squad has to field. */
+export function DrawnTag() {
+  return <span className="sq-drawn" title="Drawn for this squad: it has to play">Drawn</span>;
+}
+
+const SHARED_STATUS = {
+  connecting: 'Shared save: connecting…',
+  saving: 'Shared save: saving…',
+  saved: 'Shared save: up to date',
+  offline: 'Offline: saved on this device',
+  missing: 'Not shared: saved on this device',
+};
+
+/** How saving is going. Shows nothing when there is no shared save, as in development. */
+export function SharedStatus({ status }) {
+  if (!status) return null;
+  return <span className="sq-shared" role="status" title="Everyone who plays here shares the same wins">{SHARED_STATUS[status]}</span>;
 }
 
 const ATTACK_PATHS = {

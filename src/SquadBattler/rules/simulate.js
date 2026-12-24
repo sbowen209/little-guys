@@ -5,7 +5,7 @@
  *
  *   simulate({ teamA, teamB, seed, record }) -> { winner, rounds, actions, stats, beats }
  *
- * A team is a list of { id, cell, level }, where id is a pet or enemy. With record:false
+ * A team is a list of { id, cell, level, ace }, where id is a pet or enemy. With record:false
  * nothing is saved but the outcome, which is what the balance tests use.
  *
  * Beats, in the order the screen sees them:
@@ -34,21 +34,21 @@ import { RANDOM_AMOUNT, RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/s
 export const unitDef = (id) => PETS[id] ?? ENEMIES[id];
 
 /** A unit's stats at a team level. Virgil's pets pass none: their levels are already on their cards. */
-export const statsAt = (def, level = 1) => {
-  const grow = (each) => 1 + (level - 1) * each;
-  return { hp: Math.round(def.hp * grow(T.LEVEL_HEALTH)), atk: Math.round(def.atk * grow(T.LEVEL_ATTACK)), physDef: def.physDef, affDef: def.affDef, spc: def.spc };
+export const statsAt = (def, level = 1, ace = false) => {
+  const grow = (key, each) => (1 + (level - 1) * each) * (ace ? T.ACE[key] : 1);
+  return { hp: Math.round(def.hp * grow('hp', T.LEVEL_HEALTH)), atk: Math.round(def.atk * grow('atk', T.LEVEL_ATTACK)), physDef: def.physDef, affDef: def.affDef, spc: def.spc };
 };
 
 /** The Special charge stat right now, with any bond counted in. */
 export const spcOf = (unit, allies) => Math.round(unit.spc * multiply(unit, 'spcScale', { allies }));
 
-const createUnit = ({ id, cell, level }, side) => {
+const createUnit = ({ id, cell, level, ace = false }, side) => {
   const def = unitDef(id);
   if (!def) throw new Error(`Unknown unit "${id}"`);
-  const stats = statsAt(def, level);
+  const stats = statsAt(def, level, ace);
   return {
     uid: `${side === 0 ? 'a' : 'b'}${cell}`,
-    id, side, cell, def_: def,
+    id, side, cell, ace, def_: def,
     name: def.name, passives: def.passives,
     attackType: def.attackType, defenceType: def.defenceType, kind: def.kind,
     ...stats, maxHp: stats.hp,
@@ -82,7 +82,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   /* ── RECORDING ─────────────────────────────────────────────────── */
 
   const snapshot = () => units.map((u) => ({
-    uid: u.uid, id: u.id, side: u.side, cell: u.cell,
+    uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace,
     hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge,
     ready: u.alive && u.charge + spcOf(u, standing(u.side)) * (u.status.energized ? 2 : 1) >= T.CHARGE_MAX && specialOpen(u),
     alive: u.alive, acted: u.acted,
@@ -513,7 +513,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   return {
     seed, winner, rounds: round, actions, beats,
     stats: units.map((u) => ({
-      uid: u.uid, id: u.id, side: u.side, cell: u.cell, alive: u.alive, hp: u.hp, maxHp: u.maxHp, ...u.stats,
+      uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, alive: u.alive, hp: u.hp, maxHp: u.maxHp, ...u.stats,
     })),
   };
 }

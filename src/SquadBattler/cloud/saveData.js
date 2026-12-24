@@ -2,7 +2,13 @@
  * @file cloud/saveData.js
  * @description What a save is, and how two copies of one become one. No React, no network.
  *
- *   save = { squad: { cell: petId }, teamId, record: { teamId: { won, fought } } }
+ *   save = {
+ *     squad: { cell: petId }, teamId,
+ *     record: { teamId: { won, fought } },   single fights
+ *     league: { lordId: { won, fought } },   whole league matches
+ *   }
+ *
+ * The database refuses a save over 4096 bytes. This is about 1000 with every team and lord played.
  */
 
 import { CELLS } from '../rules/grid.js';
@@ -13,17 +19,20 @@ import { TEAMS } from '../data/enemies.js';
 const count = (value) => (Number.isInteger(value) && value > 0 ? value : 0);
 const object = (value) => (value && typeof value === 'object' ? value : {});
 
+// Sorted, because the database does not keep the order of keys.
+const cleanTally = (raw) => Object.fromEntries(Object.entries(object(raw)).sort(([a], [b]) => (a < b ? -1 : 1))
+  .map(([id, r]) => [id, { won: count(object(r).won), fought: count(object(r).fought) }]));
+
 /** Keeps only what this version of the game understands. Saves come from storage and the network, so trust nothing. */
 export const cleanSave = (raw) => {
-  const { squad, teamId, record } = object(raw);
+  const { squad, teamId, record, league } = object(raw);
   const placed = CELLS.map((cell) => [cell, object(squad)[cell]])
     .filter(([, id], i, all) => Object.hasOwn(PETS, id) && all.findIndex(([, other]) => other === id) === i);
   return {
     squad: Object.fromEntries(placed.slice(0, TUNING.MAX_SQUAD)),
     teamId: TEAMS.some((t) => t.id === teamId) ? teamId : TEAMS[0].id,
-    // Sorted, because the database does not keep the order of keys.
-    record: Object.fromEntries(Object.entries(object(record)).sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([id, r]) => [id, { won: count(object(r).won), fought: count(object(r).fought) }])),
+    record: cleanTally(record),
+    league: cleanTally(league),
   };
 };
 
@@ -36,11 +45,15 @@ export const sameSave = (a, b) => same(cleanSave(a), cleanSave(b));
  */
 export const mergeSaves = (base, local, remote) => {
   const [b, l, r] = [base, local, remote].map(cleanSave);
-  const total = (id, key) => Math.max(0, (r.record[id]?.[key] ?? 0) + (l.record[id]?.[key] ?? 0) - (b.record[id]?.[key] ?? 0));
-  const ids = [...new Set([...Object.keys(l.record), ...Object.keys(r.record)])];
+  const addUp = (tally) => {
+    const total = (id, key) => Math.max(0, (r[tally][id]?.[key] ?? 0) + (l[tally][id]?.[key] ?? 0) - (b[tally][id]?.[key] ?? 0));
+    const ids = [...new Set([...Object.keys(l[tally]), ...Object.keys(r[tally])])];
+    return Object.fromEntries(ids.map((id) => [id, { won: total(id, 'won'), fought: total(id, 'fought') }]));
+  };
   return cleanSave({
     squad: same(l.squad, b.squad) ? r.squad : l.squad,
     teamId: l.teamId === b.teamId ? r.teamId : l.teamId,
-    record: Object.fromEntries(ids.map((id) => [id, { won: total(id, 'won'), fought: total(id, 'fought') }])),
+    record: addUp('record'),
+    league: addUp('league'),
   });
 };

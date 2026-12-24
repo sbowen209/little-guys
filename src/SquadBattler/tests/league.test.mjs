@@ -1,0 +1,192 @@
+/**
+ * @file tests/league.test.mjs
+ * @description The league: every lord's stable, the draw, moving pets between squads, and
+ * how a match is won.   node --test src/SquadBattler/tests/league.test.mjs
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CELLS } from '../rules/grid.js';
+import { cellOf, sizeOf } from '../rules/formation.js';
+import {
+  benchPet, fillSquads, isMatch, isOver, lineup, newMatch, nextGame, placePet, recordGame, scoreOf, shortSquads, swapOpponents, wonMatch,
+} from '../rules/league.js';
+import { simulate, statsAt, unitDef } from '../rules/simulate.js';
+import { TUNING } from '../rules/tuning.js';
+import { PETS, PET_IDS } from '../data/pets.js';
+import { ENEMIES } from '../data/enemies.js';
+import { LORDS, recordOf, stableOf } from '../data/lords.js';
+
+const LORD = LORDS[0].id;
+const SEEDS = Array.from({ length: 300 }, (_, i) => i * 7919);
+const ids = (squad) => Object.values(squad.cells);
+/** Plays on with these results, filling squads as it goes. */
+const playOut = (match, results) => results.reduce((m, won, i) => recordGame(fillSquads(m), { won, seed: i }), match);
+
+test('there are ten lords, each with ten different wild pets in two teams of five', () => {
+  assert.equal(LORDS.length, 10);
+  assert.equal(new Set(LORDS.map((l) => l.id)).size, 10);
+  assert.equal(new Set(LORDS.map((l) => l.name)).size, 10);
+  for (const lord of LORDS) {
+    const stable = stableOf(lord);
+    assert.equal(stable.length, 10, lord.name);
+    assert.equal(new Set(stable).size, 10, `${lord.name} has a pet twice`);
+    assert.ok(stable.every((id) => ENEMIES[id]), `${lord.name} has an unknown pet`);
+    for (const team of lord.teams) {
+      assert.equal(sizeOf(team.cells), 5, `${lord.name}, ${team.name}`);
+      assert.ok(Object.keys(team.cells).every((c) => CELLS.includes(Number(c))));
+      assert.ok(Object.values(team.cells).includes(team.ace), `${lord.name}, ${team.name} needs its Ace on the field`);
+      assert.equal(team.level, lord.level);
+    }
+  }
+});
+
+test('the tiebreaker team takes five of the stable, from both teams', () => {
+  for (const lord of LORDS) {
+    const [first, second, decider] = lord.teams.map((t) => Object.values(t.cells));
+    const from = (team) => decider.filter((id) => team.includes(id)).length;
+    assert.equal(from(first) + from(second), 5, lord.name);
+    assert.ok(from(first) > 0 && from(second) > 0, `${lord.name} takes everyone from one team`);
+  }
+});
+
+test('records differ, and matches against you count for the lord too', () => {
+  assert.equal(new Set(LORDS.map((l) => l.career.won)).size, 10);
+  const [lord] = LORDS;
+  assert.deepEqual(recordOf(lord, {}), lord.career);
+  assert.deepEqual(recordOf(lord, { [lord.id]: { won: 3, fought: 5 } }), { won: lord.career.won + 2, lost: lord.career.lost + 3 });
+});
+
+test('an Ace has 15% more Health and Attack, and only the Ace does', () => {
+  const def = unitDef('fuzzy');
+  const [plain, ace] = [statsAt(def), statsAt(def, 1, true)];
+  assert.equal(ace.hp, Math.round(plain.hp * 1.15));
+  assert.equal(ace.atk, Math.round(plain.atk * 1.15));
+  assert.deepEqual([ace.physDef, ace.affDef, ace.spc], [plain.physDef, plain.affDef, plain.spc]);
+  const match = fillSquads(newMatch(LORD, 5));
+  const fight = simulate({ ...lineup(match, 0), seed: 1 });
+  for (const side of [0, 1]) {
+    const aces = fight.stats.filter((s) => s.side === side && s.ace);
+    assert.equal(aces.length, 1);
+    const { hp } = statsAt(unitDef(aces[0].id), side ? LORDS[0].level : 1, true);
+    assert.equal(aces[0].maxHp, hp);
+  }
+});
+
+test('the draw gives each squad two pets that are already placed, one of them its Ace', () => {
+  const aces = new Set();
+  for (const seed of SEEDS) {
+    const { squads } = newMatch(LORD, seed);
+    assert.equal(squads.length, 2);
+    assert.equal(new Set(squads.flatMap((s) => s.fixed)).size, 4, 'nobody is drawn twice');
+    for (const squad of squads) {
+      assert.deepEqual([...ids(squad)].sort(), [...squad.fixed].sort());
+      assert.ok(squad.fixed.includes(squad.ace));
+      aces.add(squad.ace);
+    }
+  }
+  assert.equal(aces.size, PET_IDS.length, 'anyone can be drawn as an Ace');
+  assert.deepEqual(newMatch(LORD, 9), newMatch(LORD, 9), 'the same seed draws the same pets');
+});
+
+test('drawn pets can move but not leave, and no pet is ever in both squads', () => {
+  for (const seed of SEEDS) {
+    let match = newMatch(LORD, seed);
+    for (let step = 0; step < 40; step += 1) {
+      const n = seed + step * 31;
+      const index = n % 2;
+      const id = PET_IDS[(n * 7 + step) % PET_IDS.length];
+      const result = step % 5 === 4 ? benchPet(match, index, id) : placePet(match, index, id, CELLS[(n * 3 + step * 5) % 9]);
+      assert.ok(Boolean(result.match) !== Boolean(result.notice), 'either it happens or it says why not');
+      match = result.match ?? match;
+      const all = match.squads.flatMap(ids);
+      assert.equal(new Set(all).size, all.length, 'a pet is in two places');
+      for (const squad of match.squads) {
+        assert.ok(squad.fixed.every((f) => cellOf(squad.cells, f)), 'a drawn pet left');
+        assert.ok(sizeOf(squad.cells) <= TUNING.MAX_SQUAD);
+      }
+      assert.ok(isMatch(match));
+    }
+  }
+});
+
+test('a pet from the other full squad swaps with whoever stands in the cell', () => {
+  const match = fillSquads(newMatch(LORD, 3));
+  const [mine, theirs] = match.squads.map((s) => ids(s).find((id) => !s.fixed.includes(id)));
+  const cell = cellOf(match.squads[0].cells, mine);
+  const from = cellOf(match.squads[1].cells, theirs);
+  const { match: after } = placePet(match, 0, theirs, cell);
+  assert.equal(after.squads[0].cells[cell], theirs);
+  assert.equal(after.squads[1].cells[from], mine);
+  assert.match(placePet(match, 0, match.squads[1].ace, cell).notice, /drawn for squad 2/);
+  assert.match(placePet(match, 0, theirs, cellOf(match.squads[0].cells, match.squads[0].ace)).notice, /has to play/);
+});
+
+test('filling uses all ten pets, five in each squad', () => {
+  const match = newMatch(LORD, 12);
+  assert.deepEqual(shortSquads(match).map((s) => s.short), [3, 3]);
+  const full = fillSquads(match);
+  assert.deepEqual(shortSquads(full), []);
+  assert.deepEqual(full.squads.flatMap(ids).sort(), [...PET_IDS].sort());
+});
+
+test('you choose which team each squad meets, until the first game', () => {
+  const match = newMatch(LORD, 1);
+  const swapped = swapOpponents(match);
+  assert.deepEqual(swapped.squads.map((s) => s.team), [1, 0]);
+  assert.deepEqual(new Set(lineup(swapped, 0).teamB.map((u) => u.id)), new Set(Object.values(LORDS[0].teams[1].cells)));
+  const begun = playOut(swapped, [true]);
+  assert.deepEqual(swapOpponents(begun), begun);
+});
+
+test('two wins end the match, and 1-1 brings a tiebreaker with a new draw', () => {
+  for (const [results, won] of [[[true, true], true], [[false, false], false]]) {
+    const match = playOut(newMatch(LORD, 2), results);
+    assert.ok(isOver(match));
+    assert.equal(wonMatch(match), won);
+    assert.equal(match.squads.length, 2, 'no tiebreaker');
+  }
+  for (const results of [[true, false], [false, true]]) {
+    const tied = playOut(newMatch(LORD, 2), results);
+    assert.ok(!isOver(tied));
+    assert.equal(nextGame(tied), 2);
+    assert.equal(tied.squads[2].fixed.length, 2);
+    assert.deepEqual(new Set(lineup(tied, 2).teamB.map((u) => u.id)), new Set(Object.values(LORDS[0].teams[2].cells)));
+    const free = PET_IDS.find((id) => !cellOf(tied.squads[2].cells, id));
+    assert.ok(placePet(tied, 2, free, 9).match, 'any pet can join, whichever squad it played in');
+    for (const last of [true, false]) {
+      const done = playOut(tied, [last]);
+      assert.ok(isOver(done));
+      assert.equal(wonMatch(done), last);
+      assert.deepEqual(Object.values(scoreOf(done)).sort(), [1, 2]);
+    }
+  }
+});
+
+test('a squad that has played cannot change', () => {
+  const match = playOut(newMatch(LORD, 4), [true]);
+  assert.match(placePet(match, 0, match.squads[0].ace, 9).notice, /has been played/);
+  assert.match(benchPet(match, 0, match.squads[0].ace).notice, /has been played/);
+  const spent = ids(match.squads[0]).find((id) => !match.squads[0].fixed.includes(id));
+  assert.match(placePet(match, 1, spent, 9).notice, /already played|has to play/);
+});
+
+test('a stored match is kept only if it still makes sense', () => {
+  const match = newMatch(LORD, 8);
+  assert.ok(isMatch(JSON.parse(JSON.stringify(match))));
+  assert.ok(isMatch(playOut(match, [true, false])));
+  const broken = [
+    null, {}, 'x', { ...match, lord: 'nobody' }, { ...match, games: null }, { ...match, squads: [match.squads[0]] },
+    { ...match, squads: [match.squads[0], match.squads[0]] }, playOut(match, [true, true]),
+    { ...match, squads: [{ ...match.squads[0], cells: {} }, match.squads[1]] },
+    { ...match, squads: [{ ...match.squads[0], cells: { ...match.squads[0].cells, 9: 'constructor' } }, match.squads[1]] },
+  ];
+  for (const bad of broken) assert.equal(isMatch(bad), false, JSON.stringify(bad));
+});
+
+test('every pet can be played as an Ace by either side', () => {
+  for (const id of [...Object.keys(PETS), ...Object.keys(ENEMIES)]) {
+    const fight = simulate({ teamA: [{ id, cell: 8, ace: true }], teamB: [{ id, cell: 8, ace: true }], seed: 3, record: false });
+    assert.ok([0, 1].includes(fight.winner), id);
+  }
+});

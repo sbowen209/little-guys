@@ -26,14 +26,19 @@ export function createCloudSync({ api, code, link: savedLink, local: firstLocal,
   let timer = null;
   let running = false;
   let queued = false;
+  /** The cloud's copy lost its league wins and needs them back. */
+  let restore = false;
 
   const setLink = (next) => { link = next; storeLink(next); };
 
   /** First time on this device: use the shared squad if there is one, and add this device's own wins. */
-  const firstBase = (remote) => cleanSave(Object.keys(remote.squad).length ? { ...local, record: {} } : null);
+  const firstBase = (remote) => cleanSave(Object.keys(remote.squad).length ? { ...local, record: {}, league: {} } : null);
 
   const takeIn = ({ save, revision }) => {
-    const remote = cleanSave(save);
+    // A page opened before the league existed drops those wins whenever it saves. Read them
+    // as unchanged, and write them back.
+    restore = Boolean(link) && !save.league && Object.keys(link.base.league).length > 0;
+    const remote = cleanSave(restore ? { ...save, league: link.base.league } : save);
     // If the cloud holds exactly what we last sent, that write did arrive: do not count its fights twice.
     const base = !link ? firstBase(remote) : link.pending && sameSave(remote, link.pending) ? link.pending : link.base;
     const merged = mergeSaves(base, local, remote);
@@ -49,14 +54,16 @@ export function createCloudSync({ api, code, link: savedLink, local: firstLocal,
       if (found.revision !== link?.revision) takeIn(found);
       opening = false;
     }
-    while (!sameSave(local, link.base)) {
+    while (restore || !sameSave(local, link.base)) {
       const sent = local;
       onStatus('saving');
       setLink({ ...link, pending: sent });
       const answer = await api.write(code, link.revision, sent);
       if (!answer) { onStatus('missing'); return; }
-      if (answer.ok) setLink({ code, revision: answer.revision, base: sent });
-      else takeIn(answer);
+      if (answer.ok) {
+        restore = false;
+        setLink({ code, revision: answer.revision, base: sent });
+      } else takeIn(answer);
     }
     setLink({ code, revision: link.revision, base: link.base });
     onStatus('saved');
@@ -77,7 +84,7 @@ export function createCloudSync({ api, code, link: savedLink, local: firstLocal,
     stop: () => clearTimeout(timer),
     changed(save) {
       local = save;
-      if (link && sameSave(local, link.base)) return;
+      if (link && !restore && sameSave(local, link.base)) return;
       clearTimeout(timer);
       timer = setTimeout(syncNow, WAIT);
     },

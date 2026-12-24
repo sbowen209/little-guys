@@ -6,6 +6,7 @@
 
 import { canReach, cellsBehind, cellsInFront, SHAPES } from '../rules/grid.js';
 import { ELEMENT_META } from '../rules/types.js';
+import { TUNING } from '../rules/tuning.js';
 import { STATUSES } from '../data/statuses.js';
 
 export const ATTACK_LABEL = { melee: 'Melee', ranged: 'Ranged', hybrid: 'Hybrid', support: 'Support' };
@@ -23,6 +24,10 @@ const PICKS = {
   widest: 'Aims where it covers the most units',
 };
 const pct = (n) => `${Math.round(n * 100)}%`;
+
+const ACE_STATS = { hp: 'Health', atk: 'Attack' };
+/** For example "Ace: 15% more Health, 15% more Attack". */
+export const ACE_TEXT = `Ace: ${Object.entries(TUNING.ACE).map(([key, times]) => `${pct(times - 1)} more ${ACE_STATS[key]}`).join(', ')}`;
 
 const VERBS = { burn: 'burn', stun: 'stun', curse: 'curse' };
 
@@ -92,3 +97,7 @@ export const exposure = (cell, named) => {
 export const EVENT_WORDS = { dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Full charge' };
 
 export const effectWord = (effect) => (effect > 1 ? 'Super effective' : effect < 1 ? 'Resisted' : null);
+
+/** The games of a league match, and your squads in them. */
+export const gameTitle = (index) => ['Game 1', 'Game 2', 'Tiebreaker'][index];
+export const squadTitle = (index) => `Squad ${index + 1}`;

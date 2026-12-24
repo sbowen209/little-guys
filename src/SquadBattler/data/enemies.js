@@ -158,6 +158,6 @@ export const TEAMS = [
   },
 ];
 
-/** A team in the form simulate() takes. */
-export const teamSlots = (team) =>
-  Object.entries(team.cells).map(([cell, id]) => ({ id, cell: Number(cell), level: team.level }));
+/** A team, or one of your own squads, in the form simulate() takes. Only league teams have an `ace`. */
+export const teamSlots = ({ cells, level, ace }) =>
+  Object.entries(cells).map(([cell, id]) => ({ id, cell: Number(cell), level, ace: id === ace }));

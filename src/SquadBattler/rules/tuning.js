@@ -7,6 +7,9 @@
 export const TUNING = {
   MAX_SQUAD: 5,
 
+  /** League matches give every team one Ace, with this much more of these stats. */
+  ACE: { hp: 1.15, atk: 1.15 },
+
   /**
    * Damage = power x attack / matching defence, then type, passives and this spread.
    * Every basic attack has this power, so the Attack stat is what tells units apart.

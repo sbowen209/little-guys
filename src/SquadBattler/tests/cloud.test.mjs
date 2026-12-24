@@ -10,10 +10,11 @@ import { cleanSave, mergeSaves, sameSave } from '../cloud/saveData.js';
 import { createCloudSync } from '../cloud/sync.js';
 import { PET_IDS } from '../data/pets.js';
 import { TEAMS } from '../data/enemies.js';
+import { LORDS } from '../data/lords.js';
 
 const [PET_A, PET_B, PET_C] = PET_IDS;
 const [T1, T2] = TEAMS.map((t) => t.id);
-const make = ({ squad = {}, teamId = T1, record = {} } = {}) => cleanSave({ squad, teamId, record });
+const make = ({ squad = {}, teamId = T1, record = {}, league = {} } = {}) => cleanSave({ squad, teamId, record, league });
 const wins = (won, fought = won) => ({ [T1]: { won, fought } });
 
 const CODE = 'SHARED';
@@ -46,10 +47,10 @@ const device = (api, local = make(), link = null) => {
 };
 
 test('a save from outside is reduced to what the game understands', () => {
-  assert.deepEqual(cleanSave(null), { squad: {}, teamId: T1, record: {} });
+  assert.deepEqual(cleanSave(null), { squad: {}, teamId: T1, record: {}, league: {} });
   assert.deepEqual(cleanSave({ squad: 'x', teamId: 'nope', record: [1] }).squad, {});
   const dirty = cleanSave({ squad: { 1: PET_A, 2: PET_A, 3: 'constructor', 12: PET_B }, teamId: T2, record: { [T1]: { won: '<b>', fought: -4 } } });
-  assert.deepEqual(dirty, { squad: { 1: PET_A }, teamId: T2, record: wins(0) });
+  assert.deepEqual(dirty, { squad: { 1: PET_A }, teamId: T2, record: wins(0), league: {} });
 });
 
 test('the order of keys does not count as a change', () => {
@@ -134,4 +135,40 @@ test('a missing shared save leaves the device\'s own save alone', async () => {
   await me.sync.syncNow(true);
   assert.equal(me.status, 'missing');
   assert.deepEqual(me.save.record, wins(4));
+});
+
+/* ── League matches ──────────────────────────────────────────────── */
+
+const [LORD] = LORDS.map((l) => l.id);
+const matches = (won, fought = won) => ({ [LORD]: { won, fought } });
+
+test('league matches from two friends are added together', async () => {
+  const cloud = pretendCloud();
+  const me = device(cloud, make({ league: matches(2, 3) }));
+  await me.sync.syncNow(true);
+  const friend = device(cloud, make({ squad: { 5: PET_C }, league: matches(1, 1) }));
+  await friend.sync.syncNow(true);
+  await me.sync.syncNow(true);
+  assert.deepEqual([me.save.league, friend.save.league, cloud.row.save.league], [matches(3, 4), matches(3, 4), matches(3, 4)]);
+});
+
+test('an old page that saves without the league does not erase it', async () => {
+  const cloud = pretendCloud();
+  const [me, friend] = [device(cloud), device(cloud)];
+  me.play(make({ league: matches(5, 6) }));
+  await me.sync.syncNow(true);
+  await friend.sync.syncNow(true);
+  const { league: _, ...old } = make({ record: wins(1) });
+  cloud.row = { save: old, revision: cloud.row.revision + 1 };
+  // Both notice at the same moment, and the wins must come back once, not twice.
+  await Promise.all([me.sync.syncNow(true), friend.sync.syncNow(true)]);
+  await me.sync.syncNow(true);
+  assert.deepEqual([me.save.league, friend.save.league, cloud.row.save.league], [matches(5, 6), matches(5, 6), matches(5, 6)]);
+  assert.deepEqual(cloud.row.save.record, wins(1));
+});
+
+test('a full save fits in the database', () => {
+  const everyone = (list) => Object.fromEntries(list.map(({ id }) => [id, { won: 99999, fought: 99999 }]));
+  const full = make({ squad: Object.fromEntries(PET_IDS.slice(0, 5).map((id, i) => [i + 1, id])), record: everyone(TEAMS), league: everyone(LORDS) });
+  assert.ok(JSON.stringify(full, null, 1).length < 4096 / 2);
 });
