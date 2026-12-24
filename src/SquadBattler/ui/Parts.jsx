@@ -88,17 +88,18 @@ export function ConfirmButton({ ask, onConfirm, children }) {
 }
 
 const SHARED_STATUS = {
-  connecting: 'Shared save: connecting…',
-  saving: 'Shared save: saving…',
-  saved: 'Shared save: up to date',
-  offline: 'Offline: saved on this device',
-  missing: 'Not shared: saved on this device',
+  connecting: ['Connecting…', 'Connecting to the save everyone here shares'],
+  saving: ['Saving…', 'Saving to the save everyone here shares'],
+  saved: ['Saved', 'Everyone who plays here shares the same wins, and they are up to date'],
+  offline: ['Offline', 'Saved on this device. It will be shared when you are back online'],
+  missing: ['Not shared', 'Saved on this device only'],
 };
 
 /** How saving is going. Shows nothing when there is no shared save, as in development. */
 export function SharedStatus({ status }) {
   if (!status) return null;
-  return <span className="sq-shared" role="status" title="Everyone who plays here shares the same wins">{SHARED_STATUS[status]}</span>;
+  const [text, more] = SHARED_STATUS[status];
+  return <span className={`sq-shared is-${status}`} role="status" title={more}>{text}</span>;
 }
 
 const ATTACK_PATHS = {

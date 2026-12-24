@@ -24,7 +24,10 @@
 .sq-nav nav a[aria-current] { color: var(--text); }
 .sq-nav nav a[aria-current]::after { transform: none; }
 .sq-nav nav b { margin-left: 7px; min-width: 21px; padding: 0 6px; border-radius: 99px; text-align: center; font-size: 0.82rem; line-height: 21px; background: var(--gold); color: #2b1d02; }
-.sq-shared { align-self: center; margin-left: auto; font-size: 0.86rem; color: var(--text-dim); }
+.sq-shared { display: flex; align-items: center; gap: 7px; margin-left: auto; white-space: nowrap; font-size: 0.86rem; color: var(--text-dim); }
+.sq-shared::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+.sq-shared.is-saved::before { background: var(--safe); }
+.sq-shared.is-offline::before, .sq-shared.is-missing::before { background: var(--open); }
 .sq-nav > button { margin-left: auto; color: var(--text-dim); font-weight: 600; }
 .sq-shared + button { margin-left: 0; }
 .sq-nav > button:hover { color: var(--text); }
@@ -259,6 +262,8 @@ button.sq-game:hover { background: rgb(42 29 15 / 0.2); }
   .sq-pick .sq-faces > span { width: 32px; height: 30px; }
 }
 @media (max-width: 1180px) {
+  .sq-nav { gap: 14px; }
+  .sq-nav nav a { padding: 0 12px; }
   .sq-pick { padding-inline: 10px; }
   .sq-pick__name { flex-direction: column; align-items: flex-start; gap: 3px; }
   .sq-pick .sq-faces { gap: 2px; }
@@ -276,6 +281,7 @@ button.sq-game:hover { background: rgb(42 29 15 / 0.2); }
   .sq-entry .sq-crest--small, .sq-entry .sq-faces { display: none; }
 }
 @media (max-width: 880px) {
+  .sq-nav__brand span { display: none; }
   .sq-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sq-league, .sq-codex { grid-template-columns: 1fr; }
   .sq-lord, .sq-codex__list { position: static; }
@@ -284,7 +290,7 @@ button.sq-game:hover { background: rgb(42 29 15 / 0.2); }
 }
 @media (max-width: 760px) {
   .sq-nav { gap: 6px; padding: 0 10px; }
-  .sq-nav__brand span, .sq-nav > button, .sq-shared { display: none; }
+  .sq-nav > button, .sq-shared { display: none; }
   .sq-nav nav { flex: 1; justify-content: space-between; }
   .sq-nav nav a { padding: 0 6px; font-size: 0.88rem; }
   .sq-nav nav b { margin-left: 4px; }
