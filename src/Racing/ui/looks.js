@@ -2,9 +2,11 @@
 
 import { assetUrl } from '../../utils/assets.js';
 import { lookOf } from '../data/mounts.js';
+import { artFor } from '../../SquadBattler/ui/art.js';
 import { TALL_AS } from './course.js';
 
-export const artOf = (look) => assetUrl(lookOf(look).art);
+/** `shown` is about how large it is on screen, in CSS pixels. Most are small, and get a small picture. */
+export const artOf = (look, shown = 96) => assetUrl(artFor(lookOf(look).art, shown));
 /** 1 when the picture itself looks right, -1 when it looks left. */
 export const drawnFacing = (look) => (lookOf(look).faces === 'right' ? 1 : -1);
 

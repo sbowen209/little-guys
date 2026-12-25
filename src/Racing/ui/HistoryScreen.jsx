@@ -1,20 +1,24 @@
 /** Every circuit you have run, newest first, and what each mount has won. */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ConfirmButton } from '../../SquadBattler/ui/Basics.jsx';
 import { lookOf } from '../data/mounts.js';
+import { watchAgain } from '../rules/circuit.js';
 import { startedAt } from '../save/shared.js';
 import { Money, Pair } from './Parts.jsx';
 import Mount from './Mount.jsx';
+import RaceIcon from './RaceIcon.jsx';
 
 /** So many circuits are drawn at first. */
 const PAGE = 12;
 const WHEN = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' };
 const whenOf = ({ id, when }) => (/^\d{13}/.test(id) ? new Date(startedAt(id)).toLocaleString(undefined, WHEN) : when);
 
-function Circuit({ race, example, onRemove }) {
+/** `replays` is what this device kept of its heats. */
+function Circuit({ race, replays, example, onWatch, onRemove }) {
   const total = race.heats.reduce((n, heat) => n + heat[6], 0);
   const won = race.heats.filter((heat) => heat[2] === 150).length;
+  const again = useMemo(() => race.heats.map((heat, i) => watchAgain(heat, replays?.[i])), [race, replays]);
   return (
     <article className={`rc-past ${total >= 0 ? 'is-won' : 'is-lost'}`}>
       <header>
@@ -26,8 +30,9 @@ function Circuit({ race, example, onRemove }) {
         {race.heats.map(([own, level, at, rival, rivalLevel, rivalAt, profit], i) => (
           <li key={i}>
             <Pair own={own} rival={rival} won={at > rivalAt} />
-            <span className="rc-past__who"><b>{lookOf(own).name}</b> <small><span>Level {level}, </span>space {at}</small><br /><b>{lookOf(rival).name}</b> <small><span>Level {rivalLevel}, </span>space {rivalAt}</small></span>
+            <span className="rc-past__who"><b>{lookOf(own).name}</b> <small><span>Lv {level}, </span>space {at}</small><br /><b>{lookOf(rival).name}</b> <small><span>Lv {rivalLevel}, </span>space {rivalAt}</small></span>
             <Money of={profit} />
+            {again[i] && <button type="button" className="rc-past__watch" title="Watch this race again" onClick={() => onWatch({ ...again[i], note: race.heats.length > 1 ? `Heat ${i + 1} of ${race.heats.length}` : null })}><RaceIcon of="again" size={19} /><span className="sq-hidden">Watch again</span></button>}
           </li>
         ))}
       </ol>
@@ -36,9 +41,9 @@ function Circuit({ race, example, onRemove }) {
   );
 }
 
-export default function HistoryScreen({ saved, onRemove, onClear, onCircuit }) {
+export default function HistoryScreen({ saved, mounts, replays, onWatch, onRemove, onClear, onCircuit }) {
   const [shown, setShown] = useState(PAGE);
-  const { mounts, races, examples } = saved;
+  const { races, examples } = saved;
   const all = [...races, ...examples];
   const mine = Object.values(mounts);
   const earned = mine.reduce((n, m) => n + m.earned, 0);
@@ -57,7 +62,8 @@ export default function HistoryScreen({ saved, onRemove, onClear, onCircuit }) {
       </section>
       {all.length ? (
         <>
-          <div className="rc-pasts">{all.slice(0, shown).map((race) => <Circuit key={race.id} race={race} example={examples.includes(race)} onRemove={() => onRemove(race.id)} />)}</div>
+          <div className="rc-pasts">{all.slice(0, shown).map((race) => <Circuit key={race.id} race={race} replays={replays[race.id]} onWatch={onWatch} example={examples.includes(race)} onRemove={() => onRemove(race.id)} />)}</div>
+          <p className="rc-history__note">Removing a circuit leaves records and winnings as they are. This device can show its own latest 40 circuits again.</p>
           {all.length > shown && <button type="button" className="sq-btn rc-history__more" onClick={() => setShown(shown + PAGE)}>Show {Math.min(PAGE, all.length - shown)} more</button>}
         </>
       ) : (

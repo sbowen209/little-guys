@@ -7,6 +7,14 @@ The rules of a race are in `Racing.md` at the top of the repo.
 - "I like the core mechanic a lot." The rules, dice, abilities and outcomes stay as they are.
 - Careful improvements, in steps.
 - It takes the place of the old racing option in the menu. Live since 2026-12-25.
+- Two chats built it at once. The owner asked for the best of both in one: see below.
+
+## The best of two versions
+This is the version from `claude/mount-racing-d993e1`, for its race screen, its map, the plan of a circuit on one page and its pages.
+From `claude/mount-racing-1fbfeb` came: a record you type in is kept apart from races run, watching a race again, a colour for every number
+and a picture for every ability, the dice themselves, space numbers on the track, the odds bar with quick bets and what you win or lose, live odds
+for a quick race, the front mount's name under its feet when two are level, small pictures for phones, and shared code in `src/cloud` and
+`useStage.js`. That branch is not needed any more. Its save in the database was never used by a published page.
 
 ## Chosen for the owner on 2026-12-25, not confirmed
 
@@ -16,7 +24,9 @@ The rules of a race are in `Racing.md` at the top of the repo.
 - You see it from the stands. The first straight is now the near one, from left to right, and the finish is at its left end.
   On an upright phone the oval stands upright. A phone can also show it on its side in full screen, as the Squad Battler does.
 - Yours is blue and always on the inside. The rival is red.
-- Every roll says why it is what it is: both rolls when there are two, what an ability adds, and halving.
+- Every roll shows its dice, both when there are two, and says what an ability adds and when it is halved. Speed is blue, Jump green and Turning red
+  everywhere.
+- Side by side, the mount in front wears its name under its feet, so it never covers the other's face.
 - Dazed is the name for a mount whose next roll is halved.
 - The announcer's old lines are gone. They were written but never shown, and they were not plain. Juri cheers with the crowd.
 - The order is countdown, first mover, turns, winner. There is no Start button on the race itself any more.
@@ -24,18 +34,20 @@ The rules of a race are in `Racing.md` at the top of the repo.
 ### Circuits
 - All heats are planned on one page. Every rival had to be raced anyway, so the step of giving each rival to a heat is gone.
 - The bookmaker's odds are the old ones. The page says they come from levels and records only.
-- "This exact matchup wins in X% of Umbra timelines" shows after a heat, never before it, so it cannot help with a bet.
+- "This exact matchup wins in X% of Umbra timelines" shows after a heat, never before it, so it cannot help with a bet. A quick race shows it
+  before the start, and it changes as you change the mounts.
+- Each heat starts with a different mount.
+- A race can be watched again after it, and from the history on the device that ran it. That counts nothing. It keeps the latest 40 circuits.
 - Leave a heat halfway and it is the same race when you come back. Stopping a circuit costs nothing for heats not run, as before.
 - Mounts are edited in the Stable, and only change when you save.
 
 ### The save
 - Racing has a shared save of its own, `VITE_RACING_SAVE` in `.env.production`. Like the Squad Battler's, it is one save for everyone who
   opens the page, and its code is public. No database change was needed.
-- Wins, losses and winnings from all devices are added up. A mount's level, numbers and abilities follow whoever changed them last.
-  The first time a device joins, the mount with the higher level wins.
+- What was raced on all devices is added up. A mount's level, numbers, abilities and the record you type in follow whoever changed them last. The
+  first time a device joins, the mount with the higher level and the longer record win.
 - The save holds the newest circuits that fit, about 12 to 15. Each device keeps all of its own.
-- The device keeps the old storage names and form (`playerProfiles`, `raceHistory`), so the first version at the site's root keeps working
-  with the same mounts. A copy of what was there is made once, under `racing_before_sharing_v1`.
+- The device keeps the old storage names and form (`playerProfiles`, `raceHistory`), so an old copy of the game can still read them. A copy of what was there is made once, under `racing_before_sharing_v1`.
 - The first version put five invented circuits in an empty history. It no longer does. Those already on a device stay, marked Example, and are
   not counted or shared.
 
@@ -71,6 +83,7 @@ All in Git Bash, from the repo root.
 | `race.test.mjs` | 3,000 races against the first version's own code (`tests/original/`), with the same rolls |
 | `save.test.mjs`, `circuit.test.mjs` | merging, lost connections, bad data, moving over from the old storage, odds and bets |
 | `course.test.mjs`, `words.test.mjs` | the map on nine screens, and everything a race says |
+| `node src/Racing/tools/small-art.mjs` | run after adding or changing a mount's picture, or `art.test.mjs` fails |
 
 Test at http://test.localhost:5173/little-guys/#racing so the owner's own mounts at localhost are not touched. Development has no shared
 save. To try sharing, put the code of a test save in `.env.local` as `VITE_RACING_SAVE`; other addresses such as `phone.localhost:5173` act as other
@@ -81,7 +94,7 @@ Racing is on the live site twice, and both are on the `gh-pages` branch:
 
 | Page | Menu | Built from |
 |---|---|---|
-| https://sbowen209.github.io/little-guys/#racing | the main menu | `claude/racing-on-main`: `main` with only racing changed. `npx vite build`, then replace `index.html` and `assets/` at the root and nothing else |
+| https://sbowen209.github.io/little-guys/#racing | the main menu | `claude/racing-on-main`: `main` with only racing changed. `npx vite build`, then replace `index.html` and `assets/` at the root, and add what is new in `images/` |
 | https://sbowen209.github.io/little-guys/squad-battler/#racing | the Squad Battler's copy of it | the branch with the Squad Battler. See `docs/squad-battler-prototype/DECISIONS.md` |
 
 The main menu has no Squad Battler card, because the owner has not asked for one. Both pages share one save and one storage.

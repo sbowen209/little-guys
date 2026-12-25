@@ -24,7 +24,7 @@ export default function HowItWorks() {
           <h2>How a race works</h2>
           <ul>{RULES.map(([icon, name, text]) => <li key={name}><RaceIcon of={icon} size={22} /><p><b>{name}.</b> {text}</p></li>)}</ul>
           <h3>Abilities</h3>
-          {Object.entries(PASSIVES).map(([id, { name, text }]) => <p key={id}><b>{name}.</b> {text}</p>)}
+          {Object.entries(PASSIVES).map(([id, { name, text }]) => <p key={id}><b><RaceIcon of={id} /> {name}.</b> {text}</p>)}
         </Sheet>
       )}
     </>

@@ -4,8 +4,8 @@ import { Fragment, memo } from 'react';
 import { JUMP_ROOM, bandOf, jumpStep, pathOf, reachOf, stepOf } from './course.js';
 import { bubbleScale } from './bubble.js';
 import { STATS } from './describe.js';
+import Die from './Die.jsx';
 import RaceIcon from './RaceIcon.jsx';
-import StatusIcon from '../../SquadBattler/ui/StatusIcon.jsx';
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const total = (plus) => plus.reduce((n, [, amount]) => n + amount, 0);
@@ -58,8 +58,8 @@ export function RollBubble({ course, at, beat, index }) {
   const under = beat.type === 'jump' ? `needs ${beat.need}` : ready ? (beat.halved ? `up to ${farthest(beat)}, halved` : `up to ${sides + bonus}`) : beat.halved ? `${value} halved${rolls.length > 1 ? ` to ${beat.spaces}` : ''}` : bonus ? `${value - bonus} + ${bonus}` : 'spaces';
   return (
     <div className={`rc-bubble rc-bubble--${beat.actor ? 'foe' : 'own'} ${ready ? 'is-ready' : ''}`} style={{ left: at.x, top: at.y, '--k': bubbleScale(course.readouts) }}>
-      <span className="rc-bubble__stat"><RaceIcon of={stat} /> {STATS[stat].label}</span>
-      {ready ? <strong className="rc-bubble__dice"><RaceIcon of="dice" />{beat.throw.twice.length > 0 && <RaceIcon of="dice" />}</strong> : (
+      <span className="rc-bubble__stat" style={{ '--stat': STATS[stat].hex }}><RaceIcon of={stat} /> {STATS[stat].label}</span>
+      {ready ? <strong className="rc-bubble__dice"><Die stat={stat} sides={sides} />{beat.throw.twice.length > 0 && <Die stat={stat} sides={sides} />}</strong> : (
         <strong className={late}>
           {rolls.length > 1
             ? rolls.map((n, i) => <Fragment key={i}><span className={i === best ? 'is-kept' : 'is-lost'}><Spin to={n} sides={sides + bonus} seed={index + i * 5} /></span></Fragment>)
@@ -108,4 +108,4 @@ export const Confetti = memo(function Confetti() {
 /** 3, 2, 1, Go. */
 export const Countdown = () => <div className="rc-count" aria-hidden="true">{['3', '2', '1', 'Go!'].map((n, i) => <strong key={n} style={{ '--i': i }}>{n}</strong>)}</div>;
 
-export const StatusTag = ({ status }) => <span className={`sq-tag ${status.good ? 'is-good' : ''}`} style={{ '--s': status.hex }}><StatusIcon of={status.icon} />{status.amount && <b>{status.amount}</b>}</span>;
+export const StatusTag = ({ status }) => <span className={`sq-tag ${status.good ? 'is-good' : ''}`} style={{ '--s': status.hex }}><RaceIcon of={status.icon} />{status.amount && <b>{status.amount}</b>}</span>;

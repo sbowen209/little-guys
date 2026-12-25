@@ -56,9 +56,9 @@ function Cover({ course, mounts }) {
 
 const Tile = ({ page, onGo, title, children }) => <a className="sq-tilecard" href={PAGES[page]} onClick={() => onGo(page)}><strong>{title}</strong>{children}</a>;
 
-export default function HomeScreen({ saved, open, onGo, onLeave, cloudStatus }) {
+export default function HomeScreen({ saved, mounts: kept, open, onGo, onLeave, cloudStatus }) {
   const { frame, menu, course } = useCover();
-  const mounts = Object.values(saved.mounts);
+  const mounts = Object.values(kept);
   const next = open ? nextHeat(open) : -1;
   const heat = open?.heats[next];
   const [last] = saved.races;

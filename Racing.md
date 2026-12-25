@@ -57,5 +57,8 @@ One to three heats, each against a rival made for the circuit. One rival, at ran
 | `ui/` | everything visible. `course.js` is where every space lies, `RaceScreen.jsx` plays a race back |
 | `tests/` | `node --test src/Racing/tests/*.test.mjs` in Git Bash |
 
-A race is worked out at once and then played back, like a fight in the Squad Battler, whose bars, sheets, controls and sync
-code it uses.
+A race is worked out at once and then played back, like a fight in the Squad Battler, whose bars, sheets and controls it uses. The
+sync code of both is in `src/cloud`.
+
+A race can be watched again because its dice come from one number, its seed. If the rules or a mount's abilities change, races from before
+can no longer be shown, and the button for them goes.

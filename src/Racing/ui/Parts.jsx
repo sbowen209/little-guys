@@ -9,18 +9,18 @@ import RaceIcon from './RaceIcon.jsx';
 /** An ability by name. Pointing at it, or tapping it, says what it does, over whatever is there. */
 export function Ability({ id, up = false }) {
   const { name, text } = PASSIVES[id];
-  return <button type="button" className={`rc-ability ${up ? 'is-up' : ''}`}>{name}<span role="tooltip"><b>{name}.</b> {text}</span></button>;
+  return <button type="button" className={`rc-ability ${up ? 'is-up' : ''}`}><RaceIcon of={id} /> {name}<span role="tooltip"><b>{name}.</b> {text}</span></button>;
 }
 export const Abilities = ({ of, up, none = 'No abilities' }) => <span className="rc-abilities">{of.map((id) => <Ability key={id} id={id} up={up} />)}{!of.length && <span className="rc-abilities__none">{none}</span>}</span>;
 
 /** An ability you can switch on and off, with what it does. */
 export const AbilityToggle = ({ id, on, onChange }) => (
   <button type="button" role="switch" aria-checked={on} className={`rc-toggle ${on ? 'is-on' : ''}`} onClick={() => onChange(!on)}>
-    <i aria-hidden="true" /><span><b>{PASSIVES[id].name}</b> {PASSIVES[id].text}</span>
+    <i aria-hidden="true" /><span><b><RaceIcon of={id} /> {PASSIVES[id].name}</b> {PASSIVES[id].text}</span>
   </button>
 );
 
-/** Two mounts' numbers against each other. The higher of each pair stands out. */
+/** Two mounts' numbers against each other, each pair in its own colour. The higher one stands out. */
 export function Versus({ own, rival }) {
   return (
     <dl className="rc-versus">
@@ -28,11 +28,11 @@ export function Versus({ own, rival }) {
         const [a, b] = [own[stat], rival[stat]];
         const most = Math.max(a, b, 26);
         return (
-          <div key={stat}>
+          <div key={stat} style={{ '--stat': STATS[stat].hex }} title={STATS[stat].text}>
             <dd className={a >= b ? 'is-more' : ''}>{a}</dd>
-            <span className="rc-versus__bar is-own"><i style={{ width: `${(a / most) * 100}%` }} /></span>
+            <span className={`rc-versus__bar is-own ${a >= b ? 'is-more' : ''}`}><i style={{ width: `${(a / most) * 100}%` }} /></span>
             <dt><RaceIcon of={stat} /> {STATS[stat].label}</dt>
-            <span className="rc-versus__bar is-foe"><i style={{ width: `${(b / most) * 100}%` }} /></span>
+            <span className={`rc-versus__bar ${b >= a ? 'is-more' : ''}`}><i style={{ width: `${(b / most) * 100}%` }} /></span>
             <dd className={b >= a ? 'is-more' : ''}>{b}</dd>
           </div>
         );
@@ -74,5 +74,19 @@ export function Pair({ own, rival, won = null }) {
       <i>{won === null ? 'against' : won ? 'beat' : 'lost to'}</i>
       <span className={won ? 'is-beaten' : ''}><Mount look={rival} faces={-1} /></span>
     </span>
+  );
+}
+
+/** Two shares of one bar. `share` is the first one's, from 0 to 1, or null while it is worked out. */
+export function OddsBar({ share, names }) {
+  const known = share !== null;
+  const whole = known ? Math.round(share * 100) : 50;
+  // Even a slim chance leaves room for its number.
+  const wide = Math.min(82, Math.max(18, whole));
+  return (
+    <div className={`rc-odds ${known ? '' : 'is-counting'}`}>
+      <span style={{ width: `${wide}%` }}><b>{known ? `${whole}%` : '…'}</b><i>{names[0]}</i></span>
+      <span><i>{names[1]}</i><b>{known ? `${100 - whole}%` : '…'}</b></span>
+    </div>
   );
 }

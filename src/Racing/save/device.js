@@ -1,8 +1,8 @@
 /**
  * @file save/device.js
  * @description What this device keeps, which is everything. It stays under the names and in the form
- * the first version of the game used, because that version is still on the site at another address
- * and reads the same storage: both see the same mounts and races.
+ * the first version of the game used, so an old copy of the game can still read it, and what it has
+ * raced since is picked up.
  *
  *   saved = {
  *     mounts: { id: mount }                 as in shared.js
@@ -14,7 +14,7 @@
 
 import { TRACK } from '../rules/track.js';
 import { lookByArt, lookId, lookOf } from '../data/mounts.js';
-import { cleanMount, cleanShared, isRemoved, joinRaces, startedAt } from './shared.js';
+import { STARTERS, cleanMount, cleanShared, isRemoved, joinRaces, startedAt, withRecord } from './shared.js';
 
 const MOUNTS_KEY = 'playerProfiles';
 const RACES_KEY = 'raceHistory';
@@ -30,12 +30,15 @@ const readMount = (p) => cleanMount({
   look: lookId(p.mountId, p.skinId),
   name: typeof p.label === 'string' ? p.label.replace(/ \(Lvl.*$/, '') : undefined,
   passives: p.passives ?? (p.passive ? [p.passive] : []),
-  won: p.wins, lost: p.losses,
-});
-const writeMount = ([id, m]) => ({
-  id, mountId: lookOf(m.look).mountId, skinId: lookOf(m.look).skinId, label: `${m.name} (Lvl ${m.level})`,
-  speed: m.speed, jump: m.jump, turning: m.turning, level: m.level, wins: m.won, losses: m.lost, passives: m.passives, earned: m.earned,
-});
+  // Without these two, the whole record is one number (cleanMount).
+  ...(p.raced ? {} : { won: p.wins, lost: p.losses }),
+}, STARTERS[p.id]);
+const writeMount = ([id, mount]) => {
+  const { look, name, level, speed, jump, turning, passives, before, raced } = mount;
+  const { won, lost } = withRecord(mount);
+  const { mountId, skinId } = lookOf(look);
+  return { id, mountId, skinId, label: `${name} (Lvl ${level})`, speed, jump, turning, level, wins: won, losses: lost, passives, before, raced };
+};
 
 const readHeat = ({ player, opp, profit }) => [lookByArt(player.imagePath), player.level, Math.min(player.position, TRACK.length), lookByArt(opp.imagePath), opp.level, Math.min(opp.position, TRACK.length), profit];
 const writeRace = ({ id, heats, when }) => {
@@ -70,12 +73,27 @@ export const readSaved = (get) => {
   const real = checked.filter((r) => !r.example && !isRemoved(saved, r.id));
   saved.races = joinRaces(real.map(({ id, heats, when }) => ({ id, heats, when })));
 
-  // Circuits run in the first version, whose winnings nobody has added up yet.
-  for (const { heats } of real.filter((r) => !r.counted)) {
-    for (const [look, , , , , , profit] of heats) {
-      const mount = Object.values(saved.mounts).find((m) => m.look === look);
-      if (mount) mount.earned += profit;
+  // Circuits run in the first version that nobody has added up yet. Its record of a mount was one
+  // number, which they are already in, so what they won is taken out of the rest.
+  const profiles = new Map(each(parse(get(MOUNTS_KEY)), (p) => [p.id, p]));
+  for (const [id, mount] of Object.entries(saved.mounts)) {
+    const ran = { won: 0, lost: 0, earned: 0 };
+    for (const [look, , at, , , rivalAt, profit] of real.filter((r) => !r.counted).flatMap((r) => r.heats)) {
+      if (look !== mount.look) continue;
+      ran[at > rivalAt ? 'won' : 'lost'] += 1;
+      ran.earned += profit;
     }
+    const p = profiles.get(id);
+    // Kept by the first version until now: { wins, losses } and nothing more.
+    if (p && !p.raced && p.earned === undefined) {
+      mount.before = { won: mount.before.won + mount.raced.won - ran.won, lost: mount.before.lost + mount.raced.lost - ran.lost };
+      mount.raced = ran;
+      continue;
+    }
+    // Kept by this one, and the first version has raced it since.
+    const shown = withRecord(mount);
+    if (p?.raced) mount.raced = { won: mount.raced.won + (p.wins > shown.won ? p.wins - shown.won : 0), lost: mount.raced.lost + (p.losses > shown.lost ? p.losses - shown.lost : 0), earned: mount.raced.earned };
+    mount.raced.earned += ran.earned;
   }
   return saved;
 };
@@ -108,6 +126,29 @@ export const storeSaved = (saved) => Object.entries(writeSaved(saved)).forEach((
 /** Before the cloud changes anything here for the first time: a copy of what there was, which nothing reads or removes. */
 export const keepCopy = () => { if (!get(COPY_KEY)) set(COPY_KEY, JSON.stringify({ [MOUNTS_KEY]: get(MOUNTS_KEY), [RACES_KEY]: get(RACES_KEY) })); };
 
+/** One side of a race, checked. Its abilities stay in the order they were in. */
+function readRacer({ look, name, level, racingStats: { speed, jump, turning }, passives }) {
+  const mount = cleanMount({ look, name, level, speed, jump, turning, passives });
+  return { look: mount.look, name: mount.name, level: mount.level, racingStats: { speed: mount.speed, jump: mount.jump, turning: mount.turning }, passives: passives.filter((id) => mount.passives.includes(id)) };
+}
+
+/* ── WATCHING AGAIN ──────────────────────────────────────────────── */
+
+/** So many circuits can be watched again. */
+const REPLAYS = 40;
+const REPLAYS_KEY = 'racing_replays_v1';
+
+/** What each circuit's heats need to be raced again, exactly: { id: [{ seed, pair: [racer, racer] }] }. Only on this device. */
+export const readReplays = (raw) => {
+  const from = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  return Object.fromEntries(Object.entries(from).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, REPLAYS).map(([id, heats]) => {
+    const kept = each(heats, ({ seed, pair }) => Number.isInteger(seed) && pair.length === 2 && { seed, pair: pair.map(readRacer) });
+    return [id, kept.length === heats?.length ? kept : []];
+  }).filter(([, heats]) => heats.length));
+};
+export const loadReplays = () => readReplays(parse(get(REPLAYS_KEY)));
+export const storeReplays = (replays) => set(REPLAYS_KEY, JSON.stringify(replays));
+
 /** The circuit you are in the middle of. It is not shared. */
 export const loadOpen = () => readOpen(parse(get(OPEN_KEY)));
 export const storeOpen = (circuit) => { if (circuit) set(OPEN_KEY, JSON.stringify(circuit)); else try { localStorage.removeItem(OPEN_KEY); } catch { /* As above. */ } };
@@ -115,15 +156,11 @@ export const storeOpen = (circuit) => { if (circuit) set(OPEN_KEY, JSON.stringif
 /** Null unless every part still fits this version of the game. */
 export const readOpen = (raw) => {
   try {
-    const racer = ({ look, name, level, racingStats: { speed, jump, turning }, passives }) => {
-      const mount = cleanMount({ look, name, level, speed, jump, turning, passives });
-      return { look: mount.look, name: mount.name, level: mount.level, racingStats: { speed: mount.speed, jump: mount.jump, turning: mount.turning }, passives: mount.passives };
-    };
     const { id, practice, heats, results } = raw;
     if (!/^\d{13}/.test(id) || !heats.length || results.length > heats.length) return null;
     return {
       id: String(id), practice: practice === true,
-      heats: heats.map((h) => ({ seed: Number(h.seed) >>> 0, stake: Math.round(h.stake), returns: Math.round(h.returns), mount: String(h.mount), player: racer(h.player), rival: racer(h.rival) })),
+      heats: heats.map((h) => ({ seed: Number(h.seed) >>> 0, stake: Math.round(h.stake), returns: Math.round(h.returns), mount: String(h.mount), player: readRacer(h.player), rival: readRacer(h.rival) })),
       results: results.map((r) => ({ won: r.won === true, profit: Math.round(r.profit), at: [Number(r.at[0]), Number(r.at[1])] })),
     };
   } catch {

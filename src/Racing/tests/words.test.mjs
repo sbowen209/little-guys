@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { runRace } from '../rules/race.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { FEATURES } from '../ui/course.js';
-import { FEATURE_TEXT, chanceOf, leadText, money, nextJump, popOf, sayBeat, signed, statusesOf, turnsIn } from '../ui/describe.js';
+import { FEATURE_TEXT, chanceOf, diceOf, leadText, money, nextJump, popOf, sayBeat, signed, statusesOf, turnsIn } from '../ui/describe.js';
 import { recapOf, recapRows } from '../ui/recap.js';
 import { holdFor, travelTime } from '../ui/timing.js';
 import { PASSIVE_IDS } from '../data/passives.js';
@@ -44,20 +44,25 @@ test('every beat has a title, clean words and a time on screen', () => {
   assert.deepEqual([...seen].sort(), ['corner', 'fall', 'finish', 'first', 'jump', 'move', 'over', 'ready', 'roll', 'start']);
 });
 
-test('the working of a roll adds up to the spaces moved', () => {
-  let checked = 0;
+test('the dice and what is added to them add up to the spaces moved', () => {
+  let [twice, halved] = [0, 0];
   for (const { race, racers } of RACES) {
-    for (const beat of race.beats.filter((b) => b.type === 'roll')) {
+    for (const [i, beat] of race.beats.entries()) {
+      if (!['roll', 'jump', 'ready'].includes(beat.type)) continue;
+      const { values, kept, sides } = diceOf(beat);
+      if (beat.type === 'ready') { assert.deepEqual([values.every((n) => n === null), values.length], [true, diceOf(race.beats[i + 1]).values.length]); continue; }
+      assert.ok(values.every((n) => n >= 1 && n <= sides) && values[kept] === Math.max(...values), `${values} on ${sides}`);
       const text = words(sayBeat(beat, racers).notes);
-      const kept = text.match(/keeps (\d+)/) ?? text.match(/Rolled (\d+)/);
       const plus = [...text.matchAll(/\+(\d+)/g)].reduce((n, [, amount]) => n + Number(amount), 0);
-      const halved = text.match(/(\d+) halved to (\d+)/);
-      if (halved) assert.equal(Number(halved[2]), beat.spaces, text);
-      if (kept) assert.equal(Number(kept[1]) + plus, halved ? Number(halved[1]) : beat.spaces, text);
-      if (kept) checked += 1;
+      assert.equal(values[kept] + plus, beat.value, text);
+      const half = text.match(/(\d+) halved to (\d+)/);
+      if (half) assert.deepEqual([Number(half[1]), Number(half[2])], [beat.value, beat.spaces]);
+      else if (beat.type === 'roll') assert.equal(beat.value, beat.spaces);
+      twice += values.length - 1;
+      halved += half ? 1 : 0;
     }
   }
-  assert.ok(checked > 500);
+  assert.ok(twice > 300 && halved > 100);
 });
 
 test('the chance to clear a jump is the share of rolls that do', () => {

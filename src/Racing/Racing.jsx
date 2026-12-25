@@ -32,21 +32,22 @@ const TABS = [
 ].map((tab) => ({ ...tab, href: PAGES[tab.page] }));
 
 const BET = 100;
-/** A new plan keeps the mounts and bets of the one before. */
+/** Each heat starts with a different mount. A new plan keeps the mounts and bets of the one before. */
+const FIRST = ['plum', 'fudgedale', 'beefcake'];
 const planOf = (count, before) => ({
   practice: before?.practice ?? false,
   rivals: newRivals(count),
-  picks: Array.from({ length: count }, (_, i) => before?.picks[i] ?? { mount: 'plum', stake: BET }),
+  picks: Array.from({ length: count }, (_, i) => before?.picks[i] ?? { mount: FIRST[i], stake: BET }),
 });
 
 export default function Racing({ onBack }) {
   const store = useRacing();
-  const { saved, open, cloudStatus } = store;
+  const { saved, mounts, open, cloudStatus } = store;
   /** `visit` changes on every move, so each page starts fresh. */
   const [place, setPlace] = useState(() => ({ page: pageOf(window.location.hash), visit: 0 }));
   const [plan, setPlan] = useState(() => planOf(3));
   const [pair, setPair] = useState(() => [entrantOf('bolt_bison'), entrantOf('perseus')]);
-  /** The race on screen, and the one that was just run: { kind, race, racers }. */
+  /** The race on screen, and the one that was just run: { kind, race, racers }. One you watch again has `again`. */
   const [running, setRunning] = useState(null);
   const [last, setLast] = useState(null);
   const [speed, setSpeed] = useState(1);
@@ -75,7 +76,7 @@ export default function Racing({ onBack }) {
     setRunning({ kind: 'circuit', heat: circuit.results.length, race: runHeat(heat), racers: [heat.player, heat.rival] });
   };
   const startCircuit = () => {
-    const circuit = newCircuit(plan.picks.map(({ mount, stake }, i) => ({ mount: { id: mount, ...saved.mounts[mount] }, rival: plan.rivals[i], stake })), plan.practice);
+    const circuit = newCircuit(plan.picks.map(({ mount, stake }, i) => ({ mount: { id: mount, ...mounts[mount] }, rival: plan.rivals[i], stake })), plan.practice);
     store.startCircuit(circuit);
     runNext(circuit);
   };
@@ -90,10 +91,13 @@ export default function Racing({ onBack }) {
   };
   const done = (used) => {
     setSpeed(used);
-    if (running.kind === 'circuit') store.finishHeat(running.race);
-    setLast(running);
+    if (running.kind === 'circuit' && !running.again) store.finishHeat(running.race);
+    if (running.kind !== 'history') setLast(running);
     setRunning(null);
   };
+  const watch = () => setRunning({ ...last, again: true });
+  /** Leaving a race you watch again takes you back to its result. */
+  const leave = () => setRunning(null);
 
   const { page, visit } = place;
   const heat = running?.kind === 'circuit' ? open?.heats[running.heat] : null;
@@ -107,20 +111,20 @@ export default function Racing({ onBack }) {
       <div className="sq-root rc-root" key={visit}>
         {running ? (
           <RaceScreen
-            race={running.race} racers={running.racers} startSpeed={speed} onDone={done} onLeave={() => setRunning(null)}
-            note={heat && open.heats.length > 1 ? `Heat ${running.heat + 1} of ${open.heats.length}` : null} bet={heat && !open.practice && heat.stake ? `Bet $${heat.stake}` : null}
+            race={running.race} racers={running.racers} startSpeed={speed} onDone={done} onLeave={leave}
+            note={running.note ?? (heat && open.heats.length > 1 ? `Heat ${running.heat + 1} of ${open.heats.length}` : null)} bet={heat && !open.practice && heat.stake ? `Bet $${heat.stake}` : null}
           />
         ) : (
           <>
-            {page === 'home' && <HomeScreen saved={saved} open={open} onGo={go} onLeave={onBack} cloudStatus={cloudStatus} />}
+            {page === 'home' && <HomeScreen saved={saved} mounts={mounts} open={open} onGo={go} onLeave={onBack} cloudStatus={cloudStatus} />}
             {page === 'circuit' && (open
-              ? <CircuitBoard circuit={open} last={last?.kind === 'circuit' ? last : null} onRun={() => runNext(open)} onEnd={endCircuit} />
-              : <CircuitScreen plan={plan} mounts={saved.mounts} onPlan={(patch) => setPlan((old) => ({ ...old, ...patch }))} onNewRivals={(count) => setPlan((old) => planOf(count, old))} onStart={startCircuit} onStable={() => go('stable')} />)}
+              ? <CircuitBoard circuit={open} last={last?.kind === 'circuit' ? last : null} onRun={() => runNext(open)} onWatch={watch} onEnd={endCircuit} />
+              : <CircuitScreen plan={plan} mounts={mounts} onPlan={(patch) => setPlan((old) => ({ ...old, ...patch }))} onNewRivals={(count) => setPlan((old) => planOf(count, old))} onStart={startCircuit} onStable={() => go('stable')} />)}
             {page === 'quick' && (last?.kind === 'quick'
-              ? <QuickResult last={last} onAgain={runQuick} onChange={() => setLast(null)} />
+              ? <QuickResult last={last} onAgain={runQuick} onWatch={watch} onChange={() => setLast(null)} />
               : <QuickScreen pair={pair} onPair={setPair} onStart={runQuick} />)}
-            {page === 'stable' && <StableScreen mounts={saved.mounts} onEdit={store.editMount} />}
-            {page === 'history' && <HistoryScreen saved={saved} onRemove={store.removeRace} onClear={store.clearRaces} onCircuit={() => go('circuit')} />}
+            {page === 'stable' && <StableScreen mounts={mounts} onEdit={store.editMount} />}
+            {page === 'history' && <HistoryScreen saved={saved} mounts={mounts} replays={store.replays} onWatch={(race) => setRunning({ kind: 'history', ...race })} onRemove={store.removeRace} onClear={store.clearRaces} onCircuit={() => go('circuit')} />}
           </>
         )}
       </div>

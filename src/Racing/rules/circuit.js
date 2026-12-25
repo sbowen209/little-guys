@@ -60,3 +60,13 @@ export const settle = ({ stake, returns }, race) => {
 };
 
 export const profitOf = ({ results }) => results.reduce((n, r) => n + r.profit, 0);
+
+/**
+ * A heat from the history as a race to watch again: { race, racers }. `replay` is what this device
+ * kept of it. Null when there is nothing, or when it would no longer go the way it did.
+ */
+export const watchAgain = (heat, replay) => {
+  if (!replay || replay.pair[0].look !== heat[0] || replay.pair[1].look !== heat[3]) return null;
+  const race = runHeat({ seed: replay.seed, player: replay.pair[0], rival: replay.pair[1] });
+  return race.racers[0].at === heat[2] && race.racers[1].at === heat[5] ? { race, racers: replay.pair } : null;
+};

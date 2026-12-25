@@ -9,7 +9,8 @@
 
 import { memo } from 'react';
 import { assetUrl } from '../../utils/assets.js';
-import { TRACK } from '../rules/track.js';
+import { smallArt } from '../../SquadBattler/ui/art.js';
+import { TRACK, inTurn } from '../rules/track.js';
 import { FEATURES, PARTS, STEPS, bandOf, jumpStep, pathOf, stepOf } from './course.js';
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -119,7 +120,7 @@ function Box({ x, y }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <path d="M-34 0L-28-62M34 0L28-62M-32-20L30-50M32-20L-30-50" stroke="#7a4d28" strokeWidth="6" strokeLinecap="round" />
-      <image className="rc-juri" href={assetUrl('/images/characters/Juri.webp')} x="-48" y="-170" width="104" height="112" preserveAspectRatio="xMidYMax meet" />
+      <image className="rc-juri" href={assetUrl(smallArt('/images/characters/Juri.webp'))} x="-48" y="-170" width="104" height="112" preserveAspectRatio="xMidYMax meet" />
       <path d="M-42-84h84v24h-84z" fill="#fbf1da" stroke="#c2ab7c" strokeWidth="2" /><path d="M-42-72h84" stroke="#d8432e" strokeWidth="6" strokeDasharray="12 12" />
     </g>
   );
@@ -162,7 +163,7 @@ function Rail({ course, t }) {
 
 /** Two arrows that point the way round, one after another. */
 function TurnArrows({ course, from, to }) {
-  return [0.2, 0.4, 0.6, 0.8].map((share) => {
+  return [0.12, 0.31, 0.49, 0.7, 0.9].map((share) => {
     const u = from + (to - from) * share;
     const point = (step, t) => course.spot(u + step, t);
     return <path key={share} d={pathOf([point(-1, 0.18), point(0.9, 0.5), point(-1, 0.82)])} fill="none" stroke="#fff6df" strokeWidth="6.500" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" />;
@@ -184,10 +185,21 @@ function Track({ course }) {
       {[-0.3, -0.1, 0.12, 0.31, 0.7, 0.9, 1.1, 1.32].map((t, i) => <path key={t} d={loop(course, t)} fill="none" stroke="#a86f3d" strokeWidth={1.5 + (i % 3) * 0.6} strokeDasharray={`${90 + i * 23} ${34 + i * 9}`} strokeDashoffset={i * 47} opacity="0.4" />)}
       <path d={loop(course, 0.5)} fill="none" stroke="#fff6df" strokeWidth="3.500" strokeDasharray="16 15" opacity="0.6" />
       <path d={marks(5, 0.13)} stroke="#fff6df" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+      <Numbers course={course} />
       {turns.map(([from, to]) => <g key={from}><TurnArrows course={course} from={from} to={to} /><path d={across(from)} stroke="#fff6df" strokeWidth="7" opacity="0.9" /></g>)}
       <Finish course={course} />
     </g>
   );
+}
+
+/** Every tenth space, on the line between the lanes. Not where a jump or the start of a turn is. */
+function Numbers({ course }) {
+  const shown = range(TRACK.length / 10).map((i) => i * 10).filter((at) => at && !TRACK.jumps[at] && !TRACK.turns.some((t) => Math.abs(t.start - at) < 5));
+  const size = 19 * Math.min(course.readouts, 1.35);
+  return shown.map((at) => {
+    const { x, y } = course.spot(stepOf(at), 0.5);
+    return <g key={at}><ellipse cx={x} cy={y} rx={size * (at < 100 ? 0.95 : 1.25)} ry={size * 0.72} fill={inTurn(at) ? '#c18b55' : '#d6a169'} /><text x={x} y={y + size * 0.35} textAnchor="middle" className="rc-number" fontSize={size}>{at}</text></g>;
+  });
 }
 
 /** Black and white squares across the track. */
@@ -233,8 +245,8 @@ function Jump({ course, at, need }) {
   );
 }
 
-const JUMP_MARK = 'M3 19c3-11 15-11 18 0M12 5.500v5.500M9.200 8.200 12 11l2.800-2.800';
-const TURN_MARK = 'M5 19V12a6 6 0 0 1 6-6h8M15 2l4.500 4L15 10';
+const JUMP_MARK = 'M2.500 16C5 5.500 15 4.500 19 13M19.800 7.500 19.200 13.300 13.600 12.300M9 21v-6M15 21v-4';
+const TURN_MARK = 'M5 21V12.500a7 7 0 0 1 14 0V15M14.500 12.500 19 17l4-4.500';
 const FLAG_MARK = 'M6 21V3.500h12.500L15.500 8l3 4.500H6';
 
 /** A board beside the track, on the side nothing runs in front of. */
@@ -243,8 +255,8 @@ export function Sign({ course, feature }) {
   const { tall, readouts, spot, width } = course;
   const near = !tall && step < PARTS[1] + 4;
   const edge = spot(step + (kind === 'finish' ? 1.1 : 0), near ? 1.5 : -0.5);
-  const words = kind === 'jump' ? String(need) : kind === 'turn' ? 'Turn' : 'Finish';
-  const wide = kind === 'jump' ? 58 : kind === 'turn' ? 74 : 84;
+  const words = kind === 'jump' ? `${need}+` : kind === 'turn' ? 'Turn' : 'Finish';
+  const wide = kind === 'jump' ? 68 : kind === 'turn' ? 74 : 84;
   const k = Math.min(readouts, 1.45);
   const [x, y] = tall ? [width / 2, edge.y] : [edge.x, edge.y + (near ? 14 : 13)];
   // On an upright phone the boards stand in the narrow lawn, each with a point towards its side. Two
@@ -309,7 +321,7 @@ function Statue({ course, stand }) {
     <g transform={`translate(${x} ${y}) scale(${k})`}>
       <ellipse cy="3" rx="96" ry="13" fill="#3f6a22" opacity="0.5" />
       <path d="M-62 2h124v-13h-124zM-50-11h100v-13h-100z" fill="url(#rcStone)" stroke="#8f8266" strokeWidth="1.500" />
-      <image href={assetUrl('/images/characters/Reinhart_Statue.webp')} x="-66" y="-158" width="132" height="140" preserveAspectRatio="xMidYMax meet" />
+      <image href={assetUrl(smallArt('/images/characters/Reinhart_Statue.webp'))} x="-66" y="-158" width="132" height="140" preserveAspectRatio="xMidYMax meet" />
       <Fire x={-82} y={-34} /><Fire x={82} y={-34} />
     </g>
   );

@@ -13,7 +13,7 @@ function MountCard({ mount, onEdit }) {
   const races = mount.won + mount.lost;
   return (
     <article className="rc-mount">
-      <Mount look={mount.look} className="rc-mount__art" />
+      <Mount look={mount.look} shown={230} className="rc-mount__art" />
       <header>
         <h2>{mount.name}</h2>
         <span className="rc-badge">Level {mount.level}</span>
@@ -27,7 +27,7 @@ function MountCard({ mount, onEdit }) {
         <div><dt>Winnings</dt><dd><Money of={mount.earned} /></dd></div>
       </dl>
       <h3>Abilities</h3>
-      {mount.passives.map((id) => <p key={id}><strong>{PASSIVES[id].name}.</strong> {PASSIVES[id].text}</p>)}
+      {mount.passives.map((id) => <p key={id}><strong><RaceIcon of={id} /> {PASSIVES[id].name}.</strong> {PASSIVES[id].text}</p>)}
       {!mount.passives.length && <p>None yet.</p>}
     </article>
   );

@@ -3,16 +3,17 @@
  * at their own size. Nothing here decides anything: it only draws the current beat.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePageLock } from '../../SquadBattler/ui/usePageLock.js';
-import { useStillness } from '../../SquadBattler/ui/useStillness.js';
+import { onStage, useStage, useStillness } from '../../SquadBattler/ui/useStage.js';
 import { TOUCH, useMedia } from '../../SquadBattler/ui/media.js';
 import { chooseFullScreen, useFullScreen, useFullScreenHere } from '../../SquadBattler/ui/fullScreen.js';
 import { SPEEDS, usePlayback } from '../../SquadBattler/ui/usePlayback.js';
 import Sheet from '../../SquadBattler/ui/Sheet.jsx';
+import FullScreenPrompt from '../../SquadBattler/ui/FullScreenPrompt.jsx';
 import '../../SquadBattler/ui/fight.css';
 import { bubbleSpot } from './bubble.js';
-import { FEATURES, courseFor, stepOf } from './course.js';
+import { FEATURES, courseFor, nameBelow, stepOf } from './course.js';
 import { FEATURE_TEXT, popOf, statusesOf } from './describe.js';
 import { heightOf } from './looks.js';
 import { holdFor, travelTime } from './timing.js';
@@ -22,51 +23,6 @@ import { Confetti, Countdown, Dust, Feathers, JumpGlow, Mound, Pop, Reach, RollB
 import { RaceDock, RaceLog, TopBar } from './RaceHud.jsx';
 import { FeatureInfo, HoverCard, RacerInfo } from './RaceInfo.jsx';
 import './race.css';
-
-/** On a big screen the bars grow with the course. On a small one they have sizes of their own (fight.css). */
-const barZoom = (width, height) => (width < 1200 || height < 640 ? 1 : Math.max(0.8, Math.min(width / 1600, height / 900)));
-
-/** Measures the screen and the bars over it, and works out the course for the space between them. */
-function useCourse() {
-  const frame = useRef(null);
-  const top = useRef(null);
-  const bottom = useRef(null);
-  const [course, setCourse] = useState(null);
-  const [zoom, setZoom] = useState(1);
-  useLayoutEffect(() => {
-    let before = '';
-    const fit = () => {
-      const { clientWidth: width, clientHeight: height } = frame.current;
-      setZoom(barZoom(width, height));
-      const screen = { width, height, top: top.current.offsetHeight, bottom: bottom.current.offsetHeight };
-      const now = JSON.stringify(screen);
-      if (now !== before) setCourse(courseFor(screen));
-      before = now;
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    for (const { current } of [frame, top, bottom]) observer.observe(current);
-    return () => observer.disconnect();
-  }, []);
-  return { frame, top, bottom, course, zoom };
-}
-
-/** Shown once, over the first race on a phone. */
-function FullScreenPrompt({ onChoose }) {
-  return (
-    <Sheet label="Race in full screen?" onClose={() => onChoose(false)}>
-      <div className="sq-turn">
-        <svg viewBox="0 0 120 84" width="120" height="84" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" aria-hidden="true">
-          <rect x="42" y="8" width="36" height="66" rx="7" opacity="0.35" /><rect x="22" y="23" width="76" height="38" rx="7" /><rect x="34" y="32" width="52" height="20" rx="10" />
-        </svg>
-        <h2>Race in full screen?</h2>
-        <p>Turn your phone sideways to see the whole oval larger. The button with four corners, next to Log, switches it on and off.</p>
-        <button type="button" className="sq-btn sq-btn--go" onClick={() => onChoose(true)}>Go full screen</button>
-        <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onChoose(false)}>Stay upright</button>
-      </div>
-    </Sheet>
-  );
-}
 
 /** What a mount's body does in a beat. A class in race.css. */
 const poseOf = (beat, side) => {
@@ -108,7 +64,7 @@ const DWELL = 300;
 export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone, onLeave }) {
   const { beats } = race;
   const { index, beat, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(beats, { startSpeed, hold: holdFor });
-  const { frame, top, bottom, course, zoom } = useCourse();
+  const { frame, top, bottom, stage: course, zoom } = useStage(courseFor);
   const light = useMedia(TOUCH);
   useStillness(frame, paused);
   usePageLock(frame);
@@ -145,9 +101,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone
   const spotOf = (side) => course.spot(stepOf(beat.racers[side].at, beat.racers[side].over), side);
   const featureSpot = (feature) => course.spot(feature.step, 0.5);
   const nearest = (e, reach) => {
-    const box = frame.current.getBoundingClientRect();
-    // On its side, the race's left edge is along the top of the screen.
-    const [x, y] = (turned ? [e.clientY - box.top, box.right - e.clientX] : [e.clientX - box.left, e.clientY - box.top]).map((n) => n / course.scale);
+    const [x, y] = onStage(frame.current, course, turned, e);
     const far = (at, up) => Math.hypot(at.x - x, at.y - up - y);
     const mounts = [0, 1].map((side) => ({ key: `racer-${side}`, side, far: far(spotOf(side), 58) }));
     const places = FEATURES.map((feature) => {
@@ -185,6 +139,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone
     : <RacerInfo racer={racers[what.side]} side={what.side} state={beat.racers[what.side]} rolling={beat.actor === what.side ? beat.throw?.stat : undefined} bet={what.side ? null : bet} />);
 
   const { actor } = beat;
+  const below = course ? nameBelow([spotOf(0), spotOf(1)]) : -1;
   const pop = popOf(beat);
   const rolling = beat.type === 'ready' || beat.type === 'roll' || beat.type === 'jump';
   const lit = beat.type === 'ready' || beat.type === 'roll' ? beat : beat.type === 'move' && !beat.glide ? since : null;
@@ -205,7 +160,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone
                 <Racer
                   key={side} course={course} racer={racer} side={side} state={beat.racers[side]} statuses={statusesOf(beat.racers[side])}
                   step={stepOf(beat.racers[side].at, beat.racers[side].over)} journey={journeys[side]} time={travelTime(beat)} speed={speed}
-                  pose={poseOf(beat, side)} acting={actor === side && beat.type !== 'finish'}
+                  pose={poseOf(beat, side)} below={below === side} acting={actor === side && beat.type !== 'finish'}
                 />
               ))}
             </div>
@@ -235,7 +190,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone
       </div>
       {shown && <HoverCard course={course} at={shown.feature ? featureSpot(shown.feature) : spotOf(shown.side)} reach={shown.feature ? 60 : 84} widest={shown.feature ? 330 : undefined}>{infoOf(shown)}</HoverCard>}
       {reading && <Sheet label={reading.feature ? FEATURE_TEXT[reading.feature.kind](reading.feature).title : racers[reading.side].name} onClose={closeReading} turned={turned} className="sq-sheet--unit">{infoOf(reading)}</Sheet>}
-      {undecided && <FullScreenPrompt onChoose={(on) => { chooseFullScreen(on); setPaused(false); }} />}
+      {undecided && <FullScreenPrompt title="Race in full screen?" text="You see the whole oval, larger." onChoose={(on) => { chooseFullScreen(on); setPaused(false); }} />}
     </div>
   );
 }

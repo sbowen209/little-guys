@@ -1,13 +1,18 @@
 /**
  * @file save/shared.js
  * @description What goes into the shared save in the cloud, and how two copies of it become one.
- * No React, no network. SquadBattler/cloud/sync.js does the talking; it calls RACING_SAVE below.
+ * No React, no network. src/cloud/sync.js does the talking and calls the rules at the end.
  *
  *   shared = {
- *     mounts: { id: { look, name, level, speed, jump, turning, passives, won, lost, earned } },
+ *     mounts: { id: { look, name, level, speed, jump, turning, passives, before, raced } },
  *     races: [{ id, heats: [[look, level, space, rival's look, level, space, profit]] }],   newest first
  *     gone: [id], cleared: ms     races taken out of the history, one by one or all before a moment
  *   }
+ *   before = { won, lost }          the part of a record no circuit here made: what it began with, or what you typed in
+ *   raced = { won, lost, earned }   from circuits
+ *
+ * The record on a page is both together (withRecord). Two devices only ever add up `raced`, so the
+ * same record typed in on a laptop and on a phone stays one record.
  *
  * The database refuses a save over 4096 bytes. Mounts always fit; races do as far as there is
  * room, about a dozen circuits. Each device keeps all of its own (device.js).
@@ -29,7 +34,8 @@ export const startedAt = (id) => Number(id.slice(0, 13));
 const object = (value) => (value && typeof value === 'object' ? value : {});
 const list = (value) => (Array.isArray(value) ? value : []);
 const whole = (value, low, high, otherwise) => (Number.isFinite(value) ? Math.min(high, Math.max(low, Math.round(value))) : otherwise);
-const count = (value) => whole(value, 0, 99999, 0);
+const MOST = 999_999;
+const count = (value, otherwise) => whole(value, -MOST, MOST, otherwise);
 const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const newestFirst = (a, b) => byId(b, a);
 
@@ -38,25 +44,45 @@ const newestFirst = (a, b) => byId(b, a);
 const MOUNT_ID = /^[a-z0-9_-]{1,24}$/i;
 const CARD = ['look', 'name', 'level', 'speed', 'jump', 'turning', 'passives'];
 
+const sum = (a, b) => Object.fromEntries(Object.keys(a).map((key) => [key, a[key] + b[key]]));
+const NONE = { won: 0, lost: 0, earned: 0 };
+
 /** `otherwise` fills in what is missing. Null when there is nothing to draw. */
-export const cleanMount = (raw, otherwise = {}) => {
-  const from = { ...otherwise, ...object(raw) };
+export const cleanMount = (raw, otherwise = { before: NONE }) => {
+  const given = object(raw);
+  const from = { ...otherwise, ...given };
   if (!lookOf(from.look)) return null;
   const stat = (key) => whole(from[key], 1, 60, 15);
+  // The first days of the new racing kept one number for a record. What is over its start was raced.
+  const single = !given.raced && 'won' in given;
+  const start = otherwise.before;
+  const before = single ? start : object(from.before);
+  const raced = single ? { won: count(given.won, start.won) - start.won, lost: count(given.lost, start.lost) - start.lost, earned: given.earned } : object(from.raced);
   return {
     look: from.look,
     name: (typeof from.name === 'string' && from.name.trim().slice(0, 20)) || lookOf(from.look).name,
     level: whole(from.level, 1, 20, 1),
     speed: stat('speed'), jump: stat('jump'), turning: stat('turning'),
     passives: Object.keys(PASSIVES).filter((id) => list(from.passives).includes(id)),
-    won: count(from.won), lost: count(from.lost), earned: whole(from.earned, -9_999_999, 9_999_999, 0),
+    before: { won: count(before.won, start.won), lost: count(before.lost, start.lost) },
+    raced: { won: count(raced.won, 0), lost: count(raced.lost, 0), earned: whole(raced.earned, -9_999_999, 9_999_999, 0) },
   };
 };
 
 /** The three mounts everyone starts with, in the order they are shown. */
 export const STARTERS = Object.fromEntries(PLAYER_PRESETS.map((p) => [p.id, cleanMount({
-  ...p, look: lookId(p.mountId, p.skinId), name: p.label.split(' (')[0], won: p.wins, lost: p.losses,
+  ...p, look: lookId(p.mountId, p.skinId), name: p.label.split(' (')[0], before: { won: p.wins, lost: p.losses }, raced: NONE,
 })]));
+
+/** A mount with its whole record on it, the way the pages and the bookmaker see it: { ..., won, lost, earned }. */
+export const withRecord = (mount) => {
+  const { won, lost } = sum(mount.before, mount.raced);
+  return { ...mount, won: Math.max(0, won), lost: Math.max(0, lost), earned: mount.raced.earned };
+};
+/** The other way round, after it was edited: a record you type in is not one you raced. */
+export const fromRecord = ({ won, lost, earned, ...mount }) => ({
+  ...mount, before: { won: won - mount.raced.won, lost: lost - mount.raced.lost }, raced: { ...mount.raced, earned },
+});
 
 const cleanMounts = (raw) => {
   const ids = [...new Set([...Object.keys(STARTERS), ...Object.keys(object(raw)).sort()])].filter((id) => MOUNT_ID.test(id));
@@ -118,18 +144,18 @@ const alike = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const sameShared = (a, b) => alike(cleanShared(a), cleanShared(b));
 
 /**
- * Two devices changed the same save. `base` is the last copy they agreed on. Wins, losses and
- * winnings from both are added up. A mount's level, numbers and abilities are this device's where it
- * changed them. Races from both are kept, less the ones either has removed.
+ * Two devices changed the same save. `base` is the last copy they agreed on. What was raced on both is
+ * added up. A mount's level, numbers, abilities and typed in record are this device's where it changed
+ * them. Races from both are kept, less the ones either has removed.
  */
 export const mergeShared = (base, local, remote) => {
   const [b, l, r] = [base, local, remote].map(cleanShared);
   const mountOf = (id) => {
     const [was, mine, theirs] = [b, l, r].map((save) => save.mounts[id]);
     if (!mine || !theirs) return mine ?? theirs;
-    const card = Object.fromEntries(CARD.map((key) => [key, was && alike(mine[key], was[key]) ? theirs[key] : mine[key]]));
-    const total = (key) => theirs[key] + mine[key] - (was?.[key] ?? 0);
-    return { ...card, won: total('won'), lost: total('lost'), earned: total('earned') };
+    const card = Object.fromEntries([...CARD, 'before'].map((key) => [key, was && alike(mine[key], was[key]) ? theirs[key] : mine[key]]));
+    const once = was?.raced ?? NONE;
+    return { ...card, raced: { won: theirs.raced.won + mine.raced.won - once.won, lost: theirs.raced.lost + mine.raced.lost - once.lost, earned: theirs.raced.earned + mine.raced.earned - once.earned } };
   };
   const ids = [...new Set([...Object.keys(l.mounts), ...Object.keys(r.mounts)])];
   return cleanShared({
@@ -143,29 +169,22 @@ export const mergeShared = (base, local, remote) => {
 const cardOf = (mount) => mount && Object.fromEntries(CARD.map((key) => [key, mount[key]]));
 
 /**
- * What to compare with the first time on this device. What its mounts have won since the game began
- * counts, and the record they started with does not. Where a mount was changed both here and in the
- * cloud, the higher level is the later one.
+ * What to compare with the first time on this device: everything raced here counts. Where a mount was
+ * changed both here and in the cloud, the higher level is the later one, and so is the longer record.
  */
-export const firstShared = (local, remote) => {
+export const firstShared = (remote, local) => {
   const [l, r] = [local, remote].map(cleanShared);
   const shared = Object.keys(l.mounts).filter((id) => r.mounts[id]);
+  const races = ({ won, lost }) => won + lost;
   return { mounts: Object.fromEntries(shared.map((id) => {
     const [mine, theirs, start] = [l.mounts[id], r.mounts[id], STARTERS[id]];
     const untouched = (mount) => alike(cardOf(mount), cardOf(start));
     const keepMine = untouched(theirs) || (!untouched(mine) && mine.level > theirs.level);
+    const typedHere = !alike(mine.before, start?.before) && (alike(theirs.before, start?.before) || races(mine.before) > races(theirs.before));
     // Whatever differs from this counts as changed here.
-    return [id, { ...cardOf(keepMine ? theirs : mine), won: start?.won, lost: start?.lost, earned: 0 }];
+    return [id, { ...cardOf(keepMine ? theirs : mine), before: (typedHere ? theirs : mine).before, raced: NONE }];
   })) };
 };
 
-/** What cloud/sync.js needs to know about this save. */
-export const RACING_SAVE = {
-  clean: cleanShared,
-  same: sameShared,
-  merge: mergeShared,
-  firstBase: firstShared,
-  /** A race runs on a copy of its mounts, so news from another device can come in at any time. */
-  playing: (merged) => merged,
-  mend: () => null,
-};
+/** What src/cloud/sync.js needs to know about this save. A race runs on a copy of its mounts, so news from another device can come in at any time. */
+export const RULES = { clean: cleanShared, same: sameShared, merge: mergeShared, firstBase: firstShared };
