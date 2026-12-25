@@ -28,6 +28,7 @@ export const STATUSES = {
   powerful: { label: 'Powerful', icon: '✹', hex: '#f59e0b', counted: true, good: true, text: `Its next attack deals ${pct(T.POWERFUL - 1)} more damage. Each attack uses up one stack.` },
   energized: { label: 'Energized', icon: '⌁', hex: '#22d3ee', counted: true, good: true, text: 'Gains double special charge on its next action. Each action uses up one stack.' },
   punch_drunk: { label: 'Punch Drunk', icon: '🥊', hex: '#f43f5e', counted: true, good: true, text: `Deals and takes ${pct(T.PUNCH_DRUNK)} more damage from hits per stack. Does not wear off.` },
+  soul:    { label: 'Soul', icon: '👻', hex: '#e11d48', counted: true, good: true, text: `Deals ${pct(T.SOUL_POWER)} more damage per stack. Does not wear off.` },
   heart:   { label: 'Heart Counter', icon: '♥', hex: '#4ade80', counted: true, good: true, text: `At ${T.HEART_COUNTERS} counters it heals the most hurt ally.` },
 };
 

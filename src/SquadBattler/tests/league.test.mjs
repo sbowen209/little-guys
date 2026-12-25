@@ -59,6 +59,14 @@ test('lords keep to their region: eight from Conga, two strong ones from Eldrazi
   }
 });
 
+test('Hellberus belongs to the champion alone, and is his Ace', () => {
+  const owners = LORDS.filter((lord) => lord.teams.some((team) => Object.values(team.cells).includes('hellberus')));
+  assert.deepEqual(owners, [LORDS.at(-1)]);
+  assert.equal(owners[0].region, regionOf('hellberus'));
+  for (const team of owners[0].teams) if (Object.values(team.cells).includes('hellberus')) assert.equal(team.ace, 'hellberus');
+  assert.ok(ENEMIES[ENEMIES.hellberus.variantOf]);
+});
+
 test('levels rise with rank, and Virgil fights at his own', () => {
   LORDS.slice(1).forEach((lord, i) => assert.ok(lord.level >= LORDS[i].level, lord.name));
   assert.deepEqual(PET_IDS.filter((id) => PETS[id].level !== 1).map((id) => [id, PETS[id].level]).sort(), [['fluffy', 2], ['fuzzy', 2]]);

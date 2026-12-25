@@ -178,7 +178,7 @@ function UnitCard({ focus, cells, ace, team, children }) {
         <Sprite def={def} side={side} className="sq-panel__art" />
         <div>
           <h2>{def.name}</h2>
-          <p>{side === 0 ? `${def.species} from ` : def.boss ? 'Boss from ' : 'From '}{def.region}, level {level}</p>
+          <p>{side === 0 ? `${def.species} from ` : def.variantOf ? `Variant of ${unitDef(def.variantOf).name} from ` : def.boss ? 'Boss from ' : 'From '}{def.region}, level {level}</p>
           {isAce && <p className="sq-panel__ace"><AceTag /> {ACE_TEXT}, counted in below</p>}
         </div>
       </header>

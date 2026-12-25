@@ -294,7 +294,7 @@ const firstHit = (attacker, target) => {
 };
 
 test('every pet has a card, a row of stats and a plain description', () => {
-  for (const id of Object.keys(ENEMIES)) assert.ok(SPECIES[id], `${id} is not a Pet Battler species`);
+  for (const [id, { variantOf }] of Object.entries(ENEMIES)) assert.ok(SPECIES[variantOf ?? id], `${id} is not a Pet Battler species, or a variant of one`);
   const everyone = { ...PETS, ...ENEMIES };
   assert.deepEqual(Object.keys(PET_STATS).sort(), Object.keys(everyone).sort());
   for (const [id, unit] of Object.entries(everyone)) {
@@ -544,6 +544,28 @@ test('Punch Drunk builds up on everyone each round, and Fruit Punch takes the ex
   const mean = (list) => list.reduce((n, x) => n + x, 0) / list.length;
   const [one, three] = [1, 3].map((n) => (1 + n * TUNING.PUNCH_DRUNK) ** 2);
   assert.ok(Math.abs(mean(hits[3]) / mean(hits[1]) - three / one) < 0.05, `${mean(hits[1])} then ${mean(hits[3])}`);
+});
+
+test('Hellberus gains a Soul and heals whenever anyone else is knocked out, on either side', () => {
+  let claimed = 0;
+  let healed = 0;
+  for (let seed = 0; seed < 60; seed += 1) {
+    const teamA = [{ id: 'celery', cell: 8 }, { id: 'fish_sticks', cell: 7 }, { id: 'fluffy', cell: 2 }];
+    const teamB = [{ id: 'hellberus', cell: 5 }, { id: 'famine_wolf', cell: 8 }, { id: 'bellybummer', cell: 2 }];
+    let last = 0;
+    for (const beat of simulate({ teamA, teamB, seed }).beats) {
+      const him = beat.units.find((u) => u.uid === 'b5');
+      if (!him.alive) break;
+      const souls = him.status.soul ?? 0;
+      assert.equal(souls, last + (beat.name === 'Soul Toll' ? 1 : 0), 'one at a time, and they do not wear off');
+      assert.ok(souls <= beat.units.filter((u) => !u.alive).length, 'one for each knockout');
+      if (beat.name === 'Soul Toll') { claimed += 1; healed += beat.hits.find((h) => h.uid === 'b5').heal > 0; }
+      last = souls;
+    }
+  }
+  assert.ok(claimed > 60 && healed > 30, `${claimed} Souls, ${healed} heals`);
+  assert.equal(PASSIVES.soul_toll.dealt({ self: { status: {} } }), 1);
+  assert.equal(PASSIVES.soul_toll.dealt({ self: { status: { soul: { amount: 3 } } } }), 1 + 3 * TUNING.SOUL_POWER);
 });
 
 test('Famine Wolf goes for the weakest enemy in reach, Tank or not', () => {

@@ -3,11 +3,15 @@
  * @description Wild pets from the Pet Battler and the five teams they form. They
  * use the same card as Virgil's pets; see pets.js for the fields. Stats are in stats.js. Art
  * comes from src/Pets, and specials and passives keep their Pet Battler names.
+ *
+ * A variant is a rare version of a wild pet, named by `variantOf`. Its card is in newCards.js,
+ * and only a lord's team has one.
  */
 
 import { ROLE } from '../../Pets/data/constants.js';
 import { SPECIES } from '../../Pets/data/species.js';
 import { unitFromCard } from './cards.js';
+import { NEW_CARDS } from './newCards.js';
 
 const KITS = {
   /* ── The Hidden Hex ─────────────────────────────────────────────── */
@@ -129,9 +133,18 @@ const KITS = {
     reach: 'melee', passives: ['ghostly_blur', 'capitalize'], size: 0.95, look: { vfx: 'bite', tint: '#c4b5fd' },
     special: { name: 'Terrorize', attack: 'melee', shape: 'splash', power: 46, spill: 0.6, pick: 'widest', inflict: [{ status: 'counter', amount: 2, targetOnly: true }], gain: [{ status: 'fade', amount: 2 }], vfx: 'ring' },
   },
+
+  /* ── Variants ───────────────────────────────────────────────────── */
+  hellberus: {
+    variantOf: 'cerberus',
+    about: 'High-health melee attacker that hits two enemies at once. Every time anyone in the arena is knocked out, it heals and deals more damage for the rest of the fight.',
+    reach: 'melee', passives: ['soul_toll', 'twin_bite'], size: 1.25, boss: true, look: { vfx: 'bite', tint: '#f87171' },
+    special: { name: 'Hellfangs', attack: 'melee', shape: 'column', power: 66, spill: 0.8, pick: 'widest', inflict: [{ status: 'burn' }] },
+  },
 };
 
-export const ENEMIES = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(SPECIES[id], kit)]));
+export const ENEMIES = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(SPECIES[id] ?? NEW_CARDS[id], kit)]));
+export const VARIANT_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].variantOf);
 
 /** Difficulty runs 1 to 5. `cells` maps a cell number to a wild pet; `level` raises the whole team. */
 export const TEAMS = [

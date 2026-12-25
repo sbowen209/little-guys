@@ -80,10 +80,10 @@ export const LORDS = [
     { cells: { 5: 'cerberus', 8: 'thunder_lion', 7: 'balto', 2: 'quillbacabra', 1: 'mosstiff' }, ace: 'thunder_lion' }),
 
   lord('Eldrazi', 'graves', 'Lord Magnus Graves', '#facc15', 6, [35, 1],
-    'The champion. Hellhounds and curses in both teams, and Cerberus among them.',
-    { name: 'The Three Heads', cells: { 5: 'cerberus', 8: 'hellhound_physical', 4: 'bellybummer', 2: 'necrodoodle', 6: 'hellhound_affinity' }, ace: 'necrodoodle' },
+    'The champion. Hellhounds and curses in both teams, and Hellberus to lead them.',
+    { name: 'The Three Heads', cells: { 5: 'hellberus', 8: 'hellhound_physical', 4: 'bellybummer', 2: 'necrodoodle', 6: 'hellhound_affinity' }, ace: 'hellberus' },
     { name: 'The Long Night', cells: { 8: 'thunder_lion', 7: 'hellhound_physical', 9: 'terror_terrier', 2: 'necrodoodle', 1: 'hellhound_affinity' }, ace: 'hellhound_affinity' },
-    { cells: { 5: 'cerberus', 8: 'thunder_lion', 4: 'hellhound_physical', 2: 'necrodoodle', 6: 'hellhound_affinity' }, ace: 'necrodoodle' }),
+    { cells: { 5: 'hellberus', 8: 'thunder_lion', 4: 'hellhound_physical', 2: 'necrodoodle', 6: 'hellhound_affinity' }, ace: 'hellberus' }),
 ];
 
 export const lordOf = (id) => LORDS.find((l) => l.id === id);

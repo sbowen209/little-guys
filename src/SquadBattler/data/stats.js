@@ -27,16 +27,16 @@ export const PET_STATS = {
   fish_sticks:        pet(4,     177,   101,   77,    79,    28),
 
   cerberus:           pet(8,     287,   106,   76,    71,    22),
-  emboar:             pet(7.5,   205,   116,   92,    109,   32),
+  emboar:             pet(7.5,   206,   117,   92,    109,   32),
   necrodoodle:        pet(7.5,   193,   111,   78,    97,    40),
   thunder_lion:       pet(7,     244,   95,    98,    98,    34),
   watthog:            pet(6.5,   198,   118,   88,    110,   32),
-  dragon_turtle:      pet(6.5,   317,   72,    150,   104,   22),
+  dragon_turtle:      pet(6.5,   312,   72,    148,   103,   22),
   hellhound_affinity: pet(5.5,   200,   118,   88,    108,   30),
-  hellhound_physical: pet(5.5,   213,   139,   94,    84,    30),
+  hellhound_physical: pet(5.5,   212,   136,   94,    84,    30),
   balto:              pet(5.5,   219,   118,   97,    88,    32),
   felightning:        pet(4.7,   178,   59,    81,    93,    42),
-  mega_chicken:       pet(4,     182,   117,   84,    76,    30),
+  mega_chicken:       pet(4,     181,   116,   84,    76,    30),
   terror_terrier:     pet(4.2,   192,   81,    94,    94,    25),
   wild_cat:           pet(4,     203,   131,   92,    82,    25),
   bellybummer:        pet(3.5,   157,   61,    73,    84,    38),
@@ -48,4 +48,7 @@ export const PET_STATS = {
   mosstiff:           pet(4.5,   214,   72,    85,    99,    25),
   famine_wolf:        pet(3,     199,   103,   95,    86,    30),
   punchadillo:        pet(2.5,   216,   108,   94,    94,    24),
+
+  /* Variants */
+  hellberus:          pet(9,     287,   98,    82,    80,    24),
 };

@@ -1,4 +1,4 @@
-/** The tier list: all 32 pets by how strong they measured at level 1 (data/measured.js). */
+/** The tier list: every pet by how strong they measured at level 1 (data/measured.js). */
 
 import { useEffect, useState } from 'react';
 import { unitDef } from '../rules/simulate.js';
@@ -17,11 +17,11 @@ const TIERS = [
   { name: 'C', from: 4, colour: '#5f8fd0' },
   { name: 'D', from: 0, colour: '#9a8766' },
 ];
-const FILTERS = [['all', 'All pets'], ['own', 'Virgil\'s'], ['wild', 'Wild']];
+const FILTERS = [['all', 'All pets'], ['own', 'Virgil\'s'], ['wild', 'Wild'], ['variant', 'Variants']];
 const PAIR = { lovey: 'Dovey', dovey: 'Lovey' };
 
 const RANKED = Object.entries(MEASURED.pets)
-  .map(([id, measured]) => ({ id, ...measured, def: unitDef(id), wild: !Object.hasOwn(PETS, id) }))
+  .map(([id, measured]) => ({ id, ...measured, def: unitDef(id), kind: Object.hasOwn(PETS, id) ? 'own' : unitDef(id).variantOf ? 'variant' : 'wild' }))
   .sort((a, b) => b.wins - a.wins)
   .map((pet, i) => ({ ...pet, rank: i + 1 }));
 const TIP = 'sq-pet-tip';
@@ -32,12 +32,12 @@ const inTier = (pets, i) => pets.filter(({ power }) => power >= TIERS[i].from &&
 
 /** `onPoint` gets the tile's place on screen, or null when you leave it. */
 function Pet({ pet, shown, onPoint, onPress }) {
-  const { id, def, power, wild } = pet;
+  const { id, def, power, kind } = pet;
   const point = (e) => onPoint(e.currentTarget.getBoundingClientRect());
   return (
     <button
       type="button"
-      className={`sq-rated ${wild ? 'is-wild' : ''} ${shown ? 'is-shown' : ''}`}
+      className={`sq-rated is-${kind} ${shown ? 'is-shown' : ''}`}
       aria-describedby={shown ? TIP : undefined}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') point(e); }}
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') onPoint(null); }}
@@ -73,7 +73,7 @@ export default function TierScreen({ onOpen }) {
     window.addEventListener('resize', hide);
     return () => { window.removeEventListener('scroll', hide); window.removeEventListener('resize', hide); };
   }, []);
-  const shown = RANKED.filter(({ wild }) => filter === 'all' || wild === (filter === 'wild'));
+  const shown = RANKED.filter(({ kind }) => filter === 'all' || kind === filter);
   return (
     <main className="sq-page">
       <header className="sq-pagehead">

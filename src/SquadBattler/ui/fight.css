@@ -266,6 +266,9 @@
 .sq-now.is-special { border-color: var(--gold); }
 .sq-now.is-stagnant { border-color: #c084fc; background: rgb(48 22 74 / 0.94); }
 .sq-now__art { width: 76px; height: 76px; flex: none; object-fit: contain; padding: 3px; border-radius: 12px; background: linear-gradient(#fbf1da, #dcc79b); }
+.sq-now.is-alone .sq-now__what { flex: 1; min-width: 0; max-width: none; }
+.sq-now.is-alone .sq-now__what > strong { overflow: visible; white-space: normal; text-wrap: balance; }
+.sq-now.is-alone .sq-now__result { display: none; }
 .sq-now__web { display: grid; place-items: center; font-size: 42px; line-height: 1; background: rgb(255 255 255 / 0.12); }
 .sq-now__what { display: flex; flex-direction: column; flex: none; min-width: 210px; padding: 0 14px 0 6px; }
 .sq-now__who { display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 1.15; font-weight: 600; color: var(--text-dim); }
@@ -408,6 +411,8 @@
   .sq-now__how .sq-now__shape { font-size: 0; gap: 0; }
   .sq-now__shape svg { width: 24px; height: 24px; }
   .sq-now__result { grid-area: result; max-height: 44px; height: 44px; align-content: center; flex-wrap: nowrap; }
+  .sq-now.is-alone:not(.is-plain) { grid-template: "art what" 1fr / 46px minmax(0, 1fr); }
+  .sq-now.is-alone .sq-now__what > strong { grid-column: 1 / -1; line-height: 1.2; }
   /* Without anyone acting, the title has the whole bar. */
   .sq-now.is-plain { grid-template: "what what" 1fr "result result" auto / 1fr 1fr; }
   .sq-now.is-plain .sq-now__what { display: block; align-self: center; text-align: center; }
@@ -486,6 +491,8 @@
   .sq-now__who i, .sq-now__result.is-field { display: none; }
   .sq-now.is-crowded .sq-now__what { width: auto; max-width: none; }
   .sq-now.is-crowded .sq-now__what > strong { font-size: 17px; }
+  .sq-now.is-alone .sq-now__who { font-size: 12px; line-height: 1; }
+  .sq-now.is-alone .sq-now__what > strong { font-size: 15px; line-height: 1.12; }
   .sq-ctl.sq-ctl--speed { display: none; }
   .sq-ctl.sq-ctl--cycle { display: inline-grid; background: var(--gold); color: #2b1d02; }
 }

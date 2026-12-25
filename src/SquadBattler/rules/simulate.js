@@ -326,6 +326,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     while (fallen.length) {
       const { unit, killer } = fallen.shift();
       if (!over()) fire(unit, 'onKO', { killer, battle });
+      for (const other of units) if (other.alive && !over()) fire(other, 'onAnyKO', { fallen: unit, battle });
     }
   }
 

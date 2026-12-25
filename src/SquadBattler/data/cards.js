@@ -24,11 +24,11 @@ export const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'a
  * `kit` is what neither the card nor the stats can say: { about, reach, special, passives, look }.
  * The basic attack has the same power for everyone, so the Attack stat is what counts.
  */
-export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, boss = false }) => {
+export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, boss = false, variantOf }) => {
   const type = card.typing.offensive;
   return {
     id: card.id,
-    name, about, size, boss,
+    name, about, size, boss, variantOf,
     /** Virgil's pets have a name of their own. A wild pet goes by its species. */
     region: regionOf(card.id),
     /** The level Virgil's pets fight at. A wild pet's comes from its team. */

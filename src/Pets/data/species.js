@@ -197,7 +197,7 @@ export const SPECIES = {
     special: 'twin_fangs',
     passives: ['twin_bite', 'press_the_advantage'],
     art: '/images/pets/Cerberus.webp',
-    facing: 'Right',
+    facing: 'Left',
   },
 
   milk_truck: {

@@ -177,6 +177,7 @@ button.sq-game:active { transform: scale(0.98); }
 .sq-tiers section > div { display: flex; flex-wrap: wrap; gap: 8px; padding: 7px 9px; }
 .sq-rated { position: relative; width: 97px; min-height: 112px; display: flex; flex-direction: column; align-items: center; padding: 5px 4px 7px; border-radius: 11px; background: linear-gradient(#fbf1da, #e3cd9f); color: var(--peat); border-bottom: 5px solid var(--own); line-height: 1.15; transition: transform 0.14s ease-out; }
 .sq-rated.is-wild { border-color: var(--foe); }
+.sq-rated.is-variant { border-color: var(--variant); }
 @media (hover: hover) { .sq-rated:hover { transform: translateY(-3px); } }
 .sq-rated:active { transform: scale(0.95); }
 .sq-rated img { width: 82px; height: 60px; object-fit: contain; }
@@ -229,8 +230,9 @@ button.sq-game:active { transform: scale(0.98); }
 }
 @media (prefers-reduced-motion: reduce) { .sq-tip { animation: none; } }
 
-.sq-tabs .is-own::before, .sq-tabs .is-wild::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 3px; background: var(--own); }
+.sq-tabs :is(.is-own, .is-wild, .is-variant)::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 3px; background: var(--own); }
 .sq-tabs .is-wild::before { background: var(--foe); }
+.sq-tabs .is-variant::before { background: var(--variant); }
 
 /* ── SINGLE FIGHTS ───────────────────────────────────────────────── */
 

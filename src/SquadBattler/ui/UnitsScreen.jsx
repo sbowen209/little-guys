@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
 import { PETS } from '../data/pets.js';
-import { ENEMIES, TEAMS } from '../data/enemies.js';
+import { ENEMIES, TEAMS, VARIANT_IDS } from '../data/enemies.js';
 import { PASSIVES } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
 import { STATUSES } from '../data/statuses.js';
@@ -25,7 +25,18 @@ const teamOf = (id) => TEAMS.find((team) => Object.values(team.cells).includes(i
 const asEntry = (def, wild) => ({ ...def, def, wild });
 const OWN = Object.values(PETS).map((def) => asEntry(def, false));
 const WILD = TEAMS.flatMap((team) => Object.values(team.cells)).map((id) => asEntry(ENEMIES[id], true));
-const EVERYONE = [...OWN, ...WILD];
+const VARIANTS = VARIANT_IDS.map((id) => asEntry(ENEMIES[id], true));
+const ROSTERS = { own: OWN, wild: WILD, variant: VARIANTS };
+/** The tab a pet is on. */
+const homeOf = (unit) => (unit.variantOf ? 'variant' : unit.wild ? 'wild' : 'own');
+const EVERYONE = [...OWN, ...WILD, ...VARIANTS];
+/** What a picked pet is ringed in, on its tab. */
+const RINGS = {
+  own: 'border-amber-400 shadow-[0_0_22px_-2px_rgba(251,191,36,0.55)]',
+  wild: 'border-rose-500 shadow-[0_0_22px_-2px_rgba(244,63,94,0.55)]',
+  variant: 'border-violet-400 shadow-[0_0_22px_-2px_rgba(167,139,250,0.6)]',
+};
+const EYEBROWS = { own: 'text-amber-500', wild: 'text-rose-400', variant: 'text-violet-300' };
 
 const STATS = [
   { key: 'hp', label: 'Health', icon: '♥', tone: '#34d399' },
@@ -151,16 +162,13 @@ function Aura({ unit }) {
 function PickerCard({ unit, selected, onSelect }) {
   const ref = useRef(null);
   useEffect(() => { if (selected) ref.current.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [selected]);
-  const ring = unit.wild
-    ? 'border-rose-500 shadow-[0_0_22px_-2px_rgba(244,63,94,0.55)]'
-    : 'border-amber-400 shadow-[0_0_22px_-2px_rgba(251,191,36,0.55)]';
   return (
     <button
       ref={ref}
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`group relative h-24 min-w-25 max-w-44 flex-1 shrink-0 overflow-hidden rounded-xl border-2 bg-gradient-to-b from-stone-600 to-stone-900 transition-all duration-200 lg:[@media(max-height:800px)]:h-20 ${selected ? `${ring} -translate-y-1` : 'border-stone-800 hover:-translate-y-1 hover:border-stone-600'}`}
+      className={`group relative h-24 min-w-25 max-w-44 flex-1 shrink-0 overflow-hidden rounded-xl border-2 bg-gradient-to-b from-stone-600 to-stone-900 transition-all duration-200 lg:[@media(max-height:800px)]:h-20 ${selected ? `${RINGS[homeOf(unit)]} -translate-y-1` : 'border-stone-800 hover:-translate-y-1 hover:border-stone-600'}`}
     >
       <Sprite def={unit.def} side={1} className={`absolute inset-x-0 top-1 mx-auto h-3/4 w-full object-contain transition-opacity duration-200 ${selected ? '' : 'opacity-75 group-hover:opacity-100'}`} />
       <span className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/20 to-transparent" />
@@ -173,16 +181,17 @@ function PickerCard({ unit, selected, onSelect }) {
 function Browser({ roster, unit, onSelect }) {
   const [open, setOpen] = useState(false);
   const step = (by) => onSelect(roster[(roster.indexOf(unit) + by + roster.length) % roster.length]);
-  const button = 'flex h-12 items-center justify-center rounded-xl bg-stone-800 text-lg font-bold text-stone-100 transition active:scale-95 active:bg-stone-700';
+  const button = 'flex h-12 items-center justify-center rounded-xl bg-stone-800 text-lg font-bold text-stone-100 transition active:scale-95 active:bg-stone-700 disabled:opacity-35';
+  const alone = roster.length < 2;
   return (
     <nav aria-label="Choose a unit" className="sticky bottom-0 z-30 grid grid-cols-[56px_minmax(0,1fr)_56px] gap-2 border-t border-stone-700 bg-stone-950/95 px-3 pb-2.5 pt-2 lg:hidden">
-      <button type="button" aria-label="The pet before" className={button} onClick={() => step(-1)}>‹</button>
+      <button type="button" aria-label="The pet before" disabled={alone} className={button} onClick={() => step(-1)}>‹</button>
       <button type="button" className={`${button} gap-2 px-3 font-serif`} onClick={() => setOpen(true)}>
         <Sprite def={unit.def} side={0} className="h-9 w-10 object-contain" />
         <span className="truncate">{unit.name}</span>
         <span className="shrink-0 font-sans text-xs font-semibold text-stone-400">{roster.indexOf(unit) + 1} of {roster.length}</span>
       </button>
-      <button type="button" aria-label="The next pet" className={button} onClick={() => step(1)}>›</button>
+      <button type="button" aria-label="The next pet" disabled={alone} className={button} onClick={() => step(1)}>›</button>
       {open && (
         <Sheet label="Choose a pet" onClose={() => setOpen(false)}>
           <h2>Choose a pet</h2>
@@ -193,7 +202,7 @@ function Browser({ roster, unit, onSelect }) {
                 type="button"
                 aria-pressed={entry === unit}
                 onClick={() => { onSelect(entry); setOpen(false); }}
-                className={`flex flex-col items-center rounded-xl border-2 bg-gradient-to-b from-stone-600 to-stone-900 px-1 pb-1.5 pt-1 transition active:scale-95 ${entry === unit ? (entry.wild ? 'border-rose-500' : 'border-amber-400') : 'border-stone-800'}`}
+                className={`flex flex-col items-center rounded-xl border-2 bg-gradient-to-b from-stone-600 to-stone-900 px-1 pb-1.5 pt-1 transition active:scale-95 ${entry === unit ? RINGS[homeOf(entry)] : 'border-stone-800'}`}
               >
                 <Sprite def={entry.def} side={0} className="h-12 w-full object-contain" />
                 <span className="mt-1 font-serif text-xs font-bold leading-tight text-white">{entry.name}</span>
@@ -211,7 +220,7 @@ function Browser({ roster, unit, onSelect }) {
 function Showcase({ unit }) {
   const role = ROLES[unit.role];
   const attack = typeMeta(unit.attackType);
-  const eyebrow = unit.wild
+  const eyebrow = unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
     ? `${unit.boss ? `Boss of ${teamOf(unit.id).name}` : 'Wild pet'}, shown at level 1`
     : `Virgil's ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
   const words = keywords(unit);
@@ -226,7 +235,7 @@ function Showcase({ unit }) {
 
       <div className="sq-scroll sq-scroll--fade flex min-h-0 flex-col px-4 pb-6 sm:px-5 lg:pb-4 lg:overflow-y-auto lg:px-10">
         <div className="lg:my-auto">
-          <p className={`font-mono text-sm uppercase tracking-[0.2em] ${unit.wild ? 'text-rose-400' : 'text-amber-500'}`}>{eyebrow}</p>
+          <p className={`font-mono text-sm uppercase tracking-[0.2em] ${EYEBROWS[homeOf(unit)]}`}>{eyebrow}</p>
           <h2 className="font-serif text-4xl font-black leading-tight tracking-tight text-white drop-shadow-xl sm:text-5xl lg:text-6xl">{unit.name}</h2>
           <div className="mt-2 flex flex-wrap gap-2">
             <Pill hex={role.hex}>{role.label}</Pill>
@@ -337,7 +346,7 @@ function CompareTable({ onOpen }) {
                   <button type="button" className="flex min-h-11 items-center gap-1.5 text-left font-serif text-sm font-bold leading-tight text-white sm:gap-3 sm:whitespace-nowrap sm:text-base">
                     <Sprite def={unit.def} side={0} className="h-8 w-9 shrink-0 object-contain sm:h-10 sm:w-11" />
                     {unit.name}
-                    {unit.wild && <span className="rounded border border-rose-500/40 max-sm:hidden bg-rose-500/10 px-1.5 font-sans text-xs font-semibold text-rose-300">{unit.boss ? 'Boss' : 'Wild'}</span>}
+                    {unit.wild && <span className="rounded border border-rose-500/40 max-sm:hidden bg-rose-500/10 px-1.5 font-sans text-xs font-semibold text-rose-300">{unit.variantOf ? 'Variant' : unit.boss ? 'Boss' : 'Wild'}</span>}
                   </button>
                 </th>
                 <td className={`${WIDE_ONLY} whitespace-nowrap px-3 font-semibold`} style={{ color: ROLES[unit.role].hex }}>{ROLES[unit.role].label}</td>
@@ -361,15 +370,16 @@ function CompareTable({ onOpen }) {
 const TABS = [
   { id: 'own', label: 'Your pets', on: 'border-amber-400 text-amber-400 shadow-[0_4px_20px_-5px_rgba(251,191,36,0.4)]' },
   { id: 'wild', label: 'Wild pets', on: 'border-rose-500 text-rose-400 shadow-[0_4px_20px_-5px_rgba(244,63,94,0.4)]' },
+  { id: 'variant', label: 'Variants', on: 'border-violet-400 text-violet-300 shadow-[0_4px_20px_-5px_rgba(167,139,250,0.45)]' },
   { id: 'compare', label: 'Compare', on: 'border-sky-400 text-sky-300 shadow-[0_4px_20px_-5px_rgba(56,189,248,0.4)]' },
 ];
 
 /** `first` is the pet to start on, when you came here for one. */
 export default function UnitsScreen({ first }) {
   const asked = EVERYONE.find((u) => u.id === first);
-  const [tab, setTab] = useState(asked?.wild ? 'wild' : 'own');
-  const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0], ...(asked && { [asked.wild ? 'wild' : 'own']: asked }) });
-  const roster = tab === 'own' ? OWN : WILD;
+  const [tab, setTab] = useState(asked ? homeOf(asked) : 'own');
+  const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0], variant: VARIANTS[0], ...(asked && { [homeOf(asked)]: asked }) });
+  const roster = ROSTERS[tab] ?? OWN;
   const unit = picked[tab];
 
   useEffect(() => {
@@ -385,7 +395,7 @@ export default function UnitsScreen({ first }) {
   }, [tab, roster]);
 
   const open = (entry) => {
-    const home = entry.wild ? 'wild' : 'own';
+    const home = homeOf(entry);
     setPicked((p) => ({ ...p, [home]: entry }));
     setTab(home);
   };
@@ -404,7 +414,7 @@ export default function UnitsScreen({ first }) {
               type="button"
               aria-pressed={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`min-h-11 rounded-lg border-b-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-all duration-200 active:scale-95 sm:px-5 sm:tracking-wider ${tab === t.id ? `bg-stone-800/80 ${t.on}` : 'border-transparent bg-stone-900/50 text-stone-400 hover:bg-stone-800/50 hover:text-stone-200'}`}
+              className={`min-h-11 rounded-lg border-b-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-all duration-200 active:scale-95 max-sm:whitespace-nowrap max-sm:px-2 max-sm:text-xs max-sm:tracking-normal sm:px-5 sm:tracking-wider ${tab === t.id ? `bg-stone-800/80 ${t.on}` : 'border-transparent bg-stone-900/50 text-stone-400 hover:bg-stone-800/50 hover:text-stone-200'}`}
             >
               {t.label}
             </button>

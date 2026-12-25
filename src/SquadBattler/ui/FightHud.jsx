@@ -130,8 +130,10 @@ function ActionBar({ beat, byUid }) {
   const many = count > 2;
   const target = type === 'windup' && beat.target !== beat.actor ? byUid.get(beat.target) : null;
   const stagnant = !actor && beat.stagnation?.level > 0;
+  // With nothing to show beside it, the title may use the whole bar.
+  const alone = !target && (type === 'windup' || !count) && !(stagnant && type === 'round');
   return (
-    <div className={`sq-now ${actor ? `sq-now--${SIDE[actor.side]}` : ''} ${beat.special ? 'is-special' : ''} ${stagnant ? 'is-stagnant' : ''} ${actor || stagnant ? '' : 'is-plain'} ${count > 6 ? 'is-crowded' : ''}`}>
+    <div className={`sq-now ${actor ? `sq-now--${SIDE[actor.side]}` : ''} ${beat.special ? 'is-special' : ''} ${stagnant ? 'is-stagnant' : ''} ${actor || stagnant ? '' : 'is-plain'} ${alone ? 'is-alone' : ''} ${count > 6 ? 'is-crowded' : ''}`}>
       {def && <Sprite def={def} side={0} className="sq-now__art" />}
       {stagnant && <span className="sq-now__art sq-now__web" aria-hidden="true">{COBWEB}</span>}
       <div className="sq-now__what">

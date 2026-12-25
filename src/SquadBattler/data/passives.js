@@ -22,6 +22,7 @@
  *   onRoundStart   ({ self, battle })
  *   onRoundEnd     ({ self, battle })
  *   onKO           ({ self, killer, battle })         this unit was knocked out
+ *   onAnyKO        ({ self, fallen, battle })         someone else was, on either side, while this unit stands
  *   tag            { icon, title, when({ self, allies }) }  a badge beside the unit while active
  */
 
@@ -192,6 +193,17 @@ export const PASSIVES = {
       const everyone = [...battle.alliesOf(self), ...battle.foesOf(self)];
       battle.effect(self, 'Punch Drunk', () => { for (const unit of everyone) battle.inflict(self, unit, { status: 'punch_drunk' }); }, [], null, { quick: true });
     },
+  },
+
+  soul_toll: {
+    name: 'Soul Toll',
+    text: `Every time anyone in the arena is knocked out, on either side, it heals ${percent(T.SOUL_HEAL)} of its health and gains a Soul: ${percent(T.SOUL_POWER)} more damage for the rest of the fight.`,
+    legendary: true,
+    dealt: ({ self }) => 1 + (self.status.soul?.amount ?? 0) * T.SOUL_POWER,
+    onAnyKO: ({ self, battle }) => battle.effect(self, 'Soul Toll', () => {
+      battle.inflict(self, self, { status: 'soul' });
+      battle.heal(self, Math.round(self.maxHp * T.SOUL_HEAL), self);
+    }, [self.cell], self.side, { quick: true }),
   },
 
   spiked: {

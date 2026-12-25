@@ -53,6 +53,10 @@ export const PLACEMENTS = {
     up: 'Takes far less damage while an ally stands next to it, and hits two enemies at once.',
     down: 'Its defences are low. When its neighbours fall, it soon follows.',
   },
+  hellberus: {
+    up: 'Heals and hits harder every time anyone is knocked out, so it is at its most dangerous when the fight thins out.',
+    down: 'Slow to start, with low defences. Attack it early, before anyone has fallen, and it never gets going.',
+  },
   emboar: {
     up: 'Among the highest damage of any pet. It burns everyone who hits it, so attacking it always costs something.',
     down: 'Low health, and much of its damage is burns. Pets that clear them, like Dovey, blunt it.',

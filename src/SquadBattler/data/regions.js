@@ -6,7 +6,7 @@
 const FROM = {
   Supergrass: ['lovey', 'dovey', 'fish_sticks', 'celery', 'peanut', 'syrup'],
   'Sky Islands': ['birthday_phoenix'],
-  Eldrazi: ['fluffy', 'fuzzy', 'hellhound_affinity', 'hellhound_physical', 'bellybummer', 'necrodoodle'],
+  Eldrazi: ['fluffy', 'fuzzy', 'hellhound_affinity', 'hellhound_physical', 'bellybummer', 'necrodoodle', 'hellberus'],
   Conga: [
     'fruit_punch', 'cerberus', 'emboar', 'thunder_lion', 'watthog', 'dragon_turtle', 'balto', 'felightning', 'mosstiff', 'terror_terrier',
     'mega_chicken', 'wild_cat', 'gnollbacabra', 'bone_boar', 'milk_truck', 'scruffy', 'quillbacabra', 'famine_wolf', 'punchadillo',
