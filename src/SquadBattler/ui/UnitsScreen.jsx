@@ -229,7 +229,7 @@ function Showcase({ unit }) {
       <div className="relative order-first h-52 sm:h-72 lg:order-last lg:h-auto [@media(max-height:520px)]:h-40">
         <Aura unit={unit} />
         <div key={unit.id} className="sq-portrait">
-          <Sprite def={unit.def} side={1} className="h-full max-h-[600px] w-full object-contain object-bottom" />
+          <Sprite def={unit.def} side={1} shown={500} className="h-full max-h-[600px] w-full object-contain object-bottom" />
         </div>
       </div>
 

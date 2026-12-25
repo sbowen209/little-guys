@@ -19,7 +19,7 @@ function Line({ cells, side }) {
   const ids = Object.entries(cells).sort(([a], [b]) => a - b).map(([, id]) => id);
   return (
     <div className={`sq-line sq-line--${side ? 'foe' : 'own'}`}>
-      {(side ? ids.reverse() : ids).map((id) => <Sprite key={id} def={unitDef(id)} side={side} style={{ '--size': unitDef(id).size ?? 1 }} />)}
+      {(side ? ids.reverse() : ids).map((id) => <Sprite key={id} shown={window.innerHeight * (window.innerWidth > 760 ? 0.2 : 0.13)} def={unitDef(id)} side={side} style={{ '--size': unitDef(id).size ?? 1 }} />)}
     </div>
   );
 }

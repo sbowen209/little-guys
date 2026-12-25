@@ -1,18 +1,26 @@
 // src/App.jsx
-import { useEffect, useState } from 'react';
-import MainMenu from './views/MainMenu';
-import RunSetup from './views/RunSetup';
-import ActiveRun from './views/ActiveRun';
-import StatsView from './views/StatsView';
-import RacingSetup from './views/RacingSetup';
-import ActiveRace from './views/ActiveRace';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useMetaProgress } from './hooks/useMetaProgress';
-import CharacterSheet from './views/CharacterSheet';
 
-import { PetBattler } from './Pets';
-import { SquadBattler } from './SquadBattler';
+// Each game is loaded when you open it, so a phone does not wait for the other four.
+const MainMenu = lazy(() => import('./views/MainMenu'));
+const RunSetup = lazy(() => import('./views/RunSetup'));
+const ActiveRun = lazy(() => import('./views/ActiveRun'));
+const StatsView = lazy(() => import('./views/StatsView'));
+const RacingSetup = lazy(() => import('./views/RacingSetup'));
+const ActiveRace = lazy(() => import('./views/ActiveRace'));
+const CharacterSheet = lazy(() => import('./views/CharacterSheet'));
+const PetBattler = lazy(() => import('./Pets').then((game) => ({ default: game.PetBattler })));
+const SquadBattler = lazy(() => import('./SquadBattler').then((game) => ({ default: game.SquadBattler })));
 
-function App() {
+/** What shows for the moment a game takes to arrive: the same as index.html shows before it. */
+const Loading = () => <div className="arriving" role="status">Little Guys</div>;
+
+export default function App() {
+  return <Suspense fallback={<Loading />}><Games /></Suspense>;
+}
+
+function Games() {
   // Links starting with #squad-battler open that game directly. Its pages are links too, so Back works.
   const [appMode, setAppMode] = useState(() => (window.location.hash.startsWith('#squad-battler') ? 'squadbattler' : 'gateway')); // gateway | adventure | racing | petbattler | squadbattler | gil
   useEffect(() => {
@@ -233,5 +241,3 @@ function App() {
     </div>
   );
 }
-
-export default App;

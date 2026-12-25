@@ -5,7 +5,8 @@
  *
  * It is drawn for any width and height, and only again when those change. With `cover` it fills
  * whatever it is in, as on the home page. In a fight each row of the crowd is a layer of its
- * own, so it can jump (the class is-roar, in fight.css) without the rest being drawn again.
+ * own, so it can jump (the class is-roar, in fight.css) without the rest being drawn again. A
+ * `still` one is a single picture, for phones, where the bars hide most of the crowd anyway.
  *
  * Bands, measured in the middle and from the top of the wall's foot at 240. Everything curves
  * down towards the sides, because the wall there is closer to you:
@@ -15,6 +16,8 @@
 
 import { memo } from 'react';
 import { assetUrl } from '../../utils/assets.js';
+import { CAST } from '../data/cast.js';
+import { smallArt } from './art.js';
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const arch = (x, half, top, low) => `M${x - half} ${low}V${top + half}A${half} ${half} 0 0 1 ${x + half} ${top + half}V${low}Z`;
@@ -39,12 +42,6 @@ const curves = (width) => {
   return { middle, bow, line, band };
 };
 
-/** The cast of the original arena, in the good seats. The parapet crops them. x is from the middle. */
-const CAST = [
-  { src: '/images/characters/Gil.webp', x: -252, y: 76, w: 96, h: 104 },
-  { src: '/images/characters/Castellan.webp', x: -188, y: 74, w: 84, h: 110 },
-  { src: '/images/characters/shiva.webp', x: 116, y: 76, w: 94, h: 108, flip: true },
-];
 const SHIRTS = ['#8f8877', '#7c7565', '#a08d6d', '#9c9583', '#6a6354', '#b09a78'];
 const ROWS = [{ y: 103, sag: 20, scale: 0.42 }, { y: 124, sag: 25, scale: 0.47 }, { y: 146, sag: 30, scale: 0.52 }];
 
@@ -137,7 +134,7 @@ function InFront({ width, low, ring, tall, curve: { middle, bow, line, band } })
         return <path key={i} d={`M${from} ${a}L${to} ${b}v11q-30 17-60 ${a - b}z`} fill={i % 2 ? '#f4ead0' : '#2f9c8f'} stroke="#1f5f58" strokeOpacity="0.25" />;
       })}
       {CAST.map(({ src, x, y, w, h, flip }) => (
-        <image key={src} href={assetUrl(src)} x={middle + x} y={y} width={w} height={h} preserveAspectRatio="xMidYMax meet" style={flip ? { transformBox: 'fill-box', transformOrigin: 'center', transform: 'scaleX(-1)' } : undefined} />
+        <image key={src} href={assetUrl(smallArt(src))} x={middle + x} y={y} width={w} height={h} preserveAspectRatio="xMidYMax meet" style={flip ? { transformBox: 'fill-box', transformOrigin: 'center', transform: 'scaleX(-1)' } : undefined} />
       ))}
 
       <path d={band(PARAPET, WALL)} fill="#dccfab" />
@@ -184,16 +181,16 @@ const BAND = { top: 70, height: 130 };
  *   sand            where the sand begins, in the middle
  *   ringY, ringHeight   the middle of the fight, and half its height
  */
-function Coliseum({ cover = false, width = 1600, height = 900, sand = SAND[0], ringY = 545, ringHeight = 282, tall = false }) {
+function Coliseum({ cover = false, still = false, width = 1600, height = 900, sand = SAND[0], ringY = 545, ringHeight = 282, tall = false }) {
   const curve = curves(width);
   const lift = sand - SAND[0];
   const viewBox = `0 ${-lift} ${width} ${height}`;
   const behind = <Behind width={width} roof={Math.max(0, lift)} curve={curve} />;
   const front = <InFront width={width} low={height - lift} ring={{ y: ringY - lift, height: ringHeight }} tall={tall} curve={curve} />;
   const edge = <rect y={-lift} width={width} height={height} fill="url(#sqEdge)" />;
-  if (cover) {
+  if (cover || still) {
     return (
-      <svg className="sq-backdrop" viewBox={viewBox} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <svg className="sq-backdrop" viewBox={viewBox} preserveAspectRatio={cover ? 'xMidYMin slice' : undefined} aria-hidden="true">
         <Defs />{behind}{ROWS.map((_, row) => <CrowdRow key={row} row={row} width={width} bow={curve.bow} />)}{front}{edge}
       </svg>
     );

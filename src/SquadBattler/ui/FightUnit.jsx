@@ -40,7 +40,7 @@ function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielde
       {pose !== 'gone' && <span className="sq-unit__shadow" />}
       {acting && <span className="sq-unit__ring" />}
       <div key={turn} className="sq-unit__body">
-        <Sprite def={def} side={side} className="sq-unit__art" style={{ height: 158 * (def.size ?? 1) }} />
+        <Sprite def={def} side={side} shown={158 * (def.size ?? 1) * scale * arena.scale} className="sq-unit__art" style={{ height: 158 * (def.size ?? 1) }} />
         {shielded && <span className="sq-unit__bubble" />}
       </div>
     </div>

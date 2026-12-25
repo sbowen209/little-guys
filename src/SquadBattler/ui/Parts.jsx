@@ -5,15 +5,19 @@ import { SHAPES, depthOf, rowOf, shapeCells } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
 import { ROLES } from '../data/roles.js';
 import { assetUrl } from '../../utils/assets.js';
+import { artFor } from './art.js';
 import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, typeMeta } from './describe.js';
 import { SCREEN_ORDER } from './layout.js';
 
-/** Art is drawn facing one way; this turns it so squad A looks right and B looks left. */
-export function Sprite({ def, side, className = '', style }) {
+/**
+ * Art is drawn facing one way; this turns it so squad A looks right and B looks left. `shown` is
+ * about how large it is on screen, in CSS pixels: most are small, and get a small picture.
+ */
+export function Sprite({ def, side, shown = 96, className = '', style }) {
   const flip = (def.faces === 'right') !== (side === 0);
   return (
     <img
-      src={assetUrl(def.art)}
+      src={assetUrl(artFor(def.art, shown))}
       alt=""
       draggable={false}
       className={className}

@@ -316,6 +316,13 @@ html.sq-gutter { scrollbar-gutter: stable; }
 .sq-portrait { position: absolute; inset: 0 5% 4%; display: flex; align-items: flex-end; justify-content: center; filter: drop-shadow(0 15px 30px rgb(0 0 0 / 0.7)); animation: sqPortrait 0.35s ease-out, sqFloat 7s 0.35s ease-in-out infinite; }
 @keyframes sqPortrait { from { opacity: 0; transform: translateX(40px); } }
 @keyframes sqFloat { 50% { transform: translateY(-12px); } }
+/* Blurs, glass and endless motion are what a phone finds hardest, and they add little on a small screen. */
+@media (pointer: coarse) {
+  .sq-units .sq-aura { filter: blur(34px); animation: none; }
+  .sq-units .sq-portrait { filter: none; animation: sqPortrait 0.3s ease-out; }
+  .sq-units [class*="backdrop-blur"] { backdrop-filter: none; }
+  .sq-units [class*="mix-blend-screen"] { display: none; }
+}
 .sq-scroll { scrollbar-width: thin; scrollbar-color: rgb(120 113 108 / 0.5) transparent; }
 /* Says there is more below on short screens. */
 @media (min-width: 1024px) { .sq-scroll--fade { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); } }

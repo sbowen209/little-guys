@@ -9,7 +9,7 @@ import { usePageLock } from './usePageLock.js';
 /** A pull this far, in pixels, lets go of the sheet. */
 const FAR_ENOUGH = 90;
 
-/** `label` names it for screen readers. `turned` is for a fight that lies on its side (useSideways.js). `children` is what it shows; a `footer` stays in sight below it. */
+/** `label` names it for screen readers. `turned` is for a fight that lies on its side (fullScreen.js). `children` is what it shows; a `footer` stays in sight below it. */
 export default function Sheet({ label, onClose, footer, turned = false, className = '', children }) {
   const dialog = useRef(null);
   const pull = useRef(null);

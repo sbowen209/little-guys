@@ -5,6 +5,7 @@ import { SHAPES } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
 import { STATUSES } from '../data/statuses.js';
 import { EVENT_WORDS, effectWord, percent, shapeText, stagnationEffects } from './describe.js';
+import FullScreenButton from './FullScreenButton.jsx';
 import { AttackChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import { SPEEDS } from './usePlayback.js';
 
@@ -47,8 +48,13 @@ const Face = memo(function Face({ id, side, state }) {
   return <span className={`sq-face sq-face--${SIDE[side]} ${state}`} title={`${def.name}: ${said}`}><Sprite def={def} side={side} /></span>;
 });
 
-/** One side's name, its health added up, and who has yet to act this round. */
-function SidePanel({ side, name, units, actor }) {
+const sameSide = (a, b) => a.name === b.name && a.units.every((unit, i) => {
+  const other = b.units[i];
+  return unit.hp === other.hp && unit.alive === other.alive && unit.acted === other.acted && (unit.uid === a.actor) === (other.uid === b.actor);
+});
+
+/** One side's name, its health added up, and who has yet to act this round. Drawn again only when one of those changes. */
+const SidePanel = memo(function SidePanel({ side, name, units, actor }) {
   const [hp, max] = [total(units, 'hp'), total(units, 'maxHp')];
   const left = { transform: `scaleX(${hp / max})` };
   return (
@@ -64,7 +70,7 @@ function SidePanel({ side, name, units, actor }) {
       </div>
     </div>
   );
-}
+}, sameSide);
 
 export function TopBar({ beat, sides, names }) {
   // Recordings from before Stagnation do not carry it.
@@ -201,7 +207,6 @@ const ICONS = {
   play: 'M7 4l13 8-13 8z',
   pause: 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z',
   skip: 'M4 4l9 8-9 8zM12 4l9 8-9 8z',
-  turn: 'M7 2.5h10a2 2 0 0 1 2 2v7h-2.4V5H7.4v14H11v2.5H7a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM22 17.2l-4 4.3v-3h-4.5v-2.6H18v-3z',
 };
 const Icon = ({ name }) => <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 
@@ -218,14 +223,14 @@ const Controls = memo(function Controls({ paused, onPause, speed, onSpeed, onSki
   );
 });
 
-/** The bar along the bottom. `play` is for the controls. `onTurn` is only there on a phone that can turn the fight. */
-export function Dock({ beat, byUid, play, logOpen, onLog, onLeave, onTurn }) {
+/** The bar along the bottom. `play` is for the controls. `touch` adds the button for full screen. */
+export function Dock({ beat, byUid, play, logOpen, onLog, onLeave, touch }) {
   return (
     <div className="sq-dock">
       <ActionBar beat={beat} byUid={byUid} />
       <Controls {...play} />
       <div className="sq-pill sq-pill--right">
-        {onTurn && <button type="button" className="sq-ctl" aria-label="Turn the fight" onClick={onTurn}><Icon name="turn" /></button>}
+        {touch && <FullScreenButton className="sq-ctl" inFight />}
         <button type="button" className={`sq-ctl ${logOpen ? 'is-on' : ''}`} aria-pressed={logOpen} title="Everything so far. Pauses the fight" onClick={onLog}>Log</button>
         <button type="button" className="sq-ctl" onClick={onLeave}>Leave</button>
       </div>

@@ -4,10 +4,23 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Added to a phone's home screen, the game opens without the browser's bars. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Little Guys" />
+    <meta name="theme-color" content="#0c0a09" />
+    <link rel="apple-touch-icon" href="/touch-icon.png" />
     <title>little-guys</title>
+    <!-- Shows at once, while the game is on its way. React replaces what is in #root. -->
+    <style>
+      html { background: #0c0a09; }
+      .arriving { display: grid; place-items: center; height: 100vh; height: 100dvh; color: #fbbf24; font: 900 2rem Georgia, "Times New Roman", serif; animation: arriving 1.4s ease-in-out infinite; }
+      @keyframes arriving { 50% { opacity: 0.45; } }
+      @media (prefers-reduced-motion: reduce) { .arriving { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="arriving" role="status">Little Guys</div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

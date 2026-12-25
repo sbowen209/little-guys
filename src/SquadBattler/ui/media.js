@@ -10,6 +10,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 export const ONE_COLUMN = '(max-width: 880px)';
 /** The formation board needs more room than that for its unit card. */
 export const NO_RAIL = '(max-width: 1180px)';
+/** A finger rather than a mouse: a phone or a tablet. Fights leave out what is costly to draw and hard to see there. */
+export const TOUCH = '(pointer: coarse)';
 /** A phone held upright, where a fight can be turned sideways. */
 export const UPRIGHT_PHONE = '(pointer: coarse) and (max-width: 600px) and (max-aspect-ratio: 1/1)';
 

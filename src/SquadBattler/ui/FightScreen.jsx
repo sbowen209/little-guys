@@ -10,7 +10,8 @@ import { STATUSES } from '../data/statuses.js';
 import { ROLES } from '../data/roles.js';
 import { arenaFor } from './layout.js';
 import { usePageLock } from './usePageLock.js';
-import { useSideways } from './useSideways.js';
+import { TOUCH, useMedia } from './media.js';
+import { chooseFullScreen, useFullScreen, useFullScreenHere } from './fullScreen.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
 import { ACE_TEXT, moveColour } from './describe.js';
 import { AceTag, AttackChip, RoleChip, Sprite, TypeChip } from './Parts.jsx';
@@ -54,13 +55,14 @@ function useArena() {
   return { frame, top, bottom, arena, zoom };
 }
 
-function CutIn({ beat, byUid }) {
+function CutIn({ beat, byUid, light }) {
   const actor = byUid.get(beat.actor);
   const def = unitDef(actor.id);
   return (
     <div className={`sq-cutin sq-cutin--${actor.side === 0 ? 'own' : 'foe'}`} style={{ '--c': moveColour(beat.move) }}>
       <div className="sq-cutin__band" />
-      <Sprite def={def} side={actor.side} className="sq-cutin__art" />
+      {/* The full picture takes a phone a moment to unpack, and this is gone within a second. */}
+      <Sprite def={def} side={actor.side} shown={light ? 0 : Math.min(window.innerWidth, window.innerHeight) * 0.47} className="sq-cutin__art" />
       <div className="sq-cutin__text"><span>{def.name}</span><strong>{beat.move.name}</strong></div>
     </div>
   );
@@ -105,16 +107,16 @@ function UnitSheet({ unit, turned, onClose }) {
 }
 
 /** Shown once, over the first fight on a phone. */
-function TurnPrompt({ onChoose }) {
+function FullScreenPrompt({ onChoose }) {
   return (
-    <Sheet label="Turn your phone?" onClose={() => onChoose(false)}>
+    <Sheet label="Fight in full screen?" onClose={() => onChoose(false)}>
       <div className="sq-turn">
         <svg viewBox="0 0 120 84" width="120" height="84" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" aria-hidden="true">
           <rect x="42" y="8" width="36" height="66" rx="7" opacity="0.35" /><rect x="22" y="23" width="76" height="38" rx="7" /><path d="M32 42h10M78 42h10M60 34v16" strokeLinecap="round" />
         </svg>
-        <h2>Turn your phone sideways</h2>
-        <p>The squads stand side by side and everything is larger. You can switch at any time with the button next to Log.</p>
-        <button type="button" className="sq-btn sq-btn--go" onClick={() => onChoose(true)}>Fight sideways</button>
+        <h2>Fight in full screen?</h2>
+        <p>Turn your phone sideways: the squads stand side by side and everything is larger. The button with four corners, next to Log, switches it on and off.</p>
+        <button type="button" className="sq-btn sq-btn--go" onClick={() => onChoose(true)}>Go full screen</button>
         <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onChoose(false)}>Stay upright</button>
       </div>
     </Sheet>
@@ -145,14 +147,32 @@ const Warm = memo(function Warm() {
   );
 });
 
+/** The arena shows first, and the symbols follow while the first round is announced. */
+const WARM_AFTER = 120;
+
+/** Holds everything in the arena still while the fight is paused. */
+function useStillness(frame, paused) {
+  useEffect(() => {
+    if (!paused) return undefined;
+    const moving = frame.current.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
+    moving.forEach((a) => a.pause());
+    return () => moving.forEach((a) => a.play());
+  }, [frame, paused]);
+}
+
 /** A tap this close to a unit, in arena units, is meant for it. */
 const TAP = 125;
 
 export default function FightScreen({ fight, team, title = 'Your squad', startSpeed, onDone, onLeave }) {
   const { index, beat, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(fight.beats, { startSpeed });
   const { frame, top, bottom, arena, zoom } = useArena();
+  const light = useMedia(TOUCH);
+  useStillness(frame, paused);
+  const [warm, setWarm] = useState(false);
+  useEffect(() => { const timer = setTimeout(() => setWarm(true), WARM_AFTER); return () => clearTimeout(timer); }, []);
   usePageLock(frame);
-  const { sideways, turned, canTurn, undecided, choose } = useSideways();
+  const { phone, turned, undecided } = useFullScreen();
+  useFullScreenHere();
   const [logOpen, setLogOpen] = useState(false);
   /** The unit you are reading about, and whether the fight goes on after. */
   const [reading, setReading] = useState(null);
@@ -198,11 +218,11 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   const stagnant = beat.stagnation?.level > 0;
 
   return (
-    <div ref={frame} className={`sq-fight ${turned ? 'is-turned' : ''} ${paused ? 'is-paused' : ''} ${logOpen ? 'is-logged' : ''} ${roar}`} style={{ '--sp': speed }}>
+    <div ref={frame} className={`sq-fight ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${logOpen ? 'is-logged' : ''} ${roar}`} style={{ '--sp': speed }}>
       {arena && (
         <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts }} onClick={read}>
           <div className={`sq-layer ${shake}`}>
-            <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} />
+            <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
             <Floor arena={arena} beat={beat} byUid={byUid} />
             <Bond arena={arena} units={beat.units} />
@@ -220,23 +240,23 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
           </div>
           {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}
           {[index - 1, index].filter((i) => i >= 0).map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} />)}
-          <Warm />
+          {warm && <Warm />}
         </div>
       )}
 
       {beat.type === 'round' && <RoundRibbon key={index} beat={beat} />}
-      {beat.type === 'windup' && beat.special && !beat.again && <CutIn key={index} beat={beat} byUid={byUid} />}
+      {beat.type === 'windup' && beat.special && !beat.again && <CutIn key={index} beat={beat} byUid={byUid} light={light} />}
       {beat.type === 'end' && <div className={`sq-round sq-round--end ${beat.winner === 0 ? 'is-win' : 'is-loss'}`}><strong>{beat.winner === 0 ? 'Victory' : 'Defeat'}</strong></div>}
 
       <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}><TopBar beat={beat} sides={sides} names={[title, team.name]} /></div></div>
       {logOpen && <FightLog beats={fight.beats} index={index} />}
       <div ref={bottom} className="sq-bars sq-bars--bottom">
         <div style={{ zoom, '--zoom': zoom }}>
-          <Dock beat={beat} byUid={byUid} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} onTurn={canTurn ? () => choose(!sideways) : null} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: skip }} />
+          <Dock beat={beat} byUid={byUid} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} touch={phone} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: skip }} />
         </div>
       </div>
       {reading && <UnitSheet unit={byUid.get(reading.uid)} turned={turned} onClose={closeReading} />}
-      {undecided && <TurnPrompt onChoose={(sideways) => { choose(sideways); setPaused(false); }} />}
+      {undecided && <FullScreenPrompt onChoose={(on) => { chooseFullScreen(on); setPaused(false); }} />}
     </div>
   );
 }

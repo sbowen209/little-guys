@@ -1,7 +1,8 @@
 /**
  * @file ui/usePlayback.js
- * @description Plays a list of beats in real time. One animation-frame loop, so a
- * change of speed takes effect at once and nothing keeps running after unmount.
+ * @description Plays a list of beats in real time. It sleeps until the next beat is due, so
+ * between beats the page has nothing to do and the browser moves everything by itself. A change
+ * of speed takes effect at once, a hidden page waits, and nothing keeps running after unmount.
  * A new fight is a new component key, so there is no reset path.
  */
 
@@ -9,6 +10,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { holdFor } from './timing.js';
 
 export const SPEEDS = [1, 2, 4];
+/** A beat that comes late shortens the next one, but by no more than this many milliseconds. */
+const MOST_LATE = 200;
 
 export function usePlayback(beats, { startSpeed = 1 } = {}) {
   const last = beats.length - 1;
@@ -16,42 +19,49 @@ export function usePlayback(beats, { startSpeed = 1 } = {}) {
   const [speed, setSpeed] = useState(startSpeed);
   const [paused, setPaused] = useState(false);
   const [finished, setFinished] = useState(false);
-  const live = useRef({ index: 0, elapsed: 0, speed: startSpeed, paused: false });
+  /** The beat on screen, and how much of its time has gone, counted at 1x. */
+  const at = useRef({ index: 0, spent: 0 });
 
-  useEffect(() => { live.current.speed = speed; }, [speed]);
-  useEffect(() => { live.current.paused = paused; }, [paused]);
-
+  // Runs again for every change of beat, speed or pause. The part of a beat that has gone is kept.
   useEffect(() => {
-    let frame = 0;
-    let then = performance.now();
-    const tick = (now) => {
-      const state = live.current;
-      // Capped, so coming back from a hidden tab does not fast-forward the fight.
-      const delta = Math.min(now - then, 200);
-      then = now;
-      if (!state.paused) {
-        state.elapsed += delta * state.speed;
-        const before = state.index;
-        while (state.index < last && state.elapsed >= holdFor(beats[state.index])) {
-          state.elapsed -= holdFor(beats[state.index]);
-          state.index += 1;
-        }
-        if (state.index !== before) setIndex(state.index);
-        if (state.index === last && state.elapsed >= holdFor(beats[last])) {
-          setFinished(true);
-          return;
-        }
-      }
-      frame = requestAnimationFrame(tick);
+    let timer = 0;
+    let since = 0;
+    /** The beat being slept through. Skipping puts a new one in `at`, which this must not touch. */
+    let current = at.current;
+    const sleep = () => {
+      current = at.current;
+      since = performance.now();
+      timer = setTimeout(wake, Math.max(0, holdFor(beats[at.current.index]) - at.current.spent) / speed);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [beats, last]);
+    const stop = () => {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = 0;
+      current.spent += (performance.now() - since) * speed;
+    };
+    const wake = () => {
+      stop();
+      const now = at.current;
+      if (now.index === last) { setFinished(true); return; }
+      let left = Math.min(now.spent - holdFor(beats[now.index]), MOST_LATE * speed);
+      now.index += 1;
+      while (now.index < last && left >= holdFor(beats[now.index])) {
+        left -= holdFor(beats[now.index]);
+        now.index += 1;
+      }
+      now.spent = Math.max(0, left);
+      setIndex(now.index);
+      sleep();
+    };
+    const look = () => { if (document.hidden) stop(); else if (!timer) sleep(); };
+    if (paused || finished) return undefined;
+    look();
+    document.addEventListener('visibilitychange', look);
+    return () => { document.removeEventListener('visibilitychange', look); stop(); };
+  }, [beats, last, speed, paused, finished, index]);
 
   const skip = useCallback(() => {
-    live.current.index = last;
-    live.current.elapsed = 0;
-    live.current.paused = false;
+    at.current = { index: last, spent: 0 };
     setPaused(false);
     setIndex(last);
   }, [last]);

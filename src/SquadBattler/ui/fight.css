@@ -16,10 +16,9 @@
 .sq-stage { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; }
 .sq-layer { position: absolute; inset: 0; }
 .sq-floor, .sq-bond, .sq-zapline { width: 100%; height: 100%; }
-.sq-fight.is-paused .sq-stage *, .sq-fight.is-paused .sq-round, .sq-fight.is-paused .sq-cutin, .sq-fight.is-paused .sq-cutin * { animation-play-state: paused !important; }
 
 /* A little larger than the arena, so a shake never shows its edge. */
-.sq-stage .sq-backdrop { position: absolute; inset: -9px -12px; }
+.sq-stage .sq-backdrop { position: absolute; left: -12px; top: -9px; width: calc(100% + 24px); height: calc(100% + 18px); }
 .sq-stage .sq-backdrop > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 /* The crowd jumps for specials and knockouts, row by row. */
 .is-roar .sq-crowd { animation: sqCheer calc(0.4s / var(--sp)) ease-in-out 3; }
@@ -31,21 +30,25 @@
 .sq-gloom.is-on { opacity: 1; }
 
 /* What changes in one of these is no concern of the rest, which keeps a beat cheap to draw. */
-.sq-stage, .sq-fx, .sq-unit, .sq-plate, .sq-side-panel, .sq-medal { contain: layout style; }
+.sq-stage, .sq-fx, .sq-light, .sq-unit, .sq-plate, .sq-side-panel, .sq-medal { contain: layout style; }
 .sq-now { contain: strict; }
 
 .sq-warm { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; visibility: hidden; pointer-events: none; }
 .sq-warm * { animation: none !important; }
 
 /* The two grids: stone slabs set in the sand. */
-.sq-tile polygon { fill: #f7ead0; fill-opacity: 0.62; stroke: var(--t); stroke-opacity: 0.6; stroke-width: 3; stroke-linejoin: round; transition: fill-opacity calc(0.2s / var(--sp)), stroke-opacity calc(0.2s / var(--sp)); }
+.sq-tile polygon { fill: #f7ead0; fill-opacity: 0.62; stroke: var(--t); stroke-opacity: 0.6; stroke-width: 3; stroke-linejoin: round; }
 .sq-tile--own { --t: #2f7fc4; }
 .sq-tile--foe { --t: #c8432f; }
 .sq-tile text { font: 700 30px Georgia, serif; text-anchor: middle; fill: #5b421f; opacity: 0.5; }
 .sq-tile.is-down polygon { fill: #8a6d43; fill-opacity: 0.3; stroke-opacity: 0.25; }
-.sq-tile.is-acting polygon { fill: #fffaf0; fill-opacity: 0.95; stroke-opacity: 1; stroke-width: 6; }
-.sq-tile.is-lit polygon { fill: color-mix(in srgb, var(--c) 48%, #fff3da); fill-opacity: 0.92; stroke: var(--c); stroke-opacity: 1; }
-.sq-tile.is-target polygon { fill: color-mix(in srgb, var(--c) 72%, #fff3da); stroke-width: 7; }
+/* A lit cell lies over its slab and fades in, which costs nothing to draw. */
+.sq-light { position: absolute; animation: sqLight calc(0.16s / var(--sp)) ease-out; }
+.sq-light polygon { stroke-linejoin: round; }
+.sq-light.is-acting polygon { fill: #fffaf0; fill-opacity: 0.95; stroke: var(--t); stroke-width: 6; }
+.sq-light.is-lit polygon { fill: color-mix(in srgb, var(--c) 48%, #fff3da); fill-opacity: 0.92; stroke: var(--c); stroke-width: 3; }
+.sq-light.is-target polygon { fill: color-mix(in srgb, var(--c) 72%, #fff3da); stroke-width: 7; }
+@keyframes sqLight { from { opacity: 0; } }
 
 .sq-bond path { fill: none; stroke: #fff; stroke-width: 7; stroke-dasharray: 2 15; stroke-linecap: round; }
 .sq-bond .sq-bond__heart { fill: #f472b6; stroke: #fff; stroke-width: 3; stroke-dasharray: none; }
@@ -496,6 +499,12 @@
   .sq-ctl.sq-ctl--speed { display: none; }
   .sq-ctl.sq-ctl--cycle { display: inline-grid; background: var(--gold); color: #2b1d02; }
 }
+
+/* ── 7. PHONES AND TABLETS. Costly to draw, and too small to miss (is-light, FightScreen.jsx) ── */
+
+.is-light .is-idle > .sq-unit__body, .is-light .sq-draw { animation: none; }
+.is-light .sq-draw { stroke-dashoffset: 0; }
+.is-light .sq-unit__art, .is-light .sq-mark, .is-light .sq-shot--blade { filter: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .is-idle > .sq-unit__body, .is-roar .sq-crowd, .sq-shake--0, .sq-shake--1, .sq-stagnation, .sq-fightlog { animation: none; }

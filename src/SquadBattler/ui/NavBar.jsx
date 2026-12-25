@@ -2,6 +2,9 @@
 
 import { PAGES } from '../routes.js';
 import { assetUrl } from '../../utils/assets.js';
+import { smallArt } from './art.js';
+import { useFullScreen } from './fullScreen.js';
+import FullScreenButton from './FullScreenButton.jsx';
 import { SharedStatus } from './Parts.jsx';
 
 /** Page, name, and a shorter name for phones. */
@@ -17,11 +20,12 @@ const ICONS = {
 
 /** `onGo(page)` runs even when you are already on that page, so a tab always takes you to its start. */
 export default function NavBar({ page, onGo, onLeave, cloudStatus, openMatches }) {
+  const { offered } = useFullScreen();
   const link = (to) => ({ href: PAGES[to], onClick: () => onGo(to), 'aria-current': to === page ? 'page' : undefined });
   return (
     <header className="sq-nav">
       <a className="sq-nav__brand" {...link('home')} aria-label="Squad Battler home">
-        <img src={assetUrl('/images/pets/HellHound_Fluffy.webp')} alt="" />
+        <img src={assetUrl(smallArt('/images/pets/HellHound_Fluffy.webp'))} alt="" />
         <span>Squad Battler</span>
       </a>
       <nav aria-label="Squad Battler">
@@ -33,7 +37,8 @@ export default function NavBar({ page, onGo, onLeave, cloudStatus, openMatches }
         ))}
       </nav>
       <SharedStatus status={cloudStatus} />
-      <button type="button" onClick={onLeave}>All games</button>
+      <button type="button" className="sq-nav__leave" onClick={onLeave}>All games</button>
+      {offered && <FullScreenButton className="sq-nav__full" />}
     </header>
   );
 }

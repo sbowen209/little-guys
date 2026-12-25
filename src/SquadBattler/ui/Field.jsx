@@ -7,37 +7,57 @@ import { sideOf } from './layout.js';
 /** Help is green. Harm is the colour of the side it comes from. */
 const HELP = '#2fae6b';
 const SIDE = ['#2f8fe0', '#e0523c'];
+/** Room round a lit cell for its thick outline. */
+const RIM = 6;
 
 const isHelp = (beat) => (beat.move ? beat.move.attack === 'support' : Boolean(beat.actor) && sideOf(beat.actor) === beat.cellSide);
+const sideClass = (side) => (side === 0 ? 'sq-tile--own' : 'sq-tile--foe');
+const pointsOf = (corners) => corners.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
-/** `classes` is a plain string, so a cell is only drawn again when something about it changes. */
-const Tile = memo(function Tile({ arena, side, cell, classes, down }) {
-  const { x, y } = arena.centre(side, cell);
+/** The slabs themselves. `down` lists the cells of knocked-out units, the only thing that changes them. */
+const Slabs = memo(function Slabs({ arena, down }) {
+  const fallen = down.split(' ');
   return (
-    <g className={classes}>
-      <polygon points={arena.corners(side, cell).map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(' ')} />
-      {down && <text x={x} y={y + 40}>KO</text>}
-    </g>
+    <svg className="sq-layer sq-floor" viewBox={`0 0 ${arena.width} ${arena.height}`}>
+      {[0, 1].map((side) => CELLS.map((cell) => {
+        const key = `${side}${cell}`;
+        const { x, y } = arena.centre(side, cell);
+        return (
+          <g key={key} className={`sq-tile ${sideClass(side)} ${fallen.includes(key) ? 'is-down' : ''}`}>
+            <polygon points={pointsOf(arena.corners(side, cell))} />
+            {fallen.includes(key) && <text x={x} y={y + 40}>KO</text>}
+          </g>
+        );
+      }))}
+    </svg>
+  );
+});
+
+/** One cell lit up, as a small picture of its own laid over its slab: lighting it redraws nothing else. */
+const Light = memo(function Light({ arena, side, cell, kind, colour }) {
+  const corners = arena.corners(side, cell);
+  const [xs, ys] = [0, 1].map((i) => corners.map((corner) => corner[i]));
+  const [left, top] = [Math.min(...xs) - RIM, Math.min(...ys) - RIM];
+  const [width, height] = [Math.max(...xs) + RIM - left, Math.max(...ys) + RIM - top];
+  return (
+    <svg className={`sq-light ${sideClass(side)} ${kind}`} viewBox={`${left} ${top} ${width} ${height}`} style={{ left, top, width, height, '--c': colour }}>
+      <polygon points={pointsOf(corners)} />
+    </svg>
   );
 });
 
 export function Floor({ arena, beat, byUid }) {
-  const lit = beat.cells && beat.type !== 'round' ? new Set(beat.cells) : new Set();
+  const down = beat.units.filter((u) => !u.alive).map((u) => `${u.side}${u.cell}`).sort().join(' ');
   const colour = isHelp(beat) ? HELP : SIDE[beat.actor ? sideOf(beat.actor) : 1];
   const target = beat.target ? byUid.get(beat.target).cell : null;
+  const actor = beat.actor && byUid.get(beat.actor);
+  const lit = beat.type === 'round' ? [] : beat.cells ?? [];
   return (
-    <svg className="sq-layer sq-floor" viewBox={`0 0 ${arena.width} ${arena.height}`} style={{ '--c': colour }}>
-      {[0, 1].map((side) => CELLS.map((cell) => {
-        const unit = beat.units.find((u) => u.side === side && u.cell === cell);
-        const on = side === beat.cellSide && lit.has(cell);
-        const classes = [
-          'sq-tile', side === 0 ? 'sq-tile--own' : 'sq-tile--foe',
-          on && 'is-lit', on && cell === target && 'is-target',
-          unit && beat.actor === unit.uid && 'is-acting', unit && !unit.alive && 'is-down',
-        ].filter(Boolean).join(' ');
-        return <Tile key={`${side}${cell}`} arena={arena} side={side} cell={cell} classes={classes} down={Boolean(unit && !unit.alive)} />;
-      }))}
-    </svg>
+    <>
+      <Slabs arena={arena} down={down} />
+      {actor?.alive && !(actor.side === beat.cellSide && lit.includes(actor.cell)) && <Light arena={arena} side={actor.side} cell={actor.cell} kind="is-acting" />}
+      {[...new Set(lit)].map((cell) => <Light key={`${beat.cellSide}${cell}`} arena={arena} side={beat.cellSide} cell={cell} kind={cell === target ? 'is-lit is-target' : 'is-lit'} colour={colour} />)}
+    </>
   );
 }
 
@@ -46,14 +66,17 @@ export function Bond({ arena, units }) {
   return units.filter((u) => u.alive && u.id === 'lovey').map((lovey) => {
     const dovey = units.find((u) => u.alive && u.id === 'dovey' && u.side === lovey.side && areAdjacent(u.cell, lovey.cell));
     if (!dovey) return null;
-    const from = arena.unit(lovey);
-    const to = arena.unit(dovey);
-    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-    return (
-      <svg key={lovey.uid} className="sq-layer sq-bond" viewBox={`0 0 ${arena.width} ${arena.height}`}>
-        <path d={`M${from.x} ${from.y} L${to.x} ${to.y}`} />
-        <path className="sq-bond__heart" transform={`translate(${mid.x - 18} ${mid.y - 17})`} d="M18 33C-6 17 1 0 11 1c4 0 6 3 7 6 1-3 3-6 7-6 10-1 17 16-7 32Z" />
-      </svg>
-    );
+    return <Thread key={lovey.uid} arena={arena} side={lovey.side} from={lovey.cell} to={dovey.cell} />;
   });
 }
+
+const Thread = memo(function Thread({ arena, side, from, to }) {
+  const [a, b] = [arena.centre(side, from), arena.centre(side, to)];
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return (
+    <svg className="sq-layer sq-bond" viewBox={`0 0 ${arena.width} ${arena.height}`}>
+      <path d={`M${a.x} ${a.y} L${b.x} ${b.y}`} />
+      <path className="sq-bond__heart" transform={`translate(${mid.x - 18} ${mid.y - 17})`} d="M18 33C-6 17 1 0 11 1c4 0 6 3 7 6 1-3 3-6 7-6 10-1 17 16-7 32Z" />
+    </svg>
+  );
+});
