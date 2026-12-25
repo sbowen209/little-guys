@@ -84,6 +84,7 @@
 .rc-dust--fall i:nth-child(1) { --x: -60px; --y: -14px; } .rc-dust--fall i:nth-child(2) { --x: 58px; --y: -16px; } .rc-dust--fall i:nth-child(3) { --x: -30px; --y: -44px; }
 .rc-dust--fall i:nth-child(4) { --x: 32px; --y: -40px; } .rc-dust--fall i:nth-child(5) { --x: 78px; --y: 0; } .rc-dust--fall i:nth-child(6) { --x: -78px; --y: 2px; }
 @keyframes rcBurst { 0% { opacity: 0.95; transform: scale(0.4); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.9); } }
+.rc-dust.is-early i { animation-delay: calc(0.12s / var(--sp)); }
 .rc-dust--skid { left: 30px; }
 .rc-dust--skid i { animation-iteration-count: 2; }
 

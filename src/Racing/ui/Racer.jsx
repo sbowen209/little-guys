@@ -91,7 +91,7 @@ function Racer({ course, racer, lane, frame, index, at, from, above, statuses, p
       <div ref={size} className="rc-racer__size" style={{ transform: sized(pose) }}>
         <span className="rc-racer__ring" />
         <span className="rc-racer__shadow" />
-        {(does === 'run' || does === 'skid' || does === 'fall') && <span key={`dust ${index}`} className={`rc-dust rc-dust--${does}`}>{Array.from({ length: light ? 3 : 6 }, (_, i) => <i key={i} />)}</span>}
+        {['run', 'skid', 'fall', 'duck'].includes(does) && <span key={`dust ${index}`} className={`rc-dust rc-dust--${does === 'duck' ? 'fall is-early' : does}`}>{Array.from({ length: light ? 3 : 6 }, (_, i) => <i key={i} />)}</span>}
         <div key={does === 'idle' || does === 'ready' ? does : index} className={`rc-racer__body is-${does}`}><Mount racer={racer} shown={MOUNT * course.scale} className="rc-racer__art" /></div>
         {statuses.some((s) => s.id === 'dazed') && does !== 'fall' && <span className="rc-stars"><i /><i /><i /></span>}
       </div>
