@@ -1,22 +1,21 @@
 /**
  * @file cloud/api.js
- * @description The calls the game makes to Supabase. They are defined in
- * supabase/migrations. The VITE_ values are public by design and end up in the
- * browser; never put a secret or service role key in a VITE_ variable.
+ * @description The calls the games make to Supabase. They are defined in supabase/migrations,
+ * and take any small JSON object under a code, so every game keeps a save of its own there. The
+ * VITE_ values are public by design and end up in the browser; never put a secret or service
+ * role key in a VITE_ variable.
  */
 
 const PROJECT_URL = import.meta.env.VITE_SUPABASE_URL;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-/** Everyone who opens the game plays on this one save, so there is nothing to type in. */
-export const SHARED_SAVE = import.meta.env.VITE_SHARED_SAVE;
 const TIMEOUT = 10_000;
 
-/** Without these values the game keeps its save on the device only. */
-export const cloudAvailable = Boolean(PROJECT_URL && PUBLISHABLE_KEY && SHARED_SAVE);
+/** Without these values a game keeps its save on the device only. */
+export const cloudAvailable = Boolean(PROJECT_URL && PUBLISHABLE_KEY);
 
 let client = null;
 
-/** Loaded separately, so the game does not wait for it. */
+/** Loaded separately, so a game does not wait for it. */
 const connect = () => {
   client ??= import('@supabase/supabase-js')
     .then(({ createClient }) => createClient(PROJECT_URL, PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }))
