@@ -1,0 +1,1 @@
+import{n as e}from"./index-YlYlD9Ib.js";var t=e();function n({hp:e,max:n=5,size:r=`text-xl`}){return(0,t.jsx)(`div`,{className:`flex gap-1`,children:Array.from({length:n}).map((n,i)=>(0,t.jsx)(`span`,{className:`${r} leading-none transition-colors ${i<e?`text-rose-500 drop-shadow-[0_0_4px_rgba(244,63,94,0.6)]`:`text-stone-700`}`,children:i<e?`♥`:`♡`},i))})}export{n as t};
