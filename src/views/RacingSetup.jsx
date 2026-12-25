@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { assetUrl } from '../utils/assets';
-import { MOUNTS, PLAYER_PRESETS, AVAILABLE_PASSIVES, generateOpponent } from '../data/mounts';
+import { MOUNTS, PLAYER_PRESETS, AVAILABLE_PASSIVES, generateOpponent } from '../Racing/data/mounts';
 import RaceHistory from './RaceHistory';
 
 export default function RacingSetup({ onBack, onBeginRace }) {
