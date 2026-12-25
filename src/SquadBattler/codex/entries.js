@@ -4,7 +4,7 @@
  * everything it needs, so changing a lord or a pet later does not rewrite history.
  *
  *   entry = { id, at, kind: 'league' | 'single', lord, name, games: [game] }
- *   game  = { won, rounds, odds, squad: { cells, ace }, foe: { name, level, cells, ace }, stats }
+ *   game  = { won, rounds, odds, squad: { cells, ace }, foe: { name, level, raised, cells, ace }, stats }
  *     odds    share of Umbra timelines won, at the time
  *     stats   one row per unit for the recap board. Entries from before the Codex have none
  */
@@ -14,7 +14,7 @@ import { lineup, opponentOf } from '../rules/league.js';
 import { umbraOdds } from '../rules/odds.js';
 import { lordOf } from '../data/lords.js';
 
-const teamOf = ({ name, level, cells, ace }) => ({ name, level, cells, ace });
+const teamOf = ({ name, level, raised, cells, ace }) => ({ name, level, raised, cells, ace });
 const newEntry = (entry) => ({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: Date.now(), ...entry });
 const gameOf = (fight, sides, squad, foe) => ({
   won: fight.winner === 0, rounds: fight.rounds, odds: umbraOdds(sides),

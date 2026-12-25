@@ -52,7 +52,7 @@ export default function PetTip({ id, rank, tier, rect, tipId }) {
         <Sprite def={def} side={0} />
         <div>
           <h3>{def.name}</h3>
-          <p>{def.species !== def.name && `${def.species} `}<RoleChip role={def.role} /></p>
+          <p>{def.species === def.name ? `From ${def.region}` : `${def.species} from ${def.region}`} <RoleChip role={def.role} /></p>
         </div>
         <p className="sq-tip__score"><strong>{measured.power.toFixed(1)}</strong><span>Tier {tier.name}, #{rank} of {ALL.length}</span></p>
       </header>

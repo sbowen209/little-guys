@@ -33,15 +33,15 @@ export function Faces({ cells, ace, side }) {
   );
 }
 
-/** A formation at a glance, laid out the way it stands on the sand. */
-export function MiniGrid({ cells, ace, side, title, note }) {
+/** A formation at a glance, laid out the way it stands on the sand. With `levelOf(id)`, each pet shows its level. */
+export function MiniGrid({ cells, ace, side, title, note, levelOf }) {
   return (
     <figure className={`sq-mini sq-mini--${side === 0 ? 'own' : 'foe'}`}>
       <figcaption><strong>{title}</strong>{note && <span>{note}</span>}</figcaption>
       <div>
         {SCREEN_ORDER[side].map((cell) => {
           const id = cells[cell];
-          return <span key={cell} className={id ? (id === ace ? 'is-ace' : 'is-filled') : ''} title={id && `${unitDef(id).name}${id === ace ? ', Ace' : ''}`}>{id && <Sprite def={unitDef(id)} side={side} />}</span>;
+          return <span key={cell} className={id ? (id === ace ? 'is-ace' : 'is-filled') : ''} title={id && `${unitDef(id).name}${id === ace ? ', Ace' : ''}`}>{id && <Sprite def={unitDef(id)} side={side} />}{id && levelOf && <b>{levelOf(id)}</b>}</span>;
         })}
       </div>
     </figure>

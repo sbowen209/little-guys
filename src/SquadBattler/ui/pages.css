@@ -65,6 +65,8 @@
 .sq-mini > div > span { height: 66px; padding: 3px; border-radius: 8px; background: rgb(255 248 230 / 0.09); border: 2px solid transparent; }
 .sq-mini .is-filled, .sq-mini .is-ace { background: linear-gradient(#fbf1da, #dcc79b); }
 .sq-mini .is-ace { border-color: var(--gold); }
+.sq-mini > div > span { position: relative; }
+.sq-mini > div b { position: absolute; right: 3px; bottom: 3px; min-width: 19px; padding: 0 4px; border-radius: 6px; text-align: center; font-size: 0.74rem; line-height: 17px; background: var(--peat); color: var(--text); }
 .sq-mini img { width: 100%; height: 100%; object-fit: contain; }
 
 .sq-toast { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 14px; padding: 9px 16px; border-radius: 10px; background: #2c6b45; color: #fff; font-weight: 600; }
@@ -113,6 +115,7 @@
 .sq-rung__name { display: flex; flex-direction: column; min-width: 0; }
 .sq-rung__name strong { font: 700 1.1rem/1.25 Georgia, serif; }
 .sq-rung__name span { font-size: 0.85rem; font-weight: 600; }
+.sq-rung__name i { margin-right: 7px; font-style: normal; color: var(--text-dim); }
 .sq-rung__record b { font-size: 1.12rem; font-variant-numeric: tabular-nums; }
 .sq-rung__bar { display: block; height: 6px; margin-top: 2px; border-radius: 3px; background: #6b3a30; overflow: hidden; }
 .sq-rung__bar span { display: block; height: 100%; background: var(--safe); }
@@ -121,7 +124,7 @@
 .sq-lord header { display: flex; gap: 18px; align-items: center; }
 .sq-lord h2 { font-size: 1.9rem; }
 .sq-lord header p { margin-top: 4px; font-size: 1.02rem; line-height: 1.4; color: #e9dcc3; }
-.sq-lord__facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px 20px; margin: 16px 0; padding: 10px 0; border-block: 1px solid var(--peat-3); }
+.sq-lord__facts { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 8px 20px; margin: 16px 0; padding: 10px 0; border-block: 1px solid var(--peat-3); }
 .sq-lord__facts dt { font-size: 0.84rem; color: var(--text-dim); }
 .sq-lord__facts dd { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sq-lord__teams, .sq-codex__lineups { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -384,7 +387,7 @@ button.sq-game:hover { background: rgb(42 29 15 / 0.2); }
   .sq-pick .sq-faces { display: none; }
   .sq-rung { grid-template-columns: 24px 42px 1fr 84px; padding-inline: 8px 10px; }
   .sq-lord { padding: 16px; }
-  .sq-lord__facts { grid-template-columns: 1fr 1fr; }
+  .sq-lord__facts { grid-template-columns: repeat(3, auto); }
   .sq-lord__teams, .sq-codex__lineups { grid-template-columns: 1fr; }
   .sq-verdict { grid-template-columns: 1fr; padding: 16px; }
   .sq-verdict h1 { font-size: 2.6rem; }

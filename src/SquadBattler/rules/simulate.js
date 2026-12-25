@@ -5,7 +5,8 @@
  *
  *   simulate({ teamA, teamB, seed, record }) -> { winner, rounds, actions, stats, beats }
  *
- * A team is a list of { id, cell, level, ace }, where id is a pet or enemy. With record:false
+ * A team is a list of { id, cell, level, ace }, where id is a pet or enemy. Without a level,
+ * Virgil's pets fight at their own (data/pets.js) and wild ones at 1. With record:false
  * nothing is saved but the outcome, which is what the balance tests use.
  *
  * Beats, in the order the screen sees them:
@@ -33,7 +34,7 @@ import { RANDOM_AMOUNT, RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/s
 
 export const unitDef = (id) => PETS[id] ?? ENEMIES[id];
 
-/** A unit's stats at a level. Virgil's pets fight at level 1, and pass none. */
+/** A unit's stats at a level. */
 export const statsAt = (def, level = 1, ace = false) => {
   const grow = (key, each) => (1 + (level - 1) * each) * (ace ? T.ACE[key] : 1);
   return { hp: Math.round(def.hp * grow('hp', T.LEVEL_HEALTH)), atk: Math.round(def.atk * grow('atk', T.LEVEL_ATTACK)), physDef: def.physDef, affDef: def.affDef, spc: def.spc };
@@ -45,7 +46,7 @@ export const spcOf = (unit, allies) => Math.round(unit.spc * multiply(unit, 'spc
 const createUnit = ({ id, cell, level, ace = false }, side) => {
   const def = unitDef(id);
   if (!def) throw new Error(`Unknown unit "${id}"`);
-  const stats = statsAt(def, level, ace);
+  const stats = statsAt(def, level ?? def.level, ace);
   return {
     uid: `${side === 0 ? 'a' : 'b'}${cell}`,
     id, side, cell, ace, def_: def,

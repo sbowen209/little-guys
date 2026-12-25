@@ -167,6 +167,9 @@ export const TEAMS = [
   },
 ];
 
+/** A pet's level in a team: its own when the team has `raised` it, or else the team's. */
+export const levelIn = ({ level, raised }, id) => raised?.[id] ?? level;
+
 /** A team, or one of your own squads, in the form simulate() takes. Only league teams have an `ace`. */
-export const teamSlots = ({ cells, level, ace }) =>
-  Object.entries(cells).map(([cell, id]) => ({ id, cell: Number(cell), level, ace: id === ace }));
+export const teamSlots = (team) =>
+  Object.entries(team.cells).map(([cell, id]) => ({ id, cell: Number(cell), level: levelIn(team, id), ace: id === team.ace }));

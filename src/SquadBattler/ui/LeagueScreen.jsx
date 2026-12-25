@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { isOver, nextChallenge, scoreOf } from '../rules/league.js';
+import { levelIn } from '../data/enemies.js';
 import { LORDS, recordOf } from '../data/lords.js';
 import { ConfirmButton, Crest, MiniGrid, Pips } from './Parts.jsx';
 
@@ -43,7 +44,7 @@ function Rung({ rank, lord, record, result, match, chosen, onChoose }) {
       <button type="button" aria-pressed={chosen} className={`sq-rung ${chosen ? 'is-chosen' : ''}`} style={{ '--crest': lord.colour }} onClick={onChoose}>
         <span className="sq-rung__rank">{rank}</span>
         <Crest lord={lord} small />
-        <span className="sq-rung__name"><strong>{lord.name}</strong><span className={tone}>{text}</span></span>
+        <span className="sq-rung__name"><strong>{lord.name}</strong><span><i>{lord.region}</i> <span className={tone}>{text}</span></span></span>
         <span className="sq-rung__record">
           <b>{record.won}–{record.lost}</b>
           <span className="sq-rung__bar"><span style={{ width: `${share(record) * 100}%` }} /></span>
@@ -52,6 +53,12 @@ function Rung({ rank, lord, record, result, match, chosen, onChoose }) {
     </li>
   );
 }
+
+/** "3", or "3 to 5" when some pets are better trained. */
+const levelsOf = ({ level, raised }) => {
+  const highest = Math.max(level, ...Object.values(raised));
+  return highest > level ? `${level} to ${highest}` : level;
+};
 
 function LordPanel({ lord, rank, record, result, match, onEnter, onSettle, onDiscard }) {
   const score = match && scoreOf(match);
@@ -67,11 +74,12 @@ function LordPanel({ lord, rank, record, result, match, onEnter, onSettle, onDis
       <dl className="sq-lord__facts">
         <div><dt>Rank</dt><dd>{rank}</dd></div>
         <div><dt>Record</dt><dd>{record.won}–{record.lost}</dd></div>
-        <div><dt>Pets&apos; level</dt><dd>{lord.level}</dd></div>
+        <div><dt>Region</dt><dd>{lord.region}</dd></div>
+        <div><dt>Pets&apos; level</dt><dd>{levelsOf(lord)}</dd></div>
         <div><dt>You against them</dt><dd>{result ? `${result.won}–${result.fought - result.won}` : '–'}</dd></div>
       </dl>
       <div className="sq-lord__teams">
-        {lord.teams.slice(0, 2).map((team) => <MiniGrid key={team.name} cells={team.cells} ace={team.ace} side={1} title={team.name} note={`Ace: ${unitDef(team.ace).name}`} />)}
+        {lord.teams.slice(0, 2).map((team) => <MiniGrid key={team.name} cells={team.cells} ace={team.ace} side={1} levelOf={(id) => levelIn(team, id)} title={team.name} note={`Ace: ${unitDef(team.ace).name}`} />)}
       </div>
       <div className="sq-lord__actions">
         {!match && <button type="button" className="sq-btn sq-btn--go" onClick={() => onEnter(lord.id)}>Challenge {lord.name}</button>}

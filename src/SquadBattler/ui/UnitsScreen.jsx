@@ -173,7 +173,9 @@ function PickerCard({ unit, selected, onSelect }) {
 function Showcase({ unit }) {
   const role = ROLES[unit.role];
   const attack = typeMeta(unit.attackType);
-  const eyebrow = `${unit.wild ? (unit.boss ? `Boss of ${teamOf(unit.id).name}` : 'Wild pet') : `Virgil's ${unit.species}`}, at level 1`;
+  const eyebrow = unit.wild
+    ? `${unit.boss ? `Boss of ${teamOf(unit.id).name}` : 'Wild pet'}, shown at level 1`
+    : `Virgil's ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
   const words = keywords(unit);
   return (
     <main className="relative z-10 grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_36%]">
@@ -193,6 +195,7 @@ function Showcase({ unit }) {
             <Pill hex={typeMeta(unit.defenceType).hex}><span aria-hidden="true">{typeMeta(unit.defenceType).icon}</span>{typeMeta(unit.defenceType).label} defence</Pill>
             <Pill hex={attack.hex}><span aria-hidden="true">{attack.icon}</span>{attack.label} attack</Pill>
             <Pill hex="#a8a29e"><AttackIcon attack={unit.reach} size={13} />{ATTACK_LABEL[unit.reach]}</Pill>
+            <Pill hex="#d6b26a">From {unit.region}</Pill>
           </div>
           {unit.about && <p className="mt-3 max-w-2xl border-l-2 border-stone-700 pl-4 text-base leading-snug text-stone-300">{unit.about}</p>}
 

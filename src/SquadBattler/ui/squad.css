@@ -83,6 +83,7 @@
 .sq-slab--foe.has-unit:hover { border-color: var(--foe); }
 .sq-slab__id { position: absolute; z-index: 1; top: 3px; left: 7px; right: 4px; text-align: left; font-size: 0.8rem; color: #7a6137; }
 .sq-slab__id b { color: var(--peat); font-weight: 700; margin-left: 4px; }
+.sq-slab__level { position: absolute; z-index: 1; left: 7px; top: 21px; font-size: 0.72rem; font-weight: 700; color: #7a6137; }
 .sq-slab__mark { position: absolute; z-index: 1; top: 24px; right: 4px; display: flex; }
 .sq-slab__art { position: absolute; top: 20px; left: 50%; height: 73px; width: 92%; margin-left: -46%; object-fit: contain; }
 .sq-slab__info { position: relative; width: 100%; padding: 4px 4px 5px; background: rgb(42 29 15 / 0.9); color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 1px; }

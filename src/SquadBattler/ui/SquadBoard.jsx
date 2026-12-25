@@ -10,6 +10,7 @@ import { cellOf, sizeOf } from '../rules/formation.js';
 import { spcOf, statsAt, unitDef } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS } from '../data/pets.js';
+import { levelIn } from '../data/enemies.js';
 import { PASSIVES } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
 import { ACE_TEXT, ATTACK_LABEL, exposure, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
@@ -53,6 +54,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
       onDrop={own ? (e) => { e.preventDefault(); setOver(false); onDrop(e.dataTransfer.getData('text/plain')); } : undefined}
     >
       <span className="sq-slab__id">{label}{def && <b>{def.name}</b>}</span>
+      {def && <span className="sq-slab__level" title={`Level ${state.level}`}>Lv {state.level}</span>}
       {(state.ace || state.fixed) && <span className="sq-slab__mark">{state.ace ? <AceTag /> : <DrawnTag />}</span>}
       {def && (
         <>
@@ -68,7 +70,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   );
 }
 
-function Grid({ side, cells, level, ace, fixed = [], selected, targeted, onCell, onHover, onDrop }) {
+function Grid({ side, cells, levelOf, ace, fixed = [], selected, targeted, onCell, onHover, onDrop }) {
   const named = names(cells);
   const columns = side === 0 ? COLUMNS : [...COLUMNS].reverse();
   return (
@@ -81,7 +83,7 @@ function Grid({ side, cells, level, ace, fixed = [], selected, targeted, onCell,
             cell={cell}
             id={cells[cell]}
             info={cells[cell] ? exposure(cell, named) : null}
-            state={{ selected: selected && cells[cell] === selected.id && (side === 0 || cell === selected.cell), targeted: targeted.includes(cell), level, ace: Boolean(ace) && cells[cell] === ace, fixed: fixed.includes(cells[cell]) }}
+            state={{ selected: selected && cells[cell] === selected.id && (side === 0 || cell === selected.cell), targeted: targeted.includes(cell), level: cells[cell] && levelOf(cells[cell]), ace: Boolean(ace) && cells[cell] === ace, fixed: fixed.includes(cells[cell]) }}
             onClick={() => onCell(cell)}
             onHover={(id) => onHover(id ? { id, side, cell } : null)}
             onDrop={(id) => onDrop?.(id, cell)}
@@ -148,7 +150,8 @@ function Inspector({ focus, cells, ace, fixed, team, onRemove }) {
   const { id, side, cell } = focus;
   const def = unitDef(id);
   const isAce = (side === 0 ? ace : team.ace) === id;
-  const stats = statsAt(def, side === 1 ? team.level : 1, isAce);
+  const level = side === 1 ? levelIn(team, id) : def.level;
+  const stats = statsAt(def, level, isAce);
   const placed = cell !== null;
   const sideCells = side === 0 ? cells : team.cells;
   const squadmates = Object.entries(sideCells).map(([c, other]) => ({ cell: Number(c), passives: unitDef(other).passives }));
@@ -160,7 +163,7 @@ function Inspector({ focus, cells, ace, fixed, team, onRemove }) {
         <Sprite def={def} side={side} className="sq-panel__art" />
         <div>
           <h2>{def.name}</h2>
-          <p>{side === 0 ? `${def.species}, level` : def.boss ? 'Boss, level' : 'Level'} {side === 1 ? team.level : 1}</p>
+          <p>{side === 0 ? `${def.species} from ` : def.boss ? 'Boss from ' : 'From '}{def.region}, level {level}</p>
           {isAce && <p className="sq-panel__ace"><AceTag /> {ACE_TEXT}, counted in below</p>}
         </div>
       </header>
@@ -242,11 +245,11 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
         <div className="sq-field__sides">
           <div>
             <h2 className="sq-side sq-side--own">{title} <span>{count} of {TUNING.MAX_SQUAD}</span></h2>
-            <Grid side={0} cells={cells} ace={ace} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} onCell={clickOwn} onHover={setHovered} onDrop={place} />
+            <Grid side={0} cells={cells} levelOf={(id) => unitDef(id).level} ace={ace} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} onCell={clickOwn} onHover={setHovered} onDrop={place} />
           </div>
           <div>
             <h2 className="sq-side sq-side--foe">{team.name}</h2>
-            <Grid side={1} cells={team.cells} level={team.level} ace={team.ace} selected={picked?.side === 1 ? picked : null} targeted={aim(1)} onCell={clickFoe} onHover={setHovered} />
+            <Grid side={1} cells={team.cells} levelOf={(id) => levelIn(team, id)} ace={team.ace} selected={picked?.side === 1 ? picked : null} targeted={aim(1)} onCell={clickFoe} onHover={setHovered} />
           </div>
         </div>
         <p className="sq-lesson">{children}</p>

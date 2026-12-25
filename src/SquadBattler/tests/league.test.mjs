@@ -14,8 +14,9 @@ import {
 import { simulate, statsAt, unitDef } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS } from '../data/pets.js';
-import { ENEMIES } from '../data/enemies.js';
+import { ENEMIES, levelIn, teamSlots } from '../data/enemies.js';
 import { LORDS, recordOf, stableOf } from '../data/lords.js';
+import { REGIONS, regionOf } from '../data/regions.js';
 
 const LORD = LORDS[0].id;
 const SEEDS = Array.from({ length: 300 }, (_, i) => i * 7919);
@@ -23,17 +24,18 @@ const ids = (squad) => Object.values(squad.cells);
 /** Plays on with these results, filling squads as it goes. */
 const playOut = (match, results) => results.reduce((m, won, i) => recordGame(fillSquads(m), { won, seed: i }), match);
 
-test('there are ten lords, each with ten different wild pets in two teams of five', () => {
+test('there are ten lords, each with ten wild pets in two teams of five', () => {
   assert.equal(LORDS.length, 10);
   assert.equal(new Set(LORDS.map((l) => l.id)).size, 10);
   assert.equal(new Set(LORDS.map((l) => l.name)).size, 10);
   for (const lord of LORDS) {
     const stable = stableOf(lord);
     assert.equal(stable.length, 10, lord.name);
-    assert.equal(new Set(stable).size, 10, `${lord.name} has a pet twice`);
     assert.ok(stable.every((id) => ENEMIES[id]), `${lord.name} has an unknown pet`);
     for (const team of lord.teams) {
       assert.equal(sizeOf(team.cells), 5, `${lord.name}, ${team.name}`);
+      // An Ace is found by its pet, so two of a kind in one team would both be Aces.
+      assert.equal(new Set(Object.values(team.cells)).size, 5, `${lord.name}, ${team.name} has a pet twice`);
       assert.ok(Object.keys(team.cells).every((c) => CELLS.includes(Number(c))));
       assert.ok(Object.values(team.cells).includes(team.ace), `${lord.name}, ${team.name} needs its Ace on the field`);
       assert.equal(team.level, lord.level);
@@ -41,12 +43,44 @@ test('there are ten lords, each with ten different wild pets in two teams of fiv
   }
 });
 
+test('lords keep to their region: eight from Conga, two strong ones from Eldrazi', () => {
+  for (const id of [...PET_IDS, ...Object.keys(ENEMIES)]) assert.ok(REGIONS.includes(regionOf(id)), `${id} has no region`);
+  const eldrazi = LORDS.filter((l) => l.region === 'Eldrazi');
+  assert.equal(eldrazi.length, 2);
+  assert.equal(LORDS.filter((l) => l.region === 'Conga').length, 8);
+  // Weakest first: one is among the best two, and the other in the better half.
+  const [other, best] = eldrazi.map((l) => LORDS.indexOf(l));
+  assert.ok(best >= 8 && other >= 5, `${other} and ${best}`);
+  for (const lord of LORDS) {
+    const stable = stableOf(lord);
+    const home = stable.filter((id) => regionOf(id) === lord.region).length;
+    if (lord.region === 'Conga') assert.ok(home === 10 && new Set(stable).size === 10, lord.name);
+    else assert.ok(home >= 7, `${lord.name} has only ${home} from Eldrazi`);
+  }
+});
+
+test('levels rise with rank, and Virgil fights at his own', () => {
+  LORDS.slice(1).forEach((lord, i) => assert.ok(lord.level >= LORDS[i].level, lord.name));
+  assert.deepEqual(PET_IDS.filter((id) => PETS[id].level !== 1).map((id) => [id, PETS[id].level]).sort(), [['fluffy', 2], ['fuzzy', 2]]);
+  const [own] = simulate({ teamA: [{ id: 'fuzzy', cell: 8 }], teamB: [{ id: 'balto', cell: 8 }], seed: 1 }).stats;
+  assert.equal(own.maxHp, statsAt(unitDef('fuzzy'), 2).hp);
+});
+
+test('a few pets can be better trained than the rest of their stable, and fight at that level', () => {
+  for (const lord of LORDS) {
+    for (const [id, level] of Object.entries(lord.raised)) assert.ok(stableOf(lord).includes(id) && level > lord.level, `${lord.name}, ${id}`);
+  }
+  const [team] = LORDS[0].teams;
+  const levels = Object.fromEntries(teamSlots(team).map(({ id, level }) => [id, level]));
+  assert.deepEqual([levels.scruffy, levels.punchadillo], [LORDS[0].raised.scruffy, LORDS[0].level]);
+});
+
 test('the tiebreaker team takes five of the stable, from both teams', () => {
   for (const lord of LORDS) {
     const [first, second, decider] = lord.teams.map((t) => Object.values(t.cells));
-    const from = (team) => decider.filter((id) => team.includes(id)).length;
-    assert.equal(from(first) + from(second), 5, lord.name);
-    assert.ok(from(first) > 0 && from(second) > 0, `${lord.name} takes everyone from one team`);
+    assert.ok(decider.every((id) => stableOf(lord).includes(id)), lord.name);
+    // An Eldrazi lord has some pets in both teams, so neither team may hold all five.
+    for (const team of [first, second]) assert.ok(!decider.every((id) => team.includes(id)), `${lord.name} takes everyone from one team`);
   }
 });
 
@@ -68,7 +102,7 @@ test('an Ace has 15% more Health and Attack, and only the Ace does', () => {
   for (const side of [0, 1]) {
     const aces = fight.stats.filter((s) => s.side === side && s.ace);
     assert.equal(aces.length, 1);
-    const { hp } = statsAt(unitDef(aces[0].id), side ? LORDS[0].level : 1, true);
+    const { hp } = statsAt(unitDef(aces[0].id), side ? levelIn(LORDS[0].teams[0], aces[0].id) : unitDef(aces[0].id).level, true);
     assert.equal(aces[0].maxHp, hp);
   }
 });

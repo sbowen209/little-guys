@@ -1,7 +1,8 @@
 /**
  * @file tests/fingerprint.mjs
  * @description A short code for everything that decides how strong pets are: their stats, moves
- * and passives, the global numbers and the fight itself. When it differs from the one saved in
+ * and passives, the global numbers and the fight itself. Levels do not count: it is all
+ * measured at level 1. When it differs from the one saved in
  * data/measured.js, the tier list is out of date.
  */
 
@@ -13,7 +14,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { PASSIVES } from '../data/passives.js';
 
 /** Functions count by their source. Names, descriptions and looks do not count. */
-const SKIP = new Set(['about', 'species', 'art', 'faces', 'size', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag']);
+const SKIP = new Set(['about', 'species', 'region', 'level', 'art', 'faces', 'size', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag']);
 const plain = (key, value) => (SKIP.has(key) ? undefined : typeof value === 'function' ? String(value).replace(/\s+/g, ' ') : value);
 
 export const fingerprint = () =>

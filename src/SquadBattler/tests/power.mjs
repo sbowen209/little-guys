@@ -98,7 +98,7 @@ function tools(seed) {
     const free = [[7, 8, 9], [4, 5, 6], [1, 2, 3]].map((column) => shuffled(column).filter((cell) => !taken.includes(cell)));
     return ids.map((id) => {
       const columns = unitDef(id).reach === 'melee' ? free : [...free].reverse();
-      return { id, cell: fixed[id] ?? columns.find((c) => c.length).pop() };
+      return { id, level: 1, cell: fixed[id] ?? columns.find((c) => c.length).pop() };
     });
   };
   return { rng, shuffled, stand };
