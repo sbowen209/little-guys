@@ -26,7 +26,7 @@ function Circuit({ race, example, onRemove }) {
         {race.heats.map(([own, level, at, rival, rivalLevel, rivalAt, profit], i) => (
           <li key={i}>
             <Pair own={own} rival={rival} won={at > rivalAt} />
-            <span className="rc-past__who"><b>{lookOf(own).name}</b> <small>Lv {level}, space {at}</small><br /><b>{lookOf(rival).name}</b> <small>Lv {rivalLevel}, space {rivalAt}</small></span>
+            <span className="rc-past__who"><b>{lookOf(own).name}</b> <small><span>Level {level}, </span>space {at}</small><br /><b>{lookOf(rival).name}</b> <small><span>Level {rivalLevel}, </span>space {rivalAt}</small></span>
             <Money of={profit} />
           </li>
         ))}

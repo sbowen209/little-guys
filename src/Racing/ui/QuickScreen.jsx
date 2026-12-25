@@ -18,7 +18,7 @@ function Place({ entrant, side, lit, onLight, onChange }) {
       <button type="button" className="rc-place__pick" aria-pressed={lit} onClick={onLight}>
         <Mount look={entrant.look} faces={side ? -1 : 1} />
         <strong>{entrant.name}</strong>
-        <span>{lit ? 'Choose a mount below' : 'Change'}</span>
+        <span>{lit ? 'Choose below' : 'Change'}</span>
       </button>
       <div className="rc-place__set">
         <div className="rc-place__looks">

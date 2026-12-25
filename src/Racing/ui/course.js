@@ -117,10 +117,9 @@ const tallCourse = (width, height, roof, floor) => {
 
 /**
  * The course for a screen of this size, in pixels. `top` and `bottom` are how much of it the bars
- * over the race take up.
+ * over the race take up. The oval stands upright on an upright screen, unless `tall` says otherwise.
  */
-export const courseFor = ({ width: across, height: down, top, bottom }) => {
-  const tall = down >= across;
+export const courseFor = ({ width: across, height: down, top, bottom, tall = down >= across }) => {
   const scale = tall
     ? Math.min(1.1, across / TALL.width, (down - top - bottom) / 1000)
     : Math.min(across / WIDE.width, (down - top - bottom) / (WIDE.head + WIDE.far + WIDE.middle + WIDE.near + WIDE.foot));

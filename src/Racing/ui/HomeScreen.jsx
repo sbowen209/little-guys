@@ -15,7 +15,7 @@ import Mount from './Mount.jsx';
 const FIELD = [['harehorse', 23, 0], ['tauros', 153, 1], ['perseus', 86, 0], ['goraffe', 68, 1]];
 const MINE = [[3, 0], [13, 1], [40, 1]];
 /** The oval keeps its shape on a narrow screen, which then shows the middle of it. */
-const SHAPE = 1.75;
+const SHAPE = 1.4;
 
 /** Works out the course for the space above the menu. */
 function useCover() {
@@ -29,7 +29,7 @@ function useCover() {
       const bottom = menu.current.offsetHeight;
       const width = Math.max(clientWidth, (height - bottom) * SHAPE);
       const now = `${clientWidth} ${height} ${bottom}`;
-      if (now !== before) setCourse({ ...courseFor({ width, height, top: 26, bottom }), left: (clientWidth - width) / 2 });
+      if (now !== before) setCourse({ ...courseFor({ width, height, top: 26, bottom, tall: false }), left: (clientWidth - width) / 2 });
       before = now;
     };
     fit();
