@@ -353,3 +353,6 @@
   .rc-bar { padding-block: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .rc-versus__bar i, .rc-switch i, .rc-switch i::after, .rc-toggle > i, .rc-toggle > i::after { transition: none; } }
+
+/* In rules of their own: inside a rule with `font`, the build puts these first, and `font` undoes them. */
+.rc-choice button, .rc-stepper label, .rc-stepper input, .rc-recap td, .rc-leg__name { font-variant-numeric: lining-nums tabular-nums; }
