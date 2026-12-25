@@ -18,7 +18,6 @@
  *     heal / shield / cleanse   for support specials, with aim: 'self' | 'mostHurt'
  *     using    'defence' hits with physical defence, 'both' adds it to attack
  *     versus   { roles, times } extra damage against those roles
- *     gamble   power is picked at random from this list.   randomStatus   adds one random debuff
  *     weaken   takes this much Attack off everyone hit, for the rest of the fight
  *     buffs / debuffs   for wild specials: how many random ones an ally or an enemy gets. No damage
  *     refund   charge regained afterwards.   siphon   steals charge and heals from the damage
@@ -88,17 +87,17 @@ const KITS = {
   },
   birthday_phoenix: {
     level: 1,
-    about: 'Ranged healer that sends every pet on both sides to a random cell at the start, and gains two random buffs each time it heals. Its special deals random damage and adds a random debuff.',
+    about: 'Ranged healer that sends every pet to a random cell at the start, and gains two random buffs each time it heals. Its special gives a random pet several buffs if it is an ally, or debuffs if not.',
     reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15,
     look: { vfx: 'orb', tint: '#f0abfc' },
-    special: { name: 'Birthday Beam', attack: 'hybrid', shape: 'single', gamble: [0, 40, 80, 120], randomStatus: true, vfx: 'bolt' },
+    special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', buffs: 4, debuffs: 4, vfx: 'beam' },
   },
   fruit_punch: {
     level: 1,
-    about: 'Physical tank that gains Attack when hit, and makes everyone in the arena deal and take more damage each round. Its special gives a random pet several buffs if it is an ally, or debuffs if not.',
+    about: 'Physical tank that gains Attack when hit, and makes everyone in the arena deal and take more damage each round. Its special hits a column, and weakens the next attack of everyone it hits.',
     reach: 'melee', passives: ['punch_drunk', 'spiked', 'rough_and_tumble'], size: 1.2,
     look: { vfx: 'bump', tint: '#f43f5e' },
-    special: { name: 'Mystery Punch', attack: 'wild', shape: 'single', buffs: 4, debuffs: 4, vfx: 'mystery' },
+    special: { name: 'Ground Pound', attack: 'melee', shape: 'column', power: 50, spill: 0.8, pick: 'widest', inflict: [{ status: 'disadvantage', amount: 1 }], vfx: 'wave' },
   },
 };
 

@@ -9,11 +9,11 @@ export const PLACEMENTS = {
   /* ── Virgil's pets ──────────────────────────────────────────────── */
   fruit_punch: {
     up: 'Draws attacks, gains Attack from each one, and gets harder to hurt with every status on it. Punch Drunk makes everyone hit harder.',
-    down: 'Its special does no damage and picks anyone at random, so it can miss the moment. Punch Drunk makes it take more damage too.',
+    down: 'Punch Drunk makes Fruit Punch take more damage too, so it goes down faster the longer a fight lasts.',
   },
   birthday_phoenix: {
-    up: 'Heals the team, gains two random buffs with every heal, and still deals average damage.',
-    down: 'Its special deals random damage, sometimes none. Surprise! can leave your own team in any cell, soft pets in front included.',
+    up: 'Heals the team and gains two random buffs with every heal. Its special can cripple an enemy or make an ally very strong.',
+    down: 'You never know who its special will pick, and Surprise! can leave your own team in any cell, soft pets in front included.',
   },
   fuzzy: {
     up: 'Hits much harder against enemies that are nearly healthy or nearly beaten, and its special halves defences.',

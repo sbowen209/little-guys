@@ -405,12 +405,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       let hurt = 0;
       for (const foe of struck) {
         const main = foe === target;
-        // Birthday Beam rolls its power. A roll of nothing still lands its status.
-        const power = move.gamble ? rng.pick(move.gamble) : move.power;
-        const dealt = power ? strike(unit, foe, { ...move, power: power * (main ? 1 : move.spill ?? 1) }) : 0;
+        const dealt = strike(unit, foe, { ...move, power: move.power * (main ? 1 : move.spill ?? 1) });
         hurt += dealt;
-        if (!power) note(foe, { statuses: ['dud'] });
-        if (move.randomStatus && foe.alive) battle.randomDebuffs(unit, foe, 1);
         if (move.siphon) {
           const stolen = Math.min(foe.charge, unit.spc);
           foe.charge -= stolen;

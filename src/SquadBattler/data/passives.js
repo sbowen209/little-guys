@@ -191,7 +191,7 @@ export const PASSIVES = {
 
   present: {
     name: 'Present',
-    text: 'When knocked out, gives a random ally one of Cake\'s buffs, and whoever did it one of Birthday Beam\'s debuffs.',
+    text: 'When knocked out, gives a random ally one of Cake\'s buffs, and whoever did it a random debuff.',
     onKO: ({ self, killer, battle }) => {
       const ally = battle.rng.pick(battle.alliesOf(self));
       battle.effect(self, 'Present', () => {

@@ -86,6 +86,10 @@ test('a few pets can be better trained than the rest of their stable, and fight 
   assert.deepEqual([levels.scruffy, levels.punchadillo], [LORDS[0].raised.scruffy, LORDS[0].level]);
 });
 
+test('every Ace but Lord Crumb\'s is better trained than the lord\'s usual pet', () => {
+  for (const lord of LORDS.slice(1)) for (const team of lord.teams) assert.ok(levelIn(team, team.ace) > lord.level, `${lord.name}, ${team.ace}`);
+});
+
 test('the tiebreaker team takes five of the stable, from both teams', () => {
   for (const lord of LORDS) {
     const [first, second, decider] = lord.teams.map((t) => Object.values(t.cells));

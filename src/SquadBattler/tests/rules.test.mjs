@@ -634,9 +634,8 @@ test('Surprise! sends everyone to a random cell of their own grid once, and nobo
   assert.equal(seen.size, 18, 'every cell on both sides is used');
 });
 
-test('Cake gives two different buffs, and Birthday Beam always adds a debuff to anyone it leaves standing', () => {
+test('Cake gives two different buffs', () => {
   let cakes = 0;
-  let beams = 0;
   eachBeat((beat) => {
     if (beat.name === 'Cake') {
       cakes += 1;
@@ -645,13 +644,8 @@ test('Cake gives two different buffs, and Birthday Beam always adds a debuff to 
       const full = phoenix.shield >= Math.round(phoenix.maxHp * TUNING.SHIELD_CAP); // No room for a Bone Shield.
       assert.ok(new Set(hit.statuses).size + (hit.shield > 0 ? 1 : 0) === 2 || full);
     }
-    if (beat.type === 'impact' && beat.move.name === 'Birthday Beam') {
-      const hit = beat.hits.find((h) => h.uid === beat.target);
-      // A stun can be shrugged off by someone who was only just stunned.
-      if (!hit.ko && hit.statuses.filter((s) => s !== 'dud').length) beams += 1;
-    }
   });
-  assert.ok(cakes > 50 && beams > 100, `only ${cakes} cakes and ${beams} beams were seen`);
+  assert.ok(cakes > 50, `only ${cakes} cakes were seen`);
 });
 
 test('three Stun Counters become a stun, and Thick Fur shrugs off every debuff', () => {
@@ -683,14 +677,27 @@ test('Spiked adds 4 Attack for every hit, up to 40', () => {
   assert.deepEqual([attacks[0], attacks[8], attacks[9], attacks[11]], [84, 116, 120, 120]);
 });
 
-test('Mystery Punch picks anyone standing, does no damage, and gives 4 buffs to an ally or 4 debuffs to an enemy', () => {
+test('Ground Pound leaves everyone it hits, and does not knock out, at a disadvantage', () => {
+  let landed = 0; // Scruffy (b7) is left out: its Thick Fur blocks every debuff.
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const teamB = [{ id: 'scruffy', cell: 7 }, { id: 'mosstiff', cell: 8 }, { id: 'bone_boar', cell: 9 }];
+    const { beats } = simulate({ teamA: [{ id: 'fruit_punch', cell: 8 }, { id: 'dovey', cell: 5 }], teamB, seed });
+    for (const beat of beats.filter((b) => b.type === 'impact' && b.special && b.actor === 'a8')) {
+      const hit = beat.hits.filter((h) => h.uid[0] === 'b' && beat.units.find((u) => u.uid === h.uid).alive);
+      for (const h of hit.filter((x) => x.uid !== 'b7')) { landed += 1; assert.ok(beat.units.find((u) => u.uid === h.uid).status.disadvantage, h.uid); }
+    }
+  }
+  assert.ok(landed > 40);
+});
+
+test('Birthday Beam picks anyone standing, does no damage, and gives 4 buffs to an ally or 4 debuffs to an enemy', () => {
   const picked = { self: 0, ally: 0, foe: 0 };
   for (let seed = 0; seed < 500; seed += 1) {
-    const teamA = [{ id: 'fruit_punch', cell: 8 }, { id: 'dovey', cell: 5 }];
+    const teamA = [{ id: 'birthday_phoenix', cell: 8 }, { id: 'dovey', cell: 5 }];
     const { beats } = simulate({ teamA, teamB: [{ id: 'balto', cell: 8 }, { id: 'milk_truck', cell: 5 }], seed });
     beats.forEach((beat, i) => {
       if (beat.type !== 'impact' || !beat.special || beat.actor !== 'a8') return;
-      assert.equal(beat.move.name, 'Mystery Punch');
+      assert.equal(beat.move.name, 'Birthday Beam');
       const own = beat.target[0] === 'a';
       picked[beat.target === 'a8' ? 'self' : own ? 'ally' : 'foe'] += 1;
       assert.equal(beat.cellSide, own ? 0 : 1);
@@ -722,7 +729,7 @@ test('Punch Drunk builds up on everyone each round, and Fruit Punch takes the ex
     const duel = simulate({ teamA: [{ id: 'lovey', cell: 8 }], teamB: [{ id: 'fruit_punch', cell: 8 }], seed }).beats;
     duel.forEach((beat, i) => {
       if (beat.type !== 'impact' || beat.actor !== 'a8' || beat.special || !hits[beat.round]) return;
-      // Mystery Punch hands out statuses that change damage too, so only hits without any of them count.
+      // Ground Pound's Disadvantage changes damage too, so only hits without any other status count.
       if (duel[i - 1].units.some((u) => Object.keys(u.status).some((key) => key !== 'punch_drunk'))) return;
       hits[beat.round].push(beat.hits.find((h) => h.uid === 'b8').damage);
     });
