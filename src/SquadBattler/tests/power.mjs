@@ -28,7 +28,7 @@ import { ALL, POINT, THREADS, mixer, runJobs } from './mixed.mjs';
 const AVERAGE = ALL.reduce((n, id) => n + PET_STATS[id].power, 0) / ALL.length;
 const powerOf = (wins) => AVERAGE + (wins - 0.5) / POINT;
 /** A variant keeps this step above the pet it comes from in all four. Hellberus's own dial is Soul Toll. */
-const FOLLOWS = { hellberus: { of: 'cerberus', step: 1.02 } };
+const FOLLOWS = { hellberus: { of: 'cerberus', step: 1.015 } };
 /** What to nudge, and how much: attackers mostly gain Attack, tanks mostly toughness, so each stays itself. */
 const DAMAGE = { hp: 0.5, atk: 1.8, physDef: 0.5, affDef: 0.5 };
 const TOUGH = { hp: 1.2, atk: 0.5, physDef: 1.1, affDef: 1.1 };
