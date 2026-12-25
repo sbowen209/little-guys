@@ -5,15 +5,13 @@
  */
 
 import { memo } from 'react';
+import { LIGHT, range } from './shapes.js';
 
-const range = (n) => Array.from({ length: n }, (_, i) => i);
 /** A number from 0 to 1 that is always the same for the same seed. */
 const chance = (seed) => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /* ── LIGHTNING ───────────────────────────────────────────────────── */
 
-/** Lightning that helps is gold, and lightning that hurts is violet white. */
-const TONES = { warm: { glow: '#facc15', body: '#fde047', core: '#fffbe6' }, cold: { glow: '#7c5cff', body: '#8fd8ff', core: '#ffffff' } };
 /** How far a bolt falls, in arena units, and how wide its picture is. */
 const FALL = 640;
 const WIDE = 260;
@@ -38,7 +36,7 @@ const boltPath = (seed, tall) => {
 
 /** One bolt on one cell. `late` is in seconds, and a `big` one strikes twice. */
 const Bolt = memo(function Bolt({ x, y, scale, tone, big, late, seed }) {
-  const { glow, body, core } = TONES[tone];
+  const { glow, body, core } = LIGHT[tone];
   const foot = y + 44;
   const tall = Math.min(FALL, foot + 30);
   const { trunk, branches } = boltPath(seed, tall);

@@ -1,0 +1,35 @@
+/* badge.css: the badges for statuses (Badge.jsx), the same in a fight, on its cards and on the rules page. */
+
+.sq-badge { --edge: #2a1d0d; position: relative; display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; color: #fff; font-size: 20px; line-height: 1; }
+.sq-badge::before, .sq-badge::after { content: ""; position: absolute; inset: 0; background: var(--edge); }
+.sq-badge::after { inset: 2.5px; background: linear-gradient(160deg, color-mix(in srgb, var(--s) 82%, #fff), var(--s) 42%, color-mix(in srgb, var(--s) 74%, #2a1d0d)); }
+.sq-badge > .sq-icon { position: relative; z-index: 1; }
+.sq-badge > .sq-icon path { stroke-width: 3; }
+
+.sq-badge--turn::before, .sq-badge--turn::after { clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+.sq-badge--turn { font-size: 19px; }
+/* A drop: a round one with a single sharp corner, turned so that the corner points up. */
+.sq-badge--harm::before, .sq-badge--harm::after { border-radius: 6% 54% 54% 54%; transform: rotate(45deg); }
+.sq-badge--harm::before { inset: 2px; }
+.sq-badge--harm::after { inset: 4.5px; }
+.sq-badge--harm { font-size: 17px; }
+.sq-badge--harm > .sq-icon { top: 1px; }
+.sq-badge--weak::before { border-radius: 8px; }
+.sq-badge--weak::after { border-radius: 6px; }
+.sq-badge--good::before { border-radius: 50%; background: #fff6de; box-shadow: 0 0 0 1.5px var(--edge); }
+.sq-badge--good::after { border-radius: 50%; }
+.sq-badge--good { font-size: 18px; }
+
+/* How many, in the corner. */
+.sq-badge > b { position: absolute; z-index: 2; right: -8px; bottom: -6px; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 10px; background: #2a1d0d; border: 1.5px solid #fff6de; color: #fff; font-size: 13.5px; line-height: 16px; font-weight: 800; text-align: center; font-variant-numeric: lining-nums tabular-nums; }
+/* How far along, as parts of a ring. */
+.sq-badge--counts { scale: 0.84; }
+.sq-badge__ring { position: absolute; inset: -5px; border-radius: 50%; background: #2a1d0d; }
+.sq-badge__ring::before { content: ""; position: absolute; inset: 1.5px; border-radius: 50%; background: conic-gradient(#fff36b var(--part), rgb(255 255 255 / 0.2) 0); }
+.sq-badge__ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(#2a1d0d 0 9deg, transparent 9deg var(--each)); }
+
+/* Its special is ready, and more than there is room for. */
+.sq-badge--special { --s: #f2b632; color: #3a2405; }
+.sq-badge--special::after { background: linear-gradient(#ffe07a, #e79f16); }
+.sq-badge--more { --s: #6d5a3e; font-size: 14px; font-weight: 800; }
+.sq-badge--more > span { position: relative; z-index: 1; }

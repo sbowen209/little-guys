@@ -34,6 +34,10 @@
  *   onKO           ({ self, killer, had, battle })    this unit was knocked out. `had` is the statuses it carried
  *   onAnyKO        ({ self, fallen, battle })         someone else was, on either side, while this unit stands
  *   tag            { icon, title, when({ self, allies }) }  a badge beside the unit while active
+ *   tally          { icon, hex, label, most, count(self), say(n, amount) }  a badge that counts something up in
+ *                  a fight. `most` is how high it goes, if there is an end to it, and `ring` draws it as a share
+ *                  of that. A `quiet` one is only on the unit's card. `say` puts it in words, and
+ *                  `amount(x)` is a flat amount at the unit's level
  *
  * Damage, healing and shields that are a plain number grow with the unit's level: pass them
  * through flat(self, n). `text` is then a function of a scale for them, n => n at level 1 (textOf).
@@ -263,6 +267,7 @@ export const PASSIVES = {
 
   spiked: {
     name: 'Spiked',
+    tally: { icon: 'spiked', hex: '#ff6b3d', label: 'Spiked', most: SPIKED_MAX / SPIKED_STEP, count: (self) => self.memo.spiked ?? 0, say: (n, amount) => `${amount(SPIKED_STEP) * n} more Attack from the hits it has taken` },
     text: (n) => `Every hit it takes adds ${n(SPIKED_STEP)} Attack for the rest of the fight, up to ${n(SPIKED_STEP) * (SPIKED_MAX / SPIKED_STEP)}.`,
     onStruck: ({ self }) => {
       const hits = self.memo.spiked ?? 0;
@@ -274,6 +279,7 @@ export const PASSIVES = {
 
   rough_and_tumble: {
     name: 'Rough and Tumble',
+    tally: { icon: 'tumble', hex: '#64748b', label: 'Rough and Tumble', quiet: true, most: Math.round(TUMBLE_MOST / TUMBLE_STEP), count: (self) => Math.min(TUMBLE_MOST / TUMBLE_STEP, Object.keys(self.status).length), say: (n) => `Takes ${percent(n * TUMBLE_STEP)} less damage from hits, for the ${n} different statuses on it` },
     text: `Takes ${percent(TUMBLE_STEP)} less damage from hits for every different status on it, good or bad, up to ${percent(TUMBLE_MOST)}.`,
     taken: ({ self }) => 1 - Math.min(TUMBLE_MOST, Object.keys(self.status).length * TUMBLE_STEP),
   },
@@ -299,7 +305,11 @@ export const PASSIVES = {
   impenetrable: {
     name: 'Impenetrable',
     text: 'Takes 20% less damage from Attackers.',
-    taken: ({ attacker }) => (attacker.def_.role === ROLE.ATTACKER ? 0.8 : 1),
+    taken: ({ self, attacker, battle }) => {
+      if (attacker.def_.role !== ROLE.ATTACKER) return 1;
+      battle.mark(self, 'braced');
+      return 0.8;
+    },
   },
 
   wear_down: {
@@ -384,7 +394,8 @@ export const PASSIVES = {
       if (!basic) return;
       const cell = battle.rng.pick(CELLS);
       const foe = battle.at(1 - self.side, cell);
-      if (foe) battle.effect(self, 'Flame Geyser', () => { battle.echo(self, foe, GEYSER); battle.inflict(self, foe, { status: 'burn' }); }, [cell], foe.side);
+      // Shown in an empty cell too, only shorter.
+      battle.effect(self, 'Flame Geyser', () => { if (foe) { battle.echo(self, foe, GEYSER); battle.inflict(self, foe, { status: 'burn' }); } }, [cell], 1 - self.side, { always: true, quick: !foe });
     },
   },
 
@@ -442,7 +453,8 @@ export const PASSIVES = {
   night_of_the_chupacabra: {
     name: 'Night of the Chupacabra',
     text: (n) => `When its attack knocks out an enemy, gains ${n(FEAST)} Attack for the rest of the fight and heals ${n(FEAST_HEAL)}.`,
-    onFelled: ({ self, battle }) => { self.atk += flat(self, FEAST); battle.heal(self, flat(self, FEAST_HEAL), self); },
+    tally: { icon: 'feast', hex: '#c02648', label: 'Knockouts', count: (self) => self.memo.feasts ?? 0, say: (n, amount) => `${amount(FEAST) * n} more Attack from the enemies it has knocked out` },
+    onFelled: ({ self, battle }) => { self.memo.feasts = (self.memo.feasts ?? 0) + 1; self.atk += flat(self, FEAST); battle.heal(self, flat(self, FEAST_HEAL), self); },
   },
 
   punchy: {
@@ -469,7 +481,7 @@ export const PASSIVES = {
   rivalry: {
     name: 'Rivalry',
     text: 'In the frontline, does 25% more damage to enemies in its own row. At the end of a round with none there, it moves to a free frontline cell that has one.',
-    tag: { icon: '⚔', title: 'Rivalry: does 25% more damage to enemies in its own row', when: ({ self }) => depthOf(self.cell) === 2 },
+    tag: { icon: 'rivalry', title: 'Rivalry: does 25% more damage to enemies in its own row', when: ({ self }) => depthOf(self.cell) === 2 },
     dealt: ({ self, target }) => (depthOf(self.cell) === 2 && rowOf(self.cell) === rowOf(target.cell) ? 1.25 : 1),
     onRoundOver: ({ self, battle }) => {
       const rows = new Set(battle.foesOf(self).map((foe) => rowOf(foe.cell)));
@@ -565,6 +577,7 @@ export const PASSIVES = {
   shunting_swipe: {
     name: 'Shunting Swipe',
     text: `Every third basic attack adds 1 Shunt: when the target would use its special it loses its turn, and its charge drops to ${T.SHUNT_CHARGE}.`,
+    tally: { icon: 'shunt', hex: '#fb923c', label: 'Shunting Swipe', most: SHUNTS_EVERY, ring: true, count: (self) => (self.memo.swipes ?? 0) % SHUNTS_EVERY, say: (n) => (SHUNTS_EVERY - n === 1 ? 'Its next basic attack adds Shunt' : `${SHUNTS_EVERY - n} more basic attacks until it adds Shunt`) },
     onHit: ({ self, target, basic, battle }) => {
       if (!basic) return;
       self.memo.swipes = (self.memo.swipes ?? 0) + 1;
@@ -621,5 +634,7 @@ export const gather = (unit, hook, args) => Object.assign({}, ...listOf(unit).ma
 /** The first of a unit's passives to say something about `key`, or undefined. */
 export const valueOf = (unit, key) => listOf(unit).find((passive) => passive[key] !== undefined)?.[key];
 export const isImmune = (unit, status) => listOf(unit).some((p) => p.debuffImmune || p.immuneTo === status);
+/** What a unit's passives have counted up so far, by passive: only those that have begun. */
+export const talliesOf = (unit) => Object.fromEntries(unit.passives.filter((id) => PASSIVES[id].tally).map((id) => [id, PASSIVES[id].tally.count(unit)]).filter(([, n]) => n > 0));
 /** Badges to show beside a unit right now. */
 export const tagsOf = (unit, allies) => listOf(unit).filter((p) => p.tag?.when({ self: unit, allies })).map((p) => p.tag);

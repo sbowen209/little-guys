@@ -96,6 +96,22 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - On the squad board nothing may move or change size while you point at pets.
 - Keep the wording "This exact formation wins in X% of Umbra timelines" and "Save to the Codex".
 - Phones: landscape is encouraged, upright still works, with your squad below and theirs above.
+- **Effects** (the owner, 2026-12-25): Peanut and Celery set the style, and the owner loves them: thick dark outlines, flat bright colours, chunky comic shapes. A lot of nice, fun effects is welcome, as long as nothing clashes and a fight stays clear to follow. Do not overdesign. Statuses have to be clear and distinct at a glance.
+  - One main picture at a time on any spot. Debris flies outwards. A shouted word stands over whoever shouts it, never over whoever is hit.
+  - Numbers and health bars are always readable, and on top. An effect is over before the next one starts on the same spot.
+  - You can tell which pet acted, on whom and what it did, without reading. No two pets look alike. The same thing is drawn the same way everywhere: one kind of fire, of lightning, of brick (`ui/shapes.js`).
+  - Judge an effect in a crowded fight, five against five with statuses on everyone, on a desktop and on a phone.
+
+### Chosen while finishing the looks of Conga's pets on 2026-12-25, not confirmed
+- **What is large lies behind the pets** (`ui/Behind.jsx`): cracks, pillars of fire, bones, bristling quills, light, milk, rings of sound. So it can be big and hide nobody. What hits a pet is in front of it, with room to see through.
+- **Who does what**: `ui/looks.js` is the list. A test checks that every move has a look and that no two Conga pets share one. Only Watthog's special is its basic attack again, longer.
+- **Moving a pet leaves tracks** in the sand (paw prints for Mad Cat, drag marks for Terror Terrier, scuffs for Balto) instead of the curved arrows it had for a while, because of "no arrows". The word "Moved" is gone, since you see it move.
+- **A lost turn shows why**: stars and "Stunned", sparks and "Paralyzed", a padlock and "Shunted". A blow at an empty cell says "Miss!".
+- **Words under a number**: two lines at the most, one on a phone. With more to say, statuses become badges in a row. An old number goes as soon as the same pet gets a new one.
+- **Badges** only take the room between two health bars. Upright they can stand in two columns.
+- **Curse** is a moon over the head, without the purple haze. **Strength and Weaken** are two chevrons beside the pet.
+- **Watthog's lightning** has the colours of Peanut's, and lightning flickers twice instead of three times: no more than two flashes in a second anywhere new.
+- Virgil's other pets, and the bites of Fuzzy and the Physical Hellhound, still have their old look.
 
 ## Testing
 All from the repo root, with Node 22.12 or newer. The measuring tools use every core but one, so run those one at a time.
@@ -103,7 +119,7 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 | Command | What it is for |
 |---|---|
 | `node --test src/SquadBattler/tests/*.test.mjs` | the rules. In PowerShell list the files or run it in Git Bash |
-| `npx eslint src/SquadBattler` and `npm run build` | lint and build |
+| `npx eslint src/SquadBattler` and `npm run build` | lint and build. The build finds broken CSS that lint does not |
 | `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. About a minute, or 5 with `--save`. `--tune 6` suggests new stats, `--save` rewrites `data/measured.js` |
 | `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 8 minutes, or 1 with `--teams`. `--tune 4` suggests new growth |
 | `node src/SquadBattler/tests/lords.mjs` | how hard each lord is for you, about 90 seconds. `--season` plays the lords against each other and rewrites `data/standings.js` |

@@ -1,0 +1,136 @@
+/**
+ * What comes out of the ground or lies on it: cracks, pillars of fire, bones, a pool of milk, rings
+ * of sound, and the tracks of whoever is moved. It is drawn on the sand but behind every unit, so it
+ * can be large and still hide nobody. What lands on a unit is in Strikes.jsx and Moments.jsx.
+ */
+
+import { memo } from 'react';
+import { LOOKS } from './looks.js';
+import { FIRE, FLAME, FLAME_IN, INK, QUILL, range } from './shapes.js';
+
+/* ── PIECES ──────────────────────────────────────────────────────── */
+
+/** Rings of sound, or of something dropped in water: those lie `flat`. */
+const Rings = ({ at, tone, count = 3, flat }) => range(count).map((i) => <i key={i} className={`fx-sound ${flat ? 'fx-sound--flat' : ''}`} style={{ left: at.x, top: at.y + (flat ? 42 : -14), '--late': `${i * 0.13}s`, '--tone': tone }} />);
+/** A pillar of fire out of a cell. `tall` is 1 for one that stands as high as a unit. */
+const Pillar = ({ place: { x, y, scale }, tall, late = 0 }) => (
+  <svg className="fx-pillar" viewBox="0 0 160 300" preserveAspectRatio="none" width={172 * scale} height={190 * tall * scale} style={{ left: x - 86 * scale, top: y + 54 * scale - 190 * tall * scale, '--late': `${late}s` }}>
+    <path d="M84 2C98 44 90 78 112 116 120 100 128 92 130 70 148 108 156 160 150 214 148 250 142 276 134 294H26C16 270 6 242 8 204 10 172 24 152 24 116 36 128 42 136 48 152 58 108 48 60 84 2Z" fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="6" strokeLinejoin="round" /><path d="M82 82C94 122 92 142 108 176 116 168 120 160 122 150 132 180 130 220 122 292H38C30 254 26 222 34 192 42 198 48 204 52 212 62 174 60 126 82 82Z" fill={FIRE.inner} /><path d="M80 176C94 210 100 240 98 292H60C56 244 66 210 80 176Z" fill={FIRE.core} />
+  </svg>
+);
+const SPUR = 'M-9 0C-13-34-8-74 2-112 0-122 8-132 16-124 26-126 28-114 20-108 18-70 18-34 12 0Z';
+/** Quills on every side of someone. */
+const Quills = ({ at, burst }) => (
+  <svg className={`fx-bristle ${burst ? 'fx-bristle--burst' : ''}`} viewBox="0 0 320 320" style={{ left: at.x - 160, top: at.y - 164 }}>{range(18).map((i) => <path key={i} transform={`rotate(${i * 20 + (burst ? 10 : 0)} 160 160)`} d={i % 2 ? 'M160 4 172 92 160 108 148 92Z' : 'M160 26 171 96 160 108 149 96Z'} fill={i % 2 ? QUILL.light : QUILL.dark} stroke={QUILL.edge} strokeWidth="5" strokeLinejoin="round" />)}</svg>
+);
+
+/**
+ * The tracks of whoever is moved from one cell to another, each mark after the last. `bend` leads
+ * them round to one side, so that two who trade places do not walk over each other.
+ */
+const PRINTS = {
+  /** Carried off by a cat. */
+  paws: { step: 48, side: 17, fill: '#6b4218', d: 'M-9 6C-9-2 9-2 9 6 9 14-9 14-9 6ZM-13-5a4.500 5.500 0 1 0 .1 0ZM-4.500-12a4.500 5.500 0 1 0 .1 0ZM5-12a4.500 5.500 0 1 0 .1 0ZM13.500-5a4.500 5.500 0 1 0 .1 0Z' },
+  /** Dragged off by the scruff: two lines in the sand. */
+  skid: { step: 26, side: 17, fill: '#7a5228', d: 'M-5-15H5V15H-5Z', pairs: true },
+  /** Thrown to where the other one stood. */
+  scuff: { step: 34, side: 6, fill: '#e9cf9c', d: 'M-14 8C-20-2-10-12-2-9 4-17 17-11 14-2 20 6 10 13 4 9-2 14-11 14-14 8Z' },
+};
+function Tracks({ from, to, kind, bend = 0 }) {
+  const { step, side, fill, d, pairs } = PRINTS[kind];
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const long = Math.hypot(dx, dy) || 1;
+  const turn = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+  const count = Math.max(2, Math.round(long / step));
+  return range(count).flatMap((i) => {
+    const t = (i + 0.5) / count;
+    const off = Math.sin(t * Math.PI) * bend;
+    return (pairs ? [-1, 1] : [i % 2 ? 1 : -1]).map((way) => (
+      <svg key={`${i}${way}`} className="fx-print" viewBox="-22 -22 44 44" style={{ left: from.x + dx * t - (dy / long) * (off + way * side), top: from.y + 44 + dy * t + (dx / long) * (off + way * side) * 0.6, '--late': `${t * 0.34}s` }}>
+        <path transform={`rotate(${turn})`} d={d} fill={fill} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      </svg>
+    ));
+  });
+}
+
+/* ── ATTACKS, BY THEIR LOOK ──────────────────────────────────────── */
+
+const GROUNDS = {
+  /** Fruit Punch: the ground splits all along the column. */
+  crack: ({ places }) => {
+    const cells = [...places].sort((a, b) => a.y - b.y || a.x - b.x);
+    const line = cells.flatMap(({ x, y }, i) => {
+      const next = cells[i + 1];
+      return [`${x - 34} ${y + 30}`, `${x + 24} ${y + 50}`, next && `${(x + next.x) / 2 - 26} ${(y + next.y) / 2 + 34}`, next && `${(x + next.x) / 2 + 16} ${(y + next.y) / 2 + 48}`].filter(Boolean);
+    }).join('L');
+    const splits = cells.map(({ x, y }) => `M${x - 34} ${y + 30}L${x - 70} ${y + 52}L${x - 88} ${y + 40}L${x - 118} ${y + 58}M${x + 24} ${y + 50}L${x + 62} ${y + 30}L${x + 84} ${y + 44}L${x + 120} ${y + 28}`).join('');
+    return (
+      <>
+        <svg className="fx-crack" fill="none" strokeLinejoin="round" strokeLinecap="round"><path d={`M${line}${splits}`} stroke={INK} strokeWidth="24" /><path d={`M${line}${splits}`} stroke="#f43f5e" strokeWidth="10" /></svg>
+        {[0, 1].map((i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: places[0].x, top: places[0].y + 44, '--late': `${i * 0.1}s` }} />)}
+      </>
+    );
+  },
+  /** Emboar's lance leaves fire in every cell it went through. */
+  pillars: ({ places, at }) => [...places].sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y)).map((place, i) => <Pillar key={i} place={place} tall={1.18} late={0.16 + i * 0.07} />),
+  /** Gore Boar: bones break out of the ground in every cell, one after another. */
+  bones: ({ places }) => places.map((place, i) => {
+    const { x, y, scale } = place;
+    return (
+      <svg key={i} className="fx-bones" viewBox="-100 -156 200 162" width={248 * scale} height={201 * scale} style={{ left: x - 124 * scale, top: y + 56 * scale - 194 * scale, '--late': `${0.08 + i * 0.08}s` }}>
+        <g fill="#fff6df" stroke={INK} strokeWidth="5" strokeLinejoin="round"><path d={SPUR} transform="translate(-6 0) scale(1.16)" /><path d={SPUR} transform="translate(-44 2) rotate(-26) scale(1)" /><path d={SPUR} transform="translate(42 2) rotate(20) scale(0.96)" /><path d={SPUR} transform="translate(-62 4) rotate(-48) scale(0.6)" /><path d={SPUR} transform="translate(60 4) rotate(42) scale(0.6)" /></g>
+      </svg>
+    );
+  }),
+  /** Weasel Wheeler: everyone's special charge goes down the drain. */
+  vortex: ({ at }) => <svg className="fx-vortex" viewBox="0 0 160 160" style={{ left: at.x - 145, top: at.y - 155 }}><g stroke={INK} strokeWidth="3" strokeLinejoin="round">{range(6).map((i) => <path key={i} transform={`rotate(${i * 60} 80 80)`} d="M80 80C88 44 118 26 154 38 122 50 104 66 80 80Z" fill={i % 2 ? '#38bdf8' : '#7c3aed'} />)}</g></svg>,
+  /** Chupacabra: a light on whoever stands alone. */
+  light: ({ to }) => <svg className="fx-spot" viewBox="0 0 240 560" style={{ left: to.x - 120, top: to.y - 500 }}><path d="M96 0h48l92 520c-20 22-212 22-232 0Z" fill="#fffbe0" opacity="0.72" /><ellipse cx="120" cy="522" rx="116" ry="32" fill="#fffef2" stroke="#ffe27a" strokeWidth="5" /></svg>,
+  /** Quillbacabra: every quill stands up. */
+  bristle: ({ at }) => <Quills at={at} />,
+  /** Milk Truck: a pool of it under everyone who gets some. */
+  puddle: ({ at, struck }) => struck.map(({ place }, i) => <svg key={i} className="fx-pool" viewBox="0 0 360 150" style={{ left: place.x, top: place.y + 46, '--size': place === at ? 1 : 0.62, '--late': `${place === at ? 0 : 0.14}s` }}><path d="M180 20C226 6 250 34 292 32 340 32 352 66 332 88 344 118 292 134 254 126 222 146 166 142 140 130 96 142 44 132 40 104 6 96 14 54 56 50 78 22 132 30 180 20Z" fill="#fff" stroke="#7f8fb8" strokeWidth="8" /><path d="M176 48C230 40 288 56 292 78S242 112 184 110 74 104 78 80 124 54 176 48Z" fill="#e8eefc" /></svg>),
+  /** Hunting Fox: what it throws lands with a splash. */
+  ripple: ({ places }) => <Rings at={places[0]} tone="#7dd3fc" flat />,
+  rings: ({ at, tone }) => <Rings at={at} tone={tone} />,
+};
+
+/* ── PASSIVES, BY NAME ───────────────────────────────────────────── */
+
+const MOMENTS = {
+  /** Emboar: fire out of one cell, whether anyone stood there or not. */
+  'Flame Geyser': ({ places: [place] }) => <Pillar place={place} tall={1.6} late={0.04} />,
+  /** Cerberus: across the sand in a streak of fire. */
+  Rivalry: ({ at, moved }) => <>{moved && <Tracks from={moved} to={at} kind="skid" />}{range(5).map((i) => <svg key={i} className="fx-ember fx-ember--big" viewBox="-13 -20 26 38" style={{ left: at.x + (i - 2) * 38, top: at.y + 40 - Math.abs(i - 2) * 4, '--late': `${i * 0.05}s` }}><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="1.500" /><path d={FLAME_IN} fill={FIRE.inner} /></svg>)}</>,
+  /** Balto: ready before anyone else is. */
+  'Bulky Beast': ({ at }) => <Rings at={at} tone="#fcd34d" count={2} />,
+  Laughter: ({ at }) => <Rings at={at} tone="#f5c26b" count={2} />,
+  /** The fish that nobody can ignore. */
+  'Red Herring': ({ at }) => <Rings at={at} tone="#ff6fae" flat />,
+  'Swapped places': ({ places: [a, b] }) => <><Tracks from={a} to={b} kind="scuff" bend={34} /><Tracks from={b} to={a} kind="scuff" bend={34} /></>,
+  'Dragged away': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="skid" />,
+  'Carried to the backline': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="paws" />,
+};
+
+/** `moved` is the cell someone was just moved out of. */
+function Behind({ arena, beat, moved }) {
+  const { type, name } = beat;
+  const byUid = new Map(beat.units.map((u) => [u.uid, u]));
+  const actor = byUid.get(beat.actor);
+  if (!actor || !(type === 'impact' || type === 'effect')) return null;
+  const at = arena.unit(actor);
+  const centre = (cell) => arena.centre(beat.cellSide, cell);
+  const look = type === 'impact' ? LOOKS[beat.move.vfx] : null;
+  const Piece = look ? GROUNDS[look.behind] : MOMENTS[name];
+  const sprung = type === 'impact' ? beat.hits.filter((h) => h.statuses.includes('sprung')) : [];
+  if (!Piece && !sprung.length) return null;
+  const struck = beat.hits.map(({ uid }) => ({ place: uid === beat.actor ? at : arena.unit(byUid.get(uid)) }));
+  return (
+    <div className="sq-layer sq-behind">
+      {Piece && <Piece at={at} to={byUid.has(beat.target) ? arena.unit(byUid.get(beat.target)) : at} places={(beat.cells ?? []).map(centre)} struck={struck} tone={look?.tone} moved={moved && centre(moved)} />}
+      {sprung.map((h) => <Quills key={h.uid} at={arena.unit(byUid.get(h.uid))} burst />)}
+    </div>
+  );
+}
+
+export default memo(Behind);

@@ -170,6 +170,7 @@ export const EVENT_WORDS = {
   dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Charged',
   dodged: 'Dodged', crit: 'Double damage', guarded: 'Block', moved: 'Moved', summoned: 'Decoy',
   sharp: 'Sharp blade', reopened: 'Wound reopens',
+  braced: 'Impenetrable', softened: 'Protected', returned: 'Sent back', sprung: 'Trap!',
 };
 
 /** A type matchup as a number: 2 and -2 for an affinity attack, 1 and -1 for a physical one, which matters less. */

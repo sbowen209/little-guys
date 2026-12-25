@@ -50,7 +50,7 @@ import { chargeEdge, damageEdge, isTank } from '../data/roles.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
 import { DECOYS } from '../data/decoys.js';
-import { fire, gather, isImmune, multiply, valueOf } from '../data/passives.js';
+import { fire, gather, isImmune, multiply, talliesOf, valueOf } from '../data/passives.js';
 import { RANDOM_AMOUNT, RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
 
 export const unitDef = (id) => PETS[id] ?? ENEMIES[id] ?? DECOYS[id];
@@ -127,7 +127,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     return chance > 0 && chance < 1 ? Math.max(0.01, Math.min(0.99, Math.round(chance * 100) / 100)) : chance;
   };
 
-  /** `odds` is the chance that its next action is its special, and `ready` says it is certain. */
+  /** `odds` is the chance that its next action is its special, and `ready` says it is certain. `tallies` is what its passives count up. */
   const snapshot = () => units.map((u) => {
     const odds = oddsOf(u);
     return {
@@ -135,6 +135,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge,
       ready: odds === 1, odds, alive: u.alive, acted: u.acted,
       status: Object.fromEntries(Object.entries(u.status).map(([k, v]) => [k, v.amount])),
+      ...(u.alive && { tallies: talliesOf(u) }),
     };
   });
 
@@ -261,6 +262,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     }
     if (blocked && on.trap) {
       delete on.trap;
+      note(target, { statuses: ['sprung'] });
       if (attacker.alive) inflict(target, attacker, { status: 'quills', amount: T.TRAP_QUILLS });
     }
     if (target.status.zaptap && attacker.alive) {
@@ -294,7 +296,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     if (status === 'counter') {
       if (valueOf(target, 'returnsCounters')) {
         // Two of these would hand the same counters back and forth for ever, so the second lets them drop.
-        if (source.side !== target.side && source.alive && !valueOf(source, 'returnsCounters')) inflict(target, source, { status, amount });
+        if (source.side !== target.side && source.alive && !valueOf(source, 'returnsCounters')) {
+          note(target, { statuses: ['returned'] });
+          inflict(target, source, { status, amount });
+        }
         return;
       }
       const count = (current?.amount ?? 0) + amount;
@@ -418,10 +423,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       }
       beat('effect', { actor: unit.uid, name, shuffle: true });
     },
-    /** A passive going off: run it, then show it as its own beat. Lightning is shown even when it strikes nobody. */
-    effect: (unit, name, run, cells, side, { quick = false, bolts = false } = {}) => {
+    /** A passive going off: run it, then show it as its own beat. Lightning is shown even when it strikes nobody, and so is what is `always`. */
+    effect: (unit, name, run, cells, side, { quick = false, bolts = false, always = false } = {}) => {
       run();
-      if (hits.length || bolts || !record) beat('effect', { actor: unit.uid, name, cells, cellSide: side, quick, ...(bolts && { bolts: cells }) });
+      if (hits.length || bolts || always || !record) beat('effect', { actor: unit.uid, name, cells, cellSide: side, quick, ...(bolts && { bolts: cells }) });
       settleFallen();
     },
     /** An extra hit outside the turn order. It is not an action. */
@@ -677,6 +682,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
         const taken = siphon ? Math.min(foe.charge, siphon.kept) : 0;
         foe.charge -= taken;
         const emptied = move.drain && foe.charge <= 0;
+        if (softened < 1 && valueOf(foe, 'softensAreas')) note(foe, { statuses: ['softened'] });
         const power = (move.drain ? taken * move.drain.power : move.power) * portion * softened;
         const dealt = power > 0 ? strike(unit, foe, { ...move, power, basic }) : 0;
         if (dealt === null) continue;

@@ -1,0 +1,79 @@
+/**
+ * @file ui/looks.js
+ * @description How each move looks, by the `vfx` on its pet's card. What it needs to be drawn is in
+ * Fx.jsx, Strikes.jsx, Behind.jsx, Blades.jsx and Sky.jsx; this only says which goes with which.
+ *
+ *   travel    what goes from the attacker to the target, drawn in Fx.jsx
+ *   passage   the same, for the pets of Conga (Strikes.jsx)
+ *   mark      what it leaves on whoever it hits.   strike   the same, from Strikes.jsx
+ *   aimed     the strike comes from the attacker's side, whichever way that is
+ *   behind    what comes out of the ground behind the units (Behind.jsx), and the `tone` of its rings
+ *   pose      how the attacker moves (fight.css, strikes.css), when it is not the usual way for its reach
+ *   dust      kicks up sand round the target
+ *   word      what the attacker shouts
+ *
+ * What is drawn on whoever is hit is one main picture. Anything else belongs somewhere else: on the
+ * way there, behind them, or over the attacker.
+ */
+
+export const LOOKS = {
+  /* Virgil's pets, Eldrazi's, and fights recorded a while ago */
+  bite: { mark: 'bite' },
+  slash: { mark: 'slash' },
+  bump: { mark: 'burst', dust: true },
+  orb: { travel: 'orb', mark: 'burst' },
+  bolt: { travel: 'bolt', mark: 'burst' },
+  blade: { travel: 'blade', mark: 'slash' },
+  zap: { travel: 'zap', mark: 'zap' },
+  ring: { travel: 'ring', mark: 'ring' },
+  rain: { travel: 'rain', mark: 'burst' },
+  wave: { mark: 'burst', dust: true },
+  bubble: { mark: 'bubble' },
+  beam: { travel: 'beam', mark: 'party' },
+  thunder: { travel: 'tremor', mark: 'zap', dust: true, pose: 'stomp' },
+  saber: { travel: 'saber', mark: 'slice', pose: 'whirl' },
+  clouds: {},
+
+  /* Conga: basic attacks */
+  fist: { strike: 'fist', aimed: true },
+  hellbite: { strike: 'hellbite' },
+  ram: { passage: 'trail', strike: 'flare', aimed: true, pose: 'ram' },
+  zapbite: { strike: 'zapbite', pose: 'lunge' },
+  shell: { strike: 'shell', pose: 'spin', dust: true },
+  claws: { strike: 'claws' },
+  rock: { passage: 'rock', strike: 'rock' },
+  moss: { passage: 'moss', strike: 'moss' },
+  chomp: { strike: 'chomp' },
+  peck: { strike: 'peck', aimed: true, pose: 'swoop' },
+  swat: { strike: 'swat', aimed: true, pose: 'pounce' },
+  gnash: { strike: 'gnash' },
+  tusks: { strike: 'tusks', aimed: true, pose: 'ram' },
+  milk: { passage: 'milk', strike: 'milk' },
+  butt: { strike: 'butt', pose: 'ram', dust: true },
+  quills: { passage: 'volley', strike: 'quilled', aimed: true },
+  fangs: { strike: 'fangs' },
+  glove: { strike: 'glove', aimed: true },
+  shade: { passage: 'shade', strike: 'shadow' },
+
+  /* Conga: specials */
+  quake: { behind: 'crack', strike: 'crater', pose: 'slam' },
+  twinbite: { strike: 'twinbite' },
+  lance: { passage: 'lance', behind: 'pillars' },
+  bolts: { passage: 'bolts', pose: 'howl' },
+  roll: { passage: 'shell', strike: 'shell', pose: 'away' },
+  rend: { strike: 'rend', pose: 'pounce' },
+  tussle: { strike: 'tussle', pose: 'brawl' },
+  quack: { strike: 'peck', aimed: true, pose: 'swoop', word: 'QUACK!' },
+  grab: { strike: 'grab', pose: 'pounce' },
+  bones: { behind: 'bones', pose: 'howl' },
+  spotlight: { behind: 'light', strike: 'fangs', pose: 'pounce' },
+  gloves: { passage: 'gloves', pose: 'howl' },
+  siphon: { passage: 'siphon', behind: 'vortex', pose: 'howl' },
+  /* Conga: specials that do not hit. Their pictures are in Moments.jsx */
+  howl: { behind: 'rings', tone: '#fffaf0', pose: 'howl', word: 'AWOOO!' },
+  bloom: {},
+  plop: { behind: 'ripple' },
+  bristle: { behind: 'bristle', pose: 'howl' },
+  mask: { behind: 'rings', tone: '#d946ef', pose: 'laugh', word: 'HA HA HA!' },
+  pour: { behind: 'puddle' },
+};

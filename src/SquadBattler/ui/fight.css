@@ -63,7 +63,7 @@
 .sq-unit__ring { position: absolute; left: -80px; top: 24px; width: 160px; height: 50px; border-radius: 50%; border: 5px solid var(--side); box-shadow: 0 0 0 3px rgb(255 250 240 / 0.85), inset 0 0 0 3px rgb(255 250 240 / 0.85); }
 .sq-unit--own { --side: #2f8fe0; }
 .sq-unit--foe { --side: #e0523c; }
-.sq-unit__body { position: absolute; left: -110px; bottom: -50px; width: 220px; display: flex; justify-content: center; align-items: flex-end; transform-origin: 50% 90%; }
+.sq-unit__body { position: absolute; z-index: 0; left: -110px; bottom: -50px; width: 220px; display: flex; justify-content: center; align-items: flex-end; transform-origin: 50% 90%; }
 .sq-unit__art { max-width: 196px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 7px 7px rgb(84 58 24 / 0.4)); }
 /* Its special is ready. */
 .sq-unit__glow { position: absolute; left: -92px; top: 14px; width: 184px; height: 68px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 224 122 / 0.95), rgb(242 182 50 / 0.55) 55%, transparent); animation: sqGlow 1.3s ease-in-out infinite alternate; }
@@ -74,9 +74,9 @@
 .sq-flames svg:nth-child(2) { width: 42px; height: 63px; margin: 0 -2px; animation-duration: 0.35s; }
 .sq-flames svg:nth-child(3) { animation-duration: 0.5s; }
 @keyframes sqFlicker { from { transform: scale(0.94, 0.8) skewX(5deg); } to { transform: scale(1.03, 1.08) skewX(-6deg); } }
-.sq-fumes i { position: absolute; left: 50%; bottom: 6px; width: 17px; height: 17px; margin-left: -60px; border-radius: 50%; border: 2px solid rgb(236 252 203 / 0.8); background: rgb(132 204 22 / 0.6); opacity: 0; animation: sqFume 2.1s ease-out infinite; }
-.sq-fumes i:nth-child(2) { width: 12px; height: 12px; margin-left: 34px; animation-delay: 0.7s; }
-.sq-fumes i:nth-child(3) { width: 22px; height: 22px; margin-left: -8px; animation-delay: 1.4s; }
+.sq-fumes i { position: absolute; left: 50%; bottom: 6px; width: 22px; height: 22px; margin-left: -66px; border-radius: 50%; border: 2.5px solid #365314; background: radial-gradient(circle at 36% 30%, #f7fee7 0 16%, #a3e635 34%); opacity: 0; animation: sqFume 1.8s ease-out infinite; }
+.sq-fumes i:nth-child(2) { width: 17px; height: 17px; margin-left: 40px; animation-delay: -0.6s; }
+.sq-fumes i:nth-child(3) { width: 26px; height: 26px; margin-left: -48px; animation-delay: -1.2s; }
 @keyframes sqFume { 0% { opacity: 0; transform: scale(0.3); } 20%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-86px) scale(1.2); } }
 .sq-stars { position: absolute; left: 50%; width: 0; height: 0; color: #ffd83d; filter: drop-shadow(0 0 1.5px #2a1d0d) drop-shadow(0 0 1.5px #2a1d0d); }
 .sq-stars svg { position: absolute; margin: -12px; animation: sqOrbit 1.5s linear infinite; }
@@ -134,21 +134,16 @@
 .sq-charge span { display: block; height: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, #2f9ee0, #7dd3fc); transition: transform calc(0.3s / var(--sp)) ease-out; }
 .sq-charge.is-full span { background: linear-gradient(90deg, #f2b632, #ffe07a); }
 
-/* Badges: a square for harm, a round one with a pale rim for help. */
-.sq-tags { position: absolute; top: -84px; display: flex; flex-direction: column; gap: 4px; transform: scale(min(var(--p), 1.25)); }
-.sq-unit--own .sq-tags { right: 66px; align-items: flex-end; transform-origin: 100% 0; }
-.sq-unit--foe .sq-tags { left: 66px; align-items: flex-start; transform-origin: 0 0; }
-.sq-tag { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 27px; height: 27px; padding: 0 4px; border-radius: 7px; border: 2px solid #2a1d0d; background: color-mix(in srgb, var(--s, #6d5a3e) 74%, #2a1d0d); color: #fff; font-size: 17px; line-height: 1; box-shadow: 0 2px 4px rgb(60 40 12 / 0.45); animation: sqTag calc(0.25s / var(--sp)) ease-out; }
+/* Badges, beside the unit on the side away from the enemy (badge.css). */
+.sq-tags { position: absolute; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), 32px); gap: 3px 9px; transform: scale(min(var(--p), 1.25)); }
+/* The columns run away from the unit. */
+.sq-unit--own .sq-tags { direction: rtl; transform-origin: 100% 0; }
+.sq-tags > * { direction: ltr; }
+.sq-unit--foe .sq-tags { transform-origin: 0 0; }
+.sq-tags .sq-badge { animation: sqTag calc(0.25s / var(--sp)) ease-out; }
+/* The count hangs on the outer side, clear of the unit. */
+.sq-unit--own .sq-badge > b { right: auto; left: -8px; }
 @keyframes sqTag { from { opacity: 0; transform: scale(1.7); } }
-.sq-tag b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.sq-tag.is-good, .sq-tag--shield, .sq-tag--guard { border-radius: 99px; border-color: #fff6de; }
-.sq-tag--special { border-radius: 99px; border-color: #fff6de; background: linear-gradient(#ffd860, #d9940f); color: #3a2405; }
-.sq-tag--shield { --s: #2f9fe0; }
-.sq-tag--guard { --s: #64748b; }
-.sq-tag--more { font-size: 14px; font-weight: 800; }
-.sq-tag__studs { position: absolute; bottom: -5px; left: 50%; translate: -50% 0; display: flex; gap: 2px; padding: 1.5px 3px; border-radius: 99px; background: #2a1d0d; }
-.sq-tag__studs i { width: 5px; height: 5px; border-radius: 50%; background: #7a6344; }
-.sq-tag__studs i.is-on { background: #fff; }
 .sq-icon { display: inline-block; flex: none; vertical-align: -0.14em; }
 
 /* ── 3. THINGS THAT FLY AND FLASH ────────────────────────────────── */
@@ -157,7 +152,11 @@
 .sq-confetti { position: absolute; top: 60px; width: 14px; height: 22px; border-radius: 3px; opacity: 0; animation: sqConfetti calc(1.3s / var(--sp)) calc(var(--late) / var(--sp)) ease-in both; }
 @keyframes sqConfetti { 0% { opacity: 1; transform: translateY(-40px); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--drift), 640px) rotate(var(--spin)); } }
 
+/* Effects over the units, health bars over effects, and numbers over all of it. */
 .sq-fx { z-index: 60; pointer-events: none; }
+.sq-readouts { z-index: 61; pointer-events: none; }
+.sq-readouts > * { pointer-events: auto; }
+.sq-numbers { z-index: 62; pointer-events: none; contain: layout style; }
 /* What travels. Each one is turned to face its target, so its trail lies behind it. */
 .sq-shot { position: absolute; width: 46px; height: 46px; margin: -23px; border-radius: 50%; box-shadow: 0 0 24px 7px color-mix(in srgb, var(--c) 55%, transparent); animation: sqFly calc(0.26s / var(--sp)) cubic-bezier(0.4, 0, 0.9, 0.7) both; }
 .sq-shot::before { content: ""; position: absolute; right: 50%; top: 50%; width: 170px; height: 40px; margin-top: -20px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 45%, transparent) 55%, var(--c)); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
@@ -177,7 +176,8 @@
 .sq-drop { position: absolute; width: 16px; height: 74px; margin: -60px -8px 0; border-radius: 99px 99px 50% 50% / 80% 80% 14% 14%; background: linear-gradient(transparent, color-mix(in srgb, var(--c) 70%, transparent) 45%, var(--c) 78%, #fff); opacity: 0; animation: sqDrop calc(0.28s / var(--sp)) calc(var(--late) / var(--sp)) ease-in forwards; }
 @keyframes sqDrop { from { transform: translate(-46px, -300px) rotate(-9deg); opacity: 1; } 95% { opacity: 1; } to { transform: rotate(-9deg); opacity: 0; } }
 .sq-zapline { position: absolute; inset: 0; animation: sqZap calc(0.46s / var(--sp)) steps(6) both; }
-@keyframes sqZap { 0%, 35% { opacity: 1; } 18%, 52% { opacity: 0.25; } 66% { opacity: 1; } 100% { opacity: 0; } }
+/* Two flashes at the most, here and in everything else: more in a second is unsafe for some people. */
+@keyframes sqZap { 0%, 20% { opacity: 1; } 34% { opacity: 0.3; } 50%, 72% { opacity: 1; } 100% { opacity: 0; } }
 
 /* What a hit leaves. It lands 0.2 seconds in, when whatever travels has arrived. */
 .sq-mark { --at: calc(0.2s / var(--sp)); position: absolute; overflow: visible; fill: currentColor; stroke: currentColor; }
@@ -209,7 +209,7 @@ path.sq-spark--late { stroke: currentColor; }
 
 .sq-dust { position: absolute; width: 46px; height: 34px; margin: -22px -23px; border-radius: 50%; background: radial-gradient(closest-side, rgb(247 232 200 / 0.95), rgb(214 184 134 / 0.7) 60%, transparent); opacity: 0; animation: sqDust calc(0.55s / var(--sp)) calc(var(--late) / var(--sp)) ease-out forwards; }
 @keyframes sqDust { 0% { opacity: 0.95; transform: scale(calc(var(--s) * 0.4)); } 100% { opacity: 0; transform: translate(var(--out), -26px) scale(calc(var(--s) * 1.7)); } }
-.sq-rising { position: absolute; width: 22px; height: 22px; margin: -11px; background: #86efac; clip-path: polygon(36% 0, 64% 0, 64% 36%, 100% 36%, 100% 64%, 64% 64%, 64% 100%, 36% 100%, 36% 64%, 0 64%, 0 36%, 36% 36%); opacity: 0; animation: sqRising calc(0.75s / var(--sp)) calc((0.2s + var(--late)) / var(--sp)) ease-out both; }
+.sq-rising { position: absolute; width: 22px; height: 22px; margin: -11px; background: #86efac; clip-path: polygon(36% 0, 64% 0, 64% 36%, 100% 36%, 100% 64%, 64% 64%, 64% 100%, 36% 100%, 36% 64%, 0 64%, 0 36%, 36% 36%); opacity: 0; animation: sqRising calc(0.6s / var(--sp)) calc((0.12s + var(--late) * 0.5) / var(--sp)) ease-out both; }
 @keyframes sqRising { 0% { opacity: 0; transform: translateY(16px) scale(calc(var(--s) * 0.5)); } 25%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-74px) scale(var(--s)); } }
 
 /* Punch Drunk: a wave through the sand. */
@@ -261,6 +261,11 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-pop .sq-pop__block { color: #a5deff; }
 .sq-pop .sq-pop__ko { font-size: calc(27px * var(--z)); color: #ff9c86; }
 .sq-pop .sq-pop__status { color: color-mix(in srgb, var(--s, #fff) 65%, #fff); }
+
+.sq-pop .sq-pop__said { font-size: calc(27px * var(--z)); color: color-mix(in srgb, var(--s, #fff) 60%, #fff); -webkit-text-stroke-width: 6px; }
+.sq-pop__row { display: flex; gap: 4px; margin-top: 3px; }
+.sq-pop__row .sq-badge { width: calc(30px * var(--z)); height: calc(30px * var(--z)); }
+.sq-pop__row .sq-icon path { -webkit-text-stroke: 0; }
 
 /* Two names for one shake: a second one straight after the first still plays. */
 .sq-shake--0 { animation: sqShakeA calc(0.42s / var(--sp)) calc(0.2s / var(--sp)) linear; }
@@ -464,9 +469,8 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-info .sq-special strong { font-size: 0.98rem; }
 .sq-info__meters { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 4px; color: var(--text-dim); }
 .sq-info__meters b { color: var(--text); font-variant-numeric: tabular-nums; }
-.sq-info__statuses { display: grid; gap: 4px; }
-.sq-info__statuses li { display: grid; grid-template-columns: 27px 1fr; gap: 8px; align-items: center; color: #e9dcc3; }
-.sq-info__statuses .sq-tag { animation: none; }
+.sq-info__statuses { display: grid; gap: 7px; }
+.sq-info__statuses li { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; color: #e9dcc3; }
 .sq-info__statuses b { color: var(--text); }
 .sq-info .sq-info__role { color: var(--text-dim); }
 .sq-pointed { position: absolute; width: 176px; height: 58px; margin: -29px -88px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px rgb(42 29 13 / 0.6); }
@@ -672,7 +676,10 @@ path.sq-spark--late { stroke: currentColor; }
 .is-light .sq-stars svg:nth-child(1) { transform: translate(-40px, 4px); }
 .is-light .sq-stars svg:nth-child(2) { transform: translate(0, -8px) scale(1.15); }
 .is-light .sq-stars svg:nth-child(3) { transform: translate(40px, 4px); }
-.is-light .sq-fumes, .is-light .sq-hit__piece:nth-of-type(2n), .is-light .sq-swamp__surge i:nth-child(2n) { display: none; }
+.is-light .sq-fumes i { animation: none; opacity: 1; }
+.is-light .sq-fumes i:nth-child(2) { transform: translateY(-44px); }
+.is-light .sq-fumes i:nth-child(3) { transform: translate(-14px, -40px); }
+.is-light .sq-hit__piece:nth-of-type(2n), .is-light .sq-swamp__surge i:nth-child(2n) { display: none; }
 .is-light .sq-unit__art, .is-light .sq-stars, .is-light .sq-soul { filter: none; }
 .is-light .sq-shot, .is-light .sq-shock { box-shadow: none; }
 
@@ -680,6 +687,9 @@ path.sq-spark--late { stroke: currentColor; }
   .is-idle > .sq-unit__body, .sq-unit__glow, .sq-flames svg, .sq-stars svg, .sq-fumes i, .sq-swamp__surge i, .is-roar .sq-crowd, .sq-shake--0, .sq-shake--1, .sq-stagnation, .sq-fightlog { animation: none; }
   .is-lunge > .sq-unit__body, .is-shoot > .sq-unit__body, .is-ready > .sq-unit__body, .is-charge > .sq-unit__body, .is-dizzy > .sq-unit__body, .is-cast > .sq-unit__body { animation: none; }
   .sq-cutin__art, .sq-cutin__text, .sq-cutin__band, .sq-round, .sq-round--end { animation: none !important; }
+  .sq-stars svg:nth-child(1) { transform: translate(-40px, 4px); }
+  .sq-stars svg:nth-child(2) { transform: translate(0, -8px) scale(1.15); }
+  .sq-stars svg:nth-child(3) { transform: translate(40px, 4px); }
   .sq-confetti, .sq-shock, .sq-soul { display: none; }
   .sq-unit { transition: none; }
 }

@@ -19,7 +19,7 @@ import { chargeEdge, damageEdge } from '../data/roles.js';
 import { LORDS } from '../data/lords.js';
 
 /** Functions count by their source. Names, descriptions and looks do not count. */
-const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag']);
+const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag', 'tally']);
 const plain = (key, value) => (SKIP.has(key) ? undefined : typeof value === 'function' ? String(value).replace(/\s+/g, ' ') : value);
 
 export const fingerprint = () =>

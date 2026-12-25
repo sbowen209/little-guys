@@ -4,14 +4,14 @@
  */
 
 import { unitDef } from '../rules/simulate.js';
-import { statsAt } from '../rules/levels.js';
+import { flat, statsAt } from '../rules/levels.js';
 import { rowOf } from '../rules/grid.js';
-import { STATUSES } from '../data/statuses.js';
+import { STATUSES, kindOf } from '../data/statuses.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
 import { ATTACK_TEXT, STATUS_ORDER, isHit, moveEffects, percent, powerText, shapeText } from './describe.js';
 import { AceTag, AttackChip, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
-import StatusIcon from './StatusIcon.jsx';
+import Badge from './Badge.jsx';
 
 const HIGHEST_LEVEL = 12;
 /** A fight's beats do not carry levels, but only one level gives this much health. Old recordings may match none. */
@@ -20,10 +20,10 @@ const levelOf = (def, { maxHp, ace }) => {
   return null;
 };
 
-function Status({ id, icon = id, hex, good, label, amount, children }) {
+function Status({ id, icon = id, hex, kind = 'good', label, amount, children }) {
   return (
     <li>
-      <span className={`sq-tag ${good ? 'is-good' : 'is-bad'}`} style={{ '--s': hex }}><StatusIcon of={icon} /></span>
+      <Badge icon={icon} hex={hex} kind={kind} className={icon === 'special' ? 'sq-badge--special' : ''} />
       <p><b>{label}{amount ? ` ${amount}` : ''}</b> {children}</p>
     </li>
   );
@@ -36,7 +36,7 @@ export function UnitInfo({ unit, guards = [] }) {
   const { might } = statsAt(def, level ?? 1, unit.ace);
   const { special: move } = def;
   const statuses = STATUS_ORDER.filter((key) => key in unit.status);
-  const nothing = !statuses.length && !unit.shield && !guards.length && !unit.ready;
+  const nothing = !statuses.length && !unit.shield && !guards.length && !unit.ready && !Object.keys(unit.tallies ?? {}).length;
   return (
     <div className={`sq-info sq-info--${unit.side === 0 ? 'own' : 'foe'}`}>
       <header>
@@ -53,12 +53,16 @@ export function UnitInfo({ unit, guards = [] }) {
           <h3>Right now</h3>
           {!unit.alive ? <p>Knocked out.</p> : nothing ? <p>Nothing is affecting it.</p> : (
             <ul className="sq-info__statuses">
-              {unit.ready && <Status id="special" hex="#d9940f" good label="Special ready.">Its next action is {move.name}.</Status>}
-              {unit.shield > 0 && <Status id="shield" hex="#2f9fe0" good label="Shield" amount={unit.shield}>Blocks that much damage.</Status>}
-              {guards.map(({ title }) => <Status key={title} id="guard" hex="#64748b" good label={`${title.split(':')[0]}.`}>{title.split(': ')[1]?.replace(/^./, (c) => c.toUpperCase())}.</Status>)}
+              {unit.ready && <Status id="special" hex="#d9940f" label="Special ready.">Its next action is {move.name}.</Status>}
+              {unit.shield > 0 && <Status id="shield" hex="#2f9fe0" label="Shield" amount={unit.shield}>Blocks that much damage.</Status>}
+              {Object.entries(unit.tallies ?? {}).map(([key, count]) => {
+                const { icon, hex, label, most, say } = PASSIVES[key].tally;
+                return <Status key={key} id={key} icon={icon} hex={hex} label={label} amount={`${count}${most ? ` of ${most}` : ''}.`}>{say(count, (n) => flat({ might }, n))}.</Status>;
+              })}
+              {guards.map(({ title, icon }) => <Status key={title} id={icon} hex="#c2410c" label={`${title.split(':')[0]}.`}>{title.split(': ')[1]?.replace(/^./, (c) => c.toUpperCase())}.</Status>)}
               {statuses.map((key) => {
-                const { label, hex, good, text, counted } = STATUSES[key];
-                return <Status key={key} id={key} hex={hex} good={good} label={counted ? label : `${label}.`} amount={counted ? `${unit.status[key]}.` : ''}>{text}</Status>;
+                const { label, hex, text, counted } = STATUSES[key];
+                return <Status key={key} id={key} hex={hex} kind={kindOf(key)} label={counted ? label : `${label}.`} amount={counted ? `${unit.status[key]}.` : ''}>{text}</Status>;
               })}
             </ul>
           )}

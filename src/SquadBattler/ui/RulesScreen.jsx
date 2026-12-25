@@ -3,7 +3,7 @@
  * is right after any change to them. Only the explanations are written here.
  */
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { CELLS, COLUMN_LABEL, COLUMNS, SHAPES, canReach, columnOf } from '../rules/grid.js';
 import { averageShare, damageShare } from '../rules/dice.js';
 import { ELEMENT_META } from '../rules/types.js';
@@ -14,12 +14,13 @@ import { PASSIVES, textOf } from '../data/passives.js';
 import { PETS } from '../data/pets.js';
 import { REGIONS } from '../data/regions.js';
 import { ROLES } from '../data/roles.js';
-import { STATUSES } from '../data/statuses.js';
+import { STATUSES, kindOf } from '../data/statuses.js';
 import { ATTACK_LABEL, STATUS_ORDER, isHit, moveEffects, percent, powerText, shapeText } from './describe.js';
 import { Die } from './Dice.jsx';
 import { SCREEN_ORDER } from './layout.js';
 import { AttackChip, AttackIcon, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
-import StatusIcon from './StatusIcon.jsx';
+import { StatusBadge } from './Badge.jsx';
+import './badge.css';
 import './rules.css';
 
 const SECTIONS = [
@@ -52,16 +53,13 @@ const { storm: STORM } = Object.values(PETS).map(({ special }) => special).find(
 
 const LIVE = STATUS_ORDER.filter((key) => !STATUSES[key].retired);
 
-function Keyword({ icon, hex, name, children }) {
-  return (
-    <div>
-      <dt><span className="sq-rule__icon" style={{ '--s': hex }}><StatusIcon of={icon} /></span>{name}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
-
-const Keywords = ({ keys }) => <dl className="sq-rule__words">{keys.map((key) => <Keyword key={key} icon={key} hex={STATUSES[key].hex} name={STATUSES[key].label}>{STATUSES[key].text}</Keyword>)}</dl>;
+const Keywords = ({ keys }) => (
+  <dl className="sq-rule__words">{keys.map((key) => (
+    <div key={key}><dt><StatusBadge id={key} status={STATUSES[key]} />{STATUSES[key].label}</dt><dd>{STATUSES[key].text}</dd></div>
+  ))}</dl>
+);
+/** The bad ones, by the shape of their badge. */
+const BAD = [['turn', 'Can cost it a turn'], ['harm', 'Hurts it every round'], ['weak', 'Makes it weaker, or easier to hurt']];
 
 function Pet({ def, onOpen }) {
   const { special } = def;
@@ -187,12 +185,12 @@ export default function RulesScreen({ onOpen }) {
       </Section>
 
       <Section id="keywords" title="Keywords">
-        <p>Most of these stack, and the number on a pet's badge says how many it has. In a fight, point at a pet or tap it to read what is on it.</p>
+        <p>Most of these stack, and the number on a pet's badge says how many it has. A ring fills up towards three. You can see most of them on the pet too. In a fight, point at a pet or tap it to read what is on it.</p>
+        <p>The shape of a badge says what it does: round is good, a stop sign can cost a turn, a drop hurts every round, and a square makes a pet weaker.</p>
         <h3>Good to have</h3>
         {/* What nothing takes away, good and bad at once, comes last. */}
         <Keywords keys={[false, true].flatMap((kept) => LIVE.filter((key) => STATUSES[key].good && Boolean(STATUSES[key].kept) === kept))} />
-        <h3>Bad to have</h3>
-        <Keywords keys={LIVE.filter((key) => !STATUSES[key].good)} />
+        {BAD.map(([kind, title]) => <Fragment key={kind}><h3>{title}</h3><Keywords keys={LIVE.filter((key) => kindOf(key) === kind)} /></Fragment>)}
       </Section>
 
       <Section id="special" title="Specials">

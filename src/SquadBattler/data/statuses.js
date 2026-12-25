@@ -18,23 +18,23 @@ export const STATUSES = {
   slice:   { label: 'Slice', icon: '/', hex: '#2dd4bf', single: true, text: 'The next hit from the blades that left it lands on health and shield alike, adds Bleed, and turns this into Dice.' },
   dice:    { label: 'Dice', icon: '#', hex: '#ff5c8a', single: true, text: 'The next hit from the blades that left it first strips every buff, adds a Mortal Wound, and turns this into Slice.' },
   mortal:  { label: 'Mortal Wound', icon: '✖', hex: '#be123c', counted: true, text: `The next heal fails and does ${T.MORTAL_WOUND} damage instead, which uses up one stack. More from a stronger pet.` },
-  quills:  { label: 'Quills', icon: '➶',  hex: '#d6b88a', counted: true, text: 'Every attack on it does 1 more damage per stack. Does not wear off.' },
+  quills:  { label: 'Quills', icon: '➶',  hex: '#a8814b', counted: true, text: 'Every attack on it does 1 more damage per stack. Does not wear off.' },
   rend:    { label: 'Rend',   icon: '⛨',  hex: '#f43f5e', text: 'Both defences are halved until the end of next round.' },
-  counter: { label: 'Stun Counter', icon: '✶', hex: '#c084fc', counted: true, text: `At ${T.STUN_COUNTERS} counters it is stunned.` },
-  stun:    { label: 'Stun', icon: '✸', hex: '#facc15', counted: true, text: `Loses its next turn, charge included, and takes ${pct(T.STUN_BONUS)} more damage from attacks until then. Each lost turn uses up one stack.` },
-  curse:   { label: 'Cursed', icon: '☽',  hex: '#a855f7', counted: true, text: `Deals ${pct(T.CURSE_DAMAGE)} damage. One stack falls off after each of its actions.` },
+  counter: { label: 'Stun Counter', icon: '✶', hex: '#8b5cf6', counted: true, text: `At ${T.STUN_COUNTERS} counters it is stunned.` },
+  stun:    { label: 'Stun', icon: '✸', hex: '#e0a800', counted: true, text: `Loses its next turn, charge included, and takes ${pct(T.STUN_BONUS)} more damage from attacks until then. Each lost turn uses up one stack.` },
+  curse:   { label: 'Cursed', icon: '☽',  hex: '#7e22ce', counted: true, text: `Deals ${pct(T.CURSE_DAMAGE)} damage. One stack falls off after each of its actions.` },
   cackled: { label: 'Cackling Curse', icon: '☹', hex: '#c026d3', lasting: true, text: `Deals ${pct(1 - T.CACKLED_DAMAGE)} less damage for the rest of the fight. Nothing clears it.` },
-  paralyzed: { label: 'Paralyze', icon: 'ϟ', hex: '#fde047', counted: true, text: `Each stack has a ${pct(T.PARALYZE_CHANCE)} chance to cost it its turn. When it does, one stack goes.` },
-  weaken:  { label: 'Weaken', icon: '▼', hex: '#fb7185', counted: true, text: `Its next basic attack does ${pct(T.WEAKEN)} less damage. Each basic attack uses up one stack, and specials ignore it.` },
-  distracted: { label: 'Distracted', icon: '?', hex: '#f0abfc', counted: true, text: `Its next basic attack has a ${pct(T.DISTRACTED_MISS)} chance to go for an empty cell, and that uses up one stack either way. Takes ${pct(T.DISTRACTED_BONUS)} more damage from attacks per stack.` },
-  shunt:   { label: 'Shunt', icon: '⊘', hex: '#fb923c', counted: true, text: `When it would use its special it loses its turn instead, its charge drops to ${T.SHUNT_CHARGE}, and every Shunt goes.` },
+  paralyzed: { label: 'Paralyze', icon: 'ϟ', hex: '#d9a90c', counted: true, text: `Each stack has a ${pct(T.PARALYZE_CHANCE)} chance to cost it its turn. When it does, one stack goes.` },
+  weaken:  { label: 'Weaken', icon: '▼', hex: '#e0607a', counted: true, text: `Its next basic attack does ${pct(T.WEAKEN)} less damage. Each basic attack uses up one stack, and specials ignore it.` },
+  distracted: { label: 'Distracted', icon: '?', hex: '#d65fe8', counted: true, text: `Its next basic attack has a ${pct(T.DISTRACTED_MISS)} chance to go for an empty cell, and that uses up one stack either way. Takes ${pct(T.DISTRACTED_BONUS)} more damage from attacks per stack.` },
+  shunt:   { label: 'Shunt', icon: '⊘', hex: '#ea7317', counted: true, text: `When it would use its special it loses its turn instead, its charge drops to ${T.SHUNT_CHARGE}, and every Shunt goes.` },
   damp:    { label: 'Damp',   icon: '💧', hex: '#60a5fa', counted: true, text: `Both defences are ${T.DAMP_DEFENCE} lower per stack. Does not wear off.` },
-  block:   { label: 'Block',  icon: '⛊',  hex: '#93c5fd', counted: true, good: true, text: `The next attack on it does ${pct(T.BLOCK_DAMAGE)} damage. Each attack uses up one stack.` },
-  strength: { label: 'Strength', icon: '▲', hex: '#4ade80', counted: true, good: true, text: `Its next basic attack does ${pct(T.STRENGTH)} more damage. Each basic attack uses up one stack, and specials ignore it.` },
-  lifebloom: { label: 'Lifebloom', icon: '❀', hex: '#34d399', counted: true, good: true, text: `Heals ${T.LIFEBLOOM} per stack at the start of its turn. Then each stack has a ${oneIn(T.LIFEBLOOM_ENDS)} chance to go. More from a stronger pet.` },
-  trap:    { label: 'Quill Trap', icon: '✹', hex: '#c8a46a', good: true, text: `Whoever uses up its next Block gains ${T.TRAP_QUILLS} Quills.` },
-  zaptap:  { label: 'Zaptap', icon: '⚡', hex: '#fde047', good: true, text: 'Anything that hits this unit is shocked back, until the end of next round.' },
-  energized: { label: 'Energized', icon: '⌁', hex: '#22d3ee', counted: true, good: true, text: 'Its next roll for special charge counts double. Each action uses up one stack.' },
+  block:   { label: 'Block',  icon: '⛊',  hex: '#5b8fd0', counted: true, good: true, text: `The next attack on it does ${pct(T.BLOCK_DAMAGE)} damage. Each attack uses up one stack.` },
+  strength: { label: 'Strength', icon: '▲', hex: '#16a34a', counted: true, good: true, text: `Its next basic attack does ${pct(T.STRENGTH)} more damage. Each basic attack uses up one stack, and specials ignore it.` },
+  lifebloom: { label: 'Lifebloom', icon: '❀', hex: '#ec6aa8', counted: true, good: true, text: `Heals ${T.LIFEBLOOM} per stack at the start of its turn. Then each stack has a ${oneIn(T.LIFEBLOOM_ENDS)} chance to go. More from a stronger pet.` },
+  trap:    { label: 'Quill Trap', icon: '✹', hex: '#a06a2c', good: true, text: `Whoever uses up its next Block gains ${T.TRAP_QUILLS} Quills.` },
+  zaptap:  { label: 'Zaptap', icon: '⚡', hex: '#eab308', good: true, text: 'Anything that hits this unit is shocked back, until the end of next round.' },
+  energized: { label: 'Energized', icon: '⌁', hex: '#0891b2', counted: true, good: true, text: 'Its next roll for special charge counts double. Each action uses up one stack.' },
   keen_slice: { label: 'Sharp Slice', icon: '⟋', hex: '#2dd4bf', good: true, single: true, text: `Until the next round it does ${pct(T.SHARP)} more damage to enemies with Slice, and goes for them first.` },
   keen_dice: { label: 'Sharp Dice', icon: '⌗', hex: '#ff5c8a', good: true, single: true, text: `Until the next round it does ${pct(T.SHARP)} more damage to enemies with Dice, and goes for them first.` },
   keen_both: { label: 'Both Blades Sharp', icon: '⚔', hex: '#facc15', good: true, single: true, text: 'Until the next round its basic attack strikes twice, on the same target.' },
@@ -51,6 +51,12 @@ export const STATUSES = {
   powerful: { label: 'Powerful', icon: '✹', hex: '#f59e0b', counted: true, good: true, retired: true, text: 'Its next attack does much more damage.' },
   stunt:   { label: 'Stunt', icon: '⊘', hex: '#fb923c', retired: true, text: 'Cannot use its special, even at full charge.' },
 };
+
+/** What can cost a unit its turn, and what hurts it every round. The rest of the bad ones make it weaker. */
+const TURN = ['stun', 'shunt', 'distracted', 'paralyzed', 'counter', 'stunt'];
+const HARM = ['burn', 'poison', 'bleed'];
+/** What sort of thing a status is: 'good', 'turn', 'harm' or 'weak'. Its badge has a shape for each (ui/Badge.jsx). */
+export const kindOf = (key) => (STATUSES[key].good ? 'good' : TURN.includes(key) ? 'turn' : HARM.includes(key) ? 'harm' : 'weak');
 
 /** What Sprinkles can hand out. Bone Shield is a shield, not a status. */
 export const RANDOM_BUFFS = ['block', 'zaptap', 'strength', 'lifebloom', 'energized', 'bone_shield'];

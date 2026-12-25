@@ -6,7 +6,7 @@
 
 import { memo } from 'react';
 import { STATUSES } from '../data/statuses.js';
-import StatusIcon from './StatusIcon.jsx';
+import { StatusBadge } from './Badge.jsx';
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 /** A blade like the ones it was drawn with: a thin crescent, from its lower left tip to its upper right one. */
@@ -72,13 +72,13 @@ export function Sharpening({ arena, unit, result }) {
 /* ── CUT IN TWO ──────────────────────────────────────────────────── */
 
 /** A buff, or a heal, that its blades got to first. The two halves slide apart along the cut. */
-function Halved({ x, y, icon, hex, late }) {
-  const face = <span className="sq-tag is-good" style={{ '--s': hex }}><StatusIcon of={icon} /></span>;
+function Halved({ x, y, icon, late }) {
+  const face = <StatusBadge id={icon} status={STATUSES[icon]} />;
   return <span className="sq-halved" style={{ left: x, top: y, '--late': `${late}s` }}><span>{face}</span><span>{face}</span></span>;
 }
 export function Severed({ arena, unit, keys }) {
   const { x, y } = arena.unit(unit);
-  return keys.map((key, i) => <Halved key={key} x={x + (i - (keys.length - 1) / 2) * 50} y={y - 92 - (i % 2) * 16} icon={key} hex={STATUSES[key].hex} late={i * 0.07} />);
+  return keys.map((key, i) => <Halved key={key} x={x + (i - (keys.length - 1) / 2) * 50} y={y - 92 - (i % 2) * 16} icon={key} late={i * 0.07} />);
 }
 
 /** What is left of a shield. */

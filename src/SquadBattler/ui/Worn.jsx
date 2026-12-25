@@ -1,0 +1,140 @@
+/**
+ * What a unit wears on its body, so that you can see what is on it without reading a badge. Every
+ * status has one place: over the head, on the skin, a cut, in front, round the feet, or beside it.
+ * Only one thing at a time takes each place (WORN in poses.js), so a unit never disappears under
+ * them. `level` is 1 to 3, for how much of it there is.
+ */
+
+import { memo } from 'react';
+import { Carved, Rage } from './Blades.jsx';
+import StatusIcon from './StatusIcon.jsx';
+import { BRICK, FIRE, FLAME, FLAME_IN, INK, QUILL, range } from './shapes.js';
+
+/* ── OVER THE HEAD ───────────────────────────────────────────────── */
+
+export const Stars = () => <span className="sq-stars">{range(3).map((i) => <StatusIcon key={i} of="special" size={26} />)}</span>;
+const Puzzled = () => <span className="sq-puzzled"><b>?</b><b>?</b></span>;
+/** The mask of the Cackling Curse, that never stops laughing. */
+export const Mask = () => (
+  <svg viewBox="0 0 64 64" className="sq-mask" aria-hidden="true">
+    <path d="M32 3C14 3 6 13 6 28c0 18 12 33 26 33s26-15 26-33C58 13 50 3 32 3Z" fill="#b51fd0" stroke="#2a1d0d" strokeWidth="3.500" />
+    <path d="M12 21c5-5 11-5 16 1M36 22c5-6 11-6 16-1" fill="none" stroke="#2a1d0d" strokeWidth="4" strokeLinecap="round" />
+    <path d="M13 28c4 5 10 5 13 0ZM38 28c4 5 10 5 13 0Z" fill="#fff36b" stroke="#2a1d0d" strokeWidth="2" strokeLinejoin="round" />
+    <path className="sq-mask__mouth" d="M14 38c12 5 24 5 36 0-1 12-8 18-18 18S15 50 14 38Z" fill="#2a1d0d" />
+    <path d="M18 40.500 22 45l4-3.500 4 4.500 4-4.500 4 4 4-3.500 4 2V40c-10 3-18 3-28 .5Z" fill="#fff" />
+  </svg>
+);
+const Hexed = () => <span className="sq-hexed"><svg viewBox="0 0 24 24"><path d="M14.500 2A10.200 10.200 0 1 0 22 16.800 8.600 8.600 0 0 1 14.500 2Z" /></svg></span>;
+
+/* ── ON THE SKIN ─────────────────────────────────────────────────── */
+
+/** A line with an outline of its own: the wide one lies under the narrow one. */
+const Line = ({ d }) => <><path className="is-edge" d={d} /><path d={d} /></>;
+export const Crackle = () => (
+  <svg viewBox="0 0 120 120" className="sq-crackle" aria-hidden="true">
+    <Line d="M8 40 26 30 34 46 52 26 60 48 80 30 88 44 112 28M14 92 32 78 42 94 58 74 72 92 86 76 108 88" />
+  </svg>
+);
+const Bleeding = ({ level }) => (
+  <span className="sq-bleeding">
+    <svg viewBox="0 0 80 50" aria-hidden="true"><path d="M6 14C22 4 50 4 74 12 54 12 24 16 6 14Z" />{level > 1 && <path d="M14 32C28 22 52 22 68 30 50 30 30 34 14 32Z" />}</svg>
+    {range(level + 1).map((i) => <i key={i} style={{ '--n': i }} />)}
+  </span>
+);
+/** Quills that stuck. More of them stand out as they add up. */
+const STUCK = [[-34, 62, -58], [26, 78, 48], [-12, 96, -22], [40, 40, 72], [-44, 34, -80], [8, 58, 14], [-24, 112, -40], [34, 104, 34], [52, 66, 60]];
+const Stuck = ({ level }) => (
+  <span className="sq-stuck">{STUCK.slice(0, level * 3).map(([x, y, turn], i) => <svg key={i} viewBox="0 0 12 60" style={{ left: x, bottom: y, '--turn': `${turn}deg` }}><path d="M6 0 9.500 44 6 60 2.500 44Z" fill={QUILL.light} /><path d="M6 0 7.500 18H4.500ZM3 36h6l.5 8h-7Z" fill={QUILL.edge} /></svg>)}</span>
+);
+const Cracked = () => (
+  <svg viewBox="0 0 110 110" className="sq-cracked" aria-hidden="true">
+    <Line d="M58 6 50 28 64 40 46 58 60 72 48 104M50 28 26 24M64 40 92 34M46 58 18 66M60 72 88 82" />
+  </svg>
+);
+const Gash = () => (
+  <svg viewBox="0 0 100 60" className="sq-gash" aria-hidden="true">
+    <path d="M4 40 22 26 32 36 46 18 56 32 72 14 80 26 97 12 84 38 74 32 60 48 50 38 36 52 26 42Z" fill="#7f0d24" stroke="#ffc2cc" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M18 36 32 40 46 26 57 38 73 22 82 28" fill="none" stroke="#ff4d6d" strokeWidth="3" />
+  </svg>
+);
+
+/* ── IN FRONT ────────────────────────────────────────────────────── */
+
+/** A course of bricks for every Block, up to three. */
+const Wall = ({ level }) => (
+  <svg viewBox="0 0 150 66" className="sq-wall" aria-hidden="true">
+    {range(level).map((row) => range(row % 2 ? 4 : 3).map((i) => {
+      const x = row % 2 ? 4 + i * 36 : 20 + i * 38;
+      return <rect key={`${row}${i}`} x={x} y={44 - row * 18} width="34" height="16" rx="3.500" fill={(i + row) % 2 ? BRICK.light : BRICK.dark} stroke={BRICK.edge} />;
+    }))}
+  </svg>
+);
+const Spikes = () => (
+  <svg viewBox="0 0 190 60" className="sq-trapped" aria-hidden="true">
+    {range(9).map((i) => { const x = 12 + i * 20.500; const far = Math.abs(i - 4); return <path key={i} d={`M${x - 8} ${46 - far * 3}L${x + (i - 4) * 3} ${8 + far * 3}L${x + 8} ${46 - far * 3}Z`} />; })}
+  </svg>
+);
+const Charged = () => (
+  <span className="sq-charged"><svg viewBox="0 0 200 80" aria-hidden="true"><Line d="M10 40 24 22 34 36 58 12 66 28 98 8 104 24 140 14 140 30 172 24 168 40 190 42 168 54 174 62 140 58 134 72 102 60 92 74 66 60 48 68 42 54 20 58 28 44Z" /></svg></span>
+);
+
+/* ── ROUND THE FEET ──────────────────────────────────────────────── */
+
+const Flames = ({ level }) => (
+  <span className={`sq-flames is-${level}`}>{range(level === 1 ? 2 : 3).map((i) => (
+    <svg key={i} viewBox="-13 -20 26 38" aria-hidden="true"><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="2" /><path d={FLAME_IN} fill={FIRE.inner} /></svg>
+  ))}</span>
+);
+const Fumes = ({ level }) => <span className={`sq-fumes is-${level}`}><i /><i /><i /></span>;
+const Puddle = () => <span className="sq-puddle"><i /><i /><i /></span>;
+const PETALS = { pink: ['#ff9fd2', '#a92f74'], white: ['#ffe3f2', '#c04d8d'] };
+/** The flower of Lifebloom, 56 high. */
+export const Flower = ({ tone = 'pink', style }) => (
+  <svg viewBox="0 0 40 56" style={style} aria-hidden="true">
+    <path d="M20 54C20 44 19 36 20 26M20 44c-7 0-10-4-11-9 7 0 11 3 11 9ZM20 40c6 0 9-3 10-8-6 0-10 2-10 8Z" fill="#22a35a" stroke="#0f5a2f" strokeWidth="2.500" strokeLinecap="round" />
+    {range(5).map((p) => <circle key={p} cx={20 + Math.cos(p * 1.257 - 1.57) * 9} cy={17 + Math.sin(p * 1.257 - 1.57) * 9} r="7" fill={PETALS[tone][0]} stroke={PETALS[tone][1]} strokeWidth="2.200" />)}
+    <circle cx="20" cy="17" r="5.500" fill="#ffd23f" stroke={INK} strokeWidth="1.500" />
+  </svg>
+);
+const Flowers = ({ level }) => <span className="sq-flowers">{range(level).map((i) => <Flower key={i} tone={i % 2 ? 'white' : 'pink'} style={{ '--n': i }} />)}</span>;
+
+/* ── BESIDE IT ───────────────────────────────────────────────────── */
+
+/** Two chevrons that climb for Strength and sink for Weaken, on the side away from the badges. */
+const Chevrons = ({ way }) => (
+  <svg viewBox="0 0 34 46" className={`sq-chevrons is-${way}`} aria-hidden="true"><path d="M3 19 17 4 31 19V28L17 14 3 28Z" /><path d="M3 35 17 20 31 35V44L17 30 3 44Z" /></svg>
+);
+const Wisps = ({ level }) => <span className="sq-wisps">{range(level).map((i) => <span key={i} style={{ '--n': i }}><StatusIcon of="soul" size={34} /></span>)}</span>;
+
+/** Behind the body: Fruit Punch's spikes, that grow with every hit it takes. */
+const FAN = [[-34, 1], [34, 1], [0, 1.12], [-58, 0.9], [58, 0.9], [-80, 0.76], [80, 0.76]];
+export const Spiked = memo(function Spiked({ level }) {
+  return (
+    <span className={`sq-spiked is-${level}`}>{FAN.slice(0, [2, 5, 7][level - 1]).map(([turn, size]) => (
+      <svg key={turn} viewBox="0 0 30 120" style={{ '--turn': `${turn}deg`, '--size': size }} aria-hidden="true"><path d="M15 0 28 104 15 120 2 104Z" fill="#ff6b3d" stroke="#5c1407" strokeWidth="3" strokeLinejoin="round" /><path d="M15 8 19 100 15 110Z" fill="#ffd0a8" /></svg>
+    ))}</span>
+  );
+});
+
+const PIECES = {
+  stun: Stars, distracted: Puzzled, cackled: () => <span className="sq-masked"><Mask /></span>, curse: Hexed,
+  paralyzed: Crackle, bleed: Bleeding, quills: Stuck, rend: Cracked, mortal: Gash,
+  slice: () => <Carved kind="slice" />, dice: () => <Carved kind="dice" />,
+  block: Wall, trap: Spikes, zaptap: Charged,
+  burn: Flames, poison: Fumes, damp: Puddle, lifebloom: Flowers,
+  strength: () => <Chevrons way="up" />, weaken: () => <Chevrons way="down" />, soul: Wisps,
+};
+
+/** \`wears\` is a list like ['burn2', 'stun1'], made in poses.js. */
+export const Worn = memo(function Worn({ wears, height }) {
+  return (
+    <span className="sq-worn" style={{ '--h': `${height}px` }}>
+      {wears.split(' ').filter(Boolean).map((token) => {
+        const [kind, level] = [token.slice(0, -1), Number(token.slice(-1))];
+        const Piece = PIECES[kind];
+        return Piece && <Piece key={kind} level={level} />;
+      })}
+      {wears.includes('tantrum') && <Rage height={height} />}
+    </span>
+  );
+});

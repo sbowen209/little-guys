@@ -1,0 +1,103 @@
+/*
+ * worn.css: what a unit wears on its body for the statuses on it (Worn.jsx). In arena units, like
+ * the rest of the stage in fight.css. Everything is placed from the middle of the unit's feet.
+ */
+
+.sq-worn { position: absolute; left: 50%; bottom: 0; width: 0; height: var(--h); }
+.sq-worn > * { position: absolute; }
+/* Their holder has no width, which would shrink them to nothing. */
+.sq-worn svg, .sq-spiked svg { max-width: none; }
+
+/* Off hitting someone, a unit leaves it all behind, so it does not land on whoever it hits. */
+.is-out .sq-worn { opacity: 0; }
+
+/* ── Over the head ───────────────────────────────────────────────── */
+.sq-worn .sq-stars { left: 0; top: 0; }
+.sq-puzzled { left: 0; top: 4px; }
+.sq-puzzled b { position: absolute; font: 900 42px/1 Georgia, serif; color: #f5b8ff; -webkit-text-stroke: 7px #4a1259; paint-order: stroke fill; margin: -22px 0 0 -10px; animation: sqPuzzle 1.7s ease-in-out infinite alternate; }
+.sq-puzzled b:nth-child(2) { left: -44px; top: 20px; font-size: 30px; animation-delay: -0.6s; }
+
+@keyframes sqPuzzle { from { transform: translateY(5px) rotate(-13deg); } to { transform: translateY(-7px) rotate(13deg); } }
+.sq-mask { display: block; overflow: visible; }
+.sq-masked { left: -72px; top: 0; width: 46px; height: 46px; animation: sqCackle 0.5s ease-in-out infinite alternate; }
+@keyframes sqCackle { from { transform: rotate(-9deg) translateY(2px); } to { transform: rotate(7deg) translateY(-5px); } }
+.sq-hexed { left: 0; top: 0; }
+.sq-hexed svg { position: absolute; left: -22px; top: -24px; width: 44px; height: 44px; overflow: visible; animation: sqPuzzle 2s ease-in-out infinite alternate; }
+.sq-hexed path { fill: #c084fc; stroke: #2e1065; stroke-width: 2.5; }
+
+/* ── On the skin ─────────────────────────────────────────────────── */
+.sq-crackle { left: -62px; bottom: 14px; width: 124px; height: 112px; overflow: visible; fill: none; stroke: #ffef7a; stroke-width: 3.8; stroke-linejoin: round; stroke-linecap: round; animation: sqCrackle 1.5s steps(1) infinite; }
+/* It jumps, but it hardly flashes. */
+@keyframes sqCrackle { 0%, 100% { opacity: 1; transform: none; } 25% { opacity: 0.5; transform: none; } 34% { opacity: 1; transform: scaleX(-1); } 60% { opacity: 1; transform: scaleY(-1); } 85% { opacity: 0.5; transform: scaleY(-1); } }
+.sq-crackle .is-edge, .sq-charged .is-edge { stroke: #6b4700; stroke-width: 8.5; }
+.sq-bleeding { left: 0; bottom: 56px; }
+.sq-bleeding svg { position: absolute; left: -40px; bottom: -12px; width: 80px; height: 50px; fill: #dc1f38; stroke: #5c0a16; stroke-width: 2.5; }
+.sq-bleeding i { position: absolute; left: calc(-28px + var(--n) * 20px); bottom: 0; width: 10px; height: 10px; border-radius: 4% 52% 52% 52%; background: #e11d3c; box-shadow: 0 0 0 1.5px #5c0a16; opacity: 0; animation: sqDrip 1.5s calc(var(--n) * 0.37s) ease-in infinite; }
+@keyframes sqDrip { 0% { opacity: 0; transform: translateY(-4px) rotate(45deg) scale(0.4); } 25% { opacity: 1; transform: translateY(0) rotate(45deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(60px) rotate(45deg); } }
+.sq-stuck { left: 0; bottom: 0; }
+.sq-stuck svg { position: absolute; width: 11px; height: 54px; margin: -8px 0 0 -5px; transform-origin: 50% 100%; transform: rotate(var(--turn)); overflow: visible; }
+.sq-stuck path:first-child { stroke: #3a2712; stroke-width: 1.5; }
+.sq-cracked { left: -56px; bottom: 14px; width: 112px; height: 112px; overflow: visible; fill: none; stroke: #ff6b81; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; animation: sqCarved 1.1s ease-in-out infinite alternate; }
+.sq-cracked .is-edge { stroke: #4a0a17; stroke-width: 9; }
+.sq-gash { left: -46px; bottom: 36px; width: 92px; height: 56px; overflow: visible; animation: sqThud 1.2s ease-in-out infinite; }
+@keyframes sqThud { 0%, 60%, 100% { transform: none; } 12% { transform: scale(1.12); } 24% { transform: none; } 36% { transform: scale(1.07); } }
+
+/* ── In front ────────────────────────────────────────────────────── */
+/* The first course stands just above the health bar. */
+.sq-wall { left: -75px; bottom: 6px; width: 150px; height: 66px; overflow: visible; }
+.sq-wall rect { stroke-width: 3.5; }
+.sq-trapped { left: -95px; bottom: -4px; width: 190px; height: 60px; overflow: visible; fill: #e9d2a2; stroke: #4b3621; stroke-width: 3; stroke-linejoin: round; animation: sqBristling 1.4s ease-in-out infinite alternate; transform-origin: 50% 80%; }
+@keyframes sqBristling { from { transform: scaleY(0.86); } to { transform: scaleY(1.06); } }
+.sq-charged { left: -100px; bottom: -8px; width: 200px; height: 80px; }
+.sq-charged svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: #ffef7a; stroke-width: 5; stroke-linejoin: round; animation: sqOrbiting 0.8s steps(1) infinite; }
+@keyframes sqOrbiting { 0%, 100% { transform: none; } 25% { transform: scaleX(-1); } 50% { transform: scale(-1); } 75% { transform: scaleY(-1); } }
+
+/* ── Round the feet ──────────────────────────────────────────────── */
+.sq-worn .sq-flames { left: 0; transform: translateX(-50%); margin-left: 0; }
+.sq-worn .sq-flames.is-3 { scale: 1.3; transform-origin: 50% 100%; }
+.sq-worn .sq-flames.is-1 { scale: 0.92; transform-origin: 50% 100%; }
+.sq-worn .sq-fumes { left: 0; bottom: 14px; }
+.sq-worn .sq-fumes.is-3 { scale: 1.35; transform-origin: 0 100%; }
+/* Wider than the health bar, so it shows on both sides. */
+.sq-puddle { left: -104px; bottom: -14px; width: 208px; height: 42px; border-radius: 50%; background: rgb(96 165 250 / 0.7); border: 3px solid #2f5fae; }
+.sq-puddle i { position: absolute; left: 32%; bottom: 60px; width: 14px; height: 14px; border-radius: 4% 52% 52% 52%; background: #8ecbff; box-shadow: 0 0 0 2px #1e3a8a; opacity: 0; animation: sqDrip 1.3s ease-in infinite; }
+.sq-puddle i:nth-child(2) { left: 52%; bottom: 80px; animation-delay: 0.45s; }
+.sq-puddle i:nth-child(3) { left: 70%; bottom: 50px; animation-delay: 0.9s; }
+.sq-flowers { left: 0; bottom: -10px; }
+.sq-flowers svg { position: absolute; bottom: 0; left: calc(-62px + var(--n) * 44px); width: 40px; height: 56px; overflow: visible; transform-origin: 50% 100%; animation: sqSway 1.9s calc(var(--n) * -0.6s) ease-in-out infinite alternate; }
+@keyframes sqSway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+
+/* ── Beside it ───────────────────────────────────────────────────── */
+.sq-chevrons { left: 58px; bottom: 34px; width: 32px; height: 43px; overflow: visible; animation: sqClimb 1.3s ease-in-out infinite; }
+.sq-unit--foe .sq-chevrons { left: -90px; }
+.sq-chevrons path { fill: #4ade80; stroke: #0f4a26; stroke-width: 3.5; stroke-linejoin: round; }
+.sq-chevrons.is-down { scale: 1 -1; }
+.sq-chevrons.is-down path { fill: #ff7d95; stroke: #5c1023; }
+@keyframes sqClimb { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(-7px); } }
+.sq-wisps { left: 0; bottom: 60px; }
+.sq-wisps > span { position: absolute; margin: -17px; color: #ff9fb3; animation: sqOrbit 3.2s calc(var(--n) * -1.07s) linear infinite; filter: drop-shadow(0 0 2px #7f0d24) drop-shadow(0 0 6px #e11d48); }
+/* Behind the body. */
+.sq-spiked { position: absolute; z-index: -1; left: 50%; bottom: 74px; width: 0; height: 0; }
+.sq-spiked svg { position: absolute; left: -15px; bottom: 0; width: 30px; height: 120px; overflow: visible; transform-origin: 50% 100%; transform: rotate(var(--turn)) scale(calc(var(--size) * var(--grown, 1))); transition: transform 0.3s; }
+.sq-spiked.is-1 { --grown: 0.92; }
+.sq-spiked.is-2 { --grown: 1.08; }
+.sq-spiked.is-3 { --grown: 1.28; }
+
+/* ── On the charge bar ───────────────────────────────────────────── */
+/* Shunt has it under lock: the next special is lost. */
+.sq-charge { position: relative; }
+/* At the end of the bar, clear of the name and the number. */
+.sq-padlock { position: absolute; z-index: 2; right: -20px; bottom: -5px; width: 24px; height: 24px; color: #ffb35c; }
+.sq-padlock svg { width: 100%; height: 100%; overflow: visible; }
+.sq-padlock path { stroke: #2a1d0d; stroke-width: 2.5; paint-order: stroke; stroke-linejoin: round; }
+.sq-charge.is-locked > span { filter: grayscale(1) brightness(0.8); }
+/* The next roll counts double. */
+.sq-charge.is-doubled > span { background: repeating-linear-gradient(115deg, #67e8f9 0 8px, #ecfeff 8px 14px); }
+
+.is-light .sq-wisps > span { filter: none; }
+.is-light .sq-puddle i:nth-child(3) { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sq-worn *, .sq-spiked svg { animation: none !important; transition: none; }
+  .sq-bleeding i:first-of-type { opacity: 1; }
+}

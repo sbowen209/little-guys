@@ -8,6 +8,13 @@ The friend's notes (unit types, keywords and 16 reworked pets), the smaller type
 and then the dice, longer fights, a rebalance of every pet, and the new Peanut and Celery. All of it went onto the live page the same day. Before that: passives, balance and levels; the look of the fights and
 menus; single fights against the lords' teams; and reading any pet during a fight. `DECISIONS.md` has what was decided.
 
+**Done and live since 2026-12-25: the looks of the 20 pets of Conga, and of the statuses.** Every basic attack, special and
+passive has a picture of its own, all statuses have badges with a shape for their kind and most show on the pet, and counters such as Spiked
+can be seen. No rule or number changed: the same seeds give the same fights as commit `632aa77`, and every pet kept its place in the tier list.
+- `ui/looks.js` says what each move looks like. `Strikes.jsx` is what hits, `Behind.jsx` what lies on the sand behind the pets, `Moments.jsx` the
+  passives, `Worn.jsx` what a pet wears for its statuses, `Badge.jsx` the badges, and `shapes.js` the shared shapes and colours.
+- Virgil's other seven pets still have their old effects. When the owner redesigns one, give it a look in the same way.
+
 Waiting for the owner:
 - **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`.
 - **The lords have not been balanced** for the reworked pets, and their season has not been played again, so one test about it fails.

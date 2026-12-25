@@ -110,8 +110,8 @@ const KITS = {
     level: 1,
     about: 'Physical tank that gains Attack when hit, and makes everyone in the arena deal and take more damage each round. Its special hits a column, and weakens the next attack of everyone it hits.',
     reach: 'melee', passives: ['punch_drunk', 'spiked', 'rough_and_tumble'], size: 1.2,
-    look: { vfx: 'bump', tint: '#f43f5e' },
-    special: { name: 'Ground Pound', attack: 'melee', shape: 'column', power: 50, spill: 0.8, pick: 'widest', inflict: [{ status: 'weaken' }], vfx: 'wave' },
+    look: { vfx: 'fist', tint: '#f43f5e' },
+    special: { name: 'Ground Pound', attack: 'melee', shape: 'column', power: 50, spill: 0.8, pick: 'widest', inflict: [{ status: 'weaken' }], vfx: 'quake' },
   },
 };
 

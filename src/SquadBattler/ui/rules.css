@@ -53,9 +53,8 @@
 
 .sq-rule__roles, .sq-rule__words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 36px; }
 .sq-rule__roles dt { display: inline-block; margin-bottom: 4px; padding: 2px 12px; border-radius: 7px; font-weight: 700; background: var(--role); color: #2a1d0d; }
-.sq-rule__words dt { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1.1rem; }
+.sq-rule__words dt { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 1.1rem; }
 .sq-rule__words dd { padding-left: 43px; line-height: 1.45; }
-.sq-rule__icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 2px solid #2a1d0d; background: color-mix(in srgb, var(--s) 74%, #2a1d0d); color: #fff; font-size: 20px; }
 .sq-rule__odds { display: grid; gap: 10px; max-width: 620px; margin-top: 12px; }
 .sq-rule__odds p { display: flex; gap: 4px; margin-top: 3px; }
 .sq-rule__odds :is(i, b) { flex-basis: 0; padding: 7px 10px; border-radius: 8px; font-style: normal; font-weight: 700; white-space: nowrap; background: #8b7652; color: #fff; }

@@ -18,11 +18,12 @@ import { AttackChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor } from './Field.jsx';
 import Terrain from './Terrain.jsx';
-import { auraOf, guardsOf, poseOf, towardsOf } from './poses.js';
+import { guardsOf, poseOf, spikesOf, towardsOf, wornBy } from './poses.js';
 import { Die } from './Dice.jsx';
 import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
-import Fx from './Fx.jsx';
+import Fx, { Numbers } from './Fx.jsx';
+import Behind from './Behind.jsx';
 import { Clouds, Rain } from './Sky.jsx';
 import Sheet from './Sheet.jsx';
 import FullScreenPrompt from './FullScreenPrompt.jsx';
@@ -30,6 +31,9 @@ import { UnitCard, UnitInfo } from './UnitInfo.jsx';
 import './fight.css';
 import './sky.css';
 import './blades.css';
+import './badge.css';
+import './worn.css';
+import './strikes.css';
 
 function CutIn({ beat, byUid, light }) {
   const actor = byUid.get(beat.actor);
@@ -63,7 +67,7 @@ const Warm = memo(function Warm() {
   const all = Object.entries(STATUSES).filter(([, { retired }]) => !retired);
   return (
     <div className="sq-warm" aria-hidden="true">
-      <span className="sq-tag"><b>0123456789+</b></span>
+      <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HA</span>
       {['', 'super', 'weak'].map((tone) => (
         <div key={tone} className={`sq-pop ${tone}`}>
           <span className="sq-pop__damage">0123456789</span><span className="sq-pop__edge"><Die value="0123456789" />Advantage Disadvantage</span><span className="sq-pop__word">Super effective Resisted ▲▼</span>
@@ -82,12 +86,16 @@ const Warm = memo(function Warm() {
 /** The arena shows first, and the symbols follow while the first round is announced. */
 const WARM_AFTER = 120;
 
-/** For every beat: the last one in which the sand turned to swamp, and who had been knocked out last. */
+/** For every beat: the last one in which the sand turned to swamp, who had been knocked out last, and the cell someone was moved out of. */
 const pastOf = (beats) => {
   const past = [];
   for (const [i, beat] of beats.entries()) {
     const before = past[i - 1] ?? { swamp: -1, fallen: null };
-    past.push({ swamp: beat.name === 'Toxic Terrain' ? i : before.swamp, fallen: beat.hits.find((h) => h.ko)?.uid ?? before.fallen });
+    const mover = i > 0 && beat.hits.find((h) => h.statuses.includes('moved'))?.uid;
+    past.push({
+      swamp: beat.name === 'Toxic Terrain' ? i : before.swamp, fallen: beat.hits.find((h) => h.ko)?.uid ?? before.fallen,
+      moved: mover ? beats[i - 1].units.find((u) => u.uid === mover).cell : null,
+    });
   }
   return past;
 };
@@ -165,8 +173,9 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
 
   const past = useMemo(() => pastOf(fight.beats), [fight]);
 
+  const effects = [index - 1, index].filter((i) => i === index || fight.beats[i]?.quick);
   const knockout = beat.hits.some((h) => h.ko);
-  const heavy = (beat.type === 'impact' && beat.special && isHit(beat.move)) || beat.type === 'storm' || beat.type === 'fit' || (beat.type === 'impact' && beat.move.vfx === 'thunder');
+  const heavy = (beat.type === 'impact' && beat.special && isHit(beat.move)) || beat.type === 'storm' || beat.type === 'fit' || (beat.type === 'impact' && ['thunder', 'howl'].includes(beat.move.vfx));
   // Two names for the same shake, so one straight after another starts again.
   const shake = heavy || knockout ? `sq-shake--${index % 2}` : '';
   const roar = (heavy && beat.type !== 'storm' && (beat.special || beat.type === 'fit')) || knockout || beat.type === 'end' ? 'is-roar' : '';
@@ -184,21 +193,24 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             <Floor arena={arena} beat={beat} byUid={byUid} />
             <Bond arena={arena} units={beat.units} />
             {shown && <span className="sq-pointed" style={{ left: arena.unit(shown).x, top: arena.unit(shown).y + 44 }} />}
+            {/* An effect goes when the next beat comes. Only if its beat was too short to show it, it stays for one more. */}
+            {effects.map((i) => <Behind key={i} arena={arena} beat={fight.beats[i]} moved={past[i].moved} />)}
             <div className="sq-layer sq-units">
               {beat.units.map((unit) => {
                 const { uid, id, side, cell, alive, shield } = unit;
                 const pose = poseOf(unit, beat);
                 const still = pose === 'idle' || pose === 'gone';
-                return <FightUnit key={uid} arena={arena} id={id} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} acting={alive && beat.actor === uid} shielded={alive && shield > 0} aura={auraOf(unit)} />;
+                return <FightUnit key={uid} arena={arena} id={id} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} acting={alive && beat.actor === uid} shielded={alive && shield > 0} ready={alive && unit.ready} worn={wornBy(unit)} spikes={spikesOf(unit)} />;
               })}
             </div>
             {beat.weather?.map(({ side, full }) => <Rain key={side} arena={arena} side={side} full={full} />)}
-            <div className="sq-layer">
+            {effects.map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} />)}
+            <div className="sq-layer sq-readouts">
               {beat.units.map((unit) => <UnitReadout key={unit.uid} arena={arena} unit={unit} falling={beat.hits.some((h) => h.uid === unit.uid && h.ko)} guards={guardsOf(unit, sides[unit.side])} />)}
             </div>
           </div>
           {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}
-          {[index - 1, index].filter((i) => i >= 0).map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} />)}
+          {[index - 1, index].filter((i) => i >= 0).map((i) => <Numbers key={i} arena={arena} beat={fight.beats[i]} after={i < index ? beat : null} />)}
           {warm && <Warm />}
         </div>
       )}
