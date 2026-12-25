@@ -1,18 +1,17 @@
 /** After a race: who won and why. Between the heats of a circuit it is also where the next one starts. */
 
-import { useEffect, useState } from 'react';
 import { nextHeat, profitOf } from '../rules/circuit.js';
-import { oddsSoon } from '../rules/umbra.js';
 import { ConfirmButton } from '../../SquadBattler/ui/Basics.jsx';
 import { money, percent, spaces } from './describe.js';
 import { recapRows } from './recap.js';
 import { Money, Pair } from './Parts.jsx';
 import Mount from './Mount.jsx';
+import RaceIcon from './RaceIcon.jsx';
+import { useUmbra } from './useUmbra.js';
 
 /** How often this mount would beat this rival. Worked out after the race, so it never helps with a bet. */
 function Umbra({ racers }) {
-  const [odds, setOdds] = useState(null);
-  useEffect(() => oddsSoon(racers, setOdds), [racers]);
+  const odds = useUmbra(racers);
   if (odds === null) return <p className="sq-odds is-counting" role="status">Counting Umbra timelines…</p>;
   return <p className="sq-odds">This exact matchup wins in <strong>{percent(odds)}</strong> of Umbra timelines.</p>;
 }
@@ -23,7 +22,7 @@ function Recap({ race, racers }) {
     <section className="rc-recap" aria-label="How it went">
       {[0, 1].map((side) => (
         <div key={side} className={`rc-recap__mount rc-recap__mount--${side ? 'foe' : 'own'} ${race.winner === side ? 'is-winner' : ''}`}>
-          <Mount look={racers[side].look} faces={side ? -1 : 1} />
+          <Mount look={racers[side].look} faces={side ? -1 : 1} shown={210} />
           <strong>{racers[side].name}</strong>
           <span>{race.winner === side ? 'Finished' : `Reached space ${race.racers[side].at}`}</span>
         </div>
@@ -38,6 +37,8 @@ function Recap({ race, racers }) {
     </section>
   );
 }
+
+const Watch = ({ onWatch }) => <button type="button" className="sq-btn sq-btn--quiet" onClick={onWatch}><RaceIcon of="again" /> Watch again</button>;
 
 /** `last` is { race, racers } of the race that was just run. */
 function Verdict({ last, line, children }) {
@@ -57,11 +58,12 @@ function Verdict({ last, line, children }) {
   );
 }
 
-export function QuickResult({ last, onAgain, onChange }) {
+export function QuickResult({ last, onAgain, onWatch, onChange }) {
   return (
     <main className={`sq-page sq-page--result ${last.race.winner === 0 ? 'is-win' : 'is-loss'}`}>
       <Verdict last={last}>
         <button type="button" className="sq-btn sq-btn--go" onClick={onAgain}>Race again</button>
+        <Watch onWatch={onWatch} />
         <button type="button" className="sq-btn sq-btn--quiet" onClick={onChange}>Change mounts</button>
       </Verdict>
       <Recap {...last} />
@@ -82,7 +84,7 @@ function Heat({ heat, index, result, next }) {
 }
 
 /** A circuit between its heats, after the last one, or when you come back to it. */
-export default function CircuitBoard({ circuit, last, onRun, onEnd }) {
+export default function CircuitBoard({ circuit, last, onRun, onWatch, onEnd }) {
   const next = nextHeat(circuit);
   const over = next < 0;
   const { heats, results, practice } = circuit;
@@ -95,7 +97,7 @@ export default function CircuitBoard({ circuit, last, onRun, onEnd }) {
   const result = results.at(-1);
   return (
     <main className={`sq-page sq-page--result ${last && !result.won ? 'is-loss' : 'is-win'}`}>
-      {last && <Verdict last={last} line={practice ? 'Practice, so nothing changes hands.' : result.won ? `You win ${money(result.profit)}.` : `You lose your ${money(-result.profit)} bet.`}>{run}{end}</Verdict>}
+      {last && <Verdict last={last} line={practice ? 'Practice, so nothing changes hands.' : result.won ? `You win ${money(result.profit)}.` : `You lose your ${money(-result.profit)} bet.`}>{run}<Watch onWatch={onWatch} />{end}</Verdict>}
       <section className="rc-circuit" aria-label="This circuit">
         <header>
           <h2>{over ? 'Circuit complete' : `${results.length} of ${heats.length} heats run`}{practice && <span className="rc-badge">Practice</span>}</h2>

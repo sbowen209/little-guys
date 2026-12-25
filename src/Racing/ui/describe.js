@@ -7,10 +7,11 @@
 import { nextFeature } from '../rules/track.js';
 import { PASSIVES } from '../data/passives.js';
 
+/** `hex` is its colour wherever it shows. */
 export const STATS = {
-  speed: { label: 'Speed', text: 'Rolled on a straight.' },
-  jump: { label: 'Jump', text: 'Rolled at a jump. The higher Jump also goes first.' },
-  turning: { label: 'Turning', text: 'Rolled in a turn.' },
+  speed: { label: 'Speed', hex: '#3f9fe6', text: 'How far it can move on a straight.' },
+  jump: { label: 'Jump', hex: '#35b27d', text: 'What it rolls at a jump. The higher Jump also goes first.' },
+  turning: { label: 'Turning', hex: '#e2664f', text: 'How far it can move in a turn.' },
 };
 export const STAT_IDS = Object.keys(STATS);
 
@@ -22,12 +23,12 @@ export const percent = (share) => `${Math.round(share * 100)}%`;
 
 /* ── ON A MOUNT ──────────────────────────────────────────────────── */
 
-/** `icon` is one of SquadBattler/ui/StatusIcon.jsx. */
+/** `icon` is the picture of the ability it comes from (RaceIcon.jsx). */
 const STATUSES = {
-  slowed: { label: 'Dazed', icon: 'stun', hex: '#c9871f', good: false, text: 'It fell at a jump. Its next roll is halved.' },
-  charged: { label: 'Charged', icon: 'zaptap', hex: '#d9a916', good: true, text: 'Its next roll is made twice, and the better one counts.' },
-  resilient: { label: 'Resilient', icon: 'powerful', hex: '#3f9b57', good: true, text: 'It started this turn 3 or more spaces behind. Adds 1 to every roll.' },
-  strides: { label: 'Strider', icon: 'fade', hex: '#2f8fc4', good: true, text: 'Added to its next Speed roll.' },
+  slowed: { label: 'Dazed', icon: 'dazed', hex: '#c9871f', good: false, text: 'It fell at a jump. Its next roll is halved.' },
+  charged: { label: 'Charged', icon: 'super_charged', hex: '#d9a916', good: true, text: 'Its next roll is made twice, and the better one counts.' },
+  resilient: { label: 'Resilient', icon: 'resilient', hex: '#3f9b57', good: true, text: 'It started this turn 3 or more spaces behind. Adds 1 to every roll.' },
+  strides: { label: 'Strider', icon: 'strider', hex: '#2f8fc4', good: true, text: 'Added to its next Speed roll.' },
 };
 /** What is on a mount right now: [{ id, label, icon, hex, good, text, amount? }]. */
 export const statusesOf = (state) => Object.keys(STATUSES).filter((id) => state[id]).map((id) => ({ id, ...STATUSES[id], ...(id === 'strides' && { amount: state.strides }) }));
@@ -50,27 +51,36 @@ export const nextJump = (racer, state) => {
 /* ── ON THE TRACK ────────────────────────────────────────────────── */
 
 export const FEATURE_TEXT = {
-  jump: ({ need }) => ({ title: `Jump ${need}`, text: `Every mount that gets here rolls Jump. ${need} or more clears it, and the move goes on. Less is a fall: the move ends, and its next roll is halved.` }),
+  jump: ({ need }) => ({ title: `Jump: ${need} or more`, text: `Every mount that gets here rolls Jump. ${need} or more clears it, and the move goes on. Less is a fall: the move ends, and its next roll is halved.` }),
   turn: ({ at, to }) => ({ title: 'Turn', text: `A move stops here, and spaces left over are lost. From space ${at} to ${to} mounts roll Turning instead of Speed.` }),
   finish: ({ at }) => ({ title: 'Finish', text: `The first mount to reach space ${at} wins at once.` }),
 };
 export const nextText = (next) => {
-  if (next.kind === 'jump') return `Jump ${next.need} in ${spaces(next.away)}`;
+  if (next.kind === 'jump') return `Jump of ${next.need}+ in ${spaces(next.away)}`;
   return `${next.kind === 'turn' ? 'Turn' : 'Finish'} in ${spaces(next.away)}`;
 };
 
 /* ── ONE BEAT ────────────────────────────────────────────────────── */
 
 const nameOf = (passive) => PASSIVES[passive].name;
-/** How a roll came about: '9 and 17, keeps 17', '+2 Strider', 'Halved to 8'. Each is [words, tone]. */
-const workings = ({ throw: { plus, twice }, rolls, value, halved, spaces: moved }) => {
+/** What was added to a die, and halving: '+2 Strider', '16 halved to 8'. Each is [words, tone]. */
+const workings = ({ throw: { plus }, value, halved, spaces: moved }) => [
+  ...plus.map(([passive, amount]) => [`+${amount} ${nameOf(passive)}`, 'good']),
+  halved && [`${value} halved to ${moved}`, 'bad'],
+].filter(Boolean);
+
+/**
+ * The dice of a beat as they fell, before anything is added: { stat, sides, values, kept }. `kept` is
+ * the one that counts. Before a roll the values are null, and without dice there is nothing.
+ */
+export const diceOf = (beat, since) => {
+  if (beat.type === 'first') return beat.how === 'roll' ? { stat: 'jump', sides: beat.dice[0], values: beat.rolls, kept: beat.actor } : null;
+  const roll = beat.type === 'move' && !beat.glide ? since : beat;
+  if (!roll?.throw) return null;
+  const { stat, sides, plus, twice } = roll.throw;
   const bonus = plus.reduce((n, [, amount]) => n + amount, 0);
-  const dice = rolls.map((n) => n - bonus);
-  return [
-    twice.length ? [`Rolled ${dice[0]} and ${dice[1]}, keeps ${Math.max(...dice)}`] : (plus.length || halved) && [`Rolled ${dice[0]}`],
-    ...plus.map(([passive, amount]) => [`+${amount} ${nameOf(passive)}`, 'good']),
-    halved && [`${value} halved to ${moved}`, 'bad'],
-  ].filter(Boolean);
+  const values = roll.rolls?.map((n) => n - bonus) ?? (twice.length ? [null, null] : [null]);
+  return { stat, sides, values, kept: roll.rolls ? values.indexOf(Math.max(...values)) : null };
 };
 
 /**
@@ -84,7 +94,7 @@ export const sayBeat = (beat, racers, since) => {
     case 'start': return say('At the line', ['First past the finish wins']);
     case 'first':
       if (beat.how === 'stat') return say('Goes first', [`Jump ${beat.dice[beat.actor]} against ${beat.dice[1 - beat.actor]}`]);
-      return beat.tie ? say('Level', ['Both roll again']) : say('Goes first', ['The higher roll starts']);
+      return beat.tie ? say('Level', ['Both roll again']) : say('Goes first', ['The higher Jump roll starts']);
     case 'ready': {
       const { stat, plus, twice } = beat.throw;
       return say(`Rolls ${STATS[stat].label}`,
@@ -127,7 +137,9 @@ export const turnsIn = (beats, upTo) => {
     const lines = turns.at(-1)?.lines;
     if (!lines) continue;
     if (beat.type === 'roll') {
-      const how = workings(beat).map(([words]) => words).join(', ');
+      const { values, kept } = diceOf(beat);
+      const dice = values.length > 1 ? `rolled ${values.join(' and ')}, kept ${values[kept]}` : beat.throw.plus.length || beat.halved ? `rolled ${values[0]}` : null;
+      const how = [dice, ...workings(beat).map(([words]) => words)].filter(Boolean).join(', ');
       lines.push([`${STATS[beat.throw.stat].label} ${beat.spaces}${how ? ` (${how})` : ''}`]);
     }
     if (beat.type === 'jump') lines.push([`Jump ${beat.value}, needed ${beat.need}${beat.cleared ? ': cleared' : ''}`, beat.cleared ? 'good' : 'bad']);

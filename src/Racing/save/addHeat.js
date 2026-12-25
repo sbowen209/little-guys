@@ -7,9 +7,10 @@ export const addHeat = (saved, circuit, result) => {
   const mount = saved.mounts[id];
   const heat = [player.look, player.level, result.at[0], rival.look, rival.level, result.at[1], result.profit];
   const before = saved.races.find((race) => race.id === circuit.id)?.heats ?? [];
+  const raced = mount && { won: mount.raced.won + (result.won ? 1 : 0), lost: mount.raced.lost + (result.won ? 0 : 1), earned: mount.raced.earned + result.profit };
   return {
     ...saved,
-    mounts: mount ? { ...saved.mounts, [id]: { ...mount, won: mount.won + (result.won ? 1 : 0), lost: mount.lost + (result.won ? 0 : 1), earned: mount.earned + result.profit } } : saved.mounts,
+    mounts: mount ? { ...saved.mounts, [id]: { ...mount, raced } } : saved.mounts,
     races: joinRaces([{ id: circuit.id, heats: [...before, heat] }], saved.races),
   };
 };

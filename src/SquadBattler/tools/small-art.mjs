@@ -27,15 +27,16 @@ export const fileOf = (art) => path.join(PUBLIC, art);
 export const versionOf = (art) => createHash('sha256').update(readFileSync(fileOf(art))).digest('hex').slice(0, 12);
 export const madeFrom = () => JSON.parse(readFileSync(MADE_FROM, 'utf8'));
 
-const makeAll = async () => {
+/** Makes the small copies of these pictures, and notes in `record` which version each was made from. */
+export const makeSmall = async (list, record) => {
   const { default: sharp } = await import('sharp');
-  for (const art of ART) {
+  for (const art of list) {
     const out = fileOf(smallArt(art));
     mkdirSync(path.dirname(out), { recursive: true });
     await sharp(fileOf(art)).resize({ width: SMALL_SIDE, height: SMALL_SIDE, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(out);
   }
-  writeFileSync(MADE_FROM, `${JSON.stringify(Object.fromEntries(ART.map((art) => [art, versionOf(art)])), null, 2)}\n`);
-  console.log(`Made ${ART.length} small pictures`);
+  writeFileSync(record, `${JSON.stringify(Object.fromEntries(list.map((art) => [art, versionOf(art)])), null, 2)}\n`);
+  console.log(`Made ${list.length} small pictures`);
 };
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await makeAll();
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await makeSmall(ART, MADE_FROM);

@@ -159,6 +159,12 @@ export const reachOf = ({ at, over }, far) => {
   return { from: stepOf(at, over), to: stepOf(to) + (next.kind === 'finish' && to === next.at ? -5 : 0), next: at + far >= next.at ? next : null };
 };
 
+/**
+ * Which of two mounts wears its name below its feet, given both spots: the one in front, when it is so
+ * close that its name would cover the other's face. -1 when neither does.
+ */
+export const nameBelow = ([a, b]) => (Math.abs(a.x - b.x) < 130 && Math.abs(a.y - b.y) < 130 ? (a.y > b.y ? 0 : 1) : -1);
+
 /** The places on the track you can read about: { kind, at, need?, step }. */
 export const FEATURES = [
   ...JUMPS.map((jump) => ({ kind: 'jump', ...jump, step: jumpStep(jump.at) })),

@@ -6,7 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PLATE, STEPS, TALL_AS, courseFor, reachOf, stepOf } from '../ui/course.js';
+import { PLATE, STEPS, TALL_AS, courseFor, nameBelow, reachOf, stepOf } from '../ui/course.js';
 import { BUBBLE, bubbleScale, bubbleSpot } from '../ui/bubble.js';
 import { TRACK } from '../rules/track.js';
 
@@ -60,16 +60,19 @@ test('mounts and their names stay between the bars and inside the screen', () =>
   });
 });
 
-test('side by side, neither mount hides the head of the other', () => {
+test('side by side, neither mount nor its name hides the head of the other', () => {
   each((course, name) => {
-    for (let u = 0; u < STEPS; u += 1) {
-      const pair = [course.spot(u, 0), course.spot(u, 1)].sort((a, b) => a.y - b.y);
-      const [back, front] = pair;
-      if (Math.abs(back.x - front.x) > 60) continue;
-      // The top quarter of the one behind is above the one in front, name and all.
-      const chin = back.y - TALL_AS * 0.75 * back.size;
-      const cover = front.y - (TALL_AS + PLATE.above + PLATE.height * course.readouts) * front.size;
-      assert.ok(cover >= chin - 26, `${name}: step ${u} is covered by ${(chin - cover).toFixed(0)}`);
+    for (let mine = 0; mine < STEPS; mine += 1) {
+      for (let theirs = mine - 8; theirs <= mine + 8; theirs += 1) {
+        const pair = [course.spot(mine, 0), course.spot(theirs, 1)];
+        const [back, front] = [...pair].sort((a, b) => a.y - b.y);
+        if (Math.abs(back.x - front.x) > 60 || front.y - back.y < 1 || front.y - back.y >= 130) continue;
+        assert.equal(pair[nameBelow(pair)], front, `${name}: the one in front has its name below at ${mine}, ${theirs}`);
+        // The top third of the one behind is above the one in front.
+        const chin = back.y - TALL_AS * 0.67 * back.size;
+        assert.ok(front.y - TALL_AS * front.size >= chin, `${name}: ${mine} and ${theirs} cover ${(chin - front.y + TALL_AS * front.size).toFixed(0)}`);
+        assert.ok(front.y + (12 + PLATE.height * course.readouts) * front.size <= course.floor + 6, `${name}: a name is under the bar at ${mine}`);
+      }
     }
   });
 });

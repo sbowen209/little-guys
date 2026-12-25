@@ -8,7 +8,7 @@ import { AbilityToggle, Stepper } from './Parts.jsx';
 import Mount from './Mount.jsx';
 import RaceIcon from './RaceIcon.jsx';
 
-const Row = ({ label, icon, children }) => <div className="rc-edit__row"><span>{icon && <RaceIcon of={icon} />} {label}</span>{children}</div>;
+const Row = ({ label, icon, children }) => <div className="rc-edit__row"><span>{icon && <RaceIcon of={icon} className={`rc-is-${icon}`} />} {label}</span>{children}</div>;
 
 export default function MountEditor({ mount, onSave, onClose }) {
   const [now, setNow] = useState(mount);

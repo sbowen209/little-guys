@@ -4,7 +4,7 @@
  * neither mount and stays on the screen.
  */
 
-import { PLATE, TALL_AS } from './course.js';
+import { PLATE, TALL_AS, nameBelow } from './course.js';
 
 /** Half the size of a bubble, before it is drawn larger on a small screen. */
 export const BUBBLE = { wide: 52, high: 53 };
@@ -12,8 +12,11 @@ const largest = 1.5;
 export const bubbleScale = (readouts) => Math.min(readouts, largest);
 
 const box = (x, y, wide, high) => ({ left: x - wide, right: x + wide, top: y - high, bottom: y + high });
-/** A mount with its name over its head. */
-const bodyOf = ({ x, y, size }, readouts) => ({ left: x - 58 * size, right: x + 58 * size, top: y - (TALL_AS * 1.08 + PLATE.height * readouts) * size, bottom: y + 14 * size });
+/** A mount with its name, over its head or `below` its feet. */
+const bodyOf = ({ x, y, size }, readouts, below) => {
+  const name = PLATE.height * readouts;
+  return { left: x - 58 * size, right: x + 58 * size, top: y - (TALL_AS * 1.08 + (below ? 0 : name)) * size, bottom: y + (14 + (below ? name : 0)) * size };
+};
 const shared = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 const outside = (a, course) => Math.max(0, 4 - a.left) + Math.max(0, a.right - course.width + 4) + Math.max(0, course.roof + 4 - a.top) + Math.max(0, a.bottom - course.floor + 4);
 
@@ -21,8 +24,9 @@ const outside = (a, course) => Math.max(0, 4 - a.left) + Math.max(0, a.right - c
 export const bubbleSpot = (course, me, other) => {
   const k = bubbleScale(course.readouts);
   const [wide, high] = [BUBBLE.wide * k, BUBBLE.high * k];
-  const body = bodyOf(me, course.readouts);
-  const theirs = bodyOf(other, course.readouts);
+  const below = nameBelow([me, other]);
+  const body = bodyOf(me, course.readouts, below === 0);
+  const theirs = bodyOf(other, course.readouts, below === 1);
   const side = 58 * me.size + wide + 4;
   const level = me.y - 70 * me.size;
   const ahead = course.tall ? (me.x > course.width / 2 ? 1 : -1) : me.faces;

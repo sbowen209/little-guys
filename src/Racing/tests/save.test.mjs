@@ -7,23 +7,26 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCloudSync } from '../../SquadBattler/cloud/sync.js';
+import { createCloudSync } from '../../cloud/sync.js';
 import { LORD_TEAMS } from '../../SquadBattler/data/lords.js';
 import { PASSIVE_IDS } from '../data/passives.js';
-import { readOpen, readSaved, takeIn, toShared, writeSaved } from '../save/device.js';
-import { RACING_SAVE, ROOM, STARTERS, cleanShared, mergeShared, sameShared, sizeOf } from '../save/shared.js';
-import { newCircuit, runHeat, settle } from '../rules/circuit.js';
-import { newRivals } from '../data/mounts.js';
+import { readOpen, readReplays, readSaved, takeIn, toShared, writeSaved } from '../save/device.js';
+import { ROOM, RULES, STARTERS, cleanShared, fromRecord, mergeShared, sameShared, sizeOf, withRecord } from '../save/shared.js';
+import { addHeat } from '../save/addHeat.js';
+import { newCircuit, runHeat, settle, watchAgain } from '../rules/circuit.js';
+import { generateOpponent, newRivals } from '../data/mounts.js';
 
 const NOW = 1_798_000_000_000;
 const raceId = (n) => `${NOW + n * 1000}abcde`;
 const heat = (profit = 80) => ['buoffolaunt.plum', 5, profit > 0 ? 150 : 120, 'tauros.yoked', 5, profit > 0 ? 131 : 150, profit];
 const race = (n, ...profits) => ({ id: raceId(n), heats: (profits.length ? profits : [80]).map(heat) });
-/** A save where Plum has won and lost this many more than at the start. */
+/** A save where Plum has raced this much. `card` is what was set by hand. */
 const make = ({ won = 0, lost = 0, earned = 0, card = {}, races = [], gone = [], cleared = 0 } = {}) => cleanShared({
-  mounts: { plum: { ...STARTERS.plum, ...card, won: STARTERS.plum.won + won, lost: STARTERS.plum.lost + lost, earned } }, races, gone, cleared,
+  mounts: { plum: { ...STARTERS.plum, ...card, raced: { won, lost, earned } } }, races, gone, cleared,
 });
-const plum = (save) => { const m = save.mounts.plum; return [m.won - STARTERS.plum.won, m.lost - STARTERS.plum.lost, m.earned]; };
+const plum = (save) => Object.values(save.mounts.plum.raced);
+/** Its record as a page shows it. */
+const record = (save) => { const { won, lost } = withRecord(save.mounts.plum); return `${won}-${lost}`; };
 const ids = (save) => save.races.map((r) => r.id);
 
 /* ── A PRETEND CLOUD ─────────────────────────────────────────────── */
@@ -51,12 +54,12 @@ const pretendCloud = (save = {}) => {
 const device = (api, saved = readSaved(() => null), link = null) => {
   const d = { saved, link, status: null };
   d.sync = createCloudSync({
-    api, code: CODE, kind: RACING_SAVE, link, local: toShared(saved),
+    api, code: CODE, rules: RULES, link, local: toShared(saved),
     storeLink: (l) => { d.link = l; }, adopt: (news) => { d.saved = takeIn(d.saved, news); }, onStatus: (s) => { d.status = s; },
   });
   d.change = (edit) => { d.saved = { ...d.saved, ...edit(d.saved) }; d.sync.changed(toShared(d.saved)); };
   d.play = (n, profit = 80) => d.change(({ mounts, races }) => ({
-    mounts: { ...mounts, plum: { ...mounts.plum, won: mounts.plum.won + (profit > 0 ? 1 : 0), lost: mounts.plum.lost + (profit > 0 ? 0 : 1), earned: mounts.plum.earned + profit } },
+    mounts: { ...mounts, plum: { ...mounts.plum, raced: { won: mounts.plum.raced.won + (profit > 0 ? 1 : 0), lost: mounts.plum.raced.lost + (profit > 0 ? 0 : 1), earned: mounts.plum.raced.earned + profit } } },
     races: [race(n, profit), ...races],
   }));
   d.reopen = () => { d.sync.stop(); const kept = writeSaved(d.saved); return device(api, readSaved((key) => kept[key] ?? null), d.link && JSON.parse(JSON.stringify(d.link))); };
@@ -178,8 +181,8 @@ test('the first time on a device, the mount with the higher level is the one tha
     const cloud = pretendCloud(make({ won: 2, card: { level: inCloud, speed: inCloud * 4 + 4 } }));
     const phone = device(cloud, readSaved((key) => writeSaved({ ...make({ won: 1, card: { level: here, speed: here * 4 + 4 } }), examples: [] })[key]));
     await settleAll(phone);
-    const { level, speed, won } = phone.saved.mounts.plum;
-    assert.deepEqual([level, speed, won - STARTERS.plum.won], [expected, expected * 4 + 4, 3], `${inCloud} in the cloud, ${here} here`);
+    const { level, speed, raced } = phone.saved.mounts.plum;
+    assert.deepEqual([level, speed, raced.won], [expected, expected * 4 + 4, 3], `${inCloud} in the cloud, ${here} here`);
   }
 });
 
@@ -194,12 +197,37 @@ test('a missing save leaves the device alone', async () => {
   assert.deepEqual(ids(phone.saved), [raceId(1)]);
 });
 
+test('the same record typed in on two devices stays one record', async () => {
+  const cloud = pretendCloud();
+  const typed = { won: 7, lost: 3 };
+  const saved = () => readSaved((key) => writeSaved({ ...make({ card: { before: typed } }), examples: [] })[key]);
+  const [laptop, phone] = [device(cloud, saved()), device(cloud, saved())];
+  await settleAll(laptop, phone);
+  assert.deepEqual([record(laptop.saved), record(phone.saved), record(cleanShared(cloud.row.save))], ['7-3', '7-3', '7-3']);
+  // Different ones: the longer is the later. And races on both still count.
+  const tablet = device(cloud, readSaved((key) => writeSaved({ ...make({ card: { before: { won: 9, lost: 4 } } }), examples: [] })[key]));
+  phone.play(1);
+  tablet.play(2, -50);
+  await settleAll(phone, tablet, laptop);
+  for (const d of [laptop, phone, tablet]) assert.equal(record(d.saved), '10-5');
+});
+
+test('correcting a record on one device does not undo a race on another', async () => {
+  const cloud = pretendCloud();
+  const [laptop, phone] = [device(cloud), device(cloud)];
+  await settleAll(laptop, phone);
+  phone.play(1);
+  laptop.change(({ mounts }) => ({ mounts: { ...mounts, plum: fromRecord({ ...withRecord(mounts.plum), won: 10, lost: 5 }) } }));
+  await settleAll(laptop, phone);
+  for (const d of [laptop, phone]) assert.deepEqual([record(d.saved), d.saved.mounts.plum.raced.won], ['11-5', 1]);
+});
+
 /* ── ROOM ────────────────────────────────────────────────────────── */
 
 test('a full save fits in the database, and the device keeps what the cloud has no room for', async () => {
   const cloud = pretendCloud();
   const [a, b] = [device(cloud), device(cloud)];
-  const big = { won: 99999, lost: 99999, earned: -9_999_999, passives: PASSIVE_IDS, name: 'Ångström the Long 20', level: 20 };
+  const big = { before: { won: 99999, lost: 99999 }, raced: { won: 99999, lost: 99999, earned: -9_999_999 }, passives: PASSIVE_IDS, name: 'Ångström the Long 20', level: 20 };
   a.change(({ mounts }) => ({
     mounts: Object.fromEntries(Object.entries(mounts).map(([id, m]) => [id, { ...m, ...big }])),
     races: Array.from({ length: 60 }, (_, i) => race(60 - i, 12345, -12345, 12345)),
@@ -234,12 +262,12 @@ test('a save from outside is reduced to what the game understands', () => {
   }
   assert.deepEqual(cleanShared({}), empty);
   const dirty = cleanShared({
-    mounts: { plum: { ...STARTERS.plum, level: 1e9, speed: '<b>', won: -4, passives: ['soar', 'soar', 'toString'], name: ' '.repeat(9) }, '__proto__ x': STARTERS.plum, dragon: { look: 'dragon' } },
+    mounts: { plum: { ...STARTERS.plum, level: 1e9, speed: '<b>', before: 'x', raced: { won: '9', lost: null }, passives: ['soar', 'soar', 'toString'], name: ' '.repeat(9) }, '__proto__ x': STARTERS.plum, dragon: { look: 'dragon' } },
     races: [race(1), race(1), { id: 'x', heats: [heat()] }, { id: raceId(2), heats: [] }, { id: raceId(3), heats: [['dragon', 1, 150, 'tauros', 1, 2, 3]] }, { id: raceId(4), heats: [['tauros', 1, 150, 'tauros', 1, 150, 3]] }],
     gone: [raceId(9), 5, 'dummy'],
   });
   assert.deepEqual(Object.keys(dirty.mounts), ['plum', 'fudgedale', 'beefcake']);
-  assert.deepEqual([dirty.mounts.plum.level, dirty.mounts.plum.speed, dirty.mounts.plum.won, dirty.mounts.plum.passives, dirty.mounts.plum.name], [20, 15, 0, ['soar'], 'Plum']);
+  assert.deepEqual([dirty.mounts.plum.level, dirty.mounts.plum.speed, record(dirty), dirty.mounts.plum.passives, dirty.mounts.plum.name], [20, 15, '4-2', ['soar'], 'Plum']);
   assert.deepEqual([ids(dirty), dirty.gone], [[raceId(1)], [raceId(9)]]);
 });
 
@@ -277,7 +305,8 @@ const oldStorage = {
 
 test('mounts and races from the first version of the game are all carried over', async () => {
   const saved = readSaved((key) => oldStorage[key] ?? null);
-  const { plum: p, fudgedale, beefcake } = saved.mounts;
+  const { plum: p, fudgedale, beefcake } = Object.fromEntries(Object.entries(saved.mounts).map(([id, m]) => [id, withRecord(m)]));
+  assert.deepEqual([saved.mounts.plum.before, saved.mounts.plum.raced], [{ won: 6, lost: 3 }, { won: 1, lost: 0, earned: 79 }], 'the race in its history was raced, and the rest was typed in');
   assert.deepEqual([p.name, p.level, p.speed, p.won, p.lost, p.passives, p.earned], ['Plum', 6, 25, 7, 3, ['headstrong', 'soar'], 79]);
   assert.deepEqual([fudgedale.passives, fudgedale.earned, beefcake.earned], [['corner_demon'], 0, -100], 'the invented circuit is not counted');
   assert.deepEqual([saved.races.length, saved.races[0].heats.length, saved.examples.length], [1, 2, 1]);
@@ -286,7 +315,7 @@ test('mounts and races from the first version of the game are all carried over',
   const [laptop, phone] = [device(cloud, saved), device(cloud)];
   await settleAll(laptop, phone);
   assert.deepEqual(toShared(phone.saved), toShared(laptop.saved));
-  assert.equal(phone.saved.mounts.plum.won, 7);
+  assert.equal(record(phone.saved), '7-3');
   assert.deepEqual([laptop.saved.examples.length, phone.saved.examples.length], [1, 0]);
 });
 
@@ -308,9 +337,9 @@ test('a race run in the first version after moving over is counted once', () => 
   const history = JSON.parse(kept.raceHistory);
   kept.raceHistory = JSON.stringify([{ ...JSON.parse(oldStorage.raceHistory)[0], id: '1784800000000zzzzz' }, ...history]);
   const again = readSaved((key) => kept[key] ?? null);
-  assert.equal(again.mounts.plum.earned, 158);
+  assert.equal(again.mounts.plum.raced.earned, 158);
   const later = writeSaved(again);
-  assert.equal(readSaved((key) => later[key] ?? null).mounts.plum.earned, 158);
+  assert.equal(readSaved((key) => later[key] ?? null).mounts.plum.raced.earned, 158);
 });
 
 test('storage that is broken or half written opens as a fresh game', () => {
@@ -321,8 +350,9 @@ test('storage that is broken or half written opens as a fresh game', () => {
 });
 
 test('a circuit left halfway comes back with the same races, or not at all', () => {
-  const mount = { id: 'plum', ...STARTERS.plum };
-  const picks = newRivals(3).map((rival) => ({ mount, rival, stake: 100 }));
+  const mount = { id: 'plum', ...withRecord(STARTERS.plum) };
+  // Two abilities in an order of their own, as a Perseus has them.
+  const picks = newRivals(3).map((rival) => ({ mount, rival: { ...rival, passives: ['winged', 'jumper'] }, stake: 100 }));
   const circuit = newCircuit(picks, false);
   circuit.results = [settle(circuit.heats[0], runHeat(circuit.heats[0]))];
   const back = readOpen(JSON.parse(JSON.stringify(circuit)));
@@ -334,4 +364,46 @@ test('a circuit left halfway comes back with the same races, or not at all', () 
 test('racing data never fits the Squad Battler, and the other way round', () => {
   assert.ok(!Object.hasOwn(make(), 'squad') && LORD_TEAMS.length > 0);
   assert.deepEqual(cleanShared({ squad: { 1: 'fluffy' }, teamId: 'x', record: {} }), cleanShared({}));
+});
+
+/* ── OTHER VERSIONS OF THE GAME ──────────────────────────────────── */
+
+test('a record kept as one number, as in the first days of the new racing, is read as what was raced since the start', () => {
+  const { before: _, raced: __, ...card } = STARTERS.plum;
+  const old = cleanShared({ mounts: { plum: { ...card, won: 6, lost: 3, earned: 40 } } });
+  assert.deepEqual([record(old), old.mounts.plum.raced], ['6-3', { won: 2, lost: 1, earned: 40 }]);
+  const kept = JSON.stringify([{ id: 'plum', mountId: 'buoffolaunt', skinId: 'plum', label: 'Plum (Lvl 5)', speed: 24, jump: 12, turning: 15, level: 5, wins: 6, losses: 3, passives: ['headstrong'], earned: 40 }]);
+  assert.deepEqual(readSaved((key) => (key === 'playerProfiles' ? kept : null)).mounts.plum, old.mounts.plum);
+});
+
+test('a race in an old copy of the game counts, though that copy knows one number only', () => {
+  const kept = writeSaved({ ...make({ won: 2, earned: 90, card: { before: { won: 7, lost: 3 } } }), examples: [] });
+  const profiles = JSON.parse(kept.playerProfiles);
+  profiles[0].wins += 1;
+  const again = readSaved((key) => (key === 'playerProfiles' ? JSON.stringify(profiles) : kept[key] ?? null));
+  assert.deepEqual([record(again), again.mounts.plum.raced.won, again.mounts.plum.before], ['10-3', 3, { won: 7, lost: 3 }]);
+});
+
+/* ── WATCHING AGAIN ──────────────────────────────────────────────── */
+
+test('a heat from the history can be watched again, and goes the same way', () => {
+  const mount = { id: 'plum', ...withRecord(STARTERS.plum) };
+  for (let i = 0; i < 60; i += 1) {
+    const circuit = newCircuit([{ mount, rival: generateOpponent(0, i % 2 === 0), stake: 100 }], false);
+    const race = runHeat(circuit.heats[0]);
+    const [{ heats: [heat] }] = addHeat({ mounts: STARTERS, races: [], examples: [], gone: [], cleared: 0 }, circuit, settle(circuit.heats[0], race)).races;
+    const stored = readReplays(JSON.parse(JSON.stringify({ [circuit.id]: [{ seed: circuit.heats[0].seed, pair: [circuit.heats[0].player, circuit.heats[0].rival] }] })));
+    const again = watchAgain(heat, stored[circuit.id][0]);
+    assert.deepEqual(again.race, race);
+    // Nothing kept, somebody else's race, or rules that have changed since: nothing to watch.
+    assert.equal(watchAgain(heat, undefined), null);
+    assert.equal(watchAgain([...heat.slice(0, 5), (heat[5] + 1) % 150, heat[6]], stored[circuit.id][0]), null);
+  }
+});
+
+test('what is kept to watch again is limited, and bad data is dropped', () => {
+  const pair = [{ look: 'tauros', name: 'Tauros', level: 1, racingStats: { speed: 20, jump: 15, turning: 15 }, passives: [] }, { look: 'perseus', name: 'Perseus', level: 1, racingStats: { speed: 17, jump: 18, turning: 17 }, passives: ['winged'] }];
+  const many = readReplays(Object.fromEntries(Array.from({ length: 70 }, (_, i) => [raceId(i), [{ seed: i, pair }]])));
+  assert.deepEqual([Object.keys(many).length, many[raceId(69)].length, many[raceId(0)]], [40, 1, undefined]);
+  for (const bad of [null, [], 'x', { a: null }, { a: [{ seed: 'x', pair }] }, { a: [{ seed: 1, pair: [pair[0]] }] }, { a: [{ seed: 1, pair: [pair[0], { look: 'dragon' }] }] }]) assert.deepEqual(readReplays(bad), {});
 });

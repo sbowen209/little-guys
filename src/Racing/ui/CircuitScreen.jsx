@@ -2,13 +2,14 @@
 
 import { LONGEST, oddsFor, returnsOf } from '../rules/circuit.js';
 import { TRACK } from '../rules/track.js';
-import { money, percent } from './describe.js';
-import { Abilities, Stepper, Versus } from './Parts.jsx';
+import { money, signed } from './describe.js';
+import { Abilities, OddsBar, Stepper, Versus } from './Parts.jsx';
 import HowItWorks from './HowItWorks.jsx';
 import Mount from './Mount.jsx';
 import RaceIcon from './RaceIcon.jsx';
 
 const MOST = 100_000;
+const BETS = [50, 100, 200, 500];
 
 function HeatCard({ index, rival, pick, mounts, onPick }) {
   const mount = mounts[pick.mount];
@@ -22,7 +23,7 @@ function HeatCard({ index, rival, pick, mounts, onPick }) {
         {rival.isAce && <span className="sq-ace" title="One rival in every circuit is the Ace. It is level 5 or 6.">Ace</span>}
       </header>
       <div className="rc-heat__rival">
-        <Mount look={rival.look} faces={-1} />
+        <Mount look={rival.look} faces={-1} shown={190} />
         <div>
           <h3>{rival.name} <small>Level {rival.level}</small></h3>
           <p>Won {rival.won} of {races} races</p>
@@ -39,15 +40,14 @@ function HeatCard({ index, rival, pick, mounts, onPick }) {
         ))}
       </div>
       <Versus own={mount} rival={rival} />
+      <div className="rc-heat__odds" title="From levels and records only. The bookmaker does not look at Speed, Jump, Turning or abilities, and keeps a tenth.">
+        <span>The bookmaker's odds, from level and record only</span>
+        <OddsBar share={odds.chance} names={[mount.name, rival.name]} />
+      </div>
       <div className="rc-heat__bet">
-        <div>
-          <span>Your bet</span>
-          <Stepper label={`Bet on heat ${index + 1}`} prefix="$" value={pick.stake} step={50} max={MOST} onChange={(stake) => onPick({ stake })} />
-        </div>
-        <p title="From levels and records only. It does not look at Speed, Jump, Turning or abilities.">
-          <span>Bookmaker gives {mount.name} <b>{percent(odds.chance)}</b></span>
-          <span>A win pays back <b>{money(returns)}</b></span>
-        </p>
+        <Stepper label={`Bet on heat ${index + 1}`} prefix="$" value={pick.stake} step={50} max={MOST} onChange={(stake) => onPick({ stake })} />
+        <span className="rc-heat__amounts" role="group" aria-label="Quick amounts">{BETS.map((n) => <button key={n} type="button" aria-pressed={n === pick.stake} className={n === pick.stake ? 'is-on' : ''} onClick={() => onPick({ stake: n })}>${n}</button>)}</span>
+        <p><span className="is-won">Win <b>{signed(returns - pick.stake)}</b></span><span className="is-lost">Lose <b>{signed(-pick.stake)}</b></span></p>
       </div>
     </section>
   );

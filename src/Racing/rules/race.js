@@ -56,15 +56,16 @@ export function runRace(entrants, roll = diceFrom(Math.random)) {
   };
 
   const goFirst = () => {
-    const dice = racers.map(({ stats }) => stats.jump);
+    let dice = racers.map(({ stats }) => stats.jump);
     if (dice[0] !== dice[1]) {
       const first = dice[0] > dice[1] ? 0 : 1;
       beat('first', first, { how: 'stat', dice });
       return first;
     }
+    // Two dice with one side would tie forever, which used to stop the race here. Toss a coin instead.
+    if (dice[0] < 2) dice = [2, 2];
     for (;;) {
-      // Two dice with one side would tie forever, which used to stop the race here. Toss a coin instead.
-      const rolls = dice.map((sides) => roll(Math.max(2, sides)));
+      const rolls = dice.map(roll);
       const tie = rolls[0] === rolls[1];
       const first = tie ? null : rolls[0] > rolls[1] ? 0 : 1;
       beat('first', first, { how: 'roll', dice, rolls, tie });

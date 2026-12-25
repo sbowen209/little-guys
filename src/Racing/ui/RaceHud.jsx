@@ -4,7 +4,8 @@ import { memo, useEffect, useRef } from 'react';
 import Controls from '../../SquadBattler/ui/Controls.jsx';
 import FullScreenButton from '../../SquadBattler/ui/FullScreenButton.jsx';
 import { JUMPS, TRACK } from '../rules/track.js';
-import { STATS, STAT_IDS, leadText, sayBeat, spaces, turnsIn } from './describe.js';
+import { STATS, STAT_IDS, diceOf, leadText, sayBeat, spaces, turnsIn } from './describe.js';
+import Die from './Die.jsx';
 import Mount from './Mount.jsx';
 import RaceIcon from './RaceIcon.jsx';
 
@@ -32,7 +33,7 @@ const Panel = memo(function Panel({ side, racer, at, ahead, acting, rolling }) {
         <Line side={side} at={at} />
       </div>
       <div className="rc-panel__stats">
-        {STAT_IDS.map((stat) => <span key={stat} className={rolling === stat ? 'is-on' : ''} title={`${STATS[stat].label} ${racer.racingStats[stat]}`}><RaceIcon of={stat} /><b>{racer.racingStats[stat]}</b></span>)}
+        {STAT_IDS.map((stat) => <span key={stat} className={rolling === stat ? 'is-on' : ''} style={{ '--stat': STATS[stat].hex }} title={`${STATS[stat].label} ${racer.racingStats[stat]}`}><RaceIcon of={stat} /><b>{racer.racingStats[stat]}</b></span>)}
       </div>
     </div>
   );
@@ -65,17 +66,18 @@ const Words = ({ of: [words, tone] }) => <em className={tone ? `is-${tone}` : ''
 function ActionBar({ beat, racers, since }) {
   const { title, notes } = sayBeat(beat, racers, since);
   const racer = beat.actor === null ? null : racers[beat.actor];
-  const thrown = beat.throw ?? (beat.type === 'move' ? since?.throw : null);
-  const rolls = beat.type === 'first' && beat.how === 'roll' ? beat.rolls : null;
+  const dice = diceOf(beat, since);
+  const both = beat.type === 'first';
   return (
     <div className={`sq-now rc-now ${racer ? `sq-now--${SIDE[beat.actor]}` : 'is-plain'} ${beat.type === 'finish' ? 'is-special' : ''}`}>
       {racer && <Mount look={racer.look} className="sq-now__art" />}
       <div className="sq-now__what">
-        {racer && <span className="sq-now__who">{racer.name}{thrown && <span className="rc-stat"><RaceIcon of={thrown.stat} />{STATS[thrown.stat].label} {thrown.sides}</span>}</span>}
+        {racer && <span className="sq-now__who">{racer.name}{dice && !both && <span className="rc-stat" style={{ '--stat': STATS[dice.stat].hex }}><RaceIcon of={dice.stat} />{STATS[dice.stat].label}</span>}</span>}
         <strong>{title}</strong>
       </div>
       <div className="sq-now__result rc-why">
-        {rolls && racers.map((r, i) => <span key={r.look + i} className={`rc-roll-off rc-roll-off--${SIDE[i]}`}><Mount look={r.look} faces={i ? -1 : 1} /><b>{rolls[i]}</b></span>)}
+        {dice && !both && <span className="rc-dice" key={`${beat.type === 'move' ? 'roll' : beat.type}${beat.round}${beat.actor}${beat.at ?? ''}`}>{dice.values.map((value, i) => <Die key={i} stat={dice.stat} sides={dice.sides} value={value} out={dice.kept !== null && i !== dice.kept} />)}</span>}
+        {dice && both && racers.map((r, i) => <span key={i} className={`rc-roll-off rc-roll-off--${SIDE[i]}`}><Mount look={r.look} faces={i ? -1 : 1} /><Die stat="jump" sides={dice.sides} value={dice.values[i]} out={!beat.tie && i !== beat.actor} /></span>)}
         {notes.map((note) => <Words key={note[0]} of={note} />)}
       </div>
     </div>

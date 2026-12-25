@@ -9,9 +9,10 @@ import assert from 'node:assert/strict';
 import { newCircuit, nextHeat, oddsFor, profitOf, returnsOf, runHeat, settle } from '../rules/circuit.js';
 import { MOUNTS, lookByArt, lookOf, newRivals } from '../data/mounts.js';
 import { PASSIVES } from '../data/passives.js';
-import { STARTERS } from '../save/shared.js';
+import { STARTERS as KEPT, withRecord } from '../save/shared.js';
 import { addHeat } from '../save/addHeat.js';
 
+const STARTERS = Object.fromEntries(Object.entries(KEPT).map(([id, mount]) => [id, withRecord(mount)]));
 const plum = { id: 'plum', ...STARTERS.plum };
 
 test('odds and payouts are those of the first version of the game', () => {
@@ -55,13 +56,13 @@ test('a circuit runs its heats in order, and what it won is the sum of its heats
 });
 
 test('each heat counts once for its mount and goes into one entry of the history', () => {
-  let saved = { mounts: STARTERS, races: [], examples: [], gone: [], cleared: 0 };
+  let saved = { mounts: KEPT, races: [], examples: [], gone: [], cleared: 0 };
   let circuit = newCircuit(newRivals(2).map((rival) => ({ mount: plum, rival, stake: 100 })), false);
   for (const result of [{ won: true, profit: 60, at: [150, 131] }, { won: false, profit: -100, at: [149, 150] }]) {
     saved = addHeat(saved, circuit, result);
     circuit = { ...circuit, results: [...circuit.results, result] };
   }
-  const { won, lost, earned } = saved.mounts.plum;
+  const { won, lost, earned } = withRecord(saved.mounts.plum);
   assert.deepEqual([won, lost, earned], [STARTERS.plum.won + 1, STARTERS.plum.lost + 1, -40]);
   assert.deepEqual(saved.races.map((r) => [r.id, r.heats.map((h) => h[6])]), [[circuit.id, [60, -100]]]);
   const practice = { ...circuit, practice: true, results: [] };

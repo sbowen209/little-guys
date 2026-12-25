@@ -12,7 +12,7 @@ import { StatusTag } from './RaceFx.jsx';
 /** Three numbers in a row, the way every page shows them. */
 export const StatRow = ({ stats, rolling }) => (
   <dl className="rc-stats">
-    {STAT_IDS.map((stat) => <div key={stat} className={rolling === stat ? 'is-on' : ''}><dt><RaceIcon of={stat} /> {STATS[stat].label}</dt><dd>{stats[stat]}</dd></div>)}
+    {STAT_IDS.map((stat) => <div key={stat} className={rolling === stat ? 'is-on' : ''} style={{ '--stat': STATS[stat].hex }} title={STATS[stat].text}><dt><RaceIcon of={stat} /> {STATS[stat].label}</dt><dd>{stats[stat]}</dd></div>)}
   </dl>
 );
 
@@ -40,7 +40,7 @@ export function RacerInfo({ racer, side, state, rolling, bet }) {
         </section>
         <section>
           <h3>Abilities</h3>
-          {racer.passives.map((id) => <p key={id}><strong>{PASSIVES[id].name}.</strong> {PASSIVES[id].text}{PASSIVES[id].once && state.used.includes(id) && <em> Used.</em>}</p>)}
+          {racer.passives.map((id) => <p key={id}><strong><RaceIcon of={id} /> {PASSIVES[id].name}.</strong> {PASSIVES[id].text}{PASSIVES[id].once && state.used.includes(id) && <em> Used.</em>}</p>)}
           {!racer.passives.length && <p>None.</p>}
         </section>
       </div>
