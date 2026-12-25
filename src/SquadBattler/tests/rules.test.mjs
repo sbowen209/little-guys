@@ -1259,12 +1259,40 @@ test('a Red Herring covers allies and distracts enemies, but takes no turns and 
       if (!before) summoned += 1;
       if (before?.alive && !u.alive) felled += 1;
     }
-    if (beat.name === 'Red Herring' && beat.cells.length === 0) for (const u of beat.units) if (u.alive && u.side === 1) assert.ok(u.status.distracted, u.id);
+    if (beat.name === 'Red Herring' && beat.units.find((u) => u.uid === beat.actor).alive) for (const u of beat.units) if (u.alive && u.side === 1) assert.ok(u.status.distracted, u.id);
     if (beat.type === 'end') assert.ok(decoys.every((u) => !u.alive || beat.units.some((x) => x.side === u.side && x.alive && !x.decoy)));
   });
   assert.ok(summoned > 150 && felled > 80, `${summoned} and ${felled}`);
   const { stats } = simulate({ teamA: [{ id: 'felightning', cell: 2, level: 4 }], teamB: [{ id: 'lovey', cell: 8 }], seed: 1 });
   assert.equal(stats.length, 2, 'the recap is about pets');
+});
+
+test('what a Red Herring gave goes with the last one, but not what came from anyone else', () => {
+  let [cleared, twins, kept] = [0, 0, 0];
+  /** For every pet of the other squad: its Distracted from a herring at the start of a round, and all of it. */
+  let held = {};
+  watch([{ id: 'felightning', cell: 1, level: 6 }, { id: 'felightning', cell: 3, level: 6 }, { id: 'lovey', cell: 8, level: 6 }], [{ id: 'fuzzy', cell: 8, level: 3 }, { id: 'fluffy', cell: 2, level: 3 }, { id: 'syrup', cell: 1, level: 3 }], 200, (beat, previous) => {
+    if (!previous) held = {};
+    const gives = beat.name === 'Red Herring' && beat.units.find((u) => u.uid === beat.actor).alive;
+    const falls = beat.name === 'Red Herring' && !gives;
+    for (const u of beat.units.filter((x) => x.side === 1)) {
+      const had = held[u.uid] ?? { all: 0, lent: 0 };
+      const all = u.status.distracted ?? 0;
+      const hit = beat.hits.find((h) => h.uid === u.uid)?.statuses ?? [];
+      if (falls && u.alive) {
+        const another = beat.units.some((x) => x.decoy && x.side === 0 && x.alive);
+        const gift = hit.includes('distracted') ? 1 : 0;
+        if (another) twins += 1;
+        else if (had.lent) cleared += 1;
+        if (!another && had.all > had.lent) kept += 1;
+        assert.equal(all, had.all + gift - (another ? 0 : had.lent), `${u.id} had ${had.all}, ${had.lent} of it from a herring`);
+        assert.equal(hit.includes('refocused'), !another && had.lent > 0 && all === 0, u.id);
+      }
+      // What did not come from a herring is used up first.
+      held[u.uid] = { all, lent: falls && !beat.units.some((x) => x.decoy && x.side === 0 && x.alive) ? 0 : Math.min(all, had.lent + (gives && all > had.all ? 1 : 0)) };
+    }
+  });
+  assert.ok(cleared > 100 && twins > 10 && kept > 10, `${cleared} cleared, ${twins} with another one up, ${kept} kept some`);
 });
 
 test('Unphased hands Stun Counters back, and two of them do not go on for ever', () => {

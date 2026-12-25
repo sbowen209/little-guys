@@ -46,6 +46,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - A lord's record is their season: every lord against every other lord twice, 18 matches each, worked out by simulation (`data/standings.js`). The league is ranked by it. Your own matches are not in it. It is not the same as how hard a lord is for you.
 - Balancing the pets matters more than balancing the lords for now (the owner, 2026-12-25). The new pets went straight into the lords' teams: levels are as they were, and only pets whose role changed moved cells.
 - **Until the owner says otherwise, do not redo the lords' season or other league-wide measuring** (2026-12-25): no `lords.mjs`, with or without `--season`, and no league retuning. After a change to a pet, the test that says the season is out of date will fail. Leave it failing, and say so.
+- **Hunting Fox was not measured again after its Red Herring got weaker** (the owner, 2026-12-25). So the test about the tier list fails, next to the one about the season, and the tier list still shows its strength from before. The next `power.mjs --save` settles it. Say so, and do not run it for this alone.
 - Lords climb steadily in difficulty. The top lord should beat Virgil fairly easily at his current levels.
 - Stagnation starts after round 10 (the owner, 2026-12-25). Fights average about 10.5 rounds with it. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
@@ -55,6 +56,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - **Supports** also still charge their allies when they act, by 5. The notes do not mention it.
 - **Two Terror Terriers** do not hand Stun Counters back and forth: the second lets them drop.
 - **A decoy** (Red Herring) covers others and can be hit, but takes no turns, and a squad with only decoys left has lost. Its picture is a painted wooden fish on a post, with the same eye as the ones in Hunting Fox's tail.
+- **When the last Red Herring falls, the Distracted it gave at the start of rounds goes with it** (the owner, 2026-12-25, who saw pets miss long after it was gone). Whoever knocks one out still gains 1, and what Hunting Fox gives with its attacks and dodges stays. Other stacks are used up first. In the rules such stacks are `lent` (`takeBack` in `simulate.js`), and a pet that has none left shows "Focused". In 700 fights, misses after the last herring fell went from about 1,800 to about 1,170. The owner did not want Hunting Fox measured again: see Balance.
 - **Fade is now Block**, the same thing. Advantage, Disadvantage, Powerful and Stunt are gone: Ground Pound gives Weaken, and random buffs and debuffs come from the new keywords. The old ones stay in `data/statuses.js` for recorded fights.
 - **Hellberus** has Cerberus's new passives and special.
 - Ids are still the old names (`famine_wolf` is Chupacabra, `bone_boar` Gore Boar, `felightning` Hunting Fox, `bellybummer` Weasel Wheeler, `wild_cat` Mad Cat, `mega_chicken` Malady Mallard). Their pictures are new: see Look.

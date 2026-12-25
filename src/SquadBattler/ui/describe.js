@@ -102,7 +102,7 @@ export const moveEffects = (move, might = 1) => {
   if (move.drain) out.push('Rolls its special charge once and takes that much from every enemy. The more it takes, the more damage it does. Whoever is left with none gains 1 Shunt');
   if (move.sureWhenAlone) out.push('Always does double damage to an enemy with nobody next to it');
   if (move.shove) out.push(SHOVES[move.shove]);
-  if (move.summon) out.push('Puts a decoy in a free cell of its own grid. It has 1 health, and every round it gives each enemy 1 Distracted. Whoever gets rid of it gains 1 too');
+  if (move.summon) out.push('Puts a decoy in a free cell of its own grid. It has 1 health, and every round it gives each enemy 1 Distracted. When it is knocked out, what is left of that goes, and whoever did it gains 1');
   if (move.using === 'defence') out.push('Hits with its physical defence instead of its attack');
   if (move.heal) out.push(`Heals ${move.healsOne ? 'the most hurt ally for ' : ''}${n(move.heal)}`);
   if (move.shield) out.push(`Shields for ${n(move.shield)}`);
@@ -169,7 +169,7 @@ export const briefName = (name) => (name.length > 13 ? name.split(' ').at(-1) : 
 export const EVENT_WORDS = {
   dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Charged',
   dodged: 'Dodged', crit: 'Double damage', guarded: 'Block', moved: 'Moved', summoned: 'Decoy',
-  sharp: 'Sharp blade', reopened: 'Wound reopens',
+  sharp: 'Sharp blade', reopened: 'Wound reopens', refocused: 'Focused',
   braced: 'Impenetrable', softened: 'Protected', returned: 'Sent back', sprung: 'Trap!',
 };
 

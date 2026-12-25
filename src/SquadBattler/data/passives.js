@@ -508,13 +508,14 @@ export const PASSIVES = {
 
   red_herring: {
     name: 'Red Herring',
-    text: 'Every round starts with 1 Distracted on each enemy, and so does whoever gets rid of it.',
+    text: 'Every round starts with 1 Distracted on each enemy. When the last Red Herring is knocked out, whatever is left of that goes. Whoever knocks one out gains 1 Distracted.',
     onRoundStart: ({ self, battle }) => battle.effect(self, 'Red Herring', () => {
-      for (const foe of battle.foesOf(self)) battle.inflict(self, foe, { status: 'distracted' });
+      for (const foe of battle.foesOf(self)) battle.inflict(self, foe, { status: 'distracted', lent: true });
     }, [], null, { quick: true }),
-    onKO: ({ self, killer, battle }) => {
-      if (killer?.alive) battle.effect(self, 'Red Herring', () => battle.inflict(self, killer, { status: 'distracted' }), [killer.cell], killer.side, { quick: true });
-    },
+    onKO: ({ self, killer, battle }) => battle.effect(self, 'Red Herring', () => {
+      if (killer?.alive) battle.inflict(self, killer, { status: 'distracted' });
+      if (!battle.hasTwin(self)) battle.takeBack(self, 'distracted');
+    }, killer?.alive ? [killer.cell] : [], 1 - self.side, { quick: true }),
   },
 
   gore: {

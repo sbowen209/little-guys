@@ -168,6 +168,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   const spend = (unit, key) => {
     if (unit.status[key] && (unit.status[key].amount -= 1) <= 0) delete unit.status[key];
   };
+  /** How many stacks of a status are on loan. The others are used up first. */
+  const lentOf = (held) => Math.min(held?.lent ?? 0, held?.amount ?? 0);
   /** Each stack of a status has this chance to go. */
   const shed = (unit, key, chance) => {
     for (let i = unit.status[key].amount; i > 0; i -= 1) if (rng.float() < chance) spend(unit, key);
@@ -279,8 +281,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     fire(source, 'onStun', { target, battle, counted, basic });
   };
 
-  /** An `amount` that is a list is one of its numbers, picked at random. */
-  const inflict = (source, target, { status, amount: some = 1, chance = 1, basic = false }) => {
+  /** An `amount` that is a list is one of its numbers, picked at random. What is `lent` can be taken back (battle.takeBack). */
+  const inflict = (source, target, { status, amount: some = 1, chance = 1, basic = false, lent = false }) => {
     if (!target.alive || target.decoy) return;
     if (chance < 1 && rng.float() >= chance) return;
     const amount = Array.isArray(some) ? rng.pick(some) : some;
@@ -319,7 +321,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       const most = status === 'poison' ? T.POISON_MAX : Infinity;
       // Burn, Poison, Bleed, Lifebloom and Mortal Wound do as much as the strongest unit that added to them can make them.
       const power = Math.max(source.might * (status === 'burn' ? multiply(source, 'burnPower') : 1), current?.power ?? 0);
-      target.status[status] = { amount: Math.min(most, (current?.amount ?? 0) + amount), power, source: source.uid };
+      const loan = lentOf(current) + (lent ? amount : 0);
+      target.status[status] = { amount: Math.min(most, (current?.amount ?? 0) + amount), power, source: source.uid, ...(loan > 0 && { lent: loan }) };
     }
     note(target, { statuses: [status] });
   };
@@ -393,6 +396,20 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     mark: (unit, word) => note(unit, { statuses: [word] }),
     /** How this hit is drawn, instead of the way its move usually is. */
     look: (unit, look) => note(unit, { look }),
+    /** Whether another one like this is up in its squad. */
+    hasTwin: (unit) => present(unit.side).some((other) => other !== unit && other.id === unit.id),
+    /** Takes back every stack that was lent to the enemies of a unit, and leaves the rest. */
+    takeBack: (unit, status) => {
+      for (const foe of standing(1 - unit.side)) {
+        const held = foe.status[status];
+        if (!lentOf(held)) continue;
+        held.amount -= lentOf(held);
+        held.lent = 0;
+        if (held.amount > 0) continue;
+        delete foe.status[status];
+        note(foe, { statuses: ['refocused'] });
+      }
+    },
     /** Takes a status off a unit, whatever the amount. */
     clear: (unit, status) => { delete unit.status[status]; },
     /** Takes off every buff that can be taken. */

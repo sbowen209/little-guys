@@ -23,4 +23,5 @@ can be seen. No rule or number changed: the same seeds give the same fights as c
 Waiting for the owner:
 - **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`.
 - **The lords have not been balanced** for the reworked pets, and their season has not been played again, so one test about it fails.
+- **Hunting Fox has not been measured** since its Red Herring takes its Distracted along (2026-12-25), so the test about the tier list fails too. The owner chose this.
 - **New pictures for the two wild Hellhounds.** The ones in the game are placeholders the owner does not like. Wait for the owner's idea before making more.
