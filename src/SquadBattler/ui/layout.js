@@ -28,9 +28,14 @@ const between = (from, to, share) => from + (to - from) * share;
 
 /** Half the gap between two cells. */
 const GAP = 3;
-/** A unit's centre is this far above its feet, and its name and bars reach this far below them. */
+/** A unit's centre is this far above its feet. */
 const WAIST = 50;
-const PLATE = { width: 160, below: 41, name: 17 };
+/** Its name and bars: they start `over` its feet, so little hangs below them. The size of a name is in fight.css too. */
+export const PLATE = { width: 160, height: 29, over: 12, name: 16 };
+/** How far below a unit's feet its readout ends. */
+const hangs = (readouts) => PLATE.height * readouts - PLATE.over;
+/** Clear air between a readout and the head of whoever stands below it. */
+const AIR = 3;
 /** Names should be at least this many pixels high, so on a small screen the readouts are drawn larger. */
 const READABLE = 11.5;
 const readoutScale = (scale, most) => clamp(1, READABLE / (PLATE.name * scale), most);
@@ -54,9 +59,9 @@ const wideArena = ({ width, height, top, bottom }) => {
   const long = clamp(1, (floor - roof - 130) / WIDE.height, 1.25);
   const broad = clamp(1, (w - 20) / (FULL.width - 20), 1.22);
   const spare = floor - roof - WIDE.heads - ROWS.edges[3] * long;
-  const readouts = readoutScale(scale, 1.5);
+  const readouts = readoutScale(scale, 1.56);
   /** Large readouts hang out below the last row. */
-  const hang = Math.max(0, ROWS.feet[2] - ROWS.edges[3] + PLATE.below * readouts);
+  const hang = Math.max(0, ROWS.feet[2] - ROWS.edges[3] + hangs(readouts));
   const first = floor - 4 - hang - clamp(0, (spare - 220) / 2, 90) - ROWS.edges[3] * long;
   const middle = w / 2;
   /** `y` is counted from the top of the first row, before stretching. */
@@ -66,12 +71,14 @@ const wideArena = ({ width, height, top, bottom }) => {
     tall: false, scale, width: w, height: h, readouts,
     sand: first - 32, ring: { y: first + 273 * long, height: 282 * long },
     ahead: (side) => ({ x: side === 0 ? 1 : -1, y: 0 }),
-    /** Centre of a unit in this cell, how large it is drawn there, and how wide its readout may be. */
+    /** Centre of a unit in this cell, how large it is drawn there, how tall it may be, and how wide its readout. */
     centre: (side, cell) => {
-      const feet = ROWS.feet[rowOf(cell)];
+      const row = rowOf(cell);
+      const feet = ROWS.feet[row];
+      const above = row ? (feet - ROWS.feet[row - 1]) * long - hangs(readouts) : first + feet * long - roof;
       const [from, to] = COLUMNS[depthOf(cell)];
       const size = depthScale(feet);
-      return { x: across(side, (from + to) / 2, feet), y: first + feet * long - WAIST, scale: size, plate: Math.min(PLATE.width, ((to - from) * broad * size - 8) / readouts) };
+      return { x: across(side, (from + to) / 2, feet), y: first + feet * long - WAIST, scale: size, tallest: above - AIR, plate: Math.min(PLATE.width, ((to - from) * broad * size - 8) / readouts) };
     },
     /** The four corners of a cell on the ground. */
     corners: (side, cell) => {
@@ -95,7 +102,7 @@ const tallArena = ({ width, height, top, bottom }) => {
   const [w, h, roof, floor] = [width, height, top, height - bottom].map((n) => n / scale);
   const room = floor - roof - TALL.heads - TALL.between;
   // Leaves some of the wall and the crowd in sight before the ranks take the rest.
-  const rank = clamp(TALL.rank[0], (room - 120) / 6, TALL.rank[1]);
+  const rank = clamp(TALL.rank[0], (room - 60) / 6, TALL.rank[1]);
   const first = floor - 6 - rank * 6 - TALL.between - Math.max(0, room - rank * 6 - 230) / 2;
   const column = Math.min(TALL.column, (w - 24) / 3 / RANK_SCALE[5]);
   const middle = w / 2;
@@ -108,8 +115,10 @@ const tallArena = ({ width, height, top, bottom }) => {
     y += (rank * 6 * size) / RANK_TOTAL;
     return { from, to: y, size };
   });
+  const feetOf = ({ from, to }) => Math.min(from + (to - from) * 0.84, to - hangs(readouts) - 2);
   /** Ranks count from the top of the screen: their backline first, yours last. */
-  const rankOf = (side, cell) => ranks[side === 0 ? 5 - depthOf(cell) : depthOf(cell)];
+  const rankAt = (side, cell) => (side === 0 ? 5 - depthOf(cell) : depthOf(cell));
+  const rankOf = (side, cell) => ranks[rankAt(side, cell)];
   const sizeAt = (at) => between(RANK_SCALE[0], RANK_SCALE[5], (at - ranks[0].from) / (ranks[5].from - ranks[0].from));
   const across = (row, at) => middle + row * column * sizeAt(at);
   return {
@@ -117,9 +126,11 @@ const tallArena = ({ width, height, top, bottom }) => {
     sand: first - 14, ring: { y: (ranks[2].to + ranks[3].from) / 2, height: (y - first) / 2 + 26 },
     ahead: (side) => ({ x: 0, y: side === 0 ? -1 : 1 }),
     centre: (side, cell) => {
-      const { from, to, size } = rankOf(side, cell);
-      const feet = Math.min(from + (to - from) * 0.72, to - PLATE.below * readouts - 3);
-      return { x: across(rowOf(cell) - 1, feet), y: feet - WAIST, scale: size * clamp(0.86, rank / 178, 1.15), plate: Math.min(PLATE.width, (column * size - 12) / readouts) };
+      const at = rankAt(side, cell);
+      const { size } = ranks[at];
+      const feet = feetOf(ranks[at]);
+      const above = feet - (at ? feetOf(ranks[at - 1]) + hangs(readouts) : roof);
+      return { x: across(rowOf(cell) - 1, feet), y: feet - WAIST, scale: size * clamp(0.86, rank / 178, 1.15), tallest: above - AIR, plate: Math.min(PLATE.width, (column * size - 12) / readouts) };
     },
     corners: (side, cell) => {
       const { from, to } = rankOf(side, cell);

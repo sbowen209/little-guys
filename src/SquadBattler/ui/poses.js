@@ -24,5 +24,9 @@ export const poseOf = (unit, beat) => {
   return 'idle';
 };
 
+const AURAS = ['burn', 'poison', 'stun'];
+/** What a unit wears on its body, as a list in one string, so it is only drawn again when that changes. */
+export const auraOf = (unit) => (unit.alive ? [unit.ready && 'ready', ...AURAS.filter((key) => unit.status[key])].filter(Boolean).join(' ') : '');
+
 /** The badges a unit's passives earn it where it stands. */
 export const guardsOf = (unit, allies) => (unit.alive ? tagsOf({ ...unit, passives: unitDef(unit.id).passives }, allies) : []);

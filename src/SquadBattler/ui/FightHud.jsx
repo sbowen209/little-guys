@@ -7,6 +7,8 @@ import { STATUSES } from '../data/statuses.js';
 import { EVENT_WORDS, effectWord, isHelp, isHit, percent, shapeText, stagnationEffects } from './describe.js';
 import FullScreenButton from './FullScreenButton.jsx';
 import { AttackChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
+import StatusIcon from './StatusIcon.jsx';
+import { TUNING } from '../rules/tuning.js';
 import { SPEEDS } from './usePlayback.js';
 
 const SIDE = ['own', 'foe'];
@@ -36,6 +38,17 @@ function StagnationSign({ round, stagnation }) {
     <div className={`sq-stagnation ${level ? 'is-on' : ''}`} role="status">
       <strong><span aria-hidden="true">{COBWEB}</span> Stagnation {level || (left === 1 ? 'next round' : `in ${left} rounds`)}</strong>
       {level > 0 && <StagnationEffects brief stagnation={stagnation} />}
+    </div>
+  );
+}
+
+/** Punch Drunk is the same for everyone, so it is said here and not on every pet. */
+function PunchDrunkSign({ units }) {
+  const stacks = Math.max(0, ...units.map((u) => (u.alive ? u.status.punch_drunk ?? 0 : 0)));
+  if (!stacks) return null;
+  return (
+    <div className="sq-stagnation sq-stagnation--drunk" title={STATUSES.punch_drunk.text}>
+      <strong><StatusIcon of="punch_drunk" /> Punch Drunk</strong><span className="sq-stagnates"><span>All hits <b>+{percent((1 + stacks * TUNING.PUNCH_DRUNK) ** 2 - 1)}</b></span></span>
     </div>
   );
 }
@@ -84,7 +97,12 @@ export function TopBar({ beat, sides, names }) {
       </div>
       <SidePanel side={1} name={names[1]} units={sides[1]} actor={beat.actor} />
       {/* The ribbon says it while a new round is announced. */}
-      {stagnation && beat.type !== 'round' && beat.type !== 'end' && <StagnationSign round={round} stagnation={stagnation} />}
+      {beat.type !== 'round' && beat.type !== 'end' && (
+        <div className="sq-signs">
+          <PunchDrunkSign units={beat.units} />
+          {stagnation && <StagnationSign round={round} stagnation={stagnation} />}
+        </div>
+      )}
     </div>
   );
 }
@@ -116,9 +134,9 @@ function Outcome({ hit, unit, brief = false }) {
           {hit.shield > 0 && <em className="is-shield">{brief ? `⛨ +${hit.shield}` : `+${hit.shield} shield`}</em>}
           {hit.ko && <em className="is-ko">KO</em>}
           {!hit.ko && !brief && (hit.damage > 0 || hit.blocked > 0) && word && <em className={hit.effect > 1 ? 'is-super' : 'is-weak'}>{word}</em>}
-          {brief && quiet && [...new Set(hit.statuses)].filter((s) => STATUSES[s]).map((s) => <em key={s}>{STATUSES[s].icon}</em>)}
+          {brief && quiet && [...new Set(hit.statuses)].filter((s) => STATUSES[s]).map((s) => <em key={s} style={{ color: `color-mix(in srgb, ${STATUSES[s].hex} 60%, #fff)` }}><StatusIcon of={s} /></em>)}
           {!hit.ko && !brief && [...new Set(hit.statuses)].map((s) => (
-            <em key={s} style={{ color: `color-mix(in srgb, ${STATUSES[s]?.hex ?? '#fff'} 60%, #fff)` }}>{STATUSES[s]?.label ?? EVENT_WORDS[s]}</em>
+            <em key={s} style={{ color: `color-mix(in srgb, ${STATUSES[s]?.hex ?? '#fff'} 60%, #fff)` }}>{STATUSES[s] && <StatusIcon of={s} />} {STATUSES[s]?.label ?? EVENT_WORDS[s]}</em>
           ))}
         </b>
       </span>

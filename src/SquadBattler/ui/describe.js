@@ -67,8 +67,6 @@ export const moveEffects = (move, might = 1) => {
   if (move.using === 'both') out.push('Adds its physical defence to its attack');
   if (move.versus) out.push(`${percent(move.versus.times - 1)} more damage to tanks`);
   if (move.siphon) out.push('Heals for half the damage and steals special charge');
-  if (move.gamble) out.push(`Power is a surprise: ${move.gamble.slice(0, -1).join(', ')} or ${move.gamble.at(-1)}`);
-  if (move.randomStatus) out.push('Adds one random debuff');
   if (move.weaken) out.push(`Takes ${n(move.weaken)} Attack off the enemy for the rest of the fight`);
   if (move.refund) out.push(`Regains ${move.refund} charge`);
   if (move.heal) out.push(`Heals ${n(move.heal)}`);
@@ -85,7 +83,7 @@ export const moveEffects = (move, might = 1) => {
   return out;
 };
 
-export const powerText = (move) => (move.attack === 'wild' ? 'No damage' : move.gamble ? `${move.gamble[0]} to ${move.gamble.at(-1)} power` : move.power ? `${move.power} power` : null);
+export const powerText = (move) => (move.attack === 'wild' ? 'No damage' : move.power ? `${move.power} power` : null);
 
 export const shapeText = (move) => {
   if (move.attack === 'wild') return 'One pet, which can be itself';
@@ -115,6 +113,7 @@ export const exposure = (cell, named) => {
 };
 
 /** Things that happen to a unit without leaving a status on it. */
+/** 'dud' is only in fights recorded when Birthday Beam still did damage. */
 export const EVENT_WORDS = { dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Full charge' };
 
 export const effectWord = (effect) => (effect > 1 ? 'Super effective' : effect < 1 ? 'Resisted' : null);

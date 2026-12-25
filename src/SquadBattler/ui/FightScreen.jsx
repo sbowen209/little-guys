@@ -17,11 +17,13 @@ import { ACE_TEXT, isHit, moveColour } from './describe.js';
 import { AceTag, AttackChip, RoleChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor } from './Field.jsx';
-import { guardsOf, poseOf } from './poses.js';
+import Terrain from './Terrain.jsx';
+import { auraOf, guardsOf, poseOf } from './poses.js';
 import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
 import Fx from './Fx.jsx';
 import Sheet from './Sheet.jsx';
+import StatusIcon from './StatusIcon.jsx';
 import './fight.css';
 
 /** On a big screen the bars grow with the arena. On a small one they have sizes of their own (fight.css). */
@@ -98,7 +100,7 @@ function UnitSheet({ unit, turned, onClose }) {
         <div><dt>Role</dt><dd><p>{ROLES[def.role].text}</p></dd></div>
         {unit.ace && <div><dt>Ace</dt><dd><p>{ACE_TEXT.replace('Ace: ', '')}</p></dd></div>}
         {statuses.map(([key, amount]) => (
-          <div key={key}><dt style={{ color: STATUSES[key].hex }}>{STATUSES[key].icon} {STATUSES[key].label}{STATUSES[key].counted ? ` ${amount}` : ''}</dt><dd><p>{STATUSES[key].text}</p></dd></div>
+          <div key={key}><dt style={{ color: STATUSES[key].hex }}><StatusIcon of={key} /> {STATUSES[key].label}{STATUSES[key].counted ? ` ${amount}` : ''}</dt><dd><p>{STATUSES[key].text}</p></dd></div>
         ))}
         {!statuses.length && <div><dt>Statuses</dt><dd><p>{unit.alive ? 'None right now' : 'Knocked out'}</p></dd></div>}
       </dl>
@@ -131,16 +133,16 @@ const Warm = memo(function Warm() {
   const all = Object.entries(STATUSES);
   return (
     <div className="sq-warm" aria-hidden="true">
-      {['★', ...all.map(([, { icon }]) => icon)].map((icon) => <span key={icon} className="sq-tag">{icon}<b>0123456789/+</b></span>)}
+      <span className="sq-tag"><b>0123456789+</b></span>
       {['', 'super', 'weak'].map((tone) => (
         <div key={tone} className={`sq-pop ${tone}`}>
           <span className="sq-pop__damage">0123456789</span><span className="sq-pop__word">Super effective Resisted</span>
           <span className="sq-pop__block">0123456789 blocked</span><span className="sq-pop__heal">+0123456789</span><span className="sq-pop__shield">+0123456789 shield</span><span className="sq-pop__ko">Knocked out</span>
-          {all.map(([key, { icon, label }]) => <span key={key} className="sq-pop__status">{icon} {label}</span>)}
+          {all.map(([key, { label }]) => <span key={key} className="sq-pop__status">{label}</span>)}
         </div>
       ))}
-      <span className="sq-plate__name is-ace">♛ </span>
-      <span className="sq-outcome"><b>{all.map(([key, { icon, label }]) => <em key={key}>{icon} {label}</em>)}<em className="is-damage">−0123456789</em><em className="is-shield">⛨ +0123456789</em></b></span>
+      <span className="sq-hp__name">♛ </span>
+      <span className="sq-outcome"><b>{all.map(([key, { label }]) => <em key={key}>{label}</em>)}<em className="is-damage">−0123456789</em><em className="is-shield">⛨ +0123456789</em></b></span>
       <span className="sq-now__how">{Object.keys(ELEMENT_META).map((type) => <TypeChip key={type} type={type} />)}<AttackChip attack="melee" /></span>
       <span className="sq-stagnation">{COBWEB} Stagnation</span><span className="sq-round is-stagnant"><strong>{COBWEB} Round 0123456789</strong></span>
     </div>
@@ -159,6 +161,16 @@ function useStillness(frame, paused) {
     return () => moving.forEach((a) => a.play());
   }, [frame, paused]);
 }
+
+/** For every beat: the last one in which the sand turned to swamp, and who had been knocked out last. */
+const pastOf = (beats) => {
+  const past = [];
+  for (const [i, beat] of beats.entries()) {
+    const before = past[i - 1] ?? { swamp: -1, fallen: null };
+    past.push({ swamp: beat.name === 'Toxic Terrain' ? i : before.swamp, fallen: beat.hits.find((h) => h.ko)?.uid ?? before.fallen });
+  }
+  return past;
+};
 
 /** A tap this close to a unit, in arena units, is meant for it. */
 const TAP = 125;
@@ -210,6 +222,8 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
     setReading(null);
   };
 
+  const past = useMemo(() => pastOf(fight.beats), [fight]);
+
   const knockout = beat.hits.some((h) => h.ko);
   const heavy = beat.type === 'impact' && beat.special && isHit(beat.move);
   // Two names for the same shake, so one straight after another starts again.
@@ -223,6 +237,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
         <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts }} onClick={read}>
           <div className={`sq-layer ${shake}`}>
             <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />
+            <Terrain arena={arena} units={beat.units} surge={past[index].swamp} />
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
             <Floor arena={arena} beat={beat} byUid={byUid} />
             <Bond arena={arena} units={beat.units} />
@@ -231,7 +246,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
                 const { uid, id, side, cell, alive, shield } = unit;
                 const pose = poseOf(unit, beat);
                 const still = pose === 'idle' || pose === 'gone';
-                return <FightUnit key={uid} arena={arena} id={id} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={pose === 'lunge' ? byUid.get(beat.target).cell : null} acting={alive && beat.actor === uid} shielded={alive && shield > 0} />;
+                return <FightUnit key={uid} arena={arena} id={id} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={pose === 'lunge' ? byUid.get(beat.target).cell : null} acting={alive && beat.actor === uid} shielded={alive && shield > 0} aura={auraOf(unit)} />;
               })}
             </div>
             <div className="sq-layer">
@@ -239,7 +254,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             </div>
           </div>
           {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}
-          {[index - 1, index].filter((i) => i >= 0).map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} />)}
+          {[index - 1, index].filter((i) => i >= 0).map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} />)}
           {warm && <Warm />}
         </div>
       )}

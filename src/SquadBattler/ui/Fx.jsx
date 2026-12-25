@@ -1,76 +1,140 @@
 /**
- * Everything that flies or flashes: projectiles, hit marks and the numbers that
- * pop. Drawn once per beat and remounted by key, so each one plays from the start.
+ * Everything that flies or flashes: projectiles, the marks they leave and the numbers that pop.
+ * Drawn once per beat and remounted by key, so each one plays from the start. Only places, turns
+ * and fades move, which a phone can do without drawing anything again.
  */
 
 import { memo } from 'react';
 import { sideOf } from './layout.js';
 import { EVENT_WORDS, effectWord, isHelp, moveColour } from './describe.js';
 import { STATUSES } from '../data/statuses.js';
+import StatusIcon from './StatusIcon.jsx';
 
-/** How each move looks: what travels to the target and what mark it leaves. */
+/** How each move looks: what travels to the target and what mark it leaves. A recorded fight may name one that is gone. */
 const LOOKS = {
   bite: { mark: 'bite' },
   slash: { mark: 'slash' },
-  bump: { mark: 'burst' },
+  bump: { mark: 'burst', dust: true },
   orb: { travel: 'orb', mark: 'burst' },
   bolt: { travel: 'bolt', mark: 'burst' },
   blade: { travel: 'blade', mark: 'slash' },
   zap: { travel: 'zap', mark: 'zap' },
   ring: { travel: 'ring', mark: 'ring' },
   rain: { travel: 'rain', mark: 'burst' },
-  wave: { mark: 'burst' },
+  wave: { mark: 'burst', dust: true },
   bubble: { mark: 'bubble' },
-  mystery: { travel: 'orb', mark: 'ring' },
+  beam: { travel: 'beam', mark: 'party' },
 };
+
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+
+/* ── MARKS ───────────────────────────────────────────────────────── */
+
+/** What a hit throws out, by the type of the attack. Each piece points up, and is turned outwards. */
+const PIECES = {
+  FIRE: 'M0-17C6-8 10-3 10 5A10 10 0 0 1-10 5C-10-3-4-6 0-17Z',
+  WATER: 'M0-15S9-4 9 3A9 9 0 0 1-9 3C-9-4 0-15 0-15Z',
+  EARTH: 'M-8 8-6-9 4-13 10 2 3 11Z',
+  AIR: 'M-14 5Q0-14 14 5 0-4-14 5Z',
+  SPIRIT: 'M0-16 4-4 16 0 4 4 0 16-4 4-16 0-4-4Z',
+  SHADOW: 'M-9 9C-13-6-1-16 11-12 3-8-1-1 3 8-1 13-7 13-9 9Z',
+  PHYSICAL: 'M-4 12 0-20 4 12Z',
+};
+
+function Burst({ type = 'PHYSICAL', big }) {
+  const count = big ? 11 : 8;
+  return (
+    <>
+      <circle className="sq-hit__ring" cx="90" cy="90" r="50" />
+      <circle className="sq-hit__flash" cx="90" cy="90" r="42" />
+      <g transform="translate(90 90)">
+        {range(count).map((i) => <path key={i} className="sq-hit__piece" d={PIECES[type]} style={{ '--a': `${(i * 360) / count + 14}deg`, '--far': `${-62 - ((i * 5) % 3) * 13}px`, '--big': 0.75 + ((i * 7) % 4) * 0.16 }} />)}
+      </g>
+    </>
+  );
+}
+
+const PARTY = ['#f472b6', '#facc15', '#4ade80', '#38bdf8', '#a78bfa', '#fb923c'];
 
 const MARKS = {
-  slash: (
-    <g fill="none" strokeLinecap="round">
-      <path className="sq-draw" pathLength="1" d="M28 40 Q90 60 150 142" strokeWidth="11" />
-      <path className="sq-draw sq-draw--2" pathLength="1" d="M52 24 Q112 52 164 112" strokeWidth="8" />
-      <path className="sq-draw sq-draw--3" pathLength="1" d="M20 72 Q76 92 126 160" strokeWidth="6" />
+  burst: Burst,
+  /** Birthday Beam: stars in every colour. */
+  party: () => (
+    <>
+      <circle className="sq-hit__flash" cx="90" cy="90" r="54" />
+      <g transform="translate(90 90)">
+        {range(12).map((i) => <path key={i} className="sq-hit__piece" d={PIECES.SPIRIT} style={{ '--a': `${i * 30 + 8}deg`, '--far': `${-58 - ((i * 5) % 4) * 11}px`, '--big': 0.7 + ((i * 7) % 4) * 0.2, fill: PARTY[i % 6] }} />)}
+      </g>
+    </>
+  ),
+  slash: () => (
+    <g className="sq-cuts">
+      <path d="M14 34Q102 58 168 150 82 88 14 34Z" /><path d="M46 12Q120 44 174 112 104 66 46 12Z" /><path d="M6 72Q74 92 132 170 58 122 6 72Z" />
     </g>
   ),
-  bite: (
-    <g className="sq-jaws">
-      <path d="M30 78 L44 40 L58 72 L74 32 L90 70 L106 32 L122 72 L136 40 L150 78 Q90 48 30 78Z" />
-      <path d="M30 102 L44 140 L58 108 L74 148 L90 110 L106 148 L122 108 L136 140 L150 102 Q90 132 30 102Z" />
-    </g>
+  bite: ({ type }) => (
+    <>
+      <Burst type={type} />
+      <g className="sq-jaws">
+        <path d="M22 84 34 40 52 72 66 28 82 72 90 34 98 72 114 28 128 72 146 40 158 84Q90 42 22 84Z" />
+        <path d="M22 96 34 140 52 108 66 152 82 108 90 146 98 108 114 152 128 108 146 140 158 96Q90 138 22 96Z" />
+      </g>
+    </>
   ),
-  burst: <path className="sq-burst" d="M90 14 L104 62 L146 34 L122 78 L170 90 L122 104 L146 148 L104 120 L90 168 L76 120 L34 148 L58 104 L10 90 L58 78 L34 34 L76 62Z" />,
-  zap: <path className="sq-burst" d="M104 10 L58 88 L86 90 L66 170 L132 74 L100 74 L124 10Z" />,
-  ring: (
-    <g fill="none" className="sq-rings">
-      <circle cx="90" cy="90" r="34" strokeWidth="9" /><circle cx="90" cy="90" r="56" strokeWidth="6" /><circle cx="90" cy="90" r="78" strokeWidth="4" />
-    </g>
+  zap: () => (
+    <>
+      <circle className="sq-hit__flash" cx="90" cy="90" r="48" />
+      <path className="sq-spark" d="M100 8 60 84 88 86 70 172 128 74 100 72 122 10Z" />
+      <path className="sq-spark sq-spark--late" d="M30 60 62 74 46 90 78 104M150 118 120 104 136 92 104 80" fill="none" strokeWidth="6" strokeLinejoin="round" />
+    </>
   ),
-  bubble: (
+  ring: () => <g fill="none" className="sq-rings"><circle cx="90" cy="90" r="78" strokeWidth="9" /><circle cx="90" cy="90" r="78" strokeWidth="6" /><circle cx="90" cy="90" r="78" strokeWidth="4" /></g>,
+  bubble: () => (
     <g className="sq-bubble">
-      <circle cx="90" cy="90" r="80" fillOpacity="0.28" strokeWidth="5" />
-      <path d="M44 66 Q56 38 84 32" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
+      <circle cx="90" cy="90" r="80" fillOpacity="0.24" strokeWidth="4" />
+      <path d="M42 68Q54 38 86 30" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
+      <circle cx="128" cy="128" r="7" fill="#fff" stroke="none" fillOpacity="0.8" />
     </g>
   ),
 };
 
-function Mark({ arena, unit, kind, colour, big }) {
+function Mark({ arena, unit, kind, type, colour, big }) {
   const { x, y, scale } = arena.unit(unit);
-  const size = (big ? 240 : 176) * scale;
+  const size = (big ? 250 : 184) * scale;
+  const Shape = MARKS[kind];
   return (
-    <svg className={`sq-mark sq-mark--${kind}`} viewBox="0 0 180 180" width={size} height={size} style={{ left: x - size / 2, top: y - size / 2 - 14, color: colour }}>
-      {MARKS[kind]}
+    <svg className={`sq-mark sq-mark--${kind}`} viewBox="0 0 180 180" width={size} height={size} style={{ left: x - size / 2, top: y - size / 2 - 14, color: colour, '--dir': unit.side === 0 ? -1 : 1 }}>
+      <Shape type={type} big={big} />
     </svg>
   );
 }
 
-/** A jagged line through the points, always the same for the same points. */
-const lightning = (points) => points.slice(1).map((to, i) => {
+/** Sand kicked up round someone's feet. A wave of it rolls along the cells in turn. */
+function Dust({ arena, side, cell, late = 0 }) {
+  const { x, y, scale } = arena.centre(side, cell);
+  return range(5).map((i) => (
+    <i key={i} className="sq-dust" style={{ left: x + (i - 2) * 26 * scale, top: y + 44 * scale, '--out': `${(i - 2) * 24}px`, '--s': (0.7 + ((i * 3) % 4) * 0.2) * scale, '--late': `${late}s` }} />
+  ));
+}
+
+/** Little crosses rising off someone who was healed. */
+function Rising({ arena, unit }) {
+  const { x, y, scale } = arena.unit(unit);
+  return range(5).map((i) => <i key={i} className="sq-rising" style={{ left: x + (((i * 47) % 100) - 50) * scale, top: y + (30 - ((i * 31) % 40)) * scale, '--s': (0.7 + ((i * 3) % 4) * 0.16) * scale, '--late': `${i * 0.05}s` }} />);
+}
+
+/* ── WHAT TRAVELS ────────────────────────────────────────────────── */
+
+/** A jagged line through the points, always the same for the same points. `lean` makes a second one go its own way. */
+const lightning = (points, lean = 1) => points.slice(1).map((to, i) => {
   const from = points[i];
-  const steps = 6;
-  return Array.from({ length: steps + 1 }, (_, s) => {
-    const t = s / steps;
-    const wobble = s === 0 || s === steps ? 0 : (s % 2 ? 1 : -1) * (14 + ((s * 7 + i * 5) % 11));
-    return `${i === 0 && s === 0 ? 'M' : 'L'}${from.x + (to.x - from.x) * t} ${from.y + (to.y - from.y) * t + wobble}`;
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const long = Math.hypot(dx, dy) || 1;
+  const steps = Math.max(4, Math.round(long / 62));
+  return range(steps + 1).map((s) => {
+    const wobble = s === 0 || s === steps ? 0 : (s % 2 ? 1 : -1) * lean * (13 + ((s * 7 + i * 5) % 11));
+    const [x, y] = [from.x + (dx * s) / steps - (dy / long) * wobble, from.y + (dy * s) / steps + (dx / long) * wobble];
+    return `${i === 0 && s === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
   }).join(' ');
 }).join(' ');
 
@@ -78,29 +142,41 @@ function Travel({ arena, kind, beat, colour, byUid }) {
   const from = arena.unit(byUid.get(beat.actor));
   const to = arena.unit(byUid.get(beat.target));
   if (kind === 'zap') {
-    const stops = beat.move.shape === 'chain' ? beat.cells.map((cell) => arena.centre(beat.cellSide, cell)) : [to];
-    const path = lightning([from, ...stops]);
+    const stops = beat.move.shape === 'chain' || beat.move.shape === 'fork' ? beat.cells.map((cell) => arena.centre(beat.cellSide, cell)) : [to];
+    const [bolt, thin] = [lightning([from, ...stops]), lightning([from, ...stops], -1.7)];
     return (
-      <svg className="sq-zapline" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none">
-        <path d={path} stroke={colour} strokeWidth="16" opacity="0.5" /><path d={path} stroke="#fff" strokeWidth="5" />
+      <svg className="sq-zapline" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none" strokeLinejoin="round" strokeLinecap="round">
+        <path d={bolt} stroke={colour} strokeWidth="20" opacity="0.4" /><path d={thin} stroke={colour} strokeWidth="4" opacity="0.8" /><path d={bolt} stroke="#fff" strokeWidth="6" />
       </svg>
     );
   }
   if (kind === 'rain') {
     return beat.cells.map((cell, i) => {
       const at = arena.centre(beat.cellSide, cell);
-      return [-42, 6, 46].map((dx, n) => (
-        <span key={`${cell}-${n}`} className="sq-drop" style={{ left: at.x + dx, top: at.y - 20 + n * 12, background: colour, '--late': `${(i * 0.02 + n * 0.035).toFixed(3)}s` }} />
+      return [-46, 8, 50, -14].map((dx, n) => (
+        <i key={`${cell}-${n}`} className="sq-drop" style={{ left: at.x + dx, top: at.y - 20 + n * 14, '--c': colour, '--late': `${(i * 0.02 + n * 0.035).toFixed(3)}s` }} />
       ));
     });
   }
-  return (
-    <span
-      className={`sq-shot sq-shot--${kind}`}
-      style={{ left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px`, '--turn': `${Math.atan2(to.y - from.y, to.x - from.x)}rad`, '--c': colour }}
-    />
-  );
+  if (kind === 'beam') {
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const long = Math.hypot(dx, dy) || 1;
+    return (
+      <svg className="sq-beam" viewBox={`0 0 ${arena.width} ${arena.height}`} strokeLinecap="round">
+        <path d={`M${from.x} ${from.y - 24}L${to.x} ${to.y - 10}`} pathLength="1" stroke="#fff" strokeWidth="62" opacity="0.55" />
+        {PARTY.map((hex, i) => {
+          const off = (i - 2.5) * 8;
+          const [ox, oy] = [(-dy / long) * off, (dx / long) * off];
+          return <path key={hex} d={`M${from.x + ox * 0.4} ${from.y - 24 + oy * 0.4}L${to.x + ox} ${to.y - 10 + oy}`} pathLength="1" stroke={hex} strokeWidth="8.500" />;
+        })}
+      </svg>
+    );
+  }
+  const vars = { left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px`, '--turn': `${Math.atan2(to.y - from.y, to.x - from.x)}rad`, '--c': colour };
+  return <span className={`sq-shot sq-shot--${kind}`} style={vars} />;
 }
+
+/* ── NUMBERS ─────────────────────────────────────────────────────── */
 
 function Pop({ arena, hit, unit, tick }) {
   const { x, y } = arena.unit(unit);
@@ -118,16 +194,18 @@ function Pop({ arena, hit, unit, tick }) {
         : [...new Set(hit.statuses)].map((s) => (
           EVENT_WORDS[s]
             ? <span key={s} className="sq-pop__status">{EVENT_WORDS[s]}</span>
-            : <span key={s} className="sq-pop__status" style={{ '--s': STATUSES[s].hex }}>{STATUSES[s].icon}{tick ? '' : ` ${STATUSES[s].label}`}</span>
+            : <span key={s} className="sq-pop__status" style={{ '--s': STATUSES[s].hex }}><StatusIcon of={s} />{tick ? '' : ` ${STATUSES[s].label}`}</span>
         ))}
     </div>
   );
 }
 
+/* ── FLOURISHES, for a few passives by name ──────────────────────── */
+
 /** Paper confetti for Surprise! Spread by index, so it is the same every time. */
 function Confetti() {
   const colours = ['#f472b6', '#facc15', '#38bdf8', '#4ade80', '#a78bfa', '#fb923c'];
-  return Array.from({ length: 70 }, (_, i) => (
+  return range(70).map((i) => (
     <span
       key={i}
       className="sq-confetti"
@@ -136,9 +214,23 @@ function Confetti() {
   ));
 }
 
-function Fx({ arena, beat }) {
+/** Punch Drunk: a shock wave over the sand, from whoever has it. */
+function Shock({ arena, from }) {
+  const { x, y } = arena.unit(from);
+  return [0, 1].map((i) => <i key={i} className="sq-shock" style={{ left: x, top: y + 44, '--late': `${i * 0.14}s` }} />);
+}
+
+/** Soul Toll: the soul leaves whoever fell, and goes to whoever has it. */
+function Soul({ arena, from, to }) {
+  const [a, b] = [arena.unit(from), arena.unit(to)];
+  return <span className="sq-soul" style={{ left: a.x, top: a.y, '--tx': `${b.x - a.x}px` }}><span style={{ '--ty': `${b.y - a.y}px` }}><StatusIcon of="soul" size={50} /></span></span>;
+}
+
+/** `fallen` is the uid of whoever was knocked out last. */
+function Fx({ arena, beat, fallen }) {
   const byUid = new Map(beat.units.map((u) => [u.uid, u]));
-  const { type, move, hits } = beat;
+  const { type, move, hits, name } = beat;
+  const actor = byUid.get(beat.actor);
   const landing = type === 'impact' || type === 'assist';
   const look = landing ? LOOKS[move.vfx] : null;
   const helping = type === 'effect' ? beat.cellSide === sideOf(beat.actor) : landing && move.attack === 'wild' && isHelp(beat);
@@ -147,9 +239,13 @@ function Fx({ arena, beat }) {
   return (
     <div className="sq-layer sq-fx">
       {beat.shuffle && <Confetti />}
+      {name === 'Punch Drunk' && <Shock arena={arena} from={actor} />}
+      {name === 'Soul Toll' && byUid.has(fallen) && <Soul arena={arena} from={byUid.get(fallen)} to={actor} />}
+      {look?.dust && (move.vfx === 'wave' ? beat.cells : [byUid.get(beat.target).cell]).map((cell, i) => <Dust key={cell} arena={arena} side={beat.cellSide} cell={cell} late={0.2 + i * 0.07} />)}
       {look?.travel && beat.target !== beat.actor && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
-      {look && struck.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={look.mark} colour={colour} big={beat.special && h.uid === beat.target} />)}
-      {type === 'effect' && !beat.quick && hits.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind="burst" colour={colour} />)}
+      {look && struck.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={look.mark} type={move.type} colour={colour} big={beat.special && h.uid === beat.target} />)}
+      {type === 'effect' && !beat.quick && hits.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind="burst" type="SPIRIT" colour={colour} />)}
+      {hits.filter((h) => h.heal > 0).map((h) => <Rising key={h.uid} arena={arena} unit={byUid.get(h.uid)} />)}
       {type !== 'windup' && hits.map((h) => <Pop key={h.uid} arena={arena} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} />)}
     </div>
   );

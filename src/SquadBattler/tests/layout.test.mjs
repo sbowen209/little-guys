@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CELLS, depthOf, rowOf } from '../rules/grid.js';
-import { arenaFor } from '../ui/layout.js';
+import { PLATE, arenaFor } from '../ui/layout.js';
 
 const screen = (name, width, height, top, bottom) => ({ name, width, height, top, bottom });
 const SCREENS = [
@@ -35,7 +35,7 @@ test('every cell and readout stays on the screen and clear of the bars', () => {
       }
       const half = (unit.plate * arena.readouts) / 2;
       assert.ok(unit.x - half >= -1 && unit.x + half <= arena.width + 1, `${where}: its readout is cut off`);
-      assert.ok((unit.y + 44 + 47 * arena.readouts) * arena.scale <= size.height - size.bottom + 1, `${where}: its readout is under the bar`);
+      assert.ok((unit.y + 50 - PLATE.over + PLATE.height * arena.readouts) * arena.scale <= size.height - size.bottom + 1, `${where}: its readout is under the bar`);
     });
   }
 });
@@ -43,7 +43,7 @@ test('every cell and readout stays on the screen and clear of the bars', () => {
 test('names are never smaller than 11 pixels, but for the smallest screens', () => {
   for (const size of SCREENS) {
     const { scale, readouts } = arenaFor(size);
-    assert.ok(17 * scale * readouts >= (Math.min(size.width, size.height) < 350 ? 9 : 10.8), `${size.name}: ${(17 * scale * readouts).toFixed(1)}`);
+    assert.ok(PLATE.name * scale * readouts >= (Math.min(size.width, size.height) < 350 ? 9 : 10.8), `${size.name}: ${(PLATE.name * scale * readouts).toFixed(1)}`);
   }
 });
 
@@ -54,6 +54,20 @@ test('readouts next to each other do not overlap', () => {
       if ((side === otherSide && cell === otherCell) || Math.abs(unit.y - other.y) > 1) return;
       assert.ok(Math.abs(unit.x - other.x) >= ((unit.plate + other.plate) / 2) * arena.readouts, `${size.name}: ${cell} and ${otherCell}`);
     }));
+  }
+});
+
+test('nobody\'s head is behind the name and bars of whoever stands above it, and nobody is tiny', () => {
+  for (const size of SCREENS) {
+    const arena = arenaFor(size);
+    everyCell(arena, (side, cell, unit) => {
+      const head = unit.y + 50 - unit.tallest;
+      assert.ok(unit.tallest * arena.scale > (size.width < 350 ? 30 : 58), `${size.name}: ${side ? 'b' : 'a'}${cell} may be ${(unit.tallest * arena.scale).toFixed(0)} high`);
+      everyCell(arena, (_, __, other) => {
+        const overlaps = Math.abs(unit.x - other.x) < 80 + (other.plate * arena.readouts) / 2;
+        if (other.y < unit.y - 1 && overlaps) assert.ok(other.y + 50 - PLATE.over + PLATE.height * arena.readouts <= head, `${size.name}: ${side ? 'b' : 'a'}${cell}`);
+      });
+    });
   }
 });
 
