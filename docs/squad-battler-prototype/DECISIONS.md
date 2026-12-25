@@ -7,6 +7,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Every pet has exactly 2 passives. The four legendaries (Fruit Punch, Sprinkles, Syrup, Hellberus) have 3, one of them marked legendary.
 - Every unit is one simple card: Role, Defensive affinity, Health, Attack (type), Melee or ranged, Physical defence, Affinity defence, Special, Passives. No moves that change with position.
 - Only Pet Battler pets, enemies included. Stay close to the Pet Battler's roles and its special at 100 charge. No dice.
+- Tanks draw attacks: with a choice of targets, an enemy is 2 times as likely to pick a tank as anyone else.
 - Roles should feel like their names: tanks feel like tanks, supports support. Fights should be fairly long, not bursty.
 - The engine (`rules/simulate.js`) never names a pet. Passives and specials are data with generic hooks.
 - Pet descriptions are plain and factual, one or two sentences. No jokes, metaphors or cheeky lines.

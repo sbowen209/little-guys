@@ -558,7 +558,7 @@ test('a hit on a Faded unit does half damage', () => {
   assert.ok(Math.abs(mean(totals.faded) / mean(totals.plain) - TUNING.FADE_DAMAGE) < 0.05);
 });
 
-test('Tanks draw attacks: with a choice of targets, they are picked far more often', () => {
+test('Tanks draw attacks: with a choice of targets, they are picked twice as often', () => {
   const teamB = [{ id: 'dragon_turtle', cell: 7 }, { id: 'wild_cat', cell: 9 }];
   let tank = 0;
   let other = 0;
@@ -568,7 +568,7 @@ test('Tanks draw attacks: with a choice of targets, they are picked far more oft
     if (!first || first.units.some((u) => u.side === 1 && !u.alive)) continue;
     if (first.target === 'b7') tank += 1; else other += 1;
   }
-  assert.ok(Math.abs(tank / other - TUNING.TANK_DRAW) < 1.2, `${tank} to ${other}`);
+  assert.ok(Math.abs(tank / other - TUNING.TANK_DRAW) < 0.5, `${tank} to ${other}`);
 });
 
 test('Toxic Terrain poisons both squads but never Syrup, and allies are not blamed for it', () => {

@@ -35,7 +35,7 @@ export const TUNING = {
   SUPPORT_SHARE: 0.15,
   SUPPORT_BOOST: 18,
   /** How much likelier a random pick is to land on a Tank than on anyone else in reach. */
-  TANK_DRAW: 4,
+  TANK_DRAW: 2,
 
   /** Damage each stack deals at the end of every round. */
   POISON_PER_STACK: 2,

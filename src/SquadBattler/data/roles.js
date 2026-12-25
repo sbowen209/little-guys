@@ -8,7 +8,7 @@ import { ROLE, ROLE_META } from '../../Pets/data/constants.js';
 import { TUNING as T } from '../rules/tuning.js';
 
 const role = (id, text) => ({ ...ROLE_META[id], text });
-const draws = 'Draws attacks: enemies are far more likely to pick it over anyone else they could hit.';
+const draws = `Draws attacks: with a choice of targets, an enemy is ${T.TANK_DRAW} times as likely to pick it as anyone else.`;
 
 export const ROLES = {
   [ROLE.ATTACKER]:     role(ROLE.ATTACKER,
