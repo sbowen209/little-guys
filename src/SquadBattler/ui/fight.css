@@ -445,7 +445,7 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-turn { display: grid; justify-items: center; gap: 10px; text-align: center; line-height: 1.45; }
 .sq-turn .sq-btn { width: 100%; min-height: 48px; }
 
-/* ── 6. SMALLER SCREENS. Keep the first condition in step with barZoom in FightScreen.jsx ── */
+/* ── 6. SMALLER SCREENS. Keep the first condition in step with barZoom in useStage.js ── */
 
 @container fight (max-width: 1199px) or (max-height: 639px) {
   .sq-hud { padding: 8px 10px 0; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); }

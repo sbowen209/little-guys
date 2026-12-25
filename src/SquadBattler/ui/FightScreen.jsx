@@ -3,7 +3,7 @@
  * laid over it at their own size. Nothing here decides anything: it only draws the current beat.
  */
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { ELEMENT_META } from '../rules/types.js';
 import { STATUSES } from '../data/statuses.js';
@@ -12,6 +12,7 @@ import { usePageLock } from './usePageLock.js';
 import { TOUCH, useMedia } from './media.js';
 import { chooseFullScreen, useFullScreen, useFullScreenHere } from './fullScreen.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
+import { onStage, useStage, useStillness } from './useStage.js';
 import { isHit, moveColour } from './describe.js';
 import { AttackChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
@@ -22,39 +23,9 @@ import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
 import Fx from './Fx.jsx';
 import Sheet from './Sheet.jsx';
+import FullScreenPrompt from './FullScreenPrompt.jsx';
 import { UnitCard, UnitInfo } from './UnitInfo.jsx';
 import './fight.css';
-
-/** On a big screen the bars grow with the arena. On a small one they have sizes of their own (fight.css). */
-const barZoom = (width, height) => (width < 1200 || height < 640 ? 1 : Math.max(0.8, Math.min(width / 1600, height / 900)));
-
-/**
- * Measures the screen and the bars over it, and works out the arena for the space between them.
- * Layout sizes, not places on screen, so it is right for a fight that lies on its side too.
- */
-function useArena() {
-  const frame = useRef(null);
-  const top = useRef(null);
-  const bottom = useRef(null);
-  const [arena, setArena] = useState(null);
-  const [zoom, setZoom] = useState(1);
-  useLayoutEffect(() => {
-    let before = '';
-    const fit = () => {
-      const { clientWidth: width, clientHeight: height } = frame.current;
-      setZoom(barZoom(width, height));
-      const screen = { width, height, top: top.current.offsetHeight, bottom: bottom.current.offsetHeight };
-      const now = JSON.stringify(screen);
-      if (now !== before) setArena(arenaFor(screen));
-      before = now;
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    for (const { current } of [frame, top, bottom]) observer.observe(current);
-    return () => observer.disconnect();
-  }, []);
-  return { frame, top, bottom, arena, zoom };
-}
 
 function CutIn({ beat, byUid, light }) {
   const actor = byUid.get(beat.actor);
@@ -77,23 +48,6 @@ function RoundRibbon({ beat: { round, stagnation } }) {
       <strong><span aria-hidden="true">{COBWEB}</span> Stagnation {stagnation.level === 1 ? 'begins' : stagnation.level}</strong>
       <StagnationEffects stagnation={stagnation} />
     </div>
-  );
-}
-
-/** Shown once, over the first fight on a phone. */
-function FullScreenPrompt({ onChoose }) {
-  return (
-    <Sheet label="Fight in full screen?" onClose={() => onChoose(false)}>
-      <div className="sq-turn">
-        <svg viewBox="0 0 120 84" width="120" height="84" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" aria-hidden="true">
-          <rect x="42" y="8" width="36" height="66" rx="7" opacity="0.35" /><rect x="22" y="23" width="76" height="38" rx="7" /><path d="M32 42h10M78 42h10M60 34v16" strokeLinecap="round" />
-        </svg>
-        <h2>Fight in full screen?</h2>
-        <p>Turn your phone sideways: the squads stand side by side and everything is larger. The button with four corners, next to Log, switches it on and off.</p>
-        <button type="button" className="sq-btn sq-btn--go" onClick={() => onChoose(true)}>Go full screen</button>
-        <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onChoose(false)}>Stay upright</button>
-      </div>
-    </Sheet>
   );
 }
 
@@ -124,16 +78,6 @@ const Warm = memo(function Warm() {
 /** The arena shows first, and the symbols follow while the first round is announced. */
 const WARM_AFTER = 120;
 
-/** Holds everything in the arena still while the fight is paused. */
-function useStillness(frame, paused) {
-  useEffect(() => {
-    if (!paused) return undefined;
-    const moving = frame.current.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
-    moving.forEach((a) => a.pause());
-    return () => moving.forEach((a) => a.play());
-  }, [frame, paused]);
-}
-
 /** For every beat: the last one in which the sand turned to swamp, and who had been knocked out last. */
 const pastOf = (beats) => {
   const past = [];
@@ -152,7 +96,7 @@ const DWELL = 350;
 
 export default function FightScreen({ fight, team, title = 'Your squad', startSpeed, onDone, onLeave }) {
   const { index, beat, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(fight.beats, { startSpeed });
-  const { frame, top, bottom, arena, zoom } = useArena();
+  const { frame, top, bottom, stage: arena, zoom } = useStage(arenaFor);
   const light = useMedia(TOUCH);
   useStillness(frame, paused);
   const [warm, setWarm] = useState(false);
@@ -185,9 +129,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
 
   /** Whoever is nearest to a pointer, no further off than this many arena units. */
   const nearest = (e, reach) => {
-    const box = frame.current.getBoundingClientRect();
-    // On its side, the fight's left edge is along the top of the screen.
-    const [x, y] = (turned ? [e.clientY - box.top, box.right - e.clientX] : [e.clientX - box.left, e.clientY - box.top]).map((n) => n / arena.scale);
+    const [x, y] = onStage(frame.current, arena, turned, e);
     const near = beat.units.filter((u) => u.alive).map((u) => { const at = arena.unit(u); return { uid: u.uid, far: Math.hypot(at.x - x, at.y - y) }; }).sort((a, b) => a.far - b.far)[0];
     return near && near.far <= reach ? near.uid : null;
   };

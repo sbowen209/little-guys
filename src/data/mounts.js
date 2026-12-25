@@ -81,16 +81,16 @@ export const PLAYER_PRESETS = [
 ];
 
 export const AVAILABLE_PASSIVES = [
-  { id: 'headstrong', label: 'Headstrong', desc: 'First failed jump does not result in a crash/daze.' },
-  { id: 'super_charged', label: 'Super Charged', desc: 'Rolling a 1 grants advantage on the next roll.' },
-  { id: 'corner_demon', label: 'Corner Demon', desc: 'Advantage on first turn.' },
-  { id: 'jumper', label: 'Jumper', desc: 'Advantage on first jump.' },
-  { id: 'resilient', label: 'Resilient', desc: 'Gain +1 to all dice rolls when behind by 3 or more spaces at the start of the turn.' },
-  { id: 'strider', label: 'Strider', desc: '+1 to speed rolls, stacking each consecutive speed roll. Resets on failed jump or hitting a turn.' },
-  { id: 'strong_finisher', label: 'Strong Finisher', desc: '+2 to all turn rolls on the final turn of the track.' },
-  { id: 'tunneling', label: 'Tunneling', desc: 'Automatically passes the first jump of the race.' },
-  { id: 'winged', label: 'Winged', desc: 'Gain an extra 1d2 distance upon successfully clearing a jump.' },
-  { id: 'soar', label: 'Soar', desc: 'Advantage on speed rolls while in first place.' }
+  { id: 'headstrong', label: 'Headstrong', desc: 'The first failed jump ends the move as usual, but the next roll is not halved.' },
+  { id: 'super_charged', label: 'Super Charged', desc: 'After moving only 1 space, or rolling 1 on a jump, the next roll has Advantage.' },
+  { id: 'corner_demon', label: 'Corner Demon', desc: 'Advantage on the first Turning roll of the race.' },
+  { id: 'jumper', label: 'Jumper', desc: 'Advantage on the first Jump roll of the race.' },
+  { id: 'resilient', label: 'Resilient', desc: '+1 to every roll in a turn that starts 3 or more spaces behind.' },
+  { id: 'strider', label: 'Strider', desc: 'Each Speed roll adds +1 to the next one. Starts again after a failed jump or on reaching a turn.' },
+  { id: 'strong_finisher', label: 'Strong Finisher', desc: '+2 to every Turning roll in the last turn of the track.' },
+  { id: 'tunneling', label: 'Tunneling', desc: 'Clears the first jump of the race without rolling.' },
+  { id: 'winged', label: 'Winged', desc: 'Moves 1 or 2 spaces further after every jump it clears.' },
+  { id: 'soar', label: 'Soar', desc: 'Advantage on Speed rolls while level or in the lead.' }
 ];
 
 // -----------------------------------------------------------------------------
@@ -124,7 +124,7 @@ export const generateOpponent = (index, isAce = false) => {
 
   // Tiered Rarity Pool Generation
   const rarityRoll = Math.random();
-  let speciesPool = [];
+  let speciesPool;
   
   if (rarityRoll < 0.60) {
      speciesPool = ['tauros', 'harehorse']; // 60% Common
@@ -183,7 +183,7 @@ export const generateOpponent = (index, isAce = false) => {
     if (speciesId === 'perseus') passives.push('jumper'); 
   }
 
-  let winRateBase = 0.5;
+  let winRateBase;
   if (natureSum >= 3) winRateBase = 0.65 + (Math.random() * 0.1);
   else if (natureSum <= -3) winRateBase = 0.25 + (Math.random() * 0.1);
   else winRateBase = 0.45 + (Math.random() * 0.15);

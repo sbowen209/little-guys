@@ -1,0 +1,264 @@
+/*
+ * race.css: the course, the racers and what the race adds to the bars. The bars, the log, the
+ * cards and the controls are the Squad Battler's (fight.css), so both games feel the same.
+ *
+ * What is inside .sq-stage is measured in course units, which course.js scales to the screen.
+ * There, --p is how much larger names are drawn on a small screen. Animations divide by --sp,
+ * the playback speed.
+ */
+
+/* ── 1. THE COURSE ───────────────────────────────────────────────── */
+
+.rc-race { background: #5f8c38; }
+.rc-course, .rc-part { position: absolute; }
+.rc-course { inset: 0; }
+.rc-part { display: block; overflow: visible; }
+.rc-numbers { font: 700 17px Georgia, serif; }
+
+.rc-embers { transform-box: fill-box; transform-origin: center; animation: rcEmber 3.2s ease-in-out infinite; }
+@keyframes rcEmber { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+.rc-sign { position: absolute; translate: -50% -50%; scale: var(--z); display: inline-flex; align-items: center; gap: 4px; height: 25px; padding: 0 9px 0 6px; border-radius: 6px; background: #fff8e6; border: 2px solid var(--tone); color: var(--tone); font: 700 16px/1 "Segoe UI", system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 0 rgb(59 35 18 / 0.35); }
+.rc-sign svg { width: 16px; height: 16px; }
+.rc-sign--jump { --tone: #1d7a50; }
+.rc-sign--hard { --tone: #b5301f; }
+.rc-sign--turn { --tone: #b5432c; }
+
+/* The space a pointer is on. */
+.rc-spot { position: absolute; width: 34px; height: 20px; margin: -10px -17px; border-radius: 50%; border: 3px solid #fff; background: rgb(255 255 255 / 0.4); box-shadow: 0 0 0 2px rgb(42 29 13 / 0.5); transform: scale(var(--s)); }
+
+/* ── 2. THE RACERS. The size is in course.js too ─────────────────── */
+
+.rc-racer { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+/* Makes way when the other one needs the room. A run is not a transition: Racer.jsx plays it. */
+.rc-racer:not(.is-moving) { transition: transform calc(0.35s / var(--sp)) ease-in-out; }
+.rc-racer__size { position: absolute; left: 0; top: 0; }
+.rc-racer__body { position: absolute; left: -67px; bottom: -7px; width: 134px; height: 134px; transform-origin: 50% 92%; }
+.rc-racer__art { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 1px 1px rgb(42 24 8 / 0.5)); }
+.rc-racer__shadow { position: absolute; left: -50px; top: -10px; width: 100px; height: 21px; border-radius: 50%; background: rgb(48 26 8 / 0.34); }
+/* A lit ring on the ground for whose turn it is, in its own colour. */
+.rc-racer__ring { position: absolute; left: -63px; top: -17px; width: 126px; height: 36px; border-radius: 50%; border: 4px solid transparent; transition: border-color 0.15s, background 0.15s; }
+.rc-racer--own { --side: var(--own); }
+.rc-racer--foe { --side: var(--foe); }
+.is-acting .rc-racer__ring { border-color: #fff; background: color-mix(in srgb, var(--side) 55%, transparent); }
+.is-pointed .rc-racer__ring { border-color: var(--gold); }
+
+.rc-racer__body.is-idle { animation: rcIdle 2.6s ease-in-out infinite; }
+.rc-racer--foe .rc-racer__body.is-idle { animation-delay: -1.1s; }
+@keyframes rcIdle { 50% { transform: scaleY(1.018); } }
+.rc-racer__body.is-ready { animation: rcReady calc(0.45s / var(--sp)) ease-out both; }
+@keyframes rcReady { 40% { transform: translateX(-7px) scale(1.04, 0.95); } 100% { transform: translateX(-3px); } }
+.rc-racer__body.is-run { animation: rcGallop calc(0.32s / var(--sp)) ease-in-out infinite; }
+@keyframes rcGallop { 0%, 100% { transform: rotate(3.500deg); } 25% { transform: translateY(-9px) rotate(0); } 50% { transform: translateY(-5px) rotate(-4deg); } 80% { transform: translateY(0) rotate(1deg); } }
+.rc-racer__body.is-leap { animation: rcLeap calc(0.64s / var(--sp)) both; }
+@keyframes rcLeap {
+  0% { transform: rotate(0); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  45% { transform: translateY(-74px) rotate(-9deg); animation-timing-function: cubic-bezier(.5, 0, .8, .4); }
+  86% { transform: translateY(0) rotate(8deg) scale(1.05, 0.93); } 100% { transform: none; }
+}
+.rc-racer__body.is-duck { animation: rcDuck calc(0.64s / var(--sp)) ease-in-out both; }
+@keyframes rcDuck { 35%, 65% { transform: translateY(12px) scaleY(0.12); opacity: 0.5; } }
+.rc-racer__body.is-fall { animation: rcFall calc(0.95s / var(--sp)) both; }
+@keyframes rcFall {
+  0% { transform: none; } 26% { transform: translateY(-34px) rotate(16deg); } 48% { transform: translateY(6px) rotate(74deg); }
+  62% { transform: translateY(-4px) rotate(66deg); } 74% { transform: translateY(6px) rotate(70deg); } 100% { transform: none; }
+}
+.rc-racer__body.is-stumble { animation: rcStumble calc(0.85s / var(--sp)) both; }
+@keyframes rcStumble { 26% { transform: translateY(-34px) rotate(10deg); } 50% { transform: translateY(2px) rotate(20deg); } 68% { transform: rotate(-9deg); } 84% { transform: rotate(4deg); } }
+.rc-racer__body.is-skid { animation: rcSkid calc(0.6s / var(--sp)) ease-out both; }
+@keyframes rcSkid { 20% { transform: rotate(-13deg) translateX(8px); } 60% { transform: rotate(-9deg) translateX(3px); } }
+.rc-racer__body.is-win { animation: rcWin 0.7s ease-in-out infinite; }
+@keyframes rcWin { 45% { transform: translateY(-26px) rotate(-6deg); } }
+
+/* Dust from the hooves, left behind on the track. */
+.rc-dust { position: absolute; left: -34px; top: -6px; }
+.rc-dust i { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #efd3a8; opacity: 0; animation: rcDust calc(0.5s / var(--sp)) ease-out infinite; }
+.rc-dust i:nth-child(2) { animation-delay: calc(0.09s / var(--sp)); top: 5px; }
+.rc-dust i:nth-child(3) { animation-delay: calc(0.18s / var(--sp)); top: -4px; }
+.rc-dust i:nth-child(4) { animation-delay: calc(0.27s / var(--sp)); }
+.rc-dust i:nth-child(5) { animation-delay: calc(0.36s / var(--sp)); top: 4px; }
+.rc-dust i:nth-child(6) { animation-delay: calc(0.45s / var(--sp)); top: -3px; }
+@keyframes rcDust { 0% { opacity: 0.85; transform: translate(0, 0) scale(0.35); } 100% { opacity: 0; transform: translate(-46px, -17px) scale(1.5); } }
+.rc-dust--fall { left: 10px; }
+.rc-dust--fall i { animation-iteration-count: 1; animation-duration: calc(0.75s / var(--sp)); animation-delay: calc(0.42s / var(--sp)); animation-name: rcBurst; background: #e2bd88; }
+.rc-dust--fall i:nth-child(1) { --x: -60px; --y: -14px; } .rc-dust--fall i:nth-child(2) { --x: 58px; --y: -16px; } .rc-dust--fall i:nth-child(3) { --x: -30px; --y: -44px; }
+.rc-dust--fall i:nth-child(4) { --x: 32px; --y: -40px; } .rc-dust--fall i:nth-child(5) { --x: 78px; --y: 0; } .rc-dust--fall i:nth-child(6) { --x: -78px; --y: 2px; }
+@keyframes rcBurst { 0% { opacity: 0.95; transform: scale(0.4); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.9); } }
+.rc-dust--skid { left: 30px; }
+.rc-dust--skid i { animation-iteration-count: 2; }
+
+/* Dazed: stars go round its head until the halved roll. */
+.rc-stars { position: absolute; left: -30px; top: -120px; width: 60px; height: 22px; }
+.rc-stars i { position: absolute; left: 22px; top: 4px; width: 15px; height: 15px; background: #ffd84a; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 97%, 50% 75%, 20% 97%, 30% 60%, 0 38%, 38% 36%); animation: rcStar 1.8s linear infinite; }
+.rc-stars i:nth-child(2) { animation-delay: -0.6s; } .rc-stars i:nth-child(3) { animation-delay: -1.2s; }
+@keyframes rcStar { 0%, 100% { transform: translate(27px, 0) scale(0.9); } 25% { transform: translate(0, 9px) scale(1.12); } 50% { transform: translate(-27px, 0) scale(0.9); } 75% { transform: translate(0, -8px) scale(0.7); } }
+
+/* Its name and space, over its head or under its feet, and what is on it beyond that. */
+.rc-plate { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform 0.22s ease-out; }
+.rc-plate__box { position: absolute; left: 0; top: 0; translate: -50% -50%; scale: var(--p); }
+.rc-plate__name { display: flex; align-items: center; height: 27px; border-radius: 8px; background: rgb(38 26 12 / 0.94); border: 2px solid var(--side); overflow: hidden; color: #fff; white-space: nowrap; box-shadow: 0 2px 5px rgb(42 24 8 / 0.45); }
+.rc-plate__name b { padding: 0 8px; font: 700 16px/1 "Segoe UI", system-ui, sans-serif; }
+.rc-plate__name span { min-width: 34px; height: 100%; display: grid; place-items: center; padding: 0 6px; background: var(--side); font: 800 15px/1 "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.rc-plate__tags { position: absolute; top: 1px; display: flex; gap: 4px; }
+.has-right .rc-plate__tags { left: calc(100% + 4px); }
+.has-left .rc-plate__tags { right: calc(100% + 4px); }
+.rc-tag { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 8px; border: 2px solid #fff; color: #fff; background: #1f8a5a; animation: rcTag 0.3s ease-out; }
+.rc-tag.is-bad { background: #b5760a; }
+.rc-tag svg { width: 15px; height: 15px; }
+.rc-tag b { font: 800 13px/1 "Segoe UI", system-ui, sans-serif; }
+@keyframes rcTag { from { transform: scale(0); } 70% { transform: scale(1.25); } }
+
+/* A word over a racer for what just happened. */
+.rc-pop { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2000; pointer-events: none; }
+.rc-pop span { position: absolute; translate: -50% -50%; scale: var(--p); display: inline-flex; align-items: center; gap: 6px; font: 700 34px/1 Georgia, serif; color: #fff; white-space: nowrap; -webkit-text-stroke: 7px var(--peat); paint-order: stroke fill; animation: rcPop calc(1.2s / var(--sp)) both; }
+.rc-pop svg { width: 26px; height: 26px; filter: drop-shadow(0 0 1px var(--peat)) drop-shadow(0 0 1px var(--peat)) drop-shadow(0 0 1px var(--peat)); }
+.rc-pop .is-good { color: #b8f58a; } .rc-pop .is-bad { color: #ff9a80; } .rc-pop .is-warn { color: #ffd23f; }
+.rc-pop .is-landing { animation-delay: calc(0.3s / var(--sp)); }
+@keyframes rcPop { 0% { opacity: 0; transform: translateY(18px) scale(0.5); } 18% { opacity: 1; transform: translateY(-20px) scale(1.12); } 30% { transform: translateY(-20px); } 78% { opacity: 1; transform: translateY(-26px); } 100% { opacity: 0; transform: translateY(-40px); } }
+
+/* ── 3. THE BARS ─────────────────────────────────────────────────── */
+
+.rc-hud { grid-template-columns: 1fr 104px 1fr; }
+.rc-hud > .sq-side-panel { grid-row: 1; }
+.rc-hud > .sq-side-panel--own { grid-column: 1; }
+.rc-hud > .sq-medal { grid-column: 2; grid-row: 1; }
+.rc-hud > .sq-side-panel--foe { grid-column: 3; }
+.rc-side .sq-side-panel__name small { font-size: 0.78em; font-weight: 600; color: var(--text-dim); }
+.rc-ahead { display: none; margin-left: 7px; padding: 0 6px; border-radius: 6px; background: var(--gold); color: #2b1d02; font-style: normal; font-size: 0.86em; }
+.rc-side.is-acting { background: rgb(38 26 12 / 0.95); }
+.rc-total .sq-total__fill { transition: transform calc(var(--run) / var(--sp)) cubic-bezier(.3, .1, .35, 1) !important; }
+.rc-total i { position: absolute; top: 0; bottom: 0; }
+.rc-total__turn { left: var(--at); width: var(--long); background: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.2) 0 5px, transparent 5px 10px); }
+.rc-total__jump { left: var(--at); width: 3px; margin-left: -1.5px; background: #fff4d2; box-shadow: 0 0 0 1px rgb(42 24 8 / 0.5); }
+.sq-side-panel--foe .rc-total i { left: auto; right: var(--at); margin-left: 0; }
+.sq-side-panel--foe .rc-total__jump { margin-right: -1.5px; }
+.rc-lead { padding: 4px 14px; border-radius: 99px; background: rgb(38 26 12 / 0.88); border: 2px solid #6d5a3e; color: #fff; font-size: 16px; white-space: nowrap; }
+.rc-lead--own { border-color: var(--own); } .rc-lead--foe { border-color: var(--foe); }
+.sq-fight.is-logged .rc-lead { visibility: hidden; }
+
+.rc-now .sq-now__what { width: 200px; min-width: 0; }
+.rc-now .sq-now__what > strong { display: flex; align-items: center; gap: 8px; font-size: 25px; }
+.rc-now__stat { flex: none; padding: 3px; border-radius: 7px; background: var(--stat); color: #fff; }
+.rc-now__result { flex: 1; flex-wrap: nowrap; align-items: center; gap: 18px; max-height: none; min-width: 0; }
+.rc-now__say { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.rc-now__say b { font: 700 23px/1.15 Georgia, serif; white-space: nowrap; }
+.rc-now__say small { font-size: 15px; color: var(--text-dim); }
+/* Held back until the die has landed. */
+.rc-now__say.is-late { animation: rcLate calc(0.6s / var(--sp)) both; }
+@keyframes rcLate { 0%, 70% { opacity: 0; } 100% { opacity: 1; } }
+
+.rc-dice { display: flex; align-items: center; gap: 8px; flex: none; }
+.rc-die { position: relative; width: 58px; height: 70px; display: grid; justify-items: center; }
+.rc-die svg { width: 56px; height: 56px; animation: rcRoll calc(0.5s / var(--sp)) cubic-bezier(.2, .7, .4, 1) both; }
+.rc-die path { fill: var(--die); stroke: rgb(255 255 255 / 0.85); stroke-width: 2; stroke-linejoin: round; }
+.rc-die .rc-die__edges { fill: none; stroke: rgb(255 255 255 / 0.28); stroke-width: 1.500; }
+.rc-die b { position: absolute; top: 0; height: 56px; display: grid; place-items: center; font: 900 25px/1 Georgia, serif; font-variant-numeric: lining-nums; color: #fff; text-shadow: 0 2px 3px rgb(0 0 0 / 0.45); animation: rcLate calc(0.42s / var(--sp)) both; }
+.rc-die small { font-size: 12px; line-height: 12px; font-weight: 600; color: var(--text-dim); }
+.rc-die--speed { --die: #2277c4; } .rc-die--jump { --die: #238a5d; } .rc-die--turning { --die: #c34a34; }
+.rc-die.is-best path:first-child { fill: #d9940f; }
+.rc-die.is-out { opacity: 0.4; }
+@keyframes rcRoll { from { transform: rotate(-420deg) scale(0.5); } }
+.rc-bonus { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; background: #1f6a48; color: #fff; font-size: 16px; font-weight: 700; }
+.rc-bonus.is-bad { background: #8d5a06; }
+
+.rc-log h3 { margin: 0 0 6px; padding: 0 !important; }
+.sq-fightlog .rc-log__line { font-size: 15px; font-weight: 400; color: #e9dcc3; }
+.rc-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ── 4. THE FINISH ───────────────────────────────────────────────── */
+
+.rc-finish { position: absolute; z-index: 70; inset: 0; pointer-events: none; overflow: hidden; --c: var(--own); }
+.rc-finish--foe { --c: var(--foe); }
+.rc-finish__band { position: absolute; left: -60px; right: -60px; top: 48cqh; height: 30cqmin; translate: 0 -50%; rotate: -3deg; background: linear-gradient(color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000)); border-block: clamp(3px, 0.8cqmin, 9px) solid #fff; animation: sqBand 0.26s ease-out both; }
+.rc-finish__art { position: absolute; left: 12cqw; top: calc(48cqh - 25cqmin); height: 46cqmin; max-width: 38cqw; object-fit: contain; filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.45)); animation: rcEnter 0.5s cubic-bezier(.2, .8, .3, 1.1) both; }
+.rc-finish__text { position: absolute; left: 47cqw; right: 3cqw; top: 48cqh; translate: 0 -50%; display: flex; flex-direction: column; color: #fff; font-family: Georgia, serif; font-weight: 700; animation: rcEnter 0.5s 0.08s cubic-bezier(.2, .8, .3, 1) both; }
+.rc-finish__text strong { font-size: min(11cqmin, 7cqw); line-height: 1.05; -webkit-text-stroke: 0.12em var(--peat); paint-order: stroke fill; }
+.rc-finish__text span { font-size: clamp(17px, 4cqmin, 46px); -webkit-text-stroke: 0.16em var(--peat); paint-order: stroke fill; }
+@keyframes rcEnter { from { transform: translateX(-46cqw); opacity: 0; } }
+.rc-confetti { position: absolute; inset: 0; }
+.rc-confetti i { position: absolute; left: var(--x); top: -24px; width: 11px; height: 17px; background: var(--c); rotate: var(--r); animation: rcConfetti 2.4s var(--d) linear infinite; }
+@keyframes rcConfetti { to { transform: translateY(110cqh) rotate(540deg); } }
+
+/* ── 5. CARDS ────────────────────────────────────────────────────── */
+
+.rc-hovercard { top: 100px; bottom: 122px; }
+.rc-hovercard .sq-info .sq-info__body { columns: auto; }
+.rc-spent { opacity: 0.6; }
+.rc-info em { font-style: normal; color: var(--gold); }
+.rc-info .rc-tag { animation: none; }
+.rc-stats { display: grid; gap: 5px; }
+.rc-stats li { display: grid; grid-template-columns: 20px 62px 1fr 26px; align-items: center; gap: 2px 8px; }
+.rc-stats svg { width: 18px; height: 18px; color: var(--stat); }
+.rc-stats span { font-weight: 600; }
+.rc-stats i { height: 9px; border-radius: 5px; background: rgb(0 0 0 / 0.28); overflow: hidden; }
+.rc-stats em { display: block; height: 100%; border-radius: 5px; background: var(--stat); }
+.rc-stats b { text-align: right; font-variant-numeric: tabular-nums; }
+.rc-stats small { grid-column: 2 / -1; font-size: 0.92em; color: var(--text-dim); }
+
+.rc-space { position: absolute; z-index: 94; width: 226px; margin-left: -113px; padding: 8px 12px; border-radius: 12px; background: rgb(38 26 12 / 0.96); border: 2px solid var(--gold); font-size: 0.86rem; line-height: 1.3; pointer-events: none; animation: sqInfo 0.12s ease-out; }
+.rc-space.is-over { translate: 0 -100%; }
+.rc-space strong { display: flex; align-items: center; gap: 6px; }
+.rc-space small { margin-left: auto; font-weight: 600; color: var(--text-dim); }
+.rc-space p { color: #e9dcc3; }
+
+/* ── 6. SMALLER SCREENS. The same conditions as fight.css ────────── */
+
+@container fight (max-width: 1199px) or (max-height: 639px) {
+  .rc-hud { grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); }
+  .rc-lead { padding: 2px 12px; font-size: 14px; }
+  .rc-now .sq-now__what { width: 142px; }
+  .rc-now .sq-now__what > strong { font-size: 18px; gap: 6px; }
+  .rc-now__result { gap: 12px; }
+  .rc-now__say b { font-size: 18px; }
+  .rc-now__say small { font-size: 13px; line-height: 1.15; }
+  .rc-die { width: 44px; height: 56px; }
+  .rc-die svg { width: 43px; height: 43px; }
+  .rc-die b { height: 43px; font-size: 19px; }
+  .rc-bonus { padding: 2px 6px; font-size: 14px; }
+  .rc-hovercard { top: 70px; bottom: 90px; }
+}
+@container fight (max-width: 600px) and (max-aspect-ratio: 1/1) {
+  .rc-hud { grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr); }
+  .sq-signs .rc-lead { display: none; }
+  .rc-ahead { display: inline; }
+  .sq-side-panel.rc-side { flex-direction: row; gap: 7px; height: 64px; padding: 0 7px; }
+  .sq-side-panel--foe.rc-side { flex-direction: row-reverse; }
+  .rc-side .sq-side-panel__main { flex: 1; }
+  .rc-side .sq-side-panel__name { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.25; margin-bottom: 3px; }
+  .sq-side-panel--foe.rc-side .sq-side-panel__name { flex-direction: column; align-items: flex-end; }
+  .rc-side .sq-side-panel__name strong { max-width: 100%; }
+  .rc-side .sq-side-panel__name small { display: none; }
+  .rc-side .sq-face { width: 32px; height: 32px; }
+  .rc-side .sq-face img { width: 28px; height: 28px; }
+  .rc-hud .sq-medal { margin-top: -1px; }
+  .rc-now .sq-now__what { width: auto; }
+  .rc-now .sq-now__what > strong { grid-column: 1 / -1; }
+  .sq-now.rc-now { height: 118px; grid-template: "art what" 46px "result result" 56px / 46px minmax(0, 1fr); }
+  .rc-now .rc-now__result { height: 56px; max-height: none; }
+  .rc-now.is-plain .rc-now__result { justify-content: center; text-align: center; }
+  .rc-now.is-plain .sq-now__what > strong { justify-content: center; }
+  .rc-pop span { font-size: 30px; }
+}
+@container fight (max-height: 519px) and (min-aspect-ratio: 3/2) {
+  .rc-hud { grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr); }
+  .sq-signs .rc-lead { display: none; }
+  .rc-ahead { display: inline; }
+  .rc-now .sq-now__what { width: 122px; max-width: none; }
+  .rc-now .sq-now__what > strong { font-size: 16px; overflow: visible; }
+  .rc-die { width: 40px; height: 48px; }
+  .rc-die svg { width: 37px; height: 37px; }
+  .rc-die b { height: 37px; font-size: 17px; }
+  .rc-die small { font-size: 11px; line-height: 10px; }
+  .rc-now__say b { font-size: 16px; }
+  .rc-now__say small { font-size: 12px; }
+  .rc-hovercard { top: 50px; bottom: 64px; }
+}
+
+/* ── 7. PHONES, AND WHOEVER ASKS FOR LESS MOVEMENT ───────────────── */
+
+.is-light .rc-racer__body.is-idle, .is-light .rc-embers { animation: none; }
+.is-light .rc-racer__art { filter: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rc-racer__body, .rc-embers, .rc-stars i, .rc-die svg, .rc-finish__art, .rc-finish__text, .rc-finish__band, .rc-tag { animation: none !important; }
+  .rc-dust, .rc-confetti { display: none; }
+}
