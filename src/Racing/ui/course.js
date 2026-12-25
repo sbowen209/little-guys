@@ -85,7 +85,7 @@ const tallCourse = ({ w, roof, floor, readouts }) => {
   const near = floor - TALL.below - Math.min(20, spare * 0.1);
   const [middle, centre] = [w / 2, (far + near) / 2];
   const half = (near - far) / 2 - TALL.radius - TALL.up;
-  const size = (u) => between(1.06, 0.88, (u + 1) / 2);
+  const size = (u) => between(0.98, 0.82, (u + 1) / 2);
   const rv = Math.min(270, middle / 1.05 - 8 - TALL.across * EDGE);
   const turn = bend(TALL.radius, rv);
   return {

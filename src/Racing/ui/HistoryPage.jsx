@@ -46,7 +46,7 @@ export default function HistoryPage({ device, onRemove, onClear, onGo, shared })
               );
             })}
           </ol>
-          <p className="rc-small">Removing a circuit from the list leaves records and winnings as they are.{shared && ` The newest ${SHARED_RACES} are shared; older ones stay on the device they were run on.`}</p>
+          <p className="rc-small">Removing a circuit from the list leaves records and winnings as they are.{shared && ` The newest ${SHARED_RACES} are shared. Older ones stay on the device they were run on, and a race can only be watched again there.`}</p>
         </>
       )}
     </main>

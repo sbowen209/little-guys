@@ -236,7 +236,7 @@
 .rc-circuits > li > header span { color: var(--text-dim); font-size: 0.92rem; }
 .rc-circuits > li > header .rc-money { margin-left: auto; font-size: 1.3rem; }
 .rc-circuits .is-up { color: var(--safe); } .rc-circuits .is-down { color: var(--open); }
-.rc-circuits .rc-heatrow { border-radius: 0; }
+.rc-circuits .rc-heatrow { border-radius: 0; grid-template-columns: 62px minmax(0, 1fr) 72px minmax(0, 1fr) 96px 96px; }
 .rc-remove { min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 9px; color: var(--text-dim); }
 .rc-remove.is-asking { background: #a32c17; color: #fff; font-weight: 700; }
 @media (hover: hover) { .rc-remove:hover { color: #fff; } }
