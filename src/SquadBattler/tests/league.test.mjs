@@ -68,8 +68,10 @@ test('Hellberus belongs to the champion alone, and is his Ace', () => {
   assert.ok(ENEMIES[ENEMIES.hellberus.variantOf]);
 });
 
-test('levels rise with rank, and Virgil fights at his own', () => {
-  LORDS.slice(1).forEach((lord, i) => assert.ok(lord.level >= LORDS[i].level, lord.name));
+test('the lowest four lords average about level 3, nobody is above the champion, and Virgil fights at his own', () => {
+  const averages = LORDS.map((lord) => stableOf(lord).reduce((n, id) => n + levelIn(lord, id), 0) / 10);
+  for (const average of averages.slice(0, 4)) assert.ok(average >= 2.5 && average <= 3.5, String(averages));
+  assert.equal(Math.max(...averages), averages.at(-1));
   assert.deepEqual(PET_IDS.filter((id) => PETS[id].level !== 1).map((id) => [id, PETS[id].level]).sort(), [['fluffy', 2], ['fuzzy', 2]]);
   const [own] = simulate({ teamA: [{ id: 'fuzzy', cell: 8 }], teamB: [{ id: 'balto', cell: 8 }], seed: 1 }).stats;
   assert.equal(own.maxHp, statsAt(unitDef('fuzzy'), 2).hp);

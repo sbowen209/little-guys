@@ -4,6 +4,7 @@ What the owner has decided, up to 2026-12-25. `PROMPT.md` is the original brief;
 and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when you add it here.
 
 ## Design
+- Every pet has exactly 2 passives. The four legendaries (Fruit Punch, Sprinkles, Syrup, Hellberus) have 3, one of them marked legendary.
 - Every unit is one simple card: Role, Defensive affinity, Health, Attack (type), Melee or ranged, Physical defence, Affinity defence, Special, Passives. No moves that change with position.
 - Only Pet Battler pets, enemies included. Stay close to the Pet Battler's roles and its special at 100 charge. No dice.
 - Roles should feel like their names: tanks feel like tanks, supports support. Fights should be fairly long, not bursty.
@@ -12,18 +13,31 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 
 ## Pets
 - Sprinkles is the Birthday Phoenix (id `birthday_phoenix`). Fruit Punch is a Sasquash. Hellberus is a variant of Cerberus, owned only by Lord Graves.
+- Hellberus has everything Cerberus has, slightly better Health, Attack and defences, and Soul Toll. If it is too strong, weaken Soul Toll, not its stats.
+- Fruit Punch's special does no damage. It picks one random standing pet from the whole arena: several random buffs for an ally, several random debuffs for an enemy.
+- Surprise! sends every pet on both sides to a random cell anywhere in its own 3x3 grid.
 - Punch Drunk is Fruit Punch's legendary passive and affects Fruit Punch too.
 - Lovey is blue and Dovey is pink. They are much stronger side by side.
-- Levels: Virgil's pets are level 1, Fluffy and Fuzzy level 2.
+- Levels: Virgil's pets are level 1, Fluffy and Fuzzy level 2. Wherever a team's level is shown, it is the average of its pets, with one decimal.
 - Regions are in `data/regions.js`. Necrodoodle in Eldrazi is not confirmed.
 
 ## Balance
 - `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets.
 - Tier cut-offs: S from 9, A from 7, B from 5, C from 4, D below.
+- A level is worth about the same to every pet (within 20%), except Sprinkles and Fruit Punch, who gain 15 to 25% more. Level 1 is the reference: levels never move the tier list.
+- Teams of weak pets are close to Virgil's at an average level of about 3. The bottom four lords are close matches.
 - Virgil's pets are stronger than wild ones at equal level. Lords become hard through higher levels.
 - Lords climb steadily in difficulty. The top lord should beat Virgil fairly easily at his current levels.
 - Stagnation starts in round 9. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
+
+### Chosen for the owner on 2026-12-25, not confirmed
+- **Fruit Punch**: its third passive is Rough and Tumble, 6% less damage for each different status on it, up to 30%. Its special is called Mystery Punch and gives 4 buffs or 4 debuffs. It can pick Fruit Punch itself, and it is not a hit, so nothing that answers a hit goes off.
+- **Soul Toll** gives 4% more damage for each knockout and no longer heals. **Hellfangs** is as strong as Twin Fangs and no longer burns. Both had to go for Hellberus to stay near power 9 with Pack Leader. Its stats are Cerberus's plus 1%, and `power.mjs --tune` keeps them so.
+- **New passives**: Last Bloom heals the most hurt ally for 50, and what it does not need becomes a shield. Spooked gives the first enemy in its row 3 Disadvantage. Crunch is a 25% chance of 50% more damage. Scruffy takes 30% less damage below 40% health. Bone Harvest shields for 15, Parting Quills does 30, or 50 with Zaptap, and Wear Down adds 1 Damp for every hit taken.
+- **First Light** is 50% more damage, not double, because Fresh Legs adds to the same first attack.
+- **A level** adds 8% Health, 16% Attack and 16% to heals, shields, burns, poison and damage thrown back, times the pet's own `growth` in `data/stats.js`. Defences and Special charge do not grow.
+- **Lords** are set by average level, so a harder lord with stronger pets can have a lower one.
 
 ## Look
 - Match the original Pet Battler arena as a gladiator coliseum: midday sky, crowd, sandstone, warm sand. No green meadow.
@@ -40,11 +54,12 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 | `node --test src/SquadBattler/tests/*.test.mjs` | the rules. In PowerShell list the files or run it in Git Bash |
 | `npx eslint src/SquadBattler` and `npm run build` | lint and build |
 | `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. `--tune 6` suggests new stats, `--save` rewrites `data/measured.js` |
-| `node src/SquadBattler/tests/lords.mjs` | how hard each lord is, about 70 seconds |
+| `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 2 minutes, or 20 seconds with `--teams`. `--tune 4` suggests new growth |
+| `node src/SquadBattler/tests/lords.mjs` | how hard each lord is, about 90 seconds |
 | `node src/SquadBattler/tests/balance.mjs`, `roles.mjs` | single fight teams and formations; whether roles feel right |
 | `node src/SquadBattler/tools/small-art.mjs` | run after adding or changing a sprite, or a test fails |
 
-After any balance change: `power.mjs`, then `lords.mjs`, then `power.mjs --save` last, or a test says the tier list is out of date.
+After any balance change: `power.mjs`, `levels.mjs`, then `lords.mjs`, then `power.mjs --save` last, or a test says the tier list is out of date.
 When a pet's abilities change, also update its `about` line, `data/placements.js` and the card text.
 In the browser, test at http://test.localhost:5173/little-guys/ so the owner's own saved matches at localhost are not touched.
 

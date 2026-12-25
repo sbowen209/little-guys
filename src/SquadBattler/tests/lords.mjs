@@ -5,6 +5,7 @@
  *
  *   node src/SquadBattler/tests/lords.mjs [careful matches per lord] [one lord's id]
  *
+ *   level       the average of their ten pets
  *   record      the share of matches their career says they win
  *   vs lords    the share they win when every lord plays every other lord
  *   careful     the share YOU win when you try some formations first and keep the best
@@ -24,8 +25,9 @@ import { isDecider, isOver, lineup, newMatch, nextGame, recordGame, wonMatch } f
 import { simulate } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
 import { PET_IDS } from '../data/pets.js';
-import { teamSlots } from '../data/enemies.js';
-import { LORDS } from '../data/lords.js';
+import { levelIn, teamSlots } from '../data/enemies.js';
+import { averageLevel } from '../rules/levels.js';
+import { LORDS, stableOf } from '../data/lords.js';
 
 const DUELS = 150;
 /** A careful player compares this many layouts of a squad, over this many practice fights each. */
@@ -161,7 +163,7 @@ async function report() {
     const you = (careful) => pick('you').filter((r) => r.lord === i && r.careful === careful);
     const share = (runs) => sum(runs, (r) => r.won) / sum(runs, (r) => r.matches);
     const teams = [0, 1, 2].map((t) => sum(you(true), (r) => r.teams[t].won) / Math.max(1, sum(you(true), (r) => r.teams[t].played)));
-    console.log(`  ${lord.name.padEnd(24)}${String(lord.level).padStart(3)}   ${`${won}-${lost}`.padStart(5)} ${pct(won / (won + lost))}      ${pct(pick('lords').find((r) => r.lord === i).share)}      ${pct(share(you(true)))}     ${pct(share(you(false)))}    ${teams.map(pct).join('  ')}`);
+    console.log(`  ${lord.name.padEnd(24)}${averageLevel(stableOf(lord), (id) => levelIn(lord, id)).padStart(3)}   ${`${won}-${lost}`.padStart(5)} ${pct(won / (won + lost))}      ${pct(pick('lords').find((r) => r.lord === i).share)}      ${pct(share(you(true)))}     ${pct(share(you(false)))}    ${teams.map(pct).join('  ')}`);
   });
 
   const aces = pick('ace');
