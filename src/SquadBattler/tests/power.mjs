@@ -3,10 +3,10 @@
  * @description Is every pet as strong as data/stats.js says it should be? Plays mixed teams of
  * every pet, everyone at level 1, melee in front and ranged behind.
  *
- *   node src/SquadBattler/tests/power.mjs            measure, about 20 seconds
+ *   node src/SquadBattler/tests/power.mjs            measure, about a minute
  *   node src/SquadBattler/tests/power.mjs --tune 5   also nudge Health, Attack and both
  *                                                    defences 5 times, and print new rows
- *   node src/SquadBattler/tests/power.mjs --save     measure for longer, and save the result
+ *   node src/SquadBattler/tests/power.mjs --save     measure for 5 minutes, and save the result
  *                                                    for the tier list in data/measured.js
  *
  *   power   what its results are worth out of 10, next to the target

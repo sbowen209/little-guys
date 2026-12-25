@@ -89,6 +89,9 @@
 .is-ready > .sq-unit__body { animation: sqReady calc(0.3s / var(--sp)) ease-out both; }
 .is-charge > .sq-unit__body { animation: sqCharge calc(1.4s / var(--sp)) ease-in-out both; }
 .is-lunge > .sq-unit__body { animation: sqLunge calc(0.72s / var(--sp)) both; }
+.is-stomp > .sq-unit__body { animation: sqStomp calc(0.76s / var(--sp)) both; }
+/* Up on its hind legs, and down with all its weight. */
+@keyframes sqStomp { 0% { transform: translate(calc(var(--fx) * 24px), calc(var(--fy) * 18px)) scale(1.06); } 16% { transform: translate(calc(var(--fx) * 6px), -40px) rotate(calc(var(--dir) * -17deg)) scale(1.1); } 27% { transform: translate(calc(var(--fx) * 34px), 4px) rotate(calc(var(--dir) * 5deg)) scale(1.18, 0.88); } 40% { transform: translate(calc(var(--fx) * 30px), 0) scale(1.05, 1.02); } 100% { transform: none; } }
 .is-shoot > .sq-unit__body { animation: sqShoot calc(0.5s / var(--sp)) ease-out both; }
 .is-cast > .sq-unit__body { animation: sqCast calc(0.6s / var(--sp)) ease-out both; }
 .is-hurt > .sq-unit__body { animation: sqHurt calc(0.42s / var(--sp)) calc(0.2s / var(--sp)) linear both; }
@@ -211,6 +214,14 @@ path.sq-spark--late { stroke: currentColor; }
 
 /* Punch Drunk: a wave through the sand. */
 .sq-shock { position: absolute; width: 190px; height: 74px; margin: -37px -95px; border-radius: 50%; border: 9px solid #f43f5e; box-shadow: 0 0 18px #f43f5e, inset 0 0 18px #f43f5e; opacity: 0; animation: sqShock calc(0.8s / var(--sp)) calc(var(--late) / var(--sp)) ease-out forwards; }
+.sq-shock--thunder { border-color: #facc15; box-shadow: 0 0 18px #facc15, inset 0 0 18px #facc15; animation: sqShockSmall calc(0.55s / var(--sp)) calc((0.14s + var(--late)) / var(--sp)) ease-out both; }
+@keyframes sqShockSmall { 0% { opacity: 1; transform: scale(0.3); } 100% { opacity: 0; transform: scale(2.3); } }
+/* A stomp runs along the ground, and comes up in every cell of the column. */
+.sq-tremor { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sq-tremor g { opacity: 0; animation: sqZap calc(0.42s / var(--sp)) calc(0.15s / var(--sp)) steps(6) both; }
+.sq-tremor g + g { animation-delay: calc(0.22s / var(--sp)); animation-duration: calc(0.5s / var(--sp)); }
+.sq-spikes { position: absolute; overflow: visible; opacity: 0; transform-origin: 50% 95%; animation: sqSpikes calc(0.5s / var(--sp)) calc(var(--late) / var(--sp)) both; }
+@keyframes sqSpikes { 0% { opacity: 1; transform: scale(0.7, 0.02); } 22% { opacity: 1; transform: scale(1.04, 1.12); } 40% { opacity: 1; transform: scaleX(-1); } 60% { opacity: 0.9; transform: scale(1, 0.92); } 100% { opacity: 0; transform: scale(0.9, 0.3); } }
 @keyframes sqShock { 0% { opacity: 0.85; transform: scale(0.2); } 100% { opacity: 0; transform: scale(6.5); } }
 /* Soul Toll: across at one pace, up and over at another, so it flies in a curve. */
 .sq-soul { position: absolute; color: #ffd3dd; filter: drop-shadow(0 0 10px #e11d48); animation: sqSoulAcross calc(0.75s / var(--sp)) ease-in-out both; }
@@ -229,7 +240,7 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-swamp__surge i { position: absolute; border-radius: 50%; border: 2px solid rgb(236 252 203 / 0.85); background: radial-gradient(circle at 34% 30%, #f7fee7 0 12%, rgb(163 230 53 / 0.65) 30%, rgb(101 163 13 / 0.55)); opacity: 0; animation: sqFizz calc(1.1s / var(--sp)) calc(var(--late) / var(--sp)) ease-out both; }
 @keyframes sqFizz { 0% { opacity: 0; transform: scale(0.2); } 20% { opacity: 1; } 85% { opacity: 1; transform: translateY(-46px) scale(1); } 100% { opacity: 0; transform: translateY(-52px) scale(1.5); } }
 
-.sq-pop { --z: min(var(--p), 1.35); position: absolute; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, 0); white-space: nowrap; opacity: 0; animation: sqPop calc(0.95s / var(--sp)) calc(0.22s / var(--sp)) ease-out both; }
+.sq-pop { --z: min(var(--p), 1.35); position: absolute; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, 0); white-space: nowrap; opacity: 0; animation: sqPop calc(0.95s / var(--sp)) calc((0.22s + var(--late, 0s)) / var(--sp)) ease-out both; }
 @keyframes sqPop { 0% { opacity: 0; transform: translate(-50%, 24px) scale(0.5); } 14% { opacity: 1; transform: translate(-50%, 0) scale(1.18); } 26%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -16px) scale(1); } }
 .sq-pop span { font-weight: 800; font-size: calc(21px * var(--z)); line-height: 1.1; color: #fff; -webkit-text-stroke: 5px #2a1d0d; paint-order: stroke fill; }
 .sq-pop .sq-pop__damage { font: 900 calc(56px * var(--z))/0.95 Georgia, serif; -webkit-text-stroke-width: 9px; font-variant-numeric: lining-nums tabular-nums; }
@@ -238,6 +249,14 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-pop.weak .sq-pop__damage { font-size: calc(42px * var(--z)); color: #ddd3c0; }
 .sq-pop.weak .sq-pop__word { color: #ddd3c0; }
 .sq-pop .sq-pop__heal { font: 900 calc(46px * var(--z))/1 Georgia, serif; color: #86efac; -webkit-text-stroke-width: 7px; }
+.sq-pop .sq-pop__edge { font-size: calc(20px * var(--z)); }
+.sq-pop .sq-pop__edge.is-up { color: #a7f3a0; }
+.sq-pop .sq-pop__edge.is-down { color: #fbb6a8; }
+/* Beside the number, which stays in the middle. */
+.sq-pop__damage { position: relative; }
+.sq-pop .sq-die { position: absolute; left: 100%; top: 50%; margin: -0.95em 0 0 4px; font: 800 calc(19px * var(--z))/1 system-ui, sans-serif; color: #33230f; -webkit-text-stroke: 0; }
+.sq-pop .sq-die.is-up { color: #0f3517; }
+.sq-pop .sq-die.is-down { color: #4c1206; }
 .sq-pop .sq-pop__shield { font-size: calc(27px * var(--z)); color: #a5deff; }
 .sq-pop .sq-pop__block { color: #a5deff; }
 .sq-pop .sq-pop__ko { font-size: calc(27px * var(--z)); color: #ff9c86; }
@@ -375,13 +394,23 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-outcome--own img { border-color: var(--own); }
 .sq-outcome > span { display: flex; flex-direction: column; min-width: 0; }
 .sq-outcome__name { font-size: 15px; font-weight: 600; color: var(--text-dim); }
-.sq-outcome b { display: flex; align-items: baseline; gap: 8px; max-width: 330px; overflow: hidden; }
+.sq-outcome b { display: flex; align-items: baseline; gap: 8px; max-width: 330px; margin-block: -4px; padding-block: 4px; overflow: hidden; }
 .sq-outcome em { font-style: normal; font-size: 16px; font-weight: 700; }
 .sq-outcome .is-damage, .sq-outcome .is-heal { font: 900 28px/1.05 Georgia, serif; font-variant-numeric: lining-nums; }
 .sq-outcome.is-aimed em { font: 700 23px/1.1 Georgia, serif; }
+.sq-outcome.is-aimed em.sq-edge { align-self: center; padding: 2px 9px; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 700; }
+.sq-edge.is-up { background: #2f7d3b; color: #fff; }
+.sq-edge.is-down { background: #a33d2a; color: #fff; }
+
+.sq-now__charge { gap: 5px; margin-block: -5px; font-size: 15px; color: var(--text); }
+.sq-now__charge .sq-die { font-size: 14px; }
+.sq-now__charge .sq-die.is-dropped { font-size: 11px; }
 .sq-outcome .is-damage { color: #ffb09c; }
 .sq-outcome .is-heal { color: #86efac; }
 .sq-outcome .is-shield { color: #a5deff; }
+/* A buff that was cut away: its icon, struck through. */
+.sq-outcome .is-stripped { position: relative; color: #ffd3dd; opacity: 0.85; }
+.sq-outcome .is-stripped::after { content: ""; position: absolute; left: -3px; right: -3px; top: 50%; height: 2.5px; background: #ff5c8a; transform: rotate(-38deg); }
 .sq-outcome .is-super { color: #ffd23f; }
 .sq-outcome .is-weak { color: var(--text-dim); }
 .sq-outcome .is-ko { padding: 0 7px; border-radius: 5px; background: #d8432e; color: #fff; }
@@ -410,6 +439,8 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-fightlog .sq-outcome__name { font-size: 13px; }
 .sq-fightlog .sq-outcome .is-damage, .sq-fightlog .sq-outcome .is-heal { font-size: 18px; }
 .sq-fightlog .sq-outcome em { font-size: 14px; }
+.sq-fightlog .sq-die { font-size: 11.5px; }
+.sq-fightlog .sq-die.is-dropped { font-size: 9.5px; }
 
 /* Everything about one unit: beside it for a mouse, in a sheet for a finger. */
 .sq-hovercard { position: absolute; z-index: 95; top: 78px; bottom: 78px; display: flex; flex-direction: column; pointer-events: none; }
@@ -566,6 +597,18 @@ path.sq-spark--late { stroke: currentColor; }
   .sq-face { width: 21px; height: 21px; border-radius: 6px; }
   .sq-face img { width: 18px; height: 18px; }
   .sq-stagnation .sq-stagnates { display: none; }
+}
+
+/* Any phone: the die has to fit in the line. */
+@container fight (max-width: 600px) or (max-height: 519px) {
+  .sq-now__charge { margin-block: 0; font-size: 12px; }
+  .sq-now__charge .sq-die { font-size: 10.5px; }
+  .sq-now__charge .sq-die.is-dropped { font-size: 9px; }
+  /* Beside "Special" there is only room for the number. */
+  .sq-now.is-special .sq-now__charge { font-size: 0; }
+  .sq-outcome .sq-die { font-size: 11px; }
+  .sq-outcome .sq-die.is-dropped { font-size: 9px; }
+  .sq-outcome.is-aimed em.sq-edge { padding: 1px 6px; font-size: 12px; }
 }
 
 /* A phone on its side. */

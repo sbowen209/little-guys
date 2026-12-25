@@ -18,14 +18,21 @@ import { regionOf } from './regions.js';
 import { PET_STATS } from './stats.js';
 
 /** Physical attackers hit physical defence. Everyone who slings an element hits affinity defence. */
-export const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity');
+const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity');
 
 /**
  * `kit` is what neither the card nor the stats can say: { about, reach, special, passives, look }.
  * The basic attack has the same power for everyone, so the Attack stat is what counts.
+ *
+ * A kit can also differ from the Pet Battler's card: `name`, `kind` (physical or affinity),
+ * `defends` and `strikes`, the types it defends and attacks with. Physical attacks have a type here
+ * too. Unless the kit says otherwise it is the one the pet defends with.
  */
-export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, boss = false, variantOf }) => {
-  const type = card.typing.offensive;
+export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, boss = false, variantOf, ...kit }) => {
+  const { offensive, defensive } = card.typing;
+  const kind = kit.kind ?? attackKind(offensive);
+  const defenceType = kit.defends ?? defensive;
+  const type = kit.strikes ?? (offensive === ELEMENT.PHYSICAL ? defenceType : offensive);
   return {
     id: card.id,
     name, about, size, boss, variantOf,
@@ -38,18 +45,18 @@ export const unitFromCard = (card, { name = card.name, about, level, reach, spec
     faces: card.facing === 'Right' ? 'right' : 'left',
 
     role: card.role,
-    defenceType: card.typing.defensive,
+    defenceType,
     attackType: type,
-    kind: attackKind(type),
+    kind,
     reach,
     ...PET_STATS[card.id].stats,
     growth: PET_STATS[card.id].growth,
-    special: { ...look, ...special, type },
+    special: { ...look, ...special, type, kind },
     passives,
 
     attack: {
       name: 'Attack', basic: true, attack: reach, shape: 'single', power: TUNING.ATTACK_POWER,
-      ...look, ...Object.assign({}, ...passives.map((id) => PASSIVES[id].attack)), type,
+      ...look, ...Object.assign({}, ...passives.map((id) => PASSIVES[id].attack)), type, kind,
     },
   };
 };

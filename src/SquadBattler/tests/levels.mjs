@@ -2,9 +2,9 @@
  * @file tests/levels.mjs
  * @description What is a level worth, to every pet and to a whole team?
  *
- *   node src/SquadBattler/tests/levels.mjs             measure, about 2 minutes
- *   node src/SquadBattler/tests/levels.mjs --tune 4    also nudge every pet's growth 4 times, and print it, about 3 minutes
- *   node src/SquadBattler/tests/levels.mjs --teams     only the second table, about 10 seconds
+ *   node src/SquadBattler/tests/levels.mjs             measure, about 8 minutes
+ *   node src/SquadBattler/tests/levels.mjs --tune 4    also nudge every pet's growth 4 times, and print it, about 12 minutes
+ *   node src/SquadBattler/tests/levels.mjs --teams     only the second table, about a minute
  *
  *   1. PETS   one pet raised to level 2, 3 and 4 while the other nine stay at level 1, in the same
  *             fights each time. `a level` is what one is worth in points of power (4% more wins)

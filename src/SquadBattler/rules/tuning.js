@@ -11,48 +11,70 @@ export const TUNING = {
   ACE: { hp: 1.15, atk: 1.15 },
 
   /**
-   * Damage = power x attack / matching defence, then type, passives and this spread.
+   * Damage = power x attack / matching defence, then the damage roll, type and passives.
    * Every basic attack has this power, so the Attack stat is what tells units apart.
    */
   ATTACK_POWER: 36,
-  SPREAD: 0.08,
+  /** Every hit rolls this die (dice.js). EVEN does normal damage, and each point above or below it changes that by STEP. */
+  DAMAGE_ROLL: { SIDES: 20, EVEN: 10, STEP: 0.04 },
 
   /**
-   * Special meter. A unit gains its Special charge stat when it acts and a share of
-   * it when hit, and at 100 that action is its special. Units start part-charged:
-   * with five sharing the turns, specials otherwise come too late.
+   * Special meter. When a unit acts it rolls a die with as many sides as its Special charge stat, as in
+   * the Pet Battler, and gains that much. It gains a share of the stat when hit. At 100 the action is
+   * its special. Units start part-charged, or specials would come too late.
    */
   CHARGE_MAX: 100,
   CHARGE_START: 30,
   CHARGE_HIT_SHARE: 0.4,
 
-  /** Role traits. */
+  /** Role traits. Who rolls with advantage is in data/roles.js. */
   STUN_COUNTERS: 3,
   HEART_COUNTERS: 3,
-  HEART_HEAL: 54,
-  /** Healers act two or three times a fight, not twenty as in a duel, so counters also come with each round. */
-  HEART_PER_ROUND: 1,
-  SUPPORT_SHARE: 0.15,
-  SUPPORT_BOOST: 18,
-  /** How much likelier a random pick is to land on a Tank than on anyone else in reach. */
-  TANK_DRAW: 2,
+  HEART_HEAL: 78,
+  /** What every ally gains when a Support acts. */
+  SUPPORT_BOOST: 5,
+  /** The share of an ally's chance to be picked that a Tank beside it takes over. */
+  TANK_SHARE: 0.5,
 
-  /** Damage each stack deals at the end of every round. */
-  POISON_PER_STACK: 2,
+  /** What a good or bad type matchup adds to a hit, or takes off it. */
+  TYPE_EDGE: { physical: 0.1, affinity: 0.2 },
+
+  /** Damage each stack does at the end of every round. */
+  BURN_PER_STACK: 9,
+  POISON_PER_STACK: 3,
+  BLEED_PER_STACK: 4,
+  /** The chance of each Burn and each Poison to go after that. Bleed stays. */
+  WEAR_OFF: 1 / 3,
   /** Longer fights would otherwise let poison run away. */
   POISON_MAX: 8,
-  BURN_POWER: 12,
-  BURN_ROUNDS: 2,
 
-  /** Damage per Bleed stack at the end of a round. One stack closes each time. */
-  BLEED_PER_STACK: 11,
+  /** Health from each Lifebloom at the start of a unit's turn, and the chance of each to go after that. */
+  LIFEBLOOM: 9,
+  LIFEBLOOM_ENDS: 0.25,
 
-  /** A Faded unit takes this share of the next hit. */
-  FADE_DAMAGE: 0.5,
+  /** The share of a hit that gets past a Block. */
+  BLOCK_DAMAGE: 0.5,
+  /** How much a basic attack gains from Strength, and loses to Weaken. */
+  STRENGTH: 0.5,
+  WEAKEN: 0.5,
+  /** Extra damage from attacks while stunned, and for every Distracted. */
+  STUN_BONUS: 0.1,
+  DISTRACTED_BONUS: 0.1,
+  /** The chance that a Distracted unit attacks an empty cell. */
+  DISTRACTED_MISS: 0.5,
+  /** What sets off a Quill Trap gains this many Quills. */
+  TRAP_QUILLS: 40,
+  /** What Shunt leaves of a full special meter. */
+  SHUNT_CHARGE: 50,
+  /** A unit under the Cackling Curse deals this share of its damage. */
+  CACKLED_DAMAGE: 0.5,
 
-  /** Extra damage taken per Sliced, and the most a unit can carry. */
-  SLICE_BONUS: 0.12,
-  SLICE_MAX: 4,
+  /** Extra damage from one sharp blade to whoever has its mark. */
+  SHARP: 0.5,
+  /** Damage a Mortal Wound does when it turns a heal away. */
+  MORTAL_WOUND: 20,
+  /** Extra damage dealt, and taken, for the rest of the fight after a tantrum. */
+  TANTRUM: 0.5,
 
   /** A Rended unit has this share of both defences. */
   REND_DEFENCE: 0.5,
@@ -60,28 +82,20 @@ export const TUNING = {
   CURSE_DAMAGE: 0.5,
 
   /** Extra damage dealt, and taken, per stack of Punch Drunk. Everyone gains one a round while Fruit Punch stands. */
-  PUNCH_DRUNK: 0.1,
+  PUNCH_DRUNK: 0.06,
 
   /** Soul Toll: extra damage per Soul. */
-  SOUL_POWER: 0.04,
-
-  /** One stack each is spent per attack. */
-  ADVANTAGE: 1.3,
-  DISADVANTAGE: 0.7,
-  POWERFUL: 1.6,
+  SOUL_POWER: 0.06,
 
   /** Lost from both defences per Damp stack, down to the floor. */
   DAMP_DEFENCE: 8,
   DEFENCE_FLOOR: 30,
 
-  /** Chance a Paralyzed unit loses an action. */
+  /** The chance of each Paralyze stack to cost a unit its turn. */
   PARALYZE_CHANCE: 0.25,
 
   /** Damage a single Bone Shield blocks. */
   BONE_SHIELD: 30,
-
-  /** Sunder and the like cannot take Attack below this. */
-  WEAKEN_FLOOR: 50,
 
   /** Shields stack up to this share of max HP. */
   SHIELD_CAP: 0.6,
@@ -92,15 +106,16 @@ export const TUNING = {
    * hits gain another STEP of damage; and the health everyone loses at the end of the round
    * grows by another DRAIN of their full health.
    */
-  STAGNATION: { AFTER: 8, STEP: 0.25, MOST_FADED: 0.9, DRAIN: 0.05 },
+  STAGNATION: { AFTER: 10, STEP: 0.25, MOST_FADED: 0.9, DRAIN: 0.05 },
   /** Safety net only. The tests check that no fight gets near it. */
-  ROUND_LIMIT: 40,
+  ROUND_LIMIT: 60,
 
   /**
    * What a level above 1 adds (levels.js): shares of Health, of Attack, and of flat amounts such
-   * as heals, shields and burns. More attack than health, so harder teams are deadlier, not slower.
+   * as heals, shields and burns. A little more attack than health, so harder teams are not slower. The
+   * longer fights are, the more a level is worth, so lower these if fights get longer.
    */
   LEVEL_HEALTH: 0.08,
-  LEVEL_ATTACK: 0.16,
-  LEVEL_FLAT: 0.16,
+  LEVEL_ATTACK: 0.1,
+  LEVEL_FLAT: 0.1,
 };

@@ -2,13 +2,16 @@
  * @file data/enemies.js
  * @description Wild pets from the Pet Battler. They use the same card as Virgil's pets; see
  * pets.js for the fields. Stats are in stats.js, and the lords who keep them in lords.js. Art
- * comes from src/Pets, and specials and passives keep their Pet Battler names.
+ * comes from src/Pets.
+ *
+ * The 16 pets of Konga follow their designer's notes, so their names, types, moves and passives are
+ * not the Pet Battler's. An `id` is still the old name: saves, art and lords' teams use it.
  *
  * A variant is a rare version of a wild pet, named by `variantOf`. Its card is in newCards.js,
  * and only a lord's team has one.
  */
 
-import { ROLE } from '../../Pets/data/constants.js';
+import { ELEMENT } from '../../Pets/data/constants.js';
 import { SPECIES } from '../../Pets/data/species.js';
 import { unitFromCard } from './cards.js';
 import { NEW_CARDS } from './newCards.js';
@@ -16,24 +19,25 @@ import { NEW_CARDS } from './newCards.js';
 const KITS = {
   /* ── The Hidden Hex ─────────────────────────────────────────────── */
   scruffy: {
-    about: 'Physical tank that is immune to every debuff and takes less damage when badly hurt. Its special adds its defence to its damage.',
-    reach: 'melee', passives: ['thick_fur', 'scruffy_resolve'], size: 1, look: { vfx: 'bump', tint: '#d6d3d1' },
-    special: { name: 'Shed', attack: 'melee', shape: 'single', power: 40, using: 'both' },
+    about: 'Physical tank that is immune to every debuff and softens attacks that hit it together with its allies. Its special gives the whole team Block.',
+    reach: 'melee', passives: ['thick_coat', 'protector'], size: 1, look: { vfx: 'bite', tint: '#d6d3d1' },
+    special: { name: 'Defensive Howl', attack: 'support', shape: 'all', aim: 'self', give: [{ status: 'block' }], gain: [{ status: 'block', amount: [1, 2, 3, 4] }], vfx: 'bubble' },
   },
   necrodoodle: {
     about: 'Frail ranged debuffer that curses enemies, halving the damage of their next action. Its special curses a group.',
     reach: 'ranged', passives: ['hex_claws', 'vengeful_curse'], size: 1, look: { vfx: 'orb', tint: '#a855f7' },
-    special: { name: 'Doom Curse', attack: 'hybrid', shape: 'splash', power: 56, spill: 0.6, pick: 'widest', inflict: [{ status: 'curse', amount: 1 }], vfx: 'rain' },
+    special: { name: 'Doom Curse', attack: 'hybrid', shape: 'splash', power: 66, spill: 0.6, pick: 'widest', inflict: [{ status: 'curse', amount: 1 }], vfx: 'rain' },
   },
   mosstiff: {
-    about: 'Ranged healer that heals more often than other healers, and once more when it is knocked out. Its special heals the most hurt ally and anyone next to them.',
-    reach: 'ranged', passives: ['photosynthesis', 'last_bloom'], size: 1, look: { vfx: 'orb', tint: '#4ade80' },
-    special: { name: 'Verdant Bloom', attack: 'support', shape: 'splash', aim: 'mostHurt', heal: 54, vfx: 'bubble' },
+    about: 'Ranged healer with high health that sometimes charges a heal by itself. When it is knocked out, an ally takes its cell and is healed.',
+    reach: 'ranged', kind: 'affinity', strikes: ELEMENT.EARTH, passives: ['growing_moss', 'shedded_moss'], size: 1, look: { vfx: 'orb', tint: '#4ade80' },
+    special: { name: 'Lifebloom Burst', attack: 'support', shape: 'splash', aim: 'mostHurt', heal: 80, healsOne: true, give: [{ status: 'lifebloom' }], vfx: 'bubble' },
   },
   bone_boar: {
-    about: 'Melee attacker that starts with a shield and adds to it with every attack. Its special hits the target and the enemy behind it, and deals extra damage to tanks.',
-    reach: 'melee', passives: ['ossuary_guard', 'bone_harvest'], size: 1.05, look: { vfx: 'bump', tint: '#e7e5e4' },
-    special: { name: 'Bone Gore', attack: 'melee', shape: 'pierce', power: 66, spill: 0.6, versus: { roles: [ROLE.TANK, ROLE.AFF_TANK], times: 1.4 }, vfx: 'slash' },
+    name: 'Gore Boar',
+    about: 'Well-rounded melee attacker that makes everyone it hits bleed and goes past shields. It also hits the enemy behind its target.',
+    reach: 'melee', strikes: ELEMENT.SHADOW, defends: ELEMENT.EARTH, passives: ['gore', 'bone_thrust'], size: 1.05, look: { vfx: 'bump', tint: '#e7e5e4' },
+    special: { name: 'Bone Lance', attack: 'hybrid', shape: 'row', shapes: ['row', 'column'], hits: 2, power: 40, vfx: 'slash' },
   },
 
   /* ── The Storm Line ─────────────────────────────────────────────── */
@@ -43,46 +47,49 @@ const KITS = {
     special: { name: 'Shell Slam', attack: 'melee', shape: 'row', power: 44, spill: 0.8, using: 'defence', inflict: [{ status: 'burn' }], vfx: 'wave' },
   },
   watthog: {
-    about: 'Ranged air attacker whose attacks jump to a second enemy nearby. Its special jumps through up to three.',
-    reach: 'ranged', passives: ['chain_lightning', 'supercharge'], size: 1, look: { vfx: 'zap', tint: '#7dd3fc' },
-    special: { name: 'Chain Shock', attack: 'ranged', shape: 'chain', power: 70, spill: 0.8, pick: 'widest' },
+    about: 'Well-rounded ranged air attacker whose lightning can jump from enemy to enemy. Lightning strikes two random enemy cells every round.',
+    reach: 'ranged', passives: ['chain_lightning', 'thunder_storm'], size: 1, look: { vfx: 'zap', tint: '#7dd3fc' },
+    special: { name: 'Chain Shock', attack: 'ranged', shape: 'leap', power: 60, leap: { chances: [1, 0.75, 0.5, 0.25], keep: 0.8 } },
   },
   emboar: {
-    about: 'Ranged fire attacker that burns every enemy that hits it. Its special burns a group, and it burns the enemy frontline when knocked out.',
-    reach: 'ranged', passives: ['flame_aura', 'afterburn'], size: 1, look: { vfx: 'orb' },
-    special: { name: 'Heat Up', attack: 'ranged', shape: 'splash', power: 62, spill: 0.7, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'rain' },
+    about: 'Well-rounded melee fire attacker. Its attacks set off flames in a random enemy cell, and its special burns a whole row.',
+    reach: 'melee', passives: ['flame_aura', 'flame_geyser'], size: 1, look: { vfx: 'bump', tint: '#fb7a1e' },
+    special: { name: 'Flame Lance', attack: 'hybrid', shape: 'row', power: 46, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
   },
   felightning: {
-    about: 'Ranged support that speeds up its allies\' specials. When knocked out, it fills one ally\'s charge completely.',
-    reach: 'ranged', passives: ['live_wire', 'parting_charge'], size: 0.95, look: { vfx: 'zap', tint: '#a5f3fc' },
-    special: { name: 'Static Shock', attack: 'ranged', shape: 'single', power: 80, inflict: [{ status: 'counter', amount: 2 }] },
+    name: 'Hunting Fox',
+    about: 'Frail support that can hit anyone, dodges attacks and distracts enemies, so they miss and take more damage. Its special puts a decoy on the field.',
+    reach: 'hybrid', kind: 'affinity', strikes: ELEMENT.SPIRIT, defends: ELEMENT.EARTH, passives: ['nimble', 'distraction'], size: 0.95, look: { vfx: 'orb', tint: '#f0abfc' },
+    special: { name: 'Red Herring', attack: 'support', shape: 'single', aim: 'self', summon: 'red_herring', vfx: 'bubble' },
   },
   quillbacabra: {
-    about: 'Ranged physical tank that damages anyone who hits it, and hurts whoever knocks it out most. Its special shields itself and allies in its column.',
-    reach: 'ranged', passives: ['bristleback', 'parting_quills'], size: 1, look: { vfx: 'blade', tint: '#e7e5e4' },
-    special: { name: 'Quill Guard', attack: 'support', shape: 'column', aim: 'self', shield: 36, gain: [{ status: 'zaptap', amount: 20 }], vfx: 'bubble' },
+    about: 'Low-health tank that can hit anyone and leaves Quills in enemies, so every later attack on them hurts more. It throws back melee damage.',
+    reach: 'hybrid', passives: ['quillspikes', 'quills'], size: 1, look: { vfx: 'blade', tint: '#e7e5e4' },
+    special: { name: 'Quill-back Trap', attack: 'support', shape: 'single', aim: 'self', gain: [{ status: 'block' }, { status: 'trap' }], vfx: 'bubble' },
   },
 
   /* ── The Pack ───────────────────────────────────────────────────── */
   cerberus: {
-    about: 'High-health melee attacker that takes much less damage while an ally stands next to it. It hits two enemies at once and deals more damage below half health.',
-    reach: 'melee', passives: ['pack_leader', 'twin_bite'], size: 1.2, boss: true, look: { vfx: 'bite' },
-    special: { name: 'Twin Fangs', attack: 'melee', shape: 'column', power: 70, spill: 0.8, pick: 'widest' },
+    about: 'High-damage melee attacker with very low defences that hits two enemies side by side. It moves along the frontline to face an enemy.',
+    reach: 'melee', strikes: ELEMENT.FIRE, passives: ['twin_heads', 'rivalry'], size: 1.2, boss: true, look: { vfx: 'bite' },
+    special: { name: 'Twin Fang', attack: 'melee', shape: 'column', power: 84, spill: 0.9, pick: 'widest', spoils: [{ status: 'strength' }] },
   },
   famine_wolf: {
-    about: 'Melee attacker that always targets the weakest enemy in reach and sometimes hits much harder. It gains Attack with every knockout.',
-    reach: 'melee', passives: ['famine_feast', 'crunch'], size: 1, look: { vfx: 'bite' },
-    special: { name: 'Ravenous Bite', attack: 'melee', shape: 'pierce', pick: 'weakest', power: 74, spill: 0.6, refund: 50 },
+    name: 'Chupacabra',
+    about: 'Squishy melee attacker that sometimes does double damage and grows stronger with every knockout. Its special always does against an enemy standing alone.',
+    reach: 'melee', strikes: ELEMENT.EARTH, defends: ELEMENT.SHADOW, passives: ['crunch', 'night_of_the_chupacabra'], size: 1, look: { vfx: 'bite' },
+    special: { name: 'Single Out', attack: 'melee', shape: 'single', power: 78, pick: 'lone', sureWhenAlone: true },
   },
   bellybummer: {
-    about: 'Ranged support that blocks one random enemy\'s special at the start, and weakens the attacks of the enemy in front of it. Its special heals itself and steals the target\'s charge.',
-    reach: 'ranged', passives: ['stage_fright', 'spooked'], size: 1, look: { vfx: 'orb', tint: '#8b5cf6' },
-    special: { name: 'Lifesteal', attack: 'ranged', shape: 'single', power: 56, siphon: true, vfx: 'bolt' },
+    name: 'Weasel Wheeler',
+    about: 'Ranged support that halves the attacks of the strongest enemy and keeps enemies from using their specials. Its special drains charge from all of them.',
+    reach: 'ranged', passives: ['handicap', 'shunting_swipe'], size: 1, look: { vfx: 'orb', tint: '#8b5cf6' },
+    special: { name: 'Siphon Shunt Spectacle', attack: 'hybrid', shape: 'all', drain: { power: 0.3 }, vfx: 'rain' },
   },
   punchadillo: {
-    about: 'Melee stunner whose stuns spread Stun Counters to enemies next to the target and halve the next hits against it. Its special hits the whole squad.',
-    reach: 'melee', passives: ['concussive_blast', 'rolling_guard'], size: 1, look: { vfx: 'bump', tint: '#fbbf24' },
-    special: { name: 'Haymaker', attack: 'melee', shape: 'all', power: 62, spill: 0.2 },
+    about: 'Melee stunner whose stuns spread Stun Counters to enemies next to the target and give it Block. Its special gives every enemy Stun Counters.',
+    reach: 'melee', passives: ['punchy', 'curl_up'], size: 1, look: { vfx: 'bump', tint: '#fbbf24' },
+    special: { name: 'Punchdown', attack: 'hybrid', shape: 'all', power: 16, inflict: [{ status: 'counter', amount: [1, 1, 1, 2, 2, 3] }] },
   },
   milk_truck: {
     about: 'Very high-health affinity tank that heals itself every round and charges faster when hit. Its special heals and cleanses itself and adjacent allies.',
@@ -92,31 +99,33 @@ const KITS = {
 
   /* ── The Stampede ───────────────────────────────────────────────── */
   wild_cat: {
-    about: 'Melee attacker that deals more damage to enemies close to their special, and more for each enemy already knocked out. Its special halves defences and causes bleeding.',
-    reach: 'melee', passives: ['ambush_instinct', 'scent_of_blood'], size: 1, look: { vfx: 'slash', tint: '#fb923c' },
-    special: { name: 'Rip and Tear', attack: 'melee', shape: 'single', power: 72, inflict: [{ status: 'rend' }, { status: 'bleed', amount: 1 }] },
+    name: 'Mad Cat',
+    about: 'High-damage attacker that leaps at the enemy backline, and hits harder the closer its target is to its special. Its special drags an enemy to the back.',
+    reach: 'ranged', strikes: ELEMENT.EARTH, defends: ELEMENT.EARTH, passives: ['ambush', 'moment_to_strike'], size: 1, look: { vfx: 'slash', tint: '#fb923c' },
+    special: { name: 'Abduct', attack: 'hybrid', shape: 'single', power: 86, pick: 'forward', shove: 'back' },
   },
   balto: {
-    about: 'Melee attacker whose first attack does far more damage than the rest. Its special hits a whole row.',
-    reach: 'melee', passives: ['first_light', 'fresh_legs'], size: 1.05, look: { vfx: 'bump', tint: '#fcd34d' },
-    special: { name: 'Sled Charge', attack: 'melee', shape: 'row', power: 66, spill: 0.8, pick: 'widest', vfx: 'wave' },
+    about: 'Reliable, well-rounded melee attacker that always goes first. Its special does heavy damage and makes the target trade places with an ally.',
+    reach: 'melee', passives: ['kill_command', 'bulky_beast'], size: 1.05, look: { vfx: 'bite', tint: '#fcd34d' },
+    special: { name: 'Rend and Tear', attack: 'melee', shape: 'single', power: 150, pick: 'backed', shove: 'swap' },
   },
   gnollbacabra: {
-    about: 'Melee attacker whose hits can halve an enemy\'s next action. Its special lowers the target\'s Attack for the rest of the fight.',
-    reach: 'melee', passives: ['crippling_bite', 'bonecrusher'], size: 1, look: { vfx: 'bite', tint: '#d6a46a' },
-    special: { name: 'Sunder', attack: 'melee', shape: 'single', power: 74, weaken: 30, vfx: 'slash' },
+    about: 'Feeble but ferocious melee attacker that weakens random enemies and hunts whoever is already hurt. Its special halves the strongest enemy\'s damage.',
+    reach: 'melee', passives: ['laughter', 'pack_hunter'], size: 1, look: { vfx: 'bite', tint: '#d6a46a' },
+    special: { name: 'Cackling Curse', attack: 'curse', shape: 'single', inflict: [{ status: 'cackled' }], vfx: 'ring' },
   },
   mega_chicken: {
-    about: 'Melee attacker that causes bleeding, with a special that bleeds a whole column. It halves the defences of whoever knocks it out.',
-    reach: 'melee', passives: ['raking_spurs', 'death_throes'], size: 1, look: { vfx: 'slash', tint: '#f87171' },
-    special: { name: 'Talon Flurry', attack: 'melee', shape: 'column', power: 52, spill: 0.7, pick: 'widest', inflict: [{ status: 'bleed', amount: 2 }] },
+    name: 'Malady Mallard',
+    about: 'Very frail attacker with very high damage that can hit anyone and makes them bleed. Its special attacks three times.',
+    reach: 'hybrid', passives: ['webbed_claws', 'go_for_the_eyes'], size: 1, look: { vfx: 'slash', tint: '#f87171' },
+    special: { name: 'Chaos Quack', attack: 'hybrid', shape: 'single', hits: 3, retarget: true, power: 36 },
   },
 
   /* ── The Howling ────────────────────────────────────────────────── */
   thunder_lion: {
     about: 'Melee stunner that builds up stuns quickly and can shock enemies that hit it. Its special hits the whole enemy squad.',
     reach: 'melee', passives: ['electrofang', 'electrocyclone'], size: 1.1, look: { vfx: 'zap', tint: '#7dd3fc' },
-    special: { name: 'Thunderstorm', attack: 'hybrid', shape: 'all', power: 34, gain: [{ status: 'zaptap', amount: 20 }] },
+    special: { name: 'Thunderstorm', attack: 'hybrid', shape: 'all', power: 34, inflict: [{ status: 'counter' }], gain: [{ status: 'zaptap', amount: 20 }] },
   },
   hellhound_affinity: {
     about: 'A weaker version of Fluffy: a ranged fire attacker that burns enemies. Its special hits and burns a group.',
@@ -129,17 +138,17 @@ const KITS = {
     special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 90, pick: 'healthiest', inflict: [{ status: 'rend' }] },
   },
   terror_terrier: {
-    about: 'Melee stunner that often halves the next hit against it. Enemies it stuns also take damage and lose special charge.',
-    reach: 'melee', passives: ['ghostly_blur', 'capitalize'], size: 0.95, look: { vfx: 'bite', tint: '#c4b5fd' },
-    special: { name: 'Terrorize', attack: 'melee', shape: 'splash', power: 46, spill: 0.6, pick: 'widest', inflict: [{ status: 'counter', amount: 2, targetOnly: true }], gain: [{ status: 'fade', amount: 2 }], vfx: 'ring' },
+    about: 'Tough melee stunner that keeps after the enemy closest to a stun and returns every Stun Counter it is given. Its special stuns an enemy and drags it away.',
+    reach: 'melee', passives: ['locked_in', 'unphased'], size: 0.95, look: { vfx: 'bite', tint: '#c4b5fd' },
+    special: { name: 'Tussle', attack: 'melee', shape: 'single', power: 72, inflict: [{ status: 'stun' }], shove: 'drag' },
   },
 
   /* ── Variants ───────────────────────────────────────────────────── */
   hellberus: {
     variantOf: 'cerberus',
     about: 'Everything Cerberus can do, with slightly better stats. Every time anyone in the arena is knocked out, it deals more damage for the rest of the fight.',
-    reach: 'melee', passives: ['soul_toll', 'pack_leader', 'twin_bite'], size: 1.25, boss: true, look: { vfx: 'bite', tint: '#f87171' },
-    special: { name: 'Hellfangs', attack: 'melee', shape: 'column', power: 70, spill: 0.8, pick: 'widest' },
+    reach: 'melee', passives: ['soul_toll', 'twin_heads', 'rivalry'], size: 1.25, boss: true, look: { vfx: 'bite', tint: '#f87171' },
+    special: { name: 'Hellfangs', attack: 'melee', shape: 'column', power: 84, spill: 0.9, pick: 'widest', spoils: [{ status: 'strength' }] },
   },
 };
 

@@ -58,7 +58,8 @@ test('lords keep to their region: eight from Conga, two strong ones from Eldrazi
     const stable = stableOf(lord);
     const home = stable.filter((id) => regionOf(id) === lord.region).length;
     if (lord.region === 'Conga') assert.ok(home === 10 && new Set(stable).size === 10, lord.name);
-    else assert.ok(home >= 7, `${lord.name} has only ${home} from Eldrazi`);
+    // Eldrazi has only five pets of its own, so its lords borrow the rest.
+    else assert.ok(home >= 5, `${lord.name} has only ${home} from Eldrazi`);
   }
 });
 

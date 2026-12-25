@@ -1,0 +1,221 @@
+/**
+ * The rules, to read. Every number and every keyword comes from the game's own data, so this page
+ * is right after any change to them. Only the explanations are written here.
+ */
+
+import { useState } from 'react';
+import { CELLS, COLUMN_LABEL, COLUMNS, SHAPES, canReach, columnOf } from '../rules/grid.js';
+import { averageShare, damageShare } from '../rules/dice.js';
+import { ELEMENT_META } from '../rules/types.js';
+import { TUNING as T } from '../rules/tuning.js';
+import { AFFINITY_CHART } from '../../Pets/data/constants.js';
+import { ENEMIES } from '../data/enemies.js';
+import { PASSIVES, textOf } from '../data/passives.js';
+import { PETS } from '../data/pets.js';
+import { REGIONS } from '../data/regions.js';
+import { ROLES } from '../data/roles.js';
+import { STATUSES } from '../data/statuses.js';
+import { ATTACK_LABEL, STATUS_ORDER, isHit, moveEffects, percent, powerText, shapeText } from './describe.js';
+import { Die } from './Dice.jsx';
+import { SCREEN_ORDER } from './layout.js';
+import { AttackChip, AttackIcon, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
+import StatusIcon from './StatusIcon.jsx';
+import './rules.css';
+
+const SECTIONS = [
+  ['field', 'The field'], ['round', 'A round'], ['damage', 'Damage'], ['dice', 'Dice'], ['roles', 'Unit types'], ['keywords', 'Keywords'], ['special', 'Specials'], ['long', 'Long fights and levels'], ['pets', 'Pets'],
+];
+
+function Section({ id, title, children }) {
+  return <section id={`rules-${id}`} className="sq-rule" aria-labelledby={`rules-${id}-title`}><h2 id={`rules-${id}-title`}>{title}</h2>{children}</section>;
+}
+
+/** An enemy grid with some units on it. `open` marks the ones an attack can pick. */
+function Example({ attack }) {
+  const occupied = new Set([7, 4, 1, 5, 9, 3]);
+  return (
+    <figure className="sq-rule__reach">
+      <div className="sq-rule__grid" role="img" aria-label={`Units a ${attack} attack can pick: ${CELLS.filter((c) => canReach(attack, c, occupied)).join(', ')}`}>
+        {SCREEN_ORDER[1].map((cell) => <i key={cell} className={!occupied.has(cell) ? '' : canReach(attack, cell, occupied) ? 'is-open' : 'is-covered'} />)}
+      </div>
+      <figcaption>
+        <strong><AttackIcon attack={attack} size={15} /> {ATTACK_LABEL[attack]}</strong>
+        {{ melee: 'Whoever has nobody in front of them.', ranged: 'Whoever has nobody behind them.', hybrid: 'Anyone.' }[attack]}
+      </figcaption>
+    </figure>
+  );
+}
+
+const typeName = (type) => <span className="sq-rule__type" style={{ '--type': ELEMENT_META[type].hex }}><span aria-hidden="true">{ELEMENT_META[type].icon}</span> {ELEMENT_META[type].label}</span>;
+
+const { storm: STORM } = Object.values(PETS).map(({ special }) => special).find(({ storm }) => storm);
+
+const LIVE = STATUS_ORDER.filter((key) => !STATUSES[key].retired);
+
+function Keyword({ icon, hex, name, children }) {
+  return (
+    <div>
+      <dt><span className="sq-rule__icon" style={{ '--s': hex }}><StatusIcon of={icon} /></span>{name}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+const Keywords = ({ keys }) => <dl className="sq-rule__words">{keys.map((key) => <Keyword key={key} icon={key} hex={STATUSES[key].hex} name={STATUSES[key].label}>{STATUSES[key].text}</Keyword>)}</dl>;
+
+function Pet({ def, onOpen }) {
+  const { special } = def;
+  return (
+    <article className="sq-rule__pet">
+      <header>
+        <Sprite def={def} side={0} />
+        <h3><button type="button" onClick={() => onOpen(def.id)}>{def.name}</button></h3>
+        <p className="sq-move__chips"><RoleChip role={def.role} /><AttackChip attack={def.reach} /><TypeChip type={def.attackType} kind={def.kind} prefix="Attacks as" /><TypeChip type={def.defenceType} prefix="Defends as" /></p>
+      </header>
+      {def.passives.map((id) => <p key={id}><strong>{PASSIVES[id].name}{PASSIVES[id].name.endsWith('!') ? '' : '.'}</strong> {textOf(id)}</p>)}
+      <p className="is-special">
+        <strong>{special.name}</strong> <span>Special{powerText(special) ? `, ${powerText(special)}` : ''}</span><br />
+        {isHit(special) ? `${ATTACK_LABEL[special.attack]}. ` : ''}{[shapeText(special), ...moveEffects(special)].join('. ')}.
+      </p>
+    </article>
+  );
+}
+
+const byName = (a, b) => a.name.localeCompare(b.name);
+/** The pets of each region that a lord can have, the largest region first, and Virgil's. */
+const GROUPS = [
+  ...REGIONS.map((region) => ({ key: region, label: region, pets: Object.values(ENEMIES).filter((def) => def.region === region).sort(byName) }))
+    .filter(({ pets }) => pets.length).sort((a, b) => b.pets.length - a.pets.length),
+  { key: 'own', label: 'Virgil\'s', pets: Object.values(PETS).sort(byName) },
+];
+
+/** `onOpen(id)` shows a pet in the unit guide. */
+export default function RulesScreen({ onOpen }) {
+  const [group, setGroup] = useState(GROUPS[0].key);
+  const jump = (id) => document.getElementById(`rules-${id}`).scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const { affinity, physical } = T.TYPE_EDGE;
+  const { SIDES, EVEN, STEP } = T.DAMAGE_ROLL;
+  return (
+    <main className="sq-page sq-rules">
+      <header className="sq-pagehead"><h1>Rules</h1></header>
+      <p className="sq-rules__lead">Two squads of up to {T.MAX_SQUAD} fight on 3 by 3 grids. You choose who fights and where they stand, then the fight plays out by itself. The last squad with a pet standing wins.</p>
+      <nav className="sq-rules__jump" aria-label="Parts of the rules">{SECTIONS.map(([id, label]) => <button key={id} type="button" onClick={() => jump(id)}>{label}</button>)}</nav>
+
+      <Section id="field" title="The field">
+        <div className="sq-rule__pair">
+          <div>
+            <p><strong>A column</strong> is the frontline, the midline or the backline. <strong>A row</strong> runs from front to back. In front means closer to the enemy in the same row, and behind means further away.</p>
+            <p><strong>Adjacent</strong> is up, down, left or right, never diagonal. <strong>Column adjacent</strong> is above or below: side by side, as the enemy sees it.</p>
+            <p>A knocked-out unit covers nobody, so whoever stood behind it can be reached.</p>
+          </div>
+          <figure className="sq-rule__field">
+            <div className="sq-rule__grid is-named">{SCREEN_ORDER[0].map((cell) => <i key={cell} className={`is-${columnOf(cell)}`}>{cell}</i>)}</div>
+            <figcaption>{COLUMNS.map((column) => <span key={column}>{COLUMN_LABEL[column]}</span>)}</figcaption>
+          </figure>
+        </div>
+        <h3>Who an attack can pick</h3>
+        <div className="sq-rule__reaches">{['melee', 'ranged', 'hybrid'].map((attack) => <Example key={attack} attack={attack} />)}</div>
+        <p className="sq-rule__key"><i className="is-open" /> can be picked <i className="is-covered" /> covered. The enemy's frontline is on the left.</p>
+        <p>With several to choose from, an attack picks one at random, unless the pet prefers someone. Tanks change those odds: see unit types.</p>
+        <h3>What a move covers</h3>
+        <ul className="sq-rule__shapes">
+          {Object.entries(SHAPES).filter(([, { retired }]) => !retired).map(([key, { label, text }]) => <li key={key}><ShapeIcon shape={key} size={40} /><span><strong>{label}</strong> {text[0].toUpperCase()}{text.slice(1)}.</span></li>)}
+        </ul>
+      </Section>
+
+      <Section id="round" title="A round">
+        <ol className="sq-rule__steps">
+          <li><strong>The round starts.</strong> Passives that go off every round do so now, and then a storm strikes if there is one.</li>
+          <li><strong>The teams take turns.</strong> A random unit of one side acts, then a random unit of the other, and so on. A coin decides who opens the fight. Everyone acts once a round, and whoever always goes first does.</li>
+          <li><strong>The round ends.</strong> Burn, Poison and Bleed do their damage, and some of it wears off.</li>
+        </ol>
+        <h3>What happens in a turn</h3>
+        <ol className="sq-rule__steps">
+          <li>Lifebloom heals.</li>
+          <li>A stunned unit loses the turn here, before it charges.</li>
+          <li>The unit rolls for special charge.</li>
+          <li>Paralyze can cost it the turn.</li>
+          <li>With {T.CHARGE_MAX} charge it uses its special, or loses the turn to Shunt. Otherwise it makes a basic attack, which can miss if it is Distracted.</li>
+        </ol>
+      </Section>
+
+      <Section id="damage" title="Damage">
+        <p className="sq-rule__formula"><span>Power</span> × <span>Attack</span> ÷ <span>Defence</span> × <span>Damage roll</span> then types, keywords and passives</p>
+        <p>Every basic attack has {T.ATTACK_POWER} power, so a pet's Attack is what counts. <strong>Physical</strong> attacks meet physical defence and <strong>affinity</strong> attacks meet affinity defence.</p>
+        <p>A <strong>shield</strong> is extra health on top: it takes the damage first, and holds up to {percent(T.SHIELD_CAP)} of the unit's health. It is not the same as Block, which halves one attack.</p>
+        <h3>Types</h3>
+        <p>Every attack has a type, physical ones too, but it matters half as much for those.</p>
+        <div className="sq-rule__edges">
+          <p><strong>Affinity attack</strong><b className="is-good">+{percent(affinity)}</b> good type <b className="is-bad">−{percent(affinity)}</b> bad type</p>
+          <p><strong>Physical attack</strong><b className="is-good">+{percent(physical)}</b> good type <b className="is-bad">−{percent(physical)}</b> bad type</p>
+        </div>
+        <ul className="sq-rule__chart">
+          {Object.entries(AFFINITY_CHART).filter(([, { strongVs }]) => strongVs.length).map(([type, { strongVs, weakVs }]) => (
+            <li key={type}>{typeName(type)}<span>good against {strongVs.map((t) => <span key={t}>{typeName(t)}</span>)}{weakVs.length > 0 && <>, bad against {weakVs.map((t) => <span key={t}>{typeName(t)}</span>)}</>}</span></li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="dice" title="Dice">
+        <h3>The damage roll</h3>
+        <p>Every hit rolls a die with {SIDES} sides, a new one for everyone it lands on. {EVEN} is normal damage, and every point above or below it changes the damage by {percent(STEP)}.</p>
+        <ul className="sq-rule__rolls">
+          {[1, EVEN / 2, EVEN, (SIDES + EVEN) / 2, SIDES].map((n) => <li key={n}><Die value={n} /><b>{percent(damageShare(n))}</b> damage</li>)}
+        </ul>
+        <p><strong>Advantage</strong> rolls twice and the higher counts: about {percent(averageShare(1) / averageShare() - 1)} more damage on average. <strong>Disadvantage</strong> rolls twice and the lower counts: about {percent(1 - averageShare(-1) / averageShare())} less.</p>
+        <ul className="sq-rule__rolls">
+          <li><Die value={17} edge={1} /><Die value={5} dropped /> Attackers against Healers and Supports</li>
+          <li><Die value={5} edge={-1} /><Die value={17} dropped /> Attackers against Tanks</li>
+        </ul>
+        <p>In a fight you see both dice, and the one that does not count is faded. Damage from a passive, like Flame Geyser, rolls too, but is not an attack and never has advantage.</p>
+        <h3>The roll for special charge</h3>
+        <p>Every pet has a die of its own for this, with as many sides as its Special charge stat. It rolls it at the start of each of its turns. Supports roll twice and keep the higher.</p>
+        <h3>Everything else</h3>
+        <p>Some moves roll for how many stacks they give, like Scruffy's 1 to 4 Block. Anything with a chance, like a Burn wearing off or a dodge, is rolled each time.</p>
+      </Section>
+
+      <Section id="roles" title="Unit types">
+        <dl className="sq-rule__roles">{Object.entries(ROLES).map(([id, { label, hex, text }]) => <div key={id}><dt style={{ '--role': hex }}>{label}</dt><dd>{text}</dd></div>)}</dl>
+        <h3>How a Tank covers its allies</h3>
+        <p>Both have to be within the attack's reach, so for melee and ranged attacks the Tank belongs in the same column as whoever it protects.</p>
+        <div className="sq-rule__odds">
+          {[['Next to one ally', [1 - T.TANK_SHARE], 1 + T.TANK_SHARE], ['Between two allies', [1 - T.TANK_SHARE, 1 - T.TANK_SHARE], 1 + 2 * T.TANK_SHARE]].map(([label, allies, tank]) => {
+            const all = allies.reduce((n, x) => n + x, tank);
+            return <div key={label}><span>{label}</span><p>{allies.map((x, i) => <i key={i} style={{ flexGrow: x }}>{percent(x / all)}</i>)}<b style={{ flexGrow: tank }}>Tank {percent(tank / all)}</b></p></div>;
+          })}
+        </div>
+      </Section>
+
+      <Section id="keywords" title="Keywords">
+        <p>Most of these stack, and the number on a pet's badge says how many it has. In a fight, point at a pet or tap it to read what is on it.</p>
+        <h3>Good to have</h3>
+        {/* What nothing takes away, good and bad at once, comes last. */}
+        <Keywords keys={[false, true].flatMap((kept) => LIVE.filter((key) => STATUSES[key].good && Boolean(STATUSES[key].kept) === kept))} />
+        <h3>Bad to have</h3>
+        <Keywords keys={LIVE.filter((key) => !STATUSES[key].good)} />
+      </Section>
+
+      <Section id="special" title="Specials">
+        <p>Every pet starts a fight with {T.CHARGE_START} charge. On each of its turns it rolls for more, anything from 1 to its Special charge stat, and when it is hit it gains {percent(T.CHARGE_HIT_SHARE)} of that stat. At {T.CHARGE_MAX} it uses its special instead of a basic attack, and starts again from nothing.</p>
+        <p>A special with nothing to do waits: a heal when nobody is hurt, a curse when everyone has it. The pet keeps attacking and holds its charge. Weaken, Strength and Distracted only change basic attacks.</p>
+        <p>A <strong>storm</strong> does nothing when it is cast. It strikes at the start of the next {STORM.rounds} rounds, even if whoever called it has been knocked out by then. Cast again before its last round is over, it becomes a full storm and strikes every cell.</p>
+        <p>An <strong>X</strong> always covers the same five cells of the enemy grid. It does not wait for a target: with nobody in the X, the special goes wrong for good.</p>
+        <p>A <strong>decoy</strong> covers whoever stands in front of or behind it and can be hit, but it takes no turns and no keyword sticks to it. A squad with only decoys left has lost.</p>
+      </Section>
+
+      <Section id="long" title="Long fights and levels">
+        <p><strong>Stagnation</strong> ends fights that will not end. It begins after round {T.STAGNATION.AFTER}. Every round from then on, healing and shields lose another {percent(T.STAGNATION.STEP)}, hits do another {percent(T.STAGNATION.STEP)} more, and everyone loses another {percent(T.STAGNATION.DRAIN)} of their full health at the end of the round.</p>
+        <p><strong>Each level</strong> adds about {percent(T.LEVEL_HEALTH)} Health and {percent(T.LEVEL_ATTACK)} Attack, and makes heals, shields, Burn, Poison and Bleed about {percent(T.LEVEL_FLAT)} stronger. Some pets grow faster than others. Defences and Special charge stay the same.</p>
+        <p><strong>An Ace</strong> has {percent(T.ACE.hp - 1)} more Health and {percent(T.ACE.atk - 1)} more Attack. In the league every team has one.</p>
+      </Section>
+
+      <Section id="pets" title="Pets">
+        <div className="sq-tabs" role="radiogroup" aria-label="Which pets to show">
+          {GROUPS.map(({ key, label, pets }) => <button key={key} type="button" role="radio" aria-checked={group === key} onClick={() => setGroup(key)}>{label}<b>{pets.length}</b></button>)}
+        </div>
+        <p>Numbers are for level 1. Press a name for its stats in the unit guide.</p>
+        <div className="sq-rule__pets">{GROUPS.find(({ key }) => key === group).pets.map((def) => <Pet key={def.id} def={def} onOpen={onOpen} />)}</div>
+      </Section>
+    </main>
+  );
+}

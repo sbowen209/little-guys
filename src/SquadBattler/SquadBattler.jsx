@@ -17,6 +17,7 @@ import NavBar from './ui/NavBar.jsx';
 import HomeScreen from './ui/HomeScreen.jsx';
 import CodexScreen from './ui/CodexScreen.jsx';
 import TierScreen from './ui/TierScreen.jsx';
+import RulesScreen from './ui/RulesScreen.jsx';
 import UnitsScreen from './ui/UnitsScreen.jsx';
 import './ui/squad.css';
 import './ui/pages.css';
@@ -102,6 +103,7 @@ export default function SquadBattler({ onBack }) {
         {page === 'league' && <League store={league} results={saved.league} challenge={about} onSave={saveMatch} onReset={reset} onRecap={openRecap} shared={Boolean(cloudStatus)} />}
         {page === 'codex' && <CodexScreen codex={codex} first={about} />}
         {page === 'tiers' && <TierScreen onOpen={(id) => go('units', id)} />}
+        {page === 'rules' && <RulesScreen onOpen={(id) => go('units', id)} />}
       </div>
     </>
   );

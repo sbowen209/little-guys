@@ -4,23 +4,34 @@
  *
  *   level     the level it fights at
  *   about     what it does, in a sentence or two. Plain words, no jokes
- *   reach     'melee' | 'ranged', the same from every cell
+ *   reach     'melee' | 'ranged' | 'hybrid', the same from every cell
  *   passives  ids from passives.js
  *   special   what happens at 100 Special charge:
- *     attack   'melee' | 'ranged' | 'hybrid' | 'support', or 'wild' for anyone in the arena at random
- *     shape    a key of SHAPES in rules/grid.js. Support shapes land on its own squad
+ *     attack   'melee' | 'ranged' | 'hybrid' | 'support', 'curse' for the enemy with the most Attack,
+ *              'wild' for anyone in the arena at random, or 'storm' for one that strikes later
+ *     storm    { rounds, power, spare, inflict }: at the start of that many rounds it hits a random enemy
+ *              with `power` and one more cell with `spare`. Used again before it ends, all the other cells
+ *     shape    a key of SHAPES in rules/grid.js. Support shapes land on its own squad. With nobody in a
+ *              fixed one, the special goes wrong: its user throws a fit
  *     power    a basic attack is TUNING.ATTACK_POWER, for comparison
- *     hits     strikes (default 1). A strike picks a new target if the last one fell
+ *     hits     strikes (default 1). A strike picks a new target if the last one fell, or every time
+ *              with `retarget`. `shapes` gives each strike a shape of its own, round the same cell
+ *     leap     { chances, keep }: the chance of each jump to another enemy, the last one for all after
+ *              it, and the share of damage each jump keeps
+ *     split    everyone hit shares the damage evenly, and it grows by this much for each past the first
  *     spill    share of the damage dealt to everyone in the shape except the target (default 1)
- *     pick     'random' (default) | 'weakest' | 'healthiest' | 'widest' (covers the most units)
- *     inflict  [{ status, amount, chance, targetOnly }]
- *     gain     [{ status, amount }] placed on the user
- *     heal / shield / cleanse   for support specials, with aim: 'self' | 'mostHurt'
- *     using    'defence' hits with physical defence, 'both' adds it to attack
- *     versus   { roles, times } extra damage against those roles
- *     weaken   takes this much Attack off everyone hit, for the rest of the fight
+ *     pick     who it prefers: a key of PICKS in rules/simulate.js. Otherwise random
+ *     inflict  [{ status, amount, chance, targetOnly }]. An amount can be a list to pick from
+ *     gain     [{ status, amount }] placed on the user.   spoils   the same, for every knockout
+ *     give     [{ status, amount }] for every ally a support special covers
+ *     heal / shield / cleanse   for support specials, with aim: 'self' | 'mostHurt'. With
+ *              `healsOne` only the target is healed
+ *     summon   puts this decoy (data/decoys.js) in a free cell
+ *     using    'defence' hits with physical defence
+ *     drain    { power }: rolls the user's Special charge once, takes that much from everyone, and hits
+ *              with this much power for each point it got
+ *     shove    'swap' | 'drag' | 'back': moves the target afterwards
  *     buffs / debuffs   for wild specials: how many random ones an ally or an enemy gets. No damage
- *     refund   charge regained afterwards.   siphon   steals charge and heals from the damage
  *   look      { vfx, tint }: which projectile or slash the screen draws, and its colour
  */
 
@@ -66,38 +77,41 @@ const KITS = {
   },
   celery: {
     level: 1,
-    about: 'Very frail, high-damage melee attacker. Its hits make enemies take more damage from every later hit, and repeated hits cause bleeding.',
-    reach: 'melee', passives: ['wristblades', 'open_wounds'], size: 1.1,
+    about: 'Very frail, high-damage melee attacker with two blades that take turns: one tears through shields and leaves Bleed, the other cuts away buffs and healing. Its special hits everyone in an X.',
+    reach: 'melee', passives: ['slice_and_dice', 'sharpen'], size: 1.1,
     look: { vfx: 'slash', tint: '#2dd4bf' },
-    special: { name: 'Sever', attack: 'melee', shape: 'cross', power: 84, spill: 0.7, pick: 'widest', inflict: [{ status: 'sliced', amount: 1 }] },
+    special: { name: 'X-Saber', attack: 'hybrid', shape: 'saber', power: 74, vfx: 'saber' },
   },
   peanut: {
     level: 1,
-    about: 'Sturdy melee stunner that stuns each enemy the first time it targets them, and charges faster after every stun. Its special hits up to three enemies and shocks anyone who attacks it.',
-    reach: 'melee', passives: ['first_impression', 'overcharge'], size: 1.14,
-    look: { vfx: 'zap', tint: '#fde047' },
-    special: { name: 'Static Charge', attack: 'hybrid', shape: 'chain', power: 46, spill: 0.8, pick: 'widest', gain: [{ status: 'zaptap', amount: 20 }] },
+    about: 'Sturdy melee stunner that hits a whole column at a time, and charges allies with lightning. Its special is a storm that strikes the enemy squad at the start of the next three rounds.',
+    reach: 'melee', passives: ['rolling_thunder', 'storm_warning'], size: 1.14,
+    look: { vfx: 'thunder', tint: '#fde047' },
+    special: {
+      name: 'T-Storm', attack: 'storm', shape: 'all', vfx: 'clouds',
+      storm: { rounds: 3, power: 28, spare: 14, inflict: [{ status: 'paralyzed' }, { status: 'counter' }] },
+    },
   },
   syrup: {
     level: 1,
     about: 'Ranged support that poisons everyone else in the arena each round, including its own team. Its special poisons the whole enemy squad.',
     reach: 'ranged', passives: ['toxic_terrain', 'venom_blood', 'septic_burst'], size: 1,
     look: { vfx: 'orb', tint: '#84cc16' },
-    special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 24, inflict: [{ status: 'poison', amount: 3 }], vfx: 'rain' },
+    special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 34, inflict: [{ status: 'poison', amount: 3 }], vfx: 'rain' },
   },
   birthday_phoenix: {
     level: 1,
     about: 'Ranged healer that sends every pet to a random cell at the start, and gains two random buffs each time it heals. Its special gives a random pet several buffs if it is an ally, or debuffs if not.',
     reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15,
     look: { vfx: 'orb', tint: '#f0abfc' },
-    special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', buffs: 4, debuffs: 4, vfx: 'beam' },
+    special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', buffs: 5, debuffs: 5, vfx: 'beam' },
   },
   fruit_punch: {
     level: 1,
     about: 'Physical tank that gains Attack when hit, and makes everyone in the arena deal and take more damage each round. Its special hits a column, and weakens the next attack of everyone it hits.',
     reach: 'melee', passives: ['punch_drunk', 'spiked', 'rough_and_tumble'], size: 1.2,
     look: { vfx: 'bump', tint: '#f43f5e' },
-    special: { name: 'Ground Pound', attack: 'melee', shape: 'column', power: 50, spill: 0.8, pick: 'widest', inflict: [{ status: 'disadvantage', amount: 1 }], vfx: 'wave' },
+    special: { name: 'Ground Pound', attack: 'melee', shape: 'column', power: 50, spill: 0.8, pick: 'widest', inflict: [{ status: 'weaken' }], vfx: 'wave' },
   },
 };
 

@@ -11,6 +11,7 @@ export const PAGES = {
   codex: '#squad-battler-codex',
   tiers: '#squad-battler-tiers',
   units: '#squad-battler-units',
+  rules: '#squad-battler-rules',
 };
 
 export const pageOf = (hash) => Object.keys(PAGES).find((page) => PAGES[page] === hash) ?? 'home';

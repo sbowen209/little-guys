@@ -8,12 +8,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
+import { spcOf } from '../rules/simulate.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES, VARIANT_IDS } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
 import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
-import { ATTACK_LABEL, ATTACK_TEXT, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
+import { ATTACK_LABEL, ATTACK_TEXT, chargeText, moveEffects, powerText, shapeText, typeMeta, percent } from './describe.js';
 import { AttackIcon, ShapeIcon, Sprite } from './Parts.jsx';
 import Sheet from './Sheet.jsx';
 
@@ -50,21 +51,25 @@ const TYPES = Object.keys(ELEMENT_META);
 const labels = (types) => types.map((t) => typeMeta(t).label).join(' and ');
 
 /** Type matchups in words, worked out from the chart. */
-const matchups = ({ attackType, defenceType }) => {
-  const strong = TYPES.filter((t) => typeMultiplier(attackType, t) > 1);
-  const poor = TYPES.filter((t) => typeMultiplier(attackType, t) < 1);
-  const weakTo = TYPES.filter((t) => typeMultiplier(t, defenceType) > 1);
-  const resists = TYPES.filter((t) => typeMultiplier(t, defenceType) < 1);
+const matchups = ({ attackType, defenceType, kind }) => {
+  const strong = TYPES.filter((t) => typeMultiplier(attackType, t, kind) > 1);
+  const poor = TYPES.filter((t) => typeMultiplier(attackType, t, kind) < 1);
+  const weakTo = TYPES.filter((t) => typeMultiplier(t, defenceType, 'affinity') > 1);
+  const resists = TYPES.filter((t) => typeMultiplier(t, defenceType, 'affinity') < 1);
+  const edge = percent(TUNING.TYPE_EDGE[kind]);
   return [
-    strong.length ? { good: true, text: `Hits ${labels(strong)} hard` } : { text: 'Attack ignores types' },
-    poor.length && { good: false, text: `Hits ${labels(poor)} weakly` },
+    strong.length && { good: true, text: `${edge} more damage to ${labels(strong)}` },
+    poor.length && { good: false, text: `${edge} less damage to ${labels(poor)}` },
     weakTo.length && { good: false, text: `Weak to ${labels(weakTo)}` },
     resists.length && { good: true, text: `Resists ${labels(resists)}` },
   ].filter(Boolean);
 };
 
 /** Status words this unit uses that its own text does not explain. */
-const EXPLAIN = { burn: /burn/i, poison: /poison/i, bleed: /bleed/i, sliced: /sliced/i, stun: /stun/i, fade: /\d Fade/ };
+const EXPLAIN = {
+  burn: /burn/i, poison: /poison/i, bleed: /bleed/i, mortal: /Mortal Wound/, quills: /\d Quills|Quills:|with Quills/, curse: /\bcurse/i, damp: /Damp/, stun: /\bstun(s|ned)?\b(?! counter)/i,
+  paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
+};
 /** Whoever hands out random ones needs all of those explained. */
 const RANDOM = [...RANDOM_BUFFS, ...RANDOM_DEBUFFS].filter((key) => STATUSES[key]);
 const keywords = (unit) => {
@@ -243,7 +248,7 @@ function Showcase({ unit }) {
           <div className="mt-2 flex flex-wrap gap-2">
             <Pill hex={role.hex}>{role.label}</Pill>
             <Pill hex={typeMeta(unit.defenceType).hex}><span aria-hidden="true">{typeMeta(unit.defenceType).icon}</span>{typeMeta(unit.defenceType).label} defence</Pill>
-            <Pill hex={attack.hex}><span aria-hidden="true">{attack.icon}</span>{attack.label} attack</Pill>
+            <Pill hex={attack.hex}><span aria-hidden="true">{attack.icon}</span>{attack.label} {unit.kind} attack</Pill>
             <Pill hex="#a8a29e"><AttackIcon attack={unit.reach} size={13} />{ATTACK_LABEL[unit.reach]}</Pill>
             <Pill hex="#d6b26a">From {unit.region}</Pill>
           </div>
@@ -264,7 +269,7 @@ function Showcase({ unit }) {
             <section>
               <h3 className={HEADING}>Special</h3>
               <SpecialCard unit={unit} />
-              <p className="mt-2 text-sm text-stone-400">Gains {unit.spc} charge when it acts, plus some when hit. Fires at 100.</p>
+              <p className="mt-2 text-sm text-stone-400">{chargeText(unit.role, spcOf(unit, []))}. It gains some when hit too, and fires at {TUNING.CHARGE_MAX}.</p>
             </section>
             <section>
               <h3 className={HEADING}>{unit.passives.length > 1 ? 'Passives' : 'Passive'}</h3>
@@ -276,7 +281,7 @@ function Showcase({ unit }) {
             <div>
               <dt className="inline font-bold text-stone-200">Basic attack: </dt>
               <dd className="inline">
-                {TUNING.ATTACK_POWER} power × {unit.atk} attack ÷ the target's {unit.kind} defence, then the type matchup and passives. Power is how strong a move is before stats.
+                {TUNING.ATTACK_POWER} power × {unit.atk} attack ÷ the target's {unit.kind} defence, then a roll of a {TUNING.DAMAGE_ROLL.SIDES}-sided die, the type matchup and passives. Power is how strong a move is before stats.
               </dd>
             </div>
             <div><dt className="inline font-bold" style={{ color: role.hex }}>{role.label}: </dt><dd className="inline">{role.text}</dd></div>

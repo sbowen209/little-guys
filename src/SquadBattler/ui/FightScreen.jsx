@@ -18,14 +18,18 @@ import { AttackChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor } from './Field.jsx';
 import Terrain from './Terrain.jsx';
-import { auraOf, guardsOf, poseOf } from './poses.js';
+import { auraOf, guardsOf, poseOf, towardsOf } from './poses.js';
+import { Die } from './Dice.jsx';
 import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
 import Fx from './Fx.jsx';
+import { Clouds, Rain } from './Sky.jsx';
 import Sheet from './Sheet.jsx';
 import FullScreenPrompt from './FullScreenPrompt.jsx';
 import { UnitCard, UnitInfo } from './UnitInfo.jsx';
 import './fight.css';
+import './sky.css';
+import './blades.css';
 
 function CutIn({ beat, byUid, light }) {
   const actor = byUid.get(beat.actor);
@@ -56,13 +60,13 @@ function RoundRibbon({ beat: { round, stagnation } }) {
  * symbol it goes looking for a font that has it, which would hold up the fight for a moment.
  */
 const Warm = memo(function Warm() {
-  const all = Object.entries(STATUSES);
+  const all = Object.entries(STATUSES).filter(([, { retired }]) => !retired);
   return (
     <div className="sq-warm" aria-hidden="true">
       <span className="sq-tag"><b>0123456789+</b></span>
       {['', 'super', 'weak'].map((tone) => (
         <div key={tone} className={`sq-pop ${tone}`}>
-          <span className="sq-pop__damage">0123456789</span><span className="sq-pop__word">Super effective Resisted</span>
+          <span className="sq-pop__damage">0123456789</span><span className="sq-pop__edge"><Die value="0123456789" />Advantage Disadvantage</span><span className="sq-pop__word">Super effective Resisted ▲▼</span>
           <span className="sq-pop__block">0123456789 blocked</span><span className="sq-pop__heal">+0123456789</span><span className="sq-pop__shield">+0123456789 shield</span><span className="sq-pop__ko">Knocked out</span>
           {all.map(([key, { label }]) => <span key={key} className="sq-pop__status">{label}</span>)}
         </div>
@@ -162,10 +166,10 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   const past = useMemo(() => pastOf(fight.beats), [fight]);
 
   const knockout = beat.hits.some((h) => h.ko);
-  const heavy = beat.type === 'impact' && beat.special && isHit(beat.move);
+  const heavy = (beat.type === 'impact' && beat.special && isHit(beat.move)) || beat.type === 'storm' || beat.type === 'fit' || (beat.type === 'impact' && beat.move.vfx === 'thunder');
   // Two names for the same shake, so one straight after another starts again.
   const shake = heavy || knockout ? `sq-shake--${index % 2}` : '';
-  const roar = heavy || knockout || beat.type === 'end' ? 'is-roar' : '';
+  const roar = (heavy && beat.type !== 'storm' && (beat.special || beat.type === 'fit')) || knockout || beat.type === 'end' ? 'is-roar' : '';
   const stagnant = beat.stagnation?.level > 0;
 
   return (
@@ -176,6 +180,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />
             <Terrain arena={arena} units={beat.units} surge={past[index].swamp} />
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
+            {beat.weather?.map(({ side, full }) => <Clouds key={side} arena={arena} side={side} full={full} />)}
             <Floor arena={arena} beat={beat} byUid={byUid} />
             <Bond arena={arena} units={beat.units} />
             {shown && <span className="sq-pointed" style={{ left: arena.unit(shown).x, top: arena.unit(shown).y + 44 }} />}
@@ -184,9 +189,10 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
                 const { uid, id, side, cell, alive, shield } = unit;
                 const pose = poseOf(unit, beat);
                 const still = pose === 'idle' || pose === 'gone';
-                return <FightUnit key={uid} arena={arena} id={id} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={pose === 'lunge' ? byUid.get(beat.target).cell : null} acting={alive && beat.actor === uid} shielded={alive && shield > 0} aura={auraOf(unit)} />;
+                return <FightUnit key={uid} arena={arena} id={id} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} acting={alive && beat.actor === uid} shielded={alive && shield > 0} aura={auraOf(unit)} />;
               })}
             </div>
+            {beat.weather?.map(({ side, full }) => <Rain key={side} arena={arena} side={side} full={full} />)}
             <div className="sq-layer">
               {beat.units.map((unit) => <UnitReadout key={unit.uid} arena={arena} unit={unit} falling={beat.hits.some((h) => h.uid === unit.uid && h.ko)} guards={guardsOf(unit, sides[unit.side])} />)}
             </div>

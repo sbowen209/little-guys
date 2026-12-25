@@ -5,16 +5,13 @@
  */
 
 import { ELEMENT, ELEMENT_META, affinityVerdict } from '../../Pets/data/constants.js';
+import { TUNING } from './tuning.js';
 
 export { ELEMENT, ELEMENT_META };
 
-export const SUPER = 1.5;
-export const RESISTED = 0.67;
-
-/** 1.5 super effective, 0.67 resisted, 1 neutral. */
-export const typeMultiplier = (attackType, defenceType) => {
-  const verdict = affinityVerdict(attackType, defenceType);
-  if (verdict > 0) return SUPER;
-  if (verdict < 0) return RESISTED;
-  return 1;
-};
+/**
+ * What the matchup does to a hit: 1.2 or 0.8 for an affinity attack, 1.1 or 0.9 for a physical
+ * one, and 1 when neither type minds the other. `kind` is 'physical' or 'affinity'.
+ */
+export const typeMultiplier = (attackType, defenceType, kind) =>
+  1 + Math.sign(affinityVerdict(attackType, defenceType)) * TUNING.TYPE_EDGE[kind];

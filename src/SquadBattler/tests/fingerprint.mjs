@@ -8,11 +8,14 @@
 
 import { createHash } from 'node:crypto';
 import { simulate } from '../rules/simulate.js';
+import { damageShare, roll } from '../rules/dice.js';
 import { stagnationAt } from '../rules/stagnation.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
+import { DECOYS } from '../data/decoys.js';
 import { PASSIVES } from '../data/passives.js';
+import { chargeEdge, damageEdge } from '../data/roles.js';
 import { LORDS } from '../data/lords.js';
 
 /** Functions count by their source. Names, descriptions and looks do not count. */
@@ -20,7 +23,7 @@ const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HE
 const plain = (key, value) => (SKIP.has(key) ? undefined : typeof value === 'function' ? String(value).replace(/\s+/g, ' ') : value);
 
 export const fingerprint = () =>
-  createHash('sha256').update(JSON.stringify([PETS, ENEMIES, PASSIVES, TUNING, simulate, stagnationAt], plain)).digest('hex').slice(0, 12);
+  createHash('sha256').update(JSON.stringify([PETS, ENEMIES, DECOYS, PASSIVES, TUNING, simulate, stagnationAt, roll, damageShare, damageEdge, chargeEdge], plain)).digest('hex').slice(0, 12);
 
 /** The same for the lords' season (data/standings.js). Here levels do count, and who is in which team. */
 export const seasonFingerprint = () => {

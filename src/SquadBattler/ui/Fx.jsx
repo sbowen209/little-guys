@@ -6,9 +6,12 @@
 
 import { memo } from 'react';
 import { sideOf } from './layout.js';
-import { EVENT_WORDS, effectWord, isHelp, moveColour } from './describe.js';
+import { EDGE_WORD, EVENT_WORDS, effectWord, isHelp, matchupOf, moveColour } from './describe.js';
+import { Die } from './Dice.jsx';
 import { STATUSES } from '../data/statuses.js';
 import StatusIcon from './StatusIcon.jsx';
+import { DiceCut, Fit, Saber, Severed, Shards, Sharpening, SliceCut } from './Blades.jsx';
+import { Flash, Lightning, Uprush } from './Sky.jsx';
 
 /** How each move looks: what travels to the target and what mark it leaves. A recorded fight may name one that is gone. */
 const LOOKS = {
@@ -24,6 +27,9 @@ const LOOKS = {
   wave: { mark: 'burst', dust: true },
   bubble: { mark: 'bubble' },
   beam: { travel: 'beam', mark: 'party' },
+  thunder: { travel: 'tremor', mark: 'zap', dust: true },
+  saber: { travel: 'saber', mark: 'slice' },
+  clouds: {},
 };
 
 /** Fire on screen is orange. The colour of its type is closer to pink. */
@@ -61,6 +67,8 @@ const PARTY = ['#f472b6', '#facc15', '#4ade80', '#38bdf8', '#a78bfa', '#fb923c']
 
 const MARKS = {
   burst: Burst,
+  slice: SliceCut,
+  dice: DiceCut,
   /** Birthday Beam: stars in every colour. */
   party: () => (
     <>
@@ -141,11 +149,43 @@ const lightning = (points, lean = 1) => points.slice(1).map((to, i) => {
   }).join(' ');
 }).join(' ');
 
+/** How high the ground breaks open where a tremor comes up. */
+const SPIKES = ['M-46 0-34-46-26-24-14-88-4-40 8-104 16-48 28-78 34-28 46 0Z', 'M-30 0-22-30-12-16-6-58 4-26 14-68 20-22 30 0Z'];
+
+/**
+ * A stomp: a wave along the ground to the column, then up out of every cell of it, from the target
+ * outwards.
+ */
+function Tremor({ arena, beat, byUid }) {
+  const from = arena.unit(byUid.get(beat.actor));
+  const cells = beat.cells.map((cell) => arena.centre(beat.cellSide, cell));
+  const ground = (at) => ({ x: at.x, y: at.y + 44 });
+  const run = lightning([from, cells[0]].map(ground), 0.7);
+  // Down the whole column, whichever way it lies on the screen.
+  const spine = lightning([...cells].sort((a, b) => a.y - b.y || a.x - b.x).map(ground), 0.8);
+  return (
+    <>
+      {[0, 1].map((i) => <i key={i} className="sq-shock sq-shock--thunder" style={{ left: from.x, top: from.y + 44, '--late': `${i * 0.1}s` }} />)}
+      <svg className="sq-tremor" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none" strokeLinejoin="round" strokeLinecap="round">
+        <g><path d={run} stroke="#facc15" strokeWidth="26" opacity="0.4" /><path d={run} stroke="#fff6c2" strokeWidth="8" /></g>
+        <g><path d={spine} stroke="#38d6ff" strokeWidth="26" opacity="0.4" /><path d={spine} stroke="#e6fbff" strokeWidth="8" /></g>
+      </svg>
+      {cells.map(({ x, y, scale }, i) => (
+        <svg key={beat.cells[i]} className="sq-spikes" viewBox="-60 -110 120 116" width={190 * scale} height={184 * scale} style={{ left: x - 95 * scale, top: y + 52 * scale - 174 * scale, '--late': `${0.16 + i * 0.07}s` }}>
+          <path d={SPIKES[0]} fill="#facc15" stroke="#7a5200" strokeWidth="3" strokeLinejoin="round" /><path d={SPIKES[1]} fill="#fffbe0" />
+        </svg>
+      ))}
+    </>
+  );
+}
+
 function Travel({ arena, kind, beat, colour, byUid }) {
+  if (kind === 'tremor') return <Tremor arena={arena} beat={beat} byUid={byUid} />;
+  if (kind === 'saber') return <Saber arena={arena} side={beat.cellSide} />;
   const from = arena.unit(byUid.get(beat.actor));
   const to = arena.unit(byUid.get(beat.target));
   if (kind === 'zap') {
-    const stops = beat.move.shape === 'chain' || beat.move.shape === 'fork' ? beat.cells.map((cell) => arena.centre(beat.cellSide, cell)) : [to];
+    const stops = ['chain', 'leap', 'fork'].includes(beat.move.shape) ? beat.cells.map((cell) => arena.centre(beat.cellSide, cell)) : [to];
     const [bolt, thin] = [lightning([from, ...stops]), lightning([from, ...stops], -1.7)];
     return (
       <svg className="sq-zapline" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none" strokeLinejoin="round" strokeLinecap="round">
@@ -181,15 +221,20 @@ function Travel({ arena, kind, beat, colour, byUid }) {
 
 /* ── NUMBERS ─────────────────────────────────────────────────────── */
 
-function Pop({ arena, hit, unit, tick }) {
+/** `late` is in seconds, for a hit that lands after the first of its beat. */
+function Pop({ arena, hit, unit, tick, late = 0 }) {
   const { x, y } = arena.unit(unit);
   const word = hit.damage || hit.blocked ? effectWord(hit.effect) : null;
-  const tone = hit.effect > 1 ? 'super' : hit.effect < 1 ? 'weak' : '';
+  const edge = hit.roll?.edge;
+  const tone = { 2: 'super', '-2': 'weak' }[matchupOf(hit.effect)] ?? '';
   return (
-    <div className={`sq-pop ${tone}`} style={{ left: x, top: y - 84 }}>
-      {hit.damage > 0 && <span className="sq-pop__damage">{hit.damage}</span>}
+    <div className={`sq-pop ${tone}`} style={{ left: x, top: y - 84, '--late': `${late}s` }}>
+      {/* Every hit rolls, and the bar below shows them all. Out here a die says there was advantage or disadvantage. */}
+      {hit.damage > 0 && <span className="sq-pop__damage">{hit.damage}{edge ? <Die value={hit.roll.kept} edge={edge} /> : null}</span>}
+      {edge && !word ? <span className={`sq-pop__edge ${edge > 0 ? 'is-up' : 'is-down'}`}>{EDGE_WORD[edge]}</span> : null}
       {word && <span className="sq-pop__word">{word}</span>}
       {hit.blocked > 0 && <span className="sq-pop__block">{hit.blocked} blocked</span>}
+      {hit.broke > 0 && <span className="sq-pop__shield">Shield −{hit.broke}</span>}
       {hit.heal > 0 && <span className="sq-pop__heal">+{hit.heal}</span>}
       {hit.shield > 0 && <span className="sq-pop__shield">+{hit.shield} shield</span>}
       {hit.ko
@@ -239,6 +284,11 @@ function Fx({ arena, beat, fallen }) {
   const helping = type === 'effect' ? beat.cellSide === sideOf(beat.actor) : landing && move.attack === 'wild' && isHelp(beat);
   const colour = landing && !helping ? flying(move) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
   const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide) : [];
+  const { bolts } = beat;
+  /** Lightning ripples from cell to cell, and the numbers go with it. */
+  const lateOf = (unit) => (bolts && type === 'storm' ? Math.max(0, bolts.indexOf(unit.cell)) * 0.055 : 0);
+  /** Celery scraping its blades: its hit says how that went. */
+  const honed = name === 'Sharpen' ? hits[0]?.look : null;
   return (
     <div className="sq-layer sq-fx">
       {beat.shuffle && <Confetti />}
@@ -246,10 +296,19 @@ function Fx({ arena, beat, fallen }) {
       {name === 'Soul Toll' && byUid.has(fallen) && <Soul arena={arena} from={byUid.get(fallen)} to={actor} />}
       {look?.dust && (move.vfx === 'wave' ? beat.cells : [byUid.get(beat.target).cell]).map((cell, i) => <Dust key={cell} arena={arena} side={beat.cellSide} cell={cell} late={0.2 + i * 0.07} />)}
       {look?.travel && beat.target !== beat.actor && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
-      {look && struck.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={look.mark} type={move.type} colour={colour} big={beat.special && h.uid === beat.target} />)}
-      {type === 'effect' && !beat.quick && hits.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind="burst" type="SPIRIT" colour={colour} />)}
+      {look?.mark && struck.filter((h) => !h.statuses.includes('dodged')).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} type={move.type} colour={colour} big={beat.special && h.uid === beat.target} />)}
+      {bolts && <Lightning arena={arena} side={beat.cellSide} cells={bolts} warm={helping} main={type === 'storm'} blessed={actor.alive && helping ? [actor.cell] : []} />}
+      {(type === 'storm' || (landing && move.attack === 'storm')) && <Flash strong={beat.full || landing} />}
+      {landing && move.attack === 'storm' && <Uprush arena={arena} unit={actor} />}
+      {honed && <Sharpening arena={arena} unit={actor} result={honed} />}
+      {(type === 'fit' || honed === 'blunt') && <Fit arena={arena} unit={actor} small={type !== 'fit'} />}
+      {type === 'fit' && <Saber arena={arena} side={beat.cellSide} missed />}
+      {hits.filter((h) => h.stripped).map((h) => <Severed key={h.uid} arena={arena} unit={byUid.get(h.uid)} keys={h.stripped} />)}
+      {hits.filter((h) => h.statuses.includes('reopened')).map((h) => <Severed key={h.uid} arena={arena} unit={byUid.get(h.uid)} keys={['heart']} />)}
+      {hits.filter((h) => h.broke > 0).map((h) => <Shards key={h.uid} arena={arena} unit={byUid.get(h.uid)} />)}
+      {type === 'effect' && !beat.quick && !bolts && !honed && hits.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind="burst" type="SPIRIT" colour={colour} />)}
       {hits.filter((h) => h.heal > 0).map((h) => <Rising key={h.uid} arena={arena} unit={byUid.get(h.uid)} />)}
-      {type !== 'windup' && hits.map((h) => <Pop key={h.uid} arena={arena} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} />)}
+      {type !== 'windup' && hits.map((h) => <Pop key={h.uid} arena={arena} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} late={lateOf(byUid.get(h.uid))} />)}
     </div>
   );
 }

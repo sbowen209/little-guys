@@ -10,6 +10,7 @@
 
 import { useState } from 'react';
 import { COLUMNS, COLUMN_LABEL, columnOf, depthOf, reachableCells, rowOf } from '../rules/grid.js';
+import { PAGES } from '../routes.js';
 import { cellOf, sizeOf } from '../rules/formation.js';
 import { averageLevel, statsAt } from '../rules/levels.js';
 import { spcOf, unitDef } from '../rules/simulate.js';
@@ -18,7 +19,7 @@ import { PETS, PET_IDS } from '../data/pets.js';
 import { levelIn } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
-import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, briefName, exposure, isHit, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
+import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, briefName, chargeText, exposure, isHit, moveEffects, percent, powerText, shapeText, typeMeta } from './describe.js';
 import { SCREEN_ORDER } from './layout.js';
 import { NO_RAIL, useMedia } from './media.js';
 import { AceTag, AttackChip, AttackIcon, DrawnTag, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
@@ -127,7 +128,7 @@ function SpecialText({ move, def, side, charge, might }) {
           : <span className="sq-move__shape"><ShapeIcon shape={move.shape} own={help === (side === 0)} help={help} size={20} />{shapeText(move)}</span>}
       </div>
       {moveEffects(move, might).length > 0 && <p>{moveEffects(move, might).join('. ')}.</p>}
-      <p className={boosted ? 'is-up' : ''}>Charges {charge} an action{boosted ? `, up from ${def.spc}` : ''}, and fires at 100.</p>
+      <p className={boosted ? 'is-up' : ''}>{chargeText(def.role, charge)}{boosted ? `, up from ${def.spc}` : ''}. Fires at {TUNING.CHARGE_MAX}.</p>
     </>
   );
 }
@@ -155,13 +156,15 @@ function HowItWorks() {
       <ol>
         <li>Pick a pet below, then a cell on your grid. With a mouse you can also drag.</li>
         <li><strong>Where a pet stands decides who can hit it.</strong> Melee picks whoever stands first in a row. Ranged picks whoever stands last.</li>
-        <li><strong>Tanks draw attacks.</strong> An enemy that has a choice is {TUNING.TANK_DRAW} times as likely to go for one as for anyone else.</li>
+        <li><strong>Tanks cover who stands next to them.</strong> When an enemy could pick either, the tank takes over half of its neighbour's chance.</li>
         <li><strong>Neighbours matter.</strong> Splash hits, shields and some passives reach adjacent cells.</li>
-        <li><strong>Attacks are physical or affinity.</strong> Each meets its own defence, so match your tanks to the threat.</li>
-        <li><strong>Special charge fills a meter.</strong> At 100 the pet uses its special.</li>
+        <li><strong>Attacks are physical or affinity.</strong> Each meets its own defence. A good type adds {percent(TUNING.TYPE_EDGE.affinity)} to affinity damage and {percent(TUNING.TYPE_EDGE.physical)} to physical.</li>
+        <li><strong>Every hit rolls a die.</strong> It has {TUNING.DAMAGE_ROLL.SIDES} sides. {TUNING.DAMAGE_ROLL.EVEN} is normal damage, more is better.</li>
+        <li><strong>Special charge fills a meter.</strong> A pet rolls for some every turn, and at 100 it uses its special.</li>
         <li><strong>Levels count.</strong> Each one adds Health and Attack, and makes heals, shields, burns and poison stronger.</li>
         <li><strong>Long fights stagnate.</strong> After round {TUNING.STAGNATION.AFTER}, healing and shields fade a little more every round, hits grow, and everyone loses health.</li>
         <li>Select any unit to light up what it can pick on the other side.</li>
+        <li>Everything else is on the <a href={PAGES.rules}>rules page</a>.</li>
       </ol>
     </aside>
   );
@@ -188,7 +191,7 @@ function UnitCard({ focus, cells, ace, team, children }) {
           {isAce && <p className="sq-panel__ace"><AceTag /> {ACE_TEXT}, counted in below</p>}
         </div>
       </header>
-      <p className="sq-move__chips sq-panel__chips"><RoleChip role={def.role} /><AttackChip attack={def.reach} /><TypeChip type={def.attackType} prefix="Attacks as" /><TypeChip type={def.defenceType} prefix="Defends as" /></p>
+      <p className="sq-move__chips sq-panel__chips"><RoleChip role={def.role} /><AttackChip attack={def.reach} /><TypeChip type={def.attackType} prefix="Attacks as" kind={def.kind} /><TypeChip type={def.defenceType} prefix="Defends as" /></p>
       <dl className="sq-stats">
         {stat('Health', stats.hp)}
         {stat('Attack', stats.atk)}

@@ -41,6 +41,11 @@ export const adjacentCells = (cell) =>
 
 export const areAdjacent = (a, b) => adjacentCells(a).includes(b);
 
+/** Above and below: side by side as seen from the enemy. */
+export const columnAdjacent = (cell) => present([offset(cell, -1, 0), offset(cell, 1, 0)]);
+/** The cell right behind, or null at the back. */
+export const cellBehind = (cell) => offset(cell, 0, -1);
+
 /* ── WHO CAN BE HIT ──────────────────────────────────────────────── */
 
 /**
@@ -89,7 +94,9 @@ export const SHAPES = {
     text: 'the target and the cell right behind it',
     cells: (cell) => [cell, ...present([offset(cell, 0, -1)])],
   },
+  /** No move has the next three any more. They are here for fights recorded when one did. */
   cross: {
+    retired: true,
     label: 'X-cut',
     text: 'the target and the four diagonal cells',
     cells: (cell) => [
@@ -97,7 +104,29 @@ export const SHAPES = {
       ...present([offset(cell, -1, -1), offset(cell, -1, 1), offset(cell, 1, -1), offset(cell, 1, 1)]),
     ],
   },
+  twin: {
+    label: 'Twin',
+    text: 'the target and one unit beside it in the same column',
+    cells: (cell, { occupied, rng }) => {
+      const beside = columnAdjacent(cell).filter((c) => occupied.has(c));
+      return beside.length ? [cell, rng ? rng.pick(beside) : beside[0]] : [cell];
+    },
+  },
+  /** Fixed on the board: it does not move with its target. */
+  saber: {
+    label: 'X',
+    text: 'the four corners and the middle of the enemy grid',
+    fixed: true,
+    cells: () => [5, 1, 9, 3, 7],
+  },
+  /** Where it goes is worked out in simulate.js, one jump at a time. */
+  leap: {
+    label: 'Leap',
+    text: 'the target, then it can jump on to other enemies, wherever they stand',
+    cells: (cell) => [cell],
+  },
   fork: {
+    retired: true,
     label: 'Fork',
     text: 'the target and one unit next to it',
     cells: (cell, { occupied, rng }) => {
@@ -106,6 +135,7 @@ export const SHAPES = {
     },
   },
   chain: {
+    retired: true,
     label: 'Chain',
     text: 'the target, then jumps to up to 2 more units standing next to each other',
     cells: (cell, { occupied, rng }) => {

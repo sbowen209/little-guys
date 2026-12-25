@@ -5,9 +5,15 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 
 ## Design
 - Every pet has exactly 2 passives. The four legendaries (Fruit Punch, Sprinkles, Syrup, Hellberus) have 3, one of them marked legendary.
-- Every unit is one simple card: Role, Defensive affinity, Health, Attack (type), Melee or ranged, Physical defence, Affinity defence, Special, Passives. No moves that change with position.
-- Only Pet Battler pets, enemies included. Stay close to the Pet Battler's roles and its special at 100 charge. No dice.
-- Tanks draw attacks: with a choice of targets, an enemy is 2 times as likely to pick a tank as anyone else.
+- Every unit is one simple card: Role, Defensive affinity, Health, Attack (type), Melee, ranged or hybrid, Physical defence, Affinity defence, Special, Passives. No moves that change with position.
+- Only Pet Battler pets, enemies included. Stay close to the Pet Battler's roles and its special at 100 charge.
+- Dice are welcome (the owner, 2026-12-25). Damage and Special charge are rolled, with advantage and disadvantage as in the friend's notes. An earlier version of this file said "No dice", which the owner never asked for.
+- Fights should last 10 to 12 rounds on average (the owner, 2026-12-25), mostly through health and damage.
+- Leave the playback speed as it is (the owner, 2026-12-25): fights start at 1x, where one now takes about 2 minutes 40 on average, up from 1 minute 28.
+- A friend of the owner wrote notes for the unit types, the keywords and 16 of the wild pets. The owner asked for them to be built on 2026-12-25. They are in the game as "Konga's pets" (`data/enemies.js`, `data/passives.js`), and where the notes and the older lines here differ, the notes win.
+- Types: a good type adds 20% to an affinity attack and 10% to a physical one, and a bad type takes off as much. Physical attacks have a type too: the one the pet defends with, except Cerberus (Fire) and Mad Cat (Earth).
+- Tanks cover who stands next to them: when an enemy could pick either, the tank takes over half of its neighbour's chance (75 to 25 next to one ally).
+- There is a rules page in the game (`ui/RulesScreen.jsx`). Its numbers and keywords come from the data, so only its explanations need changing when a rule does.
 - Roles should feel like their names: tanks feel like tanks, supports support. Fights should be fairly long, not bursty.
 - The engine (`rules/simulate.js`) never names a pet. Passives and specials are data with generic hooks.
 - Pet descriptions are plain and factual, one or two sentences. No jokes, metaphors or cheeky lines.
@@ -24,8 +30,13 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Levels: Virgil's pets are level 1, Fluffy and Fuzzy level 2. Wherever a team's level is shown, it is the average of its pets, with one decimal.
 - Regions are in `data/regions.js`. Necrodoodle in Eldrazi is not confirmed.
 
+- **Peanut and Celery are the owner's own designs** (2026-12-25), and so are the words for their stats. They replace First Impression, Overcharge, Static Charge, Wristblades, Open Wounds, Sever and Sliced.
+  - Peanut (Supergrass, attacks and defends as Air, B+): basic attacks hit a whole column with a Stun Counter each and share the damage, 10% more for each one past the first. **Storm Warning**: every round lightning strikes two random cells of its own grid; an ally gains 1 Energized, Peanut also 1 Strength, 1 Block and a little health. **T-Storm**: for three rounds a random enemy is struck, and one more cell for less, with 1 Paralyze and 1 Stun Counter. Cast again before it is over, it strikes all 8 other cells. That is rare, about one of its fights in 14, and should stay so.
+  - Celery (Supergrass, the Sea of Thieves, attacks and defends as Water): **Slice and Dice**: a random mark, then Slice wounds health and shield alike, leaves Bleed and becomes Dice, and Dice strips buffs, leaves a Mortal Wound and becomes Slice. **Sharpen**: each blade 50% a round; one gives 50% more damage to its mark, which it goes for first; both give two attacks on the same target; neither gives a fit and 1 Weaken. **X-Saber** hits the X of the board, or, with nobody there, Celery throws a fit: no more special charge, and 50% more damage dealt and taken for the rest of the fight.
+- Weasel Wheeler adds Shunt with every third basic attack (the owner, 2026-12-25), as long as it is not too strong.
+
 ## Balance
-- `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. Changed by the owner on 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
+- `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. The 16 pets of the notes have targets from the tiers in the notes instead (A 7.9, B+ 6.6, B 5.8, C+ 4.8, C 4.4, C- 4.1, D+ 3.6). Changed by the owner on 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
 - Tier cut-offs: S from 9, A from 7, B from 5, C from 4, D below.
 - A level is worth about the same to every pet (within 20%), except Sprinkles and Fruit Punch, who gain 15 to 25% more. Level 1 is the reference: levels never move the tier list.
 - Teams of weak pets are close to Virgil's at an average level of about 3. The bottom four lords are close matches.
@@ -33,16 +44,46 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Every lord's Aces but Crumb's are a level above what they would otherwise be.
 - The jump in difficulty at Lady Hollow stays: a careful player beats the lord before her 57% of the time, and her 24%.
 - A lord's record is their season: every lord against every other lord twice, 18 matches each, worked out by simulation (`data/standings.js`). The league is ranked by it. Your own matches are not in it. It is not the same as how hard a lord is for you.
+- Balancing the pets matters more than balancing the lords for now (the owner, 2026-12-25). The new pets went straight into the lords' teams: levels are as they were, and only pets whose role changed moved cells.
+- **Until the owner says otherwise, do not redo the lords' season or other league-wide measuring** (2026-12-25): no `lords.mjs`, with or without `--season`, and no league retuning. After a change to a pet, the test that says the season is out of date will fail. Leave it failing, and say so.
 - Lords climb steadily in difficulty. The top lord should beat Virgil fairly easily at his current levels.
-- Stagnation starts in round 9. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
+- Stagnation starts after round 10 (the owner, 2026-12-25). Fights average about 10.5 rounds with it. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
 
+### Chosen while building the notes on 2026-12-25, not confirmed
+- **Poison** wears off like Burn: every stack has a 1 in 3 chance to go after each round. It does 3 a stack.
+- **Supports** also still charge their allies when they act, by 5. The notes do not mention it.
+- **Two Terror Terriers** do not hand Stun Counters back and forth: the second lets them drop.
+- **A decoy** (Red Herring) covers others and can be hit, but takes no turns, and a squad with only decoys left has lost. Its picture was drawn for this.
+- **Fade is now Block**, the same thing. Advantage, Disadvantage, Powerful and Stunt are gone: Ground Pound gives Weaken, and random buffs and debuffs come from the new keywords. The old ones stay in `data/statuses.js` for recorded fights.
+- **Hellberus** has Cerberus's new passives and special.
+- Ids are still the old names (`famine_wolf` is Chupacabra, `bone_boar` Gore Boar, `felightning` Hunting Fox, `bellybummer` Weasel Wheeler, `wild_cat` Mad Cat, `mega_chicken` Malady Mallard). Hunting Fox, Weasel Wheeler and Malady Mallard still have their old pictures.
+- Dragon Turtle, Milk Truck and Thunder Lion are not in the notes, and three empty templates at their end may be meant for them.
+
+### Chosen while building Peanut and Celery on 2026-12-25, not confirmed
+- **Peanut's first passive** had no name, and is called Rolling Thunder.
+- **The storm outlasts Peanut**: it strikes for its three rounds even if Peanut is knocked out. It lasts to the end of its third round, so there is a full round after the last strike to feed it. About one fight in 14 with Peanut sees a full storm. Its bolts are not attacks: no advantage, no Block, no dodge.
+- **Peanut was far too strong with stats to match its words** (13, against 6.6), nearly all of it from Storm Warning and T-Storm. Attack and Special charge sit at the low end for it, and the bolts do little damage.
+- **Slice and Dice**: hitting Slice adds 2 Bleed. Dice strips buffs before the blow lands, so a Block does not help. Heal Charges, Punch Drunk and a tantrum are not buffs. X-Saber marks everyone it hits too. A mark does not stack.
+- **Mortal Wound** does 20 damage and turns away one whole heal, whatever its size, and it can knock out. Nothing happens when a heal would do nothing. Cleansing clears it before the heal, so Dovey and Milk Truck are the answer to it. It takes the place of Sliced among Sprinkles' random debuffs.
+- **Both blades sharp** doubles basic attacks only, not X-Saber. If the first blow knocks its target out, the second goes for someone else.
+- **A tantrum over X-Saber** is rare: about one fight in 50 with Celery, mostly late, when few enemies are left. After one, Celery takes no charge from anyone, and a fallen Support's charge goes to another ally.
+
+### Chosen while bringing back the dice and making fights longer on 2026-12-25, not confirmed
+- **Damage roll**: every hit rolls a d20 (`rules/dice.js`). A 10 is normal damage and every point is worth 4%, so 64% to 140%. With advantage you roll twice and keep the higher, which is 13% more on average, and with disadvantage the lower, 13% less. It was 15% flat. Only Attackers have either.
+- **Special charge roll**: a die with as many sides as the pet's Special charge stat, every turn, as in the Pet Battler. Supports roll twice and keep the higher. That is half of the flat amount pets gained before, so specials did not double along with fights: a pet now fires 1.6 before it is knocked out, up from 1.15.
+- **Siphon Shunt Spectacle** rolls Weasel Wheeler's charge die once, not twice: the notes give Supports two dice for "each turn". Every enemy loses that much.
+- **What you see of the dice**: the bar at the bottom shows every roll for one or two targets, and the log shows them all. On the field a die shows only for advantage and disadvantage. "Ready" now means the next action is certain to be the special, and a pet's card gives the chance.
+- **Fights last 10.5 rounds on average at level 1** (8 in 10 take 7 to 14, the longest 16) with Stagnation after round 10. It was 6.3 before. The reason is Health, a little over double for everyone. What piles up was slowed down to match: Punch Drunk is 6% a round (was 10%), Quills are 4 to 8 a hit (8 to 14) and 40 from a trap (70).
+- **A level** adds 8% Health, 10% Attack and 10% to heals, shields, burns, poison and damage thrown back (Attack and the rest were 16%), times the pet's own `growth`. In longer fights the stronger side wins more often, so the old numbers made every lord harder. With these the lords are as hard as they were.
+- **Sprinkles** no longer gets a free Heal Charge every round. A heal is 78 instead of 54 for every Healer, and Birthday Beam gives 5 buffs or 5 debuffs instead of 4.
+- **Specials that got stronger**, to keep up with longer fights: Rend and Tear 150 (was 108), Doom Curse 66 (56), Toxic Spray 34 (24).
+
 ### Chosen for the owner on 2026-12-25, not confirmed
-- **Fruit Punch**: its third passive is Rough and Tumble, 6% less damage for each different status on it, up to 30%. **Birthday Beam** gives 4 buffs or 4 debuffs. It can pick Sprinkles itself, and it is not a hit, so nothing that answers a hit goes off.
-- **Soul Toll** gives 4% more damage for each knockout and no longer heals. **Hellfangs** is as strong as Twin Fangs and no longer burns. Both had to go for Hellberus to stay near power 9 with Pack Leader. Its stats are Cerberus's plus about 1.5%, and `power.mjs --tune` keeps them so.
-- **New passives**: Last Bloom heals the most hurt ally for 50, and what it does not need becomes a shield. Spooked gives the first enemy in its row 3 Disadvantage. Crunch is a 25% chance of 50% more damage. Scruffy takes 30% less damage below 40% health. Bone Harvest shields for 15, Parting Quills does 30, or 50 with Zaptap, and Wear Down adds 1 Damp for every hit taken.
-- **First Light** is 50% more damage, not double, because Fresh Legs adds to the same first attack.
-- **A level** adds 8% Health, 16% Attack and 16% to heals, shields, burns, poison and damage thrown back, times the pet's own `growth` in `data/stats.js`. Defences and Special charge do not grow.
+- **Fruit Punch**: its third passive is Rough and Tumble, 6% less damage for each different status on it, up to 30%. **Birthday Beam** can pick Sprinkles itself, and it is not a hit, so nothing that answers a hit goes off.
+- **Soul Toll** gives 6% more damage for each knockout and no longer heals. **Hellfangs** is as strong as Twin Fangs and no longer burns. Its stats are Cerberus's plus about 1.5%, and `power.mjs --tune` keeps them so.
+- **Wear Down** adds 1 Damp for every hit taken.
+- **A level** does not raise defences or Special charge.
 - **Single fights** show all 30 teams, deciders included. Results against the five old teams stay in the save. Those teams live on in `tests/teams.mjs`, for the tests and measuring tools.
 - **In a fight** names sit inside the health bar, statuses have drawn icons (`ui/StatusIcon.jsx`), and Punch Drunk is said once at the top, not on every pet. No pet is drawn so tall that its head is behind another's bars; a test checks it.
 - **Lords** are set by average level, so a harder lord with stronger pets can have a lower one.
@@ -63,13 +104,13 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 |---|---|
 | `node --test src/SquadBattler/tests/*.test.mjs` | the rules. In PowerShell list the files or run it in Git Bash |
 | `npx eslint src/SquadBattler` and `npm run build` | lint and build |
-| `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. `--tune 6` suggests new stats, `--save` rewrites `data/measured.js` |
-| `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 2 minutes, or 20 seconds with `--teams`. `--tune 4` suggests new growth |
+| `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. About a minute, or 5 with `--save`. `--tune 6` suggests new stats, `--save` rewrites `data/measured.js` |
+| `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 8 minutes, or 1 with `--teams`. `--tune 4` suggests new growth |
 | `node src/SquadBattler/tests/lords.mjs` | how hard each lord is for you, about 90 seconds. `--season` plays the lords against each other and rewrites `data/standings.js` |
 | `node src/SquadBattler/tests/balance.mjs`, `roles.mjs` | five fixed teams and formations; whether roles feel right |
 | `node src/SquadBattler/tools/small-art.mjs` | run after adding or changing a sprite, or a test fails |
 
-After any balance change: `power.mjs`, `levels.mjs`, then `lords.mjs`, then `power.mjs --save` and `lords.mjs --season` last, or a test says the tier list or the lords' season is out of date.
+The owner has put the lords' steps here on hold: see Balance. After any balance change: `power.mjs`, `levels.mjs`, then `lords.mjs`, then `power.mjs --save` and `lords.mjs --season` last, or a test says the tier list or the lords' season is out of date.
 When a pet's abilities change, also update its `about` line, `data/placements.js` and the card text.
 In the browser, test at http://test.localhost:5173/little-guys/ so the owner's own saved matches at localhost are not touched.
 

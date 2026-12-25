@@ -62,12 +62,12 @@ export function Pips({ count, of, label }) {
   return <span className="sq-pips" role="img" aria-label={`${label ? `${label} ` : ''}${count} of ${of}`}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < count ? 'is-on' : ''} />)}</span>;
 }
 
-/** `kind` adds whether the damage is physical or affinity. */
+/** `kind` adds whether the damage is physical or affinity: the type counts for less when it is physical. */
 export function TypeChip({ type, prefix, kind }) {
   const { label, icon, hex } = typeMeta(type);
   return (
     <span className="sq-type" style={{ '--type': hex }}>
-      <span aria-hidden="true">{icon}</span>{prefix ? `${prefix} ` : ''}{label}{kind === 'affinity' ? ' affinity' : ''}
+      <span aria-hidden="true">{icon}</span>{prefix ? `${prefix} ` : ''}{label}{kind ? ` ${kind}` : ''}
     </span>
   );
 }
@@ -87,7 +87,9 @@ const ATTACK_PATHS = {
   ranged: 'M2 14L13 3M13 3H8.5M13 3v4.5M2 14l.5-3M2 14l3-.5',
   hybrid: 'M8 1.5v13M1.5 8h13M3.6 3.6l8.8 8.8M12.4 3.6l-8.8 8.8',
   support: 'M8 2.5v11M2.5 8h11',
+  curse: 'M12.5 10.5A5.8 5.8 0 1 1 7 2.6a4.6 4.6 0 0 0 5.5 7.9z',
   wild: 'M4.6 5.4a3.4 3.4 0 1 1 5.2 2.9C8.6 9 8 9.6 8 10.8M8 13.9v.2',
+  storm: 'M4.5 8.500a2.700 2.700 0 0 1 .2-5.400 3.800 3.800 0 0 1 7-.2 2.800 2.800 0 0 1 .3 5.600M9 6.500 6.500 10.500h3L7 14.500',
 };
 
 export function AttackIcon({ attack, size = 16 }) {
@@ -113,7 +115,7 @@ export function AttackChip({ attack }) {
 
 const SHAPE_TARGET = { single: 5, splash: 5, row: 8, column: 8, pierce: 8, cross: 5, all: 5 };
 /** Shapes that depend on who is standing there are drawn from an example. */
-const SAMPLES = { chain: [8, 5, 4], fork: [8, 5] };
+const SAMPLES = { chain: [8, 5, 4], fork: [8, 5], twin: [8, 7], leap: [8, 4, 3] };
 /** Left to right on screen: the enemy grid starts with its frontline, your own with its backline. */
 const COLUMN_ORDER = { enemy: [6, 3, 0], own: [0, 3, 6] };
 

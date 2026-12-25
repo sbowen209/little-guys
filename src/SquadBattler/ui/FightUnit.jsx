@@ -8,11 +8,12 @@ import { memo } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { STATUSES } from '../data/statuses.js';
 import { ACE_TEXT, STATUS_ORDER, briefName } from './describe.js';
+import { Carved, Rage } from './Blades.jsx';
 import { Sprite } from './Parts.jsx';
 import StatusIcon from './StatusIcon.jsx';
 
 /** Health bars are marked off in steps of this much, so a big pet looks big at a glance. */
-const TICK = 50;
+const TICK = 100;
 /** A name shares its bar with the health, so one with more letters than this is set smaller. */
 const LONG_NAME = 11;
 /** How tall a pet of size 1 is drawn, if there is room for it. */
@@ -28,7 +29,8 @@ const STARS = [0, 1, 2].map((i) => <StatusIcon key={i} of="special" size={24} />
 /**
  * `pose` from poses.js. `turn` is a new number whenever it starts to move, so each movement plays
  * from the start. `towards` is the enemy cell it charges at. `aura` lists what it shows on its body:
- * 'burn', 'poison' and 'stun', and 'ready' while its special is.
+ * 'burn', 'poison', 'stun', the 'slice' or 'dice' cut into it, a 'tantrum', and 'ready' while its
+ * special is.
  */
 function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielded, aura }) {
   const def = unitDef(id);
@@ -38,21 +40,25 @@ function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielde
   const ahead = arena.ahead(side);
 
   const vars = { '--dir': side === 0 ? 1 : -1, '--fx': ahead.x, '--fy': ahead.y, '--k': scale };
-  if (pose === 'lunge') {
+  if (towards) {
     const to = arena.centre(1 - side, towards);
     const reach = arena.tall ? REACH.tall : REACH.wide;
     vars['--dx'] = `${(to.x - x - ahead.x * reach) / scale}px`;
     vars['--dy'] = `${(to.y - y - ahead.y * reach) / scale}px`;
   }
-  const front = pose === 'lunge' || pose === 'charge';
+  const front = Boolean(towards) || pose === 'charge';
+  const raging = aura.includes('tantrum');
 
   return (
-    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose}`} style={{ left: x, top: y, zIndex: front ? 40 : 10 + Math.round(y / 100), ...vars }}>
+    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''}`} style={{ left: x, top: y, zIndex: front ? 40 : 10 + Math.round(y / 100), ...vars }}>
       {pose !== 'gone' && <span className="sq-unit__shadow" />}
       {aura.includes('ready') && <span className="sq-unit__glow" />}
       {acting && <span className="sq-unit__ring" />}
       <div key={turn} className="sq-unit__body">
+        {raging && <span className="sq-unit__fury" />}
         <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height }} />
+        {['slice', 'dice'].filter((mark) => aura.includes(mark)).map((mark) => <Carved key={mark} kind={mark} />)}
+        {raging && <Rage height={height} />}
         {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.min(height + 6, 166)}px` }} />}
         {aura.includes('burn') && <span className="sq-flames">{FLAMES}</span>}
         {aura.includes('poison') && <span className="sq-fumes"><i /><i /><i /></span>}
@@ -105,7 +111,7 @@ export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, gua
           <span className={`sq-hp__name ${name.length + (unit.ace ? 2 : 0) > LONG_NAME ? 'is-long' : ''}`}>{unit.ace && <i aria-hidden="true">♛</i>}{name}</span>
           <span className="sq-hp__number" title={`${unit.hp} of ${unit.maxHp} health`}>{unit.hp}</span>
         </span>
-        <span className={`sq-charge ${unit.ready ? 'is-full' : ''}`} title={`Special charge ${Math.floor(unit.charge)} of 100`}><span style={{ transform: `scaleX(${unit.charge / 100})` }} /></span>
+        {!unit.decoy && <span className={`sq-charge ${unit.status.tantrum ? 'is-spent' : unit.ready ? 'is-full' : ''}`} title={unit.status.tantrum ? 'No more special charge in this fight' : `Special charge ${Math.floor(unit.charge)} of 100`}><span style={{ transform: `scaleX(${unit.charge / 100})` }} /></span>}
       </div>
       {badges.length > 0 && (
         <div className="sq-tags">

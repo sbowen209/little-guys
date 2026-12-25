@@ -3,15 +3,20 @@
 import { memo, useEffect, useRef } from 'react';
 import { SHAPES } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
+import { ENEMIES } from '../data/enemies.js';
+import { PETS } from '../data/pets.js';
 import { STATUSES } from '../data/statuses.js';
-import { EVENT_WORDS, effectWord, isHelp, isHit, percent, shapeText, stagnationEffects } from './describe.js';
+import { EDGE_WORD, EVENT_WORDS, effectWord, isHelp, isHit, percent, shapeText, stagnationEffects } from './describe.js';
 import Controls from './Controls.jsx';
+import Dice from './Dice.jsx';
 import FullScreenButton from './FullScreenButton.jsx';
-import { AttackChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
+import { AttackChip, Pips, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { TUNING } from '../rules/tuning.js';
 
 const SIDE = ['own', 'foe'];
+/** The most rounds a storm can last. */
+const STORM_ROUNDS = Math.max(...Object.values({ ...PETS, ...ENEMIES }).map(({ special }) => special.storm?.rounds ?? 0));
 const total = (units, key) => units.reduce((n, u) => n + u[key], 0);
 
 /* ── STAGNATION ──────────────────────────────────────────────────── */
@@ -53,6 +58,17 @@ function PunchDrunkSign({ units }) {
   );
 }
 
+/** Whose sky the storm hangs in, how many times it still strikes, and whether it is a full one. */
+function StormSign({ weather, names }) {
+  return weather.map(({ side, left, full }) => (
+    <div key={side} className={`sq-stagnation sq-stagnation--storm ${full ? 'is-full' : ''}`} role="status">
+      <strong><StatusIcon of="zaptap" /> {full ? 'Full storm' : 'Storm'}</strong>
+      <span>over {names[side]}</span>
+      <Pips count={left} of={STORM_ROUNDS} label="Strikes left:" />
+    </div>
+  ));
+}
+
 /* ── TOP: WHO IS WINNING ─────────────────────────────────────────── */
 
 const Face = memo(function Face({ id, side, state }) {
@@ -91,14 +107,15 @@ export function TopBar({ beat, sides, names }) {
   const near = stagnation ? Math.min(1, round / (stagnation.starts - 1)) : 0;
   return (
     <div className="sq-hud">
-      <SidePanel side={0} name={names[0]} units={sides[0]} actor={beat.actor} />
+      <SidePanel side={0} name={names[0]} units={sides[0].filter((u) => !u.decoy)} actor={beat.actor} />
       <div className={`sq-medal ${stagnation?.level ? 'is-stagnant' : ''}`} style={{ '--near': near }} title={stagnation && !stagnation.level ? `Stagnation begins in round ${stagnation.starts}` : undefined}>
         <span>Round</span><strong>{round}</strong>
       </div>
-      <SidePanel side={1} name={names[1]} units={sides[1]} actor={beat.actor} />
+      <SidePanel side={1} name={names[1]} units={sides[1].filter((u) => !u.decoy)} actor={beat.actor} />
       {/* The ribbon says it while a new round is announced. */}
       {beat.type !== 'round' && beat.type !== 'end' && (
         <div className="sq-signs">
+          {beat.weather && <StormSign weather={beat.weather} names={names} />}
           <PunchDrunkSign units={beat.units} />
           {stagnation && <StagnationSign round={round} stagnation={stagnation} />}
         </div>
@@ -111,7 +128,9 @@ export function TopBar({ beat, sides, names }) {
 
 const LINES = {
   round: ({ round, stagnation }) => (stagnation?.level === 1 ? 'Stagnation begins' : stagnation?.level ? `Stagnation ${stagnation.level}` : `Round ${round}`),
-  stunned: (beat) => (beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
+  stunned: (beat) => (beat.shunted ? 'Shunted: no special, and half its charge is gone' : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
+  fit: () => 'Nobody there! It throws a fit',
+  storm: ({ full }) => (full ? 'The storm strikes everywhere' : 'The storm strikes'),
   roundEnd: ({ stagnation }) => (stagnation?.level ? `Stagnation takes ${percent(stagnation.drain)} health` : 'End of the round'),
   end: (beat) => (beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down'),
 };
@@ -130,9 +149,12 @@ function Outcome({ hit, unit, brief = false }) {
         <b>
           {hit.damage > 0 && <em className="is-damage">−{hit.damage}</em>}
           {hit.blocked > 0 && !(brief && hit.damage) && <em className="is-shield">{brief ? `⛨ ${hit.blocked}` : `${hit.blocked} blocked`}</em>}
+          {hit.broke > 0 && !brief && <em className="is-shield">Shield −{hit.broke}</em>}
+          {!brief && hit.stripped?.map((s) => <em key={`-${s}`} className="is-stripped" title={`Lost ${STATUSES[s].label}`}><StatusIcon of={s} /></em>)}
           {hit.heal > 0 && <em className="is-heal">+{hit.heal}</em>}
           {hit.shield > 0 && <em className="is-shield">{brief ? `⛨ +${hit.shield}` : `+${hit.shield} shield`}</em>}
           {hit.ko && <em className="is-ko">KO</em>}
+          {!brief && hit.roll && <Dice roll={hit.roll} />}
           {!hit.ko && !brief && (hit.damage > 0 || hit.blocked > 0) && word && <em className={hit.effect > 1 ? 'is-super' : 'is-weak'}>{word}</em>}
           {brief && quiet && [...new Set(hit.statuses)].filter((s) => STATUSES[s]).map((s) => <em key={s} style={{ color: `color-mix(in srgb, ${STATUSES[s].hex} 60%, #fff)` }}><StatusIcon of={s} /></em>)}
           {!hit.ko && !brief && [...new Set(hit.statuses)].map((s) => (
@@ -155,20 +177,24 @@ function ActionBar({ beat, byUid }) {
   const target = type === 'windup' && (beat.target !== beat.actor || move.attack === 'wild') ? byUid.get(beat.target) : null;
   const stagnant = !actor && beat.stagnation?.level > 0;
   // With nothing to show beside it, the title may use the whole bar.
+  /** Its roll for special charge, as its turn begins, and what a draining special rolled. */
+  const { charging, siphon } = beat;
   const alone = !target && (type === 'windup' || !count) && !(stagnant && type === 'round');
   return (
     <div className={`sq-now ${actor ? `sq-now--${SIDE[actor.side]}` : ''} ${beat.special ? 'is-special' : ''} ${stagnant ? 'is-stagnant' : ''} ${actor || stagnant ? '' : 'is-plain'} ${alone ? 'is-alone' : ''} ${count > 6 ? 'is-crowded' : ''}`}>
       {def && <Sprite def={def} side={0} className="sq-now__art" />}
       {stagnant && <span className="sq-now__art sq-now__web" aria-hidden="true">{COBWEB}</span>}
       <div className="sq-now__what">
-        {def && <span className="sq-now__who">{def.name}{type === 'assist' ? ' joins in' : ''}{beat.special && <i>Special</i>}</span>}
+        {def && <span className="sq-now__who">{def.name}{type === 'assist' ? ' joins in' : ''}{beat.special && <i>Special</i>}{charging && !siphon && <Dice roll={charging} className="sq-now__charge">{charging.times > 1 ? `× ${charging.times} charge` : 'charge'}</Dice>}{siphon && <Dice roll={siphon} className="sq-now__charge">drained</Dice>}</span>}
         {stagnant && <span className="sq-now__who">Round {beat.round}</span>}
         <strong>{titleOf(beat)}</strong>
         {move && type !== 'assist' && (
           <span className="sq-now__how">
             {isHit(move) && <TypeChip type={move.type} kind={def.kind} />}
             <AttackChip attack={move.attack} />
-            {move.shape !== 'single' && <span className="sq-now__shape" title={shapeText(move)}><ShapeIcon shape={move.shape} own={beat.cellSide === 0} help={move.attack === 'support'} size={22} />{SHAPES[move.shape].label}</span>}
+            {move.storm && <span className="sq-now__shape">Next {move.storm.rounds} rounds</span>}
+            {move.shape !== 'single' && !move.storm && <span className="sq-now__shape" title={shapeText(move)}><ShapeIcon shape={move.shape} own={beat.cellSide === 0} help={move.attack === 'support'} size={22} />{SHAPES[move.shape].label}</span>}
+            {move.split !== undefined && type === 'impact' && count > 1 && <span className="sq-now__shape" title="Everyone hit shares the damage evenly">Shared</span>}
           </span>
         )}
       </div>
@@ -176,7 +202,7 @@ function ActionBar({ beat, byUid }) {
         {type === 'round' && stagnant && <StagnationEffects brief stagnation={beat.stagnation} />}
         {target && (
           <span className={`sq-outcome sq-outcome--${SIDE[target.side]} is-aimed`}>
-            <Sprite def={unitDef(target.id)} side={target.side} /><span><span className="sq-outcome__name">{isHelp(beat) ? 'Helping' : 'Going for'}</span><b><em>{unitDef(target.id).name}</em></b></span>
+            <Sprite def={unitDef(target.id)} side={target.side} /><span><span className="sq-outcome__name">{isHelp(beat) ? 'Helping' : 'Going for'}</span><b><em>{unitDef(target.id).name}</em>{beat.edge ? <em className={`sq-edge ${beat.edge > 0 ? 'is-up' : 'is-down'}`}>{EDGE_WORD[beat.edge]}</em> : null}</b></span>
           </span>
         )}
         {type !== 'windup' && beat.hits.map((hit) => <Outcome key={hit.uid} hit={hit} unit={byUid.get(hit.uid)} brief={many} />)}
@@ -187,7 +213,7 @@ function ActionBar({ beat, byUid }) {
 
 /* ── THE LOG ─────────────────────────────────────────────────────── */
 
-const isNews = (beat) => beat.type === 'round' || beat.type === 'stunned' || (beat.type !== 'windup' && beat.hits.length > 0);
+const isNews = (beat) => beat.type === 'round' || beat.type === 'stunned' || beat.type === 'miss' || (beat.type !== 'windup' && beat.hits.length > 0);
 
 /** Everything so far, newest at the bottom. Opening it pauses the fight. */
 export function FightLog({ beats, index }) {

@@ -9,7 +9,7 @@ import { rowOf } from '../rules/grid.js';
 import { STATUSES } from '../data/statuses.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
-import { ATTACK_TEXT, STATUS_ORDER, isHit, moveEffects, powerText, shapeText } from './describe.js';
+import { ATTACK_TEXT, STATUS_ORDER, isHit, moveEffects, percent, powerText, shapeText } from './describe.js';
 import { AceTag, AttackChip, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import StatusIcon from './StatusIcon.jsx';
 
@@ -32,7 +32,7 @@ function Status({ id, icon = id, hex, good, label, amount, children }) {
 /** `guards` are the badges its passives earn it where it stands (poses.js). */
 export function UnitInfo({ unit, guards = [] }) {
   const def = unitDef(unit.id);
-  const level = levelOf(def, unit);
+  const level = def.decoy ? null : levelOf(def, unit);
   const { might } = statsAt(def, level ?? 1, unit.ace);
   const { special: move } = def;
   const statuses = STATUS_ORDER.filter((key) => key in unit.status);
@@ -43,8 +43,8 @@ export function UnitInfo({ unit, guards = [] }) {
         <Sprite def={def} side={unit.side} className="sq-panel__art" />
         <div>
           <h2>{def.name}{level && <small>Level {level}</small>}</h2>
-          <p className="sq-move__chips"><RoleChip role={def.role} /><TypeChip type={def.defenceType} />{unit.ace && <AceTag />}</p>
-          <p className="sq-info__meters"><span>Health <b>{unit.hp}</b> of {unit.maxHp}</span><span>Special charge <b>{Math.floor(unit.charge)}</b> of 100</span></p>
+          <p className="sq-move__chips">{def.role && <RoleChip role={def.role} />}<TypeChip type={def.defenceType} />{unit.ace && <AceTag />}</p>
+          <p className="sq-info__meters"><span>Health <b>{unit.hp}</b> of {unit.maxHp}</span>{!def.decoy && <span>Special charge <b>{Math.floor(unit.charge)}</b> of 100</span>}</p>
         </div>
       </header>
 
@@ -64,7 +64,7 @@ export function UnitInfo({ unit, guards = [] }) {
           )}
         </section>
 
-        <section>
+        {def.decoy ? <section><h3>Decoy</h3><p>Covers whoever stands in front of or behind it, but takes no turns. A squad with nothing else standing has lost.</p></section> : <section>
           <h3>Special</h3>
           <p className="sq-special"><strong>{move.name}</strong>{powerText(move) && <span>{powerText(move)}</span>}</p>
           <div className="sq-move__chips">
@@ -74,12 +74,13 @@ export function UnitInfo({ unit, guards = [] }) {
               : <span className="sq-move__shape"><ShapeIcon shape={move.shape} own={(move.attack === 'support') === (unit.side === 0)} help={move.attack === 'support'} size={18} />{shapeText(move)}</span>}
           </div>
           {moveEffects(move, might).length > 0 && <p>{moveEffects(move, might).join('. ')}.</p>}
-        </section>
+          {unit.alive && unit.odds > 0 && unit.odds < 1 && <p>If it rolls enough charge, its next action is its special. The chance is {percent(unit.odds)}.</p>}
+        </section>}
 
         <section>
           <h3>Passives</h3>
           {def.passives.map((key) => <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, might)}</p>)}
-          <p className="sq-info__role"><strong>{ROLES[def.role].label}.</strong> {ROLES[def.role].text}</p>
+          {def.role && <p className="sq-info__role"><strong>{ROLES[def.role].label}.</strong> {ROLES[def.role].text}</p>}
         </section>
       </div>
     </div>
