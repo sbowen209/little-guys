@@ -1,11 +1,11 @@
-/** The league: the ladder of ten lords, and everything about the one you select, beside it or in a sheet. */
+/** The league: the ladder of ten lords by their season against each other, and everything about the one you select, beside it or in a sheet. */
 
 import { useState } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { isOver, nextChallenge, scoreOf } from '../rules/league.js';
 import { levelIn } from '../data/enemies.js';
 import { averageLevel } from '../rules/levels.js';
-import { LORDS, recordOf, stableOf } from '../data/lords.js';
+import { LADDER, LORDS, recordOf, stableOf } from '../data/lords.js';
 import { ONE_COLUMN, useMedia } from './media.js';
 import { ConfirmButton, Crest, MiniGrid, Pips, Sprite } from './Parts.jsx';
 import Sheet from './Sheet.jsx';
@@ -18,7 +18,7 @@ function ResetDialog({ shared, onReset, onClose }) {
   return (
     <dialog ref={(node) => { if (node && !node.open) node.showModal(); }} className="sq-dialog" aria-labelledby="sq-reset-title" onClose={onClose}>
       <h2 id="sq-reset-title">Start over?</h2>
-      <p><strong>Reset the league</strong> clears your open matches, your league results and their pages in the Codex. Every lord goes back to their starting record.</p>
+      <p><strong>Reset the league</strong> clears your open matches, your league results and their pages in the Codex.</p>
       <p><strong>Reset everything</strong> also clears your single fights. Your squad stays as it is.</p>
       <p className="sq-dialog__warning">{shared ? 'This clears the results for everyone who shares this save, and it cannot be undone.' : 'This cannot be undone.'}</p>
       <div className="sq-dialog__actions">
@@ -49,7 +49,7 @@ function Rung({ rank, lord, record, result, match, next, chosen, onChoose }) {
         <span className="sq-rung__rank">{rank}</span>
         <span className="sq-rung__crest"><Crest lord={lord} small />{result?.won > 0 && <b aria-hidden="true">✓</b>}</span>
         <span className="sq-rung__name"><strong>{lord.name}</strong><span><i>{lord.region}</i> {next && !match ? <em>Next</em> : <span className={tone}>{text}</span>}</span></span>
-        <span className="sq-rung__record">
+        <span className="sq-rung__record" title={`Won ${record.won} and lost ${record.lost} of ${record.won + record.lost} matches against the other lords`}>
           <b>{record.won}–{record.lost}</b>
           <span className="sq-rung__bar"><span style={{ width: `${share(record) * 100}%` }} /></span>
         </span>
@@ -71,7 +71,7 @@ function LordCard({ lord, rank, record, result, children }) {
       </header>
       <dl className="sq-lord__facts">
         <div><dt>Rank</dt><dd>{rank}</dd></div>
-        <div><dt>Record</dt><dd>{record.won}–{record.lost}</dd></div>
+        <div><dt>Season record</dt><dd>{record.won}–{record.lost}</dd></div>
         <div><dt>Region</dt><dd>{lord.region}</dd></div>
         <div><dt>Average level</dt><dd>{averageLevel(stableOf(lord), (id) => levelIn(lord, id))}</dd></div>
         <div><dt>You against them</dt><dd>{result ? `${result.won}–${result.fought - result.won}` : '–'}</dd></div>
@@ -114,7 +114,7 @@ export default function LeagueScreen({ open, results, first, saved, onEnter, onS
   const [chosen, setChosen] = useState(() => first ?? nextChallenge(open, results).lord.id);
   const inSheet = useMedia(ONE_COLUMN);
   const [sheet, setSheet] = useState(false);
-  const ladder = LORDS.map((lord) => ({ lord, record: recordOf(lord, results), result: results[lord.id], match: open[lord.id] })).sort((a, b) => share(b.record) - share(a.record));
+  const ladder = LADDER.map((lord) => ({ lord, record: recordOf(lord), result: results[lord.id], match: open[lord.id] }));
   const at = ladder.findIndex(({ lord }) => lord.id === chosen);
   const mine = LORDS.map(({ id }) => results[id]).filter(Boolean);
   const [won, fought] = ['won', 'fought'].map((key) => mine.reduce((n, r) => n + r[key], 0));
@@ -136,6 +136,7 @@ export default function LeagueScreen({ open, results, first, saved, onEnter, onS
       {saved && (
         <p className="sq-toast" role="status">Your match against {saved.name} is in the Codex. <button type="button" onClick={() => onRecap(saved.id)}>See the recap</button></p>
       )}
+      <p className="sq-league__what"><strong>The lords&apos; season:</strong> every lord has fought every other lord twice, 18 matches each. Your own matches are not in it.</p>
       <div className="sq-league">
         <ol className="sq-ladder" aria-label="Lords by record">
           {ladder.map(({ lord, ...rest }, i) => <Rung key={lord.id} rank={i + 1} lord={lord} {...rest} next={lord.id === next && beaten < LORDS.length} chosen={i === at} onChoose={() => choose(lord.id)} />)}

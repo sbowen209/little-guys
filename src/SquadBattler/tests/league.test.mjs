@@ -16,7 +16,9 @@ import { statsAt } from '../rules/levels.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, levelIn, teamSlots } from '../data/enemies.js';
-import { LORDS, LORD_TEAMS, recordOf, stableOf } from '../data/lords.js';
+import { LADDER, LORDS, LORD_TEAMS, recordOf, stableOf } from '../data/lords.js';
+import { STANDINGS } from '../data/standings.js';
+import { seasonFingerprint } from './fingerprint.mjs';
 import { REGIONS, regionOf } from '../data/regions.js';
 
 const LORD = LORDS[0].id;
@@ -105,11 +107,14 @@ test('single fights offer every team of every lord, just as it is in the league'
   LORD_TEAMS.forEach((team, i) => assert.deepEqual(teamSlots(team), teamSlots(LORDS[Math.floor(i / 3)].teams[i % 3])));
 });
 
-test('records differ, and matches against you count for the lord too', () => {
-  assert.equal(new Set(LORDS.map((l) => l.career.won)).size, 10);
-  const [lord] = LORDS;
-  assert.deepEqual(recordOf(lord, {}), lord.career);
-  assert.deepEqual(recordOf(lord, { [lord.id]: { won: 3, fought: 5 } }), { won: lord.career.won + 2, lost: lord.career.lost + 3 });
+test('the lords\' season is every lord against every other lord twice, and is up to date', () => {
+  assert.equal(STANDINGS.fingerprint, seasonFingerprint(), 'a lord or a pet changed: run node src/SquadBattler/tests/lords.mjs --season');
+  assert.equal(STANDINGS.matches, (LORDS.length - 1) * 2);
+  const records = LADDER.map(recordOf);
+  assert.deepEqual(LADDER.map(({ id }) => id).sort(), LORDS.map(({ id }) => id).sort());
+  for (const { won, lost } of records) assert.equal(won + lost, STANDINGS.matches);
+  assert.equal(records.reduce((n, { won }) => n + won, 0), (LORDS.length * STANDINGS.matches) / 2, 'one lord wins each match');
+  records.slice(1).forEach(({ won }, i) => assert.ok(won <= records[i].won, 'best first'));
 });
 
 test('an Ace has 15% more Health and Attack, and only the Ace does', () => {

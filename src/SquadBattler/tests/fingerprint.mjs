@@ -13,6 +13,7 @@ import { TUNING } from '../rules/tuning.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
 import { PASSIVES } from '../data/passives.js';
+import { LORDS } from '../data/lords.js';
 
 /** Functions count by their source. Names, descriptions and looks do not count. */
 const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag']);
@@ -20,3 +21,11 @@ const plain = (key, value) => (SKIP.has(key) ? undefined : typeof value === 'fun
 
 export const fingerprint = () =>
   createHash('sha256').update(JSON.stringify([PETS, ENEMIES, PASSIVES, TUNING, simulate, stagnationAt], plain)).digest('hex').slice(0, 12);
+
+/** The same for the lords' season (data/standings.js). Here levels do count, and who is in which team. */
+export const seasonFingerprint = () => {
+  const { LEVEL_HEALTH, LEVEL_ATTACK, LEVEL_FLAT } = TUNING;
+  const growth = Object.entries(ENEMIES).map(([id, def]) => [id, def.growth]);
+  const teams = LORDS.map(({ id, teams: three }) => [id, three.map(({ cells, ace, level, raised }) => [cells, ace, level, raised])]);
+  return createHash('sha256').update(JSON.stringify([fingerprint(), LEVEL_HEALTH, LEVEL_ATTACK, LEVEL_FLAT, growth, teams])).digest('hex').slice(0, 12);
+};

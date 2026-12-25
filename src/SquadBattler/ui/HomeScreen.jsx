@@ -37,7 +37,7 @@ const total = (tally, key) => Object.values(tally).reduce((n, r) => n + r[key], 
 
 export default function HomeScreen({ saved, open, entries, onGo, onChallenge, onLeave, cloudStatus }) {
   const { lord, match } = nextChallenge(open, saved.league);
-  const record = recordOf(lord, saved.league);
+  const record = recordOf(lord);
   const beaten = LORDS.filter(({ id }) => saved.league[id]?.won);
   const score = match && scoreOf(match);
   const decided = match && isOver(match);
@@ -64,7 +64,7 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
             <span>{match ? 'Match in play' : beaten.length === LORDS.length ? 'Defend your title' : 'Next in the league'}</span>
             <h2>{lord.name}</h2>
             <p>{lord.style}</p>
-            <p className="sq-next__record"><b>{record.won}–{record.lost}</b> this season</p>
+            <p className="sq-next__record"><b>{record.won}–{record.lost}</b> against the other lords</p>
           </div>
           <button type="button" className="sq-btn sq-btn--go" onClick={() => onChallenge(lord.id)}>
             {decided ? `${score.own > score.lord ? 'Won' : 'Lost'} ${score.own}–${score.lord}: save it?` : match ? `Continue at ${score.own}–${score.lord}` : 'Challenge'}

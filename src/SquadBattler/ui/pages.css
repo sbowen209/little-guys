@@ -119,6 +119,7 @@
 /* ── LEAGUE ──────────────────────────────────────────────────────── */
 
 .sq-league { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 20px; align-items: start; }
+.sq-league__what { margin: -4px 0 12px; font-size: 0.95rem; line-height: 1.4; }
 .sq-ladder { display: grid; gap: 6px; }
 .sq-rung { width: 100%; display: grid; grid-template-columns: 30px 42px 1fr 118px; align-items: center; gap: 12px; padding: 7px 16px 7px 12px; text-align: left; border-radius: 11px; background: linear-gradient(90deg, color-mix(in srgb, var(--crest) 34%, var(--peat)), var(--peat) 46%); color: var(--text); border: 2px solid transparent; box-shadow: 0 2px 5px rgb(60 40 12 / 0.28); transition: transform 0.14s ease-out, filter 0.14s; }
 @media (hover: hover) { .sq-rung:hover { transform: translateX(4px); filter: brightness(1.14); } }

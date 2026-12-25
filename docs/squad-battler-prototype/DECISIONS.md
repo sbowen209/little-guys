@@ -32,6 +32,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Virgil's pets are stronger than wild ones at equal level. Lords become hard through higher levels.
 - Every lord's Aces but Crumb's are a level above what they would otherwise be.
 - The jump in difficulty at Lady Hollow stays: a careful player beats the lord before her 57% of the time, and her 24%.
+- A lord's record is their season: every lord against every other lord twice, 18 matches each, worked out by simulation (`data/standings.js`). The league is ranked by it. Your own matches are not in it. It is not the same as how hard a lord is for you.
 - Lords climb steadily in difficulty. The top lord should beat Virgil fairly easily at his current levels.
 - Stagnation starts in round 9. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
@@ -64,11 +65,11 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 | `npx eslint src/SquadBattler` and `npm run build` | lint and build |
 | `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. `--tune 6` suggests new stats, `--save` rewrites `data/measured.js` |
 | `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 2 minutes, or 20 seconds with `--teams`. `--tune 4` suggests new growth |
-| `node src/SquadBattler/tests/lords.mjs` | how hard each lord is, about 90 seconds |
+| `node src/SquadBattler/tests/lords.mjs` | how hard each lord is for you, about 90 seconds. `--season` plays the lords against each other and rewrites `data/standings.js` |
 | `node src/SquadBattler/tests/balance.mjs`, `roles.mjs` | five fixed teams and formations; whether roles feel right |
 | `node src/SquadBattler/tools/small-art.mjs` | run after adding or changing a sprite, or a test fails |
 
-After any balance change: `power.mjs`, `levels.mjs`, then `lords.mjs`, then `power.mjs --save` last, or a test says the tier list is out of date.
+After any balance change: `power.mjs`, `levels.mjs`, then `lords.mjs`, then `power.mjs --save` and `lords.mjs --season` last, or a test says the tier list or the lords' season is out of date.
 When a pet's abilities change, also update its `about` line, `data/placements.js` and the card text.
 In the browser, test at http://test.localhost:5173/little-guys/ so the owner's own saved matches at localhost are not touched.
 
