@@ -16,7 +16,7 @@ const pet = (power, hp, atk, physDef, affDef, spc, growth = 1) => ({ power, stat
  */
 export const PET_STATS = {
   /*                       power  health attack phys.  aff.   charge growth */
-  fruit_punch:        pet(9.3,   329,   91,    144,   105,   28,  1.27),
+  fruit_punch:        pet(9.3,   329,   91,    144,   105,   28,  1.19),
   birthday_phoenix:   pet(8,     262,   78,    114,   108,   38,  1.22),
   fuzzy:              pet(6.5,   207,   147,   99,    89,    28,  0.84),
   fluffy:             pet(6.5,   194,   118,   82,    103,   40,  0.69),
