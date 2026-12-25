@@ -91,7 +91,7 @@ const wideCourse = (width, height, roof, floor) => {
   };
 };
 
-const TALL = { width: 800, head: 190, foot: 66, inside: 122, lane: 158, end: 62, wide: 78 };
+const TALL = { width: 800, head: 190, foot: 66, inside: 122, lane: 158, end: 56, wide: 108 };
 
 const tallCourse = (width, height, roof, floor) => {
   const { head, foot, inside, lane, end, wide } = TALL;

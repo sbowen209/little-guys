@@ -254,6 +254,7 @@
   .rc-why em { font-size: 12.500px; padding: 1px 7px 2px; }
   .rc-roll-off img { width: 26px; height: 26px; }
   .rc-roll-off b { font-size: 19px; }
+  .rc-roll-off ~ em { display: none; }
 }
 @container fight (max-width: 760px) and (max-height: 519px) {
   .rc-panel__stats { display: none; }
