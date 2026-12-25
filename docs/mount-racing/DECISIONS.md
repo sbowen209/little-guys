@@ -6,6 +6,7 @@ The rules of a race are in `Racing.md` at the top of the repo.
 - Bring racing up to the quality of the Squad Battler: the interface, the racing map, and the shared save in Supabase.
 - "I like the core mechanic a lot." The rules, dice, abilities and outcomes stay as they are.
 - Careful improvements, in steps.
+- It takes the place of the old racing option in the menu. Live since 2026-12-25.
 
 ## Chosen for the owner on 2026-12-25, not confirmed
 
@@ -59,6 +60,7 @@ Measured with `rules/umbra.js` on 300 rivals for each mount.
 - Winnings were kept with hidden cents, so a total could differ by a dollar from its rows.
 - A mount's name kept its old level, as in "Plum (Lvl 5)" at level 6.
 - Broken data in storage stopped the page from opening.
+- The log opened out of sight, because pausing stopped it while it faded in. Fights in the Squad Battler had the same bug.
 
 ## Testing
 All in Git Bash, from the repo root.
@@ -74,6 +76,14 @@ Test at http://test.localhost:5173/little-guys/#racing so the owner's own mounts
 save. To try sharing, put the code of a test save in `.env.local` as `VITE_RACING_SAVE`; other addresses such as `phone.localhost:5173` act as other
 devices.
 
-## Publishing
-Not decided where. The steps are those in `docs/squad-battler-prototype/DECISIONS.md`. Racing and the Squad Battler are in the same build, so publishing
-the `squad-battler/` folder again puts racing there too, at `#racing`. Do not finish circuits on the live page when testing, because they count.
+## Publishing (only when the owner asks)
+Racing is on the live site twice, and both are on the `gh-pages` branch:
+
+| Page | Menu | Built from |
+|---|---|---|
+| https://sbowen209.github.io/little-guys/#racing | the main menu | `claude/racing-on-main`: `main` with only racing changed. `npx vite build`, then replace `index.html` and `assets/` at the root and nothing else |
+| https://sbowen209.github.io/little-guys/squad-battler/#racing | the Squad Battler's copy of it | the branch with the Squad Battler. See `docs/squad-battler-prototype/DECISIONS.md` |
+
+The main menu has no Squad Battler card, because the owner has not asked for one. Both pages share one save and one storage.
+Until `claude/racing-on-main` is merged, building `main` brings the old racing back. Never use `npm run deploy`: it replaces the whole site.
+Do not finish circuits on a live page when testing, because they count.
