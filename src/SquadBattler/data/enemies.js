@@ -2,7 +2,7 @@
  * @file data/enemies.js
  * @description Wild pets from the Pet Battler. They use the same card as Virgil's pets; see
  * pets.js for the fields. Stats are in stats.js, and the lords who keep them in lords.js. Art
- * comes from src/Pets.
+ * comes from src/Pets, unless a kit names its own `art`.
  *
  * The 16 pets of Konga follow their designer's notes, so their names, types, moves and passives are
  * not the Pet Battler's. An `id` is still the old name: saves, art and lords' teams use it.
@@ -57,7 +57,7 @@ const KITS = {
     special: { name: 'Flame Lance', attack: 'hybrid', shape: 'row', power: 46, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'lance' },
   },
   felightning: {
-    name: 'Hunting Fox',
+    name: 'Hunting Fox', art: '/images/pets/HuntingFox.webp', faces: 'right',
     about: 'Frail support that can hit anyone, dodges attacks and distracts enemies, so they miss and take more damage. Its special puts a decoy on the field.',
     reach: 'hybrid', kind: 'affinity', strikes: ELEMENT.SPIRIT, defends: ELEMENT.EARTH, passives: ['nimble', 'distraction'], size: 0.95, look: { vfx: 'rock', tint: '#f0abfc' },
     special: { name: 'Red Herring', attack: 'support', shape: 'single', aim: 'self', summon: 'red_herring', vfx: 'plop' },
@@ -81,7 +81,7 @@ const KITS = {
     special: { name: 'Single Out', attack: 'melee', shape: 'single', power: 78, pick: 'lone', sureWhenAlone: true, vfx: 'spotlight' },
   },
   bellybummer: {
-    name: 'Weasel Wheeler',
+    name: 'Weasel Wheeler', art: '/images/pets/WeaselWheeler.webp', faces: 'left',
     about: 'Ranged support that halves the attacks of the strongest enemy and keeps enemies from using their specials. Its special drains charge from all of them.',
     reach: 'ranged', passives: ['handicap', 'shunting_swipe'], size: 1, look: { vfx: 'shade', tint: '#8b5cf6' },
     special: { name: 'Siphon Shunt Spectacle', attack: 'hybrid', shape: 'all', drain: { power: 0.3 }, vfx: 'siphon' },
@@ -115,7 +115,7 @@ const KITS = {
     special: { name: 'Cackling Curse', attack: 'curse', shape: 'single', inflict: [{ status: 'cackled' }], vfx: 'mask' },
   },
   mega_chicken: {
-    name: 'Malady Mallard',
+    name: 'Malady Mallard', art: '/images/pets/MaladyMallard.webp', faces: 'left',
     about: 'Very frail attacker with very high damage that can hit anyone and makes them bleed. Its special attacks three times.',
     reach: 'hybrid', passives: ['webbed_claws', 'go_for_the_eyes'], size: 1, look: { vfx: 'peck', tint: '#f87171' },
     special: { name: 'Chaos Quack', attack: 'hybrid', shape: 'single', hits: 3, retarget: true, power: 36, vfx: 'quack' },
@@ -129,12 +129,12 @@ const KITS = {
   },
   hellhound_affinity: {
     about: 'A weaker version of Fluffy: a ranged fire attacker that burns enemies. Its special hits and burns a group.',
-    name: 'Affinity Hellhound', reach: 'ranged', passives: ['wild_hellfire', 'wild_hell_flames'], size: 1.05, look: { vfx: 'orb' },
+    name: 'Affinity Hellhound', art: '/images/pets/BlueHellhound.webp', faces: 'right', reach: 'ranged', passives: ['wild_hellfire', 'wild_hell_flames'], size: 1.05, look: { vfx: 'orb' },
     special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 52, spill: 0.4, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
   },
   hellhound_physical: {
     about: 'A weaker version of Fuzzy: a melee attacker with bonus damage against very healthy or badly hurt enemies. Its special halves the target\'s defences.',
-    name: 'Physical Hellhound', reach: 'melee', passives: ['wild_intimidating', 'wild_relentless'], size: 1.05, look: { vfx: 'bite' },
+    name: 'Physical Hellhound', art: '/images/pets/BlackHellhound.webp', faces: 'right', reach: 'melee', passives: ['wild_intimidating', 'wild_relentless'], size: 1.05, look: { vfx: 'bite' },
     special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 90, pick: 'healthiest', inflict: [{ status: 'rend' }] },
   },
   terror_terrier: {

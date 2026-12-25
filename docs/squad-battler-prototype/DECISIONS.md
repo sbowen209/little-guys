@@ -57,7 +57,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - **A decoy** (Red Herring) covers others and can be hit, but takes no turns, and a squad with only decoys left has lost. Its picture was drawn for this.
 - **Fade is now Block**, the same thing. Advantage, Disadvantage, Powerful and Stunt are gone: Ground Pound gives Weaken, and random buffs and debuffs come from the new keywords. The old ones stay in `data/statuses.js` for recorded fights.
 - **Hellberus** has Cerberus's new passives and special.
-- Ids are still the old names (`famine_wolf` is Chupacabra, `bone_boar` Gore Boar, `felightning` Hunting Fox, `bellybummer` Weasel Wheeler, `wild_cat` Mad Cat, `mega_chicken` Malady Mallard). Hunting Fox, Weasel Wheeler and Malady Mallard still have their old pictures.
+- Ids are still the old names (`famine_wolf` is Chupacabra, `bone_boar` Gore Boar, `felightning` Hunting Fox, `bellybummer` Weasel Wheeler, `wild_cat` Mad Cat, `mega_chicken` Malady Mallard). Their pictures are new: see Look.
 - Dragon Turtle, Milk Truck and Thunder Lion are not in the notes, and three empty templates at their end may be meant for them.
 
 ### Chosen while building Peanut and Celery on 2026-12-25, not confirmed
@@ -92,6 +92,11 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Match the original Pet Battler arena as a gladiator coliseum: midday sky, crowd, sandstone, warm sand. No green meadow.
 - No arrows in the fight. Show who acts and who is hit with lit tiles and the action bar.
 - Sprites are sleek, clean and crisp, close to the picture supplied. Not gritty, not cartoony.
+- **New pet pictures** (the owner, 2026-12-25). The style to match is Balto, Emboar, Scruffy and Thunder Lion. What the owner said while choosing the fox, the weasel and the duck:
+  - A pet is a beast, not a person: on all fours (or on duck legs), no human pose, hands or smirk.
+  - Not just a well-drawn real animal either. It has one big feature that makes its outline, and its magic is part of its body: a mane of shadow, a tail that turns to fire.
+  - Not busy. Balto's proportions, about as tall as it is wide, a few large quiet shapes, mostly plain fur, one magic feature in one place.
+  - **The owner does not like the two new Hellhounds** (`BlueHellhound`, `BlackHellhound`). They are placeholders, better than the small flat pictures they replace. Do not copy their look, and do not redraw them unless asked.
 - In a fight, pointing at a pet (or tapping it) shows its statuses and what each does, its special and its passives. Paused, it shows at once; while the fight runs, after a short rest on the pet.
 - On the squad board nothing may move or change size while you point at pets.
 - Keep the wording "This exact formation wins in X% of Umbra timelines" and "Save to the Codex".
@@ -112,6 +117,11 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - **Curse** is a moon over the head, without the purple haze. **Strength and Weaken** are two chevrons beside the pet.
 - **Watthog's lightning** has the colours of Peanut's, and lightning flickers twice instead of three times: no more than two flashes in a second anywhere new.
 - Virgil's other pets, and the bites of Fuzzy and the Physical Hellhound, still have their old look.
+
+### How a new picture gets in
+- Hunting Fox, Weasel Wheeler, Malady Mallard and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name.
+- They were made in ChatGPT from a sheet of the four style pets. It can give a truly transparent PNG of 1254 x 1254. Trim it, make the body fully solid (it comes a few percent see-through) and save it as `.webp`. Then run `small-art.mjs`.
+- There is a tiny round mark by Malady Mallard's tail. It came with the picture and may be ChatGPT's own, so it was left in.
 
 ## Testing
 All from the repo root, with Node 22.12 or newer. The measuring tools use every core but one, so run those one at a time.

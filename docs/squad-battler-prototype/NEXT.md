@@ -18,4 +18,5 @@ can be seen. No rule or number changed: the same seeds give the same fights as c
 Waiting for the owner:
 - **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`.
 - **The lords have not been balanced** for the reworked pets, and their season has not been played again, so one test about it fails.
-- **New pictures** for Hunting Fox, Weasel Wheeler and Malady Mallard.
+- **New pictures for the two wild Hellhounds.** The ones in the game are placeholders the owner does not like. Wait for the owner's idea before making more.
+- **Red Herring** still has its flat picture, drawn in code. The owner agreed to a painted one, but none has been made.
