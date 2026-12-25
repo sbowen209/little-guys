@@ -43,6 +43,19 @@ export const TUFT = 'M-12 6C-10-6-3-10 0-12 1-6 5-8 11-9 9-2 12 0 13 5 6 9-5 10-
 export const FEATHER = 'M-16 4C-10-8 6-12 17-7 12 5-2 12-16 4Z';
 export const PLATE = 'M0-13 11-6V6L0 13-11 6V-6Z';
 
+/**
+ * The six types on their emblems, on a field of 24 by 24. `hex` and the darker `from` are the colours of the cards, a
+ * little stronger, since an emblem is small.
+ */
+export const TYPES = {
+  FIRE: { from: '#d81f45', hex: '#ff5c77', d: 'M12 2.500C15 7 18.500 10 18.500 14.500A6.500 6.500 0 0 1 5.500 14.500C5.500 11.500 7 10 8.200 8 9 9.500 9.600 10.300 10.600 11 11.600 8.500 11.800 5.500 12 2.500Z' },
+  WATER: { from: '#1f86d6', hex: '#5cc4ff', d: 'M12 2.500C15.500 7.500 18.500 11 18.500 15A6.500 6.500 0 0 1 5.500 15C5.500 11 8.500 7.500 12 2.500Z' },
+  AIR: { from: '#8fd6de', hex: '#e2fbff', d: 'M3 8.500H13.500A2.700 2.700 0 1 0 11 5M3 12.500H18A2.700 2.700 0 1 1 15.500 16M3 16.500H9.500A2.400 2.400 0 1 1 7.500 19.700', line: true },
+  EARTH: { from: '#8f4f12', hex: '#cf7d2c', d: 'M2.500 19.500 9 6.500 12.300 12.500 14.500 9 21.500 19.500Z' },
+  SHADOW: { from: '#6d3fe0', hex: '#a78bfa', d: 'M12 3.500A8.500 8.500 0 1 0 12 20.500 8.500 8.500 0 0 0 12 3.500ZM14.200 6.600A6.200 6.200 0 1 1 14.200 17.400 7 7 0 0 0 14.200 6.600Z' },
+  SPIRIT: { from: '#c13fd6', hex: '#f39bff', d: 'M12 2 14.400 9.600 22 12 14.400 14.400 12 22 9.600 14.400 2 12 9.600 9.600Z' },
+};
+
 /** A comic star round 90 90, with every other point a little shorter. */
 export const star = (points, out, inner, turn = 0) => `M${range(points * 2).map((i) => {
   const angle = (i / (points * 2)) * 6.283 + turn;

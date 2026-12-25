@@ -8,12 +8,13 @@ import { memo } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { STATUSES, kindOf } from '../data/statuses.js';
 import { TUNING } from '../rules/tuning.js';
-import { ACE_TEXT, STATUS_ORDER, briefName } from './describe.js';
+import { ACE_TEXT, STATUS_ORDER, briefName, typeMeta } from './describe.js';
 import { PASSIVES } from '../data/passives.js';
 import Badge from './Badge.jsx';
 import { Sprite } from './Parts.jsx';
 import { Spiked, Worn } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
+import { TYPES } from './shapes.js';
 
 /** Health bars are marked off in steps of this much, so a big pet looks big at a glance. */
 const TICK = 100;
@@ -21,6 +22,32 @@ const TICK = 100;
 const LONG_NAME = 11;
 const LONG_ON_NARROW = 9;
 const NARROW = 150;
+const [NAME, NAME_LONG] = [16, 13.5];
+/** What a bar needs besides the name: its edges, the room for the emblem, and the health with every digit it can have. */
+const taken = (maxHp) => 26.5 + 7.2 * String(maxHp).length;
+/** How wide a crown is, for letters 1 high. */
+const CROWN = 1.2;
+
+const widths = new Map();
+/** How wide a name is in letters 1 high. */
+const widthOf = (name) => {
+  if (!widths.has(name)) {
+    const pen = document.createElement('canvas').getContext('2d');
+    pen.font = `700 100px ${getComputedStyle(document.querySelector('.sq-root')).fontFamily}`;
+    widths.set(name, pen.measureText(name).width / 100);
+  }
+  return widths.get(name);
+};
+/**
+ * How large a name is on its bar, and whether its crown fits. The health number is never pushed out of it: on a narrow
+ * bar the crown goes first, and an Ace still has its gold rim and gold name. Then the letters get smaller.
+ */
+const fitted = ({ name, ace, plate, maxHp }) => {
+  const room = plate - taken(maxHp);
+  const long = name.length + (ace ? 2 : 0) > (plate < NARROW ? LONG_ON_NARROW : LONG_NAME);
+  const size = Math.min(long ? NAME_LONG : NAME, room / widthOf(name));
+  return { crown: ace && (widthOf(name) + CROWN) * size <= room, style: { fontSize: `${size.toFixed(1)}px` }, long };
+};
 /** How tall a pet of size 1 is drawn, if there is room for it. */
 const HEIGHT = 158;
 /** How far from its target a unit stops when it charges in, side on and from below or above. */
@@ -63,6 +90,12 @@ function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielde
     </div>
   );
 }
+
+/** The type a unit attacks with, on a coin at the near end of its bars. */
+const Emblem = ({ type }) => {
+  const { hex, from, d, line } = TYPES[type];
+  return <span className="sq-emblem" style={{ '--type': hex, '--type-from': from }} title={`Attacks as ${typeMeta(type).label}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} className={line ? 'is-line' : ''} fillRule="evenodd" /></svg></span>;
+};
 
 /** Punch Drunk is the same for everyone, so it is said once, up in the bar. */
 const ORDER = STATUS_ORDER.filter((key) => key !== 'punch_drunk');
@@ -118,22 +151,26 @@ export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, gua
   // Where they do not all fit, the last one says how many more there are. The card has them all.
   const { high, rows, most, out } = roomFor(arena, unit.side, place);
   const name = briefName(def.name);
+  const { crown, long, style } = fitted({ name, ace: unit.ace, plate, maxHp: unit.maxHp });
   const shown = badges.length > most ? badges.slice(0, most - 1) : badges;
+  /** Its attack and its special have the same type. */
+  const type = unit.decoy ? null : def.special.type;
   const charging = unit.status.tantrum ? 'is-spent' : unit.status.shunt ? 'is-locked' : unit.ready ? 'is-full' : unit.status.energized ? 'is-doubled' : '';
 
   return (
     <div className={`sq-unit sq-unit--${unit.side === 0 ? 'own' : 'foe'}`} style={{ left: x, top: y }}>
-      <div className={`sq-plate ${unit.ace ? 'is-ace' : ''}`} style={{ '--w': `${plate}px` }} title={unit.ace ? ACE_TEXT : undefined}>
+      <div className={`sq-plate ${unit.ace ? 'is-ace' : ''} ${type ? 'has-emblem' : ''}`} style={{ '--w': `${plate}px` }} title={unit.ace ? ACE_TEXT : undefined}>
         <span className={`sq-hp ${health < 0.35 ? 'is-low' : ''}`} style={{ '--tick': `${(TICK / unit.maxHp) * 100}%` }}>
           <span className="sq-hp__ghost" style={{ transform: `scaleX(${health})` }} />
           <span className="sq-hp__fill" style={{ transform: `scaleX(${health})` }} />
           {unit.shield > 0 && <span className="sq-hp__shield" style={{ width: `${Math.min(100, (unit.shield / unit.maxHp) * 100)}%` }} />}
-          <span className={`sq-hp__name ${name.length + (unit.ace ? 2 : 0) > (plate < NARROW ? LONG_ON_NARROW : LONG_NAME) ? 'is-long' : ''}`}>{unit.ace && <i aria-hidden="true">♛</i>}{name}</span>
+          <span className={`sq-hp__name ${long ? 'is-long' : ''}`} style={style}>{crown && <i aria-hidden="true">♛</i>}{name}</span>
           <span className="sq-hp__number" title={`${unit.hp} of ${unit.maxHp} health`}>{unit.hp}</span>
         </span>
         {!unit.decoy && (
           <span className={`sq-charge ${charging}`} title={unit.status.tantrum ? 'No more special charge in this fight' : `Special charge ${Math.floor(unit.charge)} of 100`}><span style={{ transform: `scaleX(${unit.charge / 100})` }} /></span>
         )}
+        {type && <Emblem type={type} />}
         {unit.status.shunt && <span className="sq-padlock" title={`Shunt. ${STATUSES.shunt.text}`}><StatusIcon of="shunt" /></span>}
       </div>
       {badges.length > 0 && (

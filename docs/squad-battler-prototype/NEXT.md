@@ -18,6 +18,8 @@ can be seen. No rule or number changed: the same seeds give the same fights as c
 **Done and live since 2026-12-25: effects and statuses cover the pets less.** Looks only, and the owner approved it. What moved and why is in `DECISIONS.md`, under
 "Making effects cover the pets less". A new status or effect should follow the places listed there, and leave the face free.
 
+**Done and live since 2026-12-25: an emblem on every pet's bars for the type it attacks with.** See the end of Look in `DECISIONS.md`.
+
 Waiting for the owner:
 - **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`.
 - **The lords have not been balanced** for the reworked pets, and their season has not been played again, so one test about it fails.

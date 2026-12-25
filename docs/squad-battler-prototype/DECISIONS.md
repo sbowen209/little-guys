@@ -135,6 +135,12 @@ Only looks: the same seeds give the same fights, and they last as long as before
 - How much was covered, measured on frozen pictures: the face of a pet that is hit went from 61% to 12% on a computer and from 77% to 26% on a phone. Statuses in a crowd covered 13 to 25% of the faces, and now 2 to 8%.
 - Mount racing uses the stars and other parts of `fight.css`. They are as they were.
 
+### An emblem for a pet's type, asked for by the owner on 2026-12-25
+- Every pet has a round emblem at the near end of its bars, in the colour of its type: a flame, a drop, a gust, a mountain, a dark moon or a star (`TYPES` in `shapes.js`).
+- **The special bar stays blue for everyone.** The owner saw it in the colour of the type too, and prefers the blue one.
+- It shows the type a pet attacks with. Six pets defend as another one, such as Cerberus: Fire, and Earth against attacks. Their cards say so.
+- Not confirmed: on a narrow bar, on a phone on its side, a long name gets smaller letters and an Ace goes without its crown, but keeps its gold rim and gold name. Before, the end of the health number was cut off there. The padlock of Shunt moved in a little, clear of the neighbour's emblem.
+
 ### How a new picture gets in
 - Hunting Fox, Weasel Wheeler, Malady Mallard and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name. Red Herring is only in the Squad Battler, so its file was replaced.
 - They were made in ChatGPT from a sheet of the four style pets. It can give a truly transparent PNG of 1254 x 1254. Trim it, make the body fully solid (it comes a few percent see-through) and save it as `.webp`. Then run `small-art.mjs`.
