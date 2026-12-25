@@ -156,36 +156,37 @@
 
 .sq-fx { z-index: 60; pointer-events: none; }
 /* What travels. Each one is turned to face its target, so its trail lies behind it. */
-.sq-shot { position: absolute; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: radial-gradient(circle at 60% 36%, #fff 0 16%, color-mix(in srgb, var(--c) 70%, #fff) 34%, var(--c) 62%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 0 22px 6px color-mix(in srgb, var(--c) 55%, transparent); animation: sqFly calc(0.26s / var(--sp)) cubic-bezier(0.4, 0, 0.9, 0.7) both; }
-.sq-shot::before { content: ""; position: absolute; z-index: -1; right: 50%; top: 50%; width: 170px; height: 34px; margin-top: -17px; border-radius: 99px 0 0 99px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 45%, transparent) 60%, color-mix(in srgb, var(--c) 60%, #fff)); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
-.sq-shot--bolt { width: 72px; height: 60px; margin: -30px -36px; border-radius: 50% 58% 58% 50%; box-shadow: 0 0 40px 14px color-mix(in srgb, var(--c) 65%, transparent); }
-.sq-shot--bolt::before { width: 260px; height: 56px; margin-top: -28px; }
+.sq-shot { position: absolute; width: 46px; height: 46px; margin: -23px; border-radius: 50%; box-shadow: 0 0 24px 7px color-mix(in srgb, var(--c) 55%, transparent); animation: sqFly calc(0.26s / var(--sp)) cubic-bezier(0.4, 0, 0.9, 0.7) both; }
+.sq-shot::before { content: ""; position: absolute; right: 50%; top: 50%; width: 170px; height: 40px; margin-top: -20px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 45%, transparent) 55%, var(--c)); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+.sq-shot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 60% 40%, #fff 0 18%, color-mix(in srgb, var(--c) 55%, #ffe9a8) 40%, var(--c) 72%, color-mix(in srgb, var(--c) 70%, #000)); }
+.sq-shot--bolt { width: 78px; height: 64px; margin: -32px -39px; border-radius: 50% 58% 58% 50%; box-shadow: 0 0 44px 16px color-mix(in srgb, var(--c) 65%, transparent); }
+.sq-shot--bolt::before { width: 270px; height: 58px; margin-top: -29px; }
 /* Three quills, side by side. */
 .sq-shot--blade { width: 96px; height: 54px; margin: -27px -48px; border-radius: 0; box-shadow: none; background: conic-gradient(from 0deg, #fff, #cbb996, #fff); clip-path: polygon(0 46%, 100% 50%, 0 54%, 0 100%, 0 78%, 78% 82%, 0 86%, 0 14%, 78% 18%, 0 22%); }
-.sq-shot--blade::before { display: none; }
+.sq-shot--blade::before, .sq-shot--blade::after { display: none; }
 .sq-shot--ring { width: 34px; height: 104px; margin: -52px -17px; border-radius: 50%; background: none; border: 9px solid var(--c); border-left-width: 3px; box-shadow: 0 0 0 4px rgb(255 255 255 / 0.55), 0 0 26px var(--c); }
-.sq-shot--ring::before { display: none; }
+.sq-shot--ring::before, .sq-shot--ring::after { display: none; }
 @keyframes sqFly { from { transform: rotate(var(--turn)) scale(0.5); } 25% { transform: translate(calc(var(--tx) * 0.2), calc(var(--ty) * 0.2)) rotate(var(--turn)) scale(1); } 92% { opacity: 1; } to { transform: translate(var(--tx), var(--ty)) rotate(var(--turn)); opacity: 0; } }
 .sq-beam { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; animation: sqBeamGone calc(0.72s / var(--sp)) linear both; }
 .sq-beam path { stroke-dasharray: 1 2; stroke-dashoffset: 1; animation: sqBeam calc(0.24s / var(--sp)) ease-in forwards; }
 @keyframes sqBeam { to { stroke-dashoffset: 0; } }
 @keyframes sqBeamGone { 0%, 62% { opacity: 1; } 100% { opacity: 0; } }
-.sq-drop { position: absolute; width: 16px; height: 74px; margin: -60px -8px 0; border-radius: 99px 99px 50% 50% / 80% 80% 14% 14%; background: linear-gradient(transparent, color-mix(in srgb, var(--c) 70%, transparent) 45%, var(--c) 78%, #fff); opacity: 0; animation: sqDrop calc(0.28s / var(--sp)) calc(var(--late) / var(--sp)) ease-in both; }
+.sq-drop { position: absolute; width: 16px; height: 74px; margin: -60px -8px 0; border-radius: 99px 99px 50% 50% / 80% 80% 14% 14%; background: linear-gradient(transparent, color-mix(in srgb, var(--c) 70%, transparent) 45%, var(--c) 78%, #fff); opacity: 0; animation: sqDrop calc(0.28s / var(--sp)) calc(var(--late) / var(--sp)) ease-in forwards; }
 @keyframes sqDrop { from { transform: translate(-46px, -300px) rotate(-9deg); opacity: 1; } 95% { opacity: 1; } to { transform: rotate(-9deg); opacity: 0; } }
 .sq-zapline { position: absolute; inset: 0; animation: sqZap calc(0.46s / var(--sp)) steps(6) both; }
 @keyframes sqZap { 0%, 35% { opacity: 1; } 18%, 52% { opacity: 0.25; } 66% { opacity: 1; } 100% { opacity: 0; } }
 
 /* What a hit leaves. It lands 0.2 seconds in, when whatever travels has arrived. */
 .sq-mark { --at: calc(0.2s / var(--sp)); position: absolute; overflow: visible; fill: currentColor; stroke: currentColor; }
-.sq-hit__flash { fill: #fff; stroke: none; opacity: 0; transform-origin: 90px 90px; animation: sqFlash calc(0.26s / var(--sp)) var(--at) ease-out both; }
-.sq-hit__ring { fill: none; stroke-width: 9; opacity: 0; transform-origin: 90px 90px; animation: sqRing calc(0.42s / var(--sp)) var(--at) ease-out both; }
-.sq-hit__piece { stroke: rgb(42 29 13 / 0.75); stroke-width: 2; opacity: 0; animation: sqPiece calc(0.5s / var(--sp)) var(--at) cubic-bezier(0.1, 0.75, 0.3, 1) both; }
+.sq-hit__flash { fill: #fff; stroke: none; opacity: 0; transform-origin: 90px 90px; animation: sqFlash calc(0.26s / var(--sp)) var(--at) ease-out forwards; }
+.sq-hit__ring { fill: none; stroke-width: 9; opacity: 0; transform-origin: 90px 90px; animation: sqRing calc(0.42s / var(--sp)) var(--at) ease-out forwards; }
+.sq-hit__piece { stroke: rgb(42 29 13 / 0.75); stroke-width: 2; opacity: 0; animation: sqPiece calc(0.5s / var(--sp)) var(--at) cubic-bezier(0.1, 0.75, 0.3, 1) forwards; }
 @keyframes sqFlash { 0% { opacity: 0.95; transform: scale(0.3); } 100% { opacity: 0; transform: scale(1.35); } }
 @keyframes sqRing { 0% { opacity: 0.95; transform: scale(0.35); } 100% { opacity: 0; transform: scale(1.55); } }
 @keyframes sqPiece { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-18px) scale(0.4); } 55% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(var(--far)) scale(var(--big)); } }
 /* Three cuts, one after another, each drawn from where the blade went in. */
 .sq-mark--slash { transform: scaleX(var(--dir)); }
-.sq-cuts path { fill: #fff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round; opacity: 0; transform-box: fill-box; transform-origin: 0 0; animation: sqCut calc(0.4s / var(--sp)) var(--at) cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.sq-cuts path { fill: #fff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round; opacity: 0; transform-box: fill-box; transform-origin: 0 0; animation: sqCut calc(0.4s / var(--sp)) var(--at) cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
 .sq-cuts path:nth-child(2) { animation-delay: calc(0.25s / var(--sp)); }
 .sq-cuts path:nth-child(3) { animation-delay: calc(0.3s / var(--sp)); }
 @keyframes sqCut { 0% { opacity: 1; transform: scale(0.05); } 40%, 62% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(9px, 9px); } }
@@ -194,22 +195,22 @@
 .sq-jaws path:last-child { animation-name: sqJawLow; }
 @keyframes sqJawTop { 0% { opacity: 0; transform: translateY(-46px); } 24% { opacity: 1; } 34%, 66% { opacity: 1; transform: translateY(4px); } 100% { opacity: 0; transform: translateY(-8px); } }
 @keyframes sqJawLow { 0% { opacity: 0; transform: translateY(46px); } 24% { opacity: 1; } 34%, 66% { opacity: 1; transform: translateY(-4px); } 100% { opacity: 0; transform: translateY(8px); } }
-.sq-spark { stroke: #2a1d0d; stroke-width: 3; opacity: 0; transform-origin: 90px 90px; animation: sqSpark calc(0.4s / var(--sp)) var(--at) steps(5) both; }
+.sq-spark { stroke: #2a1d0d; stroke-width: 3; opacity: 0; transform-origin: 90px 90px; animation: sqSpark calc(0.4s / var(--sp)) var(--at) steps(5) forwards; }
 path.sq-spark--late { stroke: currentColor; }
 @keyframes sqSpark { 0% { opacity: 1; transform: scale(0.7); } 40% { opacity: 0.4; } 60% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.1); } }
-.sq-rings circle { opacity: 0; transform-origin: 90px 90px; animation: sqRing calc(0.5s / var(--sp)) var(--at) ease-out both; }
+.sq-rings circle { opacity: 0; transform-origin: 90px 90px; animation: sqRing calc(0.5s / var(--sp)) var(--at) ease-out forwards; }
 .sq-rings circle:nth-child(2) { animation-delay: calc(0.28s / var(--sp)); }
 .sq-rings circle:nth-child(3) { animation-delay: calc(0.36s / var(--sp)); }
 .sq-bubble { opacity: 0; transform-origin: 90px 90px; animation: sqBlown calc(0.6s / var(--sp)) var(--at) ease-out both; }
 @keyframes sqBlown { 0% { opacity: 0; transform: scale(0.5); } 40% { opacity: 1; transform: scale(1.08); } 65% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.04) translateY(-6px); } }
 
-.sq-dust { position: absolute; width: 46px; height: 34px; margin: -22px -23px; border-radius: 50%; background: radial-gradient(closest-side, rgb(247 232 200 / 0.95), rgb(214 184 134 / 0.7) 60%, transparent); opacity: 0; animation: sqDust calc(0.55s / var(--sp)) calc(var(--late) / var(--sp)) ease-out both; }
+.sq-dust { position: absolute; width: 46px; height: 34px; margin: -22px -23px; border-radius: 50%; background: radial-gradient(closest-side, rgb(247 232 200 / 0.95), rgb(214 184 134 / 0.7) 60%, transparent); opacity: 0; animation: sqDust calc(0.55s / var(--sp)) calc(var(--late) / var(--sp)) ease-out forwards; }
 @keyframes sqDust { 0% { opacity: 0.95; transform: scale(calc(var(--s) * 0.4)); } 100% { opacity: 0; transform: translate(var(--out), -26px) scale(calc(var(--s) * 1.7)); } }
 .sq-rising { position: absolute; width: 22px; height: 22px; margin: -11px; background: #86efac; clip-path: polygon(36% 0, 64% 0, 64% 36%, 100% 36%, 100% 64%, 64% 64%, 64% 100%, 36% 100%, 36% 64%, 0 64%, 0 36%, 36% 36%); opacity: 0; animation: sqRising calc(0.75s / var(--sp)) calc((0.2s + var(--late)) / var(--sp)) ease-out both; }
 @keyframes sqRising { 0% { opacity: 0; transform: translateY(16px) scale(calc(var(--s) * 0.5)); } 25%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-74px) scale(var(--s)); } }
 
 /* Punch Drunk: a wave through the sand. */
-.sq-shock { position: absolute; width: 190px; height: 74px; margin: -37px -95px; border-radius: 50%; border: 9px solid #f43f5e; box-shadow: 0 0 18px #f43f5e, inset 0 0 18px #f43f5e; opacity: 0; animation: sqShock calc(0.8s / var(--sp)) calc(var(--late) / var(--sp)) ease-out both; }
+.sq-shock { position: absolute; width: 190px; height: 74px; margin: -37px -95px; border-radius: 50%; border: 9px solid #f43f5e; box-shadow: 0 0 18px #f43f5e, inset 0 0 18px #f43f5e; opacity: 0; animation: sqShock calc(0.8s / var(--sp)) calc(var(--late) / var(--sp)) ease-out forwards; }
 @keyframes sqShock { 0% { opacity: 0.85; transform: scale(0.2); } 100% { opacity: 0; transform: scale(6.5); } }
 /* Soul Toll: across at one pace, up and over at another, so it flies in a curve. */
 .sq-soul { position: absolute; color: #ffd3dd; filter: drop-shadow(0 0 10px #e11d48); animation: sqSoulAcross calc(0.75s / var(--sp)) ease-in-out both; }

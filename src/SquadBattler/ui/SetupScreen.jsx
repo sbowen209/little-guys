@@ -1,14 +1,74 @@
-/** Single fights: choose a wild team, pick up to five pets and place them. */
+/** Single fights: pick any lord's team from the reel, place up to five pets, and fight it. */
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { put, sizeOf, without } from '../rules/formation.js';
-import { SUGGESTED } from '../data/pets.js';
 import { averageLevel } from '../rules/levels.js';
-import { TEAMS, levelIn } from '../data/enemies.js';
+import { SUGGESTED } from '../data/pets.js';
+import { levelIn } from '../data/enemies.js';
+import { LORDS, LORD_TEAMS } from '../data/lords.js';
 import SquadBoard from './SquadBoard.jsx';
-import { Faces, Pips } from './Parts.jsx';
+import { Crest, Faces, Pips } from './Parts.jsx';
 
-const HARDEST = Math.max(...TEAMS.map((t) => t.difficulty));
+const GROUPS = LORDS.map((lord) => ({ lord, teams: LORD_TEAMS.filter((team) => team.lord === lord) }));
+
+const told = (result) => (!result ? '' : result.won ? `Won ${result.won} of ${result.fought}` : `Lost ${result.fought}`);
+
+/** Every lord's teams side by side, weakest lord first, and a row of crests to jump between them. */
+function TeamReel({ team, record, onPick }) {
+  const reel = useRef(null);
+  const show = (id, behavior) => {
+    const card = reel.current.querySelector(`[data-team="${id}"]`);
+    reel.current.scrollTo({ left: card.offsetLeft - (reel.current.clientWidth - card.offsetWidth) / 2, behavior });
+  };
+  // The chosen team is in sight from the start. After that the reel stays where you leave it.
+  const first = useRef(team.id);
+  useLayoutEffect(() => show(first.current, 'instant'), []);
+  const nudge = (way) => reel.current.scrollBy({ left: way * reel.current.clientWidth * 0.8, behavior: 'smooth' });
+  const beaten = (teams) => teams.filter(({ id }) => record[id]?.won).length;
+
+  return (
+    <section className="sq-choose" aria-label="Team to fight">
+      <header>
+        <h1>Single fights</h1>
+        <div className="sq-choose__lords" role="group" aria-label="Jump to a lord">
+          {GROUPS.map(({ lord, teams }) => (
+            <button
+              key={lord.id}
+              type="button"
+              className={`sq-choose__lord ${lord === team.lord ? 'is-here' : ''}`}
+              style={{ '--crest': lord.colour }}
+              title={`${lord.name}: ${beaten(teams)} of ${teams.length} teams beaten`}
+              onClick={() => { if (lord !== team.lord) onPick(teams[0].id); show(lord === team.lord ? team.id : teams[0].id, 'smooth'); }}
+            >
+              <Crest lord={lord} small /><Pips count={beaten(teams)} of={teams.length} label={`${lord.name}, teams beaten:`} />
+            </button>
+          ))}
+        </div>
+        <p>{beaten(LORD_TEAMS)} of {LORD_TEAMS.length} beaten</p>
+      </header>
+      <div className="sq-reel">
+        <button type="button" className="sq-reel__arrow" aria-label="Weaker lords" onClick={() => nudge(-1)}>‹</button>
+        <div ref={reel} className="sq-reel__track" role="radiogroup" aria-label="Lords' teams">
+          {GROUPS.map(({ lord, teams }) => (
+            <div key={lord.id} className="sq-reel__group" style={{ '--crest': lord.colour }}>
+              <h2>{lord.name}</h2>
+              <div>
+                {teams.map((t) => (
+                  <button key={t.id} type="button" role="radio" data-team={t.id} aria-checked={t.id === team.id} className={`sq-pick ${t.id === team.id ? 'is-chosen' : ''}`} onClick={() => onPick(t.id)}>
+                    <strong>{t.name}</strong>
+                    <Faces cells={t.cells} ace={t.ace} side={1} />
+                    <span className="sq-pick__facts"><span>Average level {averageLevel(Object.values(t.cells), (id) => levelIn(t, id))}</span><span className={record[t.id]?.won ? 'is-beaten' : ''}>{told(record[t.id])}</span></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="sq-reel__arrow" aria-label="Stronger lords" onClick={() => nudge(1)}>›</button>
+      </div>
+    </section>
+  );
+}
 
 export default function SetupScreen({ squad, setSquad, team, setTeamId, record, onFight }) {
   /** A new key gives a fresh board, with nothing selected. */
@@ -25,18 +85,7 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
 
   return (
     <main className="sq-page sq-page--board">
-      <h1 className="sq-hidden">Single fights</h1>
-      <div className="sq-picks" role="radiogroup" aria-label="Wild team to fight">
-        {TEAMS.map((t) => (
-          <button key={t.id} type="button" role="radio" aria-checked={t.id === team.id} className={`sq-pick ${t.id === team.id ? 'is-chosen' : ''}`} onClick={() => setTeamId(t.id)}>
-            <span className="sq-pick__name"><strong>{t.name}</strong><Pips count={t.difficulty} of={HARDEST} label={`${t.label}, difficulty`} /></span>
-            <Faces cells={t.cells} side={1} />
-            <span className="sq-pick__level">Average level {averageLevel(Object.values(t.cells), (id) => levelIn(t, id))}</span>
-            <span className="sq-pick__record">{t.label}{record[t.id] ? `, won ${record[t.id].won} of ${record[t.id].fought}` : ', not fought yet'}</span>
-          </button>
-        ))}
-      </div>
-
+      <TeamReel team={team} record={record} onPick={setTeamId} />
       <SquadBoard
         key={`${team.id}${fresh}`}
         cells={squad}
@@ -51,7 +100,7 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
           </>
         )}
       >
-        <strong>{team.lesson}</strong> {team.tip}
+        <strong>{team.lord.name}.</strong> {team.lord.style}
       </SquadBoard>
     </main>
   );

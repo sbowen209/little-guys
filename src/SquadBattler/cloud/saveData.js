@@ -8,13 +8,13 @@
  *     league: { lordId: { won, fought } },   whole league matches
  *   }
  *
- * The database refuses a save over 4096 bytes. This is about 1000 with every team and lord played.
+ * The database refuses a save over 4096 bytes. This is about 1900 with every team and lord played.
  */
 
 import { CELLS } from '../rules/grid.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS } from '../data/pets.js';
-import { TEAMS } from '../data/enemies.js';
+import { LORD_TEAMS } from '../data/lords.js';
 
 const count = (value) => (Number.isInteger(value) && value > 0 ? value : 0);
 const object = (value) => (value && typeof value === 'object' ? value : {});
@@ -31,7 +31,7 @@ export const cleanSave = (raw) => {
     .filter(([, id], i, all) => Object.hasOwn(PETS, id) && all.findIndex(([, other]) => other === id) === i);
   return {
     squad: Object.fromEntries(placed.slice(0, TUNING.MAX_SQUAD)),
-    teamId: TEAMS.some((t) => t.id === teamId) ? teamId : TEAMS[0].id,
+    teamId: LORD_TEAMS.some((t) => t.id === teamId) ? teamId : LORD_TEAMS[0].id,
     record: cleanTally(record),
     league: cleanTally(league),
   };

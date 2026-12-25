@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
 import { PETS } from '../data/pets.js';
-import { ENEMIES, TEAMS, VARIANT_IDS } from '../data/enemies.js';
+import { ENEMIES, VARIANT_IDS } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
 import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
@@ -19,12 +19,10 @@ import Sheet from './Sheet.jsx';
 
 /* ── DATA ────────────────────────────────────────────────────────── */
 
-const teamOf = (id) => TEAMS.find((team) => Object.values(team.cells).includes(id));
-
 /** Everyone is shown at level 1, so pets can be compared. What a level adds is in rules/levels.js. */
 const asEntry = (def, wild) => ({ ...def, def, wild });
 const OWN = Object.values(PETS).map((def) => asEntry(def, false));
-const WILD = TEAMS.flatMap((team) => Object.values(team.cells)).map((id) => asEntry(ENEMIES[id], true));
+const WILD = Object.values(ENEMIES).filter((def) => !def.variantOf).map((def) => asEntry(def, true));
 const VARIANTS = VARIANT_IDS.map((id) => asEntry(ENEMIES[id], true));
 const ROSTERS = { own: OWN, wild: WILD, variant: VARIANTS };
 /** The tab a pet is on. */
@@ -226,7 +224,7 @@ function Showcase({ unit }) {
   const role = ROLES[unit.role];
   const attack = typeMeta(unit.attackType);
   const eyebrow = unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
-    ? `${unit.boss ? `Boss of ${teamOf(unit.id).name}` : 'Wild pet'}, shown at level 1`
+    ? 'Wild pet, shown at level 1'
     : `Virgil's ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
   const words = keywords(unit);
   return (

@@ -9,11 +9,10 @@ import assert from 'node:assert/strict';
 import { cleanSave, mergeSaves, sameSave } from '../cloud/saveData.js';
 import { createCloudSync } from '../cloud/sync.js';
 import { PET_IDS } from '../data/pets.js';
-import { TEAMS } from '../data/enemies.js';
-import { LORDS } from '../data/lords.js';
+import { LORDS, LORD_TEAMS } from '../data/lords.js';
 
 const [PET_A, PET_B, PET_C] = PET_IDS;
-const [T1, T2] = TEAMS.map((t) => t.id);
+const [T1, T2] = LORD_TEAMS.map((t) => t.id);
 const make = ({ squad = {}, teamId = T1, record = {}, league = {} } = {}) => cleanSave({ squad, teamId, record, league });
 const wins = (won, fought = won) => ({ [T1]: { won, fought } });
 
@@ -185,7 +184,9 @@ test('a reset clears the shared wins for both friends, and keeps a match played 
 });
 
 test('a full save fits in the database', () => {
+  // Single fights were against five other teams once, and a save keeps those results.
+  const OLD_TEAMS = ['hidden_hex', 'stampede', 'storm_line', 'the_howling', 'the_pack'].map((id) => ({ id }));
   const everyone = (list) => Object.fromEntries(list.map(({ id }) => [id, { won: 99999, fought: 99999 }]));
-  const full = make({ squad: Object.fromEntries(PET_IDS.slice(0, 5).map((id, i) => [i + 1, id])), record: everyone(TEAMS), league: everyone(LORDS) });
-  assert.ok(JSON.stringify(full, null, 1).length < 4096 / 2);
+  const full = make({ squad: Object.fromEntries(PET_IDS.slice(0, 5).map((id, i) => [i + 1, id])), record: everyone([...LORD_TEAMS, ...OLD_TEAMS]), league: everyone(LORDS) });
+  assert.ok(JSON.stringify(full).length < 4096 / 1.5, String(JSON.stringify(full).length));
 });

@@ -26,6 +26,9 @@ const LOOKS = {
   beam: { travel: 'beam', mark: 'party' },
 };
 
+/** Fire on screen is orange. The colour of its type is closer to pink. */
+const flying = (move) => (move.type === 'FIRE' && !move.tint ? '#fb7a1e' : moveColour(move));
+
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
 /* ── MARKS ───────────────────────────────────────────────────────── */
@@ -234,7 +237,7 @@ function Fx({ arena, beat, fallen }) {
   const landing = type === 'impact' || type === 'assist';
   const look = landing ? LOOKS[move.vfx] : null;
   const helping = type === 'effect' ? beat.cellSide === sideOf(beat.actor) : landing && move.attack === 'wild' && isHelp(beat);
-  const colour = landing && !helping ? moveColour(move) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
+  const colour = landing && !helping ? flying(move) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
   const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide) : [];
   return (
     <div className="sq-layer sq-fx">

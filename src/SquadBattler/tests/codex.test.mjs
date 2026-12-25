@@ -12,7 +12,8 @@ import { fillSquads, lineup, newMatch, nextChallenge, recordGame, isOver } from 
 import { simulate } from '../rules/simulate.js';
 import { umbraOdds } from '../rules/odds.js';
 import { SUGGESTED } from '../data/pets.js';
-import { TEAMS, teamSlots } from '../data/enemies.js';
+import { teamSlots } from '../data/enemies.js';
+import { TEAMS } from './teams.mjs';
 import { LORDS } from '../data/lords.js';
 
 const played = (lord, seed) => {

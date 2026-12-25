@@ -1,7 +1,7 @@
 /**
  * @file data/enemies.js
- * @description Wild pets from the Pet Battler and the five teams they form. They
- * use the same card as Virgil's pets; see pets.js for the fields. Stats are in stats.js. Art
+ * @description Wild pets from the Pet Battler. They use the same card as Virgil's pets; see
+ * pets.js for the fields. Stats are in stats.js, and the lords who keep them in lords.js. Art
  * comes from src/Pets, and specials and passives keep their Pet Battler names.
  *
  * A variant is a rare version of a wild pet, named by `variantOf`. Its card is in newCards.js,
@@ -145,40 +145,6 @@ const KITS = {
 
 export const ENEMIES = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(SPECIES[id] ?? NEW_CARDS[id], kit)]));
 export const VARIANT_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].variantOf);
-
-/** Difficulty runs 1 to 5. `cells` maps a cell number to a wild pet; `level` is for the whole team, but for those it has `raised`. */
-export const TEAMS = [
-  {
-    id: 'hidden_hex', name: 'The Hidden Hex', difficulty: 1, level: 3, raised: { necrodoodle: 4, bone_boar: 4 }, label: 'Warm-up',
-    cells: { 7: 'bone_boar', 8: 'scruffy', 5: 'necrodoodle', 2: 'mosstiff' },
-    lesson: 'Necrodoodle sits in the middle of a full row, where melee and ranged attacks cannot pick it.',
-    tip: 'Break the row from either end, or bring specials whose shape reaches the middle.',
-  },
-  {
-    id: 'stampede', name: 'The Stampede', difficulty: 2, level: 4, raised: { balto: 5 }, label: 'Steady',
-    cells: { 7: 'wild_cat', 8: 'balto', 9: 'mega_chicken', 5: 'gnollbacabra' },
-    lesson: 'Four melee attackers, all physical. They hit whoever stands first in each row, and hardest in the first round.',
-    tip: 'High physical defence in front stops most of it. Anyone standing behind a tank is safe until it falls.',
-  },
-  {
-    id: 'storm_line', name: 'The Storm Line', difficulty: 3, level: 1, raised: { watthog: 2, emboar: 2, dragon_turtle: 2, felightning: 2 }, label: 'Tricky',
-    cells: { 1: 'watthog', 3: 'emboar', 4: 'felightning', 6: 'quillbacabra', 8: 'dragon_turtle' },
-    lesson: 'Four ranged attackers, three of them affinity. They hit whoever stands last in each row, so a soft backline goes down first.',
-    tip: 'Put something tough at the back of each row. High affinity defence is worth most here.',
-  },
-  {
-    id: 'the_howling', name: 'The Howling', difficulty: 4, level: 4, raised: { thunder_lion: 5, hellhound_affinity: 5, hellhound_physical: 5 }, label: 'Tough',
-    cells: { 8: 'thunder_lion', 7: 'hellhound_physical', 4: 'terror_terrier', 2: 'hellhound_affinity' },
-    lesson: 'Splashes, fire and stuns that hit everyone standing close together.',
-    tip: 'Spread out. Leave gaps between your pets so a splash catches fewer of them.',
-  },
-  {
-    id: 'the_pack', name: 'The Pack', difficulty: 5, level: 4, label: 'Hard',
-    cells: { 5: 'cerberus', 8: 'famine_wolf', 2: 'bellybummer', 4: 'punchadillo', 6: 'milk_truck' },
-    lesson: 'Cerberus takes far less damage while a packmate stands in an adjacent cell, and hits harder below half health.',
-    tip: 'All four packmates stand next to Cerberus. A splash on the middle hits everyone; otherwise break the pack first.',
-  },
-];
 
 /** A pet's level in a team: its own when the team has `raised` it, or else the team's. */
 export const levelIn = ({ level, raised }, id) => raised?.[id] ?? level;

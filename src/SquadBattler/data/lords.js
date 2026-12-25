@@ -96,6 +96,13 @@ export const LORDS = [
 
 export const lordOf = (id) => LORDS.find((l) => l.id === id);
 
+/** The last word of a name: Lord Barnaby Crumb is Crumb. */
+export const shortName = ({ name }) => name.split(' ').at(-1);
+
+/** Every team of every lord, weakest lord first: who you can meet in a single fight. Results are kept under `id`. */
+export const LORD_TEAMS = LORDS.flatMap((lord) => lord.teams.map((team, i) => (
+  { ...team, id: `${lord.id}-${i + 1}`, name: i < 2 ? team.name : `${shortName(lord)}'s Decider`, lord })));
+
 /** All ten pets, first team first. */
 export const stableOf = ({ teams }) => [teams[0], teams[1]].flatMap((team) => Object.values(team.cells));
 

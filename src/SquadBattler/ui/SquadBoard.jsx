@@ -56,7 +56,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
     <button
       type="button"
       aria-label={spoken}
-      className={`sq-slab sq-slab--${own ? 'own' : 'foe'} ${def ? 'has-unit' : ''} ${state.selected ? 'is-selected' : ''} ${state.targeted ? 'is-targeted' : ''} ${state.waiting ? 'is-waiting' : ''} ${over ? 'is-over' : ''}`}
+      className={`sq-slab sq-slab--${own ? 'own' : 'foe'} ${def ? 'has-unit' : ''} ${state.ace ? 'is-ace' : ''} ${state.selected ? 'is-selected' : ''} ${state.targeted ? 'is-targeted' : ''} ${state.waiting ? 'is-waiting' : ''} ${over ? 'is-over' : ''}`}
       style={{ '--row': rowOf(cell) + 1, '--depth': depthOf(cell) + 1 }}
       onClick={onClick}
       {...hovering(onHover, id ?? null)}
@@ -66,17 +66,19 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
       onDragLeave={() => setOver(false)}
       onDrop={own ? (e) => { e.preventDefault(); setOver(false); onDrop(e.dataTransfer.getData('text/plain')); } : undefined}
     >
-      <span className="sq-slab__id">{label}{def && <b>{def.name}</b>}</span>
-      {def && <span className="sq-slab__level" title={`Level ${state.level}`}>Lv {state.level}</span>}
-      {(state.ace || state.fixed) && <span className="sq-slab__mark">{state.ace ? <AceTag /> : <DrawnTag />}</span>}
+      {!def && <span className="sq-slab__id">{label}</span>}
       {def && (
         <>
           <Sprite def={def} side={side} className="sq-slab__art" />
+          <span className="sq-slab__tags">
+            <span className="sq-slab__level" title={`Level ${state.level}`}>Lv {state.level}</span>
+            {state.ace && <AceTag />}
+            {state.fixed && !state.ace && <DrawnTag />}
+          </span>
+          <Exposure info={info} />
           <span className="sq-slab__info">
             <span className="sq-slab__name">{def.name}</span>
-            <span className="sq-slab__move">{ATTACK_LABEL[def.reach]} attack</span>
-            <span className="sq-slab__kind"><span aria-hidden="true">{typeMeta(def.attackType).icon}</span>{typeMeta(def.attackType).label} {statsAt(def, state.level, state.ace).atk}</span>
-            <Exposure info={info} />
+            <span className="sq-slab__kind"><AttackIcon attack={def.reach} size={12} />{ATTACK_LABEL[def.reach]}<i style={{ '--type': typeMeta(def.attackType).hex }} />{typeMeta(def.attackType).label} {statsAt(def, state.level, state.ace).atk}</span>
           </span>
         </>
       )}

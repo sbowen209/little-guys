@@ -11,6 +11,8 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - The engine (`rules/simulate.js`) never names a pet. Passives and specials are data with generic hooks.
 - Pet descriptions are plain and factual, one or two sentences. No jokes, metaphors or cheeky lines.
 
+- Single fights are against the lords' own teams, at their league levels and with their Ace. You click one in a row you can scroll, and fight it with any five of your pets.
+
 ## Pets
 - Sprinkles is the Birthday Phoenix (id `birthday_phoenix`). Fruit Punch is a Sasquash. Hellberus is a variant of Cerberus, owned only by Lord Graves.
 - Hellberus has everything Cerberus has, slightly better Health, Attack and defences, and Soul Toll. If it is too strong, weaken Soul Toll, not its stats.
@@ -38,6 +40,8 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - **New passives**: Last Bloom heals the most hurt ally for 50, and what it does not need becomes a shield. Spooked gives the first enemy in its row 3 Disadvantage. Crunch is a 25% chance of 50% more damage. Scruffy takes 30% less damage below 40% health. Bone Harvest shields for 15, Parting Quills does 30, or 50 with Zaptap, and Wear Down adds 1 Damp for every hit taken.
 - **First Light** is 50% more damage, not double, because Fresh Legs adds to the same first attack.
 - **A level** adds 8% Health, 16% Attack and 16% to heals, shields, burns, poison and damage thrown back, times the pet's own `growth` in `data/stats.js`. Defences and Special charge do not grow.
+- **Single fights** show all 30 teams, deciders included. Results against the five old teams stay in the save. Those teams live on in `tests/teams.mjs`, for the tests and measuring tools.
+- **In a fight** names sit inside the health bar, statuses have drawn icons (`ui/StatusIcon.jsx`), and Punch Drunk is said once at the top, not on every pet. No pet is drawn so tall that its head is behind another's bars; a test checks it.
 - **Lords** are set by average level, so a harder lord with stronger pets can have a lower one.
 
 ## Look
@@ -57,7 +61,7 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 | `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. `--tune 6` suggests new stats, `--save` rewrites `data/measured.js` |
 | `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 2 minutes, or 20 seconds with `--teams`. `--tune 4` suggests new growth |
 | `node src/SquadBattler/tests/lords.mjs` | how hard each lord is, about 90 seconds |
-| `node src/SquadBattler/tests/balance.mjs`, `roles.mjs` | single fight teams and formations; whether roles feel right |
+| `node src/SquadBattler/tests/balance.mjs`, `roles.mjs` | five fixed teams and formations; whether roles feel right |
 | `node src/SquadBattler/tools/small-art.mjs` | run after adding or changing a sprite, or a test fails |
 
 After any balance change: `power.mjs`, `levels.mjs`, then `lords.mjs`, then `power.mjs --save` last, or a test says the tier list is out of date.

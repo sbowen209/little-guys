@@ -7,7 +7,7 @@ import { levelIn } from '../data/enemies.js';
 import { averageLevel } from '../rules/levels.js';
 import { LORDS, recordOf, stableOf } from '../data/lords.js';
 import { ONE_COLUMN, useMedia } from './media.js';
-import { ConfirmButton, Crest, MiniGrid, Pips } from './Parts.jsx';
+import { ConfirmButton, Crest, MiniGrid, Pips, Sprite } from './Parts.jsx';
 import Sheet from './Sheet.jsx';
 
 const share = ({ won, lost }) => won / (won + lost);
@@ -40,14 +40,15 @@ const standing = (result, match) => {
   return result.won ? { text: 'Beaten', tone: 'is-won' } : { text: 'Not beaten yet', tone: 'is-lost' };
 };
 
-function Rung({ rank, lord, record, result, match, chosen, onChoose }) {
+/** `next` marks the one to challenge now. */
+function Rung({ rank, lord, record, result, match, next, chosen, onChoose }) {
   const { text, tone } = standing(result, match);
   return (
     <li>
-      <button type="button" aria-pressed={chosen} className={`sq-rung ${chosen ? 'is-chosen' : ''}`} style={{ '--crest': lord.colour }} onClick={onChoose}>
+      <button type="button" aria-pressed={chosen} className={`sq-rung ${chosen ? 'is-chosen' : ''} ${result?.won ? 'is-beaten' : ''}`} style={{ '--crest': lord.colour }} onClick={onChoose}>
         <span className="sq-rung__rank">{rank}</span>
-        <Crest lord={lord} small />
-        <span className="sq-rung__name"><strong>{lord.name}</strong><span><i>{lord.region}</i> <span className={tone}>{text}</span></span></span>
+        <span className="sq-rung__crest"><Crest lord={lord} small />{result?.won > 0 && <b aria-hidden="true">✓</b>}</span>
+        <span className="sq-rung__name"><strong>{lord.name}</strong><span><i>{lord.region}</i> {next && !match ? <em>Next</em> : <span className={tone}>{text}</span>}</span></span>
         <span className="sq-rung__record">
           <b>{record.won}–{record.lost}</b>
           <span className="sq-rung__bar"><span style={{ width: `${share(record) * 100}%` }} /></span>
@@ -66,6 +67,7 @@ function LordCard({ lord, rank, record, result, children }) {
           <h2>{lord.name}</h2>
           <p>{lord.style}</p>
         </div>
+        <Sprite def={unitDef(lord.teams[0].ace)} side={1} shown={200} className="sq-lord__portrait" />
       </header>
       <dl className="sq-lord__facts">
         <div><dt>Rank</dt><dd>{rank}</dd></div>
@@ -117,6 +119,7 @@ export default function LeagueScreen({ open, results, first, saved, onEnter, onS
   const mine = LORDS.map(({ id }) => results[id]).filter(Boolean);
   const [won, fought] = ['won', 'fought'].map((key) => mine.reduce((n, r) => n + r[key], 0));
   const beaten = mine.filter((r) => r.won).length;
+  const next = nextChallenge(open, results).lord.id;
   const choose = (id) => { setChosen(id); setSheet(true); };
   const close = () => setSheet(false);
   const actions = <LordActions key={chosen} lord={ladder[at].lord} match={ladder[at].match} onEnter={onEnter} onSettle={(match) => { close(); onSettle(match); }} onDiscard={(match) => { close(); onDiscard(match); }} />;
@@ -135,7 +138,7 @@ export default function LeagueScreen({ open, results, first, saved, onEnter, onS
       )}
       <div className="sq-league">
         <ol className="sq-ladder" aria-label="Lords by record">
-          {ladder.map(({ lord, ...rest }, i) => <Rung key={lord.id} rank={i + 1} lord={lord} {...rest} chosen={i === at} onChoose={() => choose(lord.id)} />)}
+          {ladder.map(({ lord, ...rest }, i) => <Rung key={lord.id} rank={i + 1} lord={lord} {...rest} next={lord.id === next && beaten < LORDS.length} chosen={i === at} onChoose={() => choose(lord.id)} />)}
         </ol>
         {!inSheet && <LordCard key={chosen} rank={at + 1} {...ladder[at]}>{actions}</LordCard>}
       </div>

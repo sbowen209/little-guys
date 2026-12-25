@@ -17,7 +17,8 @@ import { CELLS, columnOf } from '../rules/grid.js';
 import { simulate } from '../rules/simulate.js';
 import { createRng } from '../../Pets/engine/rng.js';
 import { PETS, PET_IDS, SUGGESTED } from '../data/pets.js';
-import { TEAMS, teamSlots } from '../data/enemies.js';
+import { teamSlots } from '../data/enemies.js';
+import { TEAMS } from './teams.mjs';
 import { fightSeconds } from '../ui/timing.js';
 
 const FIVES = [

@@ -1,8 +1,9 @@
-/** The single fights page: choose a team, watch the fight, see how it went. */
+/** The single fights page: choose any lord's team, watch the fight, see how it went. */
 
 import { useCallback, useState } from 'react';
 import { simulate } from './rules/simulate.js';
-import { TEAMS, teamSlots } from './data/enemies.js';
+import { teamSlots } from './data/enemies.js';
+import { LORD_TEAMS } from './data/lords.js';
 import { singleEntry } from './codex/entries.js';
 import SetupScreen from './ui/SetupScreen.jsx';
 import FightScreen from './ui/FightScreen.jsx';
@@ -15,7 +16,7 @@ export default function SingleFights({ saved, onChange, onCount, onSave, onRecap
   const [screen, setScreen] = useState('setup');
   const [fight, setFight] = useState(null);
   const [speed, setSpeed] = useState(1);
-  const team = TEAMS.find((t) => t.id === saved.teamId);
+  const team = LORD_TEAMS.find((t) => t.id === saved.teamId);
 
   // A fight keeps its own squad and team, because a cloud save can change `saved` while it plays.
   const start = (cells, against) => {
@@ -42,10 +43,12 @@ export default function SingleFights({ saved, onChange, onCount, onSave, onRecap
     return <FightScreen key={fight.seed} fight={fight} team={fight.team} startSpeed={speed} onDone={finish} onLeave={() => setScreen(fight.counted ? 'result' : 'setup')} />;
   }
   if (screen === 'result') {
+    const next = LORD_TEAMS[LORD_TEAMS.findIndex((t) => t.id === fight.team.id) + 1];
     return (
       <ResultScreen fight={fight} team={fight.team}>
         <button type="button" className="sq-btn sq-btn--go" onClick={() => start(fight.cells, fight.team)}>Fight again</button>
         <button type="button" className="sq-btn sq-btn--quiet" onClick={() => setScreen('setup')}>Change formation</button>
+        {fight.winner === 0 && next && <button type="button" className="sq-btn sq-btn--quiet" onClick={() => { onChange({ teamId: next.id }); setScreen('setup'); }}>Next team</button>}
         {fight.entryId
           ? <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onRecap(fight.entryId)}>Saved. Open the Codex</button>
           : <button type="button" className="sq-btn sq-btn--quiet" onClick={save}>Save to the Codex</button>}

@@ -130,17 +130,23 @@ html.sq-gutter { scrollbar-gutter: stable; }
 /* A pet is waiting for a cell. */
 .sq-slab.is-waiting:not(.is-selected) { border-color: var(--own); }
 .sq-slab.is-waiting:not(.has-unit)::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; font: 700 2rem/1 Georgia, serif; color: var(--own); }
-.sq-slab__id { position: absolute; z-index: 1; top: 3px; left: 7px; right: 4px; text-align: left; font-size: 0.8rem; color: #7a6137; }
-.sq-slab__id b { color: var(--peat); font-weight: 700; margin-left: 4px; }
-.sq-slab__level { position: absolute; z-index: 1; left: 7px; top: 21px; font-size: 0.72rem; font-weight: 700; color: #7a6137; }
-.sq-slab__mark { position: absolute; z-index: 1; top: 24px; right: 4px; display: flex; }
-.sq-slab__art { position: absolute; top: 20px; left: 50%; height: 73px; width: 92%; margin-left: -46%; object-fit: contain; }
-.sq-slab__info { position: relative; width: 100%; padding: 4px 4px 5px; background: rgb(42 29 15 / 0.9); color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.sq-slab__name { display: none; }
-.sq-slab__move { font-weight: 700; font-size: 0.86rem; line-height: 1.15; white-space: nowrap; }
-.sq-slab__kind { display: inline-flex; gap: 5px; align-items: center; font-size: 0.78rem; color: #e9dcc3; }
-.sq-reach-pair { display: flex; gap: 8px; font-size: 0.74rem; font-weight: 600; }
-.sq-reach { display: inline-flex; gap: 3px; align-items: center; white-space: nowrap; }
+.sq-slab { container-type: size; }
+.sq-slab.has-unit { background: radial-gradient(ellipse 60% 46% at 50% 46%, #fffaf0, transparent), linear-gradient(#f6e8c9, #dfc793); }
+.sq-slab--own.has-unit { border-color: color-mix(in srgb, var(--own) 55%, var(--slab-edge)); }
+.sq-slab--foe.has-unit { border-color: color-mix(in srgb, var(--foe) 55%, var(--slab-edge)); }
+.sq-slab.is-ace { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.sq-slab__id { position: absolute; top: 6px; left: 9px; font-size: 0.8rem; font-weight: 600; color: #a58a5b; }
+/* Its level, and whether it is the Ace or has to play: top left. Who can pick it: top right. */
+.sq-slab__tags { position: absolute; z-index: 1; left: 5px; top: 5px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.sq-slab__level { padding: 1px 7px; border-radius: 99px; background: rgb(42 29 15 / 0.82); color: var(--text); font-size: 0.72rem; font-weight: 700; line-height: 1.4; }
+.sq-slab__art { position: absolute; top: 5%; left: 14%; width: 72%; height: calc(95% - 42px); object-fit: contain; object-position: bottom; filter: drop-shadow(0 4px 3px rgb(84 58 24 / 0.35)); }
+.sq-slab__info { position: relative; width: 100%; padding: 3px 4px 4px; background: rgb(42 29 15 / 0.93); color: var(--text); display: flex; flex-direction: column; align-items: center; }
+.sq-slab__name { max-width: 100%; overflow: hidden; font: 700 0.98rem/1.2 Georgia, "Times New Roman", serif; text-overflow: ellipsis; white-space: nowrap; }
+.sq-slab.is-ace .sq-slab__name { color: #ffdf7e; }
+.sq-slab__kind { display: inline-flex; gap: 4px; align-items: center; font-size: 0.76rem; font-weight: 600; line-height: 1.3; white-space: nowrap; color: #d9c9a8; }
+.sq-slab__kind i { width: 8px; height: 8px; margin-left: 4px; border-radius: 50%; background: var(--type); }
+.sq-reach-pair { position: absolute; z-index: 1; right: 5px; top: 5px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.sq-reach { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 99px; background: rgb(42 29 15 / 0.82); font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
 .sq-reach.is-open { color: var(--open); }
 .sq-reach.is-safe { color: var(--safe); }
 .sq-slab.is-selected { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); }
@@ -220,17 +226,14 @@ html.sq-gutter { scrollbar-gutter: stable; }
 .sq-peek__button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 9px; background: var(--peat-3); color: var(--text); font-size: 0.88rem; font-weight: 600; white-space: nowrap; touch-action: manipulation; }
 .sq-peek__button:active { background: #6b5230; }
 
-@media (max-width: 1400px) { .sq-reach-pair { gap: 5px; font-size: 0.7rem; } .sq-reach { gap: 2px; } }
 /* Short laptop screens: everything but the panel still fits without scrolling. */
 @media (max-height: 940px) and (min-width: 1181px) {
   .sq-slab { height: 133px; }
-  .sq-slab__art { top: 17px; height: 56px; }
   .sq-lesson { margin: 6px 0 8px; line-height: 1.32; }
 }
 @media (max-height: 820px) and (min-width: 1181px) {
   .sq-side { font-size: 1.05rem; margin-bottom: 4px; }
   .sq-slab { height: 126px; }
-  .sq-slab__art { top: 16px; height: 50px; }
   .sq-lesson { margin: 4px 0 6px; font-size: 0.88rem; line-height: 1.3; }
   .sq-pet { padding: 3px 3px 4px; line-height: 1.15; }
   .sq-pet img { height: 40px; }
@@ -242,9 +245,6 @@ html.sq-gutter { scrollbar-gutter: stable; }
   .sq-field { padding-bottom: 12px; }
   .sq-field__sides { gap: 18px; }
   .sq-slab { height: clamp(112px, 15.5dvh, 154px); }
-  /* The kind of attack is on its card, so the pet can be larger. */
-  .sq-slab__kind { display: none; }
-  .sq-slab__art { top: 16px; height: calc(100% - 62px); }
 }
 
 /* Upright: the enemy's grid above yours, the frontlines facing each other. */
@@ -263,27 +263,26 @@ html.sq-gutter { scrollbar-gutter: stable; }
 
 /* Small cells: the pet, its name, and which attacks can pick it. The rest is on its card. */
 @media (max-aspect-ratio: 1/1), (max-width: 760px), (max-height: 520px) {
-  .sq-slab { container-type: size; height: clamp(56px, 7.4dvh, 112px); border-bottom-width: 3px; }
-  .sq-slab.has-unit .sq-slab__id { display: none; }
-  .sq-slab__level { left: 5px; top: 2px; }
-  .sq-slab__mark { top: auto; left: 4px; right: auto; bottom: 21px; }
-  .sq-slab__mark .sq-ace, .sq-slab__mark .sq-drawn { padding: 0 4px; font-size: 0.66rem; }
-  .sq-slab__art { top: 2px; left: 50%; width: 64%; height: calc(100% - 21px); margin-left: -32%; }
-  .sq-slab__info { padding: 1px 2px 2px; }
-  .sq-slab__name { display: block; max-width: 100%; overflow: hidden; font-size: 0.76rem; font-weight: 700; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-  .sq-slab__move, .sq-slab__kind { display: none; }
-  .sq-reach-pair { position: absolute; right: 3px; bottom: calc(100% + 1px); flex-direction: column; gap: 2px; }
-  .sq-reach { position: relative; width: 19px; height: 17px; justify-content: center; border-radius: 6px; background: rgb(42 29 15 / 0.85); }
-  .sq-reach > span { display: none; }
+  .sq-slab { height: clamp(62px, 7.8dvh, 116px); border-bottom-width: 3px; }
+}
+@container (max-width: 150px) {
   /* Struck through: that kind of attack cannot pick it. */
-  .sq-reach.is-safe::after { content: ""; position: absolute; left: 2px; right: 2px; top: 50%; height: 2px; margin-top: -1px; background: currentColor; rotate: 45deg; }
-  /* With room for it, in words again. */
-  @container (min-width: 190px) {
-    .sq-reach { width: auto; padding: 0 7px; font-size: 0.74rem; }
-    .sq-reach > span { display: inline; }
-    .sq-reach.is-safe::after { display: none; }
-    .sq-slab__name { font-size: 0.9rem; }
-  }
+  .sq-reach { width: 20px; height: 17px; padding: 0; border-radius: 6px; }
+  .sq-reach > span { display: none; }
+  .sq-reach.is-safe::after { content: ""; position: absolute; left: 3px; right: 3px; top: 50%; height: 2px; margin-top: -1px; background: currentColor; rotate: 45deg; }
+}
+@container (max-height: 108px) {
+  .sq-slab__kind { display: none; }
+  .sq-slab__info { padding: 1px 2px 2px; }
+  .sq-slab__name { font: 700 0.78rem/1.2 "Segoe UI", system-ui, sans-serif; }
+  .sq-slab__art { top: 3px; left: 18%; width: 64%; height: calc(100% - 23px); }
+  .sq-slab__tags { left: 3px; top: 3px; gap: 2px; }
+  .sq-slab__level { padding: 0 6px; font-size: 0.66rem; }
+  .sq-slab__tags .sq-drawn { padding: 0 5px; font-size: 0.64rem; }
+  /* The crown alone. */
+  .sq-slab__tags .sq-ace { padding: 0 5px; font-size: 0; }
+  .sq-slab__tags .sq-ace > span { font-size: 0.8rem; line-height: 17px; }
+  .sq-reach-pair { right: 3px; top: 3px; gap: 2px; }
 }
 @media (max-width: 760px) {
   .sq-side { font-size: 1rem; border-bottom-width: 3px; }

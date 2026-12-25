@@ -120,11 +120,14 @@
 
 .sq-league { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 20px; align-items: start; }
 .sq-ladder { display: grid; gap: 6px; }
-.sq-rung { width: 100%; display: grid; grid-template-columns: 30px 42px 1fr 118px; align-items: center; gap: 12px; padding: 7px 16px 7px 12px; text-align: left; border-radius: 11px; background: var(--peat); color: var(--text); border: 2px solid transparent; border-left: 6px solid var(--crest); transition: background 0.15s; }
-@media (hover: hover) { .sq-rung:hover { background: var(--peat-3); } }
-.sq-rung:active { background: var(--peat-3); }
-.sq-rung.is-chosen { border-color: var(--gold); background: #3b2a15; }
-.sq-rung__rank { font-size: 1.15rem; font-weight: 700; text-align: center; color: var(--text-dim); }
+.sq-rung { width: 100%; display: grid; grid-template-columns: 30px 42px 1fr 118px; align-items: center; gap: 12px; padding: 7px 16px 7px 12px; text-align: left; border-radius: 11px; background: linear-gradient(90deg, color-mix(in srgb, var(--crest) 34%, var(--peat)), var(--peat) 46%); color: var(--text); border: 2px solid transparent; box-shadow: 0 2px 5px rgb(60 40 12 / 0.28); transition: transform 0.14s ease-out, filter 0.14s; }
+@media (hover: hover) { .sq-rung:hover { transform: translateX(4px); filter: brightness(1.14); } }
+.sq-rung:active { filter: brightness(1.2); }
+.sq-rung.is-chosen { border-color: var(--gold); background: linear-gradient(90deg, color-mix(in srgb, var(--crest) 48%, var(--peat)), #3b2a15 62%); }
+.sq-rung__rank { font: 700 1.35rem Georgia, serif; font-variant-numeric: lining-nums; text-align: center; color: #fff; opacity: 0.85; }
+.sq-rung__crest { position: relative; }
+.sq-rung__crest b { position: absolute; right: -5px; bottom: 1px; width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; background: #2f9b46; border: 2px solid var(--peat); font-size: 0.68rem; line-height: 1; }
+.sq-rung__name em { padding: 1px 8px; border-radius: 99px; background: var(--gold); color: #2b1d02; font-style: normal; font-weight: 700; }
 .sq-rung__name { display: flex; flex-direction: column; min-width: 0; }
 .sq-rung__name strong { font: 700 1.1rem/1.25 Georgia, serif; }
 .sq-rung__name span { font-size: 0.85rem; font-weight: 600; }
@@ -133,8 +136,10 @@
 .sq-rung__bar { display: block; height: 6px; margin-top: 2px; border-radius: 3px; background: #6b3a30; overflow: hidden; }
 .sq-rung__bar span { display: block; height: 100%; background: var(--safe); }
 
-.sq-lord { position: sticky; top: 90px; padding: 20px 24px; border-radius: 16px; background: linear-gradient(color-mix(in srgb, var(--crest) 24%, var(--peat)), var(--peat) 170px); color: var(--text); border-top: 6px solid var(--crest); }
-.sq-lord header { display: flex; gap: 18px; align-items: center; }
+.sq-lord { position: sticky; top: 90px; padding: 20px 24px; border-radius: 16px; background: radial-gradient(ellipse 60% 200px at 82% 70px, color-mix(in srgb, var(--crest) 62%, var(--peat)), transparent), linear-gradient(color-mix(in srgb, var(--crest) 28%, var(--peat)), var(--peat) 190px); color: var(--text); border-top: 6px solid var(--crest); box-shadow: 0 10px 26px rgb(60 40 12 / 0.35); }
+.sq-lord header { display: flex; gap: 18px; align-items: center; min-height: 120px; }
+.sq-lord header > div { flex: 1; min-width: 0; }
+.sq-lord__portrait { flex: none; width: 150px; height: 132px; margin: -10px -4px -8px 0; object-fit: contain; object-position: bottom; filter: drop-shadow(0 8px 8px rgb(20 12 4 / 0.55)); }
 .sq-lord h2 { font-size: 1.9rem; }
 .sq-lord header p { margin-top: 4px; font-size: 1.02rem; line-height: 1.4; color: #e9dcc3; }
 .sq-lord__facts { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 8px 20px; margin: 16px 0; padding: 10px 0; border-block: 1px solid var(--peat-3); }
@@ -155,15 +160,15 @@
 
 /* Between the games of a match */
 .sq-match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 10px; margin-bottom: 12px; }
-.sq-match__lord { display: flex; align-items: center; gap: 12px; padding: 4px 14px 2px 12px; border-radius: 12px; background: var(--peat); color: var(--text); border-left: 6px solid var(--crest); }
+.sq-match__lord { display: flex; align-items: center; gap: 12px; padding: 4px 16px 2px 12px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--crest) 42%, var(--peat)), var(--peat) 62%); color: var(--text); box-shadow: 0 2px 6px rgb(60 40 12 / 0.3); }
 .sq-match__lord h1 { font-size: 1.15rem; }
 .sq-match__links { display: flex; flex-wrap: wrap; gap: 0 16px; }
-.sq-score { margin-left: auto; font-size: 1.7rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sq-score { margin-left: auto; font: 700 2rem/1 Georgia, serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sq-match__games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.sq-game { display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; border-radius: 12px; background: rgb(42 29 15 / 0.12); border: 2px solid transparent; }
+.sq-game { display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; border-radius: 12px; background: rgb(255 250 238 / 0.62); border: 2px solid rgb(42 29 15 / 0.16); }
 button.sq-game { transition: background 0.12s, transform 0.12s; touch-action: manipulation; }
 button.sq-game:active { transform: scale(0.98); }
-@media (hover: hover) { button.sq-game:hover { background: rgb(42 29 15 / 0.2); } }
+@media (hover: hover) { button.sq-game:hover { background: #fffaf0; } }
 .sq-game.is-chosen, button.sq-game.is-chosen:hover { background: var(--peat); color: var(--text); border-color: var(--gold); }
 .sq-game.is-played:not(.is-chosen) { opacity: 0.7; }
 .sq-game.is-closed { background: transparent; border: 2px dashed rgb(42 29 15 / 0.35); }
@@ -244,15 +249,33 @@ button.sq-game:active { transform: scale(0.98); }
 
 /* ── SINGLE FIGHTS ───────────────────────────────────────────────── */
 
-.sq-picks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-.sq-pick { display: grid; gap: 5px; padding: 9px 13px; text-align: left; border-radius: 12px; background: rgb(42 29 15 / 0.12); border: 2px solid transparent; transition: background 0.15s; }
-.sq-pick { touch-action: manipulation; }
-.sq-pick:active { transform: scale(0.98); }
-@media (hover: hover) { .sq-pick:hover { background: rgb(42 29 15 / 0.2); } }
-.sq-pick.is-chosen { background: var(--peat); color: var(--text); border-color: var(--gold); }
-.sq-pick__name { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.sq-pick__name strong { font: 700 1.1rem/1.2 Georgia, serif; white-space: nowrap; }
-.sq-pick__record, .sq-pick__level { font-size: 0.85rem; font-weight: 600; opacity: 0.85; }
+/* The lords' teams in one long row, with their crests above it to jump by. */
+.sq-choose { margin-bottom: 14px; }
+.sq-choose > header { display: flex; align-items: center; gap: 8px 22px; margin-bottom: 8px; }
+.sq-choose h1 { font-size: 1.75rem; white-space: nowrap; }
+.sq-choose > header p { margin-left: auto; font-weight: 700; white-space: nowrap; }
+.sq-choose__lords { display: flex; gap: 4px; }
+.sq-choose__lord { display: grid; justify-items: center; gap: 4px; padding: 4px 5px 6px; border-radius: 9px; transition: background 0.12s, translate 0.12s; touch-action: manipulation; }
+.sq-choose__lord .sq-crest { width: 34px; height: 39px; padding: 3px 2px 8px; }
+.sq-choose__lord .sq-pips { gap: 2px; }
+.sq-choose__lord .sq-pips i { width: 7px; height: 7px; border-radius: 2px; }
+.sq-choose__lord.is-here { background: var(--peat); color: var(--text); }
+@media (hover: hover) { .sq-choose__lord:not(.is-here):hover { background: rgb(42 29 15 / 0.14); translate: 0 -2px; } }
+.sq-reel { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 8px; align-items: stretch; }
+.sq-reel__arrow { border-radius: 10px; background: rgb(42 29 15 / 0.12); font: 700 1.9rem/1 Georgia, serif; }
+@media (hover: hover) { .sq-reel__arrow:hover { background: var(--peat); color: var(--gold); } }
+.sq-reel__track { position: relative; display: flex; gap: 18px; padding-bottom: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #b1935c transparent; }
+.sq-reel__group { flex: none; }
+.sq-reel__group h2 { position: sticky; left: 0; width: max-content; margin-bottom: 5px; padding: 0 2px 2px; font-size: 0.98rem; box-shadow: 0 3px 0 var(--crest); }
+.sq-reel__group > div { display: flex; gap: 8px; }
+.sq-pick { width: 226px; display: grid; gap: 6px; padding: 9px 12px 8px; text-align: left; border-radius: 12px; background: rgb(255 250 238 / 0.62); border: 2px solid rgb(42 29 15 / 0.16); transition: background 0.12s, border-color 0.12s, transform 0.12s; touch-action: manipulation; }
+.sq-pick:active { transform: scale(0.97); }
+@media (hover: hover) { .sq-pick:not(.is-chosen):hover { background: #fffaf0; border-color: var(--crest); transform: translateY(-2px); } }
+.sq-pick.is-chosen { background: linear-gradient(color-mix(in srgb, var(--crest) 26%, var(--peat)), var(--peat) 70%); color: var(--text); border-color: var(--gold); }
+.sq-pick strong { font: 700 1.06rem/1.15 Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-pick__facts { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; opacity: 0.9; }
+.sq-pick__facts .is-beaten { color: #22713f; }
+.sq-pick.is-chosen .is-beaten { color: var(--safe); }
 
 /* ── RESULTS AND CODEX ───────────────────────────────────────────── */
 
@@ -352,13 +375,12 @@ button.sq-game:active { transform: scale(0.98); }
 
 @media (max-height: 940px) and (min-width: 1181px) {
   .sq-page--board { padding-top: 24px; }
-  .sq-pick, .sq-game { padding-block: 5px; }
-  .sq-pick { gap: 3px; }
-  .sq-pick .sq-faces > span { height: 31px; }
-  .sq-picks, .sq-match { margin-bottom: 8px; }
+  .sq-game { padding-block: 5px; }
+  .sq-pick { gap: 4px; padding-block: 6px 5px; }
+  .sq-choose, .sq-match { margin-bottom: 8px; }
 }
 @media (max-height: 820px) and (min-width: 1181px) {
-  .sq-pick .sq-faces { display: none; }
+  .sq-pick .sq-faces > span { height: 28px; }
   .sq-rung { padding-block: 3px; }
   .sq-mini > div > span { height: 52px; }
 }
@@ -369,24 +391,22 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-tables { grid-template-columns: 1fr; }
   .sq-verdict { grid-template-columns: auto 1fr; }
   .sq-verdict__actions { grid-column: 1 / -1; justify-content: flex-start; max-width: none; }
-  .sq-pick .sq-faces > span { width: 32px; height: 30px; }
 }
 @media (max-width: 1180px) {
   .sq-nav { gap: 12px; }
   .sq-nav nav { gap: 0; }
   .sq-nav nav a { padding: 0 11px; }
-  .sq-pick { padding-inline: 10px; }
-  .sq-pick__name { flex-direction: column; align-items: flex-start; gap: 3px; }
-  .sq-pick__name strong { font-size: 0.98rem; }
-  .sq-pick .sq-faces { gap: 2px; }
-  .sq-pick .sq-faces > span { width: 28px; height: 27px; }
-  .sq-pick__record { font-size: 0.8rem; }
+  .sq-pick { width: 212px; padding-inline: 10px; }
+  .sq-pick .sq-faces > span { width: 35px; height: 32px; }
   .sq-match { grid-template-columns: 1fr; }
   .sq-league { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 14px; }
   .sq-rung { grid-template-columns: 24px 42px 1fr 64px; gap: 9px; padding-inline: 8px 12px; }
   .sq-rung__name strong { font-size: 1rem; }
   .sq-lord { padding: 16px 18px; }
   .sq-lord h2 { font-size: 1.6rem; }
+  .sq-lord header { gap: 12px; min-height: 100px; }
+  .sq-lord header .sq-crest { width: 58px; height: 68px; padding: 6px 5px 14px; }
+  .sq-lord__portrait { width: 112px; height: 104px; }
   .sq-lord__teams { gap: 14px; }
   .sq-mini figcaption span { display: none; }
   .sq-codex { grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
@@ -395,13 +415,8 @@ button.sq-game:active { transform: scale(0.98); }
 @media (max-width: 960px) { .sq-nav__brand span { display: none; } }
 /* One column. Keep in step with ONE_COLUMN in media.js: a lord opens in a sheet, a saved fight on a page of its own. */
 @media (max-width: 880px) {
-  .sq-picks { gap: 6px; }
-  .sq-pick { justify-items: center; align-content: start; padding: 7px 4px; text-align: center; }
-  .sq-pick .sq-faces > span { width: 46px; height: 40px; }
-  .sq-pick .sq-faces > span:nth-child(n + 2) { display: none; }
-  .sq-pick .sq-faces { order: -1; }
-  .sq-pick__name { align-items: center; }
-  .sq-pick__name strong { font-size: 0.92rem; white-space: normal; }
+  .sq-choose h1 { display: none; }
+  .sq-choose__lords { flex: 1; justify-content: space-between; gap: 0; }
   .sq-league, .sq-codex { grid-template-columns: minmax(0, 1fr); }
   .sq-rung { min-height: 62px; }
   .sq-codex__list { position: static; max-height: none; }
@@ -463,11 +478,24 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-tilecard .sq-faces > span:nth-child(n + 5) { display: none; }
   .sq-shields { gap: 3px 4px; }
 
-  .sq-picks { margin-bottom: 10px; }
-  .sq-pick__name strong { font: 700 0.74rem/1.15 "Segoe UI", system-ui, sans-serif; }
-  .sq-pick .sq-pips { gap: 2px; }
-  .sq-pick .sq-pips i { width: 7px; height: 7px; }
-  .sq-pick__record { display: none; }
+  .sq-choose { margin-bottom: 10px; }
+  .sq-choose > header { margin-bottom: 6px; }
+  .sq-choose > header p { display: none; }
+  .sq-choose__lord { padding: 3px 2px 5px; border-radius: 8px; }
+  .sq-choose__lord .sq-crest { width: 29px; height: 34px; padding: 3px 2px 7px; }
+  .sq-choose__lord .sq-pips i { width: 6px; height: 6px; }
+  /* Swiped with a finger, from one edge of the screen to the other. */
+  .sq-reel { display: block; margin-inline: -12px; }
+  .sq-reel__arrow { display: none; }
+  .sq-reel__track { gap: 14px; padding: 0 12px 4px; scrollbar-width: none; }
+  .sq-reel__group h2 { font-size: 0.88rem; }
+  .sq-reel__group > div { gap: 6px; }
+  .sq-pick { width: 178px; gap: 4px; padding: 6px 9px 5px; }
+  .sq-pick strong { font-size: 0.95rem; }
+  .sq-pick .sq-faces { gap: 2px; }
+  .sq-pick .sq-faces > span { width: 30px; height: 28px; }
+  .sq-pick__facts { font-size: 0.72rem; }
+  .sq-pick__facts > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 
   .sq-match { gap: 6px; margin-bottom: 8px; }
   .sq-match__games { gap: 5px; }
@@ -476,6 +504,7 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-game__text strong { font-size: 0.86rem; line-height: 1.2; }
 
   .sq-rung { grid-template-columns: 22px 40px minmax(0, 1fr) 74px; gap: 9px; padding: 6px 12px 6px 8px; }
+  .sq-lord__portrait { display: none; }
   .sq-lord__facts { grid-template-columns: repeat(3, auto); gap: 6px 14px; margin: 12px 0; }
   .sq-lord__facts dd { font-size: 1.12rem; }
   .sq-lord__teams { gap: 12px; }
@@ -510,6 +539,5 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-nav__brand img { width: 32px; height: 32px; }
   .sq-page { padding-top: 24px; }
   .sq-home h1 { margin-top: 24px; font-size: 3rem; -webkit-text-stroke-width: 8px; }
-  .sq-pick .sq-pick__record { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sq-tilecard, .sq-nav nav a::after { transition: none; } .sq-page, .sq-odds.is-counting { animation: none; } }

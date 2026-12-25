@@ -16,7 +16,7 @@ import { statsAt } from '../rules/levels.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, levelIn, teamSlots } from '../data/enemies.js';
-import { LORDS, recordOf, stableOf } from '../data/lords.js';
+import { LORDS, LORD_TEAMS, recordOf, stableOf } from '../data/lords.js';
 import { REGIONS, regionOf } from '../data/regions.js';
 
 const LORD = LORDS[0].id;
@@ -97,6 +97,12 @@ test('the tiebreaker team takes five of the stable, from both teams', () => {
     // An Eldrazi lord has some pets in both teams, so neither team may hold all five.
     for (const team of [first, second]) assert.ok(!decider.every((id) => team.includes(id)), `${lord.name} takes everyone from one team`);
   }
+});
+
+test('single fights offer every team of every lord, just as it is in the league', () => {
+  assert.equal(LORD_TEAMS.length, 30);
+  for (const key of ['id', 'name']) assert.equal(new Set(LORD_TEAMS.map((team) => team[key])).size, 30, key);
+  LORD_TEAMS.forEach((team, i) => assert.deepEqual(teamSlots(team), teamSlots(LORDS[Math.floor(i / 3)].teams[i % 3])));
 });
 
 test('records differ, and matches against you count for the lord too', () => {

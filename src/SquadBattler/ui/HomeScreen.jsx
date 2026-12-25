@@ -2,9 +2,9 @@
 
 import { unitDef } from '../rules/simulate.js';
 import { isOver, nextChallenge, scoreOf } from '../rules/league.js';
-import { ENEMIES, TEAMS, VARIANT_IDS } from '../data/enemies.js';
+import { ENEMIES, VARIANT_IDS } from '../data/enemies.js';
 import { PETS, SUGGESTED } from '../data/pets.js';
-import { LORDS, recordOf } from '../data/lords.js';
+import { LORDS, LORD_TEAMS, recordOf } from '../data/lords.js';
 import { scoreOfEntry } from '../codex/entries.js';
 import { sizeOf } from '../rules/formation.js';
 import { PAGES } from '../routes.js';
@@ -41,7 +41,7 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
   const beaten = LORDS.filter(({ id }) => saved.league[id]?.won);
   const score = match && scoreOf(match);
   const decided = match && isOver(match);
-  const favourite = TEAMS.find((t) => t.id === saved.teamId);
+  const favourite = LORD_TEAMS.find((t) => t.id === saved.teamId);
 
   return (
     <main className="sq-home">
@@ -76,9 +76,9 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
           <span>{beaten.length} of {LORDS.length} lords beaten</span>
         </Tile>
         <Tile page="fights" onGo={onGo} title="Single fights">
-          <Faces cells={favourite.cells} side={1} />
+          <Faces cells={favourite.cells} ace={favourite.ace} side={1} />
           <span>Next up: {favourite.name}</span>
-          <span>{total(saved.record, 'fought') ? `Won ${total(saved.record, 'won')} of ${total(saved.record, 'fought')}` : 'Five wild teams to practise on'}</span>
+          <span>{total(saved.record, 'fought') ? `Won ${total(saved.record, 'won')} of ${total(saved.record, 'fought')}` : `All ${LORD_TEAMS.length} of the lords' teams to practise on`}</span>
         </Tile>
         <Tile page="codex" onGo={onGo} title="Codex">
           {entries.slice(0, 3).map((entry) => {
