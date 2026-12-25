@@ -5,6 +5,7 @@ import { MOUNTS, entrantOf, lookId, lookOf } from '../data/mounts.js';
 import { PASSIVES, PASSIVE_IDS, withPassive } from '../data/passives.js';
 import { STATS, STAT_IDS } from './describe.js';
 import { Stepper } from './Parts.jsx';
+import HowItWorks from './HowItWorks.jsx';
 import Mount from './Mount.jsx';
 import RaceIcon from './RaceIcon.jsx';
 
@@ -42,14 +43,14 @@ function Place({ entrant, side, lit, onLight, onChange }) {
   );
 }
 
-/** \`pair\` is the two entrants, as rules/race.js wants them. */
+/** `pair` is the two entrants, as rules/race.js wants them. */
 export default function QuickScreen({ pair, onPair, onStart }) {
   const [lit, setLit] = useState(0);
   const change = (side) => (entrant) => onPair(pair.map((e, i) => (i === side ? entrant : e)));
   const choose = (mountId) => { change(lit)(entrantOf(mountId)); setLit(1 - lit); };
   return (
     <main className="sq-page rc-quick">
-      <header className="sq-pagehead"><h1>Quick race</h1><p>Any two mounts, with any numbers. Nothing is counted.</p></header>
+      <header className="sq-pagehead"><h1>Quick race</h1><p>Any two mounts, with any numbers. Nothing is counted.</p><HowItWorks /></header>
       <div className="rc-places">{pair.map((entrant, side) => <Place key={side} entrant={entrant} side={side} lit={lit === side} onLight={() => setLit(side)} onChange={change(side)} />)}</div>
       <div className="rc-all">
         {Object.values(MOUNTS).map(({ id, baseStats }) => {

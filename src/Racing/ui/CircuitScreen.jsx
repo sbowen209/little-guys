@@ -4,6 +4,7 @@ import { LONGEST, oddsFor, returnsOf } from '../rules/circuit.js';
 import { TRACK } from '../rules/track.js';
 import { money, percent } from './describe.js';
 import { Abilities, Stepper, Versus } from './Parts.jsx';
+import HowItWorks from './HowItWorks.jsx';
 import Mount from './Mount.jsx';
 import RaceIcon from './RaceIcon.jsx';
 
@@ -62,6 +63,7 @@ export default function CircuitScreen({ plan, mounts, onPlan, onNewRivals, onSta
     <main className="sq-page rc-plan">
       <header className="sq-pagehead">
         <h1>Wager circuit</h1>
+        <HowItWorks />
         <div className="rc-choice" role="radiogroup" aria-label="Heats">
           <span>Heats</span>
           {Array.from({ length: LONGEST }, (_, i) => i + 1).map((n) => <button key={n} type="button" role="radio" aria-checked={n === rivals.length} className={n === rivals.length ? 'is-chosen' : ''} onClick={() => onNewRivals(n)}>{n}</button>)}

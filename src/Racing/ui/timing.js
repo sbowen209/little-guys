@@ -16,13 +16,13 @@ export const holdFor = (beat) => {
     case 'start': return COUNT * 4;
     case 'first': return beat.how === 'stat' ? 1500 : 1900;
     // Longer when there is something to read.
-    case 'ready': return beat.halved || beat.news.length || beat.throw.twice.length || beat.throw.plus.length ? 1050 : 720;
-    case 'roll': return beat.halved || beat.throw.twice.length ? 1450 : 1150;
+    case 'ready': return beat.halved || beat.news.length || beat.throw.twice.length || beat.throw.plus.length ? 950 : 600;
+    case 'roll': return beat.halved || beat.throw.twice.length ? 1300 : 1000;
     case 'move': return moveTime(beat) + 90;
-    case 'jump': return 1350;
-    case 'over': return beat.how === 'tunnel' ? 1350 : beat.glide ? 1050 : 800;
-    case 'fall': return 1450;
-    case 'corner': return beat.lost >= 5 ? 1250 : 800;
+    case 'jump': return 1200;
+    case 'over': return beat.how === 'tunnel' ? 1350 : beat.glide ? 950 : 720;
+    case 'fall': return 1350;
+    case 'corner': return beat.lost >= 5 ? 1150 : 700;
     case 'finish': return 2600;
     default: return 700;
   }

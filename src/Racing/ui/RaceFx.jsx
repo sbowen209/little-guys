@@ -2,6 +2,7 @@
 
 import { Fragment, memo } from 'react';
 import { JUMP_ROOM, bandOf, jumpStep, pathOf, reachOf, stepOf } from './course.js';
+import { bubbleScale } from './bubble.js';
 import { STATS } from './describe.js';
 import RaceIcon from './RaceIcon.jsx';
 import StatusIcon from '../../SquadBattler/ui/StatusIcon.jsx';
@@ -47,11 +48,8 @@ function Spin({ to, sides, seed }) {
   return <span className="rc-spin" style={{ '--n': shown.length - 1 }}><span>{shown.map((n, i) => <i key={i}>{n}</i>)}</span></span>;
 }
 
-/**
- * What a mount rolls, in front of it. \`spot\` is where it stands, and \`way\` is 1 to show it on the
- * right and -1 on the left.
- */
-export function RollBubble({ course, spot, way, beat, index }) {
+/** What a mount rolls, next to it. `at` is the middle of the bubble (bubble.js). */
+export function RollBubble({ course, at, beat, index }) {
   const { throw: { stat, sides, plus }, rolls, value } = beat;
   const bonus = total(plus);
   const ready = beat.type === 'ready';
@@ -59,7 +57,7 @@ export function RollBubble({ course, spot, way, beat, index }) {
   const late = beat.type === 'jump' ? (beat.cleared ? 'is-good' : 'is-bad') : beat.halved ? 'is-bad' : '';
   const under = beat.type === 'jump' ? `needs ${beat.need}` : ready ? (beat.halved ? `up to ${farthest(beat)}, halved` : `up to ${sides + bonus}`) : beat.halved ? `${value} halved${rolls.length > 1 ? ` to ${beat.spaces}` : ''}` : bonus ? `${value - bonus} + ${bonus}` : 'spaces';
   return (
-    <div className={`rc-bubble rc-bubble--${beat.actor ? 'foe' : 'own'} ${ready ? 'is-ready' : ''}`} style={{ left: spot.x + way * 110 * spot.size, top: spot.y - 70 * spot.size, '--p': course.readouts }}>
+    <div className={`rc-bubble rc-bubble--${beat.actor ? 'foe' : 'own'} ${ready ? 'is-ready' : ''}`} style={{ left: at.x, top: at.y, '--k': bubbleScale(course.readouts) }}>
       <span className="rc-bubble__stat"><RaceIcon of={stat} /> {STATS[stat].label}</span>
       {ready ? <strong className="rc-bubble__dice"><RaceIcon of="dice" />{beat.throw.twice.length > 0 && <RaceIcon of="dice" />}</strong> : (
         <strong className={late}>

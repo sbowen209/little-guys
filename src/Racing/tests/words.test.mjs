@@ -1,0 +1,97 @@
+/**
+ * @file tests/words.test.mjs
+ * @description What a race says, on thousands of real beats: every one has words, and they are true.
+ *   node --test src/Racing/tests/words.test.mjs
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runRace } from '../rules/race.js';
+import { diceFrom, seeded } from '../rules/dice.js';
+import { FEATURES } from '../ui/course.js';
+import { FEATURE_TEXT, chanceOf, leadText, money, nextJump, popOf, sayBeat, signed, statusesOf, turnsIn } from '../ui/describe.js';
+import { recapOf, recapRows } from '../ui/recap.js';
+import { holdFor, travelTime } from '../ui/timing.js';
+import { PASSIVE_IDS } from '../data/passives.js';
+
+const RACES = Array.from({ length: 250 }, (_, seed) => {
+  const random = seeded(seed + 1);
+  const die = (n) => Math.floor(random() * n) + 1;
+  const racers = ['Plum', 'Tauros'].map((name) => ({ name, racingStats: { speed: 8 + die(20), jump: 4 + die(18), turning: 6 + die(20) }, passives: PASSIVE_IDS.filter(() => random() < 0.4) }));
+  return { racers, race: runRace(racers, diceFrom(random)) };
+});
+const words = (list) => list.map(([text]) => text).join(' ');
+const broken = /undefined|NaN|null|\[object/;
+
+test('every beat has a title, clean words and a time on screen', () => {
+  const seen = new Set();
+  for (const { race, racers } of RACES) {
+    let since = null;
+    for (const beat of race.beats) {
+      if (beat.type === 'roll') since = beat;
+      const { title, notes } = sayBeat(beat, racers, since);
+      const all = `${title} ${words(notes)} ${words(popOf(beat) ?? [])}`;
+      assert.ok(title && !broken.test(all), `${beat.type}: ${all}`);
+      assert.ok(holdFor(beat) >= 100 && travelTime(beat) <= holdFor(beat), `${beat.type} stays ${holdFor(beat)}`);
+      for (const [side, racer] of racers.entries()) {
+        assert.ok(!broken.test(JSON.stringify(statusesOf(beat.racers[side])).replaceAll('null', '')));
+        const jump = nextJump(racer, beat.racers[side]);
+        assert.ok(jump === null ? beat.racers[side].at >= 115 : jump.chance >= 0 && jump.chance <= 1 && jump.away > 0);
+      }
+      seen.add(beat.type);
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['corner', 'fall', 'finish', 'first', 'jump', 'move', 'over', 'ready', 'roll', 'start']);
+});
+
+test('the working of a roll adds up to the spaces moved', () => {
+  let checked = 0;
+  for (const { race, racers } of RACES) {
+    for (const beat of race.beats.filter((b) => b.type === 'roll')) {
+      const text = words(sayBeat(beat, racers).notes);
+      const kept = text.match(/keeps (\d+)/) ?? text.match(/Rolled (\d+)/);
+      const plus = [...text.matchAll(/\+(\d+)/g)].reduce((n, [, amount]) => n + Number(amount), 0);
+      const halved = text.match(/(\d+) halved to (\d+)/);
+      if (halved) assert.equal(Number(halved[2]), beat.spaces, text);
+      if (kept) assert.equal(Number(kept[1]) + plus, halved ? Number(halved[1]) : beat.spaces, text);
+      if (kept) checked += 1;
+    }
+  }
+  assert.ok(checked > 500);
+});
+
+test('the chance to clear a jump is the share of rolls that do', () => {
+  const count = (sides, bonus, twice, need) => {
+    let good = 0;
+    let all = 0;
+    for (let a = 1; a <= sides; a += 1) for (let b = 1; b <= (twice ? sides : 1); b += 1) { all += 1; if (Math.max(a, twice ? b : a) + bonus >= need) good += 1; }
+    return good / all;
+  };
+  for (const [sides, bonus, twice, need] of [[12, 0, false, 10], [12, 1, true, 10], [8, 0, false, 10], [20, 1, false, 15], [6, 1, true, 15], [10, 1, false, 10]]) {
+    assert.ok(Math.abs(chanceOf({ sides, bonus, twice }, need) - count(sides, bonus, twice, need)) < 1e-9, `${sides} ${bonus} ${twice} ${need}`);
+  }
+});
+
+test('the log has every turn, and the last one wins', () => {
+  for (const { race, racers } of RACES) {
+    const turns = turnsIn(race.beats, race.beats.length - 1);
+    assert.equal(turns.length, race.racers[0].turns + race.racers[1].turns);
+    assert.ok(turns.every((t) => t.lines.length && !broken.test(words(t.lines))));
+    assert.deepEqual([turns.at(-1).actor, turns.at(-1).lines.at(-1)[0]], [race.winner, 'Won the race']);
+    assert.match(leadText(racers, race.racers), new RegExp(`^${racers[race.winner].name} leads by \\d+$`));
+  }
+});
+
+test('the numbers after a race agree with the race', () => {
+  for (const { race } of RACES) {
+    const [a, b] = recapOf(race);
+    assert.equal(race.beats.filter((beat) => beat.type === 'fall').length, a.falls + b.falls);
+    assert.ok([a, b][race.winner].cleared + [a, b][race.winner].falls === 4, 'the winner met all four jumps');
+    for (const row of recapRows(race)) assert.ok(row.best === null || row.values[0] !== row.values[1]);
+  }
+});
+
+test('places on the track, and money', () => {
+  for (const feature of FEATURES) assert.ok(!broken.test(Object.values(FEATURE_TEXT[feature.kind](feature)).join(' ')));
+  assert.deepEqual([money(1500), money(-40), signed(40), signed(0), signed(-40)], ['$1,500', '−$40', '+$40', '$0', '−$40']);
+});

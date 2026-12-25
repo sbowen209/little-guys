@@ -20,6 +20,17 @@
 .rc-bar { position: sticky; z-index: 30; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; margin: auto -24px -24px; padding: 11px 24px 12px; background: var(--peat); color: var(--text); border-top: 3px solid var(--gold); box-shadow: 0 -8px 22px rgb(40 60 12 / 0.35); font-size: 1.02rem; }
 .rc-bar .sq-btn { min-width: 220px; }
 
+/* ── HOW IT WORKS ────────────────────────────────────────────────── */
+
+.rc-root .rc-how__open { min-height: 44px; font-size: 0.95rem; font-weight: 600; }
+.rc-how { max-width: 640px; }
+.rc-how li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; margin-top: 11px; }
+.rc-how li svg { margin-top: 2px; color: var(--gold); }
+.rc-how h3 { margin: 16px 0 4px; padding-top: 12px; border-top: 1px solid var(--peat-3); font-weight: 700; color: var(--gold); }
+.rc-how p { display: block; font-weight: 400; color: #e9dcc3; }
+.rc-how h3 ~ p { margin-top: 6px; }
+.rc-how p b { color: var(--text); }
+
 /* ── CHOICES ─────────────────────────────────────────────────────── */
 
 .rc-choice { display: flex; align-items: center; gap: 5px; font-weight: 600; }
@@ -265,7 +276,8 @@
   .rc-heat__bet p { font-size: 0.86rem; }
   .rc-plan__more { width: 100%; margin: 0; }
   .rc-plan .sq-pagehead > * { order: 3; }
-  .rc-plan .sq-pagehead h1 { order: 0; flex: 1 0 100%; }
+  .rc-plan .sq-pagehead h1 { order: 0; flex: 1 0 60%; }
+  .rc-plan .sq-pagehead .rc-how__open { order: 1; }
   .rc-plan__more .sq-btn { flex: 1; padding-inline: 8px; }
   .rc-place { padding: 10px 12px 14px; gap: 10px; }
   .rc-place__stat { grid-template-columns: 78px minmax(0, 1fr) auto; gap: 8px; }

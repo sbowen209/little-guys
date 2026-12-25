@@ -53,7 +53,7 @@ const writeRace = ({ id, heats, when }) => {
 const parse = (text) => { try { return JSON.parse(text); } catch { return null; } };
 const each = (value, read) => (Array.isArray(value) ? value : []).map((item) => { try { return read(item); } catch { return null; } }).filter(Boolean);
 
-/** \`get(key)\` returns what is stored under it, as text. */
+/** `get(key)` returns what is stored under it, as text. */
 export const readSaved = (get) => {
   const { gone, cleared } = cleanShared(parse(get(REMOVED_KEY)));
   const mounts = Object.fromEntries(each(parse(get(MOUNTS_KEY)), (p) => { const mount = readMount(p); return mount && [p.id, mount]; }));

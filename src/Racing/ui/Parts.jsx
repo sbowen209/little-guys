@@ -66,7 +66,7 @@ export function Stepper({ label, value, min = 0, max = 99999, step = 1, onChange
 
 export const Money = ({ of, plain = false }) => <b className={`rc-money ${of > 0 ? 'is-won' : of < 0 ? 'is-lost' : ''}`}>{plain ? money(of) : signed(of)}</b>;
 
-/** Two faces and who won, for a heat in a list. \`won\` is null before it is run. */
+/** Two faces and who won, for a heat in a list. `won` is null before it is run. */
 export function Pair({ own, rival, won = null }) {
   return (
     <span className="rc-pair">

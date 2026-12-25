@@ -11,6 +11,7 @@ import { chooseFullScreen, useFullScreen, useFullScreenHere } from '../../SquadB
 import { SPEEDS, usePlayback } from '../../SquadBattler/ui/usePlayback.js';
 import Sheet from '../../SquadBattler/ui/Sheet.jsx';
 import '../../SquadBattler/ui/fight.css';
+import { bubbleSpot } from './bubble.js';
 import { FEATURES, courseFor, stepOf } from './course.js';
 import { FEATURE_TEXT, popOf, statusesOf } from './describe.js';
 import { heightOf } from './looks.js';
@@ -183,16 +184,6 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone
     ? <FeatureInfo feature={what.feature} />
     : <RacerInfo racer={racers[what.side]} side={what.side} state={beat.racers[what.side]} rolling={beat.actor === what.side ? beat.throw?.stat : undefined} bet={what.side ? null : bet} />);
 
-  /** The bubble goes in front of the mount, or behind it when the other one is there. */
-  const bubbleWay = (side) => {
-    const [me, other] = [spotOf(side), spotOf(1 - side)];
-    const ahead = course.tall ? (side ? (me.x > course.width / 2 ? -1 : 1) : me.x > course.width / 2 ? 1 : -1) : me.faces;
-    const reach = me.x + ahead * 100;
-    const crowded = !course.tall && Math.abs(other.x - reach) < 90 && Math.abs(other.y - me.y) < 110;
-    const way = crowded ? -ahead : ahead;
-    return me.x + way * 160 < 0 ? 1 : me.x + way * 160 > course.width ? -1 : way;
-  };
-
   const { actor } = beat;
   const pop = popOf(beat);
   const rolling = beat.type === 'ready' || beat.type === 'roll' || beat.type === 'jump';
@@ -222,7 +213,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone
             {beat.type === 'corner' && <Dust key={`corner${index}`} spot={spotOf(actor)} big={beat.lost >= 5 ? 1.2 : 0.8} />}
             {beat.type === 'over' && beat.glide > 0 && <Feathers key={`glide${index}`} spot={spotOf(actor)} />}
           </div>
-          {rolling && <RollBubble key={`${beat.type}${index}`} course={course} spot={spotOf(actor)} way={bubbleWay(actor)} beat={beat} index={index} />}
+          {rolling && <RollBubble key={`${beat.type}${index}`} course={course} at={bubbleSpot(course, spotOf(actor), spotOf(1 - actor))} beat={beat} index={index} />}
           {pop && <Pop key={`pop${index}`} course={course} spot={spotOf(actor)} high={heightOf(racers[actor].look) + (beat.type === 'over' && beat.how === 'jump' ? 78 : 30)} words={pop} />}
         </div>
       )}

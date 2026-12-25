@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATE, STEPS, TALL_AS, courseFor, reachOf, stepOf } from '../ui/course.js';
+import { BUBBLE, bubbleScale, bubbleSpot } from '../ui/bubble.js';
 import { TRACK } from '../rules/track.js';
 
 /** Screens, and about how much the bars take of each. */
@@ -84,4 +85,28 @@ test('what a roll can reach ends at the next jump, turn or finish', () => {
   assert.deepEqual(reachOf({ at: 10, over: false }, 20).next, { kind: 'jump', at: 25, need: 10, away: 15 });
   assert.equal(reachOf({ at: 10, over: false }, 14).next, null);
   assert.ok(reachOf({ at: 25, over: true }, 5).from > stepOf(25));
+});
+
+test('a roll hides neither the other mount\'s head nor its name, wherever both are', () => {
+  each((course, name) => {
+    const k = bubbleScale(course.readouts);
+    let hidden = 0;
+    let looked = 0;
+    for (let mine = 0; mine <= TRACK.length; mine += 1) {
+      for (let theirs = Math.max(0, mine - 40); theirs <= Math.min(TRACK.length, mine + 40); theirs += 1) {
+        for (const lane of [0, 1]) {
+          const [me, other] = [course.spot(stepOf(mine), lane), course.spot(stepOf(theirs), 1 - lane)];
+          const at = bubbleSpot(course, me, other);
+          assert.ok(at.x - BUBBLE.wide * k > -6 && at.x + BUBBLE.wide * k < course.width + 6, `${name}: off the side at ${mine}`);
+          assert.ok(at.y - BUBBLE.high * k > course.roof - 30 && at.y + BUBBLE.high * k < course.floor + 30, `${name}: under a bar at ${mine}`);
+          // Its head and name: the upper third of what is drawn.
+          const top = other.y - (TALL_AS + PLATE.height * course.readouts) * other.size;
+          const apart = Math.abs(at.x - other.x) > BUBBLE.wide * k + 34 * other.size || at.y - BUBBLE.high * k > top + 70 * other.size || at.y + BUBBLE.high * k < top + 8;
+          looked += 1;
+          if (!apart) hidden += 1;
+        }
+      }
+    }
+    assert.ok(hidden / looked < 0.01, `${name}: hidden in ${((hidden / looked) * 100).toFixed(1)}% of places`);
+  });
 });

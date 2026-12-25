@@ -54,7 +54,7 @@
 .is-idle .rc-racer__body { animation: rcIdle 2.8s ease-in-out infinite; }
 .is-ready .rc-racer__body { animation: rcReady calc(0.7s / var(--sp)) ease-in-out infinite alternate; }
 .is-gallop .rc-racer__body { animation: rcGallop calc(0.34s / var(--sp)) ease-in-out infinite; }
-.is-gather .rc-racer__body { animation: rcGather calc(1.35s / var(--sp)) ease-in both; }
+.is-gather .rc-racer__body { animation: rcGather calc(1.2s / var(--sp)) ease-in both; }
 .is-leap .rc-racer__body { animation: rcLeap calc(0.62s / var(--sp)) cubic-bezier(0.35, 0, 0.65, 1) both; }
 .is-glide .rc-racer__body { animation: rcGlide calc(0.7s / var(--sp)) ease-in-out infinite alternate; }
 .is-tumble .rc-racer__body { animation: rcTumble calc(1.3s / var(--sp)) ease-out both; }
@@ -66,6 +66,9 @@
 @keyframes rcGallop { 0%, 100% { transform: translateY(0) rotate(calc(var(--n) * 2.500deg)); } 50% { transform: translateY(-11px) rotate(calc(var(--n) * -3.500deg)); } }
 @keyframes rcGather { 0%, 45% { transform: none; } 80%, 100% { transform: scale(1.04, 0.93) rotate(calc(var(--n) * -3deg)); } }
 @keyframes rcLeap { 0% { transform: rotate(calc(var(--n) * -5deg)); } 45% { transform: translateY(-74px) rotate(calc(var(--n) * -9deg)); } 62% { transform: translateY(-66px) rotate(calc(var(--n) * 4deg)); } 100% { transform: rotate(calc(var(--n) * 6deg)); } }
+/* Its name goes up with it. */
+.is-leap .rc-plate, .is-leap .rc-tags { animation: rcLift calc(0.62s / var(--sp)) cubic-bezier(0.35, 0, 0.65, 1); }
+@keyframes rcLift { 45% { translate: 0 -72px; } 62% { translate: 0 -64px; } }
 @keyframes rcGlide { from { transform: translateY(-20px) rotate(calc(var(--n) * -4deg)); } to { transform: translateY(-34px) rotate(calc(var(--n) * 2deg)); } }
 @keyframes rcTumble { 0% { transform: rotate(calc(var(--n) * -8deg)); } 14% { transform: translateY(-30px) rotate(calc(var(--n) * 12deg)); } 38% { transform: translateY(6px) rotate(calc(var(--n) * 62deg)) scale(0.97); } 46% { transform: translateY(-7px) rotate(calc(var(--n) * 58deg)); } 54%, 70% { transform: translateY(6px) rotate(calc(var(--n) * 62deg)); } 100% { transform: none; } }
 @keyframes rcTunnel { 0% { transform: none; clip-path: inset(-20% -20% -4% -20%); } 22%, 74% { transform: translateY(calc(var(--high) * 0.98)); clip-path: inset(-20% -20% 98% -20%); } 100% { transform: none; clip-path: inset(-20% -20% -4% -20%); } }
@@ -102,10 +105,10 @@
 
 /* ── 3. ROLLS, WORDS AND PIECES ──────────────────────────────────── */
 
-.rc-bubble { position: absolute; z-index: 40; display: grid; justify-items: center; min-width: 88px; padding: 5px 10px 6px; border-radius: 14px; background: rgb(38 26 12 / 0.93); border: 3px solid var(--c); color: #fffaf0; text-align: center; white-space: nowrap; box-shadow: 0 5px 14px rgb(42 29 13 / 0.45); transform: translate(-50%, -50%) scale(min(var(--p), 1.5)); animation: rcBubble calc(0.18s / var(--sp)) ease-out; pointer-events: none; }
+.rc-bubble { position: absolute; z-index: 40; display: grid; justify-items: center; min-width: 92px; height: 106px; align-content: center; padding: 3px 8px; border-radius: 14px; background: rgb(38 26 12 / 0.93); border: 3px solid var(--c); color: #fffaf0; text-align: center; white-space: nowrap; box-shadow: 0 5px 14px rgb(42 29 13 / 0.45); transform: translate(-50%, -50%) scale(var(--k)); animation: rcBubble calc(0.18s / var(--sp)) ease-out; pointer-events: none; }
 .rc-bubble--own { --c: #4aa3ee; }
 .rc-bubble--foe { --c: #f0705a; }
-@keyframes rcBubble { from { opacity: 0; transform: translate(-50%, -50%) scale(calc(min(var(--p), 1.5) * 0.7)); } }
+@keyframes rcBubble { from { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--k) * 0.7)); } }
 .rc-bubble__stat { font-size: 14px; font-weight: 700; color: #ffd75a; }
 .rc-bubble strong { display: flex; align-items: center; justify-content: center; gap: 9px; height: 42px; font: 900 40px/1 Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
 .rc-bubble strong.rc-bubble__dice { gap: 5px; font-size: 32px; animation: rcDice calc(0.32s / var(--sp)) ease-in-out infinite alternate; }
@@ -239,13 +242,13 @@
   .rc-stat { font-size: 12px; padding: 0 6px; }
   .rc-count strong { top: 42%; }
   .rc-signs { display: flex; justify-content: center; }
-  .rc-ahead { font-size: 11px; }
+  .rc-ahead { display: none; }
 }
 @container fight (max-height: 519px) and (min-aspect-ratio: 3/2) {
   .rc-panel__face { width: 30px; height: 30px; }
   .rc-panel__stats span { display: flex; align-items: center; justify-content: center; gap: 3px; width: 42px; padding: 2px 0; }
   /* They would cover the far lane. The leader's panel says it too. */
-  .rc-signs { display: none; }
+  .rc-signs, .rc-panel .sq-side-panel__name small { display: none; }
   .rc-now .sq-now__what { min-width: 128px; }
   .rc-now .sq-now__who .rc-stat { display: none; }
   .rc-why em { font-size: 12.500px; padding: 1px 7px 2px; }
