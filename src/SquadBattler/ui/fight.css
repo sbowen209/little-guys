@@ -640,3 +640,6 @@ path.sq-spark--late { stroke: currentColor; }
   .sq-confetti, .sq-shock, .sq-soul { display: none; }
   .sq-unit { transition: none; }
 }
+
+/* In rules of their own: inside a rule with `font`, the build puts these first, and `font` undoes them. */
+.sq-pop .sq-pop__damage, .sq-medal strong, .sq-outcome .is-damage, .sq-outcome .is-heal { font-variant-numeric: lining-nums tabular-nums; }

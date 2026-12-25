@@ -302,3 +302,6 @@
   .rc-racer__body, .rc-sails, .rc-fire, .rc-crowd, .rc-juri, .rc-bubble__dice, .rc-die svg, .rc-hooves i, .rc-wind i, .rc-confetti i, .rc-sparks svg, .rc-reach.is-jump path { animation: none !important; }
   .rc-confetti, .rc-hooves, .rc-wind { display: none; }
 }
+
+/* In rules of their own: inside a rule with `font`, the build puts these first, and `font` undoes them. */
+.rc-bubble strong, .rc-die b, .rc-pop span, .rc-count strong, .rc-plate i, .rc-now .sq-now__what > strong { font-variant-numeric: lining-nums tabular-nums; }

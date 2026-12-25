@@ -542,3 +542,6 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-home h1 { margin-top: 24px; font-size: 3rem; -webkit-text-stroke-width: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .sq-tilecard, .sq-nav nav a::after { transition: none; } .sq-page, .sq-odds.is-counting { animation: none; } }
+
+/* In rules of their own: inside a rule with `font`, the build puts these first, and `font` undoes them. */
+.sq-rung__rank, .sq-score { font-variant-numeric: lining-nums tabular-nums; }
