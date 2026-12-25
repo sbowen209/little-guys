@@ -16,6 +16,7 @@ import League from './League.jsx';
 import NavBar from './ui/NavBar.jsx';
 import HomeScreen from './ui/HomeScreen.jsx';
 import CodexScreen from './ui/CodexScreen.jsx';
+import TierScreen from './ui/TierScreen.jsx';
 import UnitsScreen from './ui/UnitsScreen.jsx';
 import './ui/squad.css';
 import './ui/pages.css';
@@ -44,7 +45,7 @@ export default function SquadBattler({ onBack }) {
   const [saved, setSaved] = useState(load);
   const league = useLeagueStore();
   const codex = useCodex();
-  /** `visit` changes on every move, so each page starts fresh. `about` is what it should open: a lord, or a Codex entry. */
+  /** `visit` changes on every move, so each page starts fresh. `about` is what it should open: a lord, a Codex entry or a pet. */
   const [place, setPlace] = useState(() => ({ page: pageOf(window.location.hash), visit: 0, about: null }));
 
   const adopt = useCallback((next) => { setSaved(next); save(next); }, []);
@@ -91,7 +92,7 @@ export default function SquadBattler({ onBack }) {
   const nav = <NavBar page={page} onGo={go} onLeave={onBack} cloudStatus={cloudStatus} openMatches={Object.keys(league.open).length} />;
 
   // The unit guide has its own look, borrowed from the Little Guys menu, so it sits outside .sq-root.
-  if (page === 'units') return <>{nav}<UnitsScreen /></>;
+  if (page === 'units') return <>{nav}<UnitsScreen key={visit} first={about} /></>;
   return (
     <>
       {nav}
@@ -100,6 +101,7 @@ export default function SquadBattler({ onBack }) {
         {page === 'fights' && <SingleFights saved={saved} onChange={(patch) => change(() => patch)} onCount={countFight} onSave={codex.add} onRecap={openRecap} />}
         {page === 'league' && <League store={league} results={saved.league} challenge={about} onSave={saveMatch} onReset={reset} onRecap={openRecap} shared={Boolean(cloudStatus)} />}
         {page === 'codex' && <CodexScreen codex={codex} first={about} />}
+        {page === 'tiers' && <TierScreen onOpen={(id) => go('units', id)} />}
       </div>
     </>
   );

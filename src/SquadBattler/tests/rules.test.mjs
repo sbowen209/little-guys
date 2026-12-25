@@ -7,16 +7,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CELLS, adjacentCells, canReach, cellsBehind, cellsInFront, columnOf, rowOf, shapeCells } from '../rules/grid.js';
-import { simulate, unitDef } from '../rules/simulate.js';
+import { simulate, statsAt, unitDef } from '../rules/simulate.js';
 import { typeMultiplier } from '../rules/types.js';
 import { TUNING } from '../rules/tuning.js';
 import { createRng } from '../../Pets/engine/rng.js';
 import { SPECIES } from '../../Pets/data/species.js';
 import { PETS, PET_CARDS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, TEAMS, teamSlots } from '../data/enemies.js';
-import { unitFromCard } from '../data/cards.js';
+import { PET_STATS } from '../data/stats.js';
+import { MEASURED } from '../data/measured.js';
+import { PLACEMENTS } from '../data/placements.js';
+import { fingerprint } from './fingerprint.mjs';
 import { ROLES } from '../data/roles.js';
 import { PASSIVES } from '../data/passives.js';
+import { STATUSES } from '../data/statuses.js';
 
 const FIGHTS = 3000;
 const sorted = (list) => [...list].sort((a, b) => a - b);
@@ -215,19 +219,38 @@ const firstHit = (attacker, target) => {
   return total / 300;
 };
 
-test('every unit is a Pet Battler pet, and its card still feeds its stats', () => {
+test('every pet has a card, a row of stats and a plain description', () => {
   for (const id of Object.keys(ENEMIES)) assert.ok(SPECIES[id], `${id} is not a Pet Battler species`);
-  for (const id of PET_IDS) {
-    const card = PET_CARDS[id];
-    assert.equal(PETS[id].role, card.role);
-    assert.equal(PETS[id].defenceType, card.typing.defensive);
-    // A level-up in the Pet Battler must still make the unit stronger here.
-    const kit = { ...PETS[id], look: {}, boss: 1 };
-    const raise = (key) => unitFromCard({ ...card, base: { ...card.base, [key]: card.base[key] + 4 } }, kit);
-    const plain = unitFromCard(card, kit);
-    assert.ok(raise('atk').atk > plain.atk && raise('hp').hp > plain.hp && raise('spc').spc > plain.spc);
-    assert.ok(raise('def').physDef > plain.physDef && raise('def').affDef > plain.affDef);
+  const everyone = { ...PETS, ...ENEMIES };
+  assert.deepEqual(Object.keys(PET_STATS).sort(), Object.keys(everyone).sort());
+  for (const [id, unit] of Object.entries(everyone)) {
+    const card = PET_CARDS[id] ?? SPECIES[id];
+    assert.deepEqual([unit.role, unit.defenceType, unit.attackType], [card.role, card.typing.defensive, card.typing.offensive]);
+    const { power, stats } = PET_STATS[id];
+    for (const [key, value] of Object.entries(stats)) assert.ok(unit[key] === value && Number.isInteger(value) && value > 0, `${id} ${key}`);
+    assert.ok(power >= 1 && power <= 10, id);
+    assert.ok(unit.about.length < 200 && unit.about.split('. ').length <= 2, `${id}: one or two sentences`);
   }
+});
+
+test('the tier list was measured with the pets as they are now, and they are near their targets', () => {
+  assert.equal(MEASURED.fingerprint, fingerprint(), 'a pet changed: run node src/SquadBattler/tests/power.mjs --save');
+  assert.deepEqual(Object.keys(MEASURED.pets).sort(), Object.keys(PET_STATS).sort());
+  for (const [id, { power }] of Object.entries(MEASURED.pets)) assert.ok(Math.abs(power - PET_STATS[id].power) <= 0.5, `${id}: ${power}, meant to be ${PET_STATS[id].power}`);
+});
+
+test('every pet on the tier list has its place explained, briefly', () => {
+  assert.deepEqual(Object.keys(PLACEMENTS).sort(), Object.keys(PET_STATS).sort());
+  for (const [id, { up, down }] of Object.entries(PLACEMENTS)) for (const text of [up, down]) assert.ok(text.length > 30 && text.length < 160 && /\.$/.test(text), `${id}: ${text.length}`);
+});
+
+test('levels raise Health and Attack only, and level 1 is the row in stats.js', () => {
+  const def = unitDef('balto');
+  const { stats } = PET_STATS.balto;
+  assert.deepEqual(statsAt(def), stats);
+  const five = statsAt(def, 5);
+  assert.ok(five.hp > stats.hp && five.atk > stats.atk);
+  assert.deepEqual([five.physDef, five.affDef, five.spc], [stats.physDef, stats.affDef, stats.spc]);
 });
 
 test('physical attacks meet physical defence and affinity attacks meet affinity defence', () => {
@@ -389,7 +412,7 @@ test('three Stun Counters become a stun, and Thick Fur shrugs off every debuff',
   eachBeat((beat) => {
     for (const unit of beat.units) {
       assert.ok((unit.status.counter ?? 0) < TUNING.STUN_COUNTERS);
-      if (unit.id === 'scruffy') assert.deepEqual(Object.keys(unit.status), []);
+      if (unit.id === 'scruffy') assert.deepEqual(Object.keys(unit.status).filter((key) => !STATUSES[key].good), []);
     }
     if (beat.type === 'stunned') stuns += 1;
   });
@@ -413,7 +436,7 @@ test('Spiked adds 4 Attack for every hit, up to 40', () => {
   assert.deepEqual([attacks[0], attacks[8], attacks[9], attacks[11]], [84, 116, 120, 120]);
 });
 
-test('Punch Drunk leaves everyone it hits, and does not knock out, at a disadvantage', () => {
+test('Ground Pound leaves everyone it hits, and does not knock out, at a disadvantage', () => {
   let landed = 0; // Scruffy (b7) is left out: its Thick Fur blocks every debuff.
   for (let seed = 1; seed <= 60; seed += 1) {
     const teamB = [{ id: 'scruffy', cell: 7 }, { id: 'mosstiff', cell: 8 }, { id: 'bone_boar', cell: 9 }];
@@ -424,4 +447,70 @@ test('Punch Drunk leaves everyone it hits, and does not knock out, at a disadvan
     }
   }
   assert.ok(landed > 40);
+});
+
+test('Punch Drunk builds up on everyone each round, and Fruit Punch takes the extra damage too', () => {
+  const teamA = [{ id: 'fruit_punch', cell: 8 }, { id: 'mosstiff', cell: 2 }];
+  const teamB = [{ id: 'dragon_turtle', cell: 8 }, { id: 'milk_truck', cell: 2 }];
+  const stacks = (unit) => unit.status.punch_drunk ?? 0;
+  const { beats } = simulate({ teamA, teamB, seed: 3 });
+  for (const beat of beats.filter((b) => b.name === 'Punch Drunk')) {
+    for (const unit of beat.units.filter((u) => u.alive)) assert.equal(stacks(unit), beat.round, unit.id);
+  }
+  // Lovey's hits on it: by round 3 both carry three stacks, where they had one each.
+  const hits = { 1: [], 3: [] };
+  for (let seed = 0; seed < 500; seed += 1) {
+    const duel = simulate({ teamA: [{ id: 'lovey', cell: 8 }], teamB: [{ id: 'fruit_punch', cell: 8 }], seed }).beats;
+    duel.forEach((beat, i) => {
+      if (beat.type !== 'impact' || beat.actor !== 'a8' || beat.special || !hits[beat.round]) return;
+      if (duel[i - 1].units.find((u) => u.uid === 'a8').status.disadvantage) return;
+      hits[beat.round].push(beat.hits.find((h) => h.uid === 'b8').damage);
+    });
+  }
+  const mean = (list) => list.reduce((n, x) => n + x, 0) / list.length;
+  const [one, three] = [1, 3].map((n) => (1 + n * TUNING.PUNCH_DRUNK) ** 2);
+  assert.ok(Math.abs(mean(hits[3]) / mean(hits[1]) - three / one) < 0.05, `${mean(hits[1])} then ${mean(hits[3])}`);
+});
+
+test('Famine Wolf goes for the weakest enemy in reach, Tank or not', () => {
+  let bites = 0;
+  for (let seed = 0; seed < 200; seed += 1) {
+    const teamB = [{ id: 'lovey', cell: 7 }, { id: 'fuzzy', cell: 8 }, { id: 'celery', cell: 9 }];
+    const { beats } = simulate({ teamA: [{ id: 'famine_wolf', cell: 8, level: 6 }], teamB, seed });
+    beats.forEach((beat, i) => {
+      if (beat.type !== 'windup' || beat.actor !== 'a8') return;
+      const foes = beats[i - 1].units.filter((u) => u.side === 1 && u.alive);
+      bites += 1;
+      assert.equal(foes.find((u) => u.uid === beat.target).hp, Math.min(...foes.map((u) => u.hp)));
+    });
+  }
+  assert.ok(bites > 300, `only ${bites} bites`);
+});
+
+test('Emboar burns whoever hits it, Stage Fright blocks one enemy, and Celery\'s second cut bleeds', () => {
+  let burned = 0;
+  let bled = 0;
+  for (let seed = 0; seed < 150; seed += 1) {
+    const ember = simulate({ teamA: [{ id: 'fuzzy', cell: 8 }], teamB: [{ id: 'emboar', cell: 8 }], seed });
+    const hit = ember.beats.find((b) => b.type === 'impact' && b.actor === 'a8' && b.units.find((u) => u.uid === 'b8').alive);
+    if (hit) { burned += 1; assert.ok(hit.units.find((u) => u.uid === 'a8').status.burn); }
+
+    const fright = simulate({ teamA: [{ id: 'bellybummer', cell: 2 }], teamB: teamSlots(TEAMS[4]), seed });
+    assert.equal(fright.beats.find((b) => b.name === 'Stage Fright').units.filter((u) => u.status.stunt).length, 1);
+
+    const cuts = simulate({ teamA: [{ id: 'celery', cell: 8 }], teamB: [{ id: 'milk_truck', cell: 8 }], seed }).beats
+      .filter((b) => b.type === 'impact' && b.actor === 'a8').map((b) => b.units.find((u) => u.uid === 'b8')).filter((u) => u.alive);
+    if (cuts.length > 1) { bled += 1; assert.equal(cuts[0].status.bleed ?? 0, 0); assert.ok(cuts[1].status.bleed); }
+  }
+  assert.ok(burned > 80 && bled > 80, `${burned} burns and ${bled} bleeds`);
+});
+
+test('Felightning gives its allies twice the charge', () => {
+  const teamA = [{ id: 'felightning', cell: 2 }, { id: 'lovey', cell: 8 }];
+  for (let seed = 0; seed < 60; seed += 1) {
+    const { beats } = simulate({ teamA, teamB: [{ id: 'scruffy', cell: 8 }], seed });
+    const i = beats.findIndex((b) => b.type === 'windup' && b.actor === 'a2');
+    const charge = (beat) => beat.units.find((u) => u.uid === 'a8').charge;
+    assert.equal(charge(beats[i]), Math.min(100, charge(beats[i - 1]) + TUNING.SUPPORT_BOOST * 2));
+  }
 });

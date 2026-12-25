@@ -160,7 +160,7 @@ function Inspector({ focus, cells, ace, fixed, team, onRemove }) {
         <Sprite def={def} side={side} className="sq-panel__art" />
         <div>
           <h2>{def.name}</h2>
-          <p>{def.boss ? 'Boss, level' : 'Level'} {side === 1 ? team.level : def.level}</p>
+          <p>{side === 0 ? `${def.species}, level` : def.boss ? 'Boss, level' : 'Level'} {side === 1 ? team.level : 1}</p>
           {isAce && <p className="sq-panel__ace"><AceTag /> {ACE_TEXT}, counted in below</p>}
         </div>
       </header>
@@ -228,7 +228,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
   const hint = picked?.side === 0
     ? pickedCell ? `Choose another cell to move ${PETS[picked.id].name}, or a pet to swap with.` : `Now choose a cell for ${PETS[picked.id].name}.`
     : Object.values(cells).some((id) => PETS[id].passives.some((key) => PASSIVES[key].shuffles))
-      ? 'Surprise! Birthday Phoenix will shuffle both squads when the fight starts. The cells you fill stay the same.'
+      ? 'Surprise! Sprinkles will shuffle both squads when the fight starts. The cells you fill stay the same.'
       : count ? '' : 'Choose a pet to begin.';
 
   const standing = (id, cell) => {

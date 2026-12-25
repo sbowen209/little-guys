@@ -9,6 +9,7 @@ export const PAGES = {
   league: '#squad-battler-league',
   fights: '#squad-battler-fights',
   codex: '#squad-battler-codex',
+  tiers: '#squad-battler-tiers',
   units: '#squad-battler-units',
 };
 

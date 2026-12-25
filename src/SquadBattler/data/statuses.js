@@ -27,10 +27,11 @@ export const STATUSES = {
   advantage: { label: 'Advantage', icon: '▲', hex: '#4ade80', counted: true, good: true, text: `Its next attack deals ${pct(T.ADVANTAGE - 1)} more damage. Each attack uses up one stack.` },
   powerful: { label: 'Powerful', icon: '✹', hex: '#f59e0b', counted: true, good: true, text: `Its next attack deals ${pct(T.POWERFUL - 1)} more damage. Each attack uses up one stack.` },
   energized: { label: 'Energized', icon: '⌁', hex: '#22d3ee', counted: true, good: true, text: 'Gains double special charge on its next action. Each action uses up one stack.' },
+  punch_drunk: { label: 'Punch Drunk', icon: '🥊', hex: '#f43f5e', counted: true, good: true, text: `Deals and takes ${pct(T.PUNCH_DRUNK)} more damage from hits per stack. Does not wear off.` },
   heart:   { label: 'Heart Counter', icon: '♥', hex: '#4ade80', counted: true, good: true, text: `At ${T.HEART_COUNTERS} counters it heals the most hurt ally.` },
 };
 
-/** What Birthday Phoenix can hand out, as listed on its card. Bone Shield is a shield, not a status. */
+/** What Sprinkles can hand out, as listed on its card. Bone Shield is a shield, not a status. */
 export const RANDOM_BUFFS = ['fade', 'zaptap', 'advantage', 'energized', 'powerful', 'bone_shield'];
 export const RANDOM_DEBUFFS = ['burn', 'rend', 'curse', 'paralyzed', 'disadvantage', 'stunt', 'bleed', 'damp', 'sliced', 'poison', 'stun'];
 /** Stacks when it is not simply 1: shock damage for Zaptap, rounds for Stunt. */

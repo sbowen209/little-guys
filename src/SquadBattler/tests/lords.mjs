@@ -3,7 +3,7 @@
  * @description How strong is each lord, and does their record say so? Work is split over
  * worker threads, so it finishes in well under a minute.
  *
- *   node src/SquadBattler/tests/lords.mjs [careful matches per lord]
+ *   node src/SquadBattler/tests/lords.mjs [careful matches per lord] [one lord's id]
  *
  *   record      the share of matches their career says they win
  *   vs lords    the share they win when every lord plays every other lord
@@ -139,25 +139,28 @@ async function runJobs(jobs) {
 
 async function report() {
   const matches = Number(process.argv[2]) || 240;
+  const only = process.argv[3];
+  const chosen = LORDS.map((_, i) => i).filter((i) => !only || LORDS[i].id === only);
   const jobs = [];
   for (let part = 0; part < PARTS; part += 1) {
-    LORDS.forEach((_, lord) => {
+    chosen.forEach((lord) => {
       jobs.push({ job: 'you', lord, careful: true, matches: Math.ceil(matches / PARTS), from: 1000 * (part + 1) + lord });
       jobs.push({ job: 'you', lord, careful: false, matches: 200, from: 5000 * (part + 1) + lord });
     });
     jobs.push({ job: 'ace', fights: 5000, from: 77 + part });
   }
-  LORDS.forEach((_, lord) => jobs.push({ job: 'lords', lord, from: 300 + lord }));
+  chosen.forEach((lord) => jobs.push({ job: 'lords', lord, from: 300 + lord }));
   const done = await runJobs(jobs);
   const pick = (name) => done.filter((_, i) => jobs[i].job === name);
 
   console.log('\nLORDS'.padEnd(27) + 'level   record       vs lords   careful   random   by team: first, second, tiebreaker');
-  LORDS.forEach((lord, i) => {
+  chosen.forEach((i) => {
+    const lord = LORDS[i];
     const { won, lost } = lord.career;
     const you = (careful) => pick('you').filter((r) => r.lord === i && r.careful === careful);
     const share = (runs) => sum(runs, (r) => r.won) / sum(runs, (r) => r.matches);
     const teams = [0, 1, 2].map((t) => sum(you(true), (r) => r.teams[t].won) / Math.max(1, sum(you(true), (r) => r.teams[t].played)));
-    console.log(`  ${lord.name.padEnd(24)}${String(lord.level).padStart(3)}   ${`${won}-${lost}`.padStart(5)} ${pct(won / (won + lost))}      ${pct(pick('lords')[i].share)}      ${pct(share(you(true)))}     ${pct(share(you(false)))}    ${teams.map(pct).join('  ')}`);
+    console.log(`  ${lord.name.padEnd(24)}${String(lord.level).padStart(3)}   ${`${won}-${lost}`.padStart(5)} ${pct(won / (won + lost))}      ${pct(pick('lords').find((r) => r.lord === i).share)}      ${pct(share(you(true)))}     ${pct(share(you(false)))}    ${teams.map(pct).join('  ')}`);
   });
 
   const aces = pick('ace');

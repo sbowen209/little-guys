@@ -33,7 +33,7 @@ import { RANDOM_AMOUNT, RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/s
 
 export const unitDef = (id) => PETS[id] ?? ENEMIES[id];
 
-/** A unit's stats at a team level. Virgil's pets pass none: their levels are already on their cards. */
+/** A unit's stats at a level. Virgil's pets fight at level 1, and pass none. */
 export const statsAt = (def, level = 1, ace = false) => {
   const grow = (key, each) => (1 + (level - 1) * each) * (ace ? T.ACE[key] : 1);
   return { hp: Math.round(def.hp * grow('hp', T.LEVEL_HEALTH)), atk: Math.round(def.atk * grow('atk', T.LEVEL_ATTACK)), physDef: def.physDef, affDef: def.affDef, spc: def.spc };
@@ -158,13 +158,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     const bonus = versus?.roles.includes(target.def_.role) ? versus.times : 1;
     const cursed = attacker.status.curse ? T.CURSE_DAMAGE : 1;
     const mood = ['advantage', 'disadvantage', 'powerful'].reduce((n, key) => n * (attacker.status[key] ? T[key.toUpperCase()] : 1), 1);
+    const drunk = [attacker, target].reduce((n, u) => n * (1 + (u.status.punch_drunk?.amount ?? 0) * T.PUNCH_DRUNK), 1);
     const faded = target.status.fade ? T.FADE_DAMAGE : 1;
     if (target.status.fade && (target.status.fade.amount -= 1) <= 0) delete target.status.fade;
     const dealt = multiply(attacker, 'dealt', { target, battle });
     const taken = multiply(target, 'taken', { attacker, battle });
     const spread = 1 - T.SPREAD + rng.float() * T.SPREAD * 2;
     const amount = Math.max(1, Math.round(
-      power * (attack / defence) * effect * (1 + slices * T.SLICE_BONUS) * bonus * cursed * mood * faded * dealt * taken * spread * fatigue(),
+      power * (attack / defence) * effect * (1 + slices * T.SLICE_BONUS) * bonus * cursed * mood * drunk * faded * dealt * taken * spread * fatigue(),
     ));
     note(target, { effect });
     loseHp(target, amount, attacker);
@@ -431,7 +432,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     // Supports charge the squad when they act, and themselves a little when anyone else does.
     for (const ally of standing(unit.side)) {
       if (ally === unit) continue;
-      if (unit.def_.role === ROLE.SUPPORT) addCharge(ally, T.SUPPORT_BOOST);
+      if (unit.def_.role === ROLE.SUPPORT) addCharge(ally, T.SUPPORT_BOOST * multiply(unit, 'supportBoost'));
       if (ally.def_.role === ROLE.SUPPORT) gainCharge(ally, T.SUPPORT_SHARE);
     }
     // A curse picked up during this very action is spared, so it always costs a full one.

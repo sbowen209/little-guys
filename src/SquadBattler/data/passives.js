@@ -7,6 +7,7 @@
  *   attack         { ... }          merged into the unit's basic attack (cards.js)
  *   burnPower      number           multiplies the damage of burns this unit causes
  *   debuffImmune   true             no debuff sticks.   immuneTo   one status that does not
+ *   supportBoost   number           multiplies the charge a Support gives its allies
  *   spcScale       ({ self, allies })                 -> multiplier on its Special charge stat
  *   dealt          ({ self, target, battle })         -> multiplier on damage dealt
  *   taken          ({ self, attacker, battle })       -> multiplier on damage taken
@@ -25,10 +26,13 @@
  */
 
 import { areAdjacent } from '../rules/grid.js';
+import { TUNING as T } from '../rules/tuning.js';
 import { ROLE } from '../../Pets/data/constants.js';
 
-const BOND_GUARD = 0.75;
-const BOND_SPC = 1.5;
+const percent = (n) => `${Math.round(n * 100)}%`;
+
+const BOND_GUARD = 0.8;
+const BOND_SPC = 1.4;
 const BOND_POWER = 14;
 const BURST_PER_STACK = 6;
 const PACK_GUARD = 0.55;
@@ -40,35 +44,29 @@ const neighbours = (self, allies) =>
   allies.filter((ally) => ally !== self && ally.alive !== false && areAdjacent(ally.cell, self.cell));
 const partnerOf = (self, allies) => neighbours(self, allies).find((ally) => ally.passives.includes('lovey_dovey'));
 
+/* Fluffy and Fuzzy share these four with the wild hellhounds, who have weaker versions. */
+const more = (times) => `${Math.round((times - 1) * 100)}% more damage`;
+const burnsOnHit = (chance, odds) => ({
+  name: 'Hellfire', text: `Attacks have a ${odds} chance to burn.`, attack: { inflict: [{ status: 'burn', chance }] },
+});
+const burnsHurt = (times, much) => ({ name: 'Hell Flames', text: `Its burns hurt ${much} anyone else's.`, burnPower: times });
+const versusHealthy = (times) => ({
+  name: 'Intimidating', text: `${more(times)} to enemies above 85% health.`, dealt: ({ target }) => (target.hp / target.maxHp > 0.85 ? times : 1),
+});
+const versusHurt = (times) => ({
+  name: 'Relentless', text: `${more(times)} to enemies below 35% health.`, dealt: ({ target }) => (target.hp / target.maxHp < 0.35 ? times : 1),
+});
+
 export const PASSIVES = {
   /* ── Virgil's pets ──────────────────────────────────────────────── */
-  hellfire: {
-    name: 'Hellfire',
-    text: 'Attacks have a 1 in 3 chance to burn.',
-    attack: { inflict: [{ status: 'burn', chance: 1 / 3 }] },
-  },
-
-  hell_flames: {
-    name: 'Hell Flames',
-    text: 'Its burns hurt twice as much as anyone else\'s.',
-    burnPower: 2,
-  },
-
-  intimidating: {
-    name: 'Intimidating',
-    text: '50% more damage to enemies above 85% health.',
-    dealt: ({ target }) => (target.hp / target.maxHp > 0.85 ? 1.5 : 1),
-  },
-
-  relentless: {
-    name: 'Relentless',
-    text: '50% more damage to enemies below 35% health.',
-    dealt: ({ target }) => (target.hp / target.maxHp < 0.35 ? 1.5 : 1),
-  },
+  hellfire: burnsOnHit(1 / 2, '1 in 2'),
+  hell_flames: burnsHurt(2, 'twice as much as'),
+  intimidating: versusHealthy(1.5),
+  relentless: versusHurt(1.5),
 
   lovey_dovey: {
     name: 'Lovey Dovey',
-    text: 'While Lovey and Dovey stand in adjacent cells, both have 50% more Special charge and take 25% less damage from hits.',
+    text: `While Lovey and Dovey stand in adjacent cells, both have ${percent(BOND_SPC - 1)} more Special charge and take ${percent(1 - BOND_GUARD)} less damage from hits.`,
     spcScale: ({ self, allies }) => (partnerOf(self, allies) ? BOND_SPC : 1),
     taken: ({ self, battle }) => (partnerOf(self, battle.alliesOf(self)) ? BOND_GUARD : 1),
   },
@@ -108,8 +106,10 @@ export const PASSIVES = {
 
   open_wounds: {
     name: 'Open Wounds',
-    text: '30% more damage to enemies that are already Sliced.',
+    text: '30% more damage to enemies that are already Sliced, and each hit on them adds 1 Bleed.',
     dealt: ({ target }) => (target.status.sliced ? 1.3 : 1),
+    // This hit has just added a slice of its own, so "already" means two.
+    onHit: ({ self, target, battle }) => { if (target.status.sliced?.amount > 1) battle.inflict(self, target, { status: 'bleed', amount: 1 }); },
   },
 
   first_impression: {
@@ -127,6 +127,7 @@ export const PASSIVES = {
   toxic_terrain: {
     name: 'Toxic Terrain',
     text: 'Every round starts with 1 Poison on everyone else, allies too.',
+    legendary: true,
     onRoundStart: ({ self, battle }) => {
       const others = [...battle.foesOf(self), ...battle.alliesOf(self).filter((ally) => ally !== self)];
       battle.effect(self, 'Toxic Terrain', () => {
@@ -183,6 +184,16 @@ export const PASSIVES = {
     },
   },
 
+  punch_drunk: {
+    name: 'Punch Drunk',
+    text: `Every round, everyone in the arena deals and takes ${percent(T.PUNCH_DRUNK)} more damage from hits, and it adds up. That includes Fruit Punch.`,
+    legendary: true,
+    onRoundStart: ({ self, battle }) => {
+      const everyone = [...battle.alliesOf(self), ...battle.foesOf(self)];
+      battle.effect(self, 'Punch Drunk', () => { for (const unit of everyone) battle.inflict(self, unit, { status: 'punch_drunk' }); }, [], null, { quick: true });
+    },
+  },
+
   spiked: {
     name: 'Spiked',
     text: `Every hit it takes adds ${SPIKED_STEP} Attack for the rest of the fight, up to ${SPIKED_MAX}.`,
@@ -195,6 +206,11 @@ export const PASSIVES = {
   },
 
   /* ── Wild pets ──────────────────────────────────────────────────── */
+  wild_hellfire: burnsOnHit(1 / 3, '1 in 3'),
+  wild_hell_flames: burnsHurt(1.5, 'one and a half times as much as'),
+  wild_intimidating: versusHealthy(1.35),
+  wild_relentless: versusHurt(1.35),
+
   thick_fur: {
     name: 'Thick Fur',
     text: 'Immune to burn, poison, stuns and every other debuff.',
@@ -221,7 +237,8 @@ export const PASSIVES = {
 
   famine_feast: {
     name: 'Famine Feast',
-    text: 'After knocking out an enemy, gains 25 Attack for the rest of the fight.',
+    text: 'Always attacks the weakest enemy it can reach. After knocking one out, gains 25 Attack for the rest of the fight.',
+    attack: { pick: 'weakest' },
     onKill: ({ self }) => { self.atk += 25; },
   },
 
@@ -233,8 +250,8 @@ export const PASSIVES = {
 
   chain_lightning: {
     name: 'Chain Lightning',
-    text: 'Attacks also arc to one unit next to the target for half damage.',
-    attack: { shape: 'fork', spill: 0.5 },
+    text: 'Attacks also arc to one unit next to the target for 70% damage.',
+    attack: { shape: 'fork', spill: 0.7 },
   },
 
   supercharge: {
@@ -245,8 +262,8 @@ export const PASSIVES = {
 
   flame_aura: {
     name: 'Flame Aura',
-    text: 'Whoever hits it has a 25% chance to be burned.',
-    onStruck: ({ self, attacker, battle }) => battle.inflict(self, attacker, { status: 'burn', chance: 0.25 }),
+    text: 'Burns everyone that hits it.',
+    onStruck: ({ self, attacker, battle }) => battle.inflict(self, attacker, { status: 'burn' }),
   },
 
   afterburn: {
@@ -258,6 +275,12 @@ export const PASSIVES = {
       const front = foes.filter((f) => Math.floor((f.cell - 1) / 3) === depth);
       battle.effect(self, 'Afterburn', () => { for (const foe of front) battle.inflict(self, foe, { status: 'burn' }); }, front.map((f) => f.cell), 1 - self.side);
     },
+  },
+
+  live_wire: {
+    name: 'Live Wire',
+    text: 'Gives its allies twice as much special charge as other Supports when it acts.',
+    supportBoost: 2,
   },
 
   parting_charge: {
@@ -298,12 +321,10 @@ export const PASSIVES = {
 
   stage_fright: {
     name: 'Stage Fright',
-    text: 'When the fight starts, 2 random enemies are Stunted: they cannot use a special until the end of round 3.',
+    text: 'When the fight starts, a random enemy is Stunted: it cannot use its special until the end of round 3.',
     onFightStart: ({ self, battle }) => {
-      const pool = [...battle.foesOf(self)];
-      const chosen = [];
-      while (pool.length && chosen.length < 2) chosen.push(pool.splice(Math.floor(battle.rng.float() * pool.length), 1)[0]);
-      battle.effect(self, 'Stage Fright', () => { for (const foe of chosen) battle.inflict(self, foe, { status: 'stunt', amount: 3 }); }, chosen.map((f) => f.cell), 1 - self.side);
+      const foe = battle.rng.pick(battle.foesOf(self));
+      battle.effect(self, 'Stage Fright', () => battle.inflict(self, foe, { status: 'stunt', amount: 3 }), [foe.cell], 1 - self.side);
     },
   },
 
@@ -371,8 +392,8 @@ export const PASSIVES = {
 
   electrofang: {
     name: 'Electrofang',
-    text: 'Attacks have a 1 in 3 chance to add another Stun Counter.',
-    attack: { inflict: [{ status: 'counter', amount: 1, chance: 1 / 3 }] },
+    text: 'Attacks have a 1 in 2 chance to add another Stun Counter.',
+    attack: { inflict: [{ status: 'counter', amount: 1, chance: 1 / 2 }] },
   },
 
   electrocyclone: {

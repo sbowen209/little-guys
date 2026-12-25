@@ -4,7 +4,8 @@ import { PAGES } from '../routes.js';
 import { assetUrl } from '../../utils/assets.js';
 import { SharedStatus } from './Parts.jsx';
 
-const TABS = [['league', 'League'], ['fights', 'Single fights'], ['codex', 'Codex'], ['units', 'Unit guide']];
+/** Page, name, and a shorter name for phones. */
+const TABS = [['league', 'League'], ['fights', 'Single fights', 'Fights'], ['codex', 'Codex'], ['tiers', 'Tier list', 'Tiers'], ['units', 'Unit guide', 'Guide']];
 
 /** `onGo(page)` runs even when you are already on that page, so a tab always takes you to its start. */
 export default function NavBar({ page, onGo, onLeave, cloudStatus, openMatches }) {
@@ -16,9 +17,9 @@ export default function NavBar({ page, onGo, onLeave, cloudStatus, openMatches }
         <span>Squad Battler</span>
       </a>
       <nav aria-label="Squad Battler">
-        {TABS.map(([to, label]) => (
+        {TABS.map(([to, label, short = label]) => (
           <a key={to} {...link(to)}>
-            {label}{to === 'league' && openMatches > 0 && <b title={`${openMatches} league ${openMatches > 1 ? 'matches' : 'match'} in play`}>{openMatches}</b>}
+            <span className="sq-nav__long">{label}</span><span className="sq-nav__short">{short}</span>{to === 'league' && openMatches > 0 && <b title={`${openMatches} league ${openMatches > 1 ? 'matches' : 'match'} in play`}>{openMatches}</b>}
           </a>
         ))}
       </nav>

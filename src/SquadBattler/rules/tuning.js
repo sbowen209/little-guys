@@ -1,7 +1,7 @@
 /**
  * @file rules/tuning.js
- * @description Every global number in one place. Unit stats come from the Pet
- * Battler cards (data/cards.js); moves live in data/pets.js and data/enemies.js.
+ * @description Every global number in one place. Unit stats are in data/stats.js;
+ * moves live in data/pets.js and data/enemies.js.
  */
 
 export const TUNING = {
@@ -58,6 +58,9 @@ export const TUNING = {
   REND_DEFENCE: 0.5,
   /** A Cursed unit deals this share of its damage. */
   CURSE_DAMAGE: 0.5,
+
+  /** Extra damage dealt, and taken, per stack of Punch Drunk. Everyone gains one a round while Fruit Punch stands. */
+  PUNCH_DRUNK: 0.1,
 
   /** One stack each is spent per attack. */
   ADVANTAGE: 1.3,

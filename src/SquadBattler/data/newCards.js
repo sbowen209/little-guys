@@ -3,11 +3,11 @@
  * @description Cards that are not in the Pet Battler yet, in its own format
  * (src/Pets/data/species.js), so each can move there unchanged later.
  *
- * Birthday Phoenix is as authored: 5 HP, 35 / 35 / 35, Healer, defends as Spirit,
+ * Sprinkles, a Birthday Phoenix, is as authored: 5 HP, 35 / 35 / 35, Healer, defends as Spirit,
  * Surprise!, Cake, Birthday Beam and Present. The card gives no offensive type, so
  * Spirit is used for that too.
  *
- * Fruit Punch came with a name and a picture. Its role, types and stats are a first
+ * Fruit Punch, a Sasquash, came with a name and a picture. Its role, types and stats are a first
  * draft, in the range of Virgil's other pets.
  */
 
@@ -16,7 +16,8 @@ import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
 export const NEW_CARDS = {
   birthday_phoenix: {
     id: 'birthday_phoenix',
-    name: 'Birthday Phoenix',
+    name: 'Sprinkles',
+    species: 'Birthday Phoenix',
     family: 'phoenix',
     role: ROLE.HEALER,
     typing: { offensive: ELEMENT.SPIRIT, defensive: ELEMENT.SPIRIT },
@@ -28,6 +29,7 @@ export const NEW_CARDS = {
   fruit_punch: {
     id: 'fruit_punch',
     name: 'Fruit Punch',
+    species: 'Sasquash',
     family: 'gorilla',
     role: ROLE.TANK,
     typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.SHADOW },

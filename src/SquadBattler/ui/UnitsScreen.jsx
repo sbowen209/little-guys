@@ -6,7 +6,6 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { statsAt } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
 import { PETS } from '../data/pets.js';
@@ -21,11 +20,8 @@ import { AttackIcon, ShapeIcon, Sprite } from './Parts.jsx';
 
 const teamOf = (id) => TEAMS.find((team) => Object.values(team.cells).includes(id));
 
-/** Wild pets are shown at the level they fight at, so the numbers match the fight. */
-const asEntry = (def, wild) => {
-  const team = wild ? teamOf(def.id) : null;
-  return { ...def, ...statsAt(def, team?.level), def, wild, team, level: team?.level ?? def.level };
-};
+/** Everyone is shown at level 1, so pets can be compared. Wild ones gain Health and Attack with their level. */
+const asEntry = (def, wild) => ({ ...def, def, wild });
 const OWN = Object.values(PETS).map((def) => asEntry(def, false));
 const WILD = TEAMS.flatMap((team) => Object.values(team.cells)).map((id) => asEntry(ENEMIES[id], true));
 const EVERYONE = [...OWN, ...WILD];
@@ -177,9 +173,7 @@ function PickerCard({ unit, selected, onSelect }) {
 function Showcase({ unit }) {
   const role = ROLES[unit.role];
   const attack = typeMeta(unit.attackType);
-  const eyebrow = unit.wild
-    ? `${unit.boss ? 'Boss of ' : ''}${unit.team.name}, level ${unit.level}`
-    : `Level ${unit.level}`;
+  const eyebrow = `${unit.wild ? (unit.boss ? `Boss of ${teamOf(unit.id).name}` : 'Wild pet') : `Virgil's ${unit.species}`}, at level 1`;
   const words = keywords(unit);
   return (
     <main className="relative z-10 grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_36%]">
@@ -200,7 +194,7 @@ function Showcase({ unit }) {
             <Pill hex={attack.hex}><span aria-hidden="true">{attack.icon}</span>{attack.label} attack</Pill>
             <Pill hex="#a8a29e"><AttackIcon attack={unit.reach} size={13} />{ATTACK_LABEL[unit.reach]}</Pill>
           </div>
-          {unit.flavour && <p className="mt-3 max-w-2xl border-l-2 border-stone-700 pl-4 text-lg italic text-stone-400">{unit.flavour}</p>}
+          {unit.about && <p className="mt-3 max-w-2xl border-l-2 border-stone-700 pl-4 text-base leading-snug text-stone-300">{unit.about}</p>}
 
           <div className="mt-3 grid max-w-5xl grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
             {STATS.map((stat) => <StatBadge key={stat.key} stat={stat} unit={unit} />)}
@@ -327,9 +321,11 @@ const TABS = [
   { id: 'compare', label: 'Compare', on: 'border-sky-400 text-sky-300 shadow-[0_4px_20px_-5px_rgba(56,189,248,0.4)]' },
 ];
 
-export default function UnitsScreen() {
-  const [tab, setTab] = useState('own');
-  const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0] });
+/** `first` is the pet to start on, when you came here for one. */
+export default function UnitsScreen({ first }) {
+  const asked = EVERYONE.find((u) => u.id === first);
+  const [tab, setTab] = useState(asked?.wild ? 'wild' : 'own');
+  const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0], ...(asked && { [asked.wild ? 'wild' : 'own']: asked }) });
   const roster = tab === 'own' ? OWN : WILD;
   const unit = picked[tab];
 
