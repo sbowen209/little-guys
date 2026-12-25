@@ -1,0 +1,129 @@
+/**
+ * Mount racing: two mounts race one lap of The Oval, on dice. This file moves between the pages
+ * (routes.js) and runs the races. Rules are in rules/, mounts and abilities in data/, what is kept in
+ * save/, and everything visible in ui/.
+ */
+
+import { useCallback, useEffect, useState } from 'react';
+import { PAGES, pageOf } from './routes.js';
+import { entrantOf, newRivals } from './data/mounts.js';
+import { newCircuit, nextHeat, runHeat } from './rules/circuit.js';
+import { diceFrom, newSeed, seeded } from './rules/dice.js';
+import { runRace } from './rules/race.js';
+import { useRacing } from './save/useRacing.js';
+import { artOf } from './ui/looks.js';
+import TopNav from '../SquadBattler/ui/TopNav.jsx';
+import '../SquadBattler/ui/squad.css';
+import '../SquadBattler/ui/pages.css';
+import './ui/pages.css';
+import HomeScreen from './ui/HomeScreen.jsx';
+import CircuitScreen from './ui/CircuitScreen.jsx';
+import CircuitBoard, { QuickResult } from './ui/ResultScreen.jsx';
+import QuickScreen from './ui/QuickScreen.jsx';
+import StableScreen from './ui/StableScreen.jsx';
+import HistoryScreen from './ui/HistoryScreen.jsx';
+import RaceScreen from './ui/RaceScreen.jsx';
+
+const TABS = [
+  { page: 'circuit', label: 'Wager circuit', short: 'Circuit', icon: 'M6 22V3h12.500L15.500 8l3 5H6' },
+  { page: 'quick', label: 'Quick race', short: 'Quick', icon: 'M4 5l7 7-7 7M12.500 5l7 7-7 7' },
+  { page: 'stable', label: 'Stable', icon: 'M3 11L12 4l9 7M5.500 9.500V20h13V9.500M9.500 20v-6.500h5V20' },
+  { page: 'history', label: 'History', icon: 'M12 7v5.500l3.500 2M3.800 9.500a8.700 8.700 0 1 1-.3 5M3.500 4.500v5h5' },
+].map((tab) => ({ ...tab, href: PAGES[tab.page] }));
+
+const BET = 100;
+/** A new plan keeps the mounts and bets of the one before. */
+const planOf = (count, before) => ({
+  practice: before?.practice ?? false,
+  rivals: newRivals(count),
+  picks: Array.from({ length: count }, (_, i) => before?.picks[i] ?? { mount: 'plum', stake: BET }),
+});
+
+export default function Racing({ onBack }) {
+  const store = useRacing();
+  const { saved, open, cloudStatus } = store;
+  /** `visit` changes on every move, so each page starts fresh. */
+  const [place, setPlace] = useState(() => ({ page: pageOf(window.location.hash), visit: 0 }));
+  const [plan, setPlan] = useState(() => planOf(3));
+  const [pair, setPair] = useState(() => [entrantOf('bolt_bison'), entrantOf('perseus')]);
+  /** The race on screen, and the one that was just run: { kind, race, racers }. */
+  const [running, setRunning] = useState(null);
+  const [last, setLast] = useState(null);
+  const [speed, setSpeed] = useState(1);
+
+  const go = useCallback((page) => {
+    setPlace(({ visit }) => ({ page, visit: visit + 1 }));
+    setRunning(null);
+    setLast(null);
+    window.location.hash = PAGES[page];
+  }, []);
+  useEffect(() => {
+    // Back, Forward and typed links. A move made by go() is already there.
+    const follow = () => {
+      const page = pageOf(window.location.hash);
+      setPlace((now) => (page === now.page ? now : { page, visit: now.visit + 1 }));
+      if (page !== place.page) { setRunning(null); setLast(null); }
+    };
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, [place.page]);
+  useEffect(() => { window.scrollTo(0, 0); }, [place, running, last]);
+
+  const runNext = (circuit) => {
+    const heat = circuit.heats[nextHeat(circuit)];
+    setLast(null);
+    setRunning({ kind: 'circuit', heat: circuit.results.length, race: runHeat(heat), racers: [heat.player, heat.rival] });
+  };
+  const startCircuit = () => {
+    const circuit = newCircuit(plan.picks.map(({ mount, stake }, i) => ({ mount: { id: mount, ...saved.mounts[mount] }, rival: plan.rivals[i], stake })), plan.practice);
+    store.startCircuit(circuit);
+    runNext(circuit);
+  };
+  const endCircuit = () => {
+    store.closeCircuit();
+    setLast(null);
+    setPlan((old) => planOf(old.rivals.length, old));
+  };
+  const runQuick = () => {
+    setLast(null);
+    setRunning({ kind: 'quick', race: runRace(pair, diceFrom(seeded(newSeed()))), racers: pair });
+  };
+  const done = (used) => {
+    setSpeed(used);
+    if (running.kind === 'circuit') store.finishHeat(running.race);
+    setLast(running);
+    setRunning(null);
+  };
+
+  const { page, visit } = place;
+  const heat = running?.kind === 'circuit' ? open?.heats[running.heat] : null;
+  return (
+    <>
+      <TopNav
+        className="rc-nav" game={{ name: 'Mount Racing', picture: artOf('buoffolaunt.plum'), href: PAGES.home }}
+        tabs={TABS.map((tab) => (tab.page === 'circuit' && open ? { ...tab, badge: 1, hint: 'A circuit in play' } : tab))}
+        page={page} onGo={go} onLeave={onBack} cloudStatus={cloudStatus}
+      />
+      <div className="sq-root rc-root" key={visit}>
+        {running ? (
+          <RaceScreen
+            race={running.race} racers={running.racers} startSpeed={speed} onDone={done} onLeave={() => setRunning(null)}
+            note={heat && open.heats.length > 1 ? `Heat ${running.heat + 1} of ${open.heats.length}` : null} bet={heat && !open.practice && heat.stake ? `Bet $${heat.stake}` : null}
+          />
+        ) : (
+          <>
+            {page === 'home' && <HomeScreen saved={saved} open={open} onGo={go} onLeave={onBack} cloudStatus={cloudStatus} />}
+            {page === 'circuit' && (open
+              ? <CircuitBoard circuit={open} last={last?.kind === 'circuit' ? last : null} onRun={() => runNext(open)} onEnd={endCircuit} />
+              : <CircuitScreen plan={plan} mounts={saved.mounts} onPlan={(patch) => setPlan((old) => ({ ...old, ...patch }))} onNewRivals={(count) => setPlan((old) => planOf(count, old))} onStart={startCircuit} onStable={() => go('stable')} />)}
+            {page === 'quick' && (last?.kind === 'quick'
+              ? <QuickResult last={last} onAgain={runQuick} onChange={() => setLast(null)} />
+              : <QuickScreen pair={pair} onPair={setPair} onStart={runQuick} />)}
+            {page === 'stable' && <StableScreen mounts={saved.mounts} onEdit={store.editMount} />}
+            {page === 'history' && <HistoryScreen saved={saved} onRemove={store.removeRace} onClear={store.clearRaces} onCircuit={() => go('circuit')} />}
+          </>
+        )}
+      </div>
+    </>
+  );
+}

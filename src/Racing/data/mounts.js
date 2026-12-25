@@ -216,3 +216,6 @@ const BY_ART = new Map([...LOOKS.values()].map((look) => [look.art, look.id]));
 /** { id, mountId, skinId, name, art, faces }, or undefined when there is no such look. */
 export const lookOf = (id) => LOOKS.get(id);
 export const lookByArt = (art) => BY_ART.get(art);
+
+/** A mount as it is, for a quick race. */
+export const entrantOf = (mountId) => ({ look: mountId, name: lookOf(mountId).name, level: 1, racingStats: { ...MOUNTS[mountId].baseStats }, passives: [] });

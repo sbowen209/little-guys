@@ -1,0 +1,142 @@
+/**
+ * @file ui/describe.js
+ * @description Everything the race says, in one place: what a beat means, what is on a mount, and
+ * what a place on the track does. No React.
+ */
+
+import { nextFeature } from '../rules/track.js';
+import { PASSIVES } from '../data/passives.js';
+
+export const STATS = {
+  speed: { label: 'Speed', text: 'Rolled on a straight.' },
+  jump: { label: 'Jump', text: 'Rolled at a jump. The higher Jump also goes first.' },
+  turning: { label: 'Turning', text: 'Rolled in a turn.' },
+};
+export const STAT_IDS = Object.keys(STATS);
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const spaces = (n) => plural(n, 'space');
+export const money = (n) => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US')}`;
+export const signed = (n) => (n > 0 ? `+${money(n)}` : money(n));
+export const percent = (share) => `${Math.round(share * 100)}%`;
+
+/* ── ON A MOUNT ──────────────────────────────────────────────────── */
+
+/** `icon` is one of SquadBattler/ui/StatusIcon.jsx. */
+const STATUSES = {
+  slowed: { label: 'Dazed', icon: 'stun', hex: '#c9871f', good: false, text: 'It fell at a jump. Its next roll is halved.' },
+  charged: { label: 'Charged', icon: 'zaptap', hex: '#d9a916', good: true, text: 'Its next roll is made twice, and the better one counts.' },
+  resilient: { label: 'Resilient', icon: 'powerful', hex: '#3f9b57', good: true, text: 'It started this turn 3 or more spaces behind. Adds 1 to every roll.' },
+  strides: { label: 'Strider', icon: 'fade', hex: '#2f8fc4', good: true, text: 'Added to its next Speed roll.' },
+};
+/** What is on a mount right now: [{ id, label, icon, hex, good, text, amount? }]. */
+export const statusesOf = (state) => Object.keys(STATUSES).filter((id) => state[id]).map((id) => ({ id, ...STATUSES[id], ...(id === 'strides' && { amount: state.strides }) }));
+
+/** The chance that one roll reaches `need`. */
+export const chanceOf = ({ sides, bonus = 0, twice = false }, need) => {
+  const one = Math.min(1, Math.max(0, (sides + bonus - need + 1) / sides));
+  return twice ? 1 - (1 - one) ** 2 : one;
+};
+/** The next jump, and how likely this mount is to clear it as it stands. Null when none are left. */
+export const nextJump = (racer, state) => {
+  let next = nextFeature(state.at);
+  while (next.kind === 'turn') next = nextFeature(next.at);
+  if (next.kind !== 'jump') return null;
+  const has = (id) => racer.passives.includes(id) && !state.used.includes(id);
+  const tunnel = has('tunneling');
+  return { ...next, away: next.at - state.at, tunnel, chance: tunnel ? 1 : chanceOf({ sides: racer.racingStats.jump, bonus: state.resilient ? 1 : 0, twice: state.charged || has('jumper') }, next.need) };
+};
+
+/* ── ON THE TRACK ────────────────────────────────────────────────── */
+
+export const FEATURE_TEXT = {
+  jump: ({ need }) => ({ title: `Jump ${need}`, text: `Every mount that gets here rolls Jump. ${need} or more clears it, and the move goes on. Less is a fall: the move ends, and its next roll is halved.` }),
+  turn: ({ at, to }) => ({ title: 'Turn', text: `A move stops here, and spaces left over are lost. From space ${at} to ${to} mounts roll Turning instead of Speed.` }),
+  finish: ({ at }) => ({ title: 'Finish', text: `The first mount to reach space ${at} wins at once.` }),
+};
+export const nextText = (next) => {
+  if (next.kind === 'jump') return `Jump ${next.need} in ${spaces(next.away)}`;
+  return `${next.kind === 'turn' ? 'Turn' : 'Finish'} in ${spaces(next.away)}`;
+};
+
+/* ── ONE BEAT ────────────────────────────────────────────────────── */
+
+const nameOf = (passive) => PASSIVES[passive].name;
+/** How a roll came about: '9 and 17, keeps 17', '+2 Strider', 'Halved to 8'. Each is [words, tone]. */
+const workings = ({ throw: { plus, twice }, rolls, value, halved, spaces: moved }) => {
+  const bonus = plus.reduce((n, [, amount]) => n + amount, 0);
+  const dice = rolls.map((n) => n - bonus);
+  return [
+    twice.length ? [`Rolled ${dice[0]} and ${dice[1]}, keeps ${Math.max(...dice)}`] : (plus.length || halved) && [`Rolled ${dice[0]}`],
+    ...plus.map(([passive, amount]) => [`+${amount} ${nameOf(passive)}`, 'good']),
+    halved && [`${value} halved to ${moved}`, 'bad'],
+  ].filter(Boolean);
+};
+
+/**
+ * A beat in words: { title, notes: [[words, tone]] }. A tone is 'good', 'bad' or nothing. `since` is
+ * the roll this move belongs to.
+ */
+export const sayBeat = (beat, racers, since) => {
+  const [me, other] = beat.actor === null ? [] : [racers[beat.actor], racers[1 - beat.actor]];
+  const say = (title, ...notes) => ({ title, notes: notes.filter(Boolean) });
+  switch (beat.type) {
+    case 'start': return say('At the line', ['First past the finish wins']);
+    case 'first':
+      if (beat.how === 'stat') return say('Goes first', [`Jump ${beat.dice[beat.actor]} against ${beat.dice[1 - beat.actor]}`]);
+      return beat.tie ? say('Level', ['Both roll again']) : say('Goes first', ['The higher roll starts']);
+    case 'ready': {
+      const { stat, plus, twice } = beat.throw;
+      return say(`Rolls ${STATS[stat].label}`,
+        ...twice.map((passive) => [`${nameOf(passive)}: rolls twice`, 'good']),
+        ...plus.map(([passive, amount]) => [`+${amount} ${nameOf(passive)}`, 'good']),
+        beat.halved && ['Dazed: halved', 'bad'],
+        [nextText(nextFeature(beat.racers[beat.actor].at))]);
+    }
+    case 'roll': return say(`Moves ${beat.spaces}`, ...workings(beat), beat.charged && [`${nameOf('super_charged')}: next roll is made twice`, 'good']);
+    case 'move': return beat.glide ? say(`Glides ${beat.to - beat.from} more`, [nameOf('winged'), 'good']) : { ...say(`Moves ${since.spaces}`), notes: workings(since) };
+    case 'jump': return say(`Rolls ${beat.value} to jump`, [`Needs ${beat.need}`], ...workings(beat));
+    case 'over': return say(beat.how === 'tunnel' ? 'Goes under the jump' : 'Clears the jump', beat.how === 'tunnel' && [`${nameOf('tunneling')}: no roll needed`, 'good'], beat.glide > 0 && [`+${beat.glide} ${nameOf('winged')}`, 'good']);
+    case 'fall': return beat.saved ? say('Stops at the jump', [`${nameOf('headstrong')}: next roll is not halved`, 'good']) : say('Falls at the jump', ['Next roll is halved', 'bad']);
+    case 'corner': return say('Stops for the turn', [`${spaces(beat.lost)} lost`, 'bad']);
+    case 'finish': return say(`${me.name} wins`, [`${spaces(beat.racers[beat.actor].at - beat.racers[1 - beat.actor].at)} ahead of ${other.name}`]);
+    default: return say('');
+  }
+};
+
+/** The few words that rise from a mount: [[words, tone]], or null. */
+export const popOf = (beat) => {
+  if (beat.type === 'over') return [beat.how === 'tunnel' ? ['Tunneled', 'good'] : ['Cleared', 'good'], beat.glide > 0 && [`Winged +${beat.glide}`, 'air']].filter(Boolean);
+  if (beat.type === 'fall') return beat.saved ? [['Headstrong', 'good']] : [['Fell', 'bad']];
+  if (beat.type === 'corner') return [[`${spaces(beat.lost)} lost`, 'warn']];
+  return null;
+};
+
+/** Who leads, in words, for the sign over the race. */
+export const leadText = (racers, states) => {
+  const gap = states[0].at - states[1].at;
+  if (!gap) return states[0].at ? 'Level' : null;
+  return `${racers[gap > 0 ? 0 : 1].name} leads by ${Math.abs(gap)}`;
+};
+
+/** The race as a list of turns for the log: [{ index, round, actor, lines: [[words, tone]] }]. */
+export const turnsIn = (beats, upTo) => {
+  const turns = [];
+  for (const [index, beat] of beats.slice(0, upTo + 1).entries()) {
+    if (beat.type === 'ready') turns.push({ index, round: beat.round, actor: beat.actor, lines: [] });
+    const lines = turns.at(-1)?.lines;
+    if (!lines) continue;
+    if (beat.type === 'roll') {
+      const how = workings(beat).map(([words]) => words).join(', ');
+      lines.push([`${STATS[beat.throw.stat].label} ${beat.spaces}${how ? ` (${how})` : ''}`]);
+    }
+    if (beat.type === 'jump') lines.push([`Jump ${beat.value}, needed ${beat.need}${beat.cleared ? ': cleared' : ''}`, beat.cleared ? 'good' : 'bad']);
+    if (beat.type === 'over' && beat.how === 'tunnel') lines.push(['Tunneled under the jump', 'good']);
+    if (beat.type === 'over' && beat.glide) lines.push([`Winged, ${beat.glide} more`, 'good']);
+    if (beat.type === 'fall') lines.push(beat.saved ? ['Headstrong, not dazed', 'good'] : ['Fell, next roll halved', 'bad']);
+    if (beat.type === 'corner') lines.push([`Stopped for the turn, ${beat.lost} lost`, 'bad']);
+    if (beat.type === 'finish') lines.push(['Won the race', 'good']);
+    turns.at(-1).at = beat.racers[turns.at(-1).actor].at;
+  }
+  return turns;
+};

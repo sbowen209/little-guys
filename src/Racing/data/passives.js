@@ -17,3 +17,6 @@ export const PASSIVES = {
 };
 
 export const PASSIVE_IDS = Object.keys(PASSIVES);
+
+/** A list of abilities with one switched on or off. */
+export const withPassive = (list, id, on) => (on ? [...list, id] : list.filter((other) => other !== id));

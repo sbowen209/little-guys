@@ -9,7 +9,8 @@ import { scoreOfEntry } from '../codex/entries.js';
 import { sizeOf } from '../rules/formation.js';
 import { PAGES } from '../routes.js';
 import Coliseum from './Coliseum.jsx';
-import { Crest, Faces, SharedStatus, Sprite } from './Parts.jsx';
+import { SharedStatus } from './Basics.jsx';
+import { Crest, Faces, Sprite } from './Parts.jsx';
 
 /** A few faces for the cover of the unit guide. */
 const GUIDE = ['fruit_punch', 'syrup', 'birthday_phoenix', 'cerberus'];

@@ -8,7 +8,8 @@ import { PETS, PET_IDS } from '../data/pets.js';
 import { lordOf } from '../data/lords.js';
 import { gameTitle, squadTitle } from './describe.js';
 import SquadBoard from './SquadBoard.jsx';
-import { ConfirmButton, Crest, Sprite } from './Parts.jsx';
+import { ConfirmButton } from './Basics.jsx';
+import { Crest, Sprite } from './Parts.jsx';
 
 function GameTab({ match, index, shown, onShow }) {
   const squad = match.squads[index];

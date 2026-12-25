@@ -13,7 +13,8 @@ export const SPEEDS = [1, 2, 4];
 /** A beat that comes late shortens the next one, but by no more than this many milliseconds. */
 const MOST_LATE = 200;
 
-export function usePlayback(beats, { startSpeed = 1 } = {}) {
+/** `hold` is how long a beat stays, in milliseconds at 1x. */
+export function usePlayback(beats, { startSpeed = 1, hold = holdFor } = {}) {
   const last = beats.length - 1;
   const [index, setIndex] = useState(0);
   const [speed, setSpeed] = useState(startSpeed);
@@ -31,7 +32,7 @@ export function usePlayback(beats, { startSpeed = 1 } = {}) {
     const sleep = () => {
       current = at.current;
       since = performance.now();
-      timer = setTimeout(wake, Math.max(0, holdFor(beats[at.current.index]) - at.current.spent) / speed);
+      timer = setTimeout(wake, Math.max(0, hold(beats[at.current.index]) - at.current.spent) / speed);
     };
     const stop = () => {
       if (!timer) return;
@@ -43,10 +44,10 @@ export function usePlayback(beats, { startSpeed = 1 } = {}) {
       stop();
       const now = at.current;
       if (now.index === last) { setFinished(true); return; }
-      let left = Math.min(now.spent - holdFor(beats[now.index]), MOST_LATE * speed);
+      let left = Math.min(now.spent - hold(beats[now.index]), MOST_LATE * speed);
       now.index += 1;
-      while (now.index < last && left >= holdFor(beats[now.index])) {
-        left -= holdFor(beats[now.index]);
+      while (now.index < last && left >= hold(beats[now.index])) {
+        left -= hold(beats[now.index]);
         now.index += 1;
       }
       now.spent = Math.max(0, left);
@@ -58,7 +59,7 @@ export function usePlayback(beats, { startSpeed = 1 } = {}) {
     look();
     document.addEventListener('visibilitychange', look);
     return () => { document.removeEventListener('visibilitychange', look); stop(); };
-  }, [beats, last, speed, paused, finished, index]);
+  }, [beats, last, hold, speed, paused, finished, index]);
 
   const skip = useCallback(() => {
     at.current = { index: last, spent: 0 };

@@ -1,11 +1,9 @@
-/** The bar along the top of every page. Its tabs are real links (routes.js). On a phone they are icons with a word below. */
+/** The bar along the top of every page. Its tabs are the pages in routes.js. */
 
 import { PAGES } from '../routes.js';
 import { assetUrl } from '../../utils/assets.js';
 import { smallArt } from './art.js';
-import { useFullScreen } from './fullScreen.js';
-import FullScreenButton from './FullScreenButton.jsx';
-import { SharedStatus } from './Parts.jsx';
+import TopNav from './TopNav.jsx';
 
 /** Page, name, and a shorter name for phones. */
 const TABS = [['league', 'League'], ['fights', 'Single fights', 'Fights'], ['codex', 'Codex'], ['tiers', 'Tier list', 'Tiers'], ['units', 'Unit guide', 'Guide']];
@@ -18,27 +16,11 @@ const ICONS = {
   units: 'M12 11.5c2.6 0 5 2.4 5 5 0 2-1.5 3-3 2.6-1.3-.3-2.7-.3-4 0-1.5.4-3-.6-3-2.6 0-2.6 2.4-5 5-5zM5 9v1.5M9 5v1.8M15 5v1.8M19 9v1.5',
 };
 
-/** `onGo(page)` runs even when you are already on that page, so a tab always takes you to its start. */
 export default function NavBar({ page, onGo, onLeave, cloudStatus, openMatches }) {
-  const { offered } = useFullScreen();
-  const link = (to) => ({ href: PAGES[to], onClick: () => onGo(to), 'aria-current': to === page ? 'page' : undefined });
-  return (
-    <header className="sq-nav">
-      <a className="sq-nav__brand" {...link('home')} aria-label="Squad Battler home">
-        <img src={assetUrl(smallArt('/images/pets/HellHound_Fluffy.webp'))} alt="" />
-        <span>Squad Battler</span>
-      </a>
-      <nav aria-label="Squad Battler">
-        {TABS.map(([to, label, short = label]) => (
-          <a key={to} {...link(to)}>
-            <svg className="sq-nav__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[to]} /></svg>
-            <span className="sq-nav__long">{label}</span><span className="sq-nav__short">{short}</span>{to === 'league' && openMatches > 0 && <b title={`${openMatches} league ${openMatches > 1 ? 'matches' : 'match'} in play`}>{openMatches}</b>}
-          </a>
-        ))}
-      </nav>
-      <SharedStatus status={cloudStatus} />
-      <button type="button" className="sq-nav__leave" onClick={onLeave}>All games</button>
-      {offered && <FullScreenButton className="sq-nav__full" />}
-    </header>
-  );
+  const tabs = TABS.map(([to, label, short]) => ({
+    page: to, href: PAGES[to], label, short, icon: ICONS[to],
+    ...(to === 'league' && { badge: openMatches, hint: `${openMatches} league ${openMatches > 1 ? 'matches' : 'match'} in play` }),
+  }));
+  const game = { name: 'Squad Battler', picture: assetUrl(smallArt('/images/pets/HellHound_Fluffy.webp')), href: PAGES.home };
+  return <TopNav game={game} tabs={tabs} page={page} onGo={onGo} onLeave={onLeave} cloudStatus={cloudStatus} />;
 }

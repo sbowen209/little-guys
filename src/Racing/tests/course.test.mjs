@@ -1,0 +1,87 @@
+/**
+ * @file tests/course.test.mjs
+ * @description The map: every space in its place, on screens from a small phone to a large monitor.
+ *   node --test src/Racing/tests/course.test.mjs
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PLATE, STEPS, TALL_AS, courseFor, reachOf, stepOf } from '../ui/course.js';
+import { TRACK } from '../rules/track.js';
+
+/** Screens, and about how much the bars take of each. */
+const SCREENS = {
+  'large monitor': { width: 1920, height: 1080, top: 94, bottom: 128 },
+  laptop: { width: 1440, height: 900, top: 78, bottom: 106 },
+  'small laptop': { width: 1280, height: 640, top: 70, bottom: 100 },
+  tablet: { width: 1024, height: 768, top: 62, bottom: 140 },
+  'tablet upright': { width: 768, height: 1024, top: 62, bottom: 140 },
+  'phone on its side': { width: 844, height: 390, top: 46, bottom: 59 },
+  'small phone on its side': { width: 667, height: 375, top: 46, bottom: 59 },
+  'phone upright': { width: 390, height: 844, top: 92, bottom: 168 },
+  'small phone upright': { width: 360, height: 640, top: 92, bottom: 168 },
+};
+const each = (check) => { for (const [name, screen] of Object.entries(SCREENS)) check(courseFor(screen), name, screen); };
+
+test('spaces are in order, a jump has room before and after it, and the finish is over the line', () => {
+  let before = -Infinity;
+  for (let at = 0; at <= TRACK.length; at += 1) {
+    assert.ok(stepOf(at) > before, `space ${at}`);
+    before = stepOf(at, true);
+    assert.equal(before > stepOf(at), Boolean(TRACK.jumps[at]) , `space ${at}`);
+  }
+  assert.ok(stepOf(0) < 0 && stepOf(TRACK.length) > STEPS);
+});
+
+test('a mount never leaps across the map from one space to the next', () => {
+  each((course, name) => {
+    for (const lane of [0, 1]) {
+      for (let u = 0; u < STEPS; u += 1) {
+        const [a, b] = [course.spot(u, lane), course.spot(u + 1, lane)];
+        const far = Math.hypot(a.x - b.x, a.y - b.y);
+        assert.ok(far > 5 && far < 40, `${name}: step ${u} in lane ${lane} is ${far.toFixed(1)} long`);
+      }
+    }
+  });
+});
+
+test('mounts and their names stay between the bars and inside the screen', () => {
+  each((course, name) => {
+    for (const lane of [0, 1]) {
+      for (let u = 0; u < STEPS; u += 1) {
+        const { x, y, size } = course.spot(u, lane);
+        const top = y - (TALL_AS * 1.15 + PLATE.above + PLATE.height * course.readouts) * size;
+        assert.ok(top >= course.roof - 12, `${name}: step ${u} lane ${lane} starts ${(course.roof - top).toFixed(0)} too high`);
+        assert.ok(y + 40 <= course.floor, `${name}: step ${u} lane ${lane} is under the bar`);
+        assert.ok(x - 62 >= 0 && x + 62 <= course.width, `${name}: step ${u} lane ${lane} is off the side`);
+      }
+    }
+  });
+});
+
+test('side by side, neither mount hides the head of the other', () => {
+  each((course, name) => {
+    for (let u = 0; u < STEPS; u += 1) {
+      const pair = [course.spot(u, 0), course.spot(u, 1)].sort((a, b) => a.y - b.y);
+      const [back, front] = pair;
+      if (Math.abs(back.x - front.x) > 60) continue;
+      // The top quarter of the one behind is above the one in front, name and all.
+      const chin = back.y - TALL_AS * 0.75 * back.size;
+      const cover = front.y - (TALL_AS + PLATE.above + PLATE.height * course.readouts) * front.size;
+      assert.ok(cover >= chin - 26, `${name}: step ${u} is covered by ${(chin - cover).toFixed(0)}`);
+    }
+  });
+});
+
+test('names and mounts are large enough to read', () => {
+  each((course, name) => {
+    assert.ok(PLATE.name * course.readouts * course.scale >= 11, `${name}: names`);
+    assert.ok(TALL_AS * course.scale * 0.86 >= 40, `${name}: mounts are ${(TALL_AS * course.scale * 0.86).toFixed(0)} pixels`);
+  });
+});
+
+test('what a roll can reach ends at the next jump, turn or finish', () => {
+  assert.deepEqual(reachOf({ at: 10, over: false }, 20).next, { kind: 'jump', at: 25, need: 10, away: 15 });
+  assert.equal(reachOf({ at: 10, over: false }, 14).next, null);
+  assert.ok(reachOf({ at: 25, over: true }, 5).from > stepOf(25));
+});

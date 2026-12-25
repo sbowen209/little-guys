@@ -1,0 +1,13 @@
+/** How a mount's picture is drawn. */
+
+import { assetUrl } from '../../utils/assets.js';
+import { lookOf } from '../data/mounts.js';
+import { TALL_AS } from './course.js';
+
+export const artOf = (look) => assetUrl(lookOf(look).art);
+/** 1 when the picture itself looks right, -1 when it looks left. */
+export const drawnFacing = (look) => (lookOf(look).faces === 'right' ? 1 : -1);
+
+/** Some pictures hold a rider, or a long neck, and need more height to look the right size. */
+const HEIGHTS = { 'buoffolaunt.plum': 1.13, 'mudsdale.fudgedale': 1.13, 'bolt_bison.beefcake': 1.15, goraffe: 1.13, perseus: 1.12, harehorse: 1.08, tauros: 1.02, 'tauros.college': 1.02, tunnel_viper: 0.96, warhog: 0.96 };
+export const heightOf = (look) => TALL_AS * (HEIGHTS[look] ?? 1);

@@ -7,7 +7,8 @@ import { levelIn } from '../data/enemies.js';
 import { averageLevel } from '../rules/levels.js';
 import { LADDER, LORDS, recordOf, stableOf } from '../data/lords.js';
 import { ONE_COLUMN, useMedia } from './media.js';
-import { ConfirmButton, Crest, MiniGrid, Pips, Sprite } from './Parts.jsx';
+import { ConfirmButton } from './Basics.jsx';
+import { Crest, MiniGrid, Pips, Sprite } from './Parts.jsx';
 import Sheet from './Sheet.jsx';
 
 const share = ({ won, lost }) => won / (won + lost);

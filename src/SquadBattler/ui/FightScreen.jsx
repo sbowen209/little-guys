@@ -9,6 +9,7 @@ import { ELEMENT_META } from '../rules/types.js';
 import { STATUSES } from '../data/statuses.js';
 import { arenaFor } from './layout.js';
 import { usePageLock } from './usePageLock.js';
+import { useStillness } from './useStillness.js';
 import { TOUCH, useMedia } from './media.js';
 import { chooseFullScreen, useFullScreen, useFullScreenHere } from './fullScreen.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
@@ -123,16 +124,6 @@ const Warm = memo(function Warm() {
 
 /** The arena shows first, and the symbols follow while the first round is announced. */
 const WARM_AFTER = 120;
-
-/** Holds everything in the arena still while the fight is paused. */
-function useStillness(frame, paused) {
-  useEffect(() => {
-    if (!paused) return undefined;
-    const moving = frame.current.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
-    moving.forEach((a) => a.pause());
-    return () => moving.forEach((a) => a.play());
-  }, [frame, paused]);
-}
 
 /** For every beat: the last one in which the sand turned to swamp, and who had been knocked out last. */
 const pastOf = (beats) => {

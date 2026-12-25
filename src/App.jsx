@@ -7,10 +7,9 @@ const MainMenu = lazy(() => import('./views/MainMenu'));
 const RunSetup = lazy(() => import('./views/RunSetup'));
 const ActiveRun = lazy(() => import('./views/ActiveRun'));
 const StatsView = lazy(() => import('./views/StatsView'));
-const RacingSetup = lazy(() => import('./views/RacingSetup'));
-const ActiveRace = lazy(() => import('./views/ActiveRace'));
 const CharacterSheet = lazy(() => import('./views/CharacterSheet'));
 const PetBattler = lazy(() => import('./Pets').then((game) => ({ default: game.PetBattler })));
+const Racing = lazy(() => import('./Racing').then((game) => ({ default: game.Racing })));
 const SquadBattler = lazy(() => import('./SquadBattler').then((game) => ({ default: game.SquadBattler })));
 
 /** What shows for the moment a game takes to arrive: the same as index.html shows before it. */
@@ -20,21 +19,19 @@ export default function App() {
   return <Suspense fallback={<Loading />}><Games /></Suspense>;
 }
 
+/** Games whose pages are links. A link that starts like this opens that game directly, and Back works. */
+const LINKED = { '#squad-battler': 'squadbattler', '#racing': 'racing' };
+const linkedGame = () => LINKED[Object.keys(LINKED).find((start) => window.location.hash.startsWith(start))];
+
 function Games() {
-  // Links starting with #squad-battler open that game directly. Its pages are links too, so Back works.
-  const [appMode, setAppMode] = useState(() => (window.location.hash.startsWith('#squad-battler') ? 'squadbattler' : 'gateway')); // gateway | adventure | racing | petbattler | squadbattler | gil
+  const [appMode, setAppMode] = useState(() => linkedGame() ?? 'gateway'); // gateway | adventure | racing | petbattler | squadbattler | gil
   useEffect(() => {
-    const follow = () => setAppMode((mode) => {
-      if (window.location.hash.startsWith('#squad-battler')) return 'squadbattler';
-      return mode === 'squadbattler' ? 'gateway' : mode;
-    });
+    const follow = () => setAppMode((mode) => linkedGame() ?? (Object.values(LINKED).includes(mode) ? 'gateway' : mode));
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, []);
-  const [currentView, setCurrentView] = useState('menu'); // menu | setup | run | stats | race | battle
+  const [currentView, setCurrentView] = useState('menu'); // menu | setup | run | stats
   const [runConfig, setRunConfig] = useState(null);
-  
-  const [racingConfig, setRacingConfig] = useState(null);
 
   const metaApi = useMetaProgress();
 
@@ -69,19 +66,16 @@ function Games() {
           </button>
 
           <button
-            onClick={() => {
-              setAppMode('racing');
-              setCurrentView('setup');
-            }}
+            onClick={() => { window.location.hash = 'racing'; }}
             className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-rose-500 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(244,63,94,0.3)]"
           >
             <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
             <span className="mb-4 text-5xl drop-shadow-lg transition-transform group-hover:scale-110">🏁</span>
             <h2 className="mb-3 font-serif text-2xl font-black text-white transition-colors group-hover:text-rose-500">
-              Racing Mini-Game
+              Mount Racing
             </h2>
             <p className="text-xs leading-relaxed text-stone-400">
-              Hit the dirt track. Select your racers, navigate jumps and turns, and race to the finish line.
+              Race your mounts round The Oval, over its jumps and through its turns, and bet on the result.
             </p>
           </button>
 
@@ -175,29 +169,10 @@ function Games() {
   }
 
   // ---------------------------------------------------------------------------
-  // EXISTING RACING ROUTING LOOP
+  // MOUNT RACING ROUTING
   // ---------------------------------------------------------------------------
   if (appMode === 'racing') {
-    return (
-      <div className="min-h-screen bg-stone-950 font-sans text-stone-100">
-        {currentView === 'setup' && (
-          <RacingSetup 
-            onBack={() => setAppMode('gateway')} 
-            onBeginRace={(racers, track) => {
-              setRacingConfig({ racers, track });
-              setCurrentView('race');
-            }}
-          />
-        )}
-        {currentView === 'race' && racingConfig && (
-          <ActiveRace 
-            racers={racingConfig.racers} 
-            trackId={racingConfig.track}
-            onAbandon={() => setCurrentView('setup')}
-          />
-        )}
-      </div>
-    );
+    return <Racing onBack={() => { window.location.hash = ''; }} />;
   }
 
   // ---------------------------------------------------------------------------
