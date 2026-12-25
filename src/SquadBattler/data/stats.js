@@ -4,51 +4,52 @@
  * main dial for balance: change a row, then measure it with tests/power.mjs. The Pet Battler
  * keeps its own numbers, so nothing here changes that game.
  *
- * Levels add to Health and Attack (LEVEL_HEALTH and LEVEL_ATTACK in rules/tuning.js).
+ * `growth` is how much a level adds for this pet, next to the usual share in rules/levels.js. It
+ * makes a level worth about the same to everyone. Measure it with tests/levels.mjs.
  */
 
-const pet = (power, hp, atk, physDef, affDef, spc) => ({ power, stats: { hp, atk, physDef, affDef, spc } });
+const pet = (power, hp, atk, physDef, affDef, spc, growth = 1) => ({ power, stats: { hp, atk, physDef, affDef, spc }, growth });
 
 /**
  * `power` is out of 10: how a pet should do in a mixed team when every pet is the same level.
  * Only the gaps matter. One point is about 4% more wins for its team.
  */
 export const PET_STATS = {
-  /*                       power  health attack phys.  aff.   charge */
-  fruit_punch:        pet(9.2,   329,   91,    145,   106,   28),
-  birthday_phoenix:   pet(8,     243,   91,    105,   99,    38),
-  fuzzy:              pet(6.5,   204,   138,   98,    88,    28),
-  fluffy:             pet(6.5,   192,   112,   81,    101,   40),
-  syrup:              pet(7,     215,   65,    89,    103,   48),
-  peanut:             pet(7,     251,   83,    102,   102,   28),
-  lovey:              pet(4.7,   287,   70,    147,   102,   32),
-  dovey:              pet(4.7,   284,   70,    98,    141,   28),
-  celery:             pet(4,     161,   172,   79,    73,    30),
-  fish_sticks:        pet(4,     177,   101,   77,    79,    28),
+  /*                       power  health attack phys.  aff.   charge growth */
+  fruit_punch:        pet(9.2,   386,   97,    168,   124,   28,  1.78),
+  birthday_phoenix:   pet(8,     255,   95,    110,   104,   38,  0.99),
+  fuzzy:              pet(6.5,   207,   147,   99,    89,    28,  0.89),
+  fluffy:             pet(6.5,   194,   119,   82,    103,   40,  0.62),
+  syrup:              pet(7,     226,   69,    93,    108,   48,  0.76),
+  peanut:             pet(7,     247,   82,    101,   101,   28,  0.92),
+  lovey:              pet(4.7,   295,   70,    151,   105,   32,  1.06),
+  dovey:              pet(4.7,   291,   71,    100,   144,   28,  1.14),
+  celery:             pet(4,     159,   167,   78,    72,    30,  1.12),
+  fish_sticks:        pet(4,     177,   101,   77,    79,    28,  1.18),
 
-  cerberus:           pet(8,     287,   106,   76,    71,    22),
-  emboar:             pet(7.5,   206,   117,   92,    109,   32),
-  necrodoodle:        pet(7.5,   193,   111,   78,    97,    40),
-  thunder_lion:       pet(7,     244,   95,    98,    98,    34),
-  watthog:            pet(6.5,   198,   118,   88,    110,   32),
-  dragon_turtle:      pet(6.5,   312,   72,    148,   103,   22),
-  hellhound_affinity: pet(5.5,   200,   118,   88,    108,   30),
-  hellhound_physical: pet(5.5,   212,   136,   94,    84,    30),
-  balto:              pet(5.5,   219,   118,   97,    88,    32),
-  felightning:        pet(4.7,   178,   59,    81,    93,    42),
-  mega_chicken:       pet(4,     181,   116,   84,    76,    30),
-  terror_terrier:     pet(4.2,   192,   81,    94,    94,    25),
-  wild_cat:           pet(4,     203,   131,   92,    82,    25),
-  bellybummer:        pet(3.5,   157,   61,    73,    84,    38),
-  scruffy:            pet(3.5,   230,   70,    139,   98,    20),
-  bone_boar:          pet(3.5,   208,   119,   103,   93,    30),
-  gnollbacabra:       pet(3.5,   196,   136,   86,    78,    30),
-  milk_truck:         pet(3.5,   328,   66,    88,    125,   20),
-  quillbacabra:       pet(3,     207,   74,    128,   92,    38),
-  mosstiff:           pet(4.5,   214,   72,    85,    99,    25),
-  famine_wolf:        pet(3,     199,   103,   95,    86,    30),
-  punchadillo:        pet(2.5,   216,   108,   94,    94,    24),
+  cerberus:           pet(8,     294,   115,   78,    73,    22,  0.74),
+  emboar:             pet(7.5,   209,   124,   93,    110,   32,  0.68),
+  necrodoodle:        pet(7.5,   196,   118,   79,    98,    40,  0.78),
+  thunder_lion:       pet(7,     254,   99,    102,   102,   34,  0.74),
+  watthog:            pet(6.5,   200,   121,   89,    111,   32,  0.62),
+  dragon_turtle:      pet(6.5,   294,   70,    140,   98,    22,  1.44),
+  hellhound_affinity: pet(5.5,   204,   127,   90,    110,   30,  0.67),
+  hellhound_physical: pet(5.5,   215,   146,   95,    85,    30,  0.89),
+  balto:              pet(5.5,   218,   115,   96,    87,    32,  0.72),
+  felightning:        pet(4.7,   184,   61,    83,    96,    42,  1.57),
+  mega_chicken:       pet(4,     185,   123,   85,    77,    30,  0.93),
+  terror_terrier:     pet(4.2,   195,   82,    96,    96,    25,  0.96),
+  wild_cat:           pet(4,     207,   139,   93,    83,    25,  1.00),
+  bellybummer:        pet(3.5,   143,   55,    67,    77,    38,  1.82),
+  scruffy:            pet(3.5,   222,   69,    134,   94,    20,  1.25),
+  bone_boar:          pet(3.5,   204,   109,   101,   91,    30,  0.76),
+  gnollbacabra:       pet(3.5,   197,   138,   86,    78,    30,  1.17),
+  milk_truck:         pet(3.5,   317,   65,    86,    121,   20,  1.16),
+  quillbacabra:       pet(3,     203,   74,    126,   90,    38,  0.83),
+  mosstiff:           pet(4.5,   208,   70,    83,    97,    25,  0.86),
+  famine_wolf:        pet(3,     196,   97,    93,    84,    30,  1.01),
+  punchadillo:        pet(2.5,   213,   106,   93,    93,    24,  1.11),
 
   /* Variants */
-  hellberus:          pet(9,     287,   98,    82,    80,    24),
+  hellberus:          pet(9,     297,   116,   79,    74,    22,  0.78),
 };

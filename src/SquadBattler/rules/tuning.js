@@ -62,9 +62,8 @@ export const TUNING = {
   /** Extra damage dealt, and taken, per stack of Punch Drunk. Everyone gains one a round while Fruit Punch stands. */
   PUNCH_DRUNK: 0.1,
 
-  /** Soul Toll: extra damage per Soul, and the share of its health a Soul heals. */
-  SOUL_POWER: 0.1,
-  SOUL_HEAL: 0.1,
+  /** Soul Toll: extra damage per Soul. */
+  SOUL_POWER: 0.04,
 
   /** One stack each is spent per attack. */
   ADVANTAGE: 1.3,
@@ -97,7 +96,11 @@ export const TUNING = {
   /** Safety net only. The tests check that no fight gets near it. */
   ROUND_LIMIT: 40,
 
-  /** What a wild pet gains per level above 1. More attack than health, so harder teams are deadlier, not slower. */
-  LEVEL_HEALTH: 0.05,
-  LEVEL_ATTACK: 0.1,
+  /**
+   * What a level above 1 adds (levels.js): shares of Health, of Attack, and of flat amounts such
+   * as heals, shields and burns. More attack than health, so harder teams are deadlier, not slower.
+   */
+  LEVEL_HEALTH: 0.08,
+  LEVEL_ATTACK: 0.16,
+  LEVEL_FLAT: 0.16,
 };

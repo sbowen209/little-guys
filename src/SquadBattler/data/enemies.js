@@ -16,8 +16,8 @@ import { NEW_CARDS } from './newCards.js';
 const KITS = {
   /* ── The Hidden Hex ─────────────────────────────────────────────── */
   scruffy: {
-    about: 'Physical tank that is immune to every debuff. Its special adds its defence to its damage.',
-    reach: 'melee', passives: ['thick_fur'], size: 1, look: { vfx: 'bump', tint: '#d6d3d1' },
+    about: 'Physical tank that is immune to every debuff and takes less damage when badly hurt. Its special adds its defence to its damage.',
+    reach: 'melee', passives: ['thick_fur', 'scruffy_resolve'], size: 1, look: { vfx: 'bump', tint: '#d6d3d1' },
     special: { name: 'Shed', attack: 'melee', shape: 'single', power: 40, using: 'both' },
   },
   necrodoodle: {
@@ -26,20 +26,20 @@ const KITS = {
     special: { name: 'Doom Curse', attack: 'hybrid', shape: 'splash', power: 56, spill: 0.6, pick: 'widest', inflict: [{ status: 'curse', amount: 1 }], vfx: 'rain' },
   },
   mosstiff: {
-    about: 'Ranged healer that heals more often than other healers. Its special heals the most hurt ally and anyone next to them.',
-    reach: 'ranged', passives: ['photosynthesis'], size: 1, look: { vfx: 'orb', tint: '#4ade80' },
+    about: 'Ranged healer that heals more often than other healers, and once more when it is knocked out. Its special heals the most hurt ally and anyone next to them.',
+    reach: 'ranged', passives: ['photosynthesis', 'last_bloom'], size: 1, look: { vfx: 'orb', tint: '#4ade80' },
     special: { name: 'Verdant Bloom', attack: 'support', shape: 'splash', aim: 'mostHurt', heal: 54, vfx: 'bubble' },
   },
   bone_boar: {
-    about: 'Melee attacker that starts with a shield. Its special hits the target and the enemy behind it, and deals extra damage to tanks.',
-    reach: 'melee', passives: ['ossuary_guard'], size: 1.05, look: { vfx: 'bump', tint: '#e7e5e4' },
+    about: 'Melee attacker that starts with a shield and adds to it with every attack. Its special hits the target and the enemy behind it, and deals extra damage to tanks.',
+    reach: 'melee', passives: ['ossuary_guard', 'bone_harvest'], size: 1.05, look: { vfx: 'bump', tint: '#e7e5e4' },
     special: { name: 'Bone Gore', attack: 'melee', shape: 'pierce', power: 66, spill: 0.6, versus: { roles: [ROLE.TANK, ROLE.AFF_TANK], times: 1.4 }, vfx: 'slash' },
   },
 
   /* ── The Storm Line ─────────────────────────────────────────────── */
   dragon_turtle: {
-    about: 'Physical tank that takes less damage from Attackers. Its special hits and burns a row, using its defence for damage.',
-    reach: 'melee', passives: ['impenetrable'], size: 1.1, look: { vfx: 'bump', tint: '#a78bfa' },
+    about: 'Physical tank that takes less damage from Attackers and lowers the defences of anyone who hits it. Its special hits and burns a row, using its defence for damage.',
+    reach: 'melee', passives: ['impenetrable', 'wear_down'], size: 1.1, look: { vfx: 'bump', tint: '#a78bfa' },
     special: { name: 'Shell Slam', attack: 'melee', shape: 'row', power: 44, spill: 0.8, using: 'defence', inflict: [{ status: 'burn' }], vfx: 'wave' },
   },
   watthog: {
@@ -58,8 +58,8 @@ const KITS = {
     special: { name: 'Static Shock', attack: 'ranged', shape: 'single', power: 80, inflict: [{ status: 'counter', amount: 2 }] },
   },
   quillbacabra: {
-    about: 'Ranged physical tank that damages anyone who hits it. Its special shields itself and allies in its column.',
-    reach: 'ranged', passives: ['bristleback'], size: 1, look: { vfx: 'blade', tint: '#e7e5e4' },
+    about: 'Ranged physical tank that damages anyone who hits it, and hurts whoever knocks it out most. Its special shields itself and allies in its column.',
+    reach: 'ranged', passives: ['bristleback', 'parting_quills'], size: 1, look: { vfx: 'blade', tint: '#e7e5e4' },
     special: { name: 'Quill Guard', attack: 'support', shape: 'column', aim: 'self', shield: 36, gain: [{ status: 'zaptap', amount: 20 }], vfx: 'bubble' },
   },
 
@@ -70,23 +70,23 @@ const KITS = {
     special: { name: 'Twin Fangs', attack: 'melee', shape: 'column', power: 70, spill: 0.8, pick: 'widest' },
   },
   famine_wolf: {
-    about: 'Melee attacker that always targets the weakest enemy in reach. It gains Attack with every knockout.',
-    reach: 'melee', passives: ['famine_feast'], size: 1, look: { vfx: 'bite' },
+    about: 'Melee attacker that always targets the weakest enemy in reach and sometimes hits much harder. It gains Attack with every knockout.',
+    reach: 'melee', passives: ['famine_feast', 'crunch'], size: 1, look: { vfx: 'bite' },
     special: { name: 'Ravenous Bite', attack: 'melee', shape: 'pierce', pick: 'weakest', power: 74, spill: 0.6, refund: 50 },
   },
   bellybummer: {
-    about: 'Ranged support that blocks one random enemy\'s special for the first three rounds. Its special heals itself and steals the target\'s charge.',
-    reach: 'ranged', passives: ['stage_fright'], size: 1, look: { vfx: 'orb', tint: '#8b5cf6' },
+    about: 'Ranged support that blocks one random enemy\'s special at the start, and weakens the attacks of the enemy in front of it. Its special heals itself and steals the target\'s charge.',
+    reach: 'ranged', passives: ['stage_fright', 'spooked'], size: 1, look: { vfx: 'orb', tint: '#8b5cf6' },
     special: { name: 'Lifesteal', attack: 'ranged', shape: 'single', power: 56, siphon: true, vfx: 'bolt' },
   },
   punchadillo: {
-    about: 'Melee stunner whose stuns add Stun Counters to every enemy next to the target. Its special hits the whole squad.',
-    reach: 'melee', passives: ['concussive_blast'], size: 1, look: { vfx: 'bump', tint: '#fbbf24' },
+    about: 'Melee stunner whose stuns spread Stun Counters to enemies next to the target and halve the next hits against it. Its special hits the whole squad.',
+    reach: 'melee', passives: ['concussive_blast', 'rolling_guard'], size: 1, look: { vfx: 'bump', tint: '#fbbf24' },
     special: { name: 'Haymaker', attack: 'melee', shape: 'all', power: 62, spill: 0.2 },
   },
   milk_truck: {
-    about: 'Very high-health affinity tank that heals itself every round. Its special heals and cleanses itself and adjacent allies.',
-    reach: 'ranged', passives: ['second_stomach'], size: 1.1, look: { vfx: 'orb', tint: '#f5d0fe' },
+    about: 'Very high-health affinity tank that heals itself every round and charges faster when hit. Its special heals and cleanses itself and adjacent allies.',
+    reach: 'ranged', passives: ['second_stomach', 'milk_shake'], size: 1.1, look: { vfx: 'orb', tint: '#f5d0fe' },
     special: { name: 'Milk', attack: 'support', shape: 'splash', aim: 'self', heal: 54, cleanse: true, vfx: 'bubble' },
   },
 
@@ -97,8 +97,8 @@ const KITS = {
     special: { name: 'Rip and Tear', attack: 'melee', shape: 'single', power: 72, inflict: [{ status: 'rend' }, { status: 'bleed', amount: 1 }] },
   },
   balto: {
-    about: 'Melee attacker that deals double damage on its first action. Its special hits a whole row.',
-    reach: 'melee', passives: ['first_light'], size: 1.05, look: { vfx: 'bump', tint: '#fcd34d' },
+    about: 'Melee attacker whose first attack does far more damage than the rest. Its special hits a whole row.',
+    reach: 'melee', passives: ['first_light', 'fresh_legs'], size: 1.05, look: { vfx: 'bump', tint: '#fcd34d' },
     special: { name: 'Sled Charge', attack: 'melee', shape: 'row', power: 66, spill: 0.8, pick: 'widest', vfx: 'wave' },
   },
   gnollbacabra: {
@@ -137,9 +137,9 @@ const KITS = {
   /* ── Variants ───────────────────────────────────────────────────── */
   hellberus: {
     variantOf: 'cerberus',
-    about: 'High-health melee attacker that hits two enemies at once. Every time anyone in the arena is knocked out, it heals and deals more damage for the rest of the fight.',
-    reach: 'melee', passives: ['soul_toll', 'twin_bite'], size: 1.25, boss: true, look: { vfx: 'bite', tint: '#f87171' },
-    special: { name: 'Hellfangs', attack: 'melee', shape: 'column', power: 66, spill: 0.8, pick: 'widest', inflict: [{ status: 'burn' }] },
+    about: 'Everything Cerberus can do, with slightly better stats. Every time anyone in the arena is knocked out, it deals more damage for the rest of the fight.',
+    reach: 'melee', passives: ['soul_toll', 'pack_leader', 'twin_bite'], size: 1.25, boss: true, look: { vfx: 'bite', tint: '#f87171' },
+    special: { name: 'Hellfangs', attack: 'melee', shape: 'column', power: 70, spill: 0.8, pick: 'widest' },
   },
 };
 

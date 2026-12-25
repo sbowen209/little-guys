@@ -12,21 +12,26 @@
  *   dealt          ({ self, target, battle })         -> multiplier on damage dealt
  *   taken          ({ self, attacker, battle })       -> multiplier on damage taken
  *   onHit          ({ self, target, main, battle })   after a hit that leaves an enemy standing; main = it was the target
+ *   onLanded       ({ self, battle })                 once an attack has done damage, however many it hit or knocked out
  *   onStruck       ({ self, attacker, battle })       after surviving a hit
  *   onStun         ({ self, target, battle })         its Stun Counters just stunned an enemy
  *   onKill         ({ self, target, battle })         it knocked an enemy out
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
- *   shuffles       2                both squads change places before anything else (Surprise!)
+ *   shuffles       2                both squads move to random cells before anything else (Surprise!)
  *   onHearts       ({ self, battle })                 its Heart Counters just healed someone
  *   onFightStart   ({ self, battle })
  *   onRoundStart   ({ self, battle })
  *   onRoundEnd     ({ self, battle })
- *   onKO           ({ self, killer, battle })         this unit was knocked out
+ *   onKO           ({ self, killer, had, battle })    this unit was knocked out. `had` is the statuses it carried
  *   onAnyKO        ({ self, fallen, battle })         someone else was, on either side, while this unit stands
  *   tag            { icon, title, when({ self, allies }) }  a badge beside the unit while active
+ *
+ * Damage, healing and shields that are a plain number grow with the unit's level: pass them
+ * through flat(self, n). `text` is then a function of a scale for them, n => n at level 1 (textOf).
  */
 
-import { areAdjacent } from '../rules/grid.js';
+import { areAdjacent, depthOf, rowOf } from '../rules/grid.js';
+import { flat } from '../rules/levels.js';
 import { TUNING as T } from '../rules/tuning.js';
 import { ROLE } from '../../Pets/data/constants.js';
 
@@ -40,6 +45,17 @@ const PACK_GUARD = 0.55;
 const PACK_RAGE = 1.35;
 const SPIKED_STEP = 4;
 const SPIKED_MAX = 40;
+const FEAST = 25;
+const THORNS = 9;
+const OPENING_SHIELD = 60;
+const HARVEST = 15;
+const STOMACH = 15;
+const CAPITAL = 22;
+const BLOOM = 50;
+const QUILLS = 30;
+const QUILLS_ZAPPED = 50;
+const TUMBLE_STEP = 0.06;
+const TUMBLE_MOST = 0.3;
 
 const neighbours = (self, allies) =>
   allies.filter((ally) => ally !== self && ally.alive !== false && areAdjacent(ally.cell, self.cell));
@@ -146,7 +162,7 @@ export const PASSIVES = {
 
   septic_burst: {
     name: 'Septic Burst',
-    text: `When knocked out, all Poison on the enemy squad bursts for ${BURST_PER_STACK} damage a stack.`,
+    text: (n) => `When knocked out, all Poison on the enemy squad bursts for ${n(BURST_PER_STACK)} damage a stack.`,
     onKO: ({ self, battle }) => {
       const poisoned = battle.foesOf(self).filter((foe) => foe.status.poison);
       if (!poisoned.length) return;
@@ -154,7 +170,7 @@ export const PASSIVES = {
         for (const foe of poisoned) {
           const stacks = foe.status.poison.amount;
           delete foe.status.poison;
-          battle.flatDamage(foe, stacks * BURST_PER_STACK, self);
+          battle.flatDamage(foe, flat(self, stacks * BURST_PER_STACK), self);
         }
       }, poisoned.map((f) => f.cell), 1 - self.side);
     },
@@ -162,7 +178,7 @@ export const PASSIVES = {
 
   surprise: {
     name: 'Surprise!',
-    text: 'When the fight starts, both squads are shuffled: everyone swaps places at random within the cells their squad holds.',
+    text: 'When the fight starts, every pet on both sides moves to a random cell, anywhere in its own side\'s 3x3 grid.',
     legendary: true,
     shuffles: 2,
   },
@@ -180,7 +196,7 @@ export const PASSIVES = {
       const ally = battle.rng.pick(battle.alliesOf(self));
       battle.effect(self, 'Present', () => {
         battle.randomBuffs(self, ally, 1);
-        if (killer?.alive) battle.randomDebuff(self, killer);
+        if (killer?.alive) battle.randomDebuffs(self, killer, 1);
       }, [ally.cell], self.side);
     },
   },
@@ -197,24 +213,33 @@ export const PASSIVES = {
 
   soul_toll: {
     name: 'Soul Toll',
-    text: `Every time anyone in the arena is knocked out, on either side, it heals ${percent(T.SOUL_HEAL)} of its health and gains a Soul: ${percent(T.SOUL_POWER)} more damage for the rest of the fight.`,
+    text: `Every time anyone in the arena is knocked out, on either side, it gains a Soul: ${percent(T.SOUL_POWER)} more damage for the rest of the fight.`,
     legendary: true,
     dealt: ({ self }) => 1 + (self.status.soul?.amount ?? 0) * T.SOUL_POWER,
-    onAnyKO: ({ self, battle }) => battle.effect(self, 'Soul Toll', () => {
-      battle.inflict(self, self, { status: 'soul' });
-      battle.heal(self, Math.round(self.maxHp * T.SOUL_HEAL), self);
-    }, [self.cell], self.side, { quick: true }),
+    onAnyKO: ({ self, battle }) => battle.effect(self, 'Soul Toll', () => battle.inflict(self, self, { status: 'soul' }), [self.cell], self.side, { quick: true }),
   },
 
   spiked: {
     name: 'Spiked',
-    text: `Every hit it takes adds ${SPIKED_STEP} Attack for the rest of the fight, up to ${SPIKED_MAX}.`,
+    text: (n) => `Every hit it takes adds ${n(SPIKED_STEP)} Attack for the rest of the fight, up to ${n(SPIKED_STEP) * (SPIKED_MAX / SPIKED_STEP)}.`,
     onStruck: ({ self }) => {
-      const gained = self.memo.spiked ?? 0;
-      if (gained >= SPIKED_MAX) return;
-      self.memo.spiked = gained + SPIKED_STEP;
-      self.atk += SPIKED_STEP;
+      const hits = self.memo.spiked ?? 0;
+      if (hits >= SPIKED_MAX / SPIKED_STEP) return;
+      self.memo.spiked = hits + 1;
+      self.atk += flat(self, SPIKED_STEP);
     },
+  },
+
+  rough_and_tumble: {
+    name: 'Rough and Tumble',
+    text: `Takes ${percent(TUMBLE_STEP)} less damage from hits for every different status on it, good or bad, up to ${percent(TUMBLE_MOST)}.`,
+    taken: ({ self }) => 1 - Math.min(TUMBLE_MOST, Object.keys(self.status).length * TUMBLE_STEP),
+  },
+
+  overcharge: {
+    name: 'Overcharge',
+    text: 'When it stuns an enemy, gains 3 Energized: double special charge on each of its next 3 actions.',
+    onStun: ({ self, battle }) => battle.inflict(self, self, { status: 'energized', amount: 3 }),
   },
 
   /* ── Wild pets ──────────────────────────────────────────────────── */
@@ -227,6 +252,12 @@ export const PASSIVES = {
     name: 'Thick Fur',
     text: 'Immune to burn, poison, stuns and every other debuff.',
     debuffImmune: true,
+  },
+
+  scruffy_resolve: {
+    name: 'Scruffy',
+    text: 'Takes 30% less damage from hits while below 40% health.',
+    taken: ({ self }) => (self.hp < self.maxHp * 0.4 ? 0.7 : 1),
   },
 
   hex_claws: {
@@ -247,17 +278,38 @@ export const PASSIVES = {
     onRoundStart: ({ self, battle }) => battle.addHearts(self, 1),
   },
 
+  last_bloom: {
+    name: 'Last Bloom',
+    text: (n) => `When knocked out, heals the most hurt ally for ${n(BLOOM)}. Healing it does not need becomes a shield.`,
+    onKO: ({ self, battle }) => {
+      const heir = battle.alliesOf(self).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+      battle.effect(self, 'Last Bloom', () => battle.heal(heir, flat(self, BLOOM), self, { overflow: true }), [heir.cell], self.side);
+    },
+  },
+
   famine_feast: {
     name: 'Famine Feast',
-    text: 'Always attacks the weakest enemy it can reach. After knocking one out, gains 25 Attack for the rest of the fight.',
+    text: (n) => `Always attacks the weakest enemy it can reach. After knocking one out, gains ${n(FEAST)} Attack for the rest of the fight.`,
     attack: { pick: 'weakest' },
-    onKill: ({ self }) => { self.atk += 25; },
+    onKill: ({ self }) => { self.atk += flat(self, FEAST); },
+  },
+
+  crunch: {
+    name: 'Crunch',
+    text: 'Its hits have a 25% chance to do 50% more damage.',
+    dealt: ({ battle }) => (battle.rng.float() < 0.25 ? 1.5 : 1),
   },
 
   impenetrable: {
     name: 'Impenetrable',
     text: 'Takes 20% less damage from Attackers.',
     taken: ({ attacker }) => (attacker.def_.role === ROLE.ATTACKER ? 0.8 : 1),
+  },
+
+  wear_down: {
+    name: 'Wear Down',
+    text: `Whoever hits it gains 1 Damp: both defences are ${T.DAMP_DEFENCE} lower for the rest of the fight, and it adds up.`,
+    onStruck: ({ self, attacker, battle }) => battle.inflict(self, attacker, { status: 'damp', amount: 1 }),
   },
 
   chain_lightning: {
@@ -307,8 +359,17 @@ export const PASSIVES = {
 
   bristleback: {
     name: 'Bristleback',
-    text: 'Whoever hits it takes 9 damage back.',
-    onStruck: ({ self, attacker, battle }) => battle.flatDamage(attacker, 9, self),
+    text: (n) => `Whoever hits it takes ${n(THORNS)} damage back.`,
+    onStruck: ({ self, attacker, battle }) => battle.flatDamage(attacker, flat(self, THORNS), self),
+  },
+
+  parting_quills: {
+    name: 'Parting Quills',
+    text: (n) => `When knocked out, whoever did it takes ${n(QUILLS)} damage, or ${n(QUILLS_ZAPPED)} if Zaptap was still on it.`,
+    onKO: ({ self, killer, had, battle }) => {
+      if (!killer?.alive) return;
+      battle.effect(self, 'Parting Quills', () => battle.flatDamage(killer, flat(self, had.zaptap ? QUILLS_ZAPPED : QUILLS), self), [killer.cell], killer.side);
+    },
   },
 
   pack_leader: {
@@ -327,8 +388,14 @@ export const PASSIVES = {
 
   ossuary_guard: {
     name: 'Ossuary Guard',
-    text: 'Starts the fight with a Bone Shield that blocks 60 damage.',
-    onFightStart: ({ self, battle }) => battle.effect(self, 'Ossuary Guard', () => battle.shield(self, 60, self), [self.cell], self.side, { quick: true }),
+    text: (n) => `Starts the fight with a Bone Shield that blocks ${n(OPENING_SHIELD)} damage.`,
+    onFightStart: ({ self, battle }) => battle.effect(self, 'Ossuary Guard', () => battle.shield(self, flat(self, OPENING_SHIELD), self), [self.cell], self.side, { quick: true }),
+  },
+
+  bone_harvest: {
+    name: 'Bone Harvest',
+    text: (n) => `Every attack that does damage gives it a Bone Shield that blocks ${n(HARVEST)}.`,
+    onLanded: ({ self, battle }) => battle.shield(self, flat(self, HARVEST), self),
   },
 
   stage_fright: {
@@ -340,6 +407,16 @@ export const PASSIVES = {
     },
   },
 
+  spooked: {
+    name: 'Spooked',
+    text: 'When the fight starts, the first enemy in its row gains 3 Disadvantage: 30% less damage from its next 3 attacks. If that row is empty, a random enemy does.',
+    onFightStart: ({ self, battle }) => {
+      const foes = battle.foesOf(self);
+      const foe = foes.filter((f) => rowOf(f.cell) === rowOf(self.cell)).sort((a, b) => depthOf(b.cell) - depthOf(a.cell))[0] ?? battle.rng.pick(foes);
+      battle.effect(self, 'Spooked', () => battle.inflict(self, foe, { status: 'disadvantage', amount: 3 }), [foe.cell], 1 - self.side);
+    },
+  },
+
   concussive_blast: {
     name: 'Concussive Blast',
     text: 'When it stuns an enemy, every unit next to that enemy takes 1 Stun Counter.',
@@ -348,10 +425,22 @@ export const PASSIVES = {
     },
   },
 
+  rolling_guard: {
+    name: 'Rolling Guard',
+    text: 'When it stuns an enemy, gains 2 Fade: the next 2 hits against it do half damage.',
+    onStun: ({ self, battle }) => battle.inflict(self, self, { status: 'fade', amount: 2 }),
+  },
+
   second_stomach: {
     name: 'Second Stomach',
-    text: 'Heals 15 at the end of every round.',
-    onRoundEnd: ({ self, battle }) => battle.heal(self, 15, self),
+    text: (n) => `Heals ${n(STOMACH)} at the end of every round.`,
+    onRoundEnd: ({ self, battle }) => battle.heal(self, flat(self, STOMACH), self),
+  },
+
+  milk_shake: {
+    name: 'Milk Shake',
+    text: 'When hit, gains 1 Energized: double special charge on its next action.',
+    onStruck: ({ self, battle }) => battle.inflict(self, self, { status: 'energized' }),
   },
 
   ghostly_blur: {
@@ -362,9 +451,9 @@ export const PASSIVES = {
 
   capitalize: {
     name: 'Capitalize',
-    text: 'When it stuns an enemy, that enemy also takes 22 damage and loses 50 charge.',
+    text: (n) => `When it stuns an enemy, that enemy also takes ${n(CAPITAL)} damage and loses 50 charge.`,
     onStun: ({ self, target, battle }) => {
-      battle.flatDamage(target, 22, self);
+      battle.flatDamage(target, flat(self, CAPITAL), self);
       battle.addCharge(target, -50);
     },
   },
@@ -383,8 +472,14 @@ export const PASSIVES = {
 
   first_light: {
     name: 'First Light',
-    text: 'Deals double damage on its first action of the fight.',
-    dealt: ({ self }) => (self.stats.actions === 1 ? 2 : 1),
+    text: 'Deals 50% more damage on its first action of the fight.',
+    dealt: ({ self }) => (self.stats.actions === 1 ? 1.5 : 1),
+  },
+
+  fresh_legs: {
+    name: 'Fresh Legs',
+    text: `Starts the fight with 1 Powerful: its first attack does ${percent(T.POWERFUL - 1)} more damage.`,
+    onFightStart: ({ self, battle }) => battle.effect(self, 'Fresh Legs', () => battle.inflict(self, self, { status: 'powerful' }), [self.cell], self.side, { quick: true }),
   },
 
   raking_spurs: {
@@ -410,7 +505,7 @@ export const PASSIVES = {
 
   electrocyclone: {
     name: 'Electrocyclone',
-    text: 'When hit, 25% chance to gain Zaptap: until the end of next round, it shocks anything that hits it for 20.',
+    text: (n) => `When hit, 25% chance to gain Zaptap: until the end of next round, it shocks anything that hits it for ${n(20)}.`,
     onStruck: ({ self, battle }) => battle.inflict(self, self, { status: 'zaptap', amount: 20, chance: 0.25 }),
   },
 
@@ -425,6 +520,12 @@ export const PASSIVES = {
     text: '10% more damage for every enemy already knocked out.',
     dealt: ({ self, battle }) => 1 + 0.1 * battle.fallenFoesOf(self).length,
   },
+};
+
+/** A passive in words, for a unit whose flat amounts are this many times what they are at level 1. */
+export const textOf = (id, might = 1) => {
+  const { text } = PASSIVES[id];
+  return typeof text === 'function' ? text((n) => flat({ might }, n)) : text;
 };
 
 const listOf = (unit) => unit.passives.map((id) => PASSIVES[id]);

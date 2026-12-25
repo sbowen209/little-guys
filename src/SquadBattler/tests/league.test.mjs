@@ -11,7 +11,8 @@ import { cellOf, sizeOf } from '../rules/formation.js';
 import {
   benchPet, fillSquads, isMatch, isOver, lineup, newMatch, nextGame, placePet, readMatch, recordGame, scoreOf, shortSquads, swapOpponents, wonMatch,
 } from '../rules/league.js';
-import { simulate, statsAt, unitDef } from '../rules/simulate.js';
+import { simulate, unitDef } from '../rules/simulate.js';
+import { statsAt } from '../rules/levels.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, levelIn, teamSlots } from '../data/enemies.js';

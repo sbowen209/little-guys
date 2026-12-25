@@ -10,9 +10,9 @@ import { TUNING as T } from '../rules/tuning.js';
 const pct = (n) => `${Math.round(n * 100)}%`;
 
 export const STATUSES = {
-  burn:    { label: 'Burn',   icon: '🔥', hex: '#f97316', text: `Takes ${T.BURN_POWER} damage at the end of the round, for ${T.BURN_ROUNDS} rounds.` },
-  poison:  { label: 'Poison', icon: '☠',  hex: '#84cc16', counted: true, text: `Takes ${T.POISON_PER_STACK} damage per stack at the end of every round, up to ${T.POISON_MAX} stacks. Does not wear off.` },
-  bleed:   { label: 'Bleed',  icon: '🩸', hex: '#ef4444', counted: true, text: `Takes ${T.BLEED_PER_STACK} damage per stack at the end of the round, then loses one stack.` },
+  burn:    { label: 'Burn',   icon: '🔥', hex: '#f97316', text: `Takes ${T.BURN_POWER} damage at the end of the round, for ${T.BURN_ROUNDS} rounds. More from a stronger pet.` },
+  poison:  { label: 'Poison', icon: '☠',  hex: '#84cc16', counted: true, text: `Takes ${T.POISON_PER_STACK} damage per stack at the end of every round, up to ${T.POISON_MAX} stacks. Does not wear off. More from a stronger pet.` },
+  bleed:   { label: 'Bleed',  icon: '🩸', hex: '#ef4444', counted: true, text: `Takes ${T.BLEED_PER_STACK} damage per stack at the end of the round, then loses one stack. More from a stronger pet.` },
   sliced:  { label: 'Sliced', icon: '✂',  hex: '#22d3ee', counted: true, text: `Takes ${pct(T.SLICE_BONUS)} more damage from hits per stack, up to ${T.SLICE_MAX} stacks.` },
   rend:    { label: 'Rend',   icon: '⛨',  hex: '#f43f5e', text: 'Both defences are halved until the end of next round.' },
   counter: { label: 'Stun Counter', icon: '✶', hex: '#c084fc', counted: true, text: `At ${T.STUN_COUNTERS} counters it is stunned.` },
@@ -32,7 +32,7 @@ export const STATUSES = {
   heart:   { label: 'Heart Counter', icon: '♥', hex: '#4ade80', counted: true, good: true, text: `At ${T.HEART_COUNTERS} counters it heals the most hurt ally.` },
 };
 
-/** What Sprinkles can hand out, as listed on its card. Bone Shield is a shield, not a status. */
+/** What Sprinkles and Fruit Punch can hand out. Bone Shield is a shield, not a status. */
 export const RANDOM_BUFFS = ['fade', 'zaptap', 'advantage', 'energized', 'powerful', 'bone_shield'];
 export const RANDOM_DEBUFFS = ['burn', 'rend', 'curse', 'paralyzed', 'disadvantage', 'stunt', 'bleed', 'damp', 'sliced', 'poison', 'stun'];
 /** Stacks when it is not simply 1: shock damage for Zaptap, rounds for Stunt. */

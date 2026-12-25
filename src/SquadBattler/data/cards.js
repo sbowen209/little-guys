@@ -6,7 +6,7 @@
  *   Physical defence, Affinity defence, Special, Passives
  *
  *   name, art, role and types   its Pet Battler card (src/Pets), so they have one home
- *   the five numbers            data/stats.js, at level 1
+ *   the five numbers            data/stats.js, at level 1, and how much of them a level adds
  *   everything else             its kit in pets.js or enemies.js
  */
 
@@ -43,6 +43,7 @@ export const unitFromCard = (card, { name = card.name, about, level, reach, spec
     kind: attackKind(type),
     reach,
     ...PET_STATS[card.id].stats,
+    growth: PET_STATS[card.id].growth,
     special: { ...look, ...special, type },
     passives,
 

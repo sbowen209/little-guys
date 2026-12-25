@@ -18,21 +18,17 @@
  */
 
 import { writeFileSync } from 'node:fs';
-import os from 'node:os';
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { createRng } from '../../Pets/engine/rng.js';
+import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { simulate, unitDef } from '../rules/simulate.js';
-import { PETS } from '../data/pets.js';
-import { ENEMIES } from '../data/enemies.js';
 import { PET_STATS } from '../data/stats.js';
 import { fingerprint } from './fingerprint.mjs';
+import { ALL, POINT, THREADS, mixer, runJobs } from './mixed.mjs';
 
-const ALL = [...Object.keys(PETS), ...Object.keys(ENEMIES)];
-/** One point of power, in share of fights won. */
-const POINT = 0.04;
 /** The pet that scores this wins half its fights: the average of all targets. */
 const AVERAGE = ALL.reduce((n, id) => n + PET_STATS[id].power, 0) / ALL.length;
 const powerOf = (wins) => AVERAGE + (wins - 0.5) / POINT;
+/** A variant keeps this step above the pet it comes from in all four. Hellberus's own dial is Soul Toll. */
+const FOLLOWS = { hellberus: { of: 'cerberus', step: 1.01 } };
 /** What to nudge, and how much: attackers mostly gain Attack, tanks mostly toughness, so each stays itself. */
 const DAMAGE = { hp: 0.5, atk: 1.8, physDef: 0.5, affDef: 0.5 };
 const TOUGH = { hp: 1.2, atk: 0.5, physDef: 1.1, affDef: 1.1 };
@@ -46,15 +42,15 @@ const SIZE = ALL.length;
 const indexOf = Object.fromEntries(ALL.map((id, i) => [id, i]));
 
 const JOBS = {
-  mixed({ fights, seed, stats }) {
+  mixed({ fights, from, stats }) {
     for (const [id, numbers] of Object.entries(stats)) Object.assign(unitDef(id), numbers);
-    const { rng, shuffled, stand } = tools(seed);
+    const { seed, shuffled, stand } = mixer(from);
     const totals = Object.fromEntries(ALL.map((id) => [id, Object.fromEntries(COUNTS.map((k) => [k, 0]))]));
     /** For every two pets, side by side in a table: fights together and won, then fights against each other and won. */
     const pairs = Object.fromEntries(['allied', 'alliedWon', 'faced', 'facedWon'].map((k) => [k, new Float64Array(SIZE * SIZE)]));
     for (let i = 0; i < fights; i += 1) {
       const ids = shuffled(ALL).slice(0, 10);
-      const fight = simulate({ teamA: stand(ids.slice(0, 5)), teamB: stand(ids.slice(5)), seed: Math.floor(rng.float() * 2 ** 32), record: false });
+      const fight = simulate({ teamA: stand(ids.slice(0, 5)), teamB: stand(ids.slice(5)), seed: seed(), record: false });
       for (const s of fight.stats) {
         const t = totals[s.id];
         t.fought += 1;
@@ -75,44 +71,25 @@ const JOBS = {
     return { totals, pairs };
   },
   /** Lovey in front of Dovey, with three others at random. */
-  pair({ fights, seed, stats }) {
+  pair({ fights, from, stats }) {
     for (const [id, numbers] of Object.entries(stats)) Object.assign(unitDef(id), numbers);
-    const { rng, shuffled, stand } = tools(seed);
+    const { seed, shuffled, stand } = mixer(from);
     const others = ALL.filter((id) => id !== 'lovey' && id !== 'dovey');
     let won = 0;
     for (let i = 0; i < fights; i += 1) {
       const ids = shuffled(others);
       const row = i % 3;
       const teamA = stand(['lovey', 'dovey', ...ids.slice(0, 3)], { lovey: 7 + row, dovey: 4 + row });
-      won += simulate({ teamA, teamB: stand(ids.slice(3, 8)), seed: Math.floor(rng.float() * 2 ** 32), record: false }).winner === 0;
+      won += simulate({ teamA, teamB: stand(ids.slice(3, 8)), seed: seed(), record: false }).winner === 0;
     }
     return won / fights;
   },
 };
 
-function tools(seed) {
-  const rng = createRng(seed);
-  const shuffled = (list) => list.map((item) => [rng.float(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
-  const stand = (ids, fixed = {}) => {
-    const taken = Object.values(fixed);
-    const free = [[7, 8, 9], [4, 5, 6], [1, 2, 3]].map((column) => shuffled(column).filter((cell) => !taken.includes(cell)));
-    return ids.map((id) => {
-      const columns = unitDef(id).reach === 'melee' ? free : [...free].reverse();
-      return { id, level: 1, cell: fixed[id] ?? columns.find((c) => c.length).pop() };
-    });
-  };
-  return { rng, shuffled, stand };
-}
-
 /* ── REPORT ──────────────────────────────────────────────────────── */
 
-/** Leaves a core free, so the machine stays usable while it runs. */
-const THREADS = Math.max(1, os.cpus().length - 1);
-const inWorkers = (job, fights, seed, stats) => Promise.all(Array.from({ length: THREADS }, (_, i) => new Promise((resolve, reject) => {
-  const worker = new Worker(new URL(import.meta.url), { workerData: { suite: 'power', job, fights: Math.ceil(fights / THREADS), seed: seed + i * 7919, stats } });
-  worker.on('message', resolve);
-  worker.on('error', reject);
-})));
+const inWorkers = (job, fights, from, stats) =>
+  runJobs(import.meta.url, 'power', Array.from({ length: THREADS }, (_, i) => ({ job, fights: Math.ceil(fights / THREADS), from: from + i * 7919, stats })));
 
 const measure = async (stats, fights, seed) => {
   const parts = await inWorkers('mixed', fights, seed, stats);
@@ -189,11 +166,13 @@ async function report() {
   for (let round = 0; round < rounds; round += 1) {
     const now = await measure(stats, 26_000, 100 + round);
     for (const id of ALL) {
+      if (FOLLOWS[id]) continue;
       const off = PET_STATS[id].power - powerOf(now[id].wins);
       // About 1% on all four is worth 1% more wins. Careful steps, so neighbours can settle too.
       const step = Math.max(-0.09, Math.min(0.09, off * POINT * 0.75));
       for (const [key, share] of Object.entries(NUDGE[unitDef(id).role] ?? EVEN)) stats[id][key] *= 1 + step * share;
     }
+    for (const [id, { of, step }] of Object.entries(FOLLOWS)) for (const key of Object.keys(EVEN)) stats[id][key] = stats[of][key] * step;
   }
   for (const id of ALL) for (const key of Object.keys(EVEN)) stats[id][key] = Math.round(stats[id][key]);
 
@@ -212,9 +191,9 @@ async function report() {
   if (saving) save(now, pairPower);
   if (rounds) {
     console.log('  New rows for data/stats.js:');
-    for (const id of ALL) console.log(`  ${`${id}:`.padEnd(20)}pet(${[PET_STATS[id].power, ...['hp', 'atk', 'physDef', 'affDef', 'spc'].map((k) => stats[id][k])].join(', ')}),`);
+    for (const id of ALL) console.log(`  ${`${id}:`.padEnd(20)}pet(${[PET_STATS[id].power, ...['hp', 'atk', 'physDef', 'affDef', 'spc'].map((k) => stats[id][k]), ...(PET_STATS[id].growth === 1 ? [] : [PET_STATS[id].growth])].join(', ')}),`);
   }
 }
 
 if (isMainThread) await report();
-else if (workerData.suite === 'power') parentPort.postMessage(JOBS[workerData.job](workerData));
+else if (workerData === 'power') parentPort.on('message', ({ i, job, ...rest }) => parentPort.postMessage({ i, result: JOBS[job](rest) }));

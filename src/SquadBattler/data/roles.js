@@ -22,7 +22,7 @@ export const ROLES = {
   [ROLE.STUNNER]:      role(ROLE.STUNNER,
     `Every hit adds 1 Stun Counter. At ${T.STUN_COUNTERS} the enemy is stunned.`),
   [ROLE.HEALER]:       role(ROLE.HEALER,
-    `Gains ${T.HEART_PER_ROUND} Heart Counter every round and 1 for every enemy it hits. At ${T.HEART_COUNTERS} it heals the most hurt ally for ${T.HEART_HEAL}.`),
+    `Gains ${T.HEART_PER_ROUND} Heart Counter every round and 1 for every enemy it hits. At ${T.HEART_COUNTERS} it heals the most hurt ally for ${T.HEART_HEAL}, and more at higher levels.`),
   [ROLE.SUPPORT]:      role(ROLE.SUPPORT,
     `Whenever it acts, every ally gains ${T.SUPPORT_BOOST} special charge. It also charges a little while it waits.`),
 };
