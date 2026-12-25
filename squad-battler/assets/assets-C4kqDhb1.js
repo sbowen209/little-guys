@@ -1,0 +1,1 @@
+var e=(e=``)=>`/little-guys/squad-battler/${String(e).replace(/^\//,``)}`;export{e as t};
