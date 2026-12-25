@@ -4,7 +4,7 @@ import { memo, useEffect, useRef } from 'react';
 import { SHAPES } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
 import { STATUSES } from '../data/statuses.js';
-import { EVENT_WORDS, effectWord, percent, shapeText, stagnationEffects } from './describe.js';
+import { EVENT_WORDS, effectWord, isHelp, isHit, percent, shapeText, stagnationEffects } from './describe.js';
 import FullScreenButton from './FullScreenButton.jsx';
 import { AttackChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import { SPEEDS } from './usePlayback.js';
@@ -97,7 +97,7 @@ const LINES = {
   roundEnd: ({ stagnation }) => (stagnation?.level ? `Stagnation takes ${percent(stagnation.drain)} health` : 'End of the round'),
   end: (beat) => (beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down'),
 };
-const titleOf = (beat) => LINES[beat.type]?.(beat) ?? beat.move?.name ?? (beat.shuffle ? `${beat.name} Everyone swaps places!` : beat.name);
+const titleOf = (beat) => LINES[beat.type]?.(beat) ?? beat.move?.name ?? (beat.shuffle ? `${beat.name} Everyone moves to a random cell!` : beat.name);
 
 /** What happened to one unit, as a face and a few words. `brief` leaves out what the field already shows. */
 function Outcome({ hit, unit, brief = false }) {
@@ -134,7 +134,7 @@ function ActionBar({ beat, byUid }) {
   // Two fit side by side in full. More go in two short rows, and a whole field only as faces and numbers.
   const count = beat.hits.length;
   const many = count > 2;
-  const target = type === 'windup' && beat.target !== beat.actor ? byUid.get(beat.target) : null;
+  const target = type === 'windup' && (beat.target !== beat.actor || move.attack === 'wild') ? byUid.get(beat.target) : null;
   const stagnant = !actor && beat.stagnation?.level > 0;
   // With nothing to show beside it, the title may use the whole bar.
   const alone = !target && (type === 'windup' || !count) && !(stagnant && type === 'round');
@@ -148,7 +148,7 @@ function ActionBar({ beat, byUid }) {
         <strong>{titleOf(beat)}</strong>
         {move && type !== 'assist' && (
           <span className="sq-now__how">
-            {move.attack !== 'support' && <TypeChip type={move.type} kind={def.kind} />}
+            {isHit(move) && <TypeChip type={move.type} kind={def.kind} />}
             <AttackChip attack={move.attack} />
             {move.shape !== 'single' && <span className="sq-now__shape" title={shapeText(move)}><ShapeIcon shape={move.shape} own={beat.cellSide === 0} help={move.attack === 'support'} size={22} />{SHAPES[move.shape].label}</span>}
           </span>
@@ -158,7 +158,7 @@ function ActionBar({ beat, byUid }) {
         {type === 'round' && stagnant && <StagnationEffects brief stagnation={beat.stagnation} />}
         {target && (
           <span className={`sq-outcome sq-outcome--${SIDE[target.side]} is-aimed`}>
-            <Sprite def={unitDef(target.id)} side={target.side} /><span><span className="sq-outcome__name">{move.attack === 'support' ? 'Helping' : 'Going for'}</span><b><em>{unitDef(target.id).name}</em></b></span>
+            <Sprite def={unitDef(target.id)} side={target.side} /><span><span className="sq-outcome__name">{isHelp(beat) ? 'Helping' : 'Going for'}</span><b><em>{unitDef(target.id).name}</em></b></span>
           </span>
         )}
         {type !== 'windup' && beat.hits.map((hit) => <Outcome key={hit.uid} hit={hit} unit={byUid.get(hit.uid)} brief={many} />)}

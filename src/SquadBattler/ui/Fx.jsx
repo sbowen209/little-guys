@@ -5,7 +5,7 @@
 
 import { memo } from 'react';
 import { sideOf } from './layout.js';
-import { EVENT_WORDS, effectWord, moveColour } from './describe.js';
+import { EVENT_WORDS, effectWord, isHelp, moveColour } from './describe.js';
 import { STATUSES } from '../data/statuses.js';
 
 /** How each move looks: what travels to the target and what mark it leaves. */
@@ -21,6 +21,7 @@ const LOOKS = {
   rain: { travel: 'rain', mark: 'burst' },
   wave: { mark: 'burst' },
   bubble: { mark: 'bubble' },
+  mystery: { travel: 'orb', mark: 'ring' },
 };
 
 const MARKS = {
@@ -140,13 +141,13 @@ function Fx({ arena, beat }) {
   const { type, move, hits } = beat;
   const landing = type === 'impact' || type === 'assist';
   const look = landing ? LOOKS[move.vfx] : null;
-  const helping = type === 'effect' && beat.cellSide === sideOf(beat.actor);
-  const colour = landing ? moveColour(move) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
+  const helping = type === 'effect' ? beat.cellSide === sideOf(beat.actor) : landing && move.attack === 'wild' && isHelp(beat);
+  const colour = landing && !helping ? moveColour(move) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
   const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide) : [];
   return (
     <div className="sq-layer sq-fx">
       {beat.shuffle && <Confetti />}
-      {look?.travel && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
+      {look?.travel && beat.target !== beat.actor && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
       {look && struck.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={look.mark} colour={colour} big={beat.special && h.uid === beat.target} />)}
       {type === 'effect' && !beat.quick && hits.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind="burst" colour={colour} />)}
       {type !== 'windup' && hits.map((h) => <Pop key={h.uid} arena={arena} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} />)}

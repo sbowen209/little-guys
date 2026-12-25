@@ -2,6 +2,7 @@
 
 import { memo } from 'react';
 import { CELLS, areAdjacent } from '../rules/grid.js';
+import { isHelp } from './describe.js';
 import { sideOf } from './layout.js';
 
 /** Help is green. Harm is the colour of the side it comes from. */
@@ -10,7 +11,7 @@ const SIDE = ['#2f8fe0', '#e0523c'];
 /** Room round a lit cell for its thick outline. */
 const RIM = 6;
 
-const isHelp = (beat) => (beat.move ? beat.move.attack === 'support' : Boolean(beat.actor) && sideOf(beat.actor) === beat.cellSide);
+const helps = (beat) => (beat.move ? isHelp(beat) : Boolean(beat.actor) && sideOf(beat.actor) === beat.cellSide);
 const sideClass = (side) => (side === 0 ? 'sq-tile--own' : 'sq-tile--foe');
 const pointsOf = (corners) => corners.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
@@ -48,7 +49,7 @@ const Light = memo(function Light({ arena, side, cell, kind, colour }) {
 
 export function Floor({ arena, beat, byUid }) {
   const down = beat.units.filter((u) => !u.alive).map((u) => `${u.side}${u.cell}`).sort().join(' ');
-  const colour = isHelp(beat) ? HELP : SIDE[beat.actor ? sideOf(beat.actor) : 1];
+  const colour = helps(beat) ? HELP : SIDE[beat.actor ? sideOf(beat.actor) : 1];
   const target = beat.target ? byUid.get(beat.target).cell : null;
   const actor = beat.actor && byUid.get(beat.actor);
   const lit = beat.type === 'round' ? [] : beat.cells ?? [];

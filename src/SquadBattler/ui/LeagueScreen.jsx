@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { isOver, nextChallenge, scoreOf } from '../rules/league.js';
 import { levelIn } from '../data/enemies.js';
-import { LORDS, recordOf } from '../data/lords.js';
+import { averageLevel } from '../rules/levels.js';
+import { LORDS, recordOf, stableOf } from '../data/lords.js';
 import { ONE_COLUMN, useMedia } from './media.js';
 import { ConfirmButton, Crest, MiniGrid, Pips } from './Parts.jsx';
 import Sheet from './Sheet.jsx';
@@ -56,12 +57,6 @@ function Rung({ rank, lord, record, result, match, chosen, onChoose }) {
   );
 }
 
-/** "3", or "3 to 5" when some pets are better trained. */
-const levelsOf = ({ level, raised }) => {
-  const highest = Math.max(level, ...Object.values(raised));
-  return highest > level ? `${level} to ${highest}` : level;
-};
-
 function LordCard({ lord, rank, record, result, children }) {
   return (
     <section className="sq-lord" style={{ '--crest': lord.colour }} aria-label={lord.name}>
@@ -76,7 +71,7 @@ function LordCard({ lord, rank, record, result, children }) {
         <div><dt>Rank</dt><dd>{rank}</dd></div>
         <div><dt>Record</dt><dd>{record.won}–{record.lost}</dd></div>
         <div><dt>Region</dt><dd>{lord.region}</dd></div>
-        <div><dt>Pets&apos; level</dt><dd>{levelsOf(lord)}</dd></div>
+        <div><dt>Average level</dt><dd>{averageLevel(stableOf(lord), (id) => levelIn(lord, id))}</dd></div>
         <div><dt>You against them</dt><dd>{result ? `${result.won}–${result.fought - result.won}` : '–'}</dd></div>
       </dl>
       <div className="sq-lord__teams">

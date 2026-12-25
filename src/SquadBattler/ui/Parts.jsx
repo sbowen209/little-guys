@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { SHAPES, depthOf, rowOf, shapeCells } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
+import { averageLevel } from '../rules/levels.js';
 import { ROLES } from '../data/roles.js';
 import { assetUrl } from '../../utils/assets.js';
 import { artFor } from './art.js';
@@ -37,11 +38,11 @@ export function Faces({ cells, ace, side }) {
   );
 }
 
-/** A formation at a glance, laid out the way it stands on the sand. With `levelOf(id)`, each pet shows its level. */
+/** A formation at a glance, laid out the way it stands on the sand. With `levelOf(id)`, each pet shows its level, and the team its average. */
 export function MiniGrid({ cells, ace, side, title, note, levelOf }) {
   return (
     <figure className={`sq-mini sq-mini--${side === 0 ? 'own' : 'foe'}`}>
-      <figcaption><strong>{title}</strong>{note && <span>{note}</span>}</figcaption>
+      <figcaption><strong>{title}</strong>{note && <span>{note}</span>}{levelOf && <em>Average level {averageLevel(Object.values(cells), levelOf)}</em>}</figcaption>
       <div>
         {SCREEN_ORDER[side].map((cell) => {
           const id = cells[cell];
@@ -107,11 +108,12 @@ export function SharedStatus({ status }) {
 }
 
 const ATTACK_PATHS = {
-  // Sword, arrow, a star for "any", and a plus.
+  // Sword, arrow, a star for "any", a plus, and a question mark for whoever it may be.
   melee: 'M3 13l2-2m0 0l7.5-7.5V2h-1.5L3.5 9.5M5 11L3.5 9.5M5 11l1.5 1.5M3.5 9.5L2 8',
   ranged: 'M2 14L13 3M13 3H8.5M13 3v4.5M2 14l.5-3M2 14l3-.5',
   hybrid: 'M8 1.5v13M1.5 8h13M3.6 3.6l8.8 8.8M12.4 3.6l-8.8 8.8',
   support: 'M8 2.5v11M2.5 8h11',
+  wild: 'M4.6 5.4a3.4 3.4 0 1 1 5.2 2.9C8.6 9 8 9.6 8 10.8M8 13.9v.2',
 };
 
 export function AttackIcon({ attack, size = 16 }) {

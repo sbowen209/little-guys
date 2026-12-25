@@ -67,6 +67,8 @@
 .sq-mini--own figcaption { border-color: var(--own); }
 .sq-mini figcaption strong { font: 700 1.08rem Georgia, serif; }
 .sq-mini figcaption span { font-size: 0.84rem; color: var(--text-dim); }
+.sq-mini figcaption { flex-wrap: wrap; }
+.sq-mini figcaption em { width: 100%; font-size: 0.84rem; font-style: normal; font-weight: 600; }
 .sq-mini > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .sq-mini > div > span { height: 66px; padding: 3px; border-radius: 8px; background: rgb(255 248 230 / 0.09); border: 2px solid transparent; }
 .sq-mini .is-filled, .sq-mini .is-ace { background: linear-gradient(#fbf1da, #dcc79b); }
@@ -250,7 +252,7 @@ button.sq-game:active { transform: scale(0.98); }
 .sq-pick.is-chosen { background: var(--peat); color: var(--text); border-color: var(--gold); }
 .sq-pick__name { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .sq-pick__name strong { font: 700 1.1rem/1.2 Georgia, serif; white-space: nowrap; }
-.sq-pick__record { font-size: 0.85rem; font-weight: 600; opacity: 0.85; }
+.sq-pick__record, .sq-pick__level { font-size: 0.85rem; font-weight: 600; opacity: 0.85; }
 
 /* ── RESULTS AND CODEX ───────────────────────────────────────────── */
 

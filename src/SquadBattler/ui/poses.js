@@ -5,6 +5,7 @@
 
 import { unitDef } from '../rules/simulate.js';
 import { tagsOf } from '../data/passives.js';
+import { isHit } from './describe.js';
 
 /** What a unit is doing in this beat. Its class name says how it moves (fight.css). */
 export const poseOf = (unit, beat) => {
@@ -13,7 +14,7 @@ export const poseOf = (unit, beat) => {
   if (!unit.alive) return 'gone';
   if (beat.actor === unit.uid) {
     if (beat.type === 'windup') return beat.special ? 'charge' : 'ready';
-    if (beat.type === 'impact') return beat.move.attack === 'support' ? 'cast' : beat.move.attack === 'melee' || beat.move.vfx === 'bite' ? 'lunge' : 'shoot';
+    if (beat.type === 'impact') return !isHit(beat.move) ? 'cast' : beat.move.attack === 'melee' || beat.move.vfx === 'bite' ? 'lunge' : 'shoot';
     if (beat.type === 'assist') return 'shoot';
     if (beat.type === 'stunned') return 'dizzy';
     if (beat.type === 'effect' || beat.type === 'hearts') return 'cast';

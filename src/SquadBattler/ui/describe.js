@@ -7,15 +7,22 @@
 import { canReach, cellsBehind, cellsInFront, SHAPES } from '../rules/grid.js';
 import { ELEMENT_META } from '../rules/types.js';
 import { TUNING } from '../rules/tuning.js';
-import { STATUSES } from '../data/statuses.js';
+import { flat } from '../rules/levels.js';
+import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
+import { sideOf } from './layout.js';
 
-export const ATTACK_LABEL = { melee: 'Melee', ranged: 'Ranged', hybrid: 'Hybrid', support: 'Support' };
+export const ATTACK_LABEL = { melee: 'Melee', ranged: 'Ranged', hybrid: 'Hybrid', support: 'Support', wild: 'Anyone' };
 export const ATTACK_TEXT = {
   melee: 'Picks a unit with nobody in front of it',
   ranged: 'Picks a unit with nobody behind it',
   hybrid: 'Picks any unit',
   support: 'Helps its own squad',
+  wild: 'Picks anyone in the arena at random, friend or foe',
 };
+/** Is it a hit? Support and wild specials do no damage, so their type does not matter. */
+export const isHit = (move) => move.attack !== 'support' && move.attack !== 'wild';
+/** Does this beat's move help whoever it lands on? A wild special helps its own side and harms the other. */
+export const isHelp = (beat) => beat.move.attack === 'support' || (beat.move.attack === 'wild' && sideOf(beat.actor) === beat.cellSide);
 
 const TIMES = { 2: 'Hits twice', 3: 'Hits three times' };
 const PICKS = {
@@ -39,9 +46,22 @@ const inflictText = ({ status, amount = 1, chance = 1 }) => {
   return chance < 1 ? `${percent(chance)} chance to ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)}s`;
 };
 
-/** Short phrases for everything a special does beyond its power, type and shape. */
-export const moveEffects = (move) => {
+const NOT_STATUSES = { bone_shield: 'Bone Shield' };
+/** "Fade, Zaptap or Bone Shield" */
+const anyOf = (keys) => {
+  const labels = keys.map((key) => NOT_STATUSES[key] ?? STATUSES[key].label);
+  return `${labels.slice(0, -1).join(', ')} or ${labels.at(-1)}`;
+};
+
+/**
+ * Short phrases for everything a special does beyond its power, type and shape. `might` is how
+ * many times larger its flat amounts are at the unit's level (levels.js).
+ */
+export const moveEffects = (move, might = 1) => {
   const out = [];
+  const n = (amount) => flat({ might }, amount);
+  if (move.buffs) out.push(`An ally gains ${move.buffs} different random buffs: ${anyOf(RANDOM_BUFFS)}`);
+  if (move.debuffs) out.push(`An enemy gains ${move.debuffs} different random debuffs: ${anyOf(RANDOM_DEBUFFS)}`);
   if (move.hits > 1) out.push(TIMES[move.hits]);
   if (move.using === 'defence') out.push('Hits with its physical defence instead of its attack');
   if (move.using === 'both') out.push('Adds its physical defence to its attack');
@@ -49,25 +69,26 @@ export const moveEffects = (move) => {
   if (move.siphon) out.push('Heals for half the damage and steals special charge');
   if (move.gamble) out.push(`Power is a surprise: ${move.gamble.slice(0, -1).join(', ')} or ${move.gamble.at(-1)}`);
   if (move.randomStatus) out.push('Adds one random debuff');
-  if (move.weaken) out.push(`Takes ${move.weaken} Attack off the enemy for the rest of the fight`);
+  if (move.weaken) out.push(`Takes ${n(move.weaken)} Attack off the enemy for the rest of the fight`);
   if (move.refund) out.push(`Regains ${move.refund} charge`);
-  if (move.heal) out.push(`Heals ${move.heal}`);
-  if (move.shield) out.push(`Shields for ${move.shield}`);
+  if (move.heal) out.push(`Heals ${n(move.heal)}`);
+  if (move.shield) out.push(`Shields for ${n(move.shield)}`);
   if (move.cleanse) out.push('Clears debuffs');
   for (const effect of move.inflict ?? []) out.push(inflictText(effect));
   if (move.selfShield) out.push(`Shields itself for ${move.selfShield}`);
   for (const { status, amount } of move.gain ?? []) {
-    out.push(status === 'zaptap' ? `Until the end of next round, shocks anything that hits it for ${amount}` : `Gains ${amount} ${STATUSES[status].label}`);
+    out.push(status === 'zaptap' ? `Until the end of next round, shocks anything that hits it for ${n(amount)}` : `Gains ${amount} ${STATUSES[status].label}`);
   }
-  if (move.attack !== 'support' && move.shape !== 'single' && move.spill) out.push(`Others hit take ${percent(move.spill)}`);
+  if (isHit(move) && move.shape !== 'single' && move.spill) out.push(`Others hit take ${percent(move.spill)}`);
   if (move.pick) out.push(PICKS[move.pick]);
   if (move.aim === 'mostHurt') out.push('Waits until someone is hurt');
   return out;
 };
 
-export const powerText = (move) => (move.gamble ? `${move.gamble[0]} to ${move.gamble.at(-1)} power` : move.power ? `${move.power} power` : null);
+export const powerText = (move) => (move.attack === 'wild' ? 'No damage' : move.gamble ? `${move.gamble[0]} to ${move.gamble.at(-1)} power` : move.power ? `${move.power} power` : null);
 
 export const shapeText = (move) => {
+  if (move.attack === 'wild') return 'One pet, which can be itself';
   if (move.shape === 'single' && move.attack !== 'support') return 'Single target';
   if (move.attack !== 'support') return `${SHAPES[move.shape].label}: ${SHAPES[move.shape].text}`;
   if (move.aim === 'mostHurt') return move.shape === 'single' ? 'The most hurt ally' : 'The most hurt ally and those next to it';

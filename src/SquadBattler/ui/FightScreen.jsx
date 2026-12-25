@@ -13,7 +13,7 @@ import { usePageLock } from './usePageLock.js';
 import { TOUCH, useMedia } from './media.js';
 import { chooseFullScreen, useFullScreen, useFullScreenHere } from './fullScreen.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
-import { ACE_TEXT, moveColour } from './describe.js';
+import { ACE_TEXT, isHit, moveColour } from './describe.js';
 import { AceTag, AttackChip, RoleChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor } from './Field.jsx';
@@ -211,7 +211,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   };
 
   const knockout = beat.hits.some((h) => h.ko);
-  const heavy = beat.type === 'impact' && beat.special && beat.move.attack !== 'support';
+  const heavy = beat.type === 'impact' && beat.special && isHit(beat.move);
   // Two names for the same shake, so one straight after another starts again.
   const shake = heavy || knockout ? `sq-shake--${index % 2}` : '';
   const roar = heavy || knockout || beat.type === 'end' ? 'is-roar' : '';

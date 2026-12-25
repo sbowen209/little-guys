@@ -10,9 +10,9 @@ import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES, TEAMS, VARIANT_IDS } from '../data/enemies.js';
-import { PASSIVES } from '../data/passives.js';
+import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
-import { STATUSES } from '../data/statuses.js';
+import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
 import { ATTACK_LABEL, ATTACK_TEXT, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
 import { AttackIcon, ShapeIcon, Sprite } from './Parts.jsx';
 import Sheet from './Sheet.jsx';
@@ -21,7 +21,7 @@ import Sheet from './Sheet.jsx';
 
 const teamOf = (id) => TEAMS.find((team) => Object.values(team.cells).includes(id));
 
-/** Everyone is shown at level 1, so pets can be compared. Wild ones gain Health and Attack with their level. */
+/** Everyone is shown at level 1, so pets can be compared. What a level adds is in rules/levels.js. */
 const asEntry = (def, wild) => ({ ...def, def, wild });
 const OWN = Object.values(PETS).map((def) => asEntry(def, false));
 const WILD = TEAMS.flatMap((team) => Object.values(team.cells)).map((id) => asEntry(ENEMIES[id], true));
@@ -67,9 +67,12 @@ const matchups = ({ attackType, defenceType }) => {
 
 /** Status words this unit uses that its own text does not explain. */
 const EXPLAIN = { burn: /burn/i, poison: /poison/i, bleed: /bleed/i, sliced: /sliced/i, stun: /stun/i, fade: /\d Fade/ };
+/** Whoever hands out random ones needs all of those explained. */
+const RANDOM = [...RANDOM_BUFFS, ...RANDOM_DEBUFFS].filter((key) => STATUSES[key]);
 const keywords = (unit) => {
-  const said = [...moveEffects(unit.special), ...unit.passives.map((id) => PASSIVES[id].text), ROLES[unit.role].text].join(' ');
-  return Object.keys(EXPLAIN).filter((key) => EXPLAIN[key].test(said)).map((key) => STATUSES[key]);
+  const said = [...moveEffects(unit.special), ...unit.passives.map((id) => textOf(id)), ROLES[unit.role].text].join(' ');
+  const keys = Object.keys(EXPLAIN).filter((key) => EXPLAIN[key].test(said));
+  return [...new Set([...(unit.special.buffs ? RANDOM : []), ...keys])].map((key) => STATUSES[key]);
 };
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
@@ -123,7 +126,9 @@ function SpecialCard({ unit }) {
         {powerText(move) && <span className="shrink-0 font-mono text-sm font-bold text-stone-200 tabular-nums">{powerText(move)}</span>}
       </div>
       <p className="mt-1.5 flex items-center gap-2.5 text-sm text-stone-300">
-        <ShapeIcon shape={move.shape} own={help !== unit.wild} help={help} size={34} />
+        {move.attack === 'wild'
+          ? <span className="shrink-0" style={{ color: hex }}><AttackIcon attack="wild" size={30} /></span>
+          : <ShapeIcon shape={move.shape} own={help !== unit.wild} help={help} size={34} />}
         <span><strong className="text-white">{ATTACK_LABEL[move.attack]}.</strong> {ATTACK_TEXT[move.attack]}.<br />{shapeText(move)}.</span>
       </p>
       {moveEffects(move).length > 0 && (
@@ -136,7 +141,7 @@ function SpecialCard({ unit }) {
 }
 
 function Passive({ id }) {
-  const { name, text, legendary } = PASSIVES[id];
+  const { name, legendary } = PASSIVES[id];
   return (
     <li className={CARD}>
       <div className="flex items-center gap-2">
@@ -144,7 +149,7 @@ function Passive({ id }) {
         <span className="font-serif font-bold tracking-wide text-stone-100">{name}</span>
         {legendary && <span className="rounded border border-orange-400/50 bg-orange-400/10 px-1.5 text-xs font-semibold text-orange-300">Legendary</span>}
       </div>
-      <p className="mt-0.5 pl-6 text-sm leading-snug text-stone-300">{text}</p>
+      <p className="mt-0.5 pl-6 text-sm leading-snug text-stone-300">{textOf(id)}</p>
     </li>
   );
 }

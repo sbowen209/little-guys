@@ -11,13 +11,14 @@
 import { useState } from 'react';
 import { COLUMNS, COLUMN_LABEL, columnOf, depthOf, reachableCells, rowOf } from '../rules/grid.js';
 import { cellOf, sizeOf } from '../rules/formation.js';
-import { spcOf, statsAt, unitDef } from '../rules/simulate.js';
+import { averageLevel, statsAt } from '../rules/levels.js';
+import { spcOf, unitDef } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS } from '../data/pets.js';
 import { levelIn } from '../data/enemies.js';
-import { PASSIVES } from '../data/passives.js';
+import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
-import { ACE_TEXT, ATTACK_LABEL, exposure, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
+import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, exposure, isHit, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
 import { SCREEN_ORDER } from './layout.js';
 import { NO_RAIL, useMedia } from './media.js';
 import { AceTag, AttackChip, AttackIcon, DrawnTag, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
@@ -110,18 +111,20 @@ function Grid({ side, cells, levelOf, ace, fixed = [], selected, targeted, waiti
 
 /* ── THE PANEL ───────────────────────────────────────────────────── */
 
-function SpecialText({ move, def, side, charge }) {
+function SpecialText({ move, def, side, charge, might }) {
   const help = move.attack === 'support';
   const boosted = charge > def.spc;
   return (
     <>
       <div className="sq-special"><strong>{move.name}</strong>{powerText(move) && <span>{powerText(move)}</span>}</div>
       <div className="sq-move__chips">
-        {!help && <TypeChip type={move.type} kind={def.kind} />}
+        {isHit(move) && <TypeChip type={move.type} kind={def.kind} />}
         <AttackChip attack={move.attack} />
-        <span className="sq-move__shape"><ShapeIcon shape={move.shape} own={help === (side === 0)} help={help} size={20} />{shapeText(move)}</span>
+        {move.attack === 'wild'
+          ? <span className="sq-move__shape">{ATTACK_TEXT.wild}. {shapeText(move)}</span>
+          : <span className="sq-move__shape"><ShapeIcon shape={move.shape} own={help === (side === 0)} help={help} size={20} />{shapeText(move)}</span>}
       </div>
-      {moveEffects(move).length > 0 && <p>{moveEffects(move).join('. ')}.</p>}
+      {moveEffects(move, might).length > 0 && <p>{moveEffects(move, might).join('. ')}.</p>}
       <p className={boosted ? 'is-up' : ''}>Charges {charge} an action{boosted ? `, up from ${def.spc}` : ''}, and fires at 100.</p>
     </>
   );
@@ -154,6 +157,7 @@ function HowItWorks() {
         <li><strong>Neighbours matter.</strong> Splash hits, shields and some passives reach adjacent cells.</li>
         <li><strong>Attacks are physical or affinity.</strong> Each meets its own defence, so match your tanks to the threat.</li>
         <li><strong>Special charge fills a meter.</strong> At 100 the pet uses its special.</li>
+        <li><strong>Levels count.</strong> Each one adds Health and Attack, and makes heals, shields, burns and poison stronger.</li>
         <li><strong>Long fights stagnate.</strong> After round {TUNING.STAGNATION.AFTER}, healing and shields fade a little more every round, hits grow, and everyone loses health.</li>
         <li>Select any unit to light up what it can pick on the other side.</li>
       </ol>
@@ -191,9 +195,9 @@ function UnitCard({ focus, cells, ace, team, children }) {
         {row('Melee or ranged', <AttackChip attack={def.reach} />)}
         {row('Physical defence', <b>{stats.physDef}</b>)}
         {row('Affinity defence', <b>{stats.affDef}</b>)}
-        {row('Special', <SpecialText move={def.special} def={def} side={side} charge={charge} />)}
+        {row('Special', <SpecialText move={def.special} def={def} side={side} charge={charge} might={stats.might} />)}
         {row(def.passives.length > 1 ? 'Passives' : 'Passive', def.passives.map((key) => (
-          <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {PASSIVES[key].text}</p>
+          <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, stats.might)}</p>
         )))}
       </dl>
       {children}
@@ -279,7 +283,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
   const hint = waiting
     ? pickedCell ? `Choose another cell to move ${PETS[picked.id].name}, or a pet to swap with.` : `Now choose a cell for ${PETS[picked.id].name}.`
     : Object.values(cells).some((id) => PETS[id].passives.some((key) => PASSIVES[key].shuffles))
-      ? 'Surprise! Sprinkles will shuffle both squads when the fight starts. The cells you fill stay the same.'
+      ? 'Surprise! When the fight starts, Sprinkles sends every pet on both sides to a random cell anywhere in its own grid.'
       : count ? '' : 'Choose a pet to begin.';
 
   const standing = (id, cell) => {
@@ -287,6 +291,8 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
     return elsewhere[id] ?? ROLES[PETS[id].role].label;
   };
 
+  const ownLevel = (id) => unitDef(id).level;
+  const foeLevel = (id) => levelIn(team, id);
   const warning = notice?.cells === cells ? notice.text : '';
   const removable = focus?.side === 0 && focus.cell !== null && !fixed.includes(focus.id) ? () => { setOpen(false); remove(focus.id); } : null;
   const card = focus
@@ -298,12 +304,12 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
       <section className="sq-field">
         <div className="sq-field__sides">
           <div className="sq-field__own">
-            <h2 className="sq-side sq-side--own">{title} <span>{count} of {TUNING.MAX_SQUAD}</span></h2>
-            <Grid side={0} cells={cells} levelOf={(id) => unitDef(id).level} ace={ace} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} waiting={waiting && (pickedCell || count < TUNING.MAX_SQUAD ? 'all' : 'swap')} onCell={clickOwn} onHover={setHovered} onDrop={place} />
+            <h2 className="sq-side sq-side--own">{title} <span>{count > 0 && <>Average level <b>{averageLevel(Object.values(cells), ownLevel)}</b><i /></>}{count} of {TUNING.MAX_SQUAD}</span></h2>
+            <Grid side={0} cells={cells} levelOf={ownLevel} ace={ace} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} waiting={waiting && (pickedCell || count < TUNING.MAX_SQUAD ? 'all' : 'swap')} onCell={clickOwn} onHover={setHovered} onDrop={place} />
           </div>
           <div>
-            <h2 className="sq-side sq-side--foe">{team.name}</h2>
-            <Grid side={1} cells={team.cells} levelOf={(id) => levelIn(team, id)} ace={team.ace} selected={picked?.side === 1 ? picked : null} targeted={aim(1)} onCell={clickFoe} onHover={setHovered} />
+            <h2 className="sq-side sq-side--foe">{team.name} <span>Average level <b>{averageLevel(Object.values(team.cells), foeLevel)}</b></span></h2>
+            <Grid side={1} cells={team.cells} levelOf={foeLevel} ace={team.ace} selected={picked?.side === 1 ? picked : null} targeted={aim(1)} onCell={clickFoe} onHover={setHovered} />
           </div>
         </div>
         {(children || !inSheet) && <p className="sq-lesson">{children ?? status}</p>}

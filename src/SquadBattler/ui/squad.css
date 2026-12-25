@@ -108,6 +108,8 @@ html.sq-gutter { scrollbar-gutter: stable; }
 .sq-side--own { border-color: var(--own); }
 .sq-side--foe { border-color: var(--foe); }
 .sq-side span { font: 600 0.86rem "Segoe UI", system-ui, sans-serif; }
+.sq-side b { font-weight: 800; }
+.sq-side i { display: inline-block; width: 14px; }
 
 .sq-grid__cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .sq-grid__columns { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 0.82rem; font-weight: 600; padding-top: 4px; }
