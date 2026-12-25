@@ -120,9 +120,10 @@ const tallCourse = (width, height, roof, floor) => {
  * over the race take up. The oval stands upright on an upright screen, unless `tall` says otherwise.
  */
 export const courseFor = ({ width: across, height: down, top, bottom, tall = down >= across }) => {
-  const scale = tall
+  // A page that has not been laid out yet has no room at all, and still needs an answer.
+  const scale = Math.max(0.05, tall
     ? Math.min(1.1, across / TALL.width, (down - top - bottom) / 1000)
-    : Math.min(across / WIDE.width, (down - top - bottom) / (WIDE.head + WIDE.far + WIDE.middle + WIDE.near + WIDE.foot));
+    : Math.min(across / WIDE.width, (down - top - bottom) / (WIDE.head + WIDE.far + WIDE.middle + WIDE.near + WIDE.foot)));
   const [width, height, roof, floor] = [across, down, top, down - bottom].map((n) => n / scale);
   const lay = (tall ? tallCourse : wideCourse)(width, height, roof, floor);
   const readouts = clamp(1, READABLE / (PLATE.name * scale), 1.9);

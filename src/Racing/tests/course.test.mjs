@@ -110,3 +110,10 @@ test('a roll hides neither the other mount\'s head nor its name, wherever both a
     assert.ok(hidden / looked < 0.01, `${name}: hidden in ${((hidden / looked) * 100).toFixed(1)}% of places`);
   });
 });
+
+test('a screen with no room gives a course that can still be drawn', () => {
+  for (const screen of [{ width: 0, height: 0, top: 0, bottom: 0 }, { width: 800, height: 100, top: 60, bottom: 120 }, { width: 0, height: 600, top: 60, bottom: 90 }]) {
+    const course = courseFor(screen);
+    for (let u = -4; u < STEPS + 6; u += 1) for (const value of Object.values(course.spot(u, 1))) assert.ok(Number.isFinite(value), JSON.stringify(screen));
+  }
+});
