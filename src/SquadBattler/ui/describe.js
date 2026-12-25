@@ -113,6 +113,9 @@ export const exposure = (cell, named) => {
 };
 
 /** Things that happen to a unit without leaving a status on it. */
+/** A name for a small space: one too long for it goes by its last word. The two hellhounds do not look alike. */
+export const briefName = (name) => (name.length > 14 ? name.split(' ').at(-1) : name);
+
 /** 'dud' is only in fights recorded when Birthday Beam still did damage. */
 export const EVENT_WORDS = { dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Full charge' };
 

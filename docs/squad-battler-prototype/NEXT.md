@@ -1,12 +1,11 @@
-# Next: the look of the fights and the menus
+# Next
 
-Asked for by the owner on 2026-12-25, after the passives, balance and levels pass (finished, see `DECISIONS.md`).
-Read `DECISIONS.md` first. Make small design choices yourself, and report them.
+Nothing is planned. Three passes were finished on 2026-12-25: passives, balance and levels; the look of the fights and
+menus; and single fights against the lords' teams. All of it is on the live page. `DECISIONS.md` has what was decided.
 
-1. **Fight screen.** No pet's head hidden behind another pet's name and bars (Fruit Punch's was). Names, statuses and
-   bubbles clear at a glance. Projectiles and attacks that look good. A few clean flourishes, such as swampy ground and a green
-   glow when Syrup's Toxic Terrain goes off. Not over-designed.
-2. **Single fights** built on the lords' teams: scroll through them, click one, fight it.
-3. **Menus.** More polish for the league, team selection and the screens around them.
-
-Publish each part to the live page as it is finished.
+Waiting for the owner:
+- **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`.
+- **The lords from Lady Hollow up got harder** when their Aces gained a level. A careful player wins about 1 match in 4
+  against her and almost never beats Lord Graves, where the plan was about 5%. To soften it, lower `raised` in `data/lords.js`.
+- **At level 3 the lowest four lords' teams win about 53%** against five random pets of Virgil's. The aim was 45 to 50%, before
+  Scruffy and Milk Truck, who are in those teams, were made stronger.

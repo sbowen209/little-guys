@@ -16,12 +16,12 @@ const pet = (power, hp, atk, physDef, affDef, spc, growth = 1) => ({ power, stat
  */
 export const PET_STATS = {
   /*                       power  health attack phys.  aff.   charge growth */
-  fruit_punch:        pet(9.4,   331,   91,    145,   106,   28,  1.32),
-  birthday_phoenix:   pet(8.3,   261,   97,    113,   107,   38,  1.27),
+  fruit_punch:        pet(9.4,   331,   91,    145,   106,   28,  1.27),
+  birthday_phoenix:   pet(8.3,   261,   97,    113,   107,   38,  1.22),
   fuzzy:              pet(6.5,   206,   146,   99,    89,    28,  0.84),
   fluffy:             pet(6.5,   194,   119,   82,    103,   40,  0.69),
   syrup:              pet(7,     229,   70,    94,    109,   48,  0.91),
-  peanut:             pet(7,     245,   82,    99,    99,    28,  0.98),
+  peanut:             pet(7,     247,   83,    100,   100,   28,  0.98),
   lovey:              pet(4.7,   291,   70,    149,   104,   32,  1.12),
   dovey:              pet(4.7,   289,   71,    99,    144,   28,  1.15),
   celery:             pet(4,     157,   163,   78,    72,    30,  1.12),
@@ -51,5 +51,5 @@ export const PET_STATS = {
   punchadillo:        pet(2.5,   213,   106,   93,    93,    24,  1.06),
 
   /* Variants */
-  hellberus:          pet(9,     296,   114,   78,    73,    22,  0.75),
+  hellberus:          pet(9,     298,   114,   79,    73,    22,  0.75),
 };

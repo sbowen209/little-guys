@@ -36,7 +36,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 
 ### Chosen for the owner on 2026-12-25, not confirmed
 - **Fruit Punch**: its third passive is Rough and Tumble, 6% less damage for each different status on it, up to 30%. **Birthday Beam** gives 4 buffs or 4 debuffs. It can pick Sprinkles itself, and it is not a hit, so nothing that answers a hit goes off.
-- **Soul Toll** gives 4% more damage for each knockout and no longer heals. **Hellfangs** is as strong as Twin Fangs and no longer burns. Both had to go for Hellberus to stay near power 9 with Pack Leader. Its stats are Cerberus's plus 1%, and `power.mjs --tune` keeps them so.
+- **Soul Toll** gives 4% more damage for each knockout and no longer heals. **Hellfangs** is as strong as Twin Fangs and no longer burns. Both had to go for Hellberus to stay near power 9 with Pack Leader. Its stats are Cerberus's plus 2%, and `power.mjs --tune` keeps them so.
 - **New passives**: Last Bloom heals the most hurt ally for 50, and what it does not need becomes a shield. Spooked gives the first enemy in its row 3 Disadvantage. Crunch is a 25% chance of 50% more damage. Scruffy takes 30% less damage below 40% health. Bone Harvest shields for 15, Parting Quills does 30, or 50 with Zaptap, and Wear Down adds 1 Damp for every hit taken.
 - **First Light** is 50% more damage, not double, because Fresh Legs adds to the same first attack.
 - **A level** adds 8% Health, 16% Attack and 16% to heals, shields, burns, poison and damage thrown back, times the pet's own `growth` in `data/stats.js`. Defences and Special charge do not grow.

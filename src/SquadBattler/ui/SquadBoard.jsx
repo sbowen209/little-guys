@@ -18,7 +18,7 @@ import { PETS, PET_IDS } from '../data/pets.js';
 import { levelIn } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
-import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, exposure, isHit, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
+import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, briefName, exposure, isHit, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
 import { SCREEN_ORDER } from './layout.js';
 import { NO_RAIL, useMedia } from './media.js';
 import { AceTag, AttackChip, AttackIcon, DrawnTag, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
@@ -77,7 +77,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
           </span>
           <Exposure info={info} />
           <span className="sq-slab__info">
-            <span className="sq-slab__name">{def.name}</span>
+            <span className="sq-slab__name">{briefName(def.name)}</span>
             <span className="sq-slab__kind"><AttackIcon attack={def.reach} size={12} />{ATTACK_LABEL[def.reach]}<i style={{ '--type': typeMeta(def.attackType).hex }} />{typeMeta(def.attackType).label} {statsAt(def, state.level, state.ace).atk}</span>
           </span>
         </>

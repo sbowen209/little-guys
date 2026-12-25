@@ -7,7 +7,7 @@
 import { memo } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { STATUSES } from '../data/statuses.js';
-import { ACE_TEXT } from './describe.js';
+import { ACE_TEXT, briefName } from './describe.js';
 import { Sprite } from './Parts.jsx';
 import StatusIcon from './StatusIcon.jsx';
 
@@ -15,8 +15,6 @@ import StatusIcon from './StatusIcon.jsx';
 const TICK = 50;
 /** A name shares its bar with the health, so one with more letters than this is set smaller. */
 const LONG_NAME = 11;
-/** And one with more than this goes by its last word. The two hellhounds do not look alike. */
-const LONGEST_NAME = 14;
 /** How tall a pet of size 1 is drawn, if there is room for it. */
 const HEIGHT = 158;
 /** How far from its target a unit stops when it charges in, side on and from below or above. */
@@ -94,7 +92,7 @@ export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, gua
   const badges = unit.alive ? badgesOf(unit, guards) : [];
   // Readouts are drawn larger on a small screen, so fewer badges fit beside a unit. A tap shows them all.
   const most = arena.readouts > 1.1 ? 3 : 4;
-  const name = def.name.length > LONGEST_NAME ? def.name.split(' ').at(-1) : def.name;
+  const name = briefName(def.name);
   const shown = badges.length > most ? badges.slice(0, most - 1) : badges;
 
   return (
