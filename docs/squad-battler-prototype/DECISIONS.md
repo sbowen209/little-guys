@@ -54,7 +54,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - **Poison** wears off like Burn: every stack has a 1 in 3 chance to go after each round. It does 3 a stack.
 - **Supports** also still charge their allies when they act, by 5. The notes do not mention it.
 - **Two Terror Terriers** do not hand Stun Counters back and forth: the second lets them drop.
-- **A decoy** (Red Herring) covers others and can be hit, but takes no turns, and a squad with only decoys left has lost. Its picture was drawn for this.
+- **A decoy** (Red Herring) covers others and can be hit, but takes no turns, and a squad with only decoys left has lost. Its picture is a painted wooden fish on a post, with the same eye as the ones in Hunting Fox's tail.
 - **Fade is now Block**, the same thing. Advantage, Disadvantage, Powerful and Stunt are gone: Ground Pound gives Weaken, and random buffs and debuffs come from the new keywords. The old ones stay in `data/statuses.js` for recorded fights.
 - **Hellberus** has Cerberus's new passives and special.
 - Ids are still the old names (`famine_wolf` is Chupacabra, `bone_boar` Gore Boar, `felightning` Hunting Fox, `bellybummer` Weasel Wheeler, `wild_cat` Mad Cat, `mega_chicken` Malady Mallard). Their pictures are new: see Look.
@@ -119,7 +119,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Virgil's other pets, and the bites of Fuzzy and the Physical Hellhound, still have their old look.
 
 ### How a new picture gets in
-- Hunting Fox, Weasel Wheeler, Malady Mallard and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name.
+- Hunting Fox, Weasel Wheeler, Malady Mallard and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name. Red Herring is only in the Squad Battler, so its file was replaced.
 - They were made in ChatGPT from a sheet of the four style pets. It can give a truly transparent PNG of 1254 x 1254. Trim it, make the body fully solid (it comes a few percent see-through) and save it as `.webp`. Then run `small-art.mjs`.
 - There is a tiny round mark by Malady Mallard's tail. It came with the picture and may be ChatGPT's own, so it was left in.
 
