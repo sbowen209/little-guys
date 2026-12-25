@@ -124,11 +124,13 @@ const Warm = memo(function Warm() {
 /** The arena shows first, and the symbols follow while the first round is announced. */
 const WARM_AFTER = 120;
 
+/** What opens over a paused fight. Stopped as it fades in, it would stay out of sight. */
+const OVERLAY = '.sq-fightlog, .sq-hovercard, .sq-sheet';
 /** Holds everything in the arena still while the fight is paused. */
 function useStillness(frame, paused) {
   useEffect(() => {
     if (!paused) return undefined;
-    const moving = frame.current.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
+    const moving = frame.current.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && !a.effect.target?.closest(OVERLAY));
     moving.forEach((a) => a.pause());
     return () => moving.forEach((a) => a.play());
   }, [frame, paused]);
