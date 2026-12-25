@@ -1,0 +1,344 @@
+/*
+ * squad.css: what every page shares, and the formation board. The pages are in pages.css and
+ * the fight in fight.css.
+ */
+
+/* ── 1. SHARED ───────────────────────────────────────────────────── */
+
+.sq-root, .sq-nav, .sq-sheet {
+  --peat: #2a1d0f;
+  --peat-2: #37280f;
+  --peat-3: #523d22;
+  --slab: #efe2c4;
+  --slab-edge: #c0a678;
+  --text: #fbf4e4;
+  --text-dim: #cbb996;
+  --own: #2f8fe0;
+  --foe: #e0523c;
+  --variant: #9b5de5;
+  --gold: #f2b632;
+  --safe: #8fd694;
+  --open: #ffb27a;
+}
+.sq-root {
+  position: relative; min-height: calc(100dvh - 58px);
+  background: linear-gradient(#cfe8f2 0, #f3e4c5 130px, #ecd6ab 60%, #dfc08f);
+  color: var(--peat);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.sq-root h1, .sq-root h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; line-height: 1.1; }
+:where(.sq-root) button { font: inherit; cursor: pointer; }
+.sq-root button:disabled { cursor: not-allowed; opacity: 0.45; }
+.sq-root :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.sq-root img { user-select: none; }
+
+.sq-btn {
+  min-height: 44px; padding: 8px 18px; border-radius: 10px; border: 2px solid var(--peat); cursor: pointer;
+  background: var(--peat); color: var(--text); font-weight: 600; white-space: nowrap; text-align: center;
+  transition: background 0.12s, transform 0.12s, opacity 0.12s; touch-action: manipulation;
+}
+.sq-btn:disabled { cursor: not-allowed; opacity: 0.45; }
+.sq-btn--quiet { background: transparent; color: inherit; border-color: currentColor; padding: 8px 14px; }
+.sq-btn--go { background: var(--gold); border-color: #8a5f06; color: #2b1d02; padding: 10px 24px; font-size: 1.06rem; font-weight: 700; }
+.sq-btn--danger { background: #a32c17; border-color: #6f1b0c; color: #fff; }
+.sq-btn:not(:disabled):active { transform: scale(0.97); }
+.sq-btn.is-busy { opacity: 0.7; cursor: progress; }
+@media (hover: hover) {
+  .sq-btn:not(:disabled):hover { background: var(--peat-3); }
+  .sq-btn--quiet:not(:disabled):hover { background: rgb(42 29 15 / 0.12); }
+  .sq-btn--go:not(:disabled):hover { background: #ffca55; }
+  .sq-btn--danger:not(:disabled):hover { background: #bd3a22; }
+}
+/* A quiet action inside a line of text, with room round it for a finger. */
+.sq-link { min-height: 32px; padding: 6px 0; font-size: 0.86rem; color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; touch-action: manipulation; }
+@media (pointer: coarse) { .sq-link { min-width: 44px; min-height: 44px; margin-block: -6px; text-align: left; } }
+.sq-link:hover { color: var(--text); }
+.sq-link.is-asking { color: var(--open); font-weight: 700; }
+
+.sq-type, .sq-attack {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px;
+  font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+}
+.sq-role { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; background: var(--role); color: #2a1d0d; }
+.sq-type { background: color-mix(in srgb, var(--type) 26%, var(--peat)); color: #fff; border: 1px solid color-mix(in srgb, var(--type) 75%, transparent); }
+.sq-attack { background: var(--peat-3); color: #fff; border: 1px solid rgb(255 255 255 / 0.22); }
+.sq-ace, .sq-drawn { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.sq-ace { background: var(--gold); color: #2b1d02; }
+.sq-drawn { background: var(--own); color: #fff; }
+
+.sq-shape--empty { fill: rgb(255 255 255 / 0.17); }
+.sq-shape--also { fill: #f0a08f; }
+.sq-shape--target { fill: #ff5a3d; }
+.sq-shape--also.sq-shape--help { fill: #a8dcb0; }
+.sq-shape--target.sq-shape--help { fill: #46c065; }
+/* Upright screens show the battlefield turned a quarter to the left, so shapes turn with it. */
+@media (max-aspect-ratio: 1/1) { .sq-shape-icon { transform: rotate(-90deg); } }
+
+/* ── A SHEET FROM THE BOTTOM (Sheet.jsx) ─────────────────────────── */
+
+.sq-sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 620px; max-height: none; margin: 0 auto; padding: 0; border: 0; overflow: visible; background: none; color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; transition: translate 0.26s cubic-bezier(0.2, 0.9, 0.3, 1), overlay 0.26s allow-discrete, display 0.26s allow-discrete; translate: 0 105%; }
+.sq-sheet[open] { translate: 0 0; }
+@starting-style { .sq-sheet[open] { translate: 0 105%; } }
+.sq-sheet.is-pulled { transition: none; }
+.sq-sheet::backdrop { background: rgb(30 20 8 / 0.55); animation: sqFadeIn 0.2s; }
+@keyframes sqFadeIn { from { opacity: 0; } }
+.sq-sheet__box { position: relative; display: flex; flex-direction: column; max-height: min(86dvh, 780px); border-radius: 20px 20px 0 0; background: var(--peat); border-top: 4px solid var(--gold); box-shadow: 0 -14px 40px rgb(30 18 4 / 0.5); }
+.sq-sheet__grip { flex: none; height: 26px; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.sq-sheet__grip::before { content: ""; width: 44px; height: 5px; border-radius: 3px; background: #7a6344; }
+.sq-sheet__close { position: absolute; z-index: 2; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgb(255 248 230 / 0.1); color: var(--text); cursor: pointer; }
+.sq-sheet__close:active { background: rgb(255 248 230 / 0.25); }
+.sq-sheet__body { flex: 1; min-height: 0; padding: 0 16px 18px; overflow-y: auto; overscroll-behavior: contain; font-size: 0.95rem; line-height: 1.4; }
+.sq-sheet__footer { flex: none; display: flex; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--peat-3); }
+.sq-sheet__footer .sq-btn { flex: 1; }
+.sq-sheet h2 { font: 700 1.45rem/1.15 Georgia, "Times New Roman", serif; }
+/* The page stays put behind a sheet or a fight (usePageLock.js). */
+html.sq-locked { overflow: hidden; }
+html.sq-gutter { scrollbar-gutter: stable; }
+/* Over a fight that lies on its side: a card in the middle, turned the same way. */
+.sq-sheet.is-turned { inset: 50dvh auto auto 50dvw; width: min(560px, 100dvh - 24px); margin: 0; translate: -50% -50%; rotate: 90deg; transition: none; }
+.sq-sheet.is-turned .sq-sheet__box { max-height: calc(100dvw - 20px); border-radius: 18px; }
+.sq-sheet.is-turned .sq-sheet__grip { height: 14px; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .sq-sheet { transition: none; } .sq-sheet::backdrop { animation: none; } }
+
+/* ── 2. FORMATION BOARD ─────────────────────────────────────────────── */
+
+.sq-main { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 20px; align-items: start; }
+.sq-field__sides { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.sq-side { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.15rem; margin-bottom: 6px; padding-bottom: 3px; border-bottom: 4px solid; }
+.sq-side--own { border-color: var(--own); }
+.sq-side--foe { border-color: var(--foe); }
+.sq-side span { font: 600 0.86rem "Segoe UI", system-ui, sans-serif; }
+.sq-side b { font-weight: 800; }
+.sq-side i { display: inline-block; width: 14px; }
+
+.sq-grid__cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sq-grid__columns { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 0.82rem; font-weight: 600; padding-top: 4px; }
+
+.sq-slab {
+  position: relative; touch-action: manipulation; transition: border-color 0.12s, box-shadow 0.12s, transform 0.12s; height: 154px; padding: 0; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(#fbf1da, #e8d4a8); border: 2px solid var(--slab-edge); border-bottom-width: 5px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+}
+.sq-slab--foe:not(.has-unit) { cursor: default; }
+.sq-slab--own:not(.has-unit) { border-style: dashed; border-bottom-width: 2px; background: rgb(255 248 230 / 0.5); }
+.sq-slab.is-over { border-color: var(--own); background: #fffaf0; }
+@media (hover: hover) {
+  .sq-slab--own:hover { border-color: var(--own); background: #fffaf0; }
+  .sq-slab--foe.has-unit:hover { border-color: var(--foe); }
+}
+.sq-slab--own:active, .sq-slab.has-unit:active { transform: scale(0.97); }
+/* A pet is waiting for a cell. */
+.sq-slab.is-waiting:not(.is-selected) { border-color: var(--own); }
+.sq-slab.is-waiting:not(.has-unit)::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; font: 700 2rem/1 Georgia, serif; color: var(--own); }
+.sq-slab { container-type: size; }
+.sq-slab.has-unit { background: radial-gradient(ellipse 60% 46% at 50% 46%, #fffaf0, transparent), linear-gradient(#f6e8c9, #dfc793); }
+.sq-slab--own.has-unit { border-color: color-mix(in srgb, var(--own) 55%, var(--slab-edge)); }
+.sq-slab--foe.has-unit { border-color: color-mix(in srgb, var(--foe) 55%, var(--slab-edge)); }
+.sq-slab.is-ace { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.sq-slab__id { position: absolute; top: 6px; left: 9px; font-size: 0.8rem; font-weight: 600; color: #a58a5b; }
+/* Its level, and whether it is the Ace or has to play: top left. Who can pick it: top right. */
+.sq-slab__tags { position: absolute; z-index: 1; left: 5px; top: 5px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.sq-slab__level { padding: 1px 7px; border-radius: 99px; background: rgb(42 29 15 / 0.82); color: var(--text); font-size: 0.72rem; font-weight: 700; line-height: 1.4; }
+.sq-slab__art { position: absolute; top: 5%; left: 14%; width: 72%; height: calc(95% - 42px); object-fit: contain; object-position: bottom; filter: drop-shadow(0 4px 3px rgb(84 58 24 / 0.35)); }
+.sq-slab__info { position: relative; width: 100%; padding: 3px 4px 4px; background: rgb(42 29 15 / 0.93); color: var(--text); display: flex; flex-direction: column; align-items: center; }
+.sq-slab__name { max-width: 100%; overflow: hidden; font: 700 0.98rem/1.2 Georgia, "Times New Roman", serif; text-overflow: ellipsis; white-space: nowrap; }
+.sq-slab.is-ace .sq-slab__name { color: #ffdf7e; }
+.sq-slab__kind { display: inline-flex; gap: 4px; align-items: center; font-size: 0.76rem; font-weight: 600; line-height: 1.3; white-space: nowrap; color: #d9c9a8; }
+.sq-slab__kind i { width: 8px; height: 8px; margin-left: 4px; border-radius: 50%; background: var(--type); }
+.sq-reach-pair { position: absolute; z-index: 1; right: 5px; top: 5px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.sq-reach { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 99px; background: rgb(42 29 15 / 0.82); font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+.sq-reach.is-open { color: var(--open); }
+.sq-reach.is-safe { color: var(--safe); }
+.sq-slab.is-selected { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); }
+.sq-slab.is-targeted { border-color: #c22f18; box-shadow: 0 0 0 3px #e8563c; background: linear-gradient(#ffe3d6, #f5b7a0); }
+
+.sq-lesson { margin: 8px 0 10px; font-size: 0.95rem; line-height: 1.4; }
+
+.sq-roster { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.sq-pet {
+  display: flex; flex-direction: column; align-items: center; padding: 4px 4px 6px; border-radius: 10px;
+  background: var(--peat); color: var(--text); border: 2px solid var(--peat); font-size: 0.8rem; line-height: 1.25;
+}
+.sq-pet img { height: 62px; width: 100%; object-fit: contain; border-radius: 6px; background: linear-gradient(#fbf1da, #dcc79b); margin-bottom: 3px; padding: 2px; }
+.sq-pet strong { font-size: 0.95rem; }
+.sq-pet span { color: var(--text-dim); text-align: center; }
+.sq-pet { touch-action: manipulation; transition: border-color 0.12s, transform 0.12s; }
+.sq-pet:active { transform: scale(0.95); }
+@media (hover: hover) { .sq-pet:hover { border-color: var(--own); } }
+.sq-pet.is-placed { background: var(--peat-3); }
+.sq-pet.is-placed img { opacity: 0.5; }
+.sq-pet.is-placed span { color: #9fd0ff; }
+.sq-pet.is-away img { opacity: 0.35; filter: grayscale(1); }
+.sq-pet.is-selected { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+
+.sq-notice { margin-top: 8px; font-weight: 600; min-height: 1.5em; }
+
+/* As tall as the grids and the pets beside it, whatever is in it: the card scrolls, and the page never moves. */
+.sq-rail { align-self: stretch; height: 0; min-height: 100%; display: flex; flex-direction: column; gap: 10px; }
+.sq-rail .sq-panel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: #7a6344 transparent; }
+.sq-root .sq-rail__help:disabled { visibility: hidden; }
+.sq-rail__help { flex: none; align-self: center; margin: -4px 0; padding: 4px 14px; font-size: 0.88rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.sq-rail__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sq-rail__actions .sq-btn--go { flex: 1 0 auto; }
+.sq-panel { background: var(--peat); color: var(--text); border-radius: 12px; padding: 12px 16px; border-top: 5px solid var(--own); font-size: 0.9rem; line-height: 1.4; }
+.sq-panel--foe { border-color: var(--foe); }
+.sq-panel--empty { border-color: var(--gold); }
+.sq-panel h2 { font-size: 1.4rem; }
+.sq-panel--empty ol { list-style: decimal; padding-left: 1.2em; margin-top: 10px; display: grid; gap: 10px; }
+.sq-panel__head { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
+.sq-panel__head p { color: var(--text-dim); }
+.sq-panel__head .sq-panel__ace { color: var(--gold); font-size: 0.84rem; }
+.sq-panel__art { width: 62px; height: 62px; object-fit: contain; border-radius: 10px; background: linear-gradient(#fbf1da, #d9c396); padding: 4px; flex: none; }
+.sq-exposure { display: grid; gap: 1px; margin-bottom: 7px; }
+.sq-exposure li { display: flex; gap: 7px; align-items: flex-start; }
+.sq-exposure svg { flex: none; margin-top: 3px; }
+.sq-exposure .is-open { color: var(--open); }
+.sq-exposure .is-safe { color: var(--safe); }
+.sq-exposure .is-note { color: var(--text-dim); padding-left: 21px; }
+.sq-panel__chips { margin: 0 0 8px; }
+.sq-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 9px; }
+.sq-stats > div { display: flex; flex-direction: column-reverse; padding: 5px 2px 6px; border-radius: 9px; background: rgb(255 248 230 / 0.08); text-align: center; }
+.sq-stats dt { font-size: 0.7rem; line-height: 1.15; color: var(--text-dim); }
+.sq-stats dd { font-size: 1.22rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.sq-panel h3 { margin: 8px 0 3px; padding-top: 7px; border-top: 1px solid var(--peat-3); font: 700 0.78rem "Segoe UI", system-ui, sans-serif; letter-spacing: 0.04em; color: var(--gold); }
+.sq-panel section p { margin-top: 3px; font-size: 0.86rem; line-height: 1.34; color: #e9dcc3; }
+.sq-panel section p strong { color: var(--text); }
+.sq-panel section p.is-up { color: var(--gold); }
+.sq-panel .sq-panel__role { color: var(--text-dim); }
+.sq-special { display: flex; justify-content: space-between; gap: 8px; }
+.sq-special strong { color: var(--gold); font-size: 1rem; }
+.sq-special span { font-weight: 600; white-space: nowrap; }
+.sq-move__chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 3px; }
+.sq-move__shape { display: inline-flex; gap: 5px; align-items: center; font-size: 0.82rem; color: #e9dcc3; }
+.sq-move__shape svg { flex: none; }
+.sq-panel .sq-btn--quiet { margin-top: 10px; }
+.sq-panel .sq-btn--quiet:hover { background: var(--peat-3); }
+
+/* In a sheet, the sheet is the panel. */
+.sq-sheet .sq-panel { padding: 0; background: none; border: 0; }
+.sq-sheet .sq-panel__head, .sq-sheet .sq-panel--empty h2 { padding-right: 48px; }
+
+/* Where there is no column for the buttons: a bar that stays at the bottom of the screen. */
+.sq-boardbar { position: sticky; z-index: 30; bottom: 0; margin: 0 -24px; padding: 8px 24px 10px; display: flex; align-items: center; gap: 10px 18px; background: var(--peat); color: var(--text); border-top: 3px solid var(--gold); box-shadow: 0 -8px 22px rgb(60 40 12 / 0.35); }
+.sq-boardbar .sq-rail__actions { flex-wrap: nowrap; }
+.sq-boardbar .sq-btn--quiet:not(:disabled):hover { background: var(--peat-3); }
+/* Always as high, so the bar stays put while you point at one pet after another. */
+.sq-peek { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 62px; }
+.sq-peek > p { flex: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 0.88rem; line-height: 1.28; }
+.sq-peek__unit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; text-align: left; line-height: 1.25; }
+.sq-peek__unit img { flex: none; width: 48px; height: 48px; padding: 3px; object-fit: contain; border-radius: 10px; background: linear-gradient(#fbf1da, #dcc79b); border: 2px solid var(--own); }
+.sq-peek--foe .sq-peek__unit img { border-color: var(--foe); }
+.sq-peek__unit > span { min-width: 0; }
+.sq-peek__unit strong { display: block; font: 700 1.05rem/1.2 Georgia, serif; }
+.sq-peek__unit strong, .sq-peek__unit span span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq-peek__unit span span { display: block; font-size: 0.84rem; color: #e9dcc3; }
+.sq-peek__unit span span.is-open { color: var(--open); font-weight: 600; }
+.sq-peek__button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 9px; background: var(--peat-3); color: var(--text); font-size: 0.88rem; font-weight: 600; white-space: nowrap; touch-action: manipulation; }
+.sq-peek__button:active { background: #6b5230; }
+
+/* Short laptop screens: everything but the panel still fits without scrolling. */
+@media (max-height: 940px) and (min-width: 1181px) {
+  .sq-slab { height: 133px; }
+  .sq-lesson { margin: 6px 0 8px; line-height: 1.32; }
+}
+@media (max-height: 820px) and (min-width: 1181px) {
+  .sq-side { font-size: 1.05rem; margin-bottom: 4px; }
+  .sq-slab { height: 126px; }
+  .sq-lesson { margin: 4px 0 6px; font-size: 0.88rem; line-height: 1.3; }
+  .sq-pet { padding: 3px 3px 4px; line-height: 1.15; }
+  .sq-pet img { height: 40px; }
+  .sq-notice { margin-top: 4px; }
+}
+/* Keep in step with NO_RAIL in media.js. */
+@media (max-width: 1180px) {
+  .sq-main { display: block; }
+  .sq-field { padding-bottom: 12px; }
+  .sq-field__sides { gap: 18px; }
+  .sq-slab { height: clamp(112px, 15.5dvh, 154px); }
+}
+
+/* Upright: the enemy's grid above yours, the frontlines facing each other. */
+@media (max-aspect-ratio: 1/1) {
+  .sq-field__sides { grid-template-columns: 1fr; gap: 10px; }
+  .sq-field__own { order: 1; }
+  .sq-side { margin-bottom: 5px; }
+  .sq-grid { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; }
+  .sq-grid__cells { order: 1; grid-template-rows: repeat(3, auto); }
+  .sq-grid__columns { display: grid; grid-template: repeat(3, 1fr) / 1fr; padding: 0; gap: 6px; font-size: 0.72rem; }
+  .sq-grid__columns span { display: grid; place-items: center; writing-mode: vertical-rl; rotate: 180deg; color: #6b5230; }
+  .sq-slab, .sq-mini > div > span { grid-column: var(--row); }
+  .sq-grid--own .sq-slab, .sq-grid--own .sq-grid__columns span, .sq-mini--own > div > span { grid-row: calc(4 - var(--depth)); }
+  .sq-grid--foe .sq-slab, .sq-grid--foe .sq-grid__columns span, .sq-mini--foe > div > span { grid-row: var(--depth); }
+}
+
+/* Small cells: the pet, its name, and which attacks can pick it. The rest is on its card. */
+@media (max-aspect-ratio: 1/1), (max-width: 760px), (max-height: 520px) {
+  .sq-slab { height: clamp(62px, 7.8dvh, 116px); border-bottom-width: 3px; }
+}
+@container (max-width: 165px) { .sq-slab__kind { gap: 3px; font-size: 0.7rem; } }
+@container (max-width: 150px) {
+  /* Struck through: that kind of attack cannot pick it. */
+  .sq-reach { width: 20px; height: 17px; padding: 0; border-radius: 6px; }
+  .sq-reach > span { display: none; }
+  .sq-reach.is-safe::after { content: ""; position: absolute; left: 3px; right: 3px; top: 50%; height: 2px; margin-top: -1px; background: currentColor; rotate: 45deg; }
+}
+@container (max-height: 108px) {
+  .sq-slab__kind { display: none; }
+  .sq-slab__info { padding: 1px 2px 2px; }
+  .sq-slab__name { font: 700 0.78rem/1.2 "Segoe UI", system-ui, sans-serif; }
+  .sq-slab__art { top: 3px; left: 18%; width: 64%; height: calc(100% - 23px); }
+  .sq-slab__tags { left: 3px; top: 3px; gap: 2px; }
+  .sq-slab__level { padding: 0 6px; font-size: 0.66rem; }
+  .sq-slab__tags .sq-drawn { padding: 0 5px; font-size: 0.64rem; }
+  /* The crown alone. */
+  .sq-slab__tags .sq-ace { padding: 0 5px; font-size: 0; }
+  .sq-slab__tags .sq-ace > span { font-size: 0.8rem; line-height: 17px; }
+  .sq-reach-pair { right: 3px; top: 3px; gap: 2px; }
+}
+@media (max-width: 760px) {
+  .sq-side { font-size: 1rem; border-bottom-width: 3px; }
+  .sq-lesson { margin: 0 0 8px; font-size: 0.86rem; }
+  .sq-field { display: flex; flex-direction: column; }
+  .sq-lesson { order: -1; }
+  .sq-roster { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
+  .sq-pet { padding: 2px 2px 4px; font-size: 0.7rem; line-height: 1.15; }
+  .sq-pet img { height: 36px; margin-bottom: 2px; }
+  .sq-pet strong { max-width: 100%; overflow: hidden; font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap; }
+  .sq-pet span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 700px) {
+  .sq-boardbar { flex-direction: column; align-items: stretch; margin: 0 -12px; padding: 7px 12px 10px; }
+  .sq-boardbar .sq-rail__actions .sq-btn--go { flex: 1 1 0; min-width: 0; min-height: 50px; padding-inline: 8px; overflow: hidden; text-overflow: ellipsis; }
+  .sq-boardbar .sq-rail__actions .sq-btn { min-height: 50px; }
+  .sq-peek > p { font-size: 0.86rem; }
+}
+/* Words a phone does without. */
+@media (max-width: 760px), (max-height: 520px) { .sq-wordy { display: none; } }
+@media (max-height: 520px) {
+  .sq-slab { height: 72px; }
+  .sq-boardbar { padding-block: 5px; }
+  .sq-peek > p { font-size: 0.84rem; line-height: 1.22; }
+}
+
+/* ── UNIT GUIDE: laid out in UnitsScreen.jsx; these are the parts utilities cannot say. ── */
+
+.sq-aura { position: absolute; left: 5%; bottom: 6%; width: 90%; height: 80%; border-radius: 50%; filter: blur(80px); opacity: 0.38; pointer-events: none; }
+.sq-aura--turn { animation: sqAura 9s linear infinite; }
+@keyframes sqAura { to { transform: rotate(360deg); } }
+.sq-portrait { position: absolute; inset: 0 5% 4%; display: flex; align-items: flex-end; justify-content: center; filter: drop-shadow(0 15px 30px rgb(0 0 0 / 0.7)); animation: sqPortrait 0.35s ease-out, sqFloat 7s 0.35s ease-in-out infinite; }
+@keyframes sqPortrait { from { opacity: 0; transform: translateX(40px); } }
+@keyframes sqFloat { 50% { transform: translateY(-12px); } }
+/* Blurs, glass and endless motion are what a phone finds hardest, and they add little on a small screen. */
+@media (pointer: coarse) {
+  .sq-units .sq-aura { filter: blur(34px); animation: none; }
+  .sq-units .sq-portrait { filter: none; animation: sqPortrait 0.3s ease-out; }
+  .sq-units [class*="backdrop-blur"] { backdrop-filter: none; }
+  .sq-units [class*="mix-blend-screen"] { display: none; }
+}
+.sq-scroll { scrollbar-width: thin; scrollbar-color: rgb(120 113 108 / 0.5) transparent; }
+/* Says there is more below on short screens. */
+@media (min-width: 1024px) { .sq-scroll--fade { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sq-aura--turn, .sq-portrait { animation: none; }
+}

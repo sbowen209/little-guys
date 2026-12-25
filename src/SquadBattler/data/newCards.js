@@ -1,0 +1,55 @@
+/**
+ * @file data/newCards.js
+ * @description Cards that are not in the Pet Battler yet, in its own format
+ * (src/Pets/data/species.js), so each can move there unchanged later.
+ *
+ * Sprinkles, a Birthday Phoenix, is as authored: 5 HP, 35 / 35 / 35, Healer, defends as Spirit,
+ * Surprise!, Cake, Birthday Beam and Present. The card gives no offensive type, so
+ * Spirit is used for that too.
+ *
+ * Fruit Punch, a Sasquash, came with a name and a picture. Its role, types and stats are a first
+ * draft, in the range of Virgil's other pets.
+ *
+ * Hellberus is a variant of Cerberus, from Eldrazi, and came with a name and a picture too.
+ */
+
+import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
+
+export const NEW_CARDS = {
+  birthday_phoenix: {
+    id: 'birthday_phoenix',
+    name: 'Sprinkles',
+    species: 'Birthday Phoenix',
+    family: 'phoenix',
+    role: ROLE.HEALER,
+    typing: { offensive: ELEMENT.SPIRIT, defensive: ELEMENT.SPIRIT },
+    base: { hp: 5, atk: 35, def: 35, spc: 35 },
+    level: 1,
+    art: '/images/pets/BirthdayPhoenix.webp',
+    facing: 'Right',
+  },
+  fruit_punch: {
+    id: 'fruit_punch',
+    name: 'Fruit Punch',
+    species: 'Sasquash',
+    family: 'gorilla',
+    role: ROLE.TANK,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.SHADOW },
+    base: { hp: 6, atk: 34, def: 40, spc: 28 },
+    level: 1,
+    art: '/images/pets/FruitPunch.webp',
+    facing: 'Right',
+    flavor: 'Hits back harder. Every single time.',
+  },
+  hellberus: {
+    id: 'hellberus',
+    name: 'Hellberus',
+    family: 'cerberus',
+    role: ROLE.ATTACKER,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.SHADOW },
+    base: { hp: 8, atk: 60, def: 25, spc: 25 },
+    level: 1,
+    art: '/images/pets/Hellberus.webp',
+    facing: 'Left',
+  },
+};

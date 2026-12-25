@@ -1,0 +1,235 @@
+/** The bars over the fight: both sides' health, the round and Stagnation, what is happening now, the log and the controls. */
+
+import { memo, useEffect, useRef } from 'react';
+import { SHAPES } from '../rules/grid.js';
+import { unitDef } from '../rules/simulate.js';
+import { STATUSES } from '../data/statuses.js';
+import { EVENT_WORDS, effectWord, isHelp, isHit, percent, shapeText, stagnationEffects } from './describe.js';
+import Controls from './Controls.jsx';
+import FullScreenButton from './FullScreenButton.jsx';
+import { AttackChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
+import StatusIcon from './StatusIcon.jsx';
+import { TUNING } from '../rules/tuning.js';
+
+const SIDE = ['own', 'foe'];
+const total = (units, key) => units.reduce((n, u) => n + u[key], 0);
+
+/* ── STAGNATION ──────────────────────────────────────────────────── */
+
+/** The Pet Battler's sign for it. */
+export const COBWEB = '🕸️';
+/** Rounds before it begins that the countdown shows. */
+const WARNING = 3;
+
+export function StagnationEffects({ stagnation, brief = false }) {
+  return (
+    <span className="sq-stagnates">
+      {stagnationEffects(stagnation, brief).map(([what, much]) => <span key={what}>{what} <b>{much}</b></span>)}
+    </span>
+  );
+}
+
+/** Hangs under the round: first how long until it begins, then how strong it is and what it does. */
+function StagnationSign({ round, stagnation }) {
+  const { level, starts } = stagnation;
+  const left = starts - round;
+  if (!level && left > WARNING) return null;
+  return (
+    <div className={`sq-stagnation ${level ? 'is-on' : ''}`} role="status">
+      <strong><span aria-hidden="true">{COBWEB}</span> Stagnation {level || (left === 1 ? 'next round' : `in ${left} rounds`)}</strong>
+      {level > 0 && <StagnationEffects brief stagnation={stagnation} />}
+    </div>
+  );
+}
+
+/** Punch Drunk is the same for everyone, so it is said here and not on every pet. */
+function PunchDrunkSign({ units }) {
+  const stacks = Math.max(0, ...units.map((u) => (u.alive ? u.status.punch_drunk ?? 0 : 0)));
+  if (!stacks) return null;
+  return (
+    <div className="sq-stagnation sq-stagnation--drunk" title={STATUSES.punch_drunk.text}>
+      <strong><StatusIcon of="punch_drunk" /> Punch Drunk</strong><span className="sq-stagnates"><span>All hits <b>+{percent((1 + stacks * TUNING.PUNCH_DRUNK) ** 2 - 1)}</b></span></span>
+    </div>
+  );
+}
+
+/* ── TOP: WHO IS WINNING ─────────────────────────────────────────── */
+
+const Face = memo(function Face({ id, side, state }) {
+  const def = unitDef(id);
+  const said = { 'is-down': 'knocked out', 'is-acting': 'acting now', 'has-acted': 'has acted this round' }[state] ?? 'still to act this round';
+  return <span className={`sq-face sq-face--${SIDE[side]} ${state}`} title={`${def.name}: ${said}`}><Sprite def={def} side={side} /></span>;
+});
+
+const sameSide = (a, b) => a.name === b.name && a.units.every((unit, i) => {
+  const other = b.units[i];
+  return unit.hp === other.hp && unit.alive === other.alive && unit.acted === other.acted && (unit.uid === a.actor) === (other.uid === b.actor);
+});
+
+/** One side's name, its health added up, and who has yet to act this round. Drawn again only when one of those changes. */
+const SidePanel = memo(function SidePanel({ side, name, units, actor }) {
+  const [hp, max] = [total(units, 'hp'), total(units, 'maxHp')];
+  const left = { transform: `scaleX(${hp / max})` };
+  return (
+    <div className={`sq-side-panel sq-side-panel--${SIDE[side]}`}>
+      <div className="sq-side-panel__main">
+        <div className="sq-side-panel__name"><strong>{name}</strong><span>{hp}</span></div>
+        <div className="sq-total" role="img" aria-label={`${name}: ${hp} of ${max} health`}>
+          <span className="sq-total__ghost" style={left} /><span className="sq-total__fill" style={left} />
+        </div>
+      </div>
+      <div className="sq-side-panel__faces">
+        {units.map(({ uid, id, alive, acted }) => <Face key={uid} id={id} side={side} state={!alive ? 'is-down' : uid === actor ? 'is-acting' : acted ? 'has-acted' : ''} />)}
+      </div>
+    </div>
+  );
+}, sameSide);
+
+export function TopBar({ beat, sides, names }) {
+  // Recordings from before Stagnation do not carry it.
+  const { round, stagnation } = beat;
+  const near = stagnation ? Math.min(1, round / (stagnation.starts - 1)) : 0;
+  return (
+    <div className="sq-hud">
+      <SidePanel side={0} name={names[0]} units={sides[0]} actor={beat.actor} />
+      <div className={`sq-medal ${stagnation?.level ? 'is-stagnant' : ''}`} style={{ '--near': near }} title={stagnation && !stagnation.level ? `Stagnation begins in round ${stagnation.starts}` : undefined}>
+        <span>Round</span><strong>{round}</strong>
+      </div>
+      <SidePanel side={1} name={names[1]} units={sides[1]} actor={beat.actor} />
+      {/* The ribbon says it while a new round is announced. */}
+      {beat.type !== 'round' && beat.type !== 'end' && (
+        <div className="sq-signs">
+          <PunchDrunkSign units={beat.units} />
+          {stagnation && <StagnationSign round={round} stagnation={stagnation} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── BOTTOM: WHAT IS HAPPENING ───────────────────────────────────── */
+
+const LINES = {
+  round: ({ round, stagnation }) => (stagnation?.level === 1 ? 'Stagnation begins' : stagnation?.level ? `Stagnation ${stagnation.level}` : `Round ${round}`),
+  stunned: (beat) => (beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
+  roundEnd: ({ stagnation }) => (stagnation?.level ? `Stagnation takes ${percent(stagnation.drain)} health` : 'End of the round'),
+  end: (beat) => (beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down'),
+};
+const titleOf = (beat) => LINES[beat.type]?.(beat) ?? beat.move?.name ?? (beat.shuffle ? `${beat.name} Everyone moves to a random cell!` : beat.name);
+
+/** What happened to one unit, as a face and a few words. `brief` leaves out what the field already shows. */
+function Outcome({ hit, unit, brief = false }) {
+  const def = unitDef(unit.id);
+  const word = effectWord(hit.effect);
+  const quiet = !hit.damage && !hit.blocked && !hit.heal && !hit.shield && !hit.ko;
+  return (
+    <span className={`sq-outcome sq-outcome--${SIDE[unit.side]}`} title={def.name}>
+      <Sprite def={def} side={unit.side} />
+      <span>
+        <span className="sq-outcome__name">{def.name}</span>
+        <b>
+          {hit.damage > 0 && <em className="is-damage">−{hit.damage}</em>}
+          {hit.blocked > 0 && !(brief && hit.damage) && <em className="is-shield">{brief ? `⛨ ${hit.blocked}` : `${hit.blocked} blocked`}</em>}
+          {hit.heal > 0 && <em className="is-heal">+{hit.heal}</em>}
+          {hit.shield > 0 && <em className="is-shield">{brief ? `⛨ +${hit.shield}` : `+${hit.shield} shield`}</em>}
+          {hit.ko && <em className="is-ko">KO</em>}
+          {!hit.ko && !brief && (hit.damage > 0 || hit.blocked > 0) && word && <em className={hit.effect > 1 ? 'is-super' : 'is-weak'}>{word}</em>}
+          {brief && quiet && [...new Set(hit.statuses)].filter((s) => STATUSES[s]).map((s) => <em key={s} style={{ color: `color-mix(in srgb, ${STATUSES[s].hex} 60%, #fff)` }}><StatusIcon of={s} /></em>)}
+          {!hit.ko && !brief && [...new Set(hit.statuses)].map((s) => (
+            <em key={s} style={{ color: `color-mix(in srgb, ${STATUSES[s]?.hex ?? '#fff'} 60%, #fff)` }}>{STATUSES[s] && <StatusIcon of={s} />} {STATUSES[s]?.label ?? EVENT_WORDS[s]}</em>
+          ))}
+        </b>
+      </span>
+    </span>
+  );
+}
+
+/** Who is acting, with what, and to whom. The same place for every beat, so your eye can rest there. */
+function ActionBar({ beat, byUid }) {
+  const actor = beat.actor ? byUid.get(beat.actor) : null;
+  const def = actor && unitDef(actor.id);
+  const { move, type } = beat;
+  // Two fit side by side in full. More go in two short rows, and a whole field only as faces and numbers.
+  const count = beat.hits.length;
+  const many = count > 2;
+  const target = type === 'windup' && (beat.target !== beat.actor || move.attack === 'wild') ? byUid.get(beat.target) : null;
+  const stagnant = !actor && beat.stagnation?.level > 0;
+  // With nothing to show beside it, the title may use the whole bar.
+  const alone = !target && (type === 'windup' || !count) && !(stagnant && type === 'round');
+  return (
+    <div className={`sq-now ${actor ? `sq-now--${SIDE[actor.side]}` : ''} ${beat.special ? 'is-special' : ''} ${stagnant ? 'is-stagnant' : ''} ${actor || stagnant ? '' : 'is-plain'} ${alone ? 'is-alone' : ''} ${count > 6 ? 'is-crowded' : ''}`}>
+      {def && <Sprite def={def} side={0} className="sq-now__art" />}
+      {stagnant && <span className="sq-now__art sq-now__web" aria-hidden="true">{COBWEB}</span>}
+      <div className="sq-now__what">
+        {def && <span className="sq-now__who">{def.name}{type === 'assist' ? ' joins in' : ''}{beat.special && <i>Special</i>}</span>}
+        {stagnant && <span className="sq-now__who">Round {beat.round}</span>}
+        <strong>{titleOf(beat)}</strong>
+        {move && type !== 'assist' && (
+          <span className="sq-now__how">
+            {isHit(move) && <TypeChip type={move.type} kind={def.kind} />}
+            <AttackChip attack={move.attack} />
+            {move.shape !== 'single' && <span className="sq-now__shape" title={shapeText(move)}><ShapeIcon shape={move.shape} own={beat.cellSide === 0} help={move.attack === 'support'} size={22} />{SHAPES[move.shape].label}</span>}
+          </span>
+        )}
+      </div>
+      <div className={`sq-now__result ${many ? 'is-many' : ''} ${count > 6 ? 'is-field' : ''}`}>
+        {type === 'round' && stagnant && <StagnationEffects brief stagnation={beat.stagnation} />}
+        {target && (
+          <span className={`sq-outcome sq-outcome--${SIDE[target.side]} is-aimed`}>
+            <Sprite def={unitDef(target.id)} side={target.side} /><span><span className="sq-outcome__name">{isHelp(beat) ? 'Helping' : 'Going for'}</span><b><em>{unitDef(target.id).name}</em></b></span>
+          </span>
+        )}
+        {type !== 'windup' && beat.hits.map((hit) => <Outcome key={hit.uid} hit={hit} unit={byUid.get(hit.uid)} brief={many} />)}
+      </div>
+    </div>
+  );
+}
+
+/* ── THE LOG ─────────────────────────────────────────────────────── */
+
+const isNews = (beat) => beat.type === 'round' || beat.type === 'stunned' || (beat.type !== 'windup' && beat.hits.length > 0);
+
+/** Everything so far, newest at the bottom. Opening it pauses the fight. */
+export function FightLog({ beats, index }) {
+  const list = useRef(null);
+  useEffect(() => { list.current.scrollTop = list.current.scrollHeight; }, [index]);
+  return (
+    <aside ref={list} className="sq-fightlog" aria-label="Fight log">
+      <ol>
+        {beats.slice(0, index + 1).map((beat, i) => ({ beat, i })).filter(({ beat }) => isNews(beat)).map(({ beat, i }) => {
+          if (beat.type === 'round') {
+            return (
+              <li key={i} className="sq-fightlog__round">
+                Round {beat.round}
+                {beat.stagnation?.level > 0 && <div><strong>{COBWEB} {titleOf(beat)}</strong><StagnationEffects stagnation={beat.stagnation} /></div>}
+              </li>
+            );
+          }
+          const byUid = new Map(beat.units.map((u) => [u.uid, u]));
+          const actor = beat.actor && byUid.get(beat.actor);
+          return (
+            <li key={i}>
+              <p>{actor && <b className={`is-${SIDE[actor.side]}`}>{unitDef(actor.id).name}</b>} {titleOf(beat)}</p>
+              {beat.hits.length > 0 && <div>{beat.hits.map((hit) => <Outcome key={hit.uid} hit={hit} unit={byUid.get(hit.uid)} />)}</div>}
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
+  );
+}
+
+/** The bar along the bottom. `play` is for the controls. `touch` adds the button for full screen. */
+export function Dock({ beat, byUid, play, logOpen, onLog, onLeave, touch }) {
+  return (
+    <div className="sq-dock">
+      <ActionBar beat={beat} byUid={byUid} />
+      <Controls {...play} />
+      <div className="sq-pill sq-pill--right">
+        {touch && <FullScreenButton className="sq-ctl" inFight />}
+        <button type="button" className={`sq-ctl ${logOpen ? 'is-on' : ''}`} aria-pressed={logOpen} title="Everything so far. Pauses the fight" onClick={onLog}>Log</button>
+        <button type="button" className="sq-ctl" onClick={onLeave}>Leave</button>
+      </div>
+    </div>
+  );
+}

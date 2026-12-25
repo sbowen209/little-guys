@@ -1,22 +1,30 @@
 // src/App.jsx
-import { useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import MainMenu from './views/MainMenu';
 import RunSetup from './views/RunSetup';
 import ActiveRun from './views/ActiveRun';
 import StatsView from './views/StatsView';
-import RacingSetup from './views/RacingSetup';
-import ActiveRace from './views/ActiveRace';
 import { useMetaProgress } from './hooks/useMetaProgress';
 import CharacterSheet from './views/CharacterSheet';
 
 import { PetBattler } from './Pets';
 
+// Loaded when you open it, with the pieces of the Squad Battler that it uses.
+const Racing = lazy(() => import('./Racing').then((game) => ({ default: game.Racing })));
+
+/** Mount racing's pages are links, so Back and shared links work. */
+const atRacing = () => window.location.hash.startsWith('#racing');
+
 function App() {
-  const [appMode, setAppMode] = useState('gateway'); // gateway | adventure | racing | petbattler | gil
+  const [appMode, setAppMode] = useState(() => (atRacing() ? 'racing' : 'gateway')); // gateway | adventure | racing | petbattler | gil
+  useEffect(() => {
+    const follow = () => setAppMode((mode) => (atRacing() ? 'racing' : mode === 'racing' ? 'gateway' : mode));
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
   const [currentView, setCurrentView] = useState('menu'); // menu | setup | run | stats | race | battle
   const [runConfig, setRunConfig] = useState(null);
   
-  const [racingConfig, setRacingConfig] = useState(null);
 
   const metaApi = useMetaProgress();
 
@@ -51,19 +59,16 @@ function App() {
           </button>
 
           <button
-            onClick={() => {
-              setAppMode('racing');
-              setCurrentView('setup');
-            }}
+            onClick={() => { window.location.hash = 'racing'; }}
             className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-rose-500 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(244,63,94,0.3)]"
           >
             <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
             <span className="mb-4 text-5xl drop-shadow-lg transition-transform group-hover:scale-110">🏁</span>
             <h2 className="mb-3 font-serif text-2xl font-black text-white transition-colors group-hover:text-rose-500">
-              Racing Mini-Game
+              Mount Racing
             </h2>
             <p className="text-xs leading-relaxed text-stone-400">
-              Hit the dirt track. Select your racers, navigate jumps and turns, and race to the finish line.
+              Race your mounts round The Oval, over its jumps and through its turns, and bet on the result.
             </p>
           </button>
 
@@ -139,24 +144,9 @@ function App() {
   // ---------------------------------------------------------------------------
   if (appMode === 'racing') {
     return (
-      <div className="min-h-screen bg-stone-950 font-sans text-stone-100">
-        {currentView === 'setup' && (
-          <RacingSetup 
-            onBack={() => setAppMode('gateway')} 
-            onBeginRace={(racers, track) => {
-              setRacingConfig({ racers, track });
-              setCurrentView('race');
-            }}
-          />
-        )}
-        {currentView === 'race' && racingConfig && (
-          <ActiveRace 
-            racers={racingConfig.racers} 
-            trackId={racingConfig.track}
-            onAbandon={() => setCurrentView('setup')}
-          />
-        )}
-      </div>
+      <Suspense fallback={<div className="min-h-screen bg-stone-950" />}>
+        <Racing onBack={() => { window.location.hash = ''; }} />
+      </Suspense>
     );
   }
 

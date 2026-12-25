@@ -1,6 +1,9 @@
-// -----------------------------------------------------------------------------
-// EXACT MOUNT SPECIES DATABASE
-// -----------------------------------------------------------------------------
+/**
+ * @file data/mounts.js
+ * @description Every mount, yours to start with, and how rivals are made. `facing` is the way the
+ * picture looks. A "look" names one picture: 'tauros.yoked', or 'tauros' for the default.
+ */
+
 export const MOUNTS = {
   tauros: { 
     id: 'tauros', 
@@ -80,19 +83,6 @@ export const PLAYER_PRESETS = [
   { id: 'beefcake', mountId: 'bolt_bison', skinId: 'beefcake', label: 'Beefcake (Lvl 1)', speed: 25, jump: 16, turning: 13, level: 1, wins: 0, losses: 1, passives: ['super_charged'] }
 ];
 
-export const AVAILABLE_PASSIVES = [
-  { id: 'headstrong', label: 'Headstrong', desc: 'First failed jump does not result in a crash/daze.' },
-  { id: 'super_charged', label: 'Super Charged', desc: 'Rolling a 1 grants advantage on the next roll.' },
-  { id: 'corner_demon', label: 'Corner Demon', desc: 'Advantage on first turn.' },
-  { id: 'jumper', label: 'Jumper', desc: 'Advantage on first jump.' },
-  { id: 'resilient', label: 'Resilient', desc: 'Gain +1 to all dice rolls when behind by 3 or more spaces at the start of the turn.' },
-  { id: 'strider', label: 'Strider', desc: '+1 to speed rolls, stacking each consecutive speed roll. Resets on failed jump or hitting a turn.' },
-  { id: 'strong_finisher', label: 'Strong Finisher', desc: '+2 to all turn rolls on the final turn of the track.' },
-  { id: 'tunneling', label: 'Tunneling', desc: 'Automatically passes the first jump of the race.' },
-  { id: 'winged', label: 'Winged', desc: 'Gain an extra 1d2 distance upon successfully clearing a jump.' },
-  { id: 'soar', label: 'Soar', desc: 'Advantage on speed rolls while in first place.' }
-];
-
 // -----------------------------------------------------------------------------
 // PROCEDURAL ENEMY GENERATION MATH
 // -----------------------------------------------------------------------------
@@ -124,7 +114,7 @@ export const generateOpponent = (index, isAce = false) => {
 
   // Tiered Rarity Pool Generation
   const rarityRoll = Math.random();
-  let speciesPool = [];
+  let speciesPool;
   
   if (rarityRoll < 0.60) {
      speciesPool = ['tauros', 'harehorse']; // 60% Common
@@ -183,7 +173,7 @@ export const generateOpponent = (index, isAce = false) => {
     if (speciesId === 'perseus') passives.push('jumper'); 
   }
 
-  let winRateBase = 0.5;
+  let winRateBase;
   if (natureSum >= 3) winRateBase = 0.65 + (Math.random() * 0.1);
   else if (natureSum <= -3) winRateBase = 0.25 + (Math.random() * 0.1);
   else winRateBase = 0.45 + (Math.random() * 0.15);
@@ -195,16 +185,37 @@ export const generateOpponent = (index, isAce = false) => {
   const losses = Math.max(0, totalRaces - wins);
 
   return {
+    look: lookId(speciesId, skin.id),
     id: `opp_${index}_${Math.random().toString(36).substr(2, 5)}`,
-    name: `${skin.name} (AI)`,
-    speciesId,
-    imagePath: skin.imagePath,
-    facing: skin.facing,
+    name: skin.name,
     level,
-    stats,
-    wins,
-    losses,
+    ...stats,
+    won: wins,
+    lost: losses,
     passives,
     isAce
   };
 };
+
+/** The rivals of a circuit. One of them, at random, is the Ace. */
+export const newRivals = (count) => {
+  const ace = Math.floor(Math.random() * count);
+  return Array.from({ length: count }, (_, i) => generateOpponent(i, i === ace));
+};
+
+/* ── LOOKS ───────────────────────────────────────────────────────── */
+
+export const lookId = (mountId, skinId) => (skinId === 'default' ? mountId : `${mountId}.${skinId}`);
+
+const LOOKS = new Map(Object.values(MOUNTS).flatMap((mount) => mount.skins.map((skin) => [
+  lookId(mount.id, skin.id),
+  { id: lookId(mount.id, skin.id), mountId: mount.id, skinId: skin.id, name: skin.name, art: skin.imagePath, faces: skin.facing.toLowerCase() },
+])));
+const BY_ART = new Map([...LOOKS.values()].map((look) => [look.art, look.id]));
+
+/** { id, mountId, skinId, name, art, faces }, or undefined when there is no such look. */
+export const lookOf = (id) => LOOKS.get(id);
+export const lookByArt = (art) => BY_ART.get(art);
+
+/** A mount as it is, for a quick race. */
+export const entrantOf = (mountId) => ({ look: mountId, name: lookOf(mountId).name, level: 1, racingStats: { ...MOUNTS[mountId].baseStats }, passives: [] });
