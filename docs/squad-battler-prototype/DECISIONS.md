@@ -31,6 +31,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Teams of weak pets are close to Virgil's at an average level of about 3. The bottom four lords are close matches.
 - Virgil's pets are stronger than wild ones at equal level. Lords become hard through higher levels.
 - Every lord's Aces but Crumb's are a level above what they would otherwise be.
+- The jump in difficulty at Lady Hollow stays: a careful player beats the lord before her 57% of the time, and her 24%.
 - Lords climb steadily in difficulty. The top lord should beat Virgil fairly easily at his current levels.
 - Stagnation starts in round 9. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
