@@ -49,6 +49,8 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Match the original Pet Battler arena as a gladiator coliseum: midday sky, crowd, sandstone, warm sand. No green meadow.
 - No arrows in the fight. Show who acts and who is hit with lit tiles and the action bar.
 - Sprites are sleek, clean and crisp, close to the picture supplied. Not gritty, not cartoony.
+- In a fight, pointing at a pet (or tapping it) shows its statuses and what each does, its special and its passives. Paused, it shows at once; while the fight runs, after a short rest on the pet.
+- On the squad board nothing may move or change size while you point at pets.
 - Keep the wording "This exact formation wins in X% of Umbra timelines" and "Save to the Codex".
 - Phones: landscape is encouraged, upright still works, with your squad below and theirs above.
 

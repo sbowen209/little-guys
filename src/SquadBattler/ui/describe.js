@@ -113,6 +113,9 @@ export const exposure = (cell, named) => {
 };
 
 /** Things that happen to a unit without leaving a status on it. */
+/** The most pressing status first. */
+export const STATUS_ORDER = ['stun', 'stunt', 'curse', 'paralyzed', 'burn', 'poison', 'bleed', 'rend', 'sliced', 'damp', 'disadvantage', 'counter', 'fade', 'zaptap', 'powerful', 'advantage', 'energized', 'soul', 'heart', 'punch_drunk'];
+
 /** A name for a small space: one too long for it goes by its last word. The two hellhounds do not look alike. */
 export const briefName = (name) => (name.length > 14 ? name.split(' ').at(-1) : name);
 

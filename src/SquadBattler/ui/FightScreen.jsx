@@ -7,14 +7,13 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { unitDef } from '../rules/simulate.js';
 import { ELEMENT_META } from '../rules/types.js';
 import { STATUSES } from '../data/statuses.js';
-import { ROLES } from '../data/roles.js';
 import { arenaFor } from './layout.js';
 import { usePageLock } from './usePageLock.js';
 import { TOUCH, useMedia } from './media.js';
 import { chooseFullScreen, useFullScreen, useFullScreenHere } from './fullScreen.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
-import { ACE_TEXT, isHit, moveColour } from './describe.js';
-import { AceTag, AttackChip, RoleChip, Sprite, TypeChip } from './Parts.jsx';
+import { isHit, moveColour } from './describe.js';
+import { AttackChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor } from './Field.jsx';
 import Terrain from './Terrain.jsx';
@@ -23,7 +22,7 @@ import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
 import Fx from './Fx.jsx';
 import Sheet from './Sheet.jsx';
-import StatusIcon from './StatusIcon.jsx';
+import { UnitCard, UnitInfo } from './UnitInfo.jsx';
 import './fight.css';
 
 /** On a big screen the bars grow with the arena. On a small one they have sizes of their own (fight.css). */
@@ -78,33 +77,6 @@ function RoundRibbon({ beat: { round, stagnation } }) {
       <strong><span aria-hidden="true">{COBWEB}</span> Stagnation {stagnation.level === 1 ? 'begins' : stagnation.level}</strong>
       <StagnationEffects stagnation={stagnation} />
     </div>
-  );
-}
-
-/** Everything about one unit at this moment, for when its badges are too small to read. */
-function UnitSheet({ unit, turned, onClose }) {
-  const def = unitDef(unit.id);
-  const statuses = Object.entries(unit.status);
-  return (
-    <Sheet label={def.name} onClose={onClose} turned={turned} className="sq-sheet--unit">
-      <header className="sq-panel__head">
-        <Sprite def={def} side={unit.side} className="sq-panel__art" />
-        <div>
-          <h2>{def.name}</h2>
-          <p className="sq-move__chips"><RoleChip role={def.role} /><TypeChip type={def.defenceType} />{unit.ace && <AceTag />}</p>
-        </div>
-      </header>
-      <dl className="sq-card">
-        <div><dt>Health</dt><dd><b>{unit.hp}</b> of {unit.maxHp}{unit.shield > 0 && <>, and a shield of <b>{unit.shield}</b></>}</dd></div>
-        <div><dt>Special charge</dt><dd><b>{Math.floor(unit.charge)}</b> of 100{unit.ready && '. Its next action is its special'}</dd></div>
-        <div><dt>Role</dt><dd><p>{ROLES[def.role].text}</p></dd></div>
-        {unit.ace && <div><dt>Ace</dt><dd><p>{ACE_TEXT.replace('Ace: ', '')}</p></dd></div>}
-        {statuses.map(([key, amount]) => (
-          <div key={key}><dt style={{ color: STATUSES[key].hex }}><StatusIcon of={key} /> {STATUSES[key].label}{STATUSES[key].counted ? ` ${amount}` : ''}</dt><dd><p>{STATUSES[key].text}</p></dd></div>
-        ))}
-        {!statuses.length && <div><dt>Statuses</dt><dd><p>{unit.alive ? 'None right now' : 'Knocked out'}</p></dd></div>}
-      </dl>
-    </Sheet>
   );
 }
 
@@ -172,8 +144,11 @@ const pastOf = (beats) => {
   return past;
 };
 
-/** A tap this close to a unit, in arena units, is meant for it. */
+/** A tap this close to a unit, in arena units, is meant for it. A mouse has to be on it. */
 const TAP = 125;
+const POINT = 82;
+/** How long a mouse rests on a unit before its card comes up, unless the fight is paused. */
+const DWELL = 350;
 
 export default function FightScreen({ fight, team, title = 'Your squad', startSpeed, onDone, onLeave }) {
   const { index, beat, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(fight.beats, { startSpeed });
@@ -208,15 +183,35 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   const toggleLog = () => { setPaused(!logOpen); setLogOpen(!logOpen); };
   const togglePause = useCallback(() => setPaused((p) => !p), [setPaused]);
 
-  const read = (e) => {
+  /** Whoever is nearest to a pointer, no further off than this many arena units. */
+  const nearest = (e, reach) => {
     const box = frame.current.getBoundingClientRect();
     // On its side, the fight's left edge is along the top of the screen.
     const [x, y] = (turned ? [e.clientY - box.top, box.right - e.clientX] : [e.clientX - box.left, e.clientY - box.top]).map((n) => n / arena.scale);
     const near = beat.units.filter((u) => u.alive).map((u) => { const at = arena.unit(u); return { uid: u.uid, far: Math.hypot(at.x - x, at.y - y) }; }).sort((a, b) => a.far - b.far)[0];
-    if (!near || near.far > TAP) return;
-    setReading({ uid: near.uid, goOn: !paused });
+    return near && near.far <= reach ? near.uid : null;
+  };
+  const read = (e) => {
+    const uid = nearest(e, TAP);
+    if (!uid) return;
+    leave();
+    setReading({ uid, goOn: !paused });
     setPaused(true);
   };
+
+  /** The unit the mouse rests on. */
+  const [pointed, setPointed] = useState(null);
+  const dwell = useRef({ uid: null, timer: 0 });
+  const point = (uid) => {
+    if (dwell.current.uid === uid) return;
+    clearTimeout(dwell.current.timer);
+    // Moving on from one card to the next takes no waiting.
+    if (!uid || paused || pointed) setPointed(uid);
+    dwell.current = { uid, timer: uid && !paused && !pointed ? setTimeout(() => setPointed(uid), DWELL) : 0 };
+  };
+  const leave = () => point(null);
+  useEffect(() => () => clearTimeout(dwell.current.timer), []);
+  const shown = pointed && !reading && byUid.get(pointed).alive ? byUid.get(pointed) : null;
   const closeReading = () => {
     if (reading.goOn) setPaused(false);
     setReading(null);
@@ -234,13 +229,14 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   return (
     <div ref={frame} className={`sq-fight ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${logOpen ? 'is-logged' : ''} ${roar}`} style={{ '--sp': speed }}>
       {arena && (
-        <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts }} onClick={read}>
+        <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts }} onClick={read} onPointerMove={(e) => { if (e.pointerType === 'mouse') point(nearest(e, POINT)); }} onPointerLeave={leave}>
           <div className={`sq-layer ${shake}`}>
             <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />
             <Terrain arena={arena} units={beat.units} surge={past[index].swamp} />
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
             <Floor arena={arena} beat={beat} byUid={byUid} />
             <Bond arena={arena} units={beat.units} />
+            {shown && <span className="sq-pointed" style={{ left: arena.unit(shown).x, top: arena.unit(shown).y + 44 }} />}
             <div className="sq-layer sq-units">
               {beat.units.map((unit) => {
                 const { uid, id, side, cell, alive, shield } = unit;
@@ -270,7 +266,12 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
           <Dock beat={beat} byUid={byUid} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} touch={phone} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: skip }} />
         </div>
       </div>
-      {reading && <UnitSheet unit={byUid.get(reading.uid)} turned={turned} onClose={closeReading} />}
+      {shown && <UnitCard arena={arena} unit={shown} guards={guardsOf(shown, sides[shown.side])} />}
+      {reading && (
+        <Sheet label={unitDef(byUid.get(reading.uid).id).name} onClose={closeReading} turned={turned} className="sq-sheet--unit">
+          <UnitInfo unit={byUid.get(reading.uid)} guards={guardsOf(byUid.get(reading.uid), sides[byUid.get(reading.uid).side])} />
+        </Sheet>
+      )}
       {undecided && <FullScreenPrompt onChoose={(on) => { chooseFullScreen(on); setPaused(false); }} />}
     </div>
   );

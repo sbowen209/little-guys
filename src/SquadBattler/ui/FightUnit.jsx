@@ -7,7 +7,7 @@
 import { memo } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { STATUSES } from '../data/statuses.js';
-import { ACE_TEXT, briefName } from './describe.js';
+import { ACE_TEXT, STATUS_ORDER, briefName } from './describe.js';
 import { Sprite } from './Parts.jsx';
 import StatusIcon from './StatusIcon.jsx';
 
@@ -62,8 +62,8 @@ function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielde
   );
 }
 
-/** The most pressing first, for when there is no room for them all. Punch Drunk is the same for everyone, so it is said once, up in the bar. */
-const ORDER = ['stun', 'stunt', 'curse', 'paralyzed', 'burn', 'poison', 'bleed', 'rend', 'sliced', 'damp', 'disadvantage', 'counter', 'fade', 'zaptap', 'powerful', 'advantage', 'energized', 'soul', 'heart'];
+/** Punch Drunk is the same for everyone, so it is said once, up in the bar. */
+const ORDER = STATUS_ORDER.filter((key) => key !== 'punch_drunk');
 /** These count up to three, and show it as studs. */
 const STUDDED = ['counter', 'heart'];
 

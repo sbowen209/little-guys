@@ -177,7 +177,7 @@ function UnitCard({ focus, cells, ace, team, children }) {
   const sideCells = side === 0 ? cells : team.cells;
   const squadmates = Object.entries(sideCells).map(([c, other]) => ({ cell: Number(c), passives: unitDef(other).passives }));
   const charge = placed ? spcOf({ ...def, cell }, squadmates) : stats.spc;
-  const row = (label, value) => <div><dt>{label}</dt><dd>{value}</dd></div>;
+  const stat = (label, value) => <div><dt>{label}</dt><dd>{value}</dd></div>;
   return (
     <aside className={`sq-panel sq-panel--${side === 0 ? 'own' : 'foe'}`}>
       <header className="sq-panel__head">
@@ -188,20 +188,25 @@ function UnitCard({ focus, cells, ace, team, children }) {
           {isAce && <p className="sq-panel__ace"><AceTag /> {ACE_TEXT}, counted in below</p>}
         </div>
       </header>
-      {placed && <ExposureText info={exposure(cell, names(sideCells))} />}
-      <dl className="sq-card">
-        {row('Role', <><RoleChip role={def.role} /><p>{ROLES[def.role].text}</p></>)}
-        {row('Defensive affinity', <TypeChip type={def.defenceType} />)}
-        {row('Health', <b>{stats.hp}</b>)}
-        {row('Attack', <><b>{stats.atk}</b> <TypeChip type={def.attackType} kind={def.kind} /></>)}
-        {row('Melee or ranged', <AttackChip attack={def.reach} />)}
-        {row('Physical defence', <b>{stats.physDef}</b>)}
-        {row('Affinity defence', <b>{stats.affDef}</b>)}
-        {row('Special', <SpecialText move={def.special} def={def} side={side} charge={charge} might={stats.might} />)}
-        {row(def.passives.length > 1 ? 'Passives' : 'Passive', def.passives.map((key) => (
-          <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, stats.might)}</p>
-        )))}
+      <p className="sq-move__chips sq-panel__chips"><RoleChip role={def.role} /><AttackChip attack={def.reach} /><TypeChip type={def.attackType} prefix="Attacks as" /><TypeChip type={def.defenceType} prefix="Defends as" /></p>
+      <dl className="sq-stats">
+        {stat('Health', stats.hp)}
+        {stat('Attack', stats.atk)}
+        {stat('Physical defence', stats.physDef)}
+        {stat('Affinity defence', stats.affDef)}
       </dl>
+      {placed && <ExposureText info={exposure(cell, names(sideCells))} />}
+      <section>
+        <h3>Special</h3>
+        <SpecialText move={def.special} def={def} side={side} charge={charge} might={stats.might} />
+      </section>
+      <section>
+        <h3>{def.passives.length > 1 ? 'Passives' : 'Passive'}</h3>
+        {def.passives.map((key) => (
+          <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, stats.might)}</p>
+        ))}
+        <p className="sq-panel__role"><strong>{ROLES[def.role].label}.</strong> {ROLES[def.role].text}</p>
+      </section>
       {children}
     </aside>
   );
@@ -251,12 +256,18 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(null);
   const [hovered, setHovered] = useState(null);
+  /** The last one a mouse was on. The panel keeps showing it, so it does not flicker between two pets. */
+  const [seen, setSeen] = useState(null);
+  const hover = (what) => { setHovered(what); if (what) setSeen(what); };
   /** Kept with the formation it was about, so it goes away as soon as anything moves. */
   const [notice, setNotice] = useState(null);
 
   const count = sizeOf(cells);
   const pickedCell = picked?.side === 0 ? cellOf(cells, picked.id) : picked?.cell ?? null;
   const focus = hovered ?? (picked ? { ...picked, cell: pickedCell } : null);
+  const last = seen && { ...seen, cell: seen.side === 0 ? cellOf(cells, seen.id) : seen.cell };
+  /** Whose card it is. In a sheet, only someone you chose. */
+  const about = focus ?? (inSheet ? null : last);
 
   const settle = (text) => {
     setNotice(text ? { text, cells } : null);
@@ -297,8 +308,8 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
   const foeLevel = (id) => levelIn(team, id);
   const warning = notice?.cells === cells ? notice.text : '';
   const removable = focus?.side === 0 && focus.cell !== null && !fixed.includes(focus.id) ? () => { setOpen(false); remove(focus.id); } : null;
-  const card = focus
-    ? <UnitCard focus={focus} cells={cells} ace={ace} team={team}>{!inSheet && removable && <button type="button" className="sq-btn sq-btn--quiet" onClick={removable}>Take {unitDef(focus.id).name} off the grid</button>}</UnitCard>
+  const card = about
+    ? <UnitCard key={`${about.side}${about.id}`} focus={about} cells={cells} ace={ace} team={team}>{!inSheet && removable && <button type="button" className="sq-btn sq-btn--quiet" onClick={removable}>Take {unitDef(focus.id).name} off the grid</button>}</UnitCard>
     : <HowItWorks />;
 
   return (
@@ -307,11 +318,11 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
         <div className="sq-field__sides">
           <div className="sq-field__own">
             <h2 className="sq-side sq-side--own">{title} <span>{count > 0 && <>Average level <b>{averageLevel(Object.values(cells), ownLevel)}</b><i /></>}{count} of {TUNING.MAX_SQUAD}</span></h2>
-            <Grid side={0} cells={cells} levelOf={ownLevel} ace={ace} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} waiting={waiting && (pickedCell || count < TUNING.MAX_SQUAD ? 'all' : 'swap')} onCell={clickOwn} onHover={setHovered} onDrop={place} />
+            <Grid side={0} cells={cells} levelOf={ownLevel} ace={ace} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} waiting={waiting && (pickedCell || count < TUNING.MAX_SQUAD ? 'all' : 'swap')} onCell={clickOwn} onHover={hover} onDrop={place} />
           </div>
           <div>
             <h2 className="sq-side sq-side--foe">{team.name} <span>Average level <b>{averageLevel(Object.values(team.cells), foeLevel)}</b></span></h2>
-            <Grid side={1} cells={team.cells} levelOf={foeLevel} ace={team.ace} selected={picked?.side === 1 ? picked : null} targeted={aim(1)} onCell={clickFoe} onHover={setHovered} />
+            <Grid side={1} cells={team.cells} levelOf={foeLevel} ace={team.ace} selected={picked?.side === 1 ? picked : null} targeted={aim(1)} onCell={clickFoe} onHover={hover} />
           </div>
         </div>
         {(children || !inSheet) && <p className="sq-lesson">{children ?? status}</p>}
@@ -333,7 +344,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
                 onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }}
                 className={`sq-pet ${cell ? 'is-placed' : ''} ${away ? 'is-away' : ''} ${picked?.id === id ? 'is-selected' : ''}`}
                 onClick={() => { setNotice(null); setPicked(picked?.id === id ? null : { id, side: 0 }); }}
-                {...hovering(setHovered, { id, side: 0, cell })}
+                {...hovering(hover, { id, side: 0, cell })}
               >
                 <Sprite def={def} side={0} />
                 <strong>{def.name}</strong>
@@ -362,6 +373,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
         <div className="sq-rail">
           <div className="sq-rail__actions">{actions}</div>
           {card}
+          <button type="button" className="sq-rail__help" disabled={!about} onClick={() => { setPicked(null); setSeen(null); }}>How it works</button>
         </div>
       )}
       {inSheet && open && (
