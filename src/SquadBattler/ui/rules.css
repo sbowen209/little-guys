@@ -46,7 +46,9 @@
 .sq-rule__edges strong { flex-basis: 100%; }
 .sq-rule__edges b { font-size: 1.6rem; line-height: 1.1; }
 .sq-rule__edges .is-good { color: var(--safe); }
-.sq-rule__edges .is-bad { margin-left: 10px; color: var(--open); }
+.sq-rule__edges .is-bad { color: var(--open); }
+/* A number and its word stay together. */
+.sq-rule__edges span { display: inline-block; margin-right: 10px; white-space: nowrap; }
 .sq-rule__chart { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; }
 .sq-rule__chart li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .sq-rule__type { display: inline-block; padding: 2px 10px; border-radius: 7px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--type) 26%, var(--peat)); color: #fff; border: 1px solid color-mix(in srgb, var(--type) 75%, transparent); }

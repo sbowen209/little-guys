@@ -70,7 +70,7 @@ const Warm = memo(function Warm() {
       <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HA</span>
       {['', 'super', 'weak'].map((tone) => (
         <div key={tone} className={`sq-pop ${tone}`}>
-          <span className="sq-pop__damage">0123456789</span><span className="sq-pop__edge"><Die value="0123456789" />Advantage Disadvantage</span><span className="sq-pop__word">Super effective Resisted ▲▼</span>
+          <span className="sq-pop__damage">0123456789</span><span className="sq-pop__edge"><Die value="0123456789" />Advantage Disadvantage</span><span className="sq-pop__word">Super effective Resisted</span>
           <span className="sq-pop__block">0123456789 blocked</span><span className="sq-pop__heal">+0123456789</span><span className="sq-pop__shield">+0123456789 shield</span><span className="sq-pop__ko">Knocked out</span>
           {all.map(([key, { label }]) => <span key={key} className="sq-pop__status">{label}</span>)}
         </div>

@@ -113,7 +113,8 @@ export const Clouds = memo(function Clouds({ arena, side, full }) {
   return (
     <div className={`sq-storm ${full ? 'is-full' : ''}`} style={{ left, top, width, height, '--from': side === 0 ? '-1' : '1' }}>
       <div className="sq-storm__dark" />
-      <div className="sq-storm__bank">
+      {/* High enough for the back row to stand out against the wall under it, unless the enemy stands there. */}
+      <div className="sq-storm__bank" style={{ top: arena.tall && side === 0 ? 0 : -46 }}>
         {range(count).map((i) => (
           <div key={i} className="sq-cloud" style={{ left: `${((i + 0.5) / count) * 100}%`, top: -58 + (i % 2) * 24 - (full ? 14 : 0), '--s': size * (0.78 + chance(i + 2) * 0.34), '--pace': `${7 + (i % 3) * 2.2}s`, '--sway': `${i % 2 ? 26 : -26}px` }}><Cloud seed={i * 4 + side * 17} /></div>
         ))}

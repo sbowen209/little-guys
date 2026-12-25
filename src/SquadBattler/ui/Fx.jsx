@@ -12,11 +12,11 @@ import { STATUSES } from '../data/statuses.js';
 import StatusIcon from './StatusIcon.jsx';
 import { StatusBadge } from './Badge.jsx';
 import { DiceCut, Fit, Saber, Severed, Shards, Sharpening, SliceCut } from './Blades.jsx';
-import { Flash, Lightning, Uprush } from './Sky.jsx';
+import { Flash } from './Sky.jsx';
 import { LOOKS } from './looks.js';
 import Moments from './Moments.jsx';
 import { Passage, Strike } from './Strikes.jsx';
-import { LIGHT, range } from './shapes.js';
+import { LIGHT, lightning, range } from './shapes.js';
 
 /** Fire on screen is orange. The colour of its type is closer to pink. */
 const flying = (move) => (move.type === 'FIRE' && !move.tint ? '#fb7a1e' : moveColour(move));
@@ -96,10 +96,19 @@ const MARKS = {
 /** Where a blow comes from when the squads stand one above the other. */
 const FROM = { 0: '90deg', 1: '-90deg' };
 
+/** These go round whoever it is about. */
+const ROUND = ['bubble', 'ring'];
+/** How large a mark is: smaller than a pet, so that you see who was hit. A special with a single target leaves a larger one. */
+const SIZE = { round: 184, usual: 134, big: 176 };
+/** It lies on the body, a little to the back, away from the face. */
+const BACK = 12;
+
 /** `strike` is a mark from Strikes.jsx, `kind` one from here. An `aimed` one comes from the attacker's side. */
 function Mark({ arena, unit, kind, strike, type, colour, big, aimed }) {
-  const { x, y, scale } = arena.unit(unit);
-  const size = (big ? 250 : 184) * scale;
+  const { x: middle, y: waist, scale } = arena.unit(unit);
+  const round = ROUND.includes(kind);
+  const size = SIZE[round ? 'round' : big ? 'big' : 'usual'] * scale;
+  const [x, y] = round ? [middle, waist] : [middle + (unit.side === 0 ? -BACK : BACK) * scale, waist + 16 * scale];
   const Shape = MARKS[kind];
   return (
     <svg className={`sq-mark sq-mark--${strike ? 'strike' : kind}`} viewBox="0 0 180 180" width={size} height={size} style={{ left: x - size / 2, top: y - size / 2 - 14, color: colour, ...(aimed && arena.tall ? { '--dir': 1, '--aim': FROM[unit.side] } : { '--dir': unit.side === 0 ? -1 : 1 }) }}>
@@ -124,51 +133,8 @@ function Rising({ arena, unit }) {
 
 /* ── WHAT TRAVELS ────────────────────────────────────────────────── */
 
-/** A jagged line through the points, always the same for the same points. `lean` makes a second one go its own way. */
-const lightning = (points, lean = 1) => points.slice(1).map((to, i) => {
-  const from = points[i];
-  const [dx, dy] = [to.x - from.x, to.y - from.y];
-  const long = Math.hypot(dx, dy) || 1;
-  const steps = Math.max(4, Math.round(long / 62));
-  return range(steps + 1).map((s) => {
-    const wobble = s === 0 || s === steps ? 0 : (s % 2 ? 1 : -1) * lean * (13 + ((s * 7 + i * 5) % 11));
-    const [x, y] = [from.x + (dx * s) / steps - (dy / long) * wobble, from.y + (dy * s) / steps + (dx / long) * wobble];
-    return `${i === 0 && s === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
-  }).join(' ');
-}).join(' ');
-
-/** How high the ground breaks open where a tremor comes up. */
-const SPIKES = ['M-46 0-34-46-26-24-14-88-4-40 8-104 16-48 28-78 34-28 46 0Z', 'M-30 0-22-30-12-16-6-58 4-26 14-68 20-22 30 0Z'];
-
-/**
- * A stomp: a wave along the ground to the column, then up out of every cell of it, from the target
- * outwards.
- */
-function Tremor({ arena, beat, byUid }) {
-  const from = arena.unit(byUid.get(beat.actor));
-  const cells = beat.cells.map((cell) => arena.centre(beat.cellSide, cell));
-  const ground = (at) => ({ x: at.x, y: at.y + 44 });
-  const run = lightning([from, cells[0]].map(ground), 0.7);
-  // Down the whole column, whichever way it lies on the screen.
-  const spine = lightning([...cells].sort((a, b) => a.y - b.y || a.x - b.x).map(ground), 0.8);
-  return (
-    <>
-      {[0, 1].map((i) => <i key={i} className="sq-shock sq-shock--thunder" style={{ left: from.x, top: from.y + 44, '--late': `${i * 0.1}s` }} />)}
-      <svg className="sq-tremor" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none" strokeLinejoin="round" strokeLinecap="round">
-        <g><path d={run} stroke="#facc15" strokeWidth="26" opacity="0.4" /><path d={run} stroke="#fff6c2" strokeWidth="8" /></g>
-        <g><path d={spine} stroke="#38d6ff" strokeWidth="26" opacity="0.4" /><path d={spine} stroke="#e6fbff" strokeWidth="8" /></g>
-      </svg>
-      {cells.map(({ x, y, scale }, i) => (
-        <svg key={beat.cells[i]} className="sq-spikes" viewBox="-60 -110 120 116" width={190 * scale} height={184 * scale} style={{ left: x - 95 * scale, top: y + 52 * scale - 174 * scale, '--late': `${0.16 + i * 0.07}s` }}>
-          <path d={SPIKES[0]} fill="#facc15" stroke="#7a5200" strokeWidth="3" strokeLinejoin="round" /><path d={SPIKES[1]} fill="#fffbe0" />
-        </svg>
-      ))}
-    </>
-  );
-}
 
 function Travel({ arena, kind, beat, colour, byUid }) {
-  if (kind === 'tremor') return <Tremor arena={arena} beat={beat} byUid={byUid} />;
   if (kind === 'saber') return <Saber arena={arena} side={beat.cellSide} />;
   const from = arena.unit(byUid.get(beat.actor));
   const to = arena.unit(byUid.get(beat.target));
@@ -178,7 +144,7 @@ function Travel({ arena, kind, beat, colour, byUid }) {
     const { glow, body, core } = LIGHT.cold;
     return (
       <svg className="sq-zapline" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none" strokeLinejoin="round" strokeLinecap="round">
-        <path d={bolt} stroke={glow} strokeWidth="28" opacity="0.34" /><path d={thin} stroke={body} strokeWidth="4" opacity="0.85" /><path d={bolt} stroke={body} strokeWidth="13" /><path d={bolt} stroke={core} strokeWidth="5.500" />
+        <path d={bolt} stroke={glow} strokeWidth="22" opacity="0.34" /><path d={thin} stroke={body} strokeWidth="3.500" opacity="0.85" /><path d={bolt} stroke={body} strokeWidth="10" /><path d={bolt} stroke={core} strokeWidth="4.500" />
       </svg>
     );
   }
@@ -195,11 +161,11 @@ function Travel({ arena, kind, beat, colour, byUid }) {
     const long = Math.hypot(dx, dy) || 1;
     return (
       <svg className="sq-beam" viewBox={`0 0 ${arena.width} ${arena.height}`} strokeLinecap="round">
-        <path d={`M${from.x} ${from.y - 24}L${to.x} ${to.y - 10}`} pathLength="1" stroke="#fff" strokeWidth="62" opacity="0.55" />
+        <path d={`M${from.x} ${from.y - 24}L${to.x} ${to.y - 10}`} pathLength="1" stroke="#fff" strokeWidth="44" opacity="0.55" />
         {PARTY.map((hex, i) => {
-          const off = (i - 2.5) * 8;
+          const off = (i - 2.5) * 5.6;
           const [ox, oy] = [(-dy / long) * off, (dx / long) * off];
-          return <path key={hex} d={`M${from.x + ox * 0.4} ${from.y - 24 + oy * 0.4}L${to.x + ox} ${to.y - 10 + oy}`} pathLength="1" stroke={hex} strokeWidth="8.500" />;
+          return <path key={hex} d={`M${from.x + ox * 0.4} ${from.y - 24 + oy * 0.4}L${to.x + ox} ${to.y - 10 + oy}`} pathLength="1" stroke={hex} strokeWidth="6" />;
         })}
       </svg>
     );
@@ -212,8 +178,10 @@ function Travel({ arena, kind, beat, colour, byUid }) {
 
 /** These have a picture of their own (Moments.jsx, Behind.jsx), so the word can go when there is much to say. */
 const PICTURED = ['guarded', 'braced', 'softened', 'returned', 'sprung'];
-/** More lines than this under a number, and its statuses are pictures side by side instead of words. On a small screen there is room for one. */
-const [LINES, LINES_SMALL] = [2, 1];
+/** More than one thing to say with a number, and its statuses are badges side by side instead of words. */
+const LINES = 1;
+/** Everything stands on the health bar, this far below the middle of a unit. */
+const ON_BAR = 36;
 
 /** `late` is in seconds, for a hit that lands after the first of its beat. */
 function Pop({ arena, hit, unit, tick, late = 0 }) {
@@ -223,27 +191,30 @@ function Pop({ arena, hit, unit, tick, late = 0 }) {
   const [events, statuses] = [all.filter((s) => EVENT_WORDS[s]), all.filter((s) => !EVENT_WORDS[s])];
   const small = arena.readouts > 1.1;
   const matchup = hit.damage || hit.blocked ? effectWord(hit.effect) : null;
-  const busy = all.length + (matchup || hit.roll?.edge ? 1 : 0) > (small ? LINES_SMALL : LINES);
+  const busy = all.length + (matchup || hit.roll?.edge ? 1 : 0) > LINES;
   /** The size and colour of the number say most of it. */
   const word = busy && small && all.length ? null : matchup;
   const said = busy ? events.filter((s) => !PICTURED.includes(s)) : events;
   /** The die says it too. */
   const edge = hit.roll?.edge;
   const tone = { 2: 'super', '-2': 'weak' }[matchupOf(hit.effect)] ?? '';
+  const matched = word && <span className={`sq-pop__word ${matchupOf(hit.effect) > 0 ? 'is-super' : 'is-resisted'}`}>{word}</span>;
+  const heal = hit.heal > 0 && <span className="sq-pop__heal">+{hit.heal}</span>;
+  /** Next to a heal there is only room for its icon. */
+  const shield = hit.shield > 0 && <span className="sq-pop__shield">+{hit.shield} {heal ? <StatusIcon of="shield" /> : 'shield'}</span>;
   return (
-    <div className={`sq-pop ${tone}`} style={{ left: x, top: y - 84, '--late': `${late}s` }}>
+    <div className={`sq-pop ${tone}`} style={{ left: x, top: y + ON_BAR, '--late': `${late}s` }}>
       {/* Every hit rolls, and the bar below shows them all. Out here a die says there was advantage or disadvantage. */}
       {hit.damage > 0 && <span className="sq-pop__damage">{hit.damage}{edge ? <Die value={hit.roll.kept} edge={edge} /> : null}</span>}
       {edge && !word && !busy ? <span className={`sq-pop__edge ${edge > 0 ? 'is-up' : 'is-down'}`}>{EDGE_WORD[edge]}</span> : null}
-      {word && <span className="sq-pop__word">{word}</span>}
+      {!busy && matched}
       {hit.blocked > 0 && <span className="sq-pop__block">{hit.blocked} blocked</span>}
       {hit.broke > 0 && <span className="sq-pop__shield">Shield −{hit.broke}</span>}
-      {hit.heal > 0 && <span className="sq-pop__heal">+{hit.heal}</span>}
-      {hit.shield > 0 && <span className="sq-pop__shield">+{hit.shield} shield</span>}
+      {heal && shield ? <span className="sq-pop__row">{heal}{shield}</span> : heal || shield}
       {hit.ko && <span className="sq-pop__ko">Knocked out</span>}
       {said.map((s) => <span key={s} className="sq-pop__status">{EVENT_WORDS[s]}</span>)}
-      {busy && statuses.length > 1
-        ? <span className="sq-pop__row">{statuses.map((s) => <StatusBadge key={s} id={s} status={STATUSES[s]} />)}</span>
+      {busy
+        ? (word || statuses.length > 0) && <span className="sq-pop__row">{matched}{statuses.map((s) => <StatusBadge key={s} id={s} status={STATUSES[s]} />)}</span>
         : statuses.map((s) => <span key={s} className="sq-pop__status" style={{ '--s': STATUSES[s].hex }}><StatusIcon of={s} />{tick ? '' : ` ${STATUSES[s].label}`}</span>)}
     </div>
   );
@@ -254,7 +225,7 @@ const LOST = { stun: 'Stunned', paralyzed: 'Paralyzed', shunt: 'Shunted' };
 function Said({ arena, beat, byUid }) {
   const why = beat.type === 'miss' ? null : beat.shunted ? 'shunt' : beat.paralyzed ? 'paralyzed' : 'stun';
   const { x, y } = why ? arena.unit(byUid.get(beat.actor)) : arena.centre(beat.cellSide, beat.cells[0]);
-  return <div className="sq-pop" style={{ left: x, top: why ? y - 48 : y - 20 }}><span className="sq-pop__said" style={why ? { '--s': STATUSES[why].hex } : undefined}>{why ? LOST[why] : 'Miss!'}</span></div>;
+  return <div className="sq-pop" style={{ left: x, top: y + ON_BAR }}><span className="sq-pop__said" style={why ? { '--s': STATUSES[why].hex } : undefined}>{why ? LOST[why] : 'Miss!'}</span></div>;
 }
 
 /* ── FLOURISHES, for a few passives by name ──────────────────────── */
@@ -271,11 +242,6 @@ function Confetti() {
   ));
 }
 
-/** Punch Drunk: a shock wave over the sand, from whoever has it. */
-function Shock({ arena, from }) {
-  const { x, y } = arena.unit(from);
-  return [0, 1].map((i) => <i key={i} className="sq-shock" style={{ left: x, top: y + 44, '--late': `${i * 0.14}s` }} />);
-}
 
 /** Soul Toll: the soul leaves whoever fell, and goes to whoever has it. */
 function Soul({ arena, from, to }) {
@@ -318,21 +284,20 @@ function Fx({ arena, beat, fallen }) {
   const helping = type === 'effect' ? beat.cellSide === sideOf(beat.actor) : landing && move.attack === 'wild' && isHelp(beat);
   const colour = landing && !helping ? flying(move) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
   const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide) : [];
-  const { bolts } = beat;
   /** Celery scraping its blades: its hit says how that went. */
   const honed = name === 'Sharpen' ? hits[0]?.look : null;
   return (
     <div className="sq-layer sq-fx">
       {beat.shuffle && <Confetti />}
-      {name === 'Punch Drunk' && <Shock arena={arena} from={actor} />}
+
       {name === 'Soul Toll' && byUid.has(fallen) && <Soul arena={arena} from={byUid.get(fallen)} to={actor} />}
       {look?.dust && (move.vfx === 'wave' ? beat.cells : [byUid.get(beat.target).cell]).map((cell, i) => <Dust key={cell} arena={arena} side={beat.cellSide} cell={cell} late={0.2 + i * 0.07} />)}
       {look?.travel && beat.target !== beat.actor && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
       {look?.passage && <Passage kind={look.passage} arena={arena} beat={beat} byUid={byUid} />}
       {(look?.mark || look?.strike) && struck.filter((h) => !h.statuses.includes('dodged')).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
-      {bolts && <Lightning arena={arena} side={beat.cellSide} cells={bolts} warm={helping} main={type === 'storm'} blessed={actor.alive && helping ? [actor.cell] : []} />}
+
       {(type === 'storm' || (landing && move.attack === 'storm')) && <Flash strong={beat.full || landing} />}
-      {landing && move.attack === 'storm' && <Uprush arena={arena} unit={actor} />}
+
       {honed && <Sharpening arena={arena} unit={actor} result={honed} />}
       {(type === 'fit' || honed === 'blunt') && <Fit arena={arena} unit={actor} small={type !== 'fit'} />}
       {type === 'fit' && <Saber arena={arena} side={beat.cellSide} missed />}

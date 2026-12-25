@@ -13,16 +13,15 @@
 @keyframes fxPow { 0% { opacity: 1; transform: scale(0.2) rotate(-14deg); } 22% { opacity: 1; transform: scale(1.12) rotate(4deg); } 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.1); } }
 .fx-bit { opacity: 0; animation: fxBit calc(0.54s / var(--sp)) var(--at) cubic-bezier(0.12, 0.7, 0.4, 1) both; }
 @keyframes fxBit { 0% { opacity: 1; transform: scale(0.4); } 62% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 18px)) rotate(var(--spin)) scale(var(--size, 1)); } }
-.fx-fist { opacity: 0; transform-origin: 90px 90px; animation: fxFist calc(0.48s / var(--sp)) calc(0.12s / var(--sp)) both; }
-@keyframes fxFist { 0% { opacity: 0; transform: translateX(-90px) scale(0.8); } 20% { opacity: 1; transform: translateX(26px) scale(1.24, 1.06); } 34% { transform: translateX(6px) scale(1.06, 1.16); } 68% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(-40px); } }
+
 .fx-jaw { opacity: 0; animation: sqJawTop calc(0.46s / var(--sp)) calc((0.07s + var(--wait)) / var(--sp)) ease-in both; }
 .fx-jaw--low { animation-name: sqJawLow; }
 .fx-rakes path { opacity: 0; paint-order: stroke; transform-box: fill-box; transform-origin: 100% 0; animation: fxRake calc(0.48s / var(--sp)) calc((0.15s + var(--n) * 0.03s) / var(--sp)) cubic-bezier(0.05, 0.85, 0.25, 1) both; }
 @keyframes fxRake { 0% { opacity: 1; transform: scale(0.1, 0.04); } 24%, 62% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(-7px, 12px); } }
-.fx-paw { opacity: 0; transform-origin: -30px 90px; animation: fxSwat calc(0.54s / var(--sp)) calc(0.06s / var(--sp)) both; }
-@keyframes fxSwat { 0% { opacity: 0; transform: rotate(-74deg); } 14% { opacity: 1; } 28% { opacity: 1; transform: rotate(16deg) scale(1.08); } 40%, 66% { opacity: 1; transform: rotate(8deg); } 100% { opacity: 0; transform: rotate(40deg) translateX(-30px); } }
-.fx-paw--grab { transform-origin: 100px 90px; animation: fxGrab calc(0.84s / var(--sp)) calc(0.04s / var(--sp)) both; }
-@keyframes fxGrab { 0% { opacity: 0; transform: translateX(-190px); } 8% { opacity: 1; } 20% { opacity: 1; transform: translateX(8px) scale(0.94, 1.14); } 32% { transform: scale(1.08, 0.9); } 44%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(-110px); } }
+.fx-swipes path { opacity: 0; paint-order: stroke; transform-box: fill-box; transform-origin: 0 50%; animation: fxSwipe calc(0.44s / var(--sp)) calc((0.16s + var(--n) * 0.025s) / var(--sp)) cubic-bezier(0.05, 0.85, 0.25, 1) both; }
+@keyframes fxSwipe { 0% { opacity: 1; transform: scale(0.04, 0.3); } 26%, 58% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(16px); } }
+.fx-hooks { opacity: 0; animation: fxHooks calc(0.78s / var(--sp)) calc(0.08s / var(--sp)) both; }
+@keyframes fxHooks { 0% { opacity: 0; transform: translateX(-60px); } 16% { opacity: 1; transform: translateX(16px); } 30%, 62% { opacity: 1; transform: translateX(4px); } 100% { opacity: 0; transform: translate(4px, -50px); } }
 .fx-tusks { opacity: 0; transform-origin: 0 90px; animation: fxTusks calc(0.5s / var(--sp)) calc(0.13s / var(--sp)) both; }
 @keyframes fxTusks { 0% { opacity: 1; transform: translateX(-110px); } 20% { opacity: 1; transform: translateX(14px) rotate(-5deg); } 62% { opacity: 1; transform: rotate(-11deg); } 100% { opacity: 0; transform: translateX(-30px) rotate(-11deg); } }
 .fx-shake { transform-origin: 90px 90px; animation: fxShake calc(0.36s / var(--sp)) calc(0.24s / var(--sp)) both; }
@@ -32,10 +31,8 @@
 .fx-fangs--low { animation-name: fxFangLow; }
 @keyframes fxFangTop { 0% { opacity: 0; transform: translateY(-70px); } 22%, 66% { opacity: 1; transform: translateY(10px); } 100% { opacity: 0; transform: translateY(-6px); } }
 @keyframes fxFangLow { 0% { opacity: 0; transform: translateY(70px); } 22%, 66% { opacity: 1; transform: translateY(-10px); } 100% { opacity: 0; transform: translateY(6px); } }
-.fx-peck { opacity: 0; transform-box: view-box; transform-origin: 100px 92px; animation: fxPeck calc(0.22s / var(--sp)) calc((0.14s + var(--n) * 0.14s) / var(--sp)) both; }
-.fx-peck:nth-of-type(2) { rotate: 18deg; }
-.fx-peck:nth-of-type(3) { rotate: -16deg; }
-@keyframes fxPeck { 0% { opacity: 0; transform: translateX(-80px); } 35%, 60% { opacity: 1; transform: translateX(8px); } 100% { opacity: 0; transform: translateX(-46px); } }
+.fx-tap { opacity: 0; animation: fxTap calc(0.26s / var(--sp)) calc((0.18s + var(--n) * 0.12s) / var(--sp)) both; }
+@keyframes fxTap { 0% { opacity: 1; transform: scale(0.6); } 35% { opacity: 1; transform: scale(3.1) rotate(20deg); } 65% { opacity: 1; transform: scale(2.6) rotate(20deg); } 100% { opacity: 0; transform: scale(1.4) rotate(45deg); } }
 .fx-flare { opacity: 0; transform-origin: 40px 90px; animation: fxFlare calc(0.5s / var(--sp)) var(--at) cubic-bezier(0.1, 0.75, 0.4, 1) both; }
 @keyframes fxFlare { 0% { opacity: 1; transform: scale(0.15, 0.4); } 24% { opacity: 1; transform: scale(1.12, 1.05); } 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(34px) scale(1.1, 0.7); } }
 .fx-splat { opacity: 0; transform-origin: 90px 90px; animation: fxSplat calc(0.54s / var(--sp)) var(--at) both; }
@@ -53,20 +50,20 @@
 
 /* Thrown: across at one pace, up and down at another. */
 .fx-lob { position: absolute; width: 0; height: 0; animation: fxAcross calc(0.3s / var(--sp)) linear both; }
-.fx-lob svg { position: absolute; left: -33px; top: -33px; width: 66px; height: 66px; overflow: visible; animation: fxArc calc(0.3s / var(--sp)) both; }
+.fx-lob svg { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; overflow: visible; animation: fxArc calc(0.3s / var(--sp)) both; }
 @keyframes fxAcross { 0%, 96% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)); } }
 @keyframes fxArc { 0% { transform: none; animation-timing-function: ease-out; } 50% { transform: translateY(-86px) rotate(200deg); animation-timing-function: ease-in; } 100% { transform: rotate(420deg); } }
 .fx-dart { position: absolute; width: 84px; height: 15px; margin: -7px -42px; overflow: visible; opacity: 0; animation: fxDart calc(0.2s / var(--sp)) calc(var(--late) / var(--sp)) linear both; }
 @keyframes fxDart { 0% { opacity: 1; transform: rotate(var(--turn)); } 96% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--turn)); } }
 .fx-shade { position: absolute; width: 0; height: 0; animation: fxAcross calc(0.28s / var(--sp)) ease-in both; }
-.fx-shade svg { position: absolute; left: -48px; top: -48px; width: 96px; height: 96px; overflow: visible; animation: fxTurn calc(0.28s / var(--sp)) linear both; }
+.fx-shade svg { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; overflow: visible; animation: fxTurn calc(0.28s / var(--sp)) linear both; }
 @keyframes fxTurn { from { transform: scale(0.5); } to { transform: rotate(-420deg) scale(1.1); } }
 /* Out to the front of the row, then down the whole of it. */
 .fx-lance { position: absolute; width: 0; height: 0; animation: fxLance calc(0.5s / var(--sp)) both; }
-.fx-lance svg { position: absolute; left: -250px; top: -52px; width: 370px; height: 104px; overflow: visible; }
+.fx-lance svg { position: absolute; left: -210px; top: -36px; width: 330px; height: 72px; overflow: visible; }
 @keyframes fxLance { 0% { opacity: 0; transform: rotate(var(--out)) scale(0.3); } 12% { opacity: 1; } 34% { transform: translate(var(--sx), var(--sy)) rotate(var(--out)) scale(0.92); } 42% { transform: translate(var(--sx), var(--sy)) rotate(var(--down)) scale(1); animation-timing-function: ease-in; } 86% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--down)); } }
 .fx-roll { position: absolute; width: 0; height: 0; animation: fxRoll calc(0.95s / var(--sp)) both; }
-.fx-roll svg { position: absolute; left: -66px; top: -66px; width: 132px; height: 132px; overflow: visible; animation: fxSpinning calc(0.95s / var(--sp)) linear both; }
+.fx-roll svg { position: absolute; left: -48px; top: -36px; width: 96px; height: 96px; overflow: visible; animation: fxSpinning calc(0.95s / var(--sp)) linear both; }
 @keyframes fxRoll { 0% { opacity: 1; transform: none; } 20% { transform: translate(var(--nx), var(--ny)); } 48% { opacity: 1; transform: translate(var(--tx), var(--ty)); } 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
 @keyframes fxSpinning { to { transform: rotate(1440deg); } }
 .fx-drop { position: absolute; overflow: visible; opacity: 0; transform-origin: 50% 100%; animation: fxDrop calc(0.56s / var(--sp)) calc(var(--late) / var(--sp)) both; }
@@ -87,7 +84,7 @@
 .fx-crack { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; animation: fxCrack calc(0.72s / var(--sp)) calc(0.25s / var(--sp)) both; }
 @keyframes fxCrack { 0%, 66% { opacity: 1; } 100% { opacity: 0; } }
 .sq-shock--pound { border-color: #f43f5e; box-shadow: none; animation: sqShockSmall calc(0.54s / var(--sp)) calc((0.26s + var(--late)) / var(--sp)) ease-out both; }
-.fx-vortex { position: absolute; width: 290px; height: 290px; overflow: visible; animation: fxVortex calc(0.95s / var(--sp)) both; }
+.fx-vortex { position: absolute; width: 290px; height: 290px; overflow: visible; scale: 1 0.38; animation: fxVortex calc(0.95s / var(--sp)) both; }
 @keyframes fxVortex { 0% { opacity: 0; transform: scale(0.2); } 20%, 78% { opacity: 1; } 100% { opacity: 0; transform: rotate(-540deg) scale(1.06); } }
 .fx-spot { position: absolute; width: 240px; height: 560px; overflow: visible; animation: fxSpot calc(0.95s / var(--sp)) both; }
 @keyframes fxSpot { 0% { opacity: 0; } 10%, 74% { opacity: 1; } 100% { opacity: 0; } }
@@ -105,8 +102,8 @@
 
 /* ── 4. MOMENTS ──────────────────────────────────────────────────── */
 
-.fx-shout { position: absolute; font: 900 calc(48px * min(var(--p), 1.3))/1 Impact, "Arial Black", system-ui, sans-serif; letter-spacing: 0.06em; white-space: nowrap; color: var(--tone); -webkit-text-stroke: 8px #2a1d0d; paint-order: stroke fill; animation: fxShout calc(0.85s / var(--sp)) both; }
-.fx-shout.is-small { font-size: calc(34px * min(var(--p), 1.3)); -webkit-text-stroke-width: 7px; animation-duration: calc(0.72s / var(--sp)); }
+.fx-shout { position: absolute; font: 900 calc(36px * min(var(--p), 1.3))/1 Impact, "Arial Black", system-ui, sans-serif; letter-spacing: 0.06em; white-space: nowrap; color: var(--tone); -webkit-text-stroke: 7px #2a1d0d; paint-order: stroke fill; animation: fxShout calc(0.85s / var(--sp)) both; }
+.fx-shout.is-small { font-size: calc(27px * min(var(--p), 1.3)); -webkit-text-stroke-width: 6px; animation-duration: calc(0.72s / var(--sp)); }
 @keyframes fxShout { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.3) rotate(-10deg); } 18% { opacity: 1; transform: translate(-50%, -12px) scale(1.16) rotate(-4deg); } 32% { transform: translate(-50%, -10px) rotate(-7deg); } 46% { transform: translate(-50%, -14px) rotate(-3deg); } 72% { opacity: 1; transform: translate(-50%, -14px) rotate(-5deg); } 100% { opacity: 0; transform: translate(-50%, -34px) rotate(-5deg); } }
 .fx-carry { position: absolute; width: 0; height: 0; opacity: 0; animation: fxAcross calc(0.42s / var(--sp)) calc(var(--late) / var(--sp)) ease-in-out both; }
 .fx-carry > span { position: absolute; margin: -17px; animation: fxHop calc(0.42s / var(--sp)) calc(var(--late) / var(--sp)) ease-in-out both; }
@@ -116,7 +113,7 @@
 @keyframes fxPetal { 0% { opacity: 0; transform: scale(0.3); } 14% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--spin)) scale(1.1); } }
 .fx-ha { position: absolute; font: 900 40px/1 Impact, "Arial Black", system-ui, sans-serif; letter-spacing: 0.05em; color: #ffd27d; -webkit-text-stroke: 7px #5a3208; paint-order: stroke fill; opacity: 0; animation: fxHa calc(0.52s / var(--sp)) calc(var(--late) / var(--sp)) ease-in both; }
 @keyframes fxHa { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.4); } 25% { opacity: 1; transform: translate(-50%, -20px) scale(0.9) rotate(-8deg); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), var(--ty)) rotate(8deg) scale(1.15); } }
-.fx-heavy { position: absolute; width: 160px; height: 260px; overflow: visible; font: 900 44px Georgia, serif; animation: fxHeavy calc(0.95s / var(--sp)) both; }
+.fx-heavy { position: absolute; width: 92px; height: 150px; overflow: visible; font: 900 44px Georgia, serif; animation: fxHeavy calc(0.95s / var(--sp)) both; }
 @keyframes fxHeavy { 0% { opacity: 0; transform: translateY(-300px); } 30% { opacity: 1; transform: translateY(14px); } 40% { transform: translateY(-10px); } 50%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .fx-raise { position: absolute; overflow: visible; opacity: 0; transform-origin: 50% 96%; animation: fxRaise calc(0.56s / var(--sp)) calc(var(--late) / var(--sp)) both; }
 @keyframes fxRaise { 0% { opacity: 1; transform: translateY(30px) scale(1, 0.05); } 30% { opacity: 1; transform: scale(1, 1.1); } 46%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(26px) scale(1, 0.6); } }
@@ -124,15 +121,15 @@
 .fx-bloom svg { position: absolute; left: -20px; bottom: 0; width: 40px; height: 56px; overflow: visible; transform-origin: 50% 100%; opacity: 0; animation: fxGrow calc(0.62s / var(--sp)) calc(var(--late) / var(--sp)) both; }
 @keyframes fxGrow { 0% { opacity: 1; transform: scale(0.2, 0.02); } 30% { opacity: 1; transform: scale(1.1, 1.2) rotate(-6deg); } 46% { transform: scale(1, 0.96) rotate(4deg); } 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.05); } }
 .fx-mask { position: absolute; width: 0; height: 0; animation: fxMask calc(0.94s / var(--sp)) both; }
-.fx-mask .sq-mask { position: absolute; left: -68px; top: -68px; width: 136px; height: 136px; }
+.fx-mask .sq-mask { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; }
 @keyframes fxMask { 0% { opacity: 0; transform: translateY(-240px) scale(1.7); } 26% { opacity: 1; transform: none; } 38% { transform: rotate(-9deg) scale(1.06); } 50% { transform: rotate(9deg); } 62% { transform: rotate(-9deg) scale(1.06); } 74% { opacity: 1; transform: rotate(6deg); } 100% { opacity: 0; transform: scale(0.35) translateY(-60px); } }
 /* Why it lost its turn. */
 .fx-dazed, .fx-jolt, .fx-lock { position: absolute; width: 0; height: 0; animation: fxHeld calc(0.6s / var(--sp)) both; }
-.fx-dazed { scale: 1.35; }
-.fx-jolt { scale: 1.12; }
+.fx-dazed { scale: 1.1; }
+.fx-jolt { scale: 1.25; }
 .fx-jolt .sq-crackle { position: absolute; }
 .fx-lock { animation-name: fxLock; color: #ffb35c; }
-.fx-lock svg { position: absolute; left: -48px; top: -48px; overflow: visible; }
+.fx-lock svg { position: absolute; left: -28px; top: -28px; overflow: visible; }
 .fx-lock path { stroke: #2a1d0d; stroke-width: 2.4; paint-order: stroke; stroke-linejoin: round; }
 @keyframes fxHeld { 0% { opacity: 0; transform: scale(0.5); } 18%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes fxLock { 0% { opacity: 0; transform: translateY(-90px) scale(1.4); } 24% { opacity: 1; transform: scale(1.1, 0.86); } 36% { transform: translateY(-6px) rotate(-7deg); } 48% { transform: rotate(6deg); } 60%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }

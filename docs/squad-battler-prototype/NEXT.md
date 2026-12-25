@@ -15,6 +15,9 @@ can be seen. No rule or number changed: the same seeds give the same fights as c
   passives, `Worn.jsx` what a pet wears for its statuses, `Badge.jsx` the badges, and `shapes.js` the shared shapes and colours.
 - Virgil's other seven pets still have their old effects. When the owner redesigns one, give it a look in the same way.
 
+**Done and live since 2026-12-25: effects and statuses cover the pets less.** Looks only, and the owner approved it. What moved and why is in `DECISIONS.md`, under
+"Making effects cover the pets less". A new status or effect should follow the places listed there, and leave the face free.
+
 Waiting for the owner:
 - **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`.
 - **The lords have not been balanced** for the reworked pets, and their season has not been played again, so one test about it fails.

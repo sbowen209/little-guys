@@ -32,7 +32,7 @@
 @keyframes sqStormIn { from { opacity: 0; transform: translateX(calc(var(--from) * 220px)); } }
 .sq-storm__dark { position: absolute; inset: -190px -150px -110px; background: radial-gradient(closest-side, rgb(22 26 56 / 0.66), rgb(22 26 56 / 0.5) 62%, transparent); }
 .sq-storm.is-full .sq-storm__dark { background: radial-gradient(closest-side, rgb(28 16 66 / 0.8), rgb(28 16 66 / 0.64) 66%, transparent); }
-.sq-storm__bank { position: absolute; left: -30px; right: -30px; top: 0; height: 0; }
+.sq-storm__bank { position: absolute; left: -30px; right: -30px; height: 0; }
 .sq-cloud { position: absolute; width: 0; height: 0; will-change: transform; animation: sqDrift var(--pace) ease-in-out infinite alternate; }
 .sq-cloud svg { position: absolute; left: -190px; top: -100px; transform: scale(var(--s)); opacity: 0.94; }
 @keyframes sqDrift { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
@@ -40,8 +40,8 @@
 .is-full .sq-cloud__lit { animation-duration: 1.7s; fill: #d9ccff; }
 @keyframes sqLit { 0%, 86% { opacity: 0; } 88% { opacity: 0.75; } 90% { opacity: 0.15; } 93% { opacity: 0.6; } 100% { opacity: 0; } }
 
-.sq-rain { position: absolute; overflow: hidden; pointer-events: none; opacity: 0.5; border-radius: 40px; animation: sqRainIn calc(1.4s / var(--sp)) ease-in both; }
-.sq-rain.is-full { opacity: 0.85; }
+.sq-rain { position: absolute; overflow: hidden; pointer-events: none; opacity: 0.4; border-radius: 40px; animation: sqRainIn calc(1.4s / var(--sp)) ease-in both; }
+.sq-rain.is-full { opacity: 0.62; }
 @keyframes sqRainIn { from { opacity: 0; } }
 /* A sheet of rain is one tile, over and over. It falls by exactly one tile, along its own slant, and starts again. */
 .sq-rain i { --w: 44px; --h: 176px; position: absolute; inset: -180px -50px 0; will-change: transform; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 176'%3E%3Cpath d='M40 8l-8 32M20 72l-10 40M37 128l-7 28' stroke='%23e2eeff' stroke-width='2.200' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") 0 0 / var(--w) var(--h); animation: sqRain 0.4s linear infinite; }

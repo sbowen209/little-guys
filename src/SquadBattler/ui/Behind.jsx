@@ -1,12 +1,15 @@
 /**
  * What comes out of the ground or lies on it: cracks, pillars of fire, bones, a pool of milk, rings
  * of sound, and the tracks of whoever is moved. It is drawn on the sand but behind every unit, so it
- * can be large and still hide nobody. What lands on a unit is in Strikes.jsx and Moments.jsx.
+ * can be large and still hide nobody. Lightning comes down behind whoever it strikes, for the same reason. What lands
+ * on a unit is in Strikes.jsx and Moments.jsx.
  */
 
 import { memo } from 'react';
+import { sideOf } from './layout.js';
 import { LOOKS } from './looks.js';
-import { FIRE, FLAME, FLAME_IN, INK, QUILL, range } from './shapes.js';
+import { Lightning, Uprush } from './Sky.jsx';
+import { FIRE, FLAME, FLAME_IN, INK, QUILL, lightning, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -53,9 +56,45 @@ function Tracks({ from, to, kind, bend = 0 }) {
   });
 }
 
+/** How high the ground breaks open where a tremor comes up. */
+const SPIKES = ['M-46 0-34-46-26-24-14-88-4-40 8-104 16-48 28-78 34-28 46 0Z', 'M-30 0-22-30-12-16-6-58 4-26 14-68 20-22 30 0Z'];
+/**
+ * Peanut's stomp: a wave along the ground to the column, then up out of every cell of it, from the target
+ * outwards.
+ */
+function Tremor({ arena, places, at }) {
+  const ground = ({ x, y }) => ({ x, y: y + 44 });
+  const run = lightning([at, places[0]].map(ground), 0.7);
+  // Down the whole column, whichever way it lies on the screen.
+  const spine = lightning([...places].sort((a, b) => a.y - b.y || a.x - b.x).map(ground), 0.8);
+  return (
+    <>
+      {[0, 1].map((i) => <i key={i} className="sq-shock sq-shock--thunder" style={{ left: at.x, top: at.y + 44, '--late': `${i * 0.1}s` }} />)}
+      <svg className="sq-tremor" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none" strokeLinejoin="round" strokeLinecap="round">
+        <g><path d={run} stroke="#facc15" strokeWidth="26" opacity="0.4" /><path d={run} stroke="#fff6c2" strokeWidth="8" /></g>
+        <g><path d={spine} stroke="#38d6ff" strokeWidth="26" opacity="0.4" /><path d={spine} stroke="#e6fbff" strokeWidth="8" /></g>
+      </svg>
+      {places.map(({ x, y, scale }, i) => (
+        <svg key={i} className="sq-spikes" viewBox="-60 -110 120 116" width={216 * scale} height={196 * scale} style={{ left: x - 108 * scale, top: y + 52 * scale - 186 * scale, '--late': `${0.16 + i * 0.07}s` }}>
+          <path d={SPIKES[0]} fill="#facc15" stroke="#7a5200" strokeWidth="3" strokeLinejoin="round" /><path d={SPIKES[1]} fill="#fffbe0" />
+        </svg>
+      ))}
+    </>
+  );
+}
+
 /* ── ATTACKS, BY THEIR LOOK ──────────────────────────────────────── */
 
 const GROUNDS = {
+  tremor: Tremor,
+  /** Emboar: flames left along the way of its charge. */
+  trail: ({ at, to }) => {
+    const [dx, dy] = [to.x - at.x, to.y - at.y];
+    const long = Math.hypot(dx, dy) || 1;
+    return range(6).map((i) => { const t = 0.12 + i * 0.13; const off = i % 2 ? 15 : -15; return <svg key={i} className="fx-ember" viewBox="-13 -20 26 38" style={{ left: at.x + dx * t - (dy / long) * off, top: at.y + dy * t + (dx / long) * off * 0.6 + 34, '--late': `${0.1 + i * 0.03}s` }}><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="2" /><path d={FLAME_IN} fill={FIRE.inner} /></svg>; });
+  },
+  /** Thunder Lion: lightning on every enemy at once. */
+  bolts: ({ arena, beat }) => <Lightning arena={arena} side={beat.cellSide} cells={beat.cells.filter((cell) => beat.units.some((u) => u.side === beat.cellSide && u.cell === cell))} />,
   /** Fruit Punch: the ground splits all along the column. */
   crack: ({ places }) => {
     const cells = [...places].sort((a, b) => a.y - b.y || a.x - b.x);
@@ -82,8 +121,8 @@ const GROUNDS = {
       </svg>
     );
   }),
-  /** Weasel Wheeler: everyone's special charge goes down the drain. */
-  vortex: ({ at }) => <svg className="fx-vortex" viewBox="0 0 160 160" style={{ left: at.x - 145, top: at.y - 155 }}><g stroke={INK} strokeWidth="3" strokeLinejoin="round">{range(6).map((i) => <path key={i} transform={`rotate(${i * 60} 80 80)`} d="M80 80C88 44 118 26 154 38 122 50 104 66 80 80Z" fill={i % 2 ? '#38bdf8' : '#7c3aed'} />)}</g></svg>,
+  /** Weasel Wheeler: everyone's special charge goes down the drain, a whirlpool flat on the sand under it. */
+  vortex: ({ at }) => <svg className="fx-vortex" viewBox="0 0 160 160" style={{ left: at.x - 145, top: at.y - 103 }}><g stroke={INK} strokeWidth="3" strokeLinejoin="round">{range(6).map((i) => <path key={i} transform={`rotate(${i * 60} 80 80)`} d="M80 80C88 44 118 26 154 38 122 50 104 66 80 80Z" fill={i % 2 ? '#38bdf8' : '#7c3aed'} />)}</g></svg>,
   /** Chupacabra: a light on whoever stands alone. */
   light: ({ to }) => <svg className="fx-spot" viewBox="0 0 240 560" style={{ left: to.x - 120, top: to.y - 500 }}><path d="M96 0h48l92 520c-20 22-212 22-232 0Z" fill="#fffbe0" opacity="0.72" /><ellipse cx="120" cy="522" rx="116" ry="32" fill="#fffef2" stroke="#ffe27a" strokeWidth="5" /></svg>,
   /** Quillbacabra: every quill stands up. */
@@ -98,6 +137,8 @@ const GROUNDS = {
 /* ── PASSIVES, BY NAME ───────────────────────────────────────────── */
 
 const MOMENTS = {
+  /** Fruit Punch: a shock wave over the sand. */
+  'Punch Drunk': ({ at }) => [0, 1].map((i) => <i key={i} className="sq-shock" style={{ left: at.x, top: at.y + 44, '--late': `${i * 0.14}s` }} />),
   /** Emboar: fire out of one cell, whether anyone stood there or not. */
   'Flame Geyser': ({ places: [place] }) => <Pillar place={place} tall={1.6} late={0.04} />,
   /** Cerberus: across the sand in a streak of fire. */
@@ -114,20 +155,26 @@ const MOMENTS = {
 
 /** `moved` is the cell someone was just moved out of. */
 function Behind({ arena, beat, moved }) {
-  const { type, name } = beat;
+  const { type, name, bolts } = beat;
   const byUid = new Map(beat.units.map((u) => [u.uid, u]));
   const actor = byUid.get(beat.actor);
-  if (!actor || !(type === 'impact' || type === 'effect')) return null;
+  if (!actor || !(type === 'impact' || type === 'effect' || type === 'storm')) return null;
   const at = arena.unit(actor);
   const centre = (cell) => arena.centre(beat.cellSide, cell);
   const look = type === 'impact' ? LOOKS[beat.move.vfx] : null;
-  const Piece = look ? GROUNDS[look.behind] : MOMENTS[name];
+  const Piece = look ? GROUNDS[look.behind] : type === 'effect' ? MOMENTS[name] : null;
   const sprung = type === 'impact' ? beat.hits.filter((h) => h.statuses.includes('sprung')) : [];
-  if (!Piece && !sprung.length) return null;
+  /** Peanut calls its storm with a bolt that goes up. */
+  const calls = type === 'impact' && beat.move.attack === 'storm';
+  /** Lightning that helps strikes its own squad, and whoever called it hardest. */
+  const helping = type === 'effect' && beat.cellSide === sideOf(beat.actor);
+  if (!Piece && !sprung.length && !bolts && !calls) return null;
   const struck = beat.hits.map(({ uid }) => ({ place: uid === beat.actor ? at : arena.unit(byUid.get(uid)) }));
   return (
     <div className="sq-layer sq-behind">
-      {Piece && <Piece at={at} to={byUid.has(beat.target) ? arena.unit(byUid.get(beat.target)) : at} places={(beat.cells ?? []).map(centre)} struck={struck} tone={look?.tone} moved={moved && centre(moved)} />}
+      {bolts && <Lightning arena={arena} side={beat.cellSide} cells={bolts} warm={helping} main={type === 'storm'} blessed={actor.alive && helping ? [actor.cell] : []} />}
+      {calls && <Uprush arena={arena} unit={actor} />}
+      {Piece && <Piece arena={arena} beat={beat} at={at} to={byUid.has(beat.target) ? arena.unit(byUid.get(beat.target)) : at} places={(beat.cells ?? []).map(centre)} struck={struck} tone={look?.tone} moved={moved && centre(moved)} />}
       {sprung.map((h) => <Quills key={h.uid} at={arena.unit(byUid.get(h.uid))} burst />)}
     </div>
   );

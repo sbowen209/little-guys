@@ -3,20 +3,18 @@
  * what crosses the sand. looks.js says which move has which, and Fx.jsx draws them over the units.
  * What comes out of the ground is in Behind.jsx, behind the units.
  *
- * A move has one main picture on whoever it hits, and whatever else it throws flies outwards, clear
- * of the number that comes up there. Marks are drawn on a field of 180 by 180 with the hit in the
+ * A move has one main picture on whoever it hits, open in the middle or made of thin strokes, so you see who
+ * that is. Whatever else it throws flies outwards. Marks are drawn on a field of 180 by 180 with the hit in the
  * middle and the attacker to the left of it.
  */
 
-import { Lightning } from './Sky.jsx';
 import { CHUNK, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, INK, LEAF, PLATE, QUILL, SPARKLE, TUFT, around, hexagon, range, star } from './shapes.js';
 
 /* ── SHARED PIECES ───────────────────────────────────────────────── */
 
-const [WIDE_STAR, SMALL_STAR] = [star(11, 84, 50, 0.2), star(9, 56, 30, 0.5)];
-/** The burst behind a comic punch. */
-const Pow = ({ outer, inner }) => (
-  <g className="fx-pow"><path d={WIDE_STAR} fill={outer} stroke={INK} strokeWidth="6" strokeLinejoin="round" /><path d={SMALL_STAR} fill={inner} /></g>
+/** The burst of a comic punch, open in the middle. `points` says how blunt it is. */
+const Pow = ({ points, far = 84, near = 54, open = 40, fill }) => (
+  <path className="fx-pow" d={`${star(points, far, near, 0.2)}${star(points, open, open * 0.72, 0.2)}`} fill={fill} fillRule="evenodd" stroke={INK} strokeWidth="7" strokeLinejoin="round" />
 );
 /** Pieces thrown out from the middle. */
 const Scatter = ({ shape, count = 8, far = 70, size = 1, fill, stroke = INK, spin = 200 }) => (
@@ -29,7 +27,7 @@ const Scatter = ({ shape, count = 8, far = 70, size = 1, fill, stroke = INK, spi
 /* A mouth. Its teeth point at each other, with room between them to see who is being bitten. */
 
 /** Where the gum ends at this place along the jaw. */
-const rootAt = (x) => 74 - 38 * Math.sqrt(Math.max(0, 1 - ((x - 90) / 84) ** 2));
+const rootAt = (x) => 74 - 47 * Math.sqrt(Math.max(0, 1 - ((x - 90) / 84) ** 2));
 /** `tips` says how far down each tooth reaches, 0 for a gap. `jagged` ones are little bolts of lightning. */
 const teeth = (tips, low, jagged) => {
   const y = (n) => (low ? 180 - n : n).toFixed(1);
@@ -43,11 +41,11 @@ const teeth = (tips, low, jagged) => {
     return `M${mid - half} ${y(root)}L${mid - half * 0.9} ${y(waist + 5)}L${mid - half * 0.1} ${y(waist + 2)}L${mid - half * 0.5} ${y(tip + 4)}L${mid + half} ${y(waist - 9)}L${mid + half * 0.3} ${y(waist - 6)}L${mid + half} ${y(root)}Z`;
   }).join('');
 };
-const [GUM, LOW_GUM] = [(n) => n, (n) => 180 - n].map((y) => `M4 ${y(86)}C0 ${y(34)} 42 ${y(8)} 90 ${y(8)}S180 ${y(34)} 176 ${y(86)}L160 ${y(76)}C156 ${y(52)} 128 ${y(39)} 90 ${y(39)}S24 ${y(52)} 20 ${y(76)}Z`);
+const [GUM, LOW_GUM] = [(n) => n, (n) => 180 - n].map((y) => `M4 ${y(86)}C0 ${y(34)} 42 ${y(8)} 90 ${y(8)}S180 ${y(34)} 176 ${y(86)}L163 ${y(76)}C158 ${y(45)} 128 ${y(29)} 90 ${y(29)}S22 ${y(45)} 17 ${y(76)}Z`);
 const MOUTHS = {
-  even: [80, 94, 86, 86, 94, 80],
-  canine: [74, 98, 76, 76, 98, 74],
-  crooked: [84, 72, 98, 0, 88, 100, 70],
+  even: [72, 78, 62, 62, 78, 72],
+  canine: [66, 84, 54, 54, 84, 66],
+  crooked: [76, 60, 84, 0, 66, 86, 62],
 };
 /** `flames` lick out of it. `at` is in seconds, for a second bite after the first. */
 const Jaws = ({ gum, edge = INK, tooth = '#fffdf6', mouth = 'even', jagged, flames, at = 0, turn = 0, size = 1 }) => {
@@ -56,7 +54,7 @@ const Jaws = ({ gum, edge = INK, tooth = '#fffdf6', mouth = 'even', jagged, flam
     <g transform={`translate(90 90) rotate(${turn}) scale(${size}) translate(-90 -90)`} style={{ '--wait': `${at}s` }}>
       {[false, true].map((low) => (
         <g key={low} className={`fx-jaw ${low ? 'fx-jaw--low' : ''}`} stroke={edge} strokeWidth="5" strokeLinejoin="round">
-          {flames && range(5).map((i) => { const lean = (i - 2) * 32 + (low ? 180 : 0); return <g key={i} transform={`rotate(${lean} 90 90) translate(90 6) scale(${i % 2 ? 1.5 : 1.9})`} stroke={FIRE.edge} strokeWidth="2.8"><path d={FLAME} fill={FIRE.outer} /><path d={FLAME_IN} fill={FIRE.inner} stroke="none" /></g>; })}
+          {flames && range(5).map((i) => { const lean = (i - 2) * 32 + (low ? 180 : 0); return <g key={i} transform={`rotate(${lean} 90 90) translate(90 6) scale(${i % 2 ? 1.2 : 1.5})`} stroke={FIRE.edge} strokeWidth="2.8"><path d={FLAME} fill={FIRE.outer} /><path d={FLAME_IN} fill={FIRE.inner} stroke="none" /></g>; })}
           <path d={teeth(low ? [...tips].reverse() : tips, low, jagged)} fill={tooth} />
           <path d={low ? LOW_GUM : GUM} fill={gum} />
         </g>
@@ -69,39 +67,26 @@ const Rakes = ({ count, colour, edge }) => {
   const step = 112 / count;
   return <g className="fx-rakes">{range(count).map((i) => { const x = 148 - i * step; const foot = 162 - (count - i) * 3; return <path key={i} d={`M${x} ${12 + i * 5}C${x - 16} 56 ${x - 40} 108 ${x - 56} ${foot} ${x - 24} 122 ${x + 2} 70 ${x} ${12 + i * 5}Z`} fill={colour} stroke={edge} strokeWidth="9" strokeLinejoin="round" style={{ '--n': i }} />; })}</g>;
 };
-/** A fist, or a boxing glove, from the attacker's side. */
-const Fist = ({ glove }) => (
-  <g className="fx-fist" stroke={INK} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round">
-    {glove
-      ? <><path d="M8 72h42v46H8Z" fill="#fff6e6" /><path d="M48 62c8-16 28-22 48-18 20 4 28 20 26 38-2 22-18 34-40 34-16 0-30-6-34-18Z" fill="#e5322d" /><path d="M66 60c10-8 24-6 28 4" fill="none" stroke="#ffb1a8" strokeWidth="6" /><path d="M58 98c8 6 22 6 32 0" fill="none" /></>
-      : <><path d="M-6 66h52v46H-6Z" fill="#4a4753" /><rect x="34" y="48" width="58" height="80" rx="18" fill="#6b6777" />{range(4).map((i) => <rect key={i} x={76 - Math.abs(i - 1.4) * 3} y={47 + i * 20} width="46" height="21" rx="10" fill="#8d899b" />)}<path d="M44 100c10-16 30-20 46-14 8 4 6 16-2 18-12 2-18 4-24 14Z" fill="#7b7788" /></>}
+/** Mad Cat's claws, going round whoever it hits in a curve. */
+const Swipes = () => <g className="fx-swipes" fill="#fffaf0" stroke="#e07a12" strokeWidth="10" strokeLinejoin="round">{range(4).map((i) => { const y = 42 + i * 27; return <path key={i} d={`M14 ${y + 6}C58 ${y - 16} 118 ${y - 14} 168 ${y + 16} 116 ${y + 1} 62 ${y - 2} 14 ${y + 6}Z`} style={{ '--n': i }} />; })}</g>;
+/** Its claws on both sides, closing. There is nothing between them but whoever it takes. */
+const Hooks = () => [false, true].map((far) => (
+  <g key={far} transform={far ? 'matrix(-1 0 0 1 180 0)' : undefined}>
+    <g className="fx-hooks" fill="#fffaf0" stroke="#c2620a" strokeWidth="6.500" strokeLinejoin="round">{[[-6, 44, 14], [-14, 84, 0], [-6, 124, -14]].map(([x, y, turn]) => <path key={y} transform={`translate(${x} ${y}) rotate(${turn})`} d="M-6 0C14-22 50-16 66 12 42 0 18 2-6 0Z" />)}</g>
   </g>
-);
-/** Mad Cat's paw, claws out. It reaches in from the left, and `grab` brings it down from above. */
-const TOES = [[116, 58, -40], [140, 77, -10], [140, 103, 14], [116, 124, 42]];
-const Paw = ({ grab }) => (
-  <g transform={grab ? 'translate(90 66) rotate(90) scale(0.72) translate(-104 -90)' : undefined}>
-    <g className={`fx-paw ${grab ? 'fx-paw--grab' : ''}`} stroke={INK} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round">
-      {TOES.map(([x, y, turn]) => <path key={y} transform={`translate(${x} ${y}) rotate(${turn})`} d="M8-10C26-12 42-4 50 12 34 7 22 9 8 10Z" fill="#fffaf0" strokeWidth="5" />)}
-      <path d="M-46 74C-16 72 14 72 40 66 56 46 84 38 106 46 132 56 140 74 140 91S130 128 106 136C82 142 56 134 40 116 14 110-16 110-46 108Z" fill="#f28c28" />
-      <path d="M-24 74-16 91-24 108M6 72 15 91 6 110" fill="none" stroke="#7c3a0c" strokeWidth="9" />
-      {TOES.map(([x, y]) => <ellipse key={y} cx={x} cy={y} rx="19" ry="15" fill="#ffb867" />)}
-      <path d="M66 74c-10 10-10 26 0 36" fill="none" stroke="#7c3a0c" strokeWidth="8" />
-    </g>
-  </g>
-);
+));
 
 /* ── MARKS ───────────────────────────────────────────────────────── */
 
 const MARKS = {
-  /** Fruit Punch: one heavy fist. */
-  fist: () => <><Pow outer="#f43f5e" inner="#ffd9df" /><Fist /></>,
-  /** Punchadillo: a boxing glove. */
-  glove: () => <><Pow outer="#ffb020" inner="#fff6b8" /><Fist glove /><Scatter shape={SPARKLE} count={5} far={82} fill="#fff27a" /></>,
+  /** Fruit Punch: one heavy blow. */
+  punch: () => <Pow points={8} near={46} fill="#f43f5e" />,
+  /** Punchadillo: a quick one, all sparks. */
+  jab: () => <><Pow points={13} far={72} near={52} open={42} fill="#ffb020" /><Scatter shape={SPARKLE} count={5} far={86} fill="#fff27a" /></>,
   /** Cerberus: a mouth on fire. */
   hellbite: () => <Jaws gum="#c2260c" tooth="#fff0d0" mouth="canine" flames size={0.86} />,
   /** Its special: both heads, one after the other. */
-  twinbite: () => <><Jaws gum="#c2260c" tooth="#fff0d0" mouth="canine" flames size={0.84} turn={-26} /><Jaws gum="#7a1a03" tooth="#ffe3ad" mouth="canine" flames size={0.98} turn={24} at={0.3} /></>,
+  twinbite: () => <><Jaws gum="#c2260c" tooth="#fff0d0" mouth="canine" flames size={0.76} turn={-26} /><Jaws gum="#7a1a03" tooth="#ffe3ad" mouth="canine" flames size={0.86} turn={24} at={0.3} /></>,
   /** Thunder Lion: teeth of lightning. */
   zapbite: () => <Jaws gum="#1c8fdc" tooth="#fff06a" jagged />,
   /** Terror Terrier: it bites and does not let go. */
@@ -113,15 +98,15 @@ const MARKS = {
   /** Balto: three claws, and for its special five of them in red. */
   claws: () => <Rakes count={3} colour="#fff" edge="#a2660f" />,
   rend: () => <Rakes count={5} colour="#fff" edge="#c81e33" />,
-  /** Mad Cat: a swat, and for its special a paw from above that takes hold. */
-  swat: () => <Paw />,
-  grab: () => <Paw grab />,
-  /** Gore Boar: tusks, all the way through. */
-  tusks: () => <g className="fx-tusks" fill="#fffaf0" stroke={INK} strokeWidth="6" strokeLinejoin="round"><path d="M-6 66C50 78 110 70 172 42 126 88 60 104-6 88Z" /><path d="M-6 116C50 106 110 116 172 142 122 144 56 142-6 136Z" /></g>,
-  /** Malady Mallard: quick stabs of a beak, and a few feathers. */
-  peck: () => <>{range(3).map((i) => <path key={i} className="fx-peck" d="M-18 66 60 82 100 92 58 102-18 112Z" fill="#ffb020" stroke={INK} strokeWidth="6" strokeLinejoin="round" style={{ '--n': i }} />)}<Scatter shape={FEATHER} count={4} far={84} size={1.3} fill={['#fff', '#f1d9d9']} spin={260} /></>,
+  /** Mad Cat: a swat, and for its special it takes hold. */
+  swat: Swipes,
+  grab: Hooks,
+  /** Gore Boar: two gashes, all the way through. */
+  tusks: () => <g className="fx-tusks" fill="#fffaf0" stroke="#a3142b" strokeWidth="7" strokeLinejoin="round"><path d="M2 74C54 80 112 70 172 42 122 80 62 96 2 86Z" /><path d="M2 118C54 112 112 118 172 142 118 136 58 136 2 130Z" /></g>,
+  /** Malady Mallard: three quick pecks, and a few feathers. */
+  peck: () => <>{[[60, 62], [122, 84], [74, 122]].map(([x, y], i) => <g key={y} transform={`translate(${x} ${y})`}><path className="fx-tap" d={SPARKLE} fill="#ffc02e" stroke={INK} strokeWidth="2.200" strokeLinejoin="round" style={{ '--n': i }} /></g>)}<Scatter shape={FEATHER} count={4} far={84} size={1.3} fill={['#fff', '#f1d9d9']} spin={260} /></>,
   /** Emboar: it goes straight through, and the fire comes out on the other side. */
-  flare: () => <g className="fx-flare">{[[14, 1.7], [166, 1.7], [46, 2.3], [134, 2.3], [90, 3]].map(([turn, size]) => <g key={turn} transform={`rotate(${turn} 74 92) translate(74 ${66 - size * 10}) scale(${size * 0.82} ${size})`} stroke={FIRE.edge} strokeWidth={5 / size} strokeLinejoin="round"><path d={FLAME} fill={FIRE.outer} /><path d={FLAME_IN} fill={FIRE.inner} stroke="none" /></g>)}</g>,
+  flare: () => <g className="fx-flare">{[[14, 1.4], [166, 1.4], [46, 1.8], [134, 1.8], [90, 2.4]].map(([turn, size]) => <g key={turn} transform={`rotate(${turn} 74 92) translate(74 ${66 - size * 10}) scale(${size * 0.82} ${size})`} stroke={FIRE.edge} strokeWidth={5 / size} strokeLinejoin="round"><path d={FLAME} fill={FIRE.outer} /><path d={FLAME_IN} fill={FIRE.inner} stroke="none" /></g>)}</g>,
   /** Hunting Fox: a thrown rock breaks. */
   rock: () => <><circle className="sq-hit__ring" cx="90" cy="90" r="42" stroke="#fffaf0" /><Scatter shape={CHUNK} count={7} far={78} size={1.5} fill={['#a08d78', '#7d6b57', '#c4b29b']} /></>,
   /** Dragon Turtle: its shell, plate against bone. */
@@ -138,9 +123,9 @@ const MARKS = {
   shadow: () => <g className="fx-swirl" fill="#4c1d95" stroke={INK} strokeWidth="5" strokeLinejoin="round">{range(5).map((i) => <path key={i} transform={`rotate(${i * 72} 90 90)`} d="M88 92C90 54 124 34 158 46 126 54 112 74 98 96Z" />)}<circle cx="90" cy="90" r="13" fill="#c4b5fd" /></g>,
   /** Quillbacabra: they stay in. */
   quilled: () => range(5).map((i) => <g key={i} transform={`translate(${66 + (i % 3) * 26} ${66 + Math.floor(i / 3) * 40}) scale(1.150)`}><path className="fx-stick" d="M0 0-58-7-70 0-58 7Z" fill={QUILL.light} stroke={QUILL.edge} strokeWidth="4" strokeLinejoin="round" style={{ '--n': i }} /></g>),
-  /** Terror Terrier's special: a fight in a cloud of dust. */
+  /** Terror Terrier's special: a fight in a cloud of dust, that is as high as their bellies. */
   tussle: () => (
-    <><g className="fx-limbs" stroke={INK} strokeLinecap="round" strokeWidth="5" strokeLinejoin="round">{[[34, 48, -52], [148, 40, 44], [154, 128, 118], [30, 134, -122]].map(([x, y, turn]) => <path key={turn} transform={`translate(${x} ${y}) rotate(${turn})`} d="M-9 24V-8C-13-20 13-20 9-8V24Z" fill="#6d5a86" />)}</g><g className="fx-cloud">{range(8).map((i) => { const { x, y } = around(i, 8, 42); return <circle key={i} cx={90 + x} cy={90 + y} r={27 + (i % 3) * 5} fill="#f3e3c3" stroke={INK} strokeWidth="6" />; })}<circle cx="90" cy="90" r="47" fill="#f3e3c3" /><path d="M66 78c10-12 26-12 34 0s-4 26-16 22-6-18 6-16" fill="none" stroke="#c9a96f" strokeWidth="7" strokeLinecap="round" /></g><Scatter shape={SPARKLE} count={5} far={96} size={1.4} fill="#ffd83d" /></>
+    <><g className="fx-limbs" stroke={INK} strokeLinecap="round" strokeWidth="5" strokeLinejoin="round">{[[22, 88, -52], [158, 84, 44]].map(([x, y, turn]) => <path key={turn} transform={`translate(${x} ${y}) rotate(${turn})`} d="M-9 24V-8C-13-20 13-20 9-8V24Z" fill="#6d5a86" />)}</g><g className="fx-cloud">{range(7).map((i) => <circle key={i} cx={24 + i * 22} cy={126 - Math.sin((i / 6) * 3.14) * 9 + (i % 2) * 7} r={17 + (i % 3) * 3} fill="#f3e3c3" stroke={INK} strokeWidth="6" />)}<path d="M20 126h140v18H20Z" fill="#f3e3c3" /></g><Scatter shape={SPARKLE} count={5} far={92} size={1.2} fill="#ffd83d" /></>
   ),
 };
 
@@ -167,12 +152,7 @@ function Volley({ from, to }) {
 function Shade({ from, to }) {
   return <span className="fx-shade" style={{ left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px` }}><svg viewBox="0 0 80 80">{range(4).map((i) => <path key={i} transform={`rotate(${i * 90} 40 40)`} d="M38 16C48 0 68 0 80 12 64 12 56 20 54 32Z" fill="#6d28d9" stroke={INK} strokeWidth="3.500" strokeLinejoin="round" />)}<circle cx="40" cy="40" r="22" fill="#4c1d95" stroke={INK} strokeWidth="4" /><circle cx="40" cy="40" r="9" fill="#c4b5fd" /></svg></span>;
 }
-/** Flames left along the way of a charge. */
-function Trail({ from, to }) {
-  const [dx, dy] = [to.x - from.x, to.y - from.y];
-  const long = Math.hypot(dx, dy) || 1;
-  return range(6).map((i) => { const t = 0.12 + i * 0.13; const off = i % 2 ? 15 : -15; return <svg key={i} className="fx-ember" viewBox="-13 -20 26 38" style={{ left: from.x + dx * t - (dy / long) * off, top: from.y + dy * t + (dx / long) * off * 0.6 + 34, '--late': `${0.1 + i * 0.03}s` }}><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="2" /><path d={FLAME_IN} fill={FIRE.inner} /></svg>; });
-}
+
 /** The cells of a line, from the one nearest to whoever attacks it. */
 const inLine = (arena, { cells, cellSide }, from) => cells.map((cell) => arena.centre(cellSide, cell)).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
 /** A spear of fire. It turns in front of the row, and goes down the whole of it. */
@@ -205,21 +185,22 @@ function Shell({ arena, beat, from }) {
 const LANDED = star(11, 88, 54, 0.2);
 /** A boxing glove for every cell of the grid, from above. Where someone stands, it lands with a burst. */
 function Gloves({ arena, beat }) {
+  /** On their backs, not in their faces. */
+  const back = beat.cellSide === 0 ? -26 : 26;
   return beat.cells.map((cell, i) => {
     const { x, y, scale } = arena.centre(beat.cellSide, cell);
     const hits = beat.units.some((u) => u.side === beat.cellSide && u.cell === cell && beat.hits.some((h) => h.uid === u.uid));
     return (
       <span key={cell} style={{ '--late': `${((i * 5) % 9) * 0.024}s` }}>
-        {hits && <svg className="fx-landed" viewBox="0 0 180 180" width={158 * scale} height={158 * scale} style={{ left: x - 79 * scale, top: y - 74 * scale }}><path d={LANDED} fill="#ffb020" stroke={INK} strokeWidth="7" strokeLinejoin="round" /></svg>}
-        <svg className="fx-drop" viewBox="0 0 90 120" width={82 * scale} height={110 * scale} style={{ left: x - 41 * scale, top: y - 56 * scale }}>
+        {hits && <svg className="fx-landed" viewBox="0 0 180 180" width={118 * scale} height={118 * scale} style={{ left: x - (59 - back) * scale, top: y - 54 * scale }}><path d={LANDED} fill="#ffb020" stroke={INK} strokeWidth="8" strokeLinejoin="round" /></svg>}
+        <svg className="fx-drop" viewBox="0 0 90 120" width={52 * scale} height={70 * scale} style={{ left: x - (26 - back) * scale, top: y - 34 * scale }}>
           <g stroke={INK} strokeWidth="6" strokeLinejoin="round"><path d="M22 4h44v30H22Z" fill="#fff6e6" /><path d="M14 34h60c10 14 12 34 6 52-8 22-30 30-48 24C14 104 8 86 8 66c0-14 2-24 6-32Z" fill="#e5322d" /><path d="M22 58c-2 12 0 22 6 30" fill="none" stroke="#ffb1a8" strokeWidth="6" strokeLinecap="round" /></g>
         </svg>
       </span>
     );
   });
 }
-/** Lightning on every enemy at once. */
-const Bolts = ({ arena, beat }) => <Lightning arena={arena} side={beat.cellSide} cells={beat.cells.filter((cell) => beat.units.some((u) => u.side === beat.cellSide && u.cell === cell))} />;
+
 /** Special charge, pulled out of everyone who had any. */
 function Siphon({ beat, byUid, arena, from }) {
   return beat.hits.filter((h) => byUid.get(h.uid).side === beat.cellSide).flatMap((h, n) => range(4).map((i) => {
@@ -233,7 +214,7 @@ const PASSAGES = {
   rock: ({ from, to }) => <Lob from={from} to={to} kind="rock" />,
   moss: ({ from, to }) => <Lob from={from} to={to} kind="moss" />,
   milk: ({ from, to }) => <Lob from={from} to={to} kind="milk" />,
-  volley: Volley, shade: Shade, trail: Trail, lance: Lance, shell: Shell, gloves: Gloves, bolts: Bolts, siphon: Siphon,
+  volley: Volley, shade: Shade, lance: Lance, shell: Shell, gloves: Gloves, siphon: Siphon,
 };
 export function Passage({ kind, arena, beat, byUid }) {
   const Piece = PASSAGES[kind];

@@ -12,8 +12,8 @@ import { BRICK, DROPLET, FIRE, FLAME, FLAME_IN, INK, LEAF, range } from './shape
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
-/** One big word, as loud as it was. */
-const Shout = ({ at, word, tone = '#ffd23f', small = false }) => <span className={`fx-shout ${small ? 'is-small' : ''}`} style={{ left: at.x, top: at.y - 112, '--tone': tone }}>{word}</span>;
+/** One big word, over the ears of whoever shouts it, and under the bars of whoever stands above. */
+const Shout = ({ at, word, tone = '#ffd23f', small = false }) => <span className={`fx-shout ${small ? 'is-small' : ''}`} style={{ left: at.x, top: Math.max(at.y - 126, at.y + 68 - at.tallest), '--tone': tone }}>{word}</span>;
 /** Little things that fly from one place to another, one after the other. */
 function Stream({ from, to, icon, count = 4, size = 34, tone, late = 0 }) {
   return range(count).map((i) => (
@@ -30,8 +30,11 @@ function Petals({ at, tones, count = 12, wide = 120, high = 70, shape = LEAF, ed
 }
 /** Flowers that shoot up in front of someone. */
 const Blossom = ({ at, count = 5, late = 0 }) => range(count).map((i) => (
-  <span key={i} className="fx-bloom" style={{ left: at.x + (i - (count - 1) / 2) * 34, top: at.y + 50 - Math.abs(i - (count - 1) / 2) * 5, '--late': `${late + ((i * 3) % count) * 0.05}s`, '--size': i % 2 ? 1.45 : 1.1 }}><Flower tone={i % 2 ? 'pink' : 'white'} /></span>
+  <span key={i} className="fx-bloom" style={{ left: at.x + (i - (count - 1) / 2) * 34, top: at.y + 50 - Math.abs(i - (count - 1) / 2) * 5, '--late': `${late + ((i * 3) % count) * 0.05}s`, '--size': i % 2 ? 0.98 : 0.74 }}><Flower tone={i % 2 ? 'pink' : 'white'} /></span>
 ));
+
+/** Which way a unit's back is: -1 for left, 1 for right. */
+const rearOf = (uid) => (sideOf(uid) === 0 ? -1 : 1);
 
 /* ── PASSIVES, BY NAME ───────────────────────────────────────────── */
 
@@ -41,9 +44,9 @@ const MOMENTS = {
   'Flame Geyser': ({ cellAt, beat }) => range(5).map((i) => { const { x, y } = cellAt(beat.cells[0]); return <svg key={i} className="fx-petal" viewBox="-13 -20 26 38" style={{ left: x, top: y + 10, '--x': `${(i - 2) * 46}px`, '--y': `${-80 - ((i * 31) % 60)}px`, '--spin': `${(i - 2) * 24}deg`, '--late': `${0.1 + (i % 3) * 0.05}s` }}><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="2" /><path d={FLAME_IN} fill={FIRE.inner} /></svg>; }),
   /** Gnollbacabra: the laugh lands on both of them. */
   Laughter: ({ at, struck }) => struck.flatMap(({ uid, place }, n) => range(2).map((i) => <span key={`${uid}${i}`} className="fx-ha" style={{ left: at.x, top: at.y - 40 + n * 26, '--tx': `${place.x - at.x}px`, '--ty': `${place.y - at.y - n * 26 - 10}px`, '--late': `${n * 0.08 + i * 0.2}s` }}>HA!</span>)),
-  /** Weasel Wheeler: a ball and chain for the strongest of them. */
+  /** Weasel Wheeler: a ball and chain for the strongest of them, at its heels. */
   Handicap: ({ struck }) => struck.map(({ uid, place }) => (
-    <svg key={uid} className="fx-heavy" viewBox="0 0 160 260" style={{ left: place.x - 80, top: place.y - 176 }}><path d="M80 0v150" stroke={INK} strokeWidth="16" strokeDasharray="20 9" /><path d="M80 0v150" stroke="#8d93a8" strokeWidth="8" strokeDasharray="20 9" /><circle cx="80" cy="196" r="46" fill="#3a3f52" stroke={INK} strokeWidth="6" /><path d="M54 178c8-14 18-18 28-18" fill="none" stroke="#a3abc4" strokeWidth="8" strokeLinecap="round" /><text x="80" y="212" textAnchor="middle" fill="#fff">99</text></svg>
+    <svg key={uid} className="fx-heavy" viewBox="0 0 160 260" style={{ left: place.x - 46 + rearOf(uid) * 50, top: place.y - 98 }}><path d="M80 0v150" stroke={INK} strokeWidth="16" strokeDasharray="20 9" /><path d="M80 0v150" stroke="#8d93a8" strokeWidth="8" strokeDasharray="20 9" /><circle cx="80" cy="196" r="46" fill="#3a3f52" stroke={INK} strokeWidth="6" /><path d="M54 178c8-14 18-18 28-18" fill="none" stroke="#a3abc4" strokeWidth="8" strokeLinecap="round" /><text x="80" y="212" textAnchor="middle" fill="#fff">99</text></svg>
   )),
   /** Balto: ready before anyone else is. */
   'Bulky Beast': ({ at }) => <Shout at={at} word="GRRR!" tone="#fcd34d" small />,
@@ -57,10 +60,11 @@ const MOMENTS = {
 
 /* ── A LOST TURN ─────────────────────────────────────────────────── */
 
-/** Why it does nothing: what held it back shows once more, as large as it gets. */
+/** Why it does nothing: what held it back shows once more, larger than before, over its back. */
 function Lost({ at, beat }) {
-  if (beat.shunted) return <span className="fx-lock" style={{ left: at.x, top: at.y - 6 }}><StatusIcon of="shunt" size={96} /></span>;
-  return <span className={beat.paralyzed ? 'fx-jolt' : 'fx-dazed'} style={{ left: at.x, top: beat.paralyzed ? at.y + 50 : at.y - 86 }}>{beat.paralyzed ? <Crackle /> : <Stars />}</span>;
+  const back = at.x + rearOf(beat.actor) * 32;
+  if (beat.shunted) return <span className="fx-lock" style={{ left: back, top: at.y - 74 }}><StatusIcon of="shunt" size={56} /></span>;
+  return <span className={beat.paralyzed ? 'fx-jolt' : 'fx-dazed'} style={{ left: beat.paralyzed ? back : at.x, top: beat.paralyzed ? at.y + 44 : at.y - 96 }}>{beat.paralyzed ? <Crackle /> : <Stars />}</span>;
 }
 /** A blow at nobody: it hits the sand. */
 const Missed = ({ at }) => range(5).map((i) => <i key={i} className="sq-dust" style={{ left: at.x + (i - 2) * 26, top: at.y + 40, '--out': `${(i - 2) * 26}px`, '--s': 0.9 + ((i * 3) % 4) * 0.2, '--late': '0.2s' }} />);
@@ -68,18 +72,18 @@ const Missed = ({ at }) => range(5).map((i) => <i key={i} className="sq-dust" st
 /* ── SPECIALS THAT DO NOT HIT, BY THEIR LOOK ─────────────────────── */
 
 const CASTS = {
-  /** Scruffy: the howl raises a wall in front of everyone. */
+  /** Scruffy: the howl raises a low wall in front of everyone, two courses of what a Block looks like. */
   howl: ({ struck }) => struck.map(({ uid, place }, n) => (
-    <svg key={uid} className="fx-raise" viewBox="0 0 170 94" width="184" height="102" style={{ left: place.x - 92, top: place.y - 44, '--late': `${0.14 + n * 0.06}s` }}>
-      {range(3).map((row) => range(row % 2 ? 4 : 3).map((i) => <rect key={`${row}${i}`} x={(row % 2 ? 6 : 26) + i * 40} y={66 - row * 26} width="38" height="24" rx="4" fill={(i + row) % 2 ? BRICK.light : BRICK.dark} stroke={BRICK.edge} strokeWidth="5" />))}
+    <svg key={uid} className="fx-raise" viewBox="0 0 196 40" width="188" height="38" style={{ left: place.x - 94, top: place.y + 4, '--late': `${0.14 + n * 0.06}s` }}>
+      {range(2).map((row) => range(row ? 4 : 5).map((i) => <rect key={`${row}${i}`} x={(row ? 26 : 6) + i * 37} y={22 - row * 17} width="35" height="15" rx="3.500" fill={(i + row) % 2 ? BRICK.light : BRICK.dark} stroke={BRICK.edge} strokeWidth="3.500" />))}
     </svg>
   )),
   /** Mosstiff: everything flowers. */
   bloom: ({ struck }) => struck.map(({ uid, place }, i) => <span key={uid}><Blossom at={place} late={i * 0.08} /><Petals at={place} tones={['#ffd1ec', '#f472b6', '#86efac', '#fff']} count={8} wide={110} high={90} late={0.15} /></span>),
   /** Hunting Fox: a splash, and there it lies. */
   plop: ({ cells, arena, beat }) => <Petals at={arena.centre(beat.cellSide, cells[0])} tones={['#a5e3ff', '#d7f3ff']} count={10} wide={110} shape={DROPLET} edge="#1f6f96" spin={false} late={0.06} />,
-  /** Gnollbacabra: the mask comes down on one of them, and stays. */
-  mask: ({ struck }) => struck.map(({ uid, place }) => <span key={uid} className="fx-mask" style={{ left: place.x, top: place.y - 24 }}><Mask /></span>),
+  /** Gnollbacabra: the mask comes down over the back of one of them, and stays. */
+  mask: ({ struck }) => struck.map(({ uid, place }) => <span key={uid} className="fx-mask" style={{ left: place.x + rearOf(uid) * 30, top: place.y - 70 }}><Mask /></span>),
   /** Milk Truck: a round for everyone near it. */
   pour: ({ struck }) => struck.map(({ uid, place }, i) => <Petals key={uid} at={place} tones={['#fff', '#dbe6ff']} count={7} wide={76} shape={DROPLET} edge="#7f8fb8" spin={false} late={i ? 0.14 : 0} />),
 };
@@ -91,17 +95,24 @@ const ANSWERS = {
   /** A Block: the top course breaks. */
   guarded: ({ place }) => range(5).map((i) => <i key={i} className="fx-brick" style={{ left: place.x + (i - 2) * 30, top: place.y + 34, background: i % 2 ? BRICK.light : BRICK.dark, '--x': `${(i - 2) * 34}px`, '--y': `${-22 - ((i * 23) % 26)}px`, '--spin': `${(i - 2) * 60}deg` }} />),
   /** Impenetrable: it glances off the shell. */
-  braced: ({ place }) => <svg className="fx-guard" viewBox="0 0 160 160" style={{ left: place.x - 98, top: place.y - 100, width: 196, height: 196 }} fill="none" strokeLinejoin="round"><path d="M80 8 142 44V116L80 152 18 116V44Z" stroke={INK} strokeWidth="14" /><path d="M80 8 142 44V116L80 152 18 116V44Z" stroke="#a78bfa" strokeWidth="7" /></svg>,
+  braced: ({ place }) => <svg className="fx-guard" viewBox="0 0 160 160" style={{ left: place.x - 98, top: place.y - 100, width: 196, height: 196 }} fill="none" strokeLinejoin="round"><path d="M80 8 142 44V116L80 152 18 116V44Z" stroke={INK} strokeWidth="9" /><path d="M80 8 142 44V116L80 152 18 116V44Z" stroke="#a78bfa" strokeWidth="4.500" /></svg>,
   /** Protector: it takes the edge off for everyone. */
-  softened: ({ place }) => <svg className="fx-guard" viewBox="0 0 240 150" style={{ left: place.x - 124, top: place.y - 106, width: 248, height: 155 }} fill="none" strokeLinecap="round"><path d="M12 138C12 60 60 12 120 12S228 60 228 138" stroke="#4d453c" strokeWidth="15" /><path d="M12 138C12 60 60 12 120 12S228 60 228 138" stroke="#efe9df" strokeWidth="8" /></svg>,
+  softened: ({ place }) => <svg className="fx-guard" viewBox="0 0 240 150" style={{ left: place.x - 124, top: place.y - 106, width: 248, height: 155 }} fill="none" strokeLinecap="round"><path d="M12 138C12 60 60 12 120 12S228 60 228 138" stroke="#4d453c" strokeWidth="10" /><path d="M12 138C12 60 60 12 120 12S228 60 228 138" stroke="#efe9df" strokeWidth="5.500" /></svg>,
   /** Unphased: straight back to where they came from. */
   returned: ({ place, at }) => <Stream from={place} to={at} icon="counter" count={3} size={38} tone="#a78bfa" late={0.18} />,
   /** Double damage. */
   crit: ({ mouth }) => <Shout at={mouth} word="CRUNCH!" tone="#ff5a5a" small />,
 };
 
-/** Where an attacker is while it hits someone here: in front of them, on its own side. */
-const beside = (arena, side, { x, y }) => { const ahead = arena.ahead(side); return { x: x - ahead.x * 150, y: y - ahead.y * 120 - 26 }; };
+/**
+ * Where an attacker's shout stands while it hits someone here: in front of them, on its own side. With the squads one
+ * above the other it is next to the attacker instead, towards the middle, or it would lie on whoever is hit.
+ */
+const beside = (arena, side, { x, y, tallest }) => {
+  const ahead = arena.ahead(side);
+  if (!arena.tall) return { x: x - ahead.x * 150, y: y - 26, tallest: tallest - 26 };
+  return { x: x + (x < arena.width / 2 ? 96 : -96), y: y - ahead.y * 112 + 108, tallest: Infinity };
+};
 
 export default function Moments({ arena, beat, byUid, look }) {
   const actor = byUid.get(beat.actor);

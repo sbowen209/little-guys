@@ -144,12 +144,13 @@ export default function RulesScreen({ onOpen }) {
         <h3>Types</h3>
         <p>Every attack has a type, physical ones too, but it matters half as much for those.</p>
         <div className="sq-rule__edges">
-          <p><strong>Affinity attack</strong><b className="is-good">+{percent(affinity)}</b> good type <b className="is-bad">−{percent(affinity)}</b> bad type</p>
-          <p><strong>Physical attack</strong><b className="is-good">+{percent(physical)}</b> good type <b className="is-bad">−{percent(physical)}</b> bad type</p>
+          {[['Affinity', affinity], ['Physical', physical]].map(([kind, edge]) => (
+            <p key={kind}><strong>{kind} attack</strong><span><b className="is-good">+{percent(edge)}</b> super effective</span> <span><b className="is-bad">−{percent(edge)}</b> resisted</span></p>
+          ))}
         </div>
         <ul className="sq-rule__chart">
           {Object.entries(AFFINITY_CHART).filter(([, { strongVs }]) => strongVs.length).map(([type, { strongVs, weakVs }]) => (
-            <li key={type}>{typeName(type)}<span>good against {strongVs.map((t) => <span key={t}>{typeName(t)}</span>)}{weakVs.length > 0 && <>, bad against {weakVs.map((t) => <span key={t}>{typeName(t)}</span>)}</>}</span></li>
+            <li key={type}>{typeName(type)}<span>super effective against {strongVs.map((t) => <span key={t}>{typeName(t)}</span>)}{weakVs.length > 0 && <>, resisted by {weakVs.map((t) => <span key={t}>{typeName(t)}</span>)}</>}</span></li>
           ))}
         </ul>
       </Section>

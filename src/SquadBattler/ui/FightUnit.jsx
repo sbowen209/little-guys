@@ -24,7 +24,7 @@ const NARROW = 150;
 /** How tall a pet of size 1 is drawn, if there is room for it. */
 const HEIGHT = 158;
 /** How far from its target a unit stops when it charges in, side on and from below or above. */
-const REACH = { wide: 118, tall: 92 };
+const REACH = { wide: 118, tall: 112 };
 
 /**
  * `pose` from poses.js. `turn` is a new number whenever it starts to move, so each movement plays
@@ -58,7 +58,7 @@ function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielde
         {spikes > 0 && <Spiked level={spikes} />}
         <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height }} />
         {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.min(height + 6, 166)}px` }} />}
-        {worn && <Worn wears={worn} height={height} />}
+        {worn && <Worn wears={worn} height={height} room={Math.min(16, Math.round(tallest / scale - height))} />}
       </div>
     </div>
   );
@@ -83,20 +83,24 @@ const badgesOf = (unit, guards) => [
   }),
 ].filter(Boolean);
 
-/** The badges stand between the bars of whoever is above and the unit's own. The size of one, with the gap under it, and how high they start at most. */
-const BADGE = { step: 35, gap: 3, high: 108, foot: 35 };
-/** How far from the middle of a unit they stand, and how wide two columns of them are. */
-const [BESIDE, TWO_WIDE] = [66, 82];
+/**
+ * The badges stand between the bars of whoever is above and the unit's own, as high as they can: the space over a pet's
+ * tail is free, and lower down is its body. The size of one, with the gap under it, how high they start at most, and how
+ * much larger they get on a small screen (.sq-tags in fight.css).
+ */
+const BADGE = { step: 31, gap: 3, high: 124, foot: 35, grown: 1.4 };
+/** How far from the middle of a unit they stand, with one column and with two, and how wide two are. */
+const [BESIDE, BESIDE_TWO, TWO_WIDE] = [70, 64, 70];
 /**
  * How many fit under each other, where they start and how far out they stand. With the squads one
  * above the other there is room for a second column, that stays on the screen.
  */
 const roomFor = (arena, side, { x, tallest }) => {
-  const grown = Math.min(arena.readouts, 1.25);
+  const grown = Math.min(arena.readouts, BADGE.grown);
   const high = Math.min(BADGE.high, tallest - 50);
   const rows = Math.max(1, Math.floor(((high + BADGE.foot) / grown + BADGE.gap) / BADGE.step));
   if (!arena.tall) return { high, rows, most: Math.min(4, rows), out: BESIDE };
-  return { high, rows, most: Math.min(4, rows * 2), out: Math.min(BESIDE, (side === 0 ? x : arena.width - x) - TWO_WIDE * grown) };
+  return { high, rows, most: Math.min(4, rows * 2), out: Math.min(BESIDE_TWO, (side === 0 ? x : arena.width - x) - TWO_WIDE * grown) };
 };
 
 const SHOWN = ['cell', 'hp', 'shield', 'charge', 'ready', 'alive'];

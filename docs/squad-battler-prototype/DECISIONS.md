@@ -11,7 +11,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Fights should last 10 to 12 rounds on average (the owner, 2026-12-25), mostly through health and damage.
 - Leave the playback speed as it is (the owner, 2026-12-25): fights start at 1x, where one now takes about 2 minutes 40 on average, up from 1 minute 28.
 - A friend of the owner wrote notes for the unit types, the keywords and 16 of the wild pets. The owner asked for them to be built on 2026-12-25. They are in the game as "Konga's pets" (`data/enemies.js`, `data/passives.js`), and where the notes and the older lines here differ, the notes win.
-- Types: a good type adds 20% to an affinity attack and 10% to a physical one, and a bad type takes off as much. Physical attacks have a type too: the one the pet defends with, except Cerberus (Fire) and Mad Cat (Earth).
+- Types: a good type adds 20% to an affinity attack and 10% to a physical one, and a bad type takes off as much. In the game they are always called "Super effective" and "Resisted", for both kinds of attack (the owner, 2026-12-25). Physical attacks have a type too: the one the pet defends with, except Cerberus (Fire) and Mad Cat (Earth).
 - Tanks cover who stands next to them: when an enemy could pick either, the tank takes over half of its neighbour's chance (75 to 25 next to one ally).
 - There is a rules page in the game (`ui/RulesScreen.jsx`). Its numbers and keywords come from the data, so only its explanations need changing when a rule does.
 - Roles should feel like their names: tanks feel like tanks, supports support. Fights should be fairly long, not bursty.
@@ -106,17 +106,34 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
   - Numbers and health bars are always readable, and on top. An effect is over before the next one starts on the same spot.
   - You can tell which pet acted, on whom and what it did, without reading. No two pets look alike. The same thing is drawn the same way everywhere: one kind of fire, of lightning, of brick (`ui/shapes.js`).
   - Judge an effect in a crowded fight, five against five with statuses on everyone, on a desktop and on a phone.
+  - **The pets come first** (the owner, 2026-12-25, after seeing the new pictures): effects and statuses must not get in the way of the art, and every pet has to be recognizable through it all. Move things, make them smaller. The owner called the drawn fist on Fruit Punch's basic attack "excessive and pointless", and it is gone.
 
 ### Chosen while finishing the looks of Conga's pets on 2026-12-25, not confirmed
 - **What is large lies behind the pets** (`ui/Behind.jsx`): cracks, pillars of fire, bones, bristling quills, light, milk, rings of sound. So it can be big and hide nobody. What hits a pet is in front of it, with room to see through.
 - **Who does what**: `ui/looks.js` is the list. A test checks that every move has a look and that no two Conga pets share one. Only Watthog's special is its basic attack again, longer.
 - **Moving a pet leaves tracks** in the sand (paw prints for Mad Cat, drag marks for Terror Terrier, scuffs for Balto) instead of the curved arrows it had for a while, because of "no arrows". The word "Moved" is gone, since you see it move.
 - **A lost turn shows why**: stars and "Stunned", sparks and "Paralyzed", a padlock and "Shunted". A blow at an empty cell says "Miss!".
-- **Words under a number**: two lines at the most, one on a phone. With more to say, statuses become badges in a row. An old number goes as soon as the same pet gets a new one.
+- **Words with a number**: one line. With more to say, statuses become badges in a row. An old number goes as soon as the same pet gets a new one.
 - **Badges** only take the room between two health bars. Upright they can stand in two columns.
-- **Curse** is a moon over the head, without the purple haze. **Strength and Weaken** are two chevrons beside the pet.
+- **Curse** is a small moon over the back, without the purple haze. **Strength and Weaken** are two chevrons beside the pet.
 - **Watthog's lightning** has the colours of Peanut's, and lightning flickers twice instead of three times: no more than two flashes in a second anywhere new.
 - Virgil's other pets, and the bites of Fuzzy and the Physical Hellhound, still have their old look.
+
+### Making effects cover the pets less, approved by the owner on 2026-12-25
+Only looks: the same seeds give the same fights, and they last as long as before.
+- **A pet's face is in front and at the top**, on the side of the enemy. So nothing is worn there, and what is worn has one of a few places (`Worn.jsx`, `worn.css`), at one size for each:
+  - behind the pet, showing on both sides of its feet: Burn, Poison, Lifebloom, Damp, Zaptap, Quill Trap;
+  - on its flank, the back half of the body: Bleed, Mortal Wound, Rend, Paralyze, Quills, and Slice and Dice above those;
+  - small, over its back: Stun, Distracted, the laughing mask, Curse. With no room under the health bar above, they sink a little instead of going behind it;
+  - Block is a low wall at its feet, no higher than the paws: three bricks, then five, then the ends go up.
+- **Badges** are a little smaller on a computer (28 instead of 32) and start higher, over the tail, where a pet leaves room. On a phone they are as large as they were.
+- **The number stands on the pet's own health bar**, a fifth smaller, with its words on top of it. Over the head was tried: there it covers the health bar of whoever stands above.
+- **What hits a pet is about a quarter smaller** and lies on the body, a little to the back. It is open in the middle or made of thin strokes.
+- **No drawing of the attacker's own body**: it is right there, doing it. Besides Fruit Punch's fist, that took away Punchadillo's glove in its basic attack, Mad Cat's paw and Malady Mallard's beak. They have a burst, sparks, claw marks and pecks now. The gloves that rain down in Punchdown stay, since Punchadillo does not go there itself. The bites still have a mouth, smaller and with thinner gums, because the six kinds of mouth tell the nine biters apart. The owner was asked, and wants to keep them small.
+- **Lightning, Peanut's spikes, the wave of Punch Drunk, Emboar's trail and Weasel Wheeler's whirlpool** are behind the pets or flat on the sand (`Behind.jsx`). Storm clouds hang higher and the rain is thinner.
+- **On an upright phone** an attacker stops a little further from whoever it hits.
+- How much was covered, measured on frozen pictures: the face of a pet that is hit went from 61% to 12% on a computer and from 77% to 26% on a phone. Statuses in a crowd covered 13 to 25% of the faces, and now 2 to 8%.
+- Mount racing uses the stars and other parts of `fight.css`. They are as they were.
 
 ### How a new picture gets in
 - Hunting Fox, Weasel Wheeler, Malady Mallard and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name. Red Herring is only in the Squad Battler, so its file was replaced.

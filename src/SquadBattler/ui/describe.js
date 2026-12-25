@@ -175,7 +175,8 @@ export const EVENT_WORDS = {
 
 /** A type matchup as a number: 2 and -2 for an affinity attack, 1 and -1 for a physical one, which matters less. */
 export const matchupOf = (effect) => Math.sign(effect - 1) * (Math.abs(effect - 1) > 0.15 ? 2 : 1);
-export const effectWord = (effect) => ({ 2: 'Super effective', 1: '▲ Good type', '-1': '▼ Bad type', '-2': 'Resisted' })[matchupOf(effect)] ?? null;
+/** The same words for both. In a fight the size of the number says which of the two it was. */
+export const effectWord = (effect) => ({ 1: 'Super effective', '-1': 'Resisted' })[Math.sign(matchupOf(effect))] ?? null;
 
 /** What Stagnation does right now, as [what, how much]. In `brief` for the bars. */
 export const stagnationEffects = ({ fade, hits, drain }, brief) => [

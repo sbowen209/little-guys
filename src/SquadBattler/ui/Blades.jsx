@@ -62,7 +62,7 @@ export function Sharpening({ arena, unit, result }) {
   const { x, y, scale } = arena.unit(unit);
   const keen = { slice: ['keen_slice', 'keen_both'].includes(result), dice: ['keen_dice', 'keen_both'].includes(result) };
   return (
-    <div className={`sq-sharpen ${result === 'blunt' ? 'is-blunt' : ''}`} style={{ left: x, top: y - 78 * scale, '--k': scale * 1.1 }}>
+    <div className={`sq-sharpen ${result === 'blunt' ? 'is-blunt' : ''}`} style={{ left: x, top: y - 86 * scale, '--k': scale * 0.92 }}>
       <Blade kind="slice" keen={keen.slice} /><Blade kind="dice" keen={keen.dice} />
       {range(12).map((i) => <i key={i} style={{ '--a': `${i * 30 + (i % 3) * 7}deg`, '--far': `${46 + ((i * 17) % 38)}px`, '--c': i % 2 ? '#fff3b0' : '#ffc34d' }} />)}
     </div>
@@ -78,7 +78,7 @@ function Halved({ x, y, icon, late }) {
 }
 export function Severed({ arena, unit, keys }) {
   const { x, y } = arena.unit(unit);
-  return keys.map((key, i) => <Halved key={key} x={x + (i - (keys.length - 1) / 2) * 50} y={y - 92 - (i % 2) * 16} icon={key} late={i * 0.07} />);
+  return keys.map((key, i) => <Halved key={key} x={x + (i - (keys.length - 1) / 2) * 42} y={y - 104 - (i % 2) * 12} icon={key} late={i * 0.07} />);
 }
 
 /** What is left of a shield. */
@@ -114,9 +114,9 @@ export function Saber({ arena, side, missed = false }) {
         const bulge = n ? -34 : 34;
         return (
           <g key={kind} className={`sq-saber__stroke sq-saber__stroke--${kind}`} style={{ transformOrigin: `${a.x}px ${a.y}px`, '--late': `${n * 0.16}s` }}>
-            <path d={sweep(a, b, bulge, 74)} className="sq-saber__haze" />
-            <path d={sweep(a, b, bulge, 38)} className="sq-saber__blade" />
-            <path d={sweep(a, b, bulge + 6, 17)} className="sq-saber__edge" />
+            <path d={sweep(a, b, bulge, 50)} className="sq-saber__haze" />
+            <path d={sweep(a, b, bulge, 26)} className="sq-saber__blade" />
+            <path d={sweep(a, b, bulge + 4, 12)} className="sq-saber__edge" />
           </g>
         );
       })}

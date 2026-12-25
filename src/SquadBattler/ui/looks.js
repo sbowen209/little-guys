@@ -3,6 +3,9 @@
  * @description How each move looks, by the `vfx` on its pet's card. What it needs to be drawn is in
  * Fx.jsx, Strikes.jsx, Behind.jsx, Blades.jsx and Sky.jsx; this only says which goes with which.
  *
+ * The pet that is hit comes first: a mark is smaller than it, and what is large lies behind it. Nothing draws a part of
+ * the attacker's own body, like a fist or a paw: it is right there, doing it.
+ *
  *   travel    what goes from the attacker to the target, drawn in Fx.jsx
  *   passage   the same, for the pets of Conga (Strikes.jsx)
  *   mark      what it leaves on whoever it hits.   strike   the same, from Strikes.jsx
@@ -30,21 +33,21 @@ export const LOOKS = {
   wave: { mark: 'burst', dust: true },
   bubble: { mark: 'bubble' },
   beam: { travel: 'beam', mark: 'party' },
-  thunder: { travel: 'tremor', mark: 'zap', dust: true, pose: 'stomp' },
+  thunder: { behind: 'tremor', mark: 'zap', dust: true, pose: 'stomp' },
   saber: { travel: 'saber', mark: 'slice', pose: 'whirl' },
   clouds: {},
 
   /* Conga: basic attacks */
-  fist: { strike: 'fist', aimed: true },
+  fist: { strike: 'punch', dust: true },
   hellbite: { strike: 'hellbite' },
-  ram: { passage: 'trail', strike: 'flare', aimed: true, pose: 'ram' },
+  ram: { behind: 'trail', strike: 'flare', aimed: true, pose: 'ram' },
   zapbite: { strike: 'zapbite', pose: 'lunge' },
   shell: { strike: 'shell', pose: 'spin', dust: true },
   claws: { strike: 'claws' },
   rock: { passage: 'rock', strike: 'rock' },
   moss: { passage: 'moss', strike: 'moss' },
   chomp: { strike: 'chomp' },
-  peck: { strike: 'peck', aimed: true, pose: 'swoop' },
+  peck: { strike: 'peck', pose: 'swoop' },
   swat: { strike: 'swat', aimed: true, pose: 'pounce' },
   gnash: { strike: 'gnash' },
   tusks: { strike: 'tusks', aimed: true, pose: 'ram' },
@@ -52,18 +55,18 @@ export const LOOKS = {
   butt: { strike: 'butt', pose: 'ram', dust: true },
   quills: { passage: 'volley', strike: 'quilled', aimed: true },
   fangs: { strike: 'fangs' },
-  glove: { strike: 'glove', aimed: true },
+  glove: { strike: 'jab' },
   shade: { passage: 'shade', strike: 'shadow' },
 
   /* Conga: specials */
   quake: { behind: 'crack', strike: 'crater', pose: 'slam' },
   twinbite: { strike: 'twinbite' },
   lance: { passage: 'lance', behind: 'pillars' },
-  bolts: { passage: 'bolts', pose: 'howl' },
+  bolts: { behind: 'bolts', pose: 'howl' },
   roll: { passage: 'shell', strike: 'shell', pose: 'away' },
   rend: { strike: 'rend', pose: 'pounce' },
   tussle: { strike: 'tussle', pose: 'brawl' },
-  quack: { strike: 'peck', aimed: true, pose: 'swoop', word: 'QUACK!' },
+  quack: { strike: 'peck', pose: 'swoop', word: 'QUACK!' },
   grab: { strike: 'grab', pose: 'pounce' },
   bones: { behind: 'bones', pose: 'howl' },
   spotlight: { behind: 'light', strike: 'fangs', pose: 'pounce' },

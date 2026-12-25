@@ -158,7 +158,7 @@ function HowItWorks() {
         <li><strong>Where a pet stands decides who can hit it.</strong> Melee picks whoever stands first in a row. Ranged picks whoever stands last.</li>
         <li><strong>Tanks cover who stands next to them.</strong> When an enemy could pick either, the tank takes over half of its neighbour's chance.</li>
         <li><strong>Neighbours matter.</strong> Splash hits, shields and some passives reach adjacent cells.</li>
-        <li><strong>Attacks are physical or affinity.</strong> Each meets its own defence. A good type adds {percent(TUNING.TYPE_EDGE.affinity)} to affinity damage and {percent(TUNING.TYPE_EDGE.physical)} to physical.</li>
+        <li><strong>Attacks are physical or affinity.</strong> Each meets its own defence. A super effective type adds {percent(TUNING.TYPE_EDGE.affinity)} to affinity damage and {percent(TUNING.TYPE_EDGE.physical)} to physical, and a resisted one takes off as much.</li>
         <li><strong>Every hit rolls a die.</strong> It has {TUNING.DAMAGE_ROLL.SIDES} sides. {TUNING.DAMAGE_ROLL.EVEN} is normal damage, more is better.</li>
         <li><strong>Special charge fills a meter.</strong> A pet rolls for some every turn, and at 100 it uses its special.</li>
         <li><strong>Levels count.</strong> Each one adds Health and Attack, and makes heals, shields, burns and poison stronger.</li>

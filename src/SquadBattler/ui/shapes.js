@@ -19,6 +19,19 @@ export const BRICK = { edge: '#2b4a6d', dark: '#a9c8ea', light: '#c8def4' };
 /** Quills, and what they are outlined in. */
 export const QUILL = { edge: '#3a2712', light: '#f5e6c4', dark: '#c9a76a' };
 
+/** A jagged line through the points, always the same for the same points. `lean` makes a second one go its own way. */
+export const lightning = (points, lean = 1) => points.slice(1).map((to, i) => {
+  const from = points[i];
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const long = Math.hypot(dx, dy) || 1;
+  const steps = Math.max(4, Math.round(long / 62));
+  return range(steps + 1).map((s) => {
+    const wobble = s === 0 || s === steps ? 0 : (s % 2 ? 1 : -1) * lean * (13 + ((s * 7 + i * 5) % 11));
+    const [x, y] = [from.x + (dx * s) / steps - (dy / long) * wobble, from.y + (dy * s) / steps + (dx / long) * wobble];
+    return `${i === 0 && s === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join(' ');
+}).join(' ');
+
 /** A flame that stands on its foot, 36 high, and the lighter one inside it. */
 export const FLAME = 'M0-18C7-9 11-3 11 5A11 11 0 0 1-11 5C-11-3-5-6 0-18Z';
 export const FLAME_IN = 'M0-7C4-2 6 2 6 7A6 6 0 0 1-6 7C-6 2-2 0 0-7Z';
