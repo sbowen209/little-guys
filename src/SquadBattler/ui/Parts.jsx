@@ -1,7 +1,7 @@
 /** Small pieces shared by the pages and the fight. */
 
 import { useState } from 'react';
-import { SHAPES, shapeCells } from '../rules/grid.js';
+import { SHAPES, depthOf, rowOf, shapeCells } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
 import { ROLES } from '../data/roles.js';
 import { assetUrl } from '../../utils/assets.js';
@@ -41,7 +41,7 @@ export function MiniGrid({ cells, ace, side, title, note, levelOf }) {
       <div>
         {SCREEN_ORDER[side].map((cell) => {
           const id = cells[cell];
-          return <span key={cell} className={id ? (id === ace ? 'is-ace' : 'is-filled') : ''} title={id && `${unitDef(id).name}${id === ace ? ', Ace' : ''}`}>{id && <Sprite def={unitDef(id)} side={side} />}{id && levelOf && <b>{levelOf(id)}</b>}</span>;
+          return <span key={cell} style={{ '--row': rowOf(cell) + 1, '--depth': depthOf(cell) + 1 }} className={id ? (id === ace ? 'is-ace' : 'is-filled') : ''} title={id && `${unitDef(id).name}${id === ace ? ', Ace' : ''}`}>{id && <Sprite def={unitDef(id)} side={side} />}{id && levelOf && <b>{levelOf(id)}</b>}</span>;
         })}
       </div>
     </figure>
@@ -72,16 +72,16 @@ export function AceTag() {
   return <span className="sq-ace" title={ACE_TEXT}><span aria-hidden="true">♛</span>Ace</span>;
 }
 
-/** One of the two pets a league squad has to field. */
+/** The other pet, besides the Ace, that a league squad has to field. */
 export function DrawnTag() {
   return <span className="sq-drawn" title="Drawn for this squad: it has to play">Drawn</span>;
 }
 
 /** Asks once more on the first click, and forgets it when you go elsewhere. */
-export function ConfirmButton({ ask, onConfirm, children }) {
+export function ConfirmButton({ ask, onConfirm, className, children }) {
   const [asking, setAsking] = useState(false);
   return (
-    <button type="button" className={`sq-btn ${asking ? 'sq-btn--danger' : 'sq-btn--quiet'}`} onClick={() => (asking ? onConfirm() : setAsking(true))} onBlur={() => setAsking(false)} onMouseLeave={() => setAsking(false)}>
+    <button type="button" className={className ? `${className} ${asking ? 'is-asking' : ''}` : `sq-btn ${asking ? 'sq-btn--danger' : 'sq-btn--quiet'}`} onClick={() => (asking ? onConfirm() : setAsking(true))} onBlur={() => setAsking(false)} onMouseLeave={() => setAsking(false)}>
       {asking ? ask : children}
     </button>
   );
@@ -138,14 +138,15 @@ const SAMPLES = { chain: [8, 5, 4], fork: [8, 5] };
 const COLUMN_ORDER = { enemy: [6, 3, 0], own: [0, 3, 6] };
 
 /**
- * A tiny 3x3 grid. The bright cell is the target, the others are also hit.
+ * A tiny 3x3 grid. The bright cell is the target, the others are also hit. On an upright
+ * screen it is turned like the arena (squad.css).
  * `own` draws it the way squad A's grid faces; `help` colours it as support.
  */
 export function ShapeIcon({ shape, own = false, help = false, size = 26 }) {
   const lit = SAMPLES[shape] ?? shapeCells(shape, SHAPE_TARGET[shape]);
   const order = COLUMN_ORDER[own ? 'own' : 'enemy'];
   return (
-    <svg width={size} height={size} viewBox="0 0 26 26" role="img" aria-label={`Shape: ${SHAPES[shape].label}`}>
+    <svg className="sq-shape-icon" width={size} height={size} viewBox="0 0 26 26" role="img" aria-label={`Shape: ${SHAPES[shape].label}`}>
       <title>{`${SHAPES[shape].label}: ${SHAPES[shape].text}`}</title>
       {[0, 1, 2].map((row) => order.map((base, col) => {
         const cell = base + row + 1;

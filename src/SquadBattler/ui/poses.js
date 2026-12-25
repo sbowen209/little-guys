@@ -1,0 +1,27 @@
+/**
+ * @file ui/poses.js
+ * @description What a unit looks like in a beat, before anything is drawn.
+ */
+
+import { unitDef } from '../rules/simulate.js';
+import { tagsOf } from '../data/passives.js';
+
+/** What a unit is doing in this beat. Its class name says how it moves (fight.css). */
+export const poseOf = (unit, beat) => {
+  const hit = beat.hits.find((h) => h.uid === unit.uid);
+  if (hit?.ko) return 'fall';
+  if (!unit.alive) return 'gone';
+  if (beat.actor === unit.uid) {
+    if (beat.type === 'windup') return beat.special ? 'charge' : 'ready';
+    if (beat.type === 'impact') return beat.move.attack === 'support' ? 'cast' : beat.move.attack === 'melee' || beat.move.vfx === 'bite' ? 'lunge' : 'shoot';
+    if (beat.type === 'assist') return 'shoot';
+    if (beat.type === 'stunned') return 'dizzy';
+    if (beat.type === 'effect' || beat.type === 'hearts') return 'cast';
+  }
+  if (hit && (hit.damage || hit.blocked)) return 'hurt';
+  if (hit && (hit.heal || hit.shield)) return 'cast';
+  return 'idle';
+};
+
+/** The badges a unit's passives earn it where it stands. */
+export const guardsOf = (unit, allies) => (unit.alive ? tagsOf({ ...unit, passives: unitDef(unit.id).passives }, allies) : []);

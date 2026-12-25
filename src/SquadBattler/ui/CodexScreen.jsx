@@ -1,10 +1,14 @@
-/** The Codex: every match and fight you saved, with its recap, ready to watch again. */
+/**
+ * The Codex: every match and fight you saved, with its recap, ready to watch again. On a small
+ * screen the list is a page of its own, and an entry opens over it.
+ */
 
 import { useState } from 'react';
 import { scoreOfEntry } from '../codex/entries.js';
 import { gameTitle, recapLine, squadTitle } from './describe.js';
 import { RecapBoards, Timelines } from './Recap.jsx';
 import FightScreen from './FightScreen.jsx';
+import { ONE_COLUMN, useMedia } from './media.js';
 import { Crest, Faces, MiniGrid } from './Parts.jsx';
 import { lordOf } from '../data/lords.js';
 import { PAGES } from '../routes.js';
@@ -34,7 +38,13 @@ function Entry({ entry, canWatch, onWatch }) {
   const league = entry.kind === 'league';
   const title = league ? squadTitle(index) : 'Your squad';
   const watchable = canWatch(entry.id, index);
-  const watch = async () => setProblem(!(await onWatch(entry, index, title)));
+  const [opening, setOpening] = useState(false);
+  const watch = async () => {
+    setOpening(true);
+    const shown = await onWatch(entry, index, title);
+    setOpening(false);
+    setProblem(!shown);
+  };
 
   return (
     <article className="sq-codex__entry">
@@ -44,7 +54,7 @@ function Entry({ entry, canWatch, onWatch }) {
           <p>{game.stats ? recapLine(game, game.foe.name) : `${title} ${game.won ? 'beat' : 'lost to'} ${game.foe.name}.`}</p>
           {game.odds !== undefined && <Timelines odds={game.odds} />}
         </div>
-        {watchable && !problem && <div className="sq-verdict__actions"><button type="button" className="sq-btn sq-btn--go" onClick={watch}>Watch this fight</button></div>}
+        {watchable && !problem && <div className="sq-verdict__actions"><button type="button" className={`sq-btn sq-btn--go ${opening ? 'is-busy' : ''}`} aria-busy={opening} onClick={watch}>{opening ? 'Opening…' : 'Watch this fight'}</button></div>}
       </header>
       {entry.games.length > 1 && (
         <div className="sq-tabs" role="radiogroup" aria-label="Games in this match">
@@ -74,9 +84,14 @@ function Entry({ entry, canWatch, onWatch }) {
 
 export default function CodexScreen({ codex, first }) {
   const { entries, canWatch, watch } = codex;
-  const [id, setId] = useState(first ?? entries[0]?.id);
+  const [id, setId] = useState(first);
   const [replay, setReplay] = useState(null);
-  const entry = entries.find((e) => e.id === id) ?? entries[0];
+  const onePage = useMedia(ONE_COLUMN);
+  const entry = entries.find((e) => e.id === id) ?? (onePage ? null : entries[0]);
+  const show = (next) => {
+    setId(next);
+    if (onePage) window.scrollTo(0, 0);
+  };
 
   /** Says whether there was anything to show. */
   const play = async (saved, index, title) => {
@@ -86,7 +101,7 @@ export default function CodexScreen({ codex, first }) {
   };
   const close = () => setReplay(null);
 
-  if (!entry) {
+  if (!entries.length) {
     return (
       <main className="sq-page">
         <h1>Codex</h1>
@@ -101,11 +116,18 @@ export default function CodexScreen({ codex, first }) {
     <main className="sq-page">
       <h1 className="sq-hidden">Codex</h1>
       <div className="sq-codex">
-        <nav className="sq-codex__list" aria-label="Saved fights">
-          <h2>Codex <span>{entries.length} saved</span></h2>
-          {entries.map((e) => <EntryRow key={e.id} entry={e} shown={e === entry} onShow={() => { setId(e.id); }} />)}
-        </nav>
-        <Entry key={entry.id} entry={entry} canWatch={canWatch} onWatch={play} />
+        {!(onePage && entry) && (
+          <nav className="sq-codex__list" aria-label="Saved fights">
+            <h2>Codex <span>{entries.length} saved</span></h2>
+            {entries.map((e) => <EntryRow key={e.id} entry={e} shown={e === entry} onShow={() => show(e.id)} />)}
+          </nav>
+        )}
+        {entry && (
+          <div>
+            {onePage && <button type="button" className="sq-back" onClick={() => show(null)}>‹ All saved fights</button>}
+            <Entry key={entry.id} entry={entry} canWatch={canWatch} onWatch={play} />
+          </div>
+        )}
       </div>
       {replay && <FightScreen fight={replay} team={replay.team} title={replay.title} startSpeed={1} onDone={close} onLeave={close} />}
     </main>

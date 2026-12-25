@@ -23,11 +23,11 @@ const PICKS = {
   healthiest: 'Aims for the highest health',
   widest: 'Aims where it covers the most units',
 };
-const pct = (n) => `${Math.round(n * 100)}%`;
+export const percent = (n) => `${Math.round(n * 100)}%`;
 
 const ACE_STATS = { hp: 'Health', atk: 'Attack' };
 /** For example "Ace: 15% more Health, 15% more Attack". */
-export const ACE_TEXT = `Ace: ${Object.entries(TUNING.ACE).map(([key, times]) => `${pct(times - 1)} more ${ACE_STATS[key]}`).join(', ')}`;
+export const ACE_TEXT = `Ace: ${Object.entries(TUNING.ACE).map(([key, times]) => `${percent(times - 1)} more ${ACE_STATS[key]}`).join(', ')}`;
 
 const VERBS = { burn: 'burn', stun: 'stun', curse: 'curse' };
 
@@ -36,7 +36,7 @@ const inflictText = ({ status, amount = 1, chance = 1 }) => {
   if (status === 'rend') return 'Halves both defences until the end of next round';
   if (!VERBS[status]) return `+${amount} ${label}${amount > 1 && status === 'counter' ? 's' : ''}`;
   const verb = VERBS[status];
-  return chance < 1 ? `${pct(chance)} chance to ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)}s`;
+  return chance < 1 ? `${percent(chance)} chance to ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)}s`;
 };
 
 /** Short phrases for everything a special does beyond its power, type and shape. */
@@ -45,7 +45,7 @@ export const moveEffects = (move) => {
   if (move.hits > 1) out.push(TIMES[move.hits]);
   if (move.using === 'defence') out.push('Hits with its physical defence instead of its attack');
   if (move.using === 'both') out.push('Adds its physical defence to its attack');
-  if (move.versus) out.push(`${pct(move.versus.times - 1)} more damage to tanks`);
+  if (move.versus) out.push(`${percent(move.versus.times - 1)} more damage to tanks`);
   if (move.siphon) out.push('Heals for half the damage and steals special charge');
   if (move.gamble) out.push(`Power is a surprise: ${move.gamble.slice(0, -1).join(', ')} or ${move.gamble.at(-1)}`);
   if (move.randomStatus) out.push('Adds one random debuff');
@@ -59,7 +59,7 @@ export const moveEffects = (move) => {
   for (const { status, amount } of move.gain ?? []) {
     out.push(status === 'zaptap' ? `Until the end of next round, shocks anything that hits it for ${amount}` : `Gains ${amount} ${STATUSES[status].label}`);
   }
-  if (move.attack !== 'support' && move.shape !== 'single' && move.spill) out.push(`Others hit take ${pct(move.spill)}`);
+  if (move.attack !== 'support' && move.shape !== 'single' && move.spill) out.push(`Others hit take ${percent(move.spill)}`);
   if (move.pick) out.push(PICKS[move.pick]);
   if (move.aim === 'mostHurt') out.push('Waits until someone is hurt');
   return out;
@@ -97,6 +97,13 @@ export const exposure = (cell, named) => {
 export const EVENT_WORDS = { dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Full charge' };
 
 export const effectWord = (effect) => (effect > 1 ? 'Super effective' : effect < 1 ? 'Resisted' : null);
+
+/** What Stagnation does right now, as [what, how much]. In `brief` for the bars. */
+export const stagnationEffects = ({ fade, hits, drain }, brief) => [
+  [brief ? 'Healing, shields' : 'Healing and shields', `−${percent(fade)}`],
+  ['Hits', `+${percent(hits - 1)}`],
+  brief ? ['Health', `−${percent(drain)}`] : ['Everyone loses', `${percent(drain)} health a round`],
+];
 
 /** The games of a league match, and your squads in them. */
 export const gameTitle = (index) => ['Game 1', 'Game 2', 'Tiebreaker'][index];

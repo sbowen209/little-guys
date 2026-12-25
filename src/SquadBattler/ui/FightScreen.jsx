@@ -1,31 +1,57 @@
 /**
- * Plays a finished simulation back on a fixed 1600x900 stage that scales to fit.
- * Nothing here decides anything: it only draws the current beat.
+ * Plays a finished simulation back in an arena that fits the screen (layout.js), with its bars
+ * laid over it at their own size. Nothing here decides anything: it only draws the current beat.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { unitDef } from '../rules/simulate.js';
-import { STAGE } from './layout.js';
+import { ELEMENT_META } from '../rules/types.js';
+import { STATUSES } from '../data/statuses.js';
+import { ROLES } from '../data/roles.js';
+import { arenaFor } from './layout.js';
+import { usePageLock } from './usePageLock.js';
+import { useSideways } from './useSideways.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
-import { moveColour } from './describe.js';
-import { Sprite } from './Parts.jsx';
+import { ACE_TEXT, moveColour } from './describe.js';
+import { AceTag, AttackChip, RoleChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor } from './Field.jsx';
+import { guardsOf, poseOf } from './poses.js';
 import FightUnit, { UnitReadout } from './FightUnit.jsx';
-import { ActionBar, Controls, FightLog, TopBar } from './FightHud.jsx';
+import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
 import Fx from './Fx.jsx';
+import Sheet from './Sheet.jsx';
+import './fight.css';
 
-function useStageScale() {
-  const ref = useRef(null);
-  const [scale, setScale] = useState(1);
-  useEffect(() => {
-    const node = ref.current;
-    const fit = () => setScale(Math.min(node.clientWidth / STAGE.width, node.clientHeight / STAGE.height));
+/** On a big screen the bars grow with the arena. On a small one they have sizes of their own (fight.css). */
+const barZoom = (width, height) => (width < 1200 || height < 640 ? 1 : Math.max(0.8, Math.min(width / 1600, height / 900)));
+
+/**
+ * Measures the screen and the bars over it, and works out the arena for the space between them.
+ * Layout sizes, not places on screen, so it is right for a fight that lies on its side too.
+ */
+function useArena() {
+  const frame = useRef(null);
+  const top = useRef(null);
+  const bottom = useRef(null);
+  const [arena, setArena] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  useLayoutEffect(() => {
+    let before = '';
+    const fit = () => {
+      const { clientWidth: width, clientHeight: height } = frame.current;
+      setZoom(barZoom(width, height));
+      const screen = { width, height, top: top.current.offsetHeight, bottom: bottom.current.offsetHeight };
+      const now = JSON.stringify(screen);
+      if (now !== before) setArena(arenaFor(screen));
+      before = now;
+    };
+    fit();
     const observer = new ResizeObserver(fit);
-    observer.observe(node);
+    for (const { current } of [frame, top, bottom]) observer.observe(current);
     return () => observer.disconnect();
   }, []);
-  return [ref, scale];
+  return { frame, top, bottom, arena, zoom };
 }
 
 function CutIn({ beat, byUid }) {
@@ -40,64 +66,177 @@ function CutIn({ beat, byUid }) {
   );
 }
 
+/** A ribbon across the sand for a new round. Stagnation says on it what it does. */
+function RoundRibbon({ beat: { round, stagnation } }) {
+  if (!stagnation?.level) return <div className="sq-round"><strong>Round {round}</strong></div>;
+  return (
+    <div className={`sq-round is-stagnant ${stagnation.level === 1 ? 'is-first' : ''}`}>
+      <strong><span aria-hidden="true">{COBWEB}</span> Stagnation {stagnation.level === 1 ? 'begins' : stagnation.level}</strong>
+      <StagnationEffects stagnation={stagnation} />
+    </div>
+  );
+}
+
+/** Everything about one unit at this moment, for when its badges are too small to read. */
+function UnitSheet({ unit, turned, onClose }) {
+  const def = unitDef(unit.id);
+  const statuses = Object.entries(unit.status);
+  return (
+    <Sheet label={def.name} onClose={onClose} turned={turned} className="sq-sheet--unit">
+      <header className="sq-panel__head">
+        <Sprite def={def} side={unit.side} className="sq-panel__art" />
+        <div>
+          <h2>{def.name}</h2>
+          <p className="sq-move__chips"><RoleChip role={def.role} /><TypeChip type={def.defenceType} />{unit.ace && <AceTag />}</p>
+        </div>
+      </header>
+      <dl className="sq-card">
+        <div><dt>Health</dt><dd><b>{unit.hp}</b> of {unit.maxHp}{unit.shield > 0 && <>, and a shield of <b>{unit.shield}</b></>}</dd></div>
+        <div><dt>Special charge</dt><dd><b>{Math.floor(unit.charge)}</b> of 100{unit.ready && '. Its next action is its special'}</dd></div>
+        <div><dt>Role</dt><dd><p>{ROLES[def.role].text}</p></dd></div>
+        {unit.ace && <div><dt>Ace</dt><dd><p>{ACE_TEXT.replace('Ace: ', '')}</p></dd></div>}
+        {statuses.map(([key, amount]) => (
+          <div key={key}><dt style={{ color: STATUSES[key].hex }}>{STATUSES[key].icon} {STATUSES[key].label}{STATUSES[key].counted ? ` ${amount}` : ''}</dt><dd><p>{STATUSES[key].text}</p></dd></div>
+        ))}
+        {!statuses.length && <div><dt>Statuses</dt><dd><p>{unit.alive ? 'None right now' : 'Knocked out'}</p></dd></div>}
+      </dl>
+    </Sheet>
+  );
+}
+
+/** Shown once, over the first fight on a phone. */
+function TurnPrompt({ onChoose }) {
+  return (
+    <Sheet label="Turn your phone?" onClose={() => onChoose(false)}>
+      <div className="sq-turn">
+        <svg viewBox="0 0 120 84" width="120" height="84" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" aria-hidden="true">
+          <rect x="42" y="8" width="36" height="66" rx="7" opacity="0.35" /><rect x="22" y="23" width="76" height="38" rx="7" /><path d="M32 42h10M78 42h10M60 34v16" strokeLinecap="round" />
+        </svg>
+        <h2>Turn your phone sideways</h2>
+        <p>The squads stand side by side and everything is larger. You can switch at any time with the button next to Log.</p>
+        <button type="button" className="sq-btn sq-btn--go" onClick={() => onChoose(true)}>Fight sideways</button>
+        <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onChoose(false)}>Stay upright</button>
+      </div>
+    </Sheet>
+  );
+}
+
+/**
+ * Every symbol and size of text a fight can show, out of sight. The first time a browser meets a
+ * symbol it goes looking for a font that has it, which would hold up the fight for a moment.
+ */
+const Warm = memo(function Warm() {
+  const all = Object.entries(STATUSES);
+  return (
+    <div className="sq-warm" aria-hidden="true">
+      {['★', ...all.map(([, { icon }]) => icon)].map((icon) => <span key={icon} className="sq-tag">{icon}<b>0123456789/+</b></span>)}
+      {['', 'super', 'weak'].map((tone) => (
+        <div key={tone} className={`sq-pop ${tone}`}>
+          <span className="sq-pop__damage">0123456789</span><span className="sq-pop__word">Super effective Resisted</span>
+          <span className="sq-pop__block">0123456789 blocked</span><span className="sq-pop__heal">+0123456789</span><span className="sq-pop__shield">+0123456789 shield</span><span className="sq-pop__ko">Knocked out</span>
+          {all.map(([key, { icon, label }]) => <span key={key} className="sq-pop__status">{icon} {label}</span>)}
+        </div>
+      ))}
+      <span className="sq-plate__name is-ace">♛ </span>
+      <span className="sq-outcome"><b>{all.map(([key, { icon, label }]) => <em key={key}>{icon} {label}</em>)}<em className="is-damage">−0123456789</em><em className="is-shield">⛨ +0123456789</em></b></span>
+      <span className="sq-now__how">{Object.keys(ELEMENT_META).map((type) => <TypeChip key={type} type={type} />)}<AttackChip attack="melee" /></span>
+      <span className="sq-stagnation">{COBWEB} Stagnation</span><span className="sq-round is-stagnant"><strong>{COBWEB} Round 0123456789</strong></span>
+    </div>
+  );
+});
+
+/** A tap this close to a unit, in arena units, is meant for it. */
+const TAP = 125;
+
 export default function FightScreen({ fight, team, title = 'Your squad', startSpeed, onDone, onLeave }) {
   const { index, beat, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(fight.beats, { startSpeed });
-  const [ref, scale] = useStageScale();
+  const { frame, top, bottom, arena, zoom } = useArena();
+  usePageLock(frame);
+  const { sideways, turned, canTurn, undecided, choose } = useSideways();
   const [logOpen, setLogOpen] = useState(false);
+  /** The unit you are reading about, and whether the fight goes on after. */
+  const [reading, setReading] = useState(null);
   const byUid = useMemo(() => new Map(beat.units.map((u) => [u.uid, u])), [beat]);
   const sides = useMemo(() => [0, 1].map((s) => beat.units.filter((u) => u.side === s)), [beat]);
 
   useEffect(() => { if (finished) onDone(speed); }, [finished, onDone, speed]);
+  // The first fight on a phone waits for your answer.
+  useEffect(() => { if (undecided) setPaused(true); }, [undecided, setPaused]);
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === ' ') { e.preventDefault(); setPaused((p) => !p); }
+      if (reading || undecided) return;
+      if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPaused((p) => !p); }
       if (SPEEDS.includes(Number(e.key))) setSpeed(Number(e.key));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setPaused, setSpeed]);
+  }, [reading, undecided, setPaused, setSpeed]);
 
   const toggleLog = () => { setPaused(!logOpen); setLogOpen(!logOpen); };
+  const togglePause = useCallback(() => setPaused((p) => !p), [setPaused]);
+
+  const read = (e) => {
+    const box = frame.current.getBoundingClientRect();
+    // On its side, the fight's left edge is along the top of the screen.
+    const [x, y] = (turned ? [e.clientY - box.top, box.right - e.clientX] : [e.clientX - box.left, e.clientY - box.top]).map((n) => n / arena.scale);
+    const near = beat.units.filter((u) => u.alive).map((u) => { const at = arena.unit(u); return { uid: u.uid, far: Math.hypot(at.x - x, at.y - y) }; }).sort((a, b) => a.far - b.far)[0];
+    if (!near || near.far > TAP) return;
+    setReading({ uid: near.uid, goOn: !paused });
+    setPaused(true);
+  };
+  const closeReading = () => {
+    if (reading.goOn) setPaused(false);
+    setReading(null);
+  };
 
   const knockout = beat.hits.some((h) => h.ko);
   const heavy = beat.type === 'impact' && beat.special && beat.move.attack !== 'support';
   // Two names for the same shake, so one straight after another starts again.
   const shake = heavy || knockout ? `sq-shake--${index % 2}` : '';
   const roar = heavy || knockout || beat.type === 'end' ? 'is-roar' : '';
+  const stagnant = beat.stagnation?.level > 0;
 
   return (
-    <div ref={ref} className={`sq-fight ${paused ? 'is-paused' : ''} ${roar}`} style={{ '--sp': speed }}>
-      <div className="sq-stage" style={{ transform: `scale(${scale})` }}>
-        <div className={`sq-layer ${shake}`}>
-          <Coliseum />
-          <Floor beat={beat} byUid={byUid} />
-          <Bond units={beat.units} />
-          <div className="sq-layer sq-units">
-            {beat.units.map((unit) => <FightUnit key={unit.uid} unit={unit} beat={beat} index={index} target={byUid.get(beat.target)} />)}
+    <div ref={frame} className={`sq-fight ${turned ? 'is-turned' : ''} ${paused ? 'is-paused' : ''} ${logOpen ? 'is-logged' : ''} ${roar}`} style={{ '--sp': speed }}>
+      {arena && (
+        <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts }} onClick={read}>
+          <div className={`sq-layer ${shake}`}>
+            <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} />
+            <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
+            <Floor arena={arena} beat={beat} byUid={byUid} />
+            <Bond arena={arena} units={beat.units} />
+            <div className="sq-layer sq-units">
+              {beat.units.map((unit) => {
+                const { uid, id, side, cell, alive, shield } = unit;
+                const pose = poseOf(unit, beat);
+                const still = pose === 'idle' || pose === 'gone';
+                return <FightUnit key={uid} arena={arena} id={id} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={pose === 'lunge' ? byUid.get(beat.target).cell : null} acting={alive && beat.actor === uid} shielded={alive && shield > 0} />;
+              })}
+            </div>
+            <div className="sq-layer">
+              {beat.units.map((unit) => <UnitReadout key={unit.uid} arena={arena} unit={unit} falling={beat.hits.some((h) => h.uid === unit.uid && h.ko)} guards={guardsOf(unit, sides[unit.side])} />)}
+            </div>
           </div>
-          <div className="sq-layer">
-            {beat.units.map((unit) => <UnitReadout key={unit.uid} unit={unit} beat={beat} allies={sides[unit.side]} />)}
-          </div>
+          {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}
+          {[index - 1, index].filter((i) => i >= 0).map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} />)}
+          <Warm />
         </div>
-        {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}
-        {[index - 1, index].filter((i) => i >= 0).map((i) => <Fx key={i} beat={fight.beats[i]} />)}
+      )}
 
-        {beat.type === 'round' && <div key={index} className="sq-round"><strong>Round {beat.round}</strong></div>}
-        {beat.type === 'windup' && beat.special && !beat.again && <CutIn key={index} beat={beat} byUid={byUid} />}
-        {beat.type === 'end' && <div className={`sq-round sq-round--end ${beat.winner === 0 ? 'is-win' : 'is-loss'}`}><strong>{beat.winner === 0 ? 'Victory' : 'Defeat'}</strong></div>}
+      {beat.type === 'round' && <RoundRibbon key={index} beat={beat} />}
+      {beat.type === 'windup' && beat.special && !beat.again && <CutIn key={index} beat={beat} byUid={byUid} />}
+      {beat.type === 'end' && <div className={`sq-round sq-round--end ${beat.winner === 0 ? 'is-win' : 'is-loss'}`}><strong>{beat.winner === 0 ? 'Victory' : 'Defeat'}</strong></div>}
 
-        <TopBar beat={beat} sides={sides} names={[title, team.name]} />
-        {logOpen && <FightLog beats={fight.beats} index={index} />}
-        <div className="sq-dock">
-          <Controls paused={paused} onPause={() => setPaused(!paused)} speed={speed} onSpeed={setSpeed} onSkip={skip} />
-          <ActionBar beat={beat} byUid={byUid} />
-          <div className="sq-pill sq-pill--right">
-            <button type="button" className={`sq-ctl ${logOpen ? 'is-on' : ''}`} aria-pressed={logOpen} title="Everything so far. Pauses the fight" onClick={toggleLog}>Log</button>
-            <button type="button" className="sq-ctl" onClick={onLeave}>Leave</button>
-          </div>
+      <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}><TopBar beat={beat} sides={sides} names={[title, team.name]} /></div></div>
+      {logOpen && <FightLog beats={fight.beats} index={index} />}
+      <div ref={bottom} className="sq-bars sq-bars--bottom">
+        <div style={{ zoom, '--zoom': zoom }}>
+          <Dock beat={beat} byUid={byUid} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} onTurn={canTurn ? () => choose(!sideways) : null} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: skip }} />
         </div>
       </div>
+      {reading && <UnitSheet unit={byUid.get(reading.uid)} turned={turned} onClose={closeReading} />}
+      {undecided && <TurnPrompt onChoose={(sideways) => { choose(sideways); setPaused(false); }} />}
     </div>
   );
 }

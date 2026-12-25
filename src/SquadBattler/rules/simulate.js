@@ -17,13 +17,17 @@
  *   hearts    a Healer's third Heart Counter heals someone
  *   stunned   a unit loses its action, to a stun or to paralysis
  *   effect    a passive goes off (`shuffle` when it moved everyone)
- *   roundEnd  burn, poison, bleed and healing tick together, in one beat
+ *   roundEnd  burn, poison, bleed, healing and Stagnation tick together, in one beat
  *   end       one squad is down
+ *
+ * Every beat also has `round`, the units as they are after it, and `stagnation`: how far the
+ * fight has stagnated and what that does (stagnation.js).
  */
 
 import { createRng } from '../../Pets/engine/rng.js';
 import { canReach, shapeCells } from './grid.js';
 import { typeMultiplier } from './types.js';
+import { stagnationAt } from './stagnation.js';
 import { TUNING as T } from './tuning.js';
 import { ROLE } from '../../Pets/data/constants.js';
 import { isTank } from '../data/roles.js';
@@ -69,6 +73,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   /** Hits and status changes gathered for the beat being built. */
   let hits = [];
   let round = 0;
+  let stagnation = stagnationAt(round);
   let actions = 0;
 
   const standing = (side) => teams[side].filter((u) => u.alive);
@@ -91,7 +96,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   }));
 
   const beat = (type, payload = {}) => {
-    if (record) beats.push({ type, round, ...payload, hits, units: snapshot() });
+    if (record) beats.push({ type, round, stagnation, ...payload, hits, units: snapshot() });
     hits = [];
   };
 
@@ -147,7 +152,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     }
   };
 
-  const fatigue = () => T.FATIGUE_GROWTH ** Math.max(0, round - T.FATIGUE_ROUND + 1);
+  /** What is left of a heal or a new shield once Stagnation has had its share. */
+  const faded = (amount) => (stagnation.fade ? Math.max(1, Math.round(amount * (1 - stagnation.fade))) : amount);
 
   const strike = (attacker, target, { type, power, using, versus }) => {
     const effect = typeMultiplier(type, target.defenceType);
@@ -160,13 +166,13 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     const cursed = attacker.status.curse ? T.CURSE_DAMAGE : 1;
     const mood = ['advantage', 'disadvantage', 'powerful'].reduce((n, key) => n * (attacker.status[key] ? T[key.toUpperCase()] : 1), 1);
     const drunk = [attacker, target].reduce((n, u) => n * (1 + (u.status.punch_drunk?.amount ?? 0) * T.PUNCH_DRUNK), 1);
-    const faded = target.status.fade ? T.FADE_DAMAGE : 1;
+    const blurred = target.status.fade ? T.FADE_DAMAGE : 1;
     if (target.status.fade && (target.status.fade.amount -= 1) <= 0) delete target.status.fade;
     const dealt = multiply(attacker, 'dealt', { target, battle });
     const taken = multiply(target, 'taken', { attacker, battle });
     const spread = 1 - T.SPREAD + rng.float() * T.SPREAD * 2;
     const amount = Math.max(1, Math.round(
-      power * (attack / defence) * effect * (1 + slices * T.SLICE_BONUS) * bonus * cursed * mood * drunk * faded * dealt * taken * spread * fatigue(),
+      power * (attack / defence) * effect * (1 + slices * T.SLICE_BONUS) * bonus * cursed * mood * drunk * blurred * dealt * taken * spread * stagnation.hits,
     ));
     note(target, { effect });
     loseHp(target, amount, attacker);
@@ -229,7 +235,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
 
   const heal = (unit, amount, source) => {
     if (!unit.alive) return;
-    const gained = Math.min(amount, unit.maxHp - unit.hp);
+    const gained = Math.min(faded(amount), unit.maxHp - unit.hp);
     if (gained <= 0) return;
     unit.hp += gained;
     source.stats.healing += gained;
@@ -238,7 +244,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
 
   const shield = (unit, amount, source) => {
     if (!unit.alive) return;
-    const gained = Math.min(amount, Math.round(unit.maxHp * T.SHIELD_CAP) - unit.shield);
+    const gained = Math.min(faded(amount), Math.round(unit.maxHp * T.SHIELD_CAP) - unit.shield);
     if (gained <= 0) return;
     unit.shield += gained;
     unit.shieldFrom = source.uid;
@@ -477,6 +483,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       if (zaptap && (zaptap.rounds -= 1) <= 0) delete unit.status.zaptap;
       if (stunt && (stunt.amount -= 1) <= 0) delete unit.status.stunt;
       if (unit.alive) fire(unit, 'onRoundEnd', { battle });
+      if (unit.alive && stagnation.level) {
+        unit.shield = Math.floor(unit.shield * (1 - stagnation.fade));
+        // Nobody is to blame for it, so it earns no knockout and nothing hits back.
+        loseHp(unit, Math.round(unit.maxHp * stagnation.drain), null);
+      }
     }
     if (hits.length) beat('roundEnd');
     settleFallen();
@@ -487,8 +498,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
 
   while (!over() && round < T.ROUND_LIMIT) {
     round += 1;
+    stagnation = stagnationAt(round);
     for (const unit of units) unit.acted = false;
-    beat('round', { fatigue: fatigue() });
+    beat('round');
     if (round === 1) {
       const shuffler = units.find((unit) => multiply(unit, 'shuffles') > 1);
       if (shuffler) battle.shuffle(shuffler, 'Surprise!');

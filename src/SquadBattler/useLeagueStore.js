@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useState } from 'react';
-import { isMatch } from './rules/league.js';
+import { readMatch } from './rules/league.js';
 
 const KEY = 'squad_battler_league_v1';
 
@@ -15,7 +15,7 @@ const load = () => {
   try {
     const { open } = JSON.parse(localStorage.getItem(KEY));
     // Pets and lords can change between versions. A match that no longer fits is dropped, not repaired.
-    return Object.fromEntries(Object.entries(open).filter(([, match]) => isMatch(match)));
+    return Object.fromEntries(Object.entries(open).map(([lord, match]) => [lord, readMatch(match)]).filter(([, match]) => match));
   } catch {
     return {};
   }

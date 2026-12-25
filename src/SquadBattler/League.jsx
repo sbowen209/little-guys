@@ -21,7 +21,7 @@ const headlineOf = ({ match, index }) => {
   const lord = lordOf(match.lord);
   const { own, lord: theirs } = scoreOf(match);
   if (isOver(match)) return `You ${wonMatch(match) ? 'win' : 'lose'} the match against ${lord.name}, ${own}–${theirs}.`;
-  if (isDecider(nextGame(match))) return `One game each. ${lord.name} brings five from both teams, and you get a new draw.`;
+  if (isDecider(nextGame(match))) return `One game each. ${lord.name} brings five from both teams. Your Ace is drawn, and the other four are up to you.`;
   return `${gameTitle(index)} is ${own ? 'yours' : `${lord.name}'s`}. The match stands at ${own}–${theirs}.`;
 };
 

@@ -11,7 +11,8 @@
  *   random      the share you win with pets chosen and placed at random
  *   by team     a careful player's chance in one game against each of their teams
  *
- * Your squads always follow the league's rules: two drawn pets each, one of them the Ace.
+ * Your squads always follow the league's rules: two drawn pets each, one of them the Ace,
+ * and in the tiebreaker only a drawn Ace.
  * Ace: how much one Ace is worth, from squads fighting a copy of themselves.
  */
 

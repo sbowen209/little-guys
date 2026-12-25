@@ -2,10 +2,14 @@
  * The formation board: both grids, your ten pets, and the full card of whichever unit is
  * selected or hovered. The squad screen and league matches both use it. It holds no
  * formation of its own: it asks with onPlace and onRemove, and shows the notice they return.
+ *
+ * With room to spare the card and the buttons stand in a column beside the grids. Without, they
+ * are a bar along the bottom that never leaves the screen, and the card opens in a sheet. On an
+ * upright screen the grids stand one above the other, turned the way the fight is (layout.js).
  */
 
 import { useState } from 'react';
-import { COLUMNS, COLUMN_LABEL, columnOf, reachableCells } from '../rules/grid.js';
+import { COLUMNS, COLUMN_LABEL, columnOf, depthOf, reachableCells, rowOf } from '../rules/grid.js';
 import { cellOf, sizeOf } from '../rules/formation.js';
 import { spcOf, statsAt, unitDef } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
@@ -15,7 +19,9 @@ import { PASSIVES } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
 import { ACE_TEXT, ATTACK_LABEL, exposure, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
 import { SCREEN_ORDER } from './layout.js';
+import { NO_RAIL, useMedia } from './media.js';
 import { AceTag, AttackChip, AttackIcon, DrawnTag, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
+import Sheet from './Sheet.jsx';
 
 const names = (cells) => Object.fromEntries(Object.entries(cells).map(([cell, id]) => [cell, unitDef(id).name]));
 
@@ -25,11 +31,17 @@ const targetsOf = (def, otherCells) => reachableCells(def.reach, new Set(Object.
 function Exposure({ info }) {
   const line = (kind, open) => (
     <span className={`sq-reach ${open ? 'is-open' : 'is-safe'}`} title={`Enemy ${kind} attacks ${open ? 'can' : 'cannot'} pick this unit`}>
-      <AttackIcon attack={kind} size={12} />{open ? 'Open' : 'Covered'}
+      <AttackIcon attack={kind} size={12} /><span>{open ? 'Open' : 'Covered'}</span>
     </span>
   );
   return <span className="sq-reach-pair">{line('melee', info.melee)}{line('ranged', info.ranged)}</span>;
 }
+
+/** Only a mouse hovers. A finger would leave its last cell hovered for good. */
+const hovering = (onHover, what) => ({
+  onPointerEnter: (e) => { if (e.pointerType === 'mouse') onHover(what); },
+  onPointerLeave: (e) => { if (e.pointerType === 'mouse') onHover(null); },
+});
 
 function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   const def = id ? unitDef(id) : null;
@@ -43,10 +55,10 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
     <button
       type="button"
       aria-label={spoken}
-      className={`sq-slab sq-slab--${own ? 'own' : 'foe'} ${def ? 'has-unit' : ''} ${state.selected ? 'is-selected' : ''} ${state.targeted ? 'is-targeted' : ''} ${over ? 'is-over' : ''}`}
+      className={`sq-slab sq-slab--${own ? 'own' : 'foe'} ${def ? 'has-unit' : ''} ${state.selected ? 'is-selected' : ''} ${state.targeted ? 'is-targeted' : ''} ${state.waiting ? 'is-waiting' : ''} ${over ? 'is-over' : ''}`}
+      style={{ '--row': rowOf(cell) + 1, '--depth': depthOf(cell) + 1 }}
       onClick={onClick}
-      onMouseEnter={() => onHover(id ?? null)}
-      onMouseLeave={() => onHover(null)}
+      {...hovering(onHover, id ?? null)}
       draggable={own && Boolean(def)}
       onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }}
       onDragOver={own ? (e) => { e.preventDefault(); setOver(true); } : undefined}
@@ -60,6 +72,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
         <>
           <Sprite def={def} side={side} className="sq-slab__art" />
           <span className="sq-slab__info">
+            <span className="sq-slab__name">{def.name}</span>
             <span className="sq-slab__move">{ATTACK_LABEL[def.reach]} attack</span>
             <span className="sq-slab__kind"><span aria-hidden="true">{typeMeta(def.attackType).icon}</span>{typeMeta(def.attackType).label} {statsAt(def, state.level, state.ace).atk}</span>
             <Exposure info={info} />
@@ -70,7 +83,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   );
 }
 
-function Grid({ side, cells, levelOf, ace, fixed = [], selected, targeted, onCell, onHover, onDrop }) {
+function Grid({ side, cells, levelOf, ace, fixed = [], selected, targeted, waiting = null, onCell, onHover, onDrop }) {
   const named = names(cells);
   const columns = side === 0 ? COLUMNS : [...COLUMNS].reverse();
   return (
@@ -83,14 +96,14 @@ function Grid({ side, cells, levelOf, ace, fixed = [], selected, targeted, onCel
             cell={cell}
             id={cells[cell]}
             info={cells[cell] ? exposure(cell, named) : null}
-            state={{ selected: selected && cells[cell] === selected.id && (side === 0 || cell === selected.cell), targeted: targeted.includes(cell), level: cells[cell] && levelOf(cells[cell]), ace: Boolean(ace) && cells[cell] === ace, fixed: fixed.includes(cells[cell]) }}
+            state={{ selected: selected && cells[cell] === selected.id && (side === 0 || cell === selected.cell), targeted: targeted.includes(cell), waiting: waiting === 'all' || (waiting === 'swap' && Boolean(cells[cell])), level: cells[cell] && levelOf(cells[cell]), ace: Boolean(ace) && cells[cell] === ace, fixed: fixed.includes(cells[cell]) }}
             onClick={() => onCell(cell)}
             onHover={(id) => onHover(id ? { id, side, cell } : null)}
             onDrop={(id) => onDrop?.(id, cell)}
           />
         ))}
       </div>
-      <div className="sq-grid__columns">{columns.map((c) => <span key={c}>{COLUMN_LABEL[c]}</span>)}</div>
+      <div className="sq-grid__columns">{columns.map((c) => <span key={c} style={{ '--depth': COLUMNS.indexOf(c) + 1 }}>{COLUMN_LABEL[c]}</span>)}</div>
     </div>
   );
 }
@@ -130,23 +143,25 @@ function ExposureText({ info }) {
   );
 }
 
-function Inspector({ focus, cells, ace, fixed, team, onRemove }) {
-  if (!focus) {
-    return (
-      <aside className="sq-panel sq-panel--empty">
-        <h2>How it works</h2>
-        <ol>
-          <li>Pick a pet below, then a cell on your grid. You can also drag.</li>
-          <li><strong>Where a pet stands decides who can hit it.</strong> Melee picks whoever stands first in a row. Ranged picks whoever stands last.</li>
-          <li><strong>Tanks draw attacks.</strong> Enemies that have a choice usually go for them.</li>
-          <li><strong>Neighbours matter.</strong> Splash hits, shields and some passives reach adjacent cells.</li>
-          <li><strong>Attacks are physical or affinity.</strong> Each meets its own defence, so match your tanks to the threat.</li>
-          <li><strong>Special charge fills a meter.</strong> At 100 the pet uses its special.</li>
-          <li>Select any unit to light up what it can pick on the other side.</li>
-        </ol>
-      </aside>
-    );
-  }
+function HowItWorks() {
+  return (
+    <aside className="sq-panel sq-panel--empty">
+      <h2>How it works</h2>
+      <ol>
+        <li>Pick a pet below, then a cell on your grid. With a mouse you can also drag.</li>
+        <li><strong>Where a pet stands decides who can hit it.</strong> Melee picks whoever stands first in a row. Ranged picks whoever stands last.</li>
+        <li><strong>Tanks draw attacks.</strong> Enemies that have a choice usually go for them.</li>
+        <li><strong>Neighbours matter.</strong> Splash hits, shields and some passives reach adjacent cells.</li>
+        <li><strong>Attacks are physical or affinity.</strong> Each meets its own defence, so match your tanks to the threat.</li>
+        <li><strong>Special charge fills a meter.</strong> At 100 the pet uses its special.</li>
+        <li><strong>Long fights stagnate.</strong> After round {TUNING.STAGNATION.AFTER}, healing and shields fade a little more every round, hits grow, and everyone loses health.</li>
+        <li>Select any unit to light up what it can pick on the other side.</li>
+      </ol>
+    </aside>
+  );
+}
+
+function UnitCard({ focus, cells, ace, team, children }) {
   const { id, side, cell } = focus;
   const def = unitDef(id);
   const isAce = (side === 0 ? ace : team.ace) === id;
@@ -178,11 +193,38 @@ function Inspector({ focus, cells, ace, fixed, team, onRemove }) {
         {row('Affinity defence', <b>{stats.affDef}</b>)}
         {row('Special', <SpecialText move={def.special} def={def} side={side} charge={charge} />)}
         {row(def.passives.length > 1 ? 'Passives' : 'Passive', def.passives.map((key) => (
-          <p key={key}><strong>{PASSIVES[key].name}.</strong> {PASSIVES[key].text}</p>
+          <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {PASSIVES[key].text}</p>
         )))}
       </dl>
-      {side === 0 && placed && !fixed.includes(id) && <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onRemove(id)}>Take {def.name} off the grid</button>}
+      {children}
     </aside>
+  );
+}
+
+/** What is selected or hovered, in one line above the buttons, or what to do next. */
+function Peek({ focus, level, isAce, text, warning, onOpen, onRemove }) {
+  if (!focus) {
+    return (
+      <div className="sq-peek">
+        <p>{text}</p>
+        <button type="button" className="sq-peek__button" onClick={onOpen}>How it works</button>
+      </div>
+    );
+  }
+  const def = unitDef(focus.id);
+  const stats = statsAt(def, level, isAce);
+  return (
+    <div className={`sq-peek sq-peek--${focus.side === 0 ? 'own' : 'foe'}`}>
+      <button type="button" className="sq-peek__unit" aria-label={`Everything about ${def.name}`} onClick={onOpen}>
+        <Sprite def={def} side={focus.side} />
+        <span>
+          <strong>{def.name}</strong>
+          {warning || text ? <span className={warning ? 'is-open' : ''}>{warning || text}</span> : <span>{ROLES[def.role].label}, {stats.hp} health, {stats.atk} attack</span>}
+        </span>
+      </button>
+      <button type="button" className="sq-peek__button" onClick={onOpen}>Details</button>
+      {onRemove && <button type="button" className="sq-peek__button" onClick={onRemove}>Take off</button>}
+    </div>
   );
 }
 
@@ -194,8 +236,13 @@ function Inspector({ focus, cells, ace, fixed, team, onRemove }) {
  *   elsewhere           { petId: label } for pets another squad of yours is using
  *   onPlace(id, cell), onRemove(id)   return a notice when it is not allowed
  *   actions             the buttons above the unit card
+ *   status              how far along your squad is, in a sentence or two
+ *   children            a lesson about the other side
  */
-export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [], team, elsewhere = {}, onPlace, onRemove, actions, children }) {
+export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [], team, elsewhere = {}, onPlace, onRemove, actions, status, children }) {
+  const inSheet = useMedia(NO_RAIL);
+  /** Is the card, or how it works, open in its sheet? */
+  const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(null);
   const [hovered, setHovered] = useState(null);
   /** Kept with the formation it was about, so it goes away as soon as anything moves. */
@@ -228,7 +275,8 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
     return targetsOf(unitDef(focus.id), side === 0 ? cells : team.cells);
   };
 
-  const hint = picked?.side === 0
+  const waiting = picked?.side === 0;
+  const hint = waiting
     ? pickedCell ? `Choose another cell to move ${PETS[picked.id].name}, or a pet to swap with.` : `Now choose a cell for ${PETS[picked.id].name}.`
     : Object.values(cells).some((id) => PETS[id].passives.some((key) => PASSIVES[key].shuffles))
       ? 'Surprise! Sprinkles will shuffle both squads when the fight starts. The cells you fill stay the same.'
@@ -239,20 +287,26 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
     return elsewhere[id] ?? ROLES[PETS[id].role].label;
   };
 
+  const warning = notice?.cells === cells ? notice.text : '';
+  const removable = focus?.side === 0 && focus.cell !== null && !fixed.includes(focus.id) ? () => { setOpen(false); remove(focus.id); } : null;
+  const card = focus
+    ? <UnitCard focus={focus} cells={cells} ace={ace} team={team}>{!inSheet && removable && <button type="button" className="sq-btn sq-btn--quiet" onClick={removable}>Take {unitDef(focus.id).name} off the grid</button>}</UnitCard>
+    : <HowItWorks />;
+
   return (
     <div className="sq-main">
       <section className="sq-field">
         <div className="sq-field__sides">
-          <div>
+          <div className="sq-field__own">
             <h2 className="sq-side sq-side--own">{title} <span>{count} of {TUNING.MAX_SQUAD}</span></h2>
-            <Grid side={0} cells={cells} levelOf={(id) => unitDef(id).level} ace={ace} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} onCell={clickOwn} onHover={setHovered} onDrop={place} />
+            <Grid side={0} cells={cells} levelOf={(id) => unitDef(id).level} ace={ace} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} waiting={waiting && (pickedCell || count < TUNING.MAX_SQUAD ? 'all' : 'swap')} onCell={clickOwn} onHover={setHovered} onDrop={place} />
           </div>
           <div>
             <h2 className="sq-side sq-side--foe">{team.name}</h2>
             <Grid side={1} cells={team.cells} levelOf={(id) => levelIn(team, id)} ace={team.ace} selected={picked?.side === 1 ? picked : null} targeted={aim(1)} onCell={clickFoe} onHover={setHovered} />
           </div>
         </div>
-        <p className="sq-lesson">{children}</p>
+        {(children || !inSheet) && <p className="sq-lesson">{children ?? status}</p>}
 
         <div
           className="sq-roster"
@@ -271,8 +325,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
                 onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }}
                 className={`sq-pet ${cell ? 'is-placed' : ''} ${away ? 'is-away' : ''} ${picked?.id === id ? 'is-selected' : ''}`}
                 onClick={() => { setNotice(null); setPicked(picked?.id === id ? null : { id, side: 0 }); }}
-                onMouseEnter={() => setHovered({ id, side: 0, cell })}
-                onMouseLeave={() => setHovered(null)}
+                {...hovering(setHovered, { id, side: 0, cell })}
               >
                 <Sprite def={def} side={0} />
                 <strong>{def.name}</strong>
@@ -282,12 +335,36 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
           })}
         </div>
 
-        <p className="sq-notice" role="status">{notice?.cells === cells ? notice.text : hint}</p>
+        <p className={inSheet ? 'sq-hidden' : 'sq-notice'} role="status">{warning || hint}</p>
       </section>
-      <div className="sq-rail">
-        <div className="sq-rail__actions">{actions}</div>
-        <Inspector focus={focus} cells={cells} ace={ace} fixed={fixed} team={team} onRemove={remove} />
-      </div>
+      {inSheet ? (
+        <div className="sq-boardbar">
+          <Peek
+            focus={focus}
+            level={focus && (focus.side === 1 ? levelIn(team, focus.id) : unitDef(focus.id).level)}
+            isAce={focus && (focus.side === 0 ? ace : team.ace) === focus.id}
+            text={focus ? (hovered ? '' : focus.side === 0 ? (focus.cell ? 'Tap a cell to move it' : 'Tap a cell to place it') : '') : hint || status || 'Tap a pet to move it or to read about it.'}
+            warning={warning}
+            onOpen={() => setOpen(true)}
+            onRemove={removable}
+          />
+          <div className="sq-rail__actions">{actions}</div>
+        </div>
+      ) : (
+        <div className="sq-rail">
+          <div className="sq-rail__actions">{actions}</div>
+          {card}
+        </div>
+      )}
+      {inSheet && open && (
+        <Sheet
+          label={focus ? unitDef(focus.id).name : 'How it works'}
+          onClose={() => setOpen(false)}
+          footer={removable && <button type="button" className="sq-btn sq-btn--quiet" onClick={removable}>Take {unitDef(focus.id).name} off the grid</button>}
+        >
+          {card}
+        </Sheet>
+      )}
     </div>
   );
 }

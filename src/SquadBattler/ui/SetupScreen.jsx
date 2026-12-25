@@ -43,7 +43,7 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
         onRemove={(id) => { setSquad(without(squad, id)); }}
         actions={(
           <>
-            <button type="button" className="sq-btn sq-btn--go" disabled={!count} onClick={onFight}>Fight {team.name}</button>
+            <button type="button" className="sq-btn sq-btn--go" disabled={!count} onClick={onFight}>Fight<span className="sq-wordy"> {team.name}</span></button>
             <button type="button" className="sq-btn sq-btn--quiet" onClick={() => replace(SUGGESTED)}>Suggest</button>
             <button type="button" className="sq-btn sq-btn--quiet" disabled={!count} onClick={() => replace({})}>Clear</button>
           </>

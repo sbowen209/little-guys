@@ -1,4 +1,4 @@
-/** The card that explains a pet's place on the tier list. It shows beside whatever you point at. */
+/** The card that explains a pet's place on the tier list. It shows beside whatever you point at, or in a sheet. */
 
 import { unitDef } from '../rules/simulate.js';
 import { MEASURED } from '../data/measured.js';
@@ -39,15 +39,15 @@ function Metric({ label, value, most, usual }) {
   );
 }
 
-/** `rect` is where the tile is on screen. `tier` is { name, colour }. */
-export default function PetTip({ id, rank, tier, rect, tipId }) {
+/** `tier` is { name, colour }. */
+export function PetPlace({ id, rank, tier }) {
   const def = unitDef(id);
   const measured = MEASURED.pets[id];
   const { up, down } = PLACEMENTS[id];
   const partner = PAIR[id] ? unitDef(PAIR[id]) : null;
   const matchups = MATCHUPS.map(([key, label, side]) => ({ key, label, side, other: key === 'partner' && partner ? partner : measured[key] && unitDef(measured[key][0]) })).filter(({ other }) => other);
   return (
-    <aside id={tipId} role="tooltip" className="sq-tip" style={{ '--tier': tier.colour, ...beside(rect) }}>
+    <div className="sq-place" style={{ '--tier': tier.colour }}>
       <header>
         <Sprite def={def} side={0} />
         <div>
@@ -76,7 +76,16 @@ export default function PetTip({ id, rank, tier, rect, tipId }) {
           ))}
         </ul>
       )}
-      <p className="sq-tip__more">Click for its full card<span>Tap again for its full card</span></p>
+    </div>
+  );
+}
+
+/** `rect` is where the tile is on screen. */
+export default function PetTip({ rect, tipId, ...pet }) {
+  return (
+    <aside id={tipId} role="tooltip" className="sq-tip" style={{ '--tier': pet.tier.colour, ...beside(rect) }}>
+      <PetPlace {...pet} />
+      <p className="sq-tip__more">Click for its full card</p>
     </aside>
   );
 }

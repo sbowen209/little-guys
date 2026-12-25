@@ -76,12 +76,12 @@ export const SHAPES = {
   },
   row: {
     label: 'Row',
-    text: 'everyone in the target\'s horizontal row',
+    text: 'everyone in the target\'s row, front to back',
     cells: (cell) => [cell, ...CELLS.filter((c) => c !== cell && rowOf(c) === rowOf(cell))],
   },
   column: {
     label: 'Column',
-    text: 'everyone in the target\'s vertical column',
+    text: 'everyone in the target\'s column: frontline, midline or backline',
     cells: (cell) => [cell, ...CELLS.filter((c) => c !== cell && depthOf(c) === depthOf(cell))],
   },
   pierce: {

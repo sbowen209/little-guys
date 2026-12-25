@@ -8,6 +8,7 @@
 
 import { createHash } from 'node:crypto';
 import { simulate } from '../rules/simulate.js';
+import { stagnationAt } from '../rules/stagnation.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
@@ -18,4 +19,4 @@ const SKIP = new Set(['about', 'species', 'region', 'level', 'art', 'faces', 'si
 const plain = (key, value) => (SKIP.has(key) ? undefined : typeof value === 'function' ? String(value).replace(/\s+/g, ' ') : value);
 
 export const fingerprint = () =>
-  createHash('sha256').update(JSON.stringify([PETS, ENEMIES, PASSIVES, TUNING, simulate], plain)).digest('hex').slice(0, 12);
+  createHash('sha256').update(JSON.stringify([PETS, ENEMIES, PASSIVES, TUNING, simulate, stagnationAt], plain)).digest('hex').slice(0, 12);

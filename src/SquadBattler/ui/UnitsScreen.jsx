@@ -15,6 +15,7 @@ import { ROLES } from '../data/roles.js';
 import { STATUSES } from '../data/statuses.js';
 import { ATTACK_LABEL, ATTACK_TEXT, moveEffects, powerText, shapeText, typeMeta } from './describe.js';
 import { AttackIcon, ShapeIcon, Sprite } from './Parts.jsx';
+import Sheet from './Sheet.jsx';
 
 /* ── DATA ────────────────────────────────────────────────────────── */
 
@@ -168,6 +169,43 @@ function PickerCard({ unit, selected, onSelect }) {
   );
 }
 
+/** On a small screen: one pet back, one on, or any of them from a sheet, all under a thumb. */
+function Browser({ roster, unit, onSelect }) {
+  const [open, setOpen] = useState(false);
+  const step = (by) => onSelect(roster[(roster.indexOf(unit) + by + roster.length) % roster.length]);
+  const button = 'flex h-12 items-center justify-center rounded-xl bg-stone-800 text-lg font-bold text-stone-100 transition active:scale-95 active:bg-stone-700';
+  return (
+    <nav aria-label="Choose a unit" className="sticky bottom-0 z-30 grid grid-cols-[56px_minmax(0,1fr)_56px] gap-2 border-t border-stone-700 bg-stone-950/95 px-3 pb-2.5 pt-2 lg:hidden">
+      <button type="button" aria-label="The pet before" className={button} onClick={() => step(-1)}>‹</button>
+      <button type="button" className={`${button} gap-2 px-3 font-serif`} onClick={() => setOpen(true)}>
+        <Sprite def={unit.def} side={0} className="h-9 w-10 object-contain" />
+        <span className="truncate">{unit.name}</span>
+        <span className="shrink-0 font-sans text-xs font-semibold text-stone-400">{roster.indexOf(unit) + 1} of {roster.length}</span>
+      </button>
+      <button type="button" aria-label="The next pet" className={button} onClick={() => step(1)}>›</button>
+      {open && (
+        <Sheet label="Choose a pet" onClose={() => setOpen(false)}>
+          <h2>Choose a pet</h2>
+          <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2">
+            {roster.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                aria-pressed={entry === unit}
+                onClick={() => { onSelect(entry); setOpen(false); }}
+                className={`flex flex-col items-center rounded-xl border-2 bg-gradient-to-b from-stone-600 to-stone-900 px-1 pb-1.5 pt-1 transition active:scale-95 ${entry === unit ? (entry.wild ? 'border-rose-500' : 'border-amber-400') : 'border-stone-800'}`}
+              >
+                <Sprite def={entry.def} side={0} className="h-12 w-full object-contain" />
+                <span className="mt-1 font-serif text-xs font-bold leading-tight text-white">{entry.name}</span>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+    </nav>
+  );
+}
+
 /* ── ONE UNIT ────────────────────────────────────────────────────── */
 
 function Showcase({ unit }) {
@@ -179,17 +217,17 @@ function Showcase({ unit }) {
   const words = keywords(unit);
   return (
     <main className="relative z-10 grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_36%]">
-      <div className="relative order-first h-56 sm:h-72 lg:order-last lg:h-auto">
+      <div className="relative order-first h-52 sm:h-72 lg:order-last lg:h-auto [@media(max-height:520px)]:h-40">
         <Aura unit={unit} />
         <div key={unit.id} className="sq-portrait">
           <Sprite def={unit.def} side={1} className="h-full max-h-[600px] w-full object-contain object-bottom" />
         </div>
       </div>
 
-      <div className="sq-scroll sq-scroll--fade flex min-h-0 flex-col px-5 pb-4 lg:overflow-y-auto lg:px-10">
+      <div className="sq-scroll sq-scroll--fade flex min-h-0 flex-col px-4 pb-6 sm:px-5 lg:pb-4 lg:overflow-y-auto lg:px-10">
         <div className="lg:my-auto">
           <p className={`font-mono text-sm uppercase tracking-[0.2em] ${unit.wild ? 'text-rose-400' : 'text-amber-500'}`}>{eyebrow}</p>
-          <h2 className="font-serif text-5xl font-black leading-tight tracking-tight text-white drop-shadow-xl lg:text-6xl">{unit.name}</h2>
+          <h2 className="font-serif text-4xl font-black leading-tight tracking-tight text-white drop-shadow-xl sm:text-5xl lg:text-6xl">{unit.name}</h2>
           <div className="mt-2 flex flex-wrap gap-2">
             <Pill hex={role.hex}>{role.label}</Pill>
             <Pill hex={typeMeta(unit.defenceType).hex}><span aria-hidden="true">{typeMeta(unit.defenceType).icon}</span>{typeMeta(unit.defenceType).label} defence</Pill>
@@ -199,7 +237,7 @@ function Showcase({ unit }) {
           </div>
           {unit.about && <p className="mt-3 max-w-2xl border-l-2 border-stone-700 pl-4 text-base leading-snug text-stone-300">{unit.about}</p>}
 
-          <div className="mt-3 grid max-w-5xl grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+          <div className="mt-3 grid max-w-5xl grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 xl:grid-cols-5">
             {STATS.map((stat) => <StatBadge key={stat.key} stat={stat} unit={unit} />)}
           </div>
           <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -251,12 +289,14 @@ const SORTS = {
   special: (u) => u.special.name,
 };
 const COLUMNS = [
-  { key: 'name', label: 'Unit' }, { key: 'role', label: 'Role' }, { key: 'defenceType', label: 'Defends as' },
+  { key: 'name', label: 'Unit' }, { key: 'role', label: 'Role', wide: true }, { key: 'defenceType', label: 'Defends as', wide: true },
   { key: 'hp', label: 'Health', number: true }, { key: 'atk', label: 'Attack', number: true },
-  { key: 'attackType', label: 'Type' }, { key: 'reach', label: 'Range' },
+  { key: 'attackType', label: 'Type', wide: true }, { key: 'reach', label: 'Range', wide: true },
   { key: 'physDef', label: 'Phys. def.', number: true }, { key: 'affDef', label: 'Aff. def.', number: true },
-  { key: 'spc', label: 'Charge', number: true }, { key: 'special', label: 'Special' },
+  { key: 'spc', label: 'Charge', number: true }, { key: 'special', label: 'Special', wide: true },
 ];
+/** Columns with words in them wait for a wide screen. The pet's card has them all. */
+const WIDE_ONLY = 'max-xl:hidden';
 
 function CompareTable({ onOpen }) {
   const [sort, setSort] = useState({ key: null, down: true });
@@ -272,14 +312,14 @@ function CompareTable({ onOpen }) {
   const press = ({ key, number }) => setSort((s) => (s.key === key ? { key, down: !s.down } : { key, down: Boolean(number) }));
 
   return (
-    <main className="sq-scroll relative z-10 mx-5 mb-5 min-h-0 flex-1 overflow-auto rounded-xl border border-stone-800 bg-stone-900/70 lg:mx-8">
-      <table className="w-full min-w-[1180px] border-collapse text-sm">
-        <thead className="sticky top-0 z-10 bg-stone-900">
+    <main className="sq-scroll relative z-10 mx-2 mb-5 min-h-0 flex-1 overflow-x-clip rounded-xl border border-stone-800 bg-stone-900/70 max-sm:pr-1.5 sm:mx-5 lg:mx-8 lg:overflow-auto">
+      <table className="w-full border-collapse text-sm">
+        <thead className="sticky top-14 z-10 bg-stone-900 lg:top-0">
           <tr>
             {COLUMNS.map((column) => (
-              <th key={column.key} scope="col" aria-sort={sort.key !== column.key ? 'none' : sort.down ? 'descending' : 'ascending'} className={`border-b border-stone-700 ${column.number ? 'text-right' : 'text-left'}`}>
-                <button type="button" onClick={() => press(column)} className={`whitespace-nowrap px-3 py-3 font-bold transition hover:text-white ${sort.key === column.key ? 'text-amber-400' : 'text-stone-400'}`}>
-                  {column.label}<span aria-hidden="true" className="inline-block w-4">{sort.key === column.key ? (sort.down ? '↓' : '↑') : ''}</span>
+              <th key={column.key} scope="col" aria-sort={sort.key !== column.key ? 'none' : sort.down ? 'descending' : 'ascending'} className={`border-b border-stone-700 ${column.number ? 'text-right' : 'text-left'} ${column.wide ? WIDE_ONLY : ''}`}>
+                <button type="button" onClick={() => press(column)} className={`px-1 py-3 font-bold transition hover:text-white max-sm:text-xs sm:whitespace-nowrap sm:px-3 ${sort.key === column.key ? 'text-amber-400' : 'text-stone-400'}`}>
+                  {column.label}<span aria-hidden="true" className="inline-block sm:w-4">{sort.key === column.key ? (sort.down ? '↓' : '↑') : ''}</span>
                 </button>
               </th>
             ))}
@@ -288,25 +328,25 @@ function CompareTable({ onOpen }) {
         <tbody>
           {rows.map((unit) => {
             const number = (key) => (
-              <td className={`px-3 pr-7 text-right font-mono text-base tabular-nums ${unit[key] >= HIGHEST[key] ? 'font-black text-amber-300' : 'text-stone-100'}`}>{unit[key]}</td>
+              <td className={`px-1.5 text-right font-mono tabular-nums sm:px-3 sm:pr-7 sm:text-base ${unit[key] >= HIGHEST[key] ? 'font-black text-amber-300' : 'text-stone-100'}`}>{unit[key]}</td>
             );
             const type = (key) => <span className="whitespace-nowrap" style={{ color: `color-mix(in srgb, ${typeMeta(unit[key]).hex} 75%, #fff)` }}><span aria-hidden="true">{typeMeta(unit[key]).icon}</span> {typeMeta(unit[key]).label}</span>;
             return (
               <tr key={unit.id} className="cursor-pointer border-b border-stone-800/80 transition hover:bg-stone-800/70" onClick={() => onOpen(unit)}>
-                <th scope="row" className="min-w-64 py-1 pl-3 pr-3 text-left">
-                  <button type="button" className="flex items-center gap-3 whitespace-nowrap font-serif text-base font-bold text-white">
-                    <Sprite def={unit.def} side={0} className="h-10 w-11 object-contain" />
+                <th scope="row" className="py-1 pl-2 text-left sm:pl-3 sm:pr-3">
+                  <button type="button" className="flex min-h-11 items-center gap-1.5 text-left font-serif text-sm font-bold leading-tight text-white sm:gap-3 sm:whitespace-nowrap sm:text-base">
+                    <Sprite def={unit.def} side={0} className="h-8 w-9 shrink-0 object-contain sm:h-10 sm:w-11" />
                     {unit.name}
-                    {unit.wild && <span className="rounded border border-rose-500/40 bg-rose-500/10 px-1.5 font-sans text-xs font-semibold text-rose-300">{unit.boss ? 'Boss' : 'Wild'}</span>}
+                    {unit.wild && <span className="rounded border border-rose-500/40 max-sm:hidden bg-rose-500/10 px-1.5 font-sans text-xs font-semibold text-rose-300">{unit.boss ? 'Boss' : 'Wild'}</span>}
                   </button>
                 </th>
-                <td className="whitespace-nowrap px-3 font-semibold" style={{ color: ROLES[unit.role].hex }}>{ROLES[unit.role].label}</td>
-                <td className="px-3">{type('defenceType')}</td>
+                <td className={`${WIDE_ONLY} whitespace-nowrap px-3 font-semibold`} style={{ color: ROLES[unit.role].hex }}>{ROLES[unit.role].label}</td>
+                <td className={`${WIDE_ONLY} px-3`}>{type('defenceType')}</td>
                 {number('hp')}{number('atk')}
-                <td className="px-3">{type('attackType')}</td>
-                <td className="px-3 text-stone-200">{ATTACK_LABEL[unit.reach]}</td>
+                <td className={`${WIDE_ONLY} px-3`}>{type('attackType')}</td>
+                <td className={`${WIDE_ONLY} px-3 text-stone-200`}>{ATTACK_LABEL[unit.reach]}</td>
                 {number('physDef')}{number('affDef')}{number('spc')}
-                <td className="whitespace-nowrap px-3 text-stone-200">{unit.special.name}</td>
+                <td className={`${WIDE_ONLY} whitespace-nowrap px-3 text-stone-200`}>{unit.special.name}</td>
               </tr>
             );
           })}
@@ -351,12 +391,12 @@ export default function UnitsScreen({ first }) {
   };
 
   return (
-    <div className="sq-units relative flex min-h-screen w-full flex-col overflow-hidden bg-[#1c1308] pt-3 font-sans text-stone-200 lg:h-[calc(100dvh-58px)] lg:min-h-0">
+    <div className="sq-units relative flex min-h-screen w-full flex-col overflow-clip bg-[#1c1308] pt-3 font-sans text-stone-200 lg:h-[calc(100dvh-58px)] lg:min-h-0">
       <div className="pointer-events-none absolute left-[-10%] top-[-20%] h-[60%] w-[60%] rounded-full bg-teal-800/20 mix-blend-screen blur-[150px]" />
       <div className="pointer-events-none absolute bottom-[-20%] right-[-10%] h-[70%] w-[70%] rounded-full bg-amber-900/10 mix-blend-screen blur-[150px]" />
 
-      <header className="relative z-20 order-first flex shrink-0 flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 lg:px-8 lg:[@media(max-height:800px)]:py-2">
-        <h1 className="bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 bg-clip-text font-serif text-3xl font-black tracking-tighter text-transparent lg:text-4xl">UNIT GUIDE</h1>
+      <header className="relative z-20 order-first flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2 px-4 pb-2 pt-4 sm:px-5 sm:py-4 lg:px-8 lg:[@media(max-height:800px)]:py-2">
+        <h1 className="bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 bg-clip-text font-serif text-2xl font-black tracking-tighter text-transparent sm:text-3xl lg:text-4xl">UNIT GUIDE</h1>
         <nav className="flex gap-2 sm:gap-3">
           {TABS.map((t) => (
             <button
@@ -364,7 +404,7 @@ export default function UnitsScreen({ first }) {
               type="button"
               aria-pressed={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`rounded-lg border-b-2 px-3 py-2 text-sm font-bold uppercase tracking-wider transition-all duration-200 sm:px-5 ${tab === t.id ? `bg-stone-800/80 ${t.on}` : 'border-transparent bg-stone-900/50 text-stone-400 hover:bg-stone-800/50 hover:text-stone-200'}`}
+              className={`min-h-11 rounded-lg border-b-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-all duration-200 active:scale-95 sm:px-5 sm:tracking-wider ${tab === t.id ? `bg-stone-800/80 ${t.on}` : 'border-transparent bg-stone-900/50 text-stone-400 hover:bg-stone-800/50 hover:text-stone-200'}`}
             >
               {t.label}
             </button>
@@ -375,7 +415,8 @@ export default function UnitsScreen({ first }) {
       {tab === 'compare' ? <CompareTable onOpen={open} /> : (
         <>
           <Showcase unit={unit} />
-          <nav aria-label="Choose a unit" className="sq-scroll relative z-20 order-first flex shrink-0 gap-2 overflow-x-auto px-5 pb-3 pt-2 lg:order-none lg:px-8 lg:pb-5">
+          <Browser key={tab} roster={roster} unit={unit} onSelect={(entry) => setPicked((p) => ({ ...p, [tab]: entry }))} />
+          <nav aria-label="Choose a unit" className="sq-scroll relative z-20 hidden shrink-0 gap-2 overflow-x-auto px-8 pb-5 pt-2 lg:flex">
             {roster.map((entry) => <PickerCard key={entry.id} unit={entry} selected={entry === unit} onSelect={() => setPicked((p) => ({ ...p, [tab]: entry }))} />)}
           </nav>
         </>

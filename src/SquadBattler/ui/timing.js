@@ -6,7 +6,8 @@
 
 export const holdFor = (beat) => {
   switch (beat.type) {
-    case 'round': return 650;
+    // Stagnation takes a moment to read, above all the first time.
+    case 'round': return !beat.stagnation?.level ? 650 : beat.stagnation.level === 1 ? 2400 : 1250;
     case 'windup': return beat.special ? 1300 : beat.again ? 400 : 620;
     case 'impact': return beat.special ? 1000 : beat.swing > 0 ? 650 : 760;
     case 'assist': return 520;

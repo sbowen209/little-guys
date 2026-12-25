@@ -22,9 +22,9 @@ function Board({ side, title, rows, rounds, most }) {
                 <Sprite def={unitDef(r.id)} side={side} />
                 <span>{unitDef(r.id).name} <small>{cellName(r)}</small><i>{r.ace && <><AceTag /> </>}{r.alive ? `${r.hp} of ${r.maxHp}` : 'Knocked out'}<span>{r.alive ? ' health left' : ` on turn ${r.fellIn}`}</span></i></span>
               </th>
-              <td className="sq-table__damage"><span style={{ '--share': r.damage / most }} /><b>{r.damage}</b></td>
-              <td>{r.healing || '–'}</td><td>{r.shielding || '–'}</td><td>{r.taken}</td><td>{r.kos || '–'}</td>
-              <td className="sq-table__turns"><b>{r.alive ? rounds : r.fellIn}</b><small>/{rounds}</small></td>
+              <td className="sq-table__damage" data-label="Damage"><span style={{ '--share': r.damage / most }} /><b>{r.damage}</b></td>
+              <td data-label="Healing">{r.healing || '–'}</td><td data-label="Shielded">{r.shielding || '–'}</td><td data-label="Taken">{r.taken}</td><td data-label="KOs">{r.kos || '–'}</td>
+              <td className="sq-table__turns" data-label="Turns"><b>{r.alive ? rounds : r.fellIn}</b><small>/{rounds}</small></td>
             </tr>
           ))}
         </tbody>
@@ -43,6 +43,8 @@ export function RecapBoards({ stats, rounds, titles }) {
   );
 }
 
+/** Without `odds` they are still being counted. */
 export function Timelines({ odds }) {
+  if (odds === null) return <p className="sq-odds is-counting" role="status">Counting Umbra timelines…</p>;
   return <p className="sq-odds">This exact formation wins in <strong>{odds}%</strong> of Umbra timelines.</p>;
 }

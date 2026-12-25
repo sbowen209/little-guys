@@ -10,6 +10,7 @@ import { CELLS, adjacentCells, canReach, cellsBehind, cellsInFront, columnOf, ro
 import { simulate, statsAt, unitDef } from '../rules/simulate.js';
 import { typeMultiplier } from '../rules/types.js';
 import { TUNING } from '../rules/tuning.js';
+import { stagnationAt } from '../rules/stagnation.js';
 import { createRng } from '../../Pets/engine/rng.js';
 import { SPECIES } from '../../Pets/data/species.js';
 import { PETS, PET_CARDS, PET_IDS } from '../data/pets.js';
@@ -207,6 +208,79 @@ test('the same seed gives the same fight, recorded or not', () => {
   }
 });
 
+/* ── STAGNATION ──────────────────────────────────────────────────── */
+
+const SLOW = [{ id: 'milk_truck', cell: 8 }, { id: 'lovey', cell: 7 }, { id: 'dovey', cell: 4 }, { id: 'mosstiff', cell: 5 }, { id: 'birthday_phoenix', cell: 2 }];
+/** Healers and tanks against a copy of themselves: the slowest fights there are. */
+const slowFights = Array.from({ length: 300 }, (_, seed) => simulate({ teamA: SLOW, teamB: SLOW, seed }));
+
+test('Stagnation begins in round 9 and grows every round after', () => {
+  assert.deepEqual([1, 8, 9, 10, 12].map((round) => stagnationAt(round).level), [0, 0, 1, 2, 4]);
+  assert.deepEqual(stagnationAt(8), { level: 0, starts: 9, fade: 0, hits: 1, drain: 0 });
+  for (let round = 9; round < TUNING.ROUND_LIMIT; round += 1) {
+    const [now, next] = [stagnationAt(round), stagnationAt(round + 1)];
+    assert.ok(next.hits > now.hits && next.drain >= now.drain && next.fade >= now.fade && next.fade < 1, `round ${round}`);
+  }
+  eachBeat((beat) => assert.deepEqual(beat.stagnation, stagnationAt(beat.round)));
+});
+
+test('Stagnation ends even the slowest fights soon, with one winner', () => {
+  const rounds = slowFights.map((fight) => {
+    assert.ok(fight.winner === 0 || fight.winner === 1);
+    assert.equal(fight.stats.some((s) => s.alive && s.side !== fight.winner), false);
+    return fight.rounds;
+  });
+  assert.ok(Math.min(...rounds) > TUNING.STAGNATION.AFTER, 'these are meant to be slow');
+  assert.ok(Math.max(...rounds) <= 17, `the longest took ${Math.max(...rounds)} rounds`);
+});
+
+test('Stagnation weakens healing and new shields, wherever they come from', () => {
+  const most = { heal: {}, shield: {} };
+  for (const { beats } of slowFights) for (const beat of beats) {
+    const { level } = beat.stagnation;
+    const keep = (key, amount) => { most[key][level] = Math.max(most[key][level] ?? 0, amount); };
+    if (beat.type === 'hearts') keep('heal', beat.hits[0].heal);
+    if (beat.type === 'impact' && beat.move.shield) for (const hit of beat.hits) keep('shield', hit.shield);
+  }
+  for (const [key, full] of [['heal', TUNING.HEART_HEAL], ['shield', most.shield[0]]]) {
+    for (const level of [0, 1, 2, 3, 4]) assert.equal(most[key][level], Math.round(full * (1 - stagnationAt(TUNING.STAGNATION.AFTER + level).fade)), `${key} at level ${level}`);
+  }
+});
+
+test('at the end of a stagnant round shields fade and everyone standing loses health', () => {
+  let drained = 0;
+  let faded = 0;
+  for (const { beats } of slowFights) beats.forEach((beat, i) => {
+    if (beat.type !== 'roundEnd' || beats[i + 1]?.type === 'end') return;
+    const { level, fade, drain } = beat.stagnation;
+    beat.units.forEach((unit, n) => {
+      const before = beats[i - 1].units[n];
+      // Milk Truck's own healing at the end of the round would blur the count.
+      if (!unit.alive || unit.id === 'milk_truck' || ['burn', 'poison', 'bleed'].some((key) => before.status[key])) return;
+      const lost = before.hp + before.shield - unit.hp - unit.shield;
+      if (!level) { assert.equal(lost, 0, 'nothing happens before it begins'); return; }
+      const shield = Math.floor(before.shield * (1 - fade));
+      assert.equal(lost, before.shield - shield + Math.round(unit.maxHp * drain));
+      drained += 1;
+      if (before.shield) faded += 1;
+    });
+  });
+  assert.ok(drained > 1000 && faded > 100, `${drained} drained, ${faded} shields`);
+});
+
+test('hits grow with Stagnation', () => {
+  const hits = {};
+  for (let seed = 0; seed < 500; seed += 1) {
+    const { beats } = simulate({ teamA: [{ id: 'milk_truck', cell: 8 }], teamB: [{ id: 'milk_truck', cell: 8 }], seed });
+    for (const beat of beats) {
+      const hit = beat.type === 'impact' && !beat.special && beat.hits.find((h) => h.uid !== beat.actor && !h.ko);
+      if (hit) (hits[beat.stagnation.level] ??= []).push(hit.damage + hit.blocked);
+    }
+  }
+  const mean = (list) => list.reduce((n, x) => n + x, 0) / list.length;
+  for (const level of [1, 2]) assert.ok(Math.abs(mean(hits[level]) / mean(hits[0]) - (1 + level * TUNING.STAGNATION.STEP)) < 0.05, `level ${level}`);
+});
+
 /* ── ROLES, DEFENCES AND SPECIAL CHARGE ──────────────────────────── */
 
 /** Average damage of the first hit `attacker` lands on a lone `target`. */
@@ -307,7 +381,7 @@ test('a hit on a Faded unit does half damage', () => {
   for (let seed = 0; seed < 400; seed += 1) {
     const { beats } = simulate({ teamA: [{ id: 'lovey', cell: 5 }], teamB: [{ id: 'terror_terrier', cell: 5 }], seed });
     beats.forEach((beat, i) => {
-      if (beat.type !== 'impact' || beat.actor !== 'a5' || beat.special || beat.round >= TUNING.FATIGUE_ROUND) return;
+      if (beat.type !== 'impact' || beat.actor !== 'a5' || beat.special || beat.stagnation.level) return;
       const before = beats[i - 1].units;
       if (before.find((u) => u.uid === 'a5').status.curse) return;
       const bucket = totals[before.find((u) => u.uid === 'b5').status.fade ? 'faded' : 'plain'];

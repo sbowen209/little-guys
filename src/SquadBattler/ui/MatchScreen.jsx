@@ -21,7 +21,7 @@ function GameTab({ match, index, shown, onShow }) {
     );
   }
   const team = opponentOf(match, index);
-  const state = game ? (game.won ? 'Won' : 'Lost') : `${sizeOf(squad.cells)} of ${TUNING.MAX_SQUAD} pets`;
+  const state = game ? (game.won ? 'Won' : 'Lost') : <>{sizeOf(squad.cells)} of {TUNING.MAX_SQUAD}<span className="sq-wordy"> pets</span></>;
   return (
     <button type="button" role="radio" aria-checked={shown} className={`sq-game ${shown ? 'is-chosen' : ''} ${game ? 'is-played' : ''}`} onClick={onShow}>
       <span className="sq-game__faces">{squad.fixed.map((id) => <Sprite key={id} def={PETS[id]} side={0} />)}</span>
@@ -33,7 +33,6 @@ function GameTab({ match, index, shown, onShow }) {
   );
 }
 
-const names = (ids) => ids.map((id) => PETS[id].name);
 const pets = (n) => `${n} more pet${n > 1 ? 's' : ''}`;
 
 export default function MatchScreen({ match, onChange, onFight, onDiscard, onBack }) {
@@ -51,8 +50,8 @@ export default function MatchScreen({ match, onChange, onFight, onDiscard, onBac
     return notice;
   };
 
-  const [ace, other] = [squad.ace, squad.fixed.find((id) => id !== squad.ace)];
-  const [aceName, otherName] = names([ace, other]);
+  /** The tiebreaker has no second drawn pet. */
+  const other = squad.fixed.find((id) => id !== squad.ace);
 
   return (
     <main className="sq-page sq-page--board">
@@ -61,7 +60,10 @@ export default function MatchScreen({ match, onChange, onFight, onDiscard, onBac
           <Crest lord={lord} small />
           <div>
             <h1>{lord.name}</h1>
-            <button type="button" onClick={onBack}>See all lords</button>
+            <p className="sq-match__links">
+              <button type="button" className="sq-link" onClick={onBack}>All lords</button>
+              <ConfirmButton className="sq-link" ask="Really discard it?" onConfirm={onDiscard}>Discard match</ConfirmButton>
+            </p>
           </div>
           <p className="sq-score" aria-label={`You ${score.own}, ${lord.name} ${score.lord}`}>{score.own}–{score.lord}</p>
         </header>
@@ -74,7 +76,7 @@ export default function MatchScreen({ match, onChange, onFight, onDiscard, onBac
         key={shown}
         title={squadTitle(shown)}
         cells={squad.cells}
-        ace={ace}
+        ace={squad.ace}
         fixed={squad.fixed}
         team={opponentOf(match, shown)}
         elsewhere={elsewhere}
@@ -83,17 +85,19 @@ export default function MatchScreen({ match, onChange, onFight, onDiscard, onBac
         actions={(
           <>
             <button type="button" className="sq-btn sq-btn--go" disabled={short.length > 0} onClick={onFight}>Play {gameTitle(next).toLowerCase()}</button>
-            <button type="button" className="sq-btn sq-btn--quiet" disabled={!short.length} onClick={() => onChange(fillSquads(match))}>Fill empty places</button>
-            {!next && <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onChange(swapOpponents(match))}>Swap opponents</button>}
-            <ConfirmButton ask="Really discard it?" onConfirm={onDiscard}>Discard match</ConfirmButton>
+            <button type="button" className="sq-btn sq-btn--quiet" disabled={!short.length} onClick={() => onChange(fillSquads(match))}>Fill<span className="sq-wordy"> empty places</span></button>
+            {!next && <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onChange(swapOpponents(match))}>Swap<span className="sq-wordy"> opponents</span></button>}
           </>
         )}
-      >
-        <strong>{aceName} is the Ace, and {otherName} has to play too.</strong>{' '}
-        {short.length > 0
-          ? `${short.map(({ index, short: n }) => `${squadTitle(index)} needs ${pets(n)}`).join('. ')}.`
-          : isDecider(shown) ? 'The other three can be any of your pets.' : 'Move them wherever you like. A pet can only be in one of your two squads.'}
-      </SquadBoard>
+        status={(
+          <>
+            <strong>{PETS[squad.ace].name} is the Ace{other ? `, and ${PETS[other].name} has to play too` : ' and has to play'}.</strong>{' '}
+            {short.length > 0
+              ? `${short.map(({ index, short: n }) => `${squadTitle(index)} needs ${pets(n)}`).join('. ')}.`
+              : isDecider(shown) ? 'The other four can be any of your pets.' : 'Move them wherever you like. A pet can only be in one of your two squads.'}
+          </>
+        )}
+      />
     </main>
   );
 }

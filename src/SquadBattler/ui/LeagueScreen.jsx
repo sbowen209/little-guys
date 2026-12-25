@@ -1,11 +1,13 @@
-/** The league: the ladder of ten lords, and everything about the one you select. */
+/** The league: the ladder of ten lords, and everything about the one you select, beside it or in a sheet. */
 
 import { useState } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { isOver, nextChallenge, scoreOf } from '../rules/league.js';
 import { levelIn } from '../data/enemies.js';
 import { LORDS, recordOf } from '../data/lords.js';
+import { ONE_COLUMN, useMedia } from './media.js';
 import { ConfirmButton, Crest, MiniGrid, Pips } from './Parts.jsx';
+import Sheet from './Sheet.jsx';
 
 const share = ({ won, lost }) => won / (won + lost);
 
@@ -60,8 +62,7 @@ const levelsOf = ({ level, raised }) => {
   return highest > level ? `${level} to ${highest}` : level;
 };
 
-function LordPanel({ lord, rank, record, result, match, onEnter, onSettle, onDiscard }) {
-  const score = match && scoreOf(match);
+function LordCard({ lord, rank, record, result, children }) {
   return (
     <section className="sq-lord" style={{ '--crest': lord.colour }} aria-label={lord.name}>
       <header>
@@ -81,36 +82,49 @@ function LordPanel({ lord, rank, record, result, match, onEnter, onSettle, onDis
       <div className="sq-lord__teams">
         {lord.teams.slice(0, 2).map((team) => <MiniGrid key={team.name} cells={team.cells} ace={team.ace} side={1} levelOf={(id) => levelIn(team, id)} title={team.name} note={`Ace: ${unitDef(team.ace).name}`} />)}
       </div>
-      <div className="sq-lord__actions">
-        {!match && <button type="button" className="sq-btn sq-btn--go" onClick={() => onEnter(lord.id)}>Challenge {lord.name}</button>}
-        {match && !isOver(match) && <button type="button" className="sq-btn sq-btn--go" onClick={() => onEnter(lord.id)}>Continue the match at {score.own}–{score.lord}</button>}
-        {match && !isOver(match) && <ConfirmButton ask="Really discard it?" onConfirm={() => onDiscard(match)}>Discard match</ConfirmButton>}
-        {match && isOver(match) && (
-          <>
-            <p>You {score.own > score.lord ? 'won' : 'lost'} this match {score.own}–{score.lord}. Should it count?</p>
-            <button type="button" className="sq-btn sq-btn--go" onClick={() => onSettle(match)}>Save to the Codex</button>
-            <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onDiscard(match)}>Don&apos;t save it</button>
-          </>
-        )}
-      </div>
+      {children}
       <details className="sq-lord__rules">
         <summary>How a league match works</summary>
-        <p>You bring two squads against the lord&apos;s two teams, and choose which team each one meets. At 1–1 there is a tiebreaker.</p>
+        <p>You bring two squads against the lord&apos;s two teams, and choose which team each one meets.</p>
         <p>Each squad is given two of your pets at random that have to play. One of them is its Ace. You pick the other three, and a pet can only be in one of the two squads.</p>
+        <p>At 1–1 there is a tiebreaker. Only its Ace is drawn. The other four places are free, for any of your ten pets.</p>
         <p>When the match is over, you decide whether it counts.</p>
       </details>
     </section>
   );
 }
 
+function LordActions({ lord, match, onEnter, onSettle, onDiscard }) {
+  const score = match && scoreOf(match);
+  return (
+    <div className="sq-lord__actions">
+      {!match && <button type="button" className="sq-btn sq-btn--go" onClick={() => onEnter(lord.id)}>Challenge {lord.name}</button>}
+      {match && !isOver(match) && <button type="button" className="sq-btn sq-btn--go" onClick={() => onEnter(lord.id)}>Continue the match at {score.own}–{score.lord}</button>}
+      {match && !isOver(match) && <ConfirmButton ask="Really discard it?" onConfirm={() => onDiscard(match)}>Discard match</ConfirmButton>}
+      {match && isOver(match) && (
+        <>
+          <p>You {score.own > score.lord ? 'won' : 'lost'} this match {score.own}–{score.lord}. Should it count?</p>
+          <button type="button" className="sq-btn sq-btn--go" onClick={() => onSettle(match)}>Save to the Codex</button>
+          <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onDiscard(match)}>Don&apos;t save it</button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function LeagueScreen({ open, results, first, saved, onEnter, onSettle, onDiscard, onReset, onRecap, shared }) {
   const [resetting, setResetting] = useState(false);
   const [chosen, setChosen] = useState(() => first ?? nextChallenge(open, results).lord.id);
+  const inSheet = useMedia(ONE_COLUMN);
+  const [sheet, setSheet] = useState(false);
   const ladder = LORDS.map((lord) => ({ lord, record: recordOf(lord, results), result: results[lord.id], match: open[lord.id] })).sort((a, b) => share(b.record) - share(a.record));
   const at = ladder.findIndex(({ lord }) => lord.id === chosen);
   const mine = LORDS.map(({ id }) => results[id]).filter(Boolean);
   const [won, fought] = ['won', 'fought'].map((key) => mine.reduce((n, r) => n + r[key], 0));
   const beaten = mine.filter((r) => r.won).length;
+  const choose = (id) => { setChosen(id); setSheet(true); };
+  const close = () => setSheet(false);
+  const actions = <LordActions key={chosen} lord={ladder[at].lord} match={ladder[at].match} onEnter={onEnter} onSettle={(match) => { close(); onSettle(match); }} onDiscard={(match) => { close(); onDiscard(match); }} />;
 
   return (
     <main className="sq-page">
@@ -119,17 +133,18 @@ export default function LeagueScreen({ open, results, first, saved, onEnter, onS
         <p><Pips count={beaten} of={LORDS.length} /> {beaten} of {LORDS.length} lords beaten</p>
         <p className="sq-pagehead__end">Your record <strong>{won}–{fought - won}</strong></p>
         <button type="button" className="sq-btn sq-btn--quiet" onClick={() => setResetting(true)}>Reset</button>
-        {resetting && <ResetDialog shared={shared} onReset={onReset} onClose={() => setResetting(false)} />}
       </header>
+      {resetting && <ResetDialog shared={shared} onReset={onReset} onClose={() => setResetting(false)} />}
       {saved && (
         <p className="sq-toast" role="status">Your match against {saved.name} is in the Codex. <button type="button" onClick={() => onRecap(saved.id)}>See the recap</button></p>
       )}
       <div className="sq-league">
         <ol className="sq-ladder" aria-label="Lords by record">
-          {ladder.map(({ lord, ...rest }, i) => <Rung key={lord.id} rank={i + 1} lord={lord} {...rest} chosen={i === at} onChoose={() => setChosen(lord.id)} />)}
+          {ladder.map(({ lord, ...rest }, i) => <Rung key={lord.id} rank={i + 1} lord={lord} {...rest} chosen={i === at} onChoose={() => choose(lord.id)} />)}
         </ol>
-        <LordPanel key={chosen} rank={at + 1} {...ladder[at]} onEnter={onEnter} onSettle={onSettle} onDiscard={onDiscard} />
+        {!inSheet && <LordCard key={chosen} rank={at + 1} {...ladder[at]}>{actions}</LordCard>}
       </div>
+      {inSheet && sheet && <Sheet label={ladder[at].lord.name} onClose={close} footer={actions}><LordCard rank={at + 1} {...ladder[at]} /></Sheet>}
     </main>
   );
 }

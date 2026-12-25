@@ -6,10 +6,11 @@
  *      its Ace. Those two have to play. Three more in each are your choice, and a pet can
  *      only be in one of the two.
  *   2. You choose which of the lord's two teams each squad meets, and play both games.
- *   3. At 1-1 there is a tiebreaker. The lord brings five from both teams. You get a new
- *      draw of two, and pick the other three from all your pets.
+ *   3. At 1-1 there is a tiebreaker. The lord brings five from both teams. Only your Ace is
+ *      drawn, and you pick the other four from all your pets.
  *
- *   match = { lord, squads: [{ cells, fixed: [id, id], ace, team }], games: [{ won, seed }] }
+ *   match = { lord, squads: [{ cells, fixed: [id, ...], ace, team }], games: [{ won, seed }] }
+ *     fixed     the drawn pets, which have to play: two, or only the Ace in the tiebreaker
  *     team      which of the lord's teams it meets: 0, 1, or 2 for the tiebreaker
  *     games[i]  is the game squads[i] played. A third squad exists only at 1-1
  */
@@ -22,8 +23,9 @@ import { CELLS } from './grid.js';
 import { TUNING } from './tuning.js';
 import { cellOf, isFull, put, sizeOf, without } from './formation.js';
 
-export const DRAWN = 2;
 const DECIDER = 2;
+/** How many pets are drawn for the squad that meets this team. The tiebreaker's one is the Ace. */
+export const drawnFor = (team) => (team === DECIDER ? 1 : 2);
 const WINS_NEEDED = 2;
 
 /** Where pets are put when you have not chosen: melee in front, ranged at the back. */
@@ -36,7 +38,7 @@ const newSquad = (fixed, team) => ({ cells: fixed.reduce(seat, {}), fixed, ace: 
 const drawSquads = (rng, teams) => {
   const pool = [...PET_IDS];
   const draw = () => pool.splice(Math.floor(rng.float() * pool.length), 1)[0];
-  return teams.map((team) => newSquad(Array.from({ length: DRAWN }, draw), team));
+  return teams.map((team) => newSquad(Array.from({ length: drawnFor(team) }, draw), team));
 };
 
 export const newMatch = (lord, seed) => ({ lord, squads: drawSquads(createRng(seed), [0, 1]), games: [] });
@@ -120,13 +122,13 @@ export const recordGame = (match, { won, seed }) => {
   return own === 1 && lord === 1 ? { ...next, squads: [...match.squads, ...drawSquads(createRng(seed), [DECIDER])] } : next;
 };
 
-/** Is this a match that today's pets, lords and rules still understand? For matches read from storage. */
+/** Is this a match that today's pets, lords and rules still understand? */
 export const isMatch = (match) => {
   const goodSquad = ({ cells, fixed, ace, team }, i) => {
     const ids = Object.values(cells);
     return ids.every((id) => Object.hasOwn(PETS, id)) && new Set(ids).size === ids.length && ids.length <= TUNING.MAX_SQUAD
       && Object.keys(cells).every((cell) => CELLS.includes(Number(cell)))
-      && fixed.length === DRAWN && fixed.every((id) => ids.includes(id)) && fixed.includes(ace)
+      && fixed.length === drawnFor(i) && fixed.every((id) => ids.includes(id)) && fixed.includes(ace)
       && (isDecider(i) ? team === DECIDER : team === 0 || team === 1);
   };
   try {
@@ -135,6 +137,19 @@ export const isMatch = (match) => {
     return Boolean(lordOf(lord)) && games.length <= 3 && squads.length === (wentToDecider ? 3 : 2) && squads.every(goodSquad) && squads[0].team !== squads[1].team;
   } catch {
     return false;
+  }
+};
+
+/**
+ * A match read from storage, or null when it no longer makes sense. The tiebreaker used to be
+ * drawn two pets: in one still open from then, only the Ace has to stay.
+ */
+export const readMatch = (stored) => {
+  try {
+    const match = { ...stored, squads: stored.squads.map((s, i) => (isDecider(i) ? { ...s, fixed: [s.ace] } : s)) };
+    return isMatch(match) ? match : null;
+  } catch {
+    return null;
   }
 };
 

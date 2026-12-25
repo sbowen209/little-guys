@@ -83,9 +83,13 @@ export const TUNING = {
   /** Shields stack up to this share of max HP. */
   SHIELD_CAP: 0.6,
 
-  /** From this round on, every hit is multiplied by this again each round, so no fight is endless. */
-  FATIGUE_ROUND: 8,
-  FATIGUE_GROWTH: 1.25,
+  /**
+   * Stagnation, so no fight is endless (rules/stagnation.js). It begins after round AFTER.
+   * Every round from then on, healing and shields fade by another STEP, up to MOST_FADED;
+   * hits gain another STEP of damage; and the health everyone loses at the end of the round
+   * grows by another DRAIN of their full health.
+   */
+  STAGNATION: { AFTER: 8, STEP: 0.25, MOST_FADED: 0.9, DRAIN: 0.05 },
   /** Safety net only. The tests check that no fight gets near it. */
   ROUND_LIMIT: 40,
 

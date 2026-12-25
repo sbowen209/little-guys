@@ -9,7 +9,7 @@ import { scoreOfEntry } from '../codex/entries.js';
 import { sizeOf } from '../rules/formation.js';
 import { PAGES } from '../routes.js';
 import Coliseum from './Coliseum.jsx';
-import { Crest, Faces, Sprite } from './Parts.jsx';
+import { Crest, Faces, SharedStatus, Sprite } from './Parts.jsx';
 
 /** A few faces for the cover of the unit guide. */
 const GUIDE = ['fruit_punch', 'syrup', 'birthday_phoenix', 'cerberus'];
@@ -35,7 +35,7 @@ function Tile({ page, onGo, title, children }) {
 
 const total = (tally, key) => Object.values(tally).reduce((n, r) => n + r[key], 0);
 
-export default function HomeScreen({ saved, open, entries, onGo, onChallenge }) {
+export default function HomeScreen({ saved, open, entries, onGo, onChallenge, onLeave, cloudStatus }) {
   const { lord, match } = nextChallenge(open, saved.league);
   const record = recordOf(lord, saved.league);
   const beaten = LORDS.filter(({ id }) => saved.league[id]?.won);
@@ -46,6 +46,11 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge }) 
   return (
     <main className="sq-home">
       <Coliseum cover />
+      {/* What the navigation has no room for on a phone. */}
+      <div className="sq-home__top">
+        <button type="button" onClick={onLeave}>‹ All games</button>
+        <SharedStatus status={cloudStatus} />
+      </div>
       <h1>Squad Battler</h1>
       <div className="sq-faceoff" aria-hidden="true">
         <Line cells={sizeOf(saved.squad) ? saved.squad : SUGGESTED} side={0} />

@@ -3,7 +3,8 @@
  * pop. Drawn once per beat and remounted by key, so each one plays from the start.
  */
 
-import { sideOf, unitCentre, cellCentre } from './layout.js';
+import { memo } from 'react';
+import { sideOf } from './layout.js';
 import { EVENT_WORDS, effectWord, moveColour } from './describe.js';
 import { STATUSES } from '../data/statuses.js';
 
@@ -21,7 +22,6 @@ const LOOKS = {
   wave: { mark: 'burst' },
   bubble: { mark: 'bubble' },
 };
-
 
 const MARKS = {
   slash: (
@@ -52,8 +52,8 @@ const MARKS = {
   ),
 };
 
-function Mark({ unit, kind, colour, big }) {
-  const { x, y, scale } = unitCentre(unit);
+function Mark({ arena, unit, kind, colour, big }) {
+  const { x, y, scale } = arena.unit(unit);
   const size = (big ? 240 : 176) * scale;
   return (
     <svg className={`sq-mark sq-mark--${kind}`} viewBox="0 0 180 180" width={size} height={size} style={{ left: x - size / 2, top: y - size / 2 - 14, color: colour }}>
@@ -73,21 +73,21 @@ const lightning = (points) => points.slice(1).map((to, i) => {
   }).join(' ');
 }).join(' ');
 
-function Travel({ kind, beat, colour, byUid }) {
-  const from = unitCentre(byUid.get(beat.actor));
-  const to = unitCentre(byUid.get(beat.target));
+function Travel({ arena, kind, beat, colour, byUid }) {
+  const from = arena.unit(byUid.get(beat.actor));
+  const to = arena.unit(byUid.get(beat.target));
   if (kind === 'zap') {
-    const stops = beat.move.shape === 'chain' ? beat.cells.map((cell) => cellCentre(beat.cellSide, cell)) : [to];
+    const stops = beat.move.shape === 'chain' ? beat.cells.map((cell) => arena.centre(beat.cellSide, cell)) : [to];
     const path = lightning([from, ...stops]);
     return (
-      <svg className="sq-zapline" viewBox="0 0 1600 900" fill="none">
+      <svg className="sq-zapline" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none">
         <path d={path} stroke={colour} strokeWidth="16" opacity="0.5" /><path d={path} stroke="#fff" strokeWidth="5" />
       </svg>
     );
   }
   if (kind === 'rain') {
     return beat.cells.map((cell, i) => {
-      const at = cellCentre(beat.cellSide, cell);
+      const at = arena.centre(beat.cellSide, cell);
       return [-42, 6, 46].map((dx, n) => (
         <span key={`${cell}-${n}`} className="sq-drop" style={{ left: at.x + dx, top: at.y - 20 + n * 12, background: colour, '--late': `${(i * 0.02 + n * 0.035).toFixed(3)}s` }} />
       ));
@@ -101,8 +101,8 @@ function Travel({ kind, beat, colour, byUid }) {
   );
 }
 
-function Pop({ hit, unit, tick }) {
-  const { x, y } = unitCentre(unit);
+function Pop({ arena, hit, unit, tick }) {
+  const { x, y } = arena.unit(unit);
   const word = hit.damage || hit.blocked ? effectWord(hit.effect) : null;
   const tone = hit.effect > 1 ? 'super' : hit.effect < 1 ? 'weak' : '';
   return (
@@ -130,12 +130,12 @@ function Confetti() {
     <span
       key={i}
       className="sq-confetti"
-      style={{ left: (i * 229) % 1600, background: colours[i % 6], '--late': `${((i * 37) % 60) / 100}s`, '--spin': `${360 + ((i * 97) % 540)}deg`, '--drift': `${((i * 53) % 160) - 80}px` }}
+      style={{ left: `${((i * 229) % 1600) / 16}%`, background: colours[i % 6], '--late': `${((i * 37) % 60) / 100}s`, '--spin': `${360 + ((i * 97) % 540)}deg`, '--drift': `${((i * 53) % 160) - 80}px` }}
     />
   ));
 }
 
-export default function Fx({ beat }) {
+function Fx({ arena, beat }) {
   const byUid = new Map(beat.units.map((u) => [u.uid, u]));
   const { type, move, hits } = beat;
   const landing = type === 'impact' || type === 'assist';
@@ -146,10 +146,12 @@ export default function Fx({ beat }) {
   return (
     <div className="sq-layer sq-fx">
       {beat.shuffle && <Confetti />}
-      {look?.travel && <Travel kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
-      {look && struck.map((h) => <Mark key={h.uid} unit={byUid.get(h.uid)} kind={look.mark} colour={colour} big={beat.special && h.uid === beat.target} />)}
-      {type === 'effect' && !beat.quick && hits.map((h) => <Mark key={h.uid} unit={byUid.get(h.uid)} kind="burst" colour={colour} />)}
-      {type !== 'windup' && hits.map((h) => <Pop key={h.uid} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} />)}
+      {look?.travel && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
+      {look && struck.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={look.mark} colour={colour} big={beat.special && h.uid === beat.target} />)}
+      {type === 'effect' && !beat.quick && hits.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind="burst" colour={colour} />)}
+      {type !== 'windup' && hits.map((h) => <Pop key={h.uid} arena={arena} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} />)}
     </div>
   );
 }
+
+export default memo(Fx);

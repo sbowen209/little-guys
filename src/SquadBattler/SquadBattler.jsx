@@ -97,7 +97,7 @@ export default function SquadBattler({ onBack }) {
     <>
       {nav}
       <div className="sq-root" key={visit}>
-        {page === 'home' && <HomeScreen saved={saved} open={league.open} entries={codex.entries} onGo={go} onChallenge={challenge} />}
+        {page === 'home' && <HomeScreen saved={saved} open={league.open} entries={codex.entries} onGo={go} onChallenge={challenge} onLeave={onBack} cloudStatus={cloudStatus} />}
         {page === 'fights' && <SingleFights saved={saved} onChange={(patch) => change(() => patch)} onCount={countFight} onSave={codex.add} onRecap={openRecap} />}
         {page === 'league' && <League store={league} results={saved.league} challenge={about} onSave={saveMatch} onReset={reset} onRecap={openRecap} shared={Boolean(cloudStatus)} />}
         {page === 'codex' && <CodexScreen codex={codex} first={about} />}
