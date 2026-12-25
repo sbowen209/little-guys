@@ -1,6 +1,5 @@
 /** Small pieces shared by the pages and the fight. */
 
-import { useState } from 'react';
 import { SHAPES, depthOf, rowOf, shapeCells } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
 import { averageLevel } from '../rules/levels.js';
@@ -9,6 +8,8 @@ import { assetUrl } from '../../utils/assets.js';
 import { artFor } from './art.js';
 import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, typeMeta } from './describe.js';
 import { SCREEN_ORDER } from './layout.js';
+
+export { ConfirmButton, SharedStatus } from './Shared.jsx';
 
 /**
  * Art is drawn facing one way; this turns it so squad A looks right and B looks left. `shown` is
@@ -80,31 +81,6 @@ export function AceTag() {
 /** The other pet, besides the Ace, that a league squad has to field. */
 export function DrawnTag() {
   return <span className="sq-drawn" title="Drawn for this squad: it has to play">Drawn</span>;
-}
-
-/** Asks once more on the first click, and forgets it when you go elsewhere. */
-export function ConfirmButton({ ask, onConfirm, className, children }) {
-  const [asking, setAsking] = useState(false);
-  return (
-    <button type="button" className={className ? `${className} ${asking ? 'is-asking' : ''}` : `sq-btn ${asking ? 'sq-btn--danger' : 'sq-btn--quiet'}`} onClick={() => (asking ? onConfirm() : setAsking(true))} onBlur={() => setAsking(false)} onMouseLeave={() => setAsking(false)}>
-      {asking ? ask : children}
-    </button>
-  );
-}
-
-const SHARED_STATUS = {
-  connecting: ['Connecting…', 'Connecting to the save everyone here shares'],
-  saving: ['Saving…', 'Saving to the save everyone here shares'],
-  saved: ['Saved', 'Everyone who plays here shares the same wins, and they are up to date'],
-  offline: ['Offline', 'Saved on this device. It will be shared when you are back online'],
-  missing: ['Not shared', 'Saved on this device only'],
-};
-
-/** How saving is going. Shows nothing when there is no shared save, as in development. */
-export function SharedStatus({ status }) {
-  if (!status) return null;
-  const [text, more] = SHARED_STATUS[status];
-  return <span className={`sq-shared is-${status}`} role="status" title={more}>{text}</span>;
 }
 
 const ATTACK_PATHS = {

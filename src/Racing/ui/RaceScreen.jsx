@@ -61,7 +61,7 @@ const DWELL = 300;
  *   race      { beats, racers }: what rules/race.js made, and both racers as the screens know them
  *   onDone    called with the speed once the finish has been seen
  */
-export default function RaceScreen({ race, startSpeed, onDone, onLeave, preview }) {
+export default function RaceScreen({ race, startSpeed, onDone, onLeave }) {
   const { beats, racers } = race;
   const frames = useMemo(() => framesOf(beats), [beats]);
   const { index, beat: frame, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(frames, { startSpeed, hold: holdOf });
@@ -170,7 +170,7 @@ export default function RaceScreen({ race, startSpeed, onDone, onLeave, preview 
       {reading && (
         <Sheet label={racers[reading.lane].name} onClose={closeReading} turned={turned} className="sq-sheet--unit"><RacerInfo {...about(reading.lane)} /></Sheet>
       )}
-      {undecided && !preview && <FullScreenPrompt title="Race in full screen?" text="The whole course fits across it, and everything is larger." onChoose={(on) => { chooseFullScreen(on); setPaused(false); }} />}
+      {undecided && <FullScreenPrompt title="Race in full screen?" text="The whole course fits across it, and everything is larger." onChoose={(on) => { chooseFullScreen(on); setPaused(false); }} />}
     </div>
   );
 }

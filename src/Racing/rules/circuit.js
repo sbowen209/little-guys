@@ -48,3 +48,6 @@ export const profitOf = (wager, pays) => Math.round(wager * pays) - wager;
 
 export const money = (amount) => `${amount < 0 ? '−' : ''}$${Math.abs(Math.round(amount)).toLocaleString('en-US')}`;
 export const signed = (amount) => (amount > 0 ? `+${money(amount)}` : money(amount));
+
+/** What a list of heats added up to. */
+export const totalOf = (heats) => heats.reduce((sum, h) => sum + h.profit, 0);

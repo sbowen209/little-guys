@@ -227,10 +227,11 @@ function Statue({ x, y, zoom }) {
   );
 }
 
-function Course({ course, still = false }) {
+/** `signs` are left out where the course is only a picture. */
+function Course({ course, still = false, signs = true }) {
   const { width, height, tall, middle, centre, readouts } = course;
   const horizon = course.at(tall ? 62.5 : 25, EDGE).y - (tall ? 26 : 22);
-  const stand = Math.min(tall ? width - 150 : 820, width - 260);
+  const stand = Math.max(100, tall ? width - 260 : Math.min(820, width - 260));
   const standX = tall ? 14 : middle - stand / 2 - 40;
   return (
     <div className="rc-course" aria-hidden="true">
@@ -250,8 +251,8 @@ function Course({ course, still = false }) {
         {Object.entries(TRACK.jumps).sort(([a], [b]) => course.at(Number(a)).y - course.at(Number(b)).y).map(([space, need]) => <Hedge key={space} course={course} space={Number(space)} need={need} />)}
       </svg>
       <Statue x={middle} y={centre + (tall ? 30 : 44)} zoom={tall ? 1.05 : 1} />
-      {Object.entries(TRACK.jumps).map(([space, need]) => <Sign key={space} {...signAt(course, Number(space))} icon="jump" tone={need > 10 ? 'hard' : 'jump'} zoom={readouts}>{need}+</Sign>)}
-      {TRACK.turns.map(({ start, end }) => <Sign key={start} {...signAt(course, (start + end) / 2)} icon="turning" tone="turn" zoom={readouts}>Turn</Sign>)}
+      {signs && Object.entries(TRACK.jumps).map(([space, need]) => <Sign key={space} {...signAt(course, Number(space))} icon="jump" tone={need > 10 ? 'hard' : 'jump'} zoom={readouts}>{need}+</Sign>)}
+      {signs && TRACK.turns.map(({ start, end }) => <Sign key={start} {...signAt(course, (start + end) / 2)} icon="turning" tone="turn" zoom={readouts}>Turn</Sign>)}
     </div>
   );
 }
