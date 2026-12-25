@@ -6,32 +6,33 @@
 
 import { useEffect, useState } from 'react';
 import { SHARED_SAVE, api, cloudAvailable } from './api.js';
-import { cleanSave } from './saveData.js';
+import { SQUAD_SAVE } from './saveData.js';
 import { createCloudSync } from './sync.js';
 
-const LINK_KEY = 'squad_battler_cloud_v1';
+/** Which save, what is in it (sync.js), and where this device remembers how far it got. */
+const SQUAD = { code: SHARED_SAVE, kind: SQUAD_SAVE, linkKey: 'squad_battler_cloud_v1' };
 
-const loadLink = () => {
+const loadLink = ({ linkKey, kind }) => {
   try {
-    const link = JSON.parse(localStorage.getItem(LINK_KEY));
+    const link = JSON.parse(localStorage.getItem(linkKey));
     if (!link?.code) return null;
-    return { code: link.code, revision: link.revision, base: cleanSave(link.base), ...(link.pending && { pending: cleanSave(link.pending) }) };
+    return { code: link.code, revision: link.revision, base: kind.clean(link.base), ...(link.pending && { pending: kind.clean(link.pending) }) };
   } catch {
     return null;
   }
 };
 
-const storeLink = (link) => {
+const storeLinkAt = (linkKey) => (link) => {
   try {
-    localStorage.setItem(LINK_KEY, JSON.stringify(link));
+    localStorage.setItem(linkKey, JSON.stringify(link));
   } catch { /* Storage can be off; the game still works. */ }
 };
 
-/** `adopt` receives a save that came from the cloud. It must not change between renders. */
-export function useCloudSave(saved, adopt) {
+/** `adopt` receives a save that came from the cloud. Neither it nor `place` may change between renders. */
+export function useCloudSave(saved, adopt, place = SQUAD) {
   const [status, setStatus] = useState('connecting');
-  const [sync] = useState(() => (cloudAvailable
-    ? createCloudSync({ api, code: SHARED_SAVE, link: loadLink(), local: saved, storeLink, adopt, onStatus: setStatus })
+  const [sync] = useState(() => (cloudAvailable(place.code)
+    ? createCloudSync({ api, code: place.code, kind: place.kind, link: loadLink(place), local: saved, storeLink: storeLinkAt(place.linkKey), adopt, onStatus: setStatus })
     : null));
 
   useEffect(() => { sync?.changed(saved); }, [sync, saved]);

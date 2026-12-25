@@ -58,3 +58,19 @@ export const mergeSaves = (base, local, remote) => {
     league: addUp('league'),
   });
 };
+
+/** What cloud/sync.js needs to know about this save. */
+export const SQUAD_SAVE = {
+  clean: cleanSave,
+  same: sameSave,
+  merge: mergeSaves,
+  /** Use the shared squad if there is one, and add this device's own wins. */
+  firstBase: (local, remote) => cleanSave(Object.keys(remote.squad).length ? { ...local, record: {}, league: {} } : null),
+  /** A friend's changes never move your pets while you are playing. */
+  playing: (merged, local) => ({ ...merged, squad: local.squad, teamId: local.teamId }),
+  /**
+   * A page opened before the league existed drops those wins whenever it saves. Read them
+   * as unchanged, and write them back.
+   */
+  mend: (raw, base) => (!raw.league && Object.keys(base.league).length > 0 ? { ...raw, league: base.league } : null),
+};

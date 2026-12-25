@@ -10,10 +10,9 @@ import assert from 'node:assert/strict';
 import { runRace } from '../rules/race.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { TRACK, nextFeature } from '../rules/track.js';
-import { AVAILABLE_PASSIVES } from '../data/mounts.js';
+import { PASSIVE_IDS } from '../data/passives.js';
 import { runOriginal } from './original.mjs';
 
-const PASSIVE_IDS = AVAILABLE_PASSIVES.map((p) => p.id);
 const mount = (speed, jump, turning, ...passives) => ({ racingStats: { speed, jump, turning }, passives });
 
 /** The race turn by turn: its beats, and where both stood when it ended. */

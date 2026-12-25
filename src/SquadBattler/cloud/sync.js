@@ -12,39 +12,45 @@
  * Wins from everyone are added together. The shared squad is only picked up when the
  * game opens, so a friend's changes never move your pets while you are playing.
  *
- * `api` is cloud/api.js, or a fake one in the tests.
+ * `api` is cloud/api.js, or a fake one in the tests. `kind` knows what is in a save. It is the
+ * Squad Battler's unless said otherwise; mount racing has its own (src/Racing/save/shared.js).
+ *
+ *   kind = {
+ *     clean(raw)                   only what this version of the game understands
+ *     same(a, b)                   do two saves hold the same?
+ *     merge(base, local, remote)   two devices changed the same save
+ *     firstBase(local, remote)     what to compare with the first time on this device
+ *     playing(merged, local)       what to pick up while the game is being played
+ *     mend(raw, base)              the save an older version of the game damaged, repaired, or null
+ *   }
  */
 
-import { cleanSave, mergeSaves, sameSave } from './saveData.js';
+import { SQUAD_SAVE } from './saveData.js';
 
 const WAIT = 1200;
 
-export function createCloudSync({ api, code, link: savedLink, local: firstLocal, storeLink, adopt, onStatus }) {
+export function createCloudSync({ api, code, kind = SQUAD_SAVE, link: savedLink, local: firstLocal, storeLink, adopt, onStatus }) {
   let link = savedLink?.code === code ? savedLink : null;
   let local = firstLocal;
   let opening = true;
   let timer = null;
   let running = false;
   let queued = false;
-  /** The cloud's copy lost its league wins and needs them back. */
+  /** The cloud's copy was damaged and needs writing back. */
   let restore = false;
 
   const setLink = (next) => { link = next; storeLink(next); };
 
-  /** First time on this device: use the shared squad if there is one, and add this device's own wins. */
-  const firstBase = (remote) => cleanSave(Object.keys(remote.squad).length ? { ...local, record: {}, league: {} } : null);
-
   const takeIn = ({ save, revision }) => {
-    // A page opened before the league existed drops those wins whenever it saves. Read them
-    // as unchanged, and write them back.
-    restore = Boolean(link) && !save.league && Object.keys(link.base.league).length > 0;
-    const remote = cleanSave(restore ? { ...save, league: link.base.league } : save);
+    const mended = link && kind.mend(save, link.base);
+    restore = Boolean(mended);
+    const remote = kind.clean(mended || save);
     // If the cloud holds exactly what we last sent, that write did arrive: do not count its fights twice.
-    const base = !link ? firstBase(remote) : link.pending && sameSave(remote, link.pending) ? link.pending : link.base;
-    const merged = mergeSaves(base, local, remote);
-    const next = opening ? merged : { ...merged, squad: local.squad, teamId: local.teamId };
+    const base = !link ? kind.firstBase(local, remote) : link.pending && kind.same(remote, link.pending) ? link.pending : link.base;
+    const merged = kind.merge(base, local, remote);
+    const next = opening ? merged : kind.playing(merged, local);
     setLink({ code, revision, base: remote });
-    if (!sameSave(next, local)) { local = next; adopt(next); }
+    if (!kind.same(next, local)) { local = next; adopt(next); }
   };
 
   const exchange = async (pull) => {
@@ -54,7 +60,7 @@ export function createCloudSync({ api, code, link: savedLink, local: firstLocal,
       if (found.revision !== link?.revision) takeIn(found);
       opening = false;
     }
-    while (restore || !sameSave(local, link.base)) {
+    while (restore || !kind.same(local, link.base)) {
       const sent = local;
       onStatus('saving');
       setLink({ ...link, pending: sent });
@@ -84,7 +90,7 @@ export function createCloudSync({ api, code, link: savedLink, local: firstLocal,
     stop: () => clearTimeout(timer),
     changed(save) {
       local = save;
-      if (link && !restore && sameSave(local, link.base)) return;
+      if (link && !restore && kind.same(local, link.base)) return;
       clearTimeout(timer);
       timer = setTimeout(syncNow, WAIT);
     },

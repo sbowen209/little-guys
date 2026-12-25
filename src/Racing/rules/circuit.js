@@ -20,7 +20,7 @@ export const LONGEST = 3;
 /** The bookmaker keeps a tenth. */
 const HOUSE = 0.9;
 
-const strength = ({ level, wins, losses }) => 2 + level * 1.5 + (wins + losses > 0 ? wins / (wins + losses) : 0);
+const strength = ({ level, won, lost }) => 2 + level * 1.5 + (won + lost > 0 ? won / (won + lost) : 0);
 
 /**
  * What the bookmaker thinks, from levels and records alone: `chance` that `own` wins, and what

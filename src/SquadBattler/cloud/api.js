@@ -11,8 +11,8 @@ const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const SHARED_SAVE = import.meta.env.VITE_SHARED_SAVE;
 const TIMEOUT = 10_000;
 
-/** Without these values the game keeps its save on the device only. */
-export const cloudAvailable = Boolean(PROJECT_URL && PUBLISHABLE_KEY && SHARED_SAVE);
+/** Without these values a game keeps its save on the device only. */
+export const cloudAvailable = (code) => Boolean(PROJECT_URL && PUBLISHABLE_KEY && code);
 
 let client = null;
 

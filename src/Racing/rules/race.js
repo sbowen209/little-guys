@@ -29,7 +29,7 @@ import { TRACK, inLastTurn, inTurn } from './track.js';
 /** Resilient needs to be this far behind. */
 export const BEHIND = 3;
 
-const START = { at: 0, over: false, slowed: false, charged: false, resilient: false, strides: 0, used: [], turns: 0 };
+const START = { at: 0, over: false, slowed: false, charged: false, resilient: false, strides: 0, turns: 0 };
 
 const sum = (plus) => plus.reduce((n, [, amount]) => n + amount, 0);
 
@@ -39,7 +39,7 @@ export function runRace(entrants, roll = diceFrom(Math.random)) {
   const beats = [];
   let round = 1;
 
-  const seen = ({ stats, passives, ...state }) => ({ ...state, used: [...state.used] });
+  const seen = ({ at, over, slowed, charged, resilient, strides, turns, used }) => ({ at, over, slowed, charged, resilient, strides, turns, used: [...used] });
   const beat = (type, actor, more) => beats.push({ type, round, actor, racers: racers.map(seen), ...more });
   const has = (racer, passive) => racer.passives.includes(passive);
   /** True the first time, for passives that work once in a race. */
