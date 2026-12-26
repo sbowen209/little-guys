@@ -7,15 +7,13 @@
  * scene to the next is the same object, so only what moves is drawn again.
  *
  *   scene = {
- *     mounts: [{ pose, journey, step, at, statuses, slowed, charged, strides }]   for both
+ *     mounts: [{ pose, journey, step, statuses, slowed, charged, strides }]   for both
  *       journey   { from, to, time, ease } in steps (course.js), or null
  *       What is on a mount changes once the dice have landed, not while they roll, or it would tell the result
  *     throwing    { key, beat, landed, leaving, racers }, what the bubble shows, or null
- *     reach       { key, ready, roll, from }, the spaces that are lit, or null
  *     since       the roll that a move, a leap or a fall comes from
  *     dice        a key for the dice in the bar: the same for as long as they are the same throw
- *     lasting     [{ key, beat }]   dust, words and cheers that may still be in the air
- *     roar        the crowd is on its feet
+ *     lasting     [{ key, beat }]   dust and words that may still be in the air
  *   }
  */
 
@@ -32,7 +30,6 @@ const EASE = { start: 'cubic-bezier(0.42, 0, 0.5, 1)', on: 'cubic-bezier(0.25, 0
 const LASTS = new Set(['over', 'fall', 'corner']);
 /** So many beats later nothing of it is left to see. */
 const LINGER = 3;
-const roars = (beat) => beat.type === 'finish' || beat.type === 'fall' || (beat.type === 'over' && (beat.how === 'tunnel' || beat.at === 100));
 
 const signOf = ({ slowed, charged, resilient, strides }) => `${slowed} ${charged} ${resilient} ${strides}`;
 
@@ -40,13 +37,12 @@ export const scenesOf = (beats) => {
   const scenes = [];
   let roll;
   let jump;
-  let from;
   let ready = null;
   for (const [i, beat] of beats.entries()) {
     const last = scenes[i - 1];
     const before = beats[Math.max(0, i - 1)];
     const { type, actor } = beat;
-    if (type === 'ready') { ready = i; from = beat.racers[actor]; roll = undefined; jump = undefined; }
+    if (type === 'ready') { ready = i; roll = undefined; jump = undefined; }
     if (type === 'roll') roll = beat;
     if (type === 'jump') jump = i;
 
@@ -66,7 +62,7 @@ export const scenesOf = (beats) => {
       const sign = signOf(worn);
       if (was && was.pose === pose && was.journey === journey && was.sign === sign && was.step === step) return was;
       const { slowed, charged, strides } = worn;
-      return { pose, journey, step, at: state.at, sign, statuses: was?.sign === sign ? was.statuses : statusesOf(worn), slowed, charged, strides };
+      return { pose, journey, step, sign, statuses: was?.sign === sign ? was.statuses : statusesOf(worn), slowed, charged, strides };
     });
 
     const afterRoll = type === 'move' && before.type === 'roll';
@@ -78,11 +74,9 @@ export const scenesOf = (beats) => {
 
     scenes.push({
       mounts, throwing,
-      reach: type === 'ready' ? { key: i, ready: beat, roll: null, from } : type === 'roll' ? { ...last.reach, roll: beat } : afterRoll ? last.reach : null,
       since: type === 'move' ? roll : afterJump ? beats[jump] : type === 'roll' ? beat : undefined,
       dice: type === 'ready' ? `ready${i}` : type === 'jump' || afterJump ? `jump${jump}` : `roll${ready}`,
       lasting: beats.slice(Math.max(0, i - LINGER), i + 1).map((b, n, list) => ({ key: i - list.length + 1 + n, beat: b })).filter(({ beat: b }) => LASTS.has(b.type)),
-      roar: roars(beat) || (i > 0 && roars(before)),
     });
   }
   return scenes;

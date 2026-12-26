@@ -229,15 +229,28 @@
 
 /* ── HISTORY ─────────────────────────────────────────────────────── */
 
-.rc-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 16px; }
-.rc-totals > div { display: flex; align-items: center; gap: 11px; padding: 9px 16px 9px 10px; border-radius: 13px; background: var(--peat); color: var(--text); }
-.rc-totals img { flex: none; width: 54px; height: 48px; padding: 2px; object-fit: contain; border-radius: 9px; background: linear-gradient(#fbf1da, #dcc79b); }
-.rc-totals p b { font: 700 1.05rem/1.2 Georgia, serif; }
-.rc-totals p span { display: block; font-size: 0.84rem; color: var(--text-dim); }
-.rc-totals .rc-money { margin-left: auto; font-size: 1.15rem; }
-.rc-totals__sum { padding-left: 16px !important; font: 700 1.2rem Georgia, serif; }
-.rc-totals__sum .rc-money { font-size: 1.6rem; }
+/* What it adds up to: a row of sums, then a table for your mounts and one for who they met. */
+.rc-codex__tabs { margin: 0; }
+.rc-codex__tabs b { margin-left: 5px; font-variant-numeric: tabular-nums; opacity: 0.75; }
+.rc-sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.rc-sums > div { display: grid; gap: 1px; padding: 10px 16px 11px; border-radius: 13px; background: var(--peat); color: var(--text); }
+.rc-sums span { font-size: 0.9rem; font-weight: 600; color: var(--text-dim); }
+.rc-sums b { font: 700 1.7rem/1.15 Georgia, serif; }
+.rc-sums small { font-size: 0.84rem; color: var(--text-dim); }
+.rc-breaks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 10px; margin-bottom: 18px; align-items: start; }
+.rc-break { padding: 8px 16px 9px; border-radius: 13px; background: var(--peat); color: var(--text); }
+.rc-break table { width: 100%; border-collapse: collapse; }
+.rc-break :is(th, td) { padding: 5px 0 5px 12px; text-align: right; font-weight: 600; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.rc-break :is(th, td):first-child { padding-left: 0; text-align: left; }
+.rc-break thead th { font-size: 0.84rem; color: var(--text-dim); }
+.rc-break thead th:first-child { font: 700 1.15rem Georgia, serif; color: var(--text); }
+.rc-break tbody tr { border-top: 1px solid var(--peat-3); }
+.rc-break tbody th { font-weight: 700; }
+.rc-break img { display: inline-block; width: 44px; height: 38px; margin-right: 8px; padding: 2px; vertical-align: middle; object-fit: contain; border-radius: 8px; background: linear-gradient(#fbf1da, #dcc79b); }
+/* The rate, over a bar as long as it is high. */
+.rc-break__rate { display: inline-block; width: 74px; padding: 2px 8px 3px; border-radius: 6px; background: linear-gradient(#3f8f55, #3f8f55) 0 / calc(var(--rate) * 100%) 100% no-repeat var(--peat-3); color: #fff; }
 .rc-past .rc-pair > span { width: 46px; height: 42px; }
+.rc-past .rc-pair { gap: 3px; }
 .rc-past .rc-pair i { min-width: 40px; }
 .rc-pasts { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 14px; align-items: start; }
 .rc-past { padding: 13px 16px 6px; border-radius: 14px; background: var(--peat); color: var(--text); border-top: 5px solid #46a35e; }
@@ -248,13 +261,15 @@
 .rc-past time { font-size: 0.84rem; color: var(--text-dim); }
 .rc-past__total { margin-left: auto; font-size: 1.6rem; }
 .rc-past ol { margin-top: 8px; }
-.rc-past li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--peat-3); }
+.rc-past li { display: flex; align-items: center; gap: 7px; padding: 7px 0; border-top: 1px solid var(--peat-3); }
 .rc-past__who { flex: 1; min-width: 0; overflow: hidden; font-size: 0.92rem; line-height: 1.38; white-space: nowrap; }
-.rc-past__watch { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: var(--peat-3); font-size: 0.86rem; font-weight: 600; touch-action: manipulation; }
+.rc-past__watch { flex: none; display: grid; place-items: center; width: 36px; height: 40px; border-radius: 9px; background: var(--peat-3); font-size: 0.86rem; font-weight: 600; touch-action: manipulation; }
 @media (hover: hover) { .rc-past__watch:hover { background: #6b5230; } }
-.rc-history__note { margin-top: 14px; font-size: 0.9rem; }
+.rc-past__paid { display: grid; justify-items: end; line-height: 1.25; }
+.rc-past__paid small { font-size: 0.78rem; white-space: nowrap; }
+.rc-codex__note { margin-top: 14px; font-size: 0.9rem; }
 .rc-root .rc-past__remove { color: var(--text-dim); }
-.rc-history__more { display: block; margin: 16px auto 0; }
+.rc-codex__more { display: block; margin: 16px auto 0; }
 
 /* ── HOME ────────────────────────────────────────────────────────── */
 
@@ -331,13 +346,16 @@
   .rc-past__watch { width: 44px; height: 44px; }
   .rc-past__who { font-size: 0.86rem; }
   .rc-past__who small span { display: none; }
-  .rc-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-  .rc-totals > div { flex-direction: column; gap: 3px; padding: 7px 6px 8px; text-align: center; }
-  .rc-totals img { width: 100%; height: 46px; }
-  .rc-totals p span { font-size: 0.76rem; }
-  .rc-totals .rc-money { margin: 0; font-size: 1rem; }
-  .rc-totals > .rc-totals__sum { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; padding: 9px 14px; }
-  .rc-totals__sum .rc-money { font-size: 1.4rem; }
+  .rc-codex__tabs { order: 1; flex: 1 0 100%; }
+  .rc-codex__tabs button { flex: 1; padding-inline: 8px; }
+  .rc-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .rc-sums > div { padding: 8px 12px 9px; }
+  .rc-sums > div:first-child { grid-column: 1 / -1; }
+  .rc-sums b { font-size: 1.4rem; }
+  .rc-break { padding-inline: 12px; }
+  .rc-break__more { display: none; }
+  .rc-break img { width: 38px; height: 34px; margin-right: 5px; }
+  .rc-break__rate { width: 58px; }
   .rc-mounts { gap: 40px; }
   .rc-mount__art { height: 170px; }
   .rc-home h1 { margin-top: 14px; font-size: clamp(2.6rem, 12.5vw, 5rem); }
@@ -358,4 +376,4 @@
 @media (prefers-reduced-motion: reduce) { .rc-versus__bar i, .rc-switch i, .rc-switch i::after, .rc-toggle > i, .rc-toggle > i::after { transition: none; } }
 
 /* In rules of their own: inside a rule with `font`, the build puts these first, and `font` undoes them. */
-.rc-choice button, .rc-stepper label, .rc-stepper input, .rc-recap td, .rc-leg__name { font-variant-numeric: lining-nums tabular-nums; }
+.rc-choice button, .rc-stepper label, .rc-stepper input, .rc-recap td, .rc-leg__name, .rc-sums b { font-variant-numeric: lining-nums tabular-nums; }

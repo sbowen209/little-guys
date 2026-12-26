@@ -12,7 +12,7 @@ import { MOUNTS } from '../data/mounts.js';
 import { makeSmall } from '../../SquadBattler/tools/small-art.mjs';
 
 const MADE_FROM = new URL('../tests/small-art.json', import.meta.url);
-export const ART = [...Object.values(MOUNTS).flatMap((m) => m.skins.map((s) => s.imagePath)), '/images/characters/Juri.webp', '/images/characters/Reinhart_Statue.webp'].sort();
+export const ART = [...Object.values(MOUNTS).flatMap((m) => m.skins.map((s) => s.imagePath)), '/images/characters/Reinhart_Statue.webp'].sort();
 export const madeFrom = () => JSON.parse(readFileSync(MADE_FROM, 'utf8'));
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await makeSmall(ART, MADE_FROM);

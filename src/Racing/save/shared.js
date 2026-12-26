@@ -5,7 +5,8 @@
  *
  *   shared = {
  *     mounts: { id: { look, name, level, speed, jump, turning, passives, before, raced } },
- *     races: [{ id, heats: [[look, level, space, rival's look, level, space, profit]] }],   newest first
+ *     races: [{ id, heats: [[look, level, space, rival's look, level, space, profit, umbra?]] }],   newest first
+ *                                 umbra: in how many of 100 Umbra timelines this heat is won. Older heats have none
  *     gone: [id], cleared: ms     races taken out of the history, one by one or all before a moment
  *   }
  *   before = { won, lost }          the part of a record no circuit here made: what it began with, or what you typed in
@@ -15,13 +16,15 @@
  * same record typed in on a laptop and on a phone stays one record.
  *
  * The database refuses a save over 4096 bytes. Mounts always fit; races do as far as there is
- * room, about a dozen circuits. Each device keeps all of its own (device.js).
+ * room, about a dozen circuits. Each device keeps all of its own (device.js). Circuits from August 2026
+ * and earlier are archived: they come with the game (data/archive.js) and take no room here.
  */
 
 import { TRACK } from '../rules/track.js';
 import { LONGEST } from '../rules/circuit.js';
 import { PLAYER_PRESETS, lookId, lookOf } from '../data/mounts.js';
 import { PASSIVES } from '../data/passives.js';
+import { ARCHIVED_UNTIL } from '../data/archive.js';
 
 /** A little under what the database takes. */
 export const ROOM = 3900;
@@ -30,6 +33,7 @@ const MOST_GONE = 12;
 /** A circuit's id starts with the moment it began, in milliseconds. */
 const CIRCUIT_ID = /^\d{13}[0-9a-z]{0,8}$/;
 export const startedAt = (id) => Number(id.slice(0, 13));
+export const isArchived = (id) => startedAt(id) < ARCHIVED_UNTIL;
 
 const object = (value) => (value && typeof value === 'object' ? value : {});
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -92,23 +96,25 @@ const cleanMounts = (raw) => {
 /* ── RACES ───────────────────────────────────────────────────────── */
 
 const cleanHeat = (raw) => {
-  const [look, level, at, rival, rivalLevel, rivalAt, profit] = list(raw);
+  const [look, level, at, rival, rivalLevel, rivalAt, profit, umbra] = list(raw);
   const space = (value) => whole(value, 0, TRACK.length, 0);
   // Exactly one of them reached the finish.
   if (!lookOf(look) || !lookOf(rival) || (space(at) === TRACK.length) === (space(rivalAt) === TRACK.length)) return null;
-  return [look, whole(level, 1, 20, 1), space(at), rival, whole(rivalLevel, 1, 20, 1), space(rivalAt), whole(profit, -9_999_999, 9_999_999, 0)];
+  return [look, whole(level, 1, 20, 1), space(at), rival, whole(rivalLevel, 1, 20, 1), space(rivalAt), whole(profit, -9_999_999, 9_999_999, 0), ...(Number.isFinite(umbra) ? [whole(umbra, 0, 100)] : [])];
 };
-const cleanRace = (raw) => {
+export const cleanRace = (raw) => {
   const { id, heats } = object(raw);
   if (typeof id !== 'string' || !CIRCUIT_ID.test(id)) return null;
   const run = list(heats).slice(0, LONGEST).map(cleanHeat);
   return run.length && run.every(Boolean) ? { id, heats: run } : null;
 };
 
-/** The same circuit twice is one circuit: the copy with more heats is the later one. */
+/** How much a copy of a circuit knows: its heats, and then their Umbra chances. */
+const knows = ({ heats }) => heats.length * 10 + heats.filter((heat) => heat.length > 7).length;
+/** The same circuit twice is one circuit: the copy that knows more is the later one. */
 export const joinRaces = (...lists) => {
   const found = new Map();
-  for (const race of lists.flat()) if (!found.has(race.id) || found.get(race.id).heats.length < race.heats.length) found.set(race.id, race);
+  for (const race of lists.flat()) if (!found.has(race.id) || knows(found.get(race.id)) < knows(race)) found.set(race.id, race);
   return [...found.values()].sort((a, b) => newestFirst(a.id, b.id));
 };
 export const isRemoved = ({ gone, cleared }, id) => gone.includes(id) || startedAt(id) <= cleared;
@@ -130,7 +136,7 @@ export const cleanShared = (raw) => {
     gone: [...new Set(list(from.gone).filter((id) => typeof id === 'string' && CIRCUIT_ID.test(id)))].sort(newestFirst).slice(0, MOST_GONE),
     cleared: whole(from.cleared, 0, 9_999_999_999_999, 0),
   };
-  const races = joinRaces(list(from.races).map(cleanRace).filter((race) => race && !isRemoved(save, race.id)));
+  const races = joinRaces(list(from.races).map(cleanRace).filter((race) => race && !isArchived(race.id) && !isRemoved(save, race.id)));
   let left = ROOM - sizeOf(save);
   for (const race of races) {
     left -= sizeOf(race) + 2;

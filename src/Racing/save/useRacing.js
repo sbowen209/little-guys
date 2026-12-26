@@ -4,13 +4,14 @@
  * at once; the cloud follows (src/cloud/useCloudSave.js).
  */
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createCloudSync } from '../../cloud/sync.js';
 import { useCloudSave } from '../../cloud/useCloudSave.js';
-import { nextHeat, settle } from '../rules/circuit.js';
+import { nextHeat, settle, watchAgain } from '../rules/circuit.js';
+import { oddsSoon } from '../rules/umbra.js';
 import { addHeat } from './addHeat.js';
 import { keepCopy, loadOpen, loadReplays, loadSaved, readReplays, storeOpen, storeReplays, storeSaved, takeIn, toShared } from './device.js';
-import { RULES, fromRecord, startedAt, withRecord } from './shared.js';
+import { RULES, fromRecord, isArchived, startedAt, withRecord } from './shared.js';
 
 /** Racing has a shared save of its own, set in .env.production. Development has none unless .env.local says so. */
 const SAVE = {
@@ -39,6 +40,21 @@ export function useRacing() {
   const adopt = useCallback((news) => { keepCopy(); change((old) => takeIn(old, news)); }, [change]);
   const cloudStatus = useCloudSave(SAVE, shared, adopt);
 
+  /**
+   * The Umbra chance of every heat goes into the Codex with it. It is counted once the heat is over, a
+   * little at a time, and also for heats from before it was kept, if this device can still race them.
+   */
+  useEffect(() => {
+    for (const { id, heats } of saved.races) {
+      for (const [i, heat] of heats.entries()) {
+        const again = heat.length < 8 && watchAgain(heat, replays[id]?.[i]);
+        if (!again) continue;
+        return oddsSoon(again.racers, (share) => change((old) => ({ ...old, races: old.races.map((race) => (race.id === id ? { ...race, heats: race.heats.map((h, n) => (n === i ? [...h.slice(0, 7), Math.round(share * 100)] : h)) } : race)) })));
+      }
+    }
+    return undefined;
+  }, [saved.races, replays, change]);
+
   /** Your mounts as the pages show them, each with its whole record. */
   const mounts = useMemo(() => Object.fromEntries(Object.entries(saved.mounts).map(([id, mount]) => [id, withRecord(mount)])), [saved.mounts]);
 
@@ -62,8 +78,9 @@ export function useRacing() {
         : { ...old, races: old.races.filter((r) => r.id !== id), gone: [id, ...old.gone] }));
       changeReplays((old) => Object.fromEntries(Object.entries(old).filter(([other]) => other !== id)));
     },
+    /** All but the archive. */
     clearRaces: () => {
-      change((old) => ({ ...old, races: [], examples: [], gone: [], cleared: Math.max(old.cleared, ...old.races.map((r) => startedAt(r.id))) }));
+      change((old) => ({ ...old, races: [], gone: old.gone.filter(isArchived), cleared: Math.max(old.cleared, ...old.races.map((r) => startedAt(r.id))) }));
       changeReplays(() => ({}));
     },
   };

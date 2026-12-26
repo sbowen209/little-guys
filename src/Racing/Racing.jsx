@@ -23,14 +23,14 @@ import CircuitScreen from './ui/CircuitScreen.jsx';
 import CircuitBoard, { QuickResult } from './ui/ResultScreen.jsx';
 import QuickScreen from './ui/QuickScreen.jsx';
 import StableScreen from './ui/StableScreen.jsx';
-import HistoryScreen from './ui/HistoryScreen.jsx';
+import CodexScreen from './ui/CodexScreen.jsx';
 import RaceScreen from './ui/RaceScreen.jsx';
 
 const TABS = [
   { page: 'circuit', label: 'Wager circuit', short: 'Circuit', icon: 'M6 22V3h12.500L15.500 8l3 5H6' },
   { page: 'quick', label: 'Quick race', short: 'Quick', icon: 'M4 5l7 7-7 7M12.500 5l7 7-7 7' },
   { page: 'stable', label: 'Stable', icon: 'M3 11L12 4l9 7M5.500 9.500V20h13V9.500M9.500 20v-6.500h5V20' },
-  { page: 'history', label: 'History', icon: 'M12 7v5.500l3.500 2M3.800 9.500a8.700 8.700 0 1 1-.3 5M3.500 4.500v5h5' },
+  { page: 'codex', label: 'Codex', icon: 'M12 7v5.500l3.500 2M3.800 9.500a8.700 8.700 0 1 1-.3 5M3.500 4.500v5h5' },
 ].map((tab) => ({ ...tab, href: PAGES[tab.page] }));
 
 const BET = 100;
@@ -99,7 +99,7 @@ export default function Racing({ onBack }) {
   };
   const done = () => {
     if (running.kind === 'circuit' && !running.again) store.finishHeat(running.race);
-    if (running.kind !== 'history') setLast(running);
+    if (running.kind !== 'codex') setLast(running);
     setRunning(null);
   };
   const watch = () => setRunning({ ...last, again: true });
@@ -131,7 +131,7 @@ export default function Racing({ onBack }) {
               ? <QuickResult last={last} onAgain={runQuick} onWatch={watch} onChange={() => setLast(null)} />
               : <QuickScreen pair={pair} onPair={setPair} onStart={runQuick} />)}
             {page === 'stable' && <StableScreen mounts={mounts} onEdit={store.editMount} />}
-            {page === 'history' && <HistoryScreen saved={saved} mounts={mounts} replays={store.replays} onWatch={(race) => setRunning({ kind: 'history', ...race })} onRemove={store.removeRace} onClear={store.clearRaces} onCircuit={() => go('circuit')} />}
+            {page === 'codex' && <CodexScreen saved={saved} replays={store.replays} onWatch={(race) => setRunning({ kind: 'codex', ...race })} onRemove={store.removeRace} onClear={store.clearRaces} onCircuit={() => go('circuit')} />}
           </>
         )}
       </div>

@@ -1,11 +1,11 @@
 /**
- * One mount on the track, with its name above its head and what is on it behind its back. The browser
+ * One mount on the track, with what is on it behind its back. Its ring says whose it is: its name is in the bars. The browser
  * moves it: a journey is one animation along the track (course.js), a point for every space, and how
  * its body moves on the way is a class in race.css.
  */
 
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { TRACK } from '../rules/track.js';
+import { leapFor } from './course.js';
 import { artOf, drawnFacing, heightOf } from './looks.js';
 import Loop from './Loop.jsx';
 import { useLoop } from './loops.js';
@@ -80,12 +80,11 @@ function Aura({ slowed, charged, strides, pose, n, speed, light }) {
 
 /**
  *   now       its pose, its journey, where it stands and what is on it (scenes.js)
- *   below     its name goes under its feet (nameBelow in course.js)
  *   light     this is a phone (loops.js)
  */
-function Racer({ course, racer, side, now, speed, below, acting, light }) {
+function Racer({ course, racer, side, now, speed, acting, light }) {
   const lane = side;
-  const { step, at, journey, statuses, slowed, charged, strides } = now;
+  const { step, journey, statuses, slowed, charged, strides } = now;
   const drawn = drawnFacing(racer.look);
   const { body, flip, arrived } = useJourney({ course, lane, journey, speed, drawn });
   const pose = ON_THE_WAY.has(now.pose) && arrived === journey ? 'idle' : now.pose;
@@ -94,7 +93,7 @@ function Racer({ course, racer, side, now, speed, below, acting, light }) {
   const spot = course.spot(step, lane);
   const high = heightOf(racer.look);
   return (
-    <div ref={body} className={`rc-racer rc-racer--${side ? 'foe' : 'own'} is-${pose} ${acting ? 'is-acting' : ''} ${below ? 'is-below' : ''}`} style={{ transform: place(spot), zIndex: Math.round(spot.y), '--high': `${high}px`, '--away': -spot.faces, '--time': `${journey?.time ?? 0}ms` }}>
+    <div ref={body} className={`rc-racer rc-racer--${side ? 'foe' : 'own'} is-${pose} ${acting ? 'is-acting' : ''}`} style={{ transform: place(spot), zIndex: Math.round(spot.y), '--high': `${high}px`, '--leap': `${leapFor(course, spot, high).toFixed(0)}px`, '--away': -spot.faces, '--time': `${journey?.time ?? 0}ms` }}>
       <span className="rc-racer__shadow" />
       <span className="rc-racer__ring" />
       <div ref={flip} className="rc-racer__flip" style={{ transform: `scaleX(${spot.faces * drawn})`, '--n': drawn }}>
@@ -106,7 +105,6 @@ function Racer({ course, racer, side, now, speed, below, acting, light }) {
           {statuses.map(({ id, icon, hex, good, amount }) => <span key={id} className={`sq-tag ${good ? 'is-good' : ''}`} style={{ '--s': hex }}><RaceIcon of={icon} />{amount && <b>{amount}</b>}</span>)}
         </span>
       )}
-      <span className="rc-plate" style={{ '--p': course.readouts, maxWidth: course.plate }}><b>{racer.name}</b><i>{Math.min(at, TRACK.length)}</i></span>
     </div>
   );
 }

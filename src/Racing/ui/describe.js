@@ -15,7 +15,7 @@ export const STATS = {
 };
 export const STAT_IDS = Object.keys(STATS);
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const spaces = (n) => plural(n, 'space');
 export const money = (n) => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US')}`;
 export const signed = (n) => (n > 0 ? `+${money(n)}` : money(n));

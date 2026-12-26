@@ -7,6 +7,7 @@
  *   saved = {
  *     mounts: { id: mount }                 as in shared.js
  *     races: [{ id, heats, when? }]         newest first, as in shared.js, without a limit
+ *     archived: [{ id, heats, when? }]      those from August 2026 and earlier: what the game brings, and what this device had
  *     examples: [{ id, heats, when }]       the invented circuits the first version filled an empty history with
  *     gone, cleared                         as in shared.js
  *   }
@@ -14,7 +15,8 @@
 
 import { TRACK } from '../rules/track.js';
 import { lookByArt, lookId, lookOf } from '../data/mounts.js';
-import { STARTERS, cleanMount, cleanShared, isRemoved, joinRaces, startedAt, withRecord } from './shared.js';
+import { ARCHIVE } from '../data/archive.js';
+import { STARTERS, cleanMount, cleanRace, cleanShared, isArchived, isRemoved, joinRaces, startedAt, withRecord } from './shared.js';
 
 const MOUNTS_KEY = 'playerProfiles';
 const RACES_KEY = 'raceHistory';
@@ -40,14 +42,14 @@ const writeMount = ([id, mount]) => {
   return { id, mountId, skinId, label: `${name} (Lvl ${level})`, speed, jump, turning, level, wins: won, losses: lost, passives, before, raced };
 };
 
-const readHeat = ({ player, opp, profit }) => [lookByArt(player.imagePath), player.level, Math.min(player.position, TRACK.length), lookByArt(opp.imagePath), opp.level, Math.min(opp.position, TRACK.length), profit];
+const readHeat = ({ player, opp, profit, umbra }) => [lookByArt(player.imagePath), player.level, Math.min(player.position, TRACK.length), lookByArt(opp.imagePath), opp.level, Math.min(opp.position, TRACK.length), profit, umbra];
 const writeRace = ({ id, heats, when }) => {
   const side = (heat, look, level, position, isPlayer) => ({ id: `${isPlayer ? 'player' : 'opp'}_heat_${heat}`, name: `${lookOf(look).name}${isPlayer ? '' : ' (AI)'}`, imagePath: lookOf(look).art, level, position, isPlayer });
   return {
     id, date: when ?? new Date(startedAt(id)).toLocaleString(), counted: true,
     totalProfit: heats.reduce((n, heat) => n + heat[6], 0),
-    heats: heats.map(([look, level, at, rival, rivalLevel, rivalAt, profit], i) => ({
-      heatIndex: i + 1, profit, maxPos: TRACK.length, winnerId: `${at === TRACK.length ? 'player' : 'opp'}_heat_${i}`,
+    heats: heats.map(([look, level, at, rival, rivalLevel, rivalAt, profit, umbra], i) => ({
+      heatIndex: i + 1, profit, umbra, maxPos: TRACK.length, winnerId: `${at === TRACK.length ? 'player' : 'opp'}_heat_${i}`,
       player: side(i, look, level, at, true), opp: side(i, rival, rivalLevel, rivalAt, false),
     })),
   };
@@ -60,18 +62,21 @@ const each = (value, read) => (Array.isArray(value) ? value : []).map((item) => 
 export const readSaved = (get) => {
   const { gone, cleared } = cleanShared(parse(get(REMOVED_KEY)));
   const mounts = Object.fromEntries(each(parse(get(MOUNTS_KEY)), (p) => { const mount = readMount(p); return mount && [p.id, mount]; }));
-  const saved = { ...cleanShared({ mounts, gone, cleared }), races: [], examples: [] };
+  const saved = { ...cleanShared({ mounts, gone, cleared }), races: [], archived: [], examples: [] };
 
   const stored = each(parse(get(RACES_KEY)), (r) => ({ id: String(r.id), when: r.date, counted: r.counted === true, heats: r.heats.map(readHeat) }));
   // Checked one by one, so none is lost for want of room.
   const checked = stored.map(({ id, when, counted, heats }) => {
     const example = isExample(id);
-    const [race] = cleanShared({ races: [{ id: example ? '1000000000000' : id, heats }] }).races;
+    const race = cleanRace({ id: example ? '1000000000000' : id, heats });
     return race && { id, heats: race.heats, when, counted: counted || example, example };
   }).filter(Boolean);
   saved.examples = checked.filter((r) => r.example).map(({ id, heats, when }) => ({ id, heats, when }));
-  const real = checked.filter((r) => !r.example && !isRemoved(saved, r.id));
-  saved.races = joinRaces(real.map(({ id, heats, when }) => ({ id, heats, when })));
+  // Clearing the history leaves the archive alone.
+  const real = checked.filter((r) => !r.example && !(isArchived(r.id) ? gone.includes(r.id) : isRemoved(saved, r.id)));
+  const plain = (list) => list.map(({ id, heats, when }) => ({ id, heats, when }));
+  saved.races = joinRaces(plain(real.filter((r) => !isArchived(r.id))));
+  saved.archived = joinRaces(plain(real.filter((r) => isArchived(r.id))), ARCHIVE);
 
   // Circuits run in the first version that nobody has added up yet. Its record of a mount was one
   // number, which they are already in, so what they won is taken out of the rest.
@@ -98,10 +103,10 @@ export const readSaved = (get) => {
   return saved;
 };
 
-/** Everything to store, as { key: text }. */
-export const writeSaved = ({ mounts, races, examples, gone, cleared }) => ({
+/** Everything to store, as { key: text }. Archived circuits that only the game brought are not stored again. */
+export const writeSaved = ({ mounts, races, archived = [], examples, gone, cleared }) => ({
   [MOUNTS_KEY]: JSON.stringify(Object.entries(mounts).map(writeMount)),
-  [RACES_KEY]: JSON.stringify([...races, ...examples].map(writeRace)),
+  [RACES_KEY]: JSON.stringify([...races, ...archived.filter((race) => !ARCHIVE.includes(race)), ...examples].map(writeRace)),
   [REMOVED_KEY]: JSON.stringify({ gone, cleared }),
 });
 
