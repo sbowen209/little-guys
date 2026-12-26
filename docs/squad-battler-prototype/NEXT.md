@@ -22,6 +22,6 @@ can be seen. No rule or number changed: the same seeds give the same fights as c
 
 Waiting for the owner:
 - **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`.
-- **The lords have not been balanced** for the reworked pets, and their season has not been played again, so one test about it fails.
+- **The lords' season has not been played again** since they got new teams and levels (2026-12-26), so one test about it fails and the league still shows the records of the old teams. When the owner says so: `lords.mjs --season`. How hard each lord is now is in `DECISIONS.md` under "The lords' new teams".
 - **Hunting Fox has not been measured** since its Red Herring takes its Distracted along (2026-12-25), so the test about the tier list fails too. The owner chose this.
 - **New pictures for the two wild Hellhounds.** The ones in the game are placeholders the owner does not like. Wait for the owner's idea before making more.

@@ -48,7 +48,8 @@ test('every move has a look, and everything a look names is drawn', () => {
 });
 
 test('no two pets of Conga fight alike, and no special looks like a basic attack', () => {
-  const conga = Object.keys(UNITS).filter((id) => regionOf(id) === 'Conga');
+  // A variant fights like the pet it comes from: Hellberus bites like Cerberus.
+  const conga = Object.keys(UNITS).filter((id) => regionOf(id) === 'Conga' && !UNITS[id].variantOf);
   assert.equal(conga.length, 20);
   const basics = conga.map((id) => UNITS[id].attack.vfx);
   const specials = conga.map((id) => UNITS[id].special.vfx);

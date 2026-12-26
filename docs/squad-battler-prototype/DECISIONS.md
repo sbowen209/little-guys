@@ -21,7 +21,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Single fights are against the lords' own teams, at their league levels and with their Ace. You click one in a row you can scroll, and fight it with any five of your pets.
 
 ## Pets
-- Sprinkles is the Birthday Phoenix (id `birthday_phoenix`). Fruit Punch is a Sasquash. Hellberus is a variant of Cerberus, owned only by Lord Graves.
+- Sprinkles is the Birthday Phoenix (id `birthday_phoenix`). Fruit Punch is a Sasquash. Hellberus is a variant of Cerberus, owned only by Lord Graves. It is from Conga, bred there from a Cerberus and a Hellhound from Eldrazi (the owner, 2026-12-25; the owner left open which Conga pet, and Cerberus is not confirmed).
 - Hellberus has everything Cerberus has, slightly better Health, Attack and defences, and Soul Toll. If it is too strong, weaken Soul Toll, not its stats.
 - Sprinkles' special (Birthday Beam) does no damage. It picks one random standing pet from the whole arena: several random buffs for an ally, several random debuffs for an enemy. An earlier brief gave this to Fruit Punch by mistake: Fruit Punch keeps Ground Pound.
 - Surprise! sends every pet on both sides to a random cell anywhere in its own 3x3 grid.
@@ -44,12 +44,20 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Every lord's Aces but Crumb's are a level above what they would otherwise be.
 - The jump in difficulty at Lady Hollow stays: a careful player beats the lord before her 57% of the time, and her 24%.
 - A lord's record is their season: every lord against every other lord twice, 18 matches each, worked out by simulation (`data/standings.js`). The league is ranked by it. Your own matches are not in it. It is not the same as how hard a lord is for you.
-- Balancing the pets matters more than balancing the lords for now (the owner, 2026-12-25). The new pets went straight into the lords' teams: levels are as they were, and only pets whose role changed moved cells.
+- Balancing the pets matters more than balancing the lords for now (the owner, 2026-12-25). The new pets first went straight into the lords' old teams. The teams were then made anew: see "The lords' new teams".
 - **Until the owner says otherwise, do not redo the lords' season or other league-wide measuring** (2026-12-25): no `lords.mjs`, with or without `--season`, and no league retuning. After a change to a pet, the test that says the season is out of date will fail. Leave it failing, and say so.
 - **Hunting Fox was not measured again after its Red Herring got weaker** (the owner, 2026-12-25). So the test about the tier list fails, next to the one about the season, and the tier list still shows its strength from before. The next `power.mjs --save` settles it. Say so, and do not run it for this alone.
 - Lords climb steadily in difficulty. The top lord should beat Virgil fairly easily at his current levels.
 - Stagnation starts after round 10 (the owner, 2026-12-25). Fights average about 10.5 rounds with it. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
+
+### The lords' new teams, asked for by the owner on 2026-12-25
+The owner asked for teams whose pets work together, and for the top lord to have a Conga team with Hellberus as its Ace. The rest is not confirmed:
+- **Every team has an idea**, said in the line above it in `data/lords.js`: for example stuns from several pets at once, Bleeds and Quills for pets that hit often, or a support that charges slow specials. Keep those lines true when a team changes.
+- **Lord Graves is from Conga now**, so nine lords are, and only Lady Hollow is from Eldrazi. It has three wild pets left, so she keeps the two Hellhounds in both teams.
+- **Levels**: six lords kept theirs. On 2026-12-26 the owner asked for the lords out of place to be fixed. Average levels went from 3.2 to 2.7 for Trotter, 2.6 to 2.2 for Weathervane, 3.2 to 3.5 for Hollow and 3.1 to 3.9 for Cinder. No team changed.
+- **How hard they are now**, as the share a careful player wins, give or take 3 to 6: Crumb 54%, Applewhite 58%, Trotter 52%, Bristle 56%, Weathervane 50%, Hollow 21%, Cinder 16%, Fang 10%, Storme 3%, Graves 0%. The first five are close matches, the jump is at Lady Hollow again, and from there it climbs to Graves, who won all 240 matches.
+- **The records in the league are from the old teams**, and so is the order of the league.
 
 ### Chosen while building the notes on 2026-12-25, not confirmed
 - **Poison** wears off like Burn: every stack has a 1 in 3 chance to go after each round. It does 3 a stack.
@@ -157,7 +165,7 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 | `npx eslint src/SquadBattler` and `npm run build` | lint and build. The build finds broken CSS that lint does not |
 | `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. About a minute, or 5 with `--save`. `--tune 6` suggests new stats, `--save` rewrites `data/measured.js` |
 | `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 8 minutes, or 1 with `--teams`. `--tune 4` suggests new growth |
-| `node src/SquadBattler/tests/lords.mjs` | how hard each lord is for you, about 90 seconds. `--season` plays the lords against each other and rewrites `data/standings.js` |
+| `node src/SquadBattler/tests/lords.mjs` | how hard each lord is for you, about 9 minutes. `--season` plays the lords against each other and rewrites `data/standings.js` |
 | `node src/SquadBattler/tests/balance.mjs`, `roles.mjs` | five fixed teams and formations; whether roles feel right |
 | `node src/SquadBattler/tools/small-art.mjs` | run after adding or changing a sprite, or a test fails |
 

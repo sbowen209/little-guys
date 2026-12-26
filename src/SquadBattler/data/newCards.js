@@ -10,7 +10,8 @@
  * Fruit Punch, a Sasquash, came with a name and a picture. Its role, types and stats are a first
  * draft, in the range of Virgil's other pets.
  *
- * Hellberus is a variant of Cerberus, from Eldrazi, and came with a name and a picture too.
+ * Hellberus is a variant of Cerberus and came with a name and a picture too. It is from Conga, where
+ * it was bred from a Cerberus and a Hellhound from Eldrazi.
  */
 
 import { ELEMENT, ROLE } from '../../Pets/data/constants.js';

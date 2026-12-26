@@ -46,19 +46,18 @@ test('there are ten lords, each with ten wild pets in two teams of five', () => 
   }
 });
 
-test('lords keep to their region: eight from Conga, two strong ones from Eldrazi', () => {
+test('lords keep to their region: nine from Conga, and a strong one from Eldrazi', () => {
   for (const id of [...PET_IDS, ...Object.keys(ENEMIES)]) assert.ok(REGIONS.includes(regionOf(id)), `${id} has no region`);
   const eldrazi = LORDS.filter((l) => l.region === 'Eldrazi');
-  assert.equal(eldrazi.length, 2);
-  assert.equal(LORDS.filter((l) => l.region === 'Conga').length, 8);
-  // Weakest first: one is among the best two, and the other in the better half.
-  const [other, best] = eldrazi.map((l) => LORDS.indexOf(l));
-  assert.ok(best >= 8 && other >= 5, `${other} and ${best}`);
+  assert.equal(eldrazi.length, 1);
+  assert.equal(LORDS.filter((l) => l.region === 'Conga').length, 9);
+  // Weakest first: the one from Eldrazi is in the better half.
+  assert.ok(LORDS.indexOf(eldrazi[0]) >= 5, eldrazi[0].name);
   for (const lord of LORDS) {
     const stable = stableOf(lord);
     const home = stable.filter((id) => regionOf(id) === lord.region).length;
     if (lord.region === 'Conga') assert.ok(home === 10 && new Set(stable).size === 10, lord.name);
-    // Eldrazi has only five pets of its own, so its lords borrow the rest.
+    // Eldrazi has only three wild pets, so its lord keeps some twice and borrows the rest.
     else assert.ok(home >= 5, `${lord.name} has only ${home} from Eldrazi`);
   }
 });

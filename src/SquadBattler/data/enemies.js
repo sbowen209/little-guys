@@ -146,7 +146,7 @@ const KITS = {
   /* ── Variants ───────────────────────────────────────────────────── */
   hellberus: {
     variantOf: 'cerberus',
-    about: 'Everything Cerberus can do, with slightly better stats. Every time anyone in the arena is knocked out, it deals more damage for the rest of the fight.',
+    about: 'Bred in Conga from a Cerberus and a Hellhound from Eldrazi. It does everything Cerberus can, with slightly better stats, and hits harder every time anyone in the arena is knocked out.',
     reach: 'melee', passives: ['soul_toll', 'twin_heads', 'rivalry'], size: 1.25, boss: true, look: { vfx: 'hellbite', tint: '#f87171' },
     special: { name: 'Hellfangs', attack: 'melee', shape: 'column', power: 84, spill: 0.9, pick: 'widest', spoils: [{ status: 'strength' }], vfx: 'twinbite' },
   },
