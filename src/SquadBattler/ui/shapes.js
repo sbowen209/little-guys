@@ -41,6 +41,10 @@ export const DROPLET = 'M0-10C6-2 8 2 8 5A8 8 0 0 1-8 5C-8 2-6-2 0-10Z';
 export const SPARKLE = 'M0-11 3-3 11 0 3 3 0 11-3 3-11 0-3-3Z';
 export const TUFT = 'M-12 6C-10-6-3-10 0-12 1-6 5-8 11-9 9-2 12 0 13 5 6 9-5 10-12 6Z';
 export const FEATHER = 'M-16 4C-10-8 6-12 17-7 12 5-2 12-16 4Z';
+/** A heart as in the cartoons. */
+export const HEART = 'M0 12C-14 2-15-3-13.500-7.500-12-12-5-13 0-6 5-13 12-12 13.500-7.500 15-3 14 2 0 12Z';
+/** A cat's paw. */
+export const PAW = 'M-7 6C-7-1 7-1 7 6 7 12-7 12-7 6ZM-10.500-3.500a3 4 0 1 0 .1 0ZM-3.700-9a3 4 0 1 0 .1 0ZM3.900-9a3 4 0 1 0 .1 0ZM10.700-3.500a3 4 0 1 0 .1 0Z';
 export const PLATE = 'M0-13 11-6V6L0 13-11 6V-6Z';
 
 /**

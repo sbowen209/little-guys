@@ -62,8 +62,8 @@ export const LORDS = [
     { balto: 5, dragon_turtle: 4, bone_boar: 3, quillbacabra: 3, milk_truck: 3, mega_chicken: 3 }),
 
   lord('Conga', 'weathervane', 'Lady Gale Weathervane', '#7dd3fc', 2,
-    'Her pets win by costing you turns: stuns in one team, and Paralyze and Shunt in the other.',
-    // Thunderstorm and Punchdown give Stun Counters to everyone, and Hunting Fox charges both.
+    'Her pets win by costing you turns: stuns and Slow in one team, and Paralyze and Shunt in the other.',
+    // Punchdown gives Stun Counters to everyone, Thunder Mane slows whoever it bites, and Hunting Fox charges both their specials.
     { name: 'The Squall', cells: { 8: 'quillbacabra', 7: 'thunder_lion', 9: 'punchadillo', 5: 'felightning', 2: 'mosstiff' }, ace: 'thunder_lion' },
     // Paralyze, Shunt and a stun, while the Mallard's Bleeds go on hurting. Milk Truck in front is hit often, so it heals often.
     { name: 'The Cold Front', cells: { 8: 'terror_terrier', 7: 'milk_truck', 5: 'watthog', 4: 'mega_chicken', 2: 'bellybummer' }, ace: 'watthog' },
@@ -98,8 +98,8 @@ export const LORDS = [
     { cerberus: 5, balto: 5, wild_cat: 4, famine_wolf: 4, bone_boar: 4, mega_chicken: 4, gnollbacabra: 4, terror_terrier: 4 }),
 
   lord('Conga', 'storme', 'Lord Alaric Storme', '#38bdf8', 3,
-    'Thunder Lion leads a team that stuns you, and Cerberus one that keeps it safe between two tanks.',
-    // Three Stunners share their Stun Counters, and Terror Terrier goes for whoever is closest to a stun. Watthog adds Paralyze.
+    'Thunder Mane leads a team that stuns and slows you, and Cerberus one that keeps it safe between two tanks.',
+    // Two Stunners share their Stun Counters, and Terror Terrier goes for whoever is closest to a stun. Thunder Mane adds Slow, and Watthog Paralyze.
     { name: 'The Thunderhead', cells: { 8: 'terror_terrier', 7: 'thunder_lion', 9: 'punchadillo', 5: 'watthog', 2: 'bellybummer' }, ace: 'thunder_lion' },
     // Cerberus hits hard and has the lowest defences there are: two tanks cover it, Laughter halves attacks, and Hunting Fox charges it.
     { name: 'The Standard', cells: { 8: 'cerberus', 7: 'dragon_turtle', 9: 'scruffy', 5: 'gnollbacabra', 2: 'felightning' }, ace: 'cerberus' },
@@ -107,10 +107,10 @@ export const LORDS = [
     { thunder_lion: 5, cerberus: 5, dragon_turtle: 4, watthog: 4, scruffy: 4, terror_terrier: 4 }),
 
   lord('Conga', 'graves', 'Lord Magnus Graves', '#facc15', 4,
-    'The champion. Hellberus and Cerberus lead one team, with a tank between them, and Thunder Lion stuns you with the other.',
+    'The champion. Hellberus and Cerberus lead one team, with a tank between them, and Thunder Mane slows you down with the other.',
     // Two supports nearly double how fast both charge, Handicap and Distracted keep them alive, and every knockout feeds Hellberus.
     { name: 'The Three Heads', cells: { 8: 'dragon_turtle', 7: 'hellberus', 9: 'cerberus', 1: 'bellybummer', 3: 'felightning' }, ace: 'hellberus' },
-    // Stuns and Paralyze cost turns while Bleeds go on hurting. Balto pulls covered pets to the front, where the others reach them.
+    // Stuns and Paralyze cost turns and Slow puts them last, while Bleeds go on hurting. Balto pulls covered pets to the front, where the others reach them.
     { name: 'The Long Night', cells: { 8: 'punchadillo', 7: 'thunder_lion', 9: 'balto', 5: 'bone_boar', 2: 'watthog' }, ace: 'thunder_lion' },
     { cells: { 8: 'dragon_turtle', 7: 'hellberus', 9: 'thunder_lion', 5: 'punchadillo', 1: 'felightning' }, ace: 'hellberus' },
     { hellberus: 5, cerberus: 5, thunder_lion: 5 }),

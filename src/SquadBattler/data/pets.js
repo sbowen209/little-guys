@@ -18,6 +18,11 @@
  *              with `retarget`. `shapes` gives each strike a shape of its own, round the same cell
  *     leap     { chances, keep }: the chance of each jump to another enemy, the last one for all after
  *              it, and the share of damage each jump keeps
+ *     lane     it runs down its user's own row. Before that the user moves within its column, to where it hits the
+ *              most. With no enemy in any row it can get to, it waits
+ *     swell    this much more damage to everyone for each one hit past the first
+ *     gathers  { status, power }: takes that status off its own squad first, and gains this much power for each stack
+ *     perStun  [{ status, amount }] placed on the user for every enemy it stunned
  *     split    everyone hit shares the damage evenly, and it grows by this much for each past the first
  *     spill    share of the damage dealt to everyone in the shape except the target (default 1)
  *     pick     who it prefers: a key of PICKS in rules/simulate.js. Otherwise random
@@ -25,7 +30,8 @@
  *     gain     [{ status, amount }] placed on the user.   spoils   the same, for every knockout
  *     give     [{ status, amount }] for every ally a support special covers
  *     heal / shield / cleanse   for support specials, with aim: 'self' | 'mostHurt'. With
- *              `healsOne` only the target is healed
+ *              `healsOne` only the target is healed, and with `beside`, { heal, each }, the others for that
+ *              much, and `each` more for every debuff it cleared off them
  *     summon   puts this decoy (data/decoys.js) in a free cell
  *     using    'defence' hits with physical defence
  *     drain    { power }: rolls the user's Special charge once, takes that much from everyone, and hits
@@ -70,15 +76,19 @@ const KITS = {
   },
   fish_sticks: {
     level: 1,
-    about: 'Fragile melee stunner that deals up to double damage as it loses health. Its special stuns a whole row, and it stuns whoever knocks it out.',
-    reach: 'melee', passives: ['dolphangs', 'last_bite'], size: 1,
-    look: { vfx: 'bite', tint: '#7dd3fc' },
-    special: { name: 'Sonic Boom', attack: 'hybrid', shape: 'row', power: 40, pick: 'widest', inflict: [{ status: 'stun' }], vfx: 'ring' },
+    about: 'Fragile stunner that can hit anyone, and whose sound waves send enemies to other cells. Its special runs down a whole row, and it stuns whoever knocks it out.',
+    reach: 'hybrid', kind: 'affinity', passives: ['sonic_boom', 'sonic_swan_song'], size: 1,
+    look: { vfx: 'ring', tint: '#38bdf8' },
+    special: {
+      name: 'Sonar Wave', attack: 'hybrid', shape: 'row', lane: true, power: 78, swell: 0.2,
+      inflict: [{ status: 'counter' }, { status: 'disoriented' }], perStun: [{ status: 'block', amount: 2 }], vfx: 'sonar',
+    },
   },
   celery: {
     level: 1,
     about: 'Very frail, high-damage melee attacker with two blades that take turns: one tears through shields and leaves Bleed, the other cuts away buffs and healing. Its special hits everyone in an X.',
-    reach: 'melee', passives: ['slice_and_dice', 'sharpen'], size: 1.1,
+    // The picture looks left. The Pet Battler's card says right, and stays as it is.
+    faces: 'left', reach: 'melee', passives: ['slice_and_dice', 'sharpen'], size: 1.1,
     look: { vfx: 'slash', tint: '#2dd4bf' },
     special: { name: 'X-Saber', attack: 'hybrid', shape: 'saber', power: 74, vfx: 'saber' },
   },

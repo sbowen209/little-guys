@@ -177,7 +177,7 @@ function Travel({ arena, kind, beat, colour, byUid }) {
 /* ── NUMBERS ─────────────────────────────────────────────────────── */
 
 /** These have a picture of their own (Moments.jsx, Behind.jsx), so the word can go when there is much to say. */
-const PICTURED = ['guarded', 'braced', 'softened', 'returned', 'sprung'];
+const PICTURED = ['guarded', 'braced', 'softened', 'returned', 'sprung', 'relieved', 'stepped_in'];
 /** More than one thing to say with a number, and its statuses are badges side by side instead of words. */
 const LINES = 1;
 /** Everything stands on the health bar, this far below the middle of a unit. */
@@ -273,9 +273,9 @@ export const Numbers = memo(function Numbers({ arena, beat, after }) {
 /**
  * Everything else a beat draws. It lies over the units but under their health bars, and it goes when
  * the next beat comes, so two effects are never on top of each other. `fallen` is the uid of whoever
- * was knocked out last.
+ * was knocked out last, and `lives` how many whoever has nine of them had before this.
  */
-function Fx({ arena, beat, fallen }) {
+function Fx({ arena, beat, fallen, lives }) {
   const byUid = new Map(beat.units.map((u) => [u.uid, u]));
   const { type, move, hits, name } = beat;
   const actor = byUid.get(beat.actor);
@@ -283,7 +283,9 @@ function Fx({ arena, beat, fallen }) {
   const look = landing ? LOOKS[move.vfx] : null;
   const helping = type === 'effect' ? beat.cellSide === sideOf(beat.actor) : landing && move.attack === 'wild' && isHelp(beat);
   const colour = landing && !helping ? flying(move) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
-  const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide) : [];
+  /** Whoever was saved by an ally that stepped in took nothing: only a blow that landed has a roll. */
+  const saved = hits.some((h) => h.statuses.includes('stepped_in'));
+  const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide && (!saved || h.roll)) : [];
   /** Celery scraping its blades: its hit says how that went. */
   const honed = name === 'Sharpen' ? hits[0]?.look : null;
   return (
@@ -304,7 +306,7 @@ function Fx({ arena, beat, fallen }) {
       {hits.filter((h) => h.stripped).map((h) => <Severed key={h.uid} arena={arena} unit={byUid.get(h.uid)} keys={h.stripped} />)}
       {hits.filter((h) => h.statuses.includes('reopened')).map((h) => <Severed key={h.uid} arena={arena} unit={byUid.get(h.uid)} keys={['heart']} />)}
       {hits.filter((h) => h.broke > 0).map((h) => <Shards key={h.uid} arena={arena} unit={byUid.get(h.uid)} />)}
-      <Moments arena={arena} beat={beat} byUid={byUid} look={look} />
+      <Moments arena={arena} beat={beat} byUid={byUid} look={look} lives={lives} />
       {type === 'effect' && PLAIN.has(name) && !beat.quick && hits.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind="burst" type="SPIRIT" colour={colour} />)}
       {hits.filter((h) => h.heal > 0).map((h) => <Rising key={h.uid} arena={arena} unit={byUid.get(h.uid)} />)}
     </div>

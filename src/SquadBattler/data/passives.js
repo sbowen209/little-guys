@@ -22,11 +22,16 @@
  *   onFelled       ({ self, target, battle })         its attack knocked an enemy out
  *   onStruck       ({ self, attacker, move, battle }) after surviving a hit
  *   onDodge        ({ self, attacker, battle })       it dodged one
+ *   onAllyFalling  ({ self, ally, battle })           an attack is about to knock out an ally. Can return { stepsIn: true }: the two trade
+ *                                                     places, and it takes the blow instead
+ *   onFalling      ({ self, battle })                 it is about to be knocked out, by anything. Can return { stays: health } to stay up
+ *   onSaved        ({ self, battle })                 it stayed up, and that has been shown
  *   onStun         ({ self, target, counted, basic, battle })  it stunned an enemy; counted = with a third Stun Counter
+ *   onAllyStunned  ({ self, ally, battle })           an ally that was not stunned yet is now
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
  *   onAttacked     ({ self, basic, battle })          after the whole action, whatever became of the target
  *   shuffles       2                both squads move to random cells before anything else (Surprise!)
- *   onHearts       ({ self, battle })                 its Heal Charges just healed someone
+ *   onHearts       ({ self, patient, battle })        its Heal Charges just healed the patient, and itself
  *   onFightStart   ({ self, battle })
  *   onRoundStart   ({ self, round, battle })
  *   onRoundEnd     ({ self, battle })                 with the damage at the end of a round
@@ -67,9 +72,14 @@ const CUTS = 2;
 const SHARP = 1 + T.SHARP;
 const SHUNTS_EVERY = 3;
 const QUILLS = [4, 5, 6, 7, 8];
+const CARE = 8;
+const LIVES = 9;
+/** The die that says how many lives it takes to get away once. */
+const LIVES_DIE = 6;
 const TUMBLE_STEP = 0.06;
 const TUMBLE_MOST = 0.3;
 
+const livesOf = (self) => self.memo.lives ?? LIVES;
 const neighbours = (self, allies) =>
   allies.filter((ally) => ally !== self && ally.alive !== false && areAdjacent(ally.cell, self.cell));
 const partnerOf = (self, allies) => neighbours(self, allies).find((ally) => ally.passives.includes('lovey_dovey'));
@@ -113,18 +123,18 @@ export const PASSIVES = {
     },
   },
 
-  dolphangs: {
-    name: 'Dolphangs',
-    text: 'The closer to being knocked out, the harder it hits, up to double damage.',
-    dealt: ({ self }) => 2 - self.hp / self.maxHp,
+  sonic_boom: {
+    name: 'Sonic Boom',
+    text: 'Basic attacks add 1 Disoriented: at the end of its turn the enemy moves to a random free cell of its own grid.',
+    attack: { inflict: [{ status: 'disoriented' }] },
   },
 
-  last_bite: {
-    name: 'Last Bite',
-    text: 'Stuns whoever knocks it out.',
+  sonic_swan_song: {
+    name: 'Sonic Swan Song',
+    text: 'When knocked out, stuns whoever did it, and gives it 1 Disoriented and 1 Vulnerable.',
     onKO: ({ self, killer, battle }) => {
       if (!killer?.alive) return;
-      battle.effect(self, 'Last Bite', () => battle.inflict(self, killer, { status: 'stun' }), [killer.cell], killer.side);
+      battle.effect(self, 'Sonic Swan Song', () => { for (const status of ['stun', 'disoriented', 'vulnerable']) battle.inflict(self, killer, { status }); }, [killer.cell], killer.side);
     },
   },
 
@@ -330,16 +340,20 @@ export const PASSIVES = {
     onStruck: ({ self, battle }) => battle.inflict(self, self, { status: 'energized' }),
   },
 
-  electrofang: {
-    name: 'Electrofang',
-    text: 'Attacks have a 1 in 2 chance to add another Stun Counter.',
-    attack: { inflict: [{ status: 'counter', amount: 1, chance: 1 / 2 }] },
-  },
-
-  electrocyclone: {
-    name: 'Electrocyclone',
-    text: (n) => `When hit, 25% chance to gain Zaptap: until the end of next round, it shocks anything that hits it for ${n(20)}.`,
-    onStruck: ({ self, battle }) => battle.inflict(self, self, { status: 'zaptap', amount: 20, chance: 0.25 }),
+  /* No notes: ours. */
+  nine_lives: {
+    name: 'Nine Lives',
+    text: `Has nine lives. When it would be knocked out it loses 1 to ${LIVES_DIE} of them instead, a die roll. With any left it leaps to a random free cell, and gets back a ninth of its health for every life it still has.`,
+    legendary: true,
+    tally: { icon: 'lives', hex: '#e07a12', label: 'Lives left', most: LIVES, count: livesOf, say: (n) => `${n} of its nine lives left` },
+    onFalling: ({ self, battle }) => {
+      self.memo.lives = Math.max(0, livesOf(self) - battle.rng.die(LIVES_DIE));
+      return self.memo.lives ? { stays: 1 } : {};
+    },
+    onSaved: ({ self, battle }) => {
+      const to = battle.rng.pick(battle.freeCells(self.side)) ?? self.cell;
+      battle.effect(self, 'Nine Lives', () => { battle.move(self, to); battle.revive(self, livesOf(self) / LIVES); }, [to], self.side);
+    },
   },
 
   /* ── The pets of Konga, from their designer's notes ─────────────── */
@@ -474,7 +488,7 @@ export const PASSIVES = {
 
   twin_heads: {
     name: 'Twin Heads',
-    text: 'Basic attacks also hit one unit beside the target in the same column, for 70% damage.',
+    text: 'Basic attacks also hit one unit beside the target in the same column, for 70% damage, if nobody stands in front of it.',
     attack: { shape: 'twin', spill: 0.7 },
   },
 
@@ -597,6 +611,33 @@ export const PASSIVES = {
     name: 'Moment to Strike',
     text: 'The fuller the target\'s special charge, the more its basic attacks do, up to 40% more.',
     dealt: ({ target, basic }) => (basic ? 1 + (0.4 * target.charge) / T.CHARGE_MAX : 1),
+  },
+
+  thunder_charged: {
+    name: 'Thunder-Charged',
+    text: 'Cannot be stunned. When an ally is stunned, it gains 1 Energized, 1 Strength and 1 Block.',
+    immuneTo: 'stun',
+    onAllyStunned: ({ self, battle }) => { for (const status of ['energized', 'strength', 'block']) battle.inflict(self, self, { status }); },
+  },
+
+  electro_shock: {
+    name: 'Electro-shock',
+    text: 'Basic attacks add 1 Slow: the enemy takes its next turn last.',
+    attack: { inflict: [{ status: 'slow' }] },
+  },
+
+  caring_heart: {
+    name: 'Caring Heart',
+    text: (n) => `Heals itself for ${n(CARE)} at the start of every round. When its Heal Charges heal an ally, they also clear one debuff off it, at random.`,
+    onRoundStart: ({ self, battle }) => battle.effect(self, 'Caring Heart', () => battle.heal(self, flat(self, CARE), self), [self.cell], self.side, { quick: true }),
+    onHearts: ({ self, patient, battle }) => { if (patient !== self) battle.effect(self, 'Caring Heart', () => battle.washOne(patient), [patient.cell], self.side, { quick: true }); },
+  },
+
+  big_softy: {
+    name: 'Big Softy',
+    text: 'The first time an attack would knock out an ally, Cream Hog trades places with it and takes the blow instead. Once a fight.',
+    tally: { icon: 'softy', hex: '#ec6aa8', label: 'Big Softy', most: 1, count: (self) => (self.memo.softy ? 0 : 1), say: () => 'Will take the next blow that would knock out an ally' },
+    onAllyFalling: ({ self }) => { if (self.memo.softy) return {}; self.memo.softy = true; return { stepsIn: true }; },
   },
 
   webbed_claws: {

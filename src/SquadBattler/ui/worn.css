@@ -29,6 +29,10 @@
 .sq-hexed svg { position: absolute; left: -16px; top: -15px; width: 32px; height: 32px; overflow: visible; animation: sqPuzzle 2s ease-in-out infinite alternate; }
 .sq-hexed path { fill: #c084fc; stroke: #2e1065; stroke-width: 2.5; }
 
+.sq-swirl { left: calc(var(--back) - 17px); top: calc(-1px - var(--room)); width: 34px; height: 34px; overflow: visible; fill: none; stroke: #5eead4; stroke-width: 2.8; stroke-linecap: round; animation: sqSwirl 1.5s ease-in-out infinite alternate; }
+.sq-swirl .is-edge { stroke: #0b3f3a; stroke-width: 6; }
+@keyframes sqSwirl { from { transform: rotate(-150deg) scale(0.94); } to { transform: rotate(190deg) scale(1.06); } }
+
 /* ── On the flank ────────────────────────────────────────────────── */
 .sq-crackle { left: calc(var(--flank, 0px) - 32px); bottom: 18px; width: 64px; height: 60px; overflow: visible; fill: none; stroke: #ffef7a; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; animation: sqCrackle 1.5s steps(1) infinite; }
 /* It jumps, but it hardly flashes. */
@@ -43,6 +47,7 @@
 .sq-stuck path:first-child { stroke: #3a2712; stroke-width: 2.2; }
 .sq-cracked { left: calc(var(--flank) - 29px); bottom: 14px; width: 58px; height: 58px; overflow: visible; fill: none; stroke: #ff6b81; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; animation: sqCarved 1.1s ease-in-out infinite alternate; }
 .sq-cracked .is-edge { stroke: #4a0a17; stroke-width: 15; }
+.sq-bullseye { left: calc(var(--flank) - 21px); bottom: 34px; width: 42px; height: 42px; overflow: visible; animation: sqThud 1.2s ease-in-out infinite; }
 .sq-gash { left: calc(var(--flank) - 32px); bottom: 26px; width: 64px; height: 39px; overflow: visible; animation: sqThud 1.2s ease-in-out infinite; }
 .sq-gash path { stroke-width: 4; }
 @keyframes sqThud { 0%, 60%, 100% { transform: none; } 12% { transform: scale(1.12); } 24% { transform: none; } 36% { transform: scale(1.07); } }
@@ -51,6 +56,10 @@
 /* It stands just above the health bar, and no higher than a paw. */
 .sq-wall { left: -88px; bottom: 7px; width: 176px; height: 31px; overflow: visible; }
 .sq-wall rect { stroke-width: 3.2; }
+
+/* It crawls about at its heels. */
+.sq-snail { left: calc(var(--dir) * -78px - 24px); bottom: 4px; width: 48px; height: 35px; overflow: visible; transform: scaleX(var(--dir)); animation: sqCrawl 2.6s ease-in-out infinite alternate; }
+@keyframes sqCrawl { from { transform: translateX(-6px) scaleX(var(--dir)); } to { transform: translateX(6px) scaleX(var(--dir)) scale(1.04, 0.95); } }
 
 /* ── Behind it ───────────────────────────────────────────────────── */
 .sq-worn > :is(.sq-trapped, .sq-charged, .sq-flames, .sq-fumes, .sq-puddle, .sq-flowers) { z-index: -1; }

@@ -419,6 +419,8 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-outcome > span { display: flex; flex-direction: column; min-width: 0; }
 .sq-outcome__name { font-size: 15px; font-weight: 600; color: var(--text-dim); }
 .sq-outcome b { display: flex; align-items: baseline; gap: 8px; max-width: 330px; margin-block: -4px; padding-block: 4px; overflow: hidden; }
+/* Alone it may take the room of a second one. */
+.sq-outcome:only-child b { max-width: 500px; }
 .sq-outcome em { font-style: normal; font-size: 16px; font-weight: 700; }
 .sq-outcome .is-damage, .sq-outcome .is-heal { font: 900 28px/1.05 Georgia, serif; font-variant-numeric: lining-nums; }
 .sq-outcome.is-aimed em { font: 700 23px/1.1 Georgia, serif; }

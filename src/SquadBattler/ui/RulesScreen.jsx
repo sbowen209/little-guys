@@ -124,16 +124,17 @@ export default function RulesScreen({ onOpen }) {
       <Section id="round" title="A round">
         <ol className="sq-rule__steps">
           <li><strong>The round starts.</strong> Passives that go off every round do so now, and then a storm strikes if there is one.</li>
-          <li><strong>The teams take turns.</strong> A random unit of one side acts, then a random unit of the other, and so on. A coin decides who opens the fight. Everyone acts once a round, and whoever always goes first does.</li>
+          <li><strong>The teams take turns.</strong> A random unit of one side acts, then a random unit of the other, and so on. A coin decides who opens the fight. Everyone acts once a round, and whoever always goes first does. The Slowed wait until everyone else has gone, and then go in any order.</li>
           <li><strong>The round ends.</strong> Burn, Poison and Bleed do their damage, and some of it wears off.</li>
         </ol>
         <h3>What happens in a turn</h3>
         <ol className="sq-rule__steps">
           <li>Lifebloom heals.</li>
-          <li>A stunned unit loses the turn here, before it charges.</li>
+          <li>A stunned unit loses the turn here, before it charges. That clears the stun and all its Stun Counters.</li>
           <li>The unit rolls for special charge.</li>
           <li>Paralyze can cost it the turn.</li>
-          <li>With {T.CHARGE_MAX} charge it uses its special, or loses the turn to Shunt. Otherwise it makes a basic attack, which can miss if it is Distracted.</li>
+          <li>With {T.CHARGE_MAX} charge it uses its special, or loses the turn to Shunt. Otherwise it makes a basic attack, which can go for the wrong cell if it is Distracted.</li>
+          <li>If it is Disoriented, it ends the turn in another cell.</li>
         </ol>
       </Section>
 
@@ -196,7 +197,7 @@ export default function RulesScreen({ onOpen }) {
 
       <Section id="special" title="Specials">
         <p>Every pet starts a fight with {T.CHARGE_START} charge. On each of its turns it rolls for more, anything from 1 to its Special charge stat, and when it is hit it gains {percent(T.CHARGE_HIT_SHARE)} of that stat. At {T.CHARGE_MAX} it uses its special instead of a basic attack, and starts again from nothing.</p>
-        <p>A special with nothing to do waits: a heal when nobody is hurt, a curse when everyone has it. The pet keeps attacking and holds its charge. Weaken, Strength and Distracted only change basic attacks.</p>
+        <p>A special with nothing to do waits: a heal when nobody is hurt, a curse when everyone has it, a wave with nobody in its way. The pet keeps attacking and holds its charge. Weaken, Strength and Distracted only change basic attacks.</p>
         <p>A <strong>storm</strong> does nothing when it is cast. It strikes at the start of the next {STORM.rounds} rounds, even if whoever called it has been knocked out by then. Cast again before its last round is over, it becomes a full storm and strikes every cell.</p>
         <p>An <strong>X</strong> always covers the same five cells of the enemy grid. It does not wait for a target: with nobody in the X, the special goes wrong for good.</p>
         <p>A <strong>decoy</strong> covers whoever stands in front of or behind it and can be hit, but it takes no turns and no keyword sticks to it. A squad with only decoys left has lost.</p>

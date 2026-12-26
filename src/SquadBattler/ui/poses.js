@@ -24,6 +24,7 @@ export const poseOf = (unit, beat) => {
     if (beat.type === 'storm') return 'cast';
     if (beat.type === 'impact' && LOOKS[beat.move.vfx]?.pose) return LOOKS[beat.move.vfx].pose;
     if (beat.name === 'Laughter') return 'laugh';
+    if (beat.name === 'Disoriented') return 'dizzy';
     if (beat.type === 'impact') return !isHit(beat.move) ? 'cast' : beat.move.attack === 'melee' || beat.move.vfx === 'bite' ? 'lunge' : 'shoot';
     if (beat.type === 'assist' || beat.type === 'miss') return 'shoot';
     if (beat.type === 'stunned') return 'dizzy';
@@ -41,10 +42,10 @@ export const poseOf = (unit, beat) => {
  * no more than MOST at once. The badges beside the unit have them all.
  */
 const WORN = [
-  ['stun', 'distracted', 'cackled', 'curse'],
+  ['stun', 'distracted', 'disoriented', 'cackled', 'curse'],
   ['slice', 'dice'],
-  ['trap', 'block', 'zaptap'],
-  ['mortal', 'paralyzed', 'quills', 'rend', 'bleed'],
+  ['trap', 'block', 'zaptap', 'slow'],
+  ['mortal', 'paralyzed', 'vulnerable', 'quills', 'rend', 'bleed'],
   ['burn', 'poison', 'lifebloom', 'damp'],
   ['strength', 'weaken', 'soul'],
 ];

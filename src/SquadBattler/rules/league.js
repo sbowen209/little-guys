@@ -28,9 +28,9 @@ const DECIDER = 2;
 export const drawnFor = (team) => (team === DECIDER ? 1 : 2);
 const WINS_NEEDED = 2;
 
-/** Where pets are put when you have not chosen: melee in front, ranged at the back. */
-const USUAL_CELLS = { melee: [8, 7, 9, 5, 4, 6, 2, 1, 3], ranged: [2, 1, 3, 5, 4, 6, 8, 7, 9] };
-const seat = (cells, id) => ({ ...cells, [USUAL_CELLS[PETS[id].reach].find((cell) => !cells[cell])]: id });
+/** Where pets are put when you have not chosen: melee in front, everyone else at the back. */
+const [IN_FRONT, AT_THE_BACK] = [[8, 7, 9, 5, 4, 6, 2, 1, 3], [2, 1, 3, 5, 4, 6, 8, 7, 9]];
+const seat = (cells, id) => ({ ...cells, [(PETS[id].reach === 'melee' ? IN_FRONT : AT_THE_BACK).find((cell) => !cells[cell])]: id });
 
 const newSquad = (fixed, team) => ({ cells: fixed.reduce(seat, {}), fixed, ace: fixed[0], team });
 

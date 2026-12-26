@@ -1,16 +1,16 @@
 # Squad Battler: decisions so far
 
-What the owner has decided, up to 2026-12-25. `PROMPT.md` is the original brief; this file wins where they differ,
+What the owner has decided, up to 2026-12-26. `PROMPT.md` is the original brief; this file wins where they differ,
 and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when you add it here.
 
 ## Design
-- Every pet has exactly 2 passives. The four legendaries (Fruit Punch, Sprinkles, Syrup, Hellberus) have 3, one of them marked legendary.
+- Every pet has exactly 2 passives. The five legendaries (Fruit Punch, Sprinkles, Syrup, Hellberus, Madcap) have 3, one of them marked legendary.
 - Every unit is one simple card: Role, Defensive affinity, Health, Attack (type), Melee, ranged or hybrid, Physical defence, Affinity defence, Special, Passives. No moves that change with position.
 - Only Pet Battler pets, enemies included. Stay close to the Pet Battler's roles and its special at 100 charge.
 - Dice are welcome (the owner, 2026-12-25). Damage and Special charge are rolled, with advantage and disadvantage as in the friend's notes. An earlier version of this file said "No dice", which the owner never asked for.
 - Fights should last 10 to 12 rounds on average (the owner, 2026-12-25), mostly through health and damage.
 - Leave the playback speed as it is (the owner, 2026-12-25): fights start at 1x, where one now takes about 2 minutes 40 on average, up from 1 minute 28.
-- A friend of the owner wrote notes for the unit types, the keywords and 16 of the wild pets. The owner asked for them to be built on 2026-12-25. They are in the game as "Konga's pets" (`data/enemies.js`, `data/passives.js`), and where the notes and the older lines here differ, the notes win.
+- A friend of the owner wrote notes for the unit types, the keywords and 16 of the wild pets. The owner asked for them to be built on 2026-12-25. They are in the game as "Konga's pets" (`data/enemies.js`, `data/passives.js`), and where the notes and the older lines here differ, the notes win. A second version of the notes came on 2026-12-26: see "The second notes".
 - Types: a good type adds 20% to an affinity attack and 10% to a physical one, and a bad type takes off as much. In the game they are always called "Super effective" and "Resisted", for both kinds of attack (the owner, 2026-12-25). Physical attacks have a type too: the one the pet defends with, except Cerberus (Fire) and Mad Cat (Earth).
 - Tanks cover who stands next to them: when an enemy could pick either, the tank takes over half of its neighbour's chance (75 to 25 next to one ally).
 - There is a rules page in the game (`ui/RulesScreen.jsx`). Its numbers and keywords come from the data, so only its explanations need changing when a rule does.
@@ -36,7 +36,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Weasel Wheeler adds Shunt with every third basic attack (the owner, 2026-12-25), as long as it is not too strong.
 
 ## Balance
-- `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. The 16 pets of the notes have targets from the tiers in the notes instead (A 7.9, B+ 6.6, B 5.8, C+ 4.8, C 4.4, C- 4.1, D+ 3.6). Changed by the owner on 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
+- `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. The pets of the notes have targets from the tiers in the notes instead (A 7.9, B+ 6.6, B 5.8, B- 5.3, C+ 4.8, C 4.4, C- 4.1, D+ 3.6). Changed by the owner on 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
 - Tier cut-offs: S from 9, A from 7, B from 5, C from 4, D below.
 - A level is worth about the same to every pet (within 20%), except Sprinkles and Fruit Punch, who gain 15 to 25% more. Level 1 is the reference: levels never move the tier list.
 - Teams of weak pets are close to Virgil's at an average level of about 3. The bottom four lords are close matches.
@@ -46,10 +46,45 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - A lord's record is their season: every lord against every other lord twice, 18 matches each, worked out by simulation (`data/standings.js`). The league is ranked by it. Your own matches are not in it. It is not the same as how hard a lord is for you.
 - Balancing the pets matters more than balancing the lords for now (the owner, 2026-12-25). The new pets first went straight into the lords' old teams. The teams were then made anew: see "The lords' new teams".
 - **Until the owner says otherwise, do not redo the lords' season or other league-wide measuring** (2026-12-25): no `lords.mjs`, with or without `--season`, and no league retuning. After a change to a pet, the test that says the season is out of date will fail. Leave it failing, and say so.
-- **Hunting Fox was not measured again after its Red Herring got weaker** (the owner, 2026-12-25). So the test about the tier list fails, next to the one about the season, and the tier list still shows its strength from before. The next `power.mjs --save` settles it. Say so, and do not run it for this alone.
 - Lords climb steadily in difficulty. The top lord should beat Virgil fairly easily at his current levels.
 - Stagnation starts after round 10 (the owner, 2026-12-25). Fights average about 10.5 rounds with it. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
+
+### The balance patch, asked for by the owner on 2026-12-26
+- **Distracted**: half the basic attacks of a Distracted pet go for a random other cell than the one it meant to, in reach or not. Before, they always went for an empty one. The bar and the log say "Goes astray", and the hit itself looks like any other.
+  - Not confirmed: all eight other enemy cells are as likely, and an empty one is a miss, also for an attack that hits a shape. A shape lands around the new cell as it would around any target, so it can still touch the pet it was meant for. It never hits the attacker's own side. With both blades sharp, Celery's second blow goes for the pet it first meant to hit.
+- **Stun**: a turn lost to a stun clears the stun and every Stun Counter. A stun no longer piles up, so its badge has no number. A pet can still be stunned anew before its next turn.
+- **Cerberus and Hellberus**: Twin Heads only bites the unit beside the target when nobody stands in front of that one. Basic attacks only (the owner): Twin Fang and Hellfangs still hit the whole column.
+- **Celery** looks at the enemy now: its picture faces left, and the card said right (`faces` in `data/pets.js`). The Pet Battler was left alone.
+- What it did, in 3,000 random fights with the old rules and the new: turns lost to a stun right after another one went from 0.44 to 0.16 a fight, and turns lost to stuns from 4.7 to 4.4. Misses went from 1.5 to 0.8 a fight, with 0.6 hits on someone else. Cerberus and Hellberus bite two in 48% of their basic attacks, down from 59%. Fights still last 10.4 rounds.
+- What it did to the pets, in wins: **Hunting Fox 40% to 33%**, by far the weakest now. Fish Sticks, Terror Terrier, Peanut, Punchadillo and Thunder Lion lost 1 to 2 points, and Cerberus about half a point. No stats were changed.
+
+### The second notes, asked for by the owner on 2026-12-26
+The owner downloaded a second version of the friend's notes. The 16 pets in it are as they were. New are three keywords and three pets, and the owner
+sent new pictures for Gore Boar, Mad Cat and the healing hog, and one of a slim Mad Cat.
+- **Slow**: takes its turn after everyone who is not Slowed, on both sides. **Disoriented**: at the end of its turn it moves to a random free cell of its own
+  grid. **Vulnerable**: 50% more damage from the next basic attack. Each uses up one stack.
+- **Fish Sticks** (C-, the friend's words): a stunner that can hit anyone, with water affinity attacks. **Sonic Boom** gives 1 Disoriented with every basic attack. **Sonic Swan
+  Song** stuns whoever knocks it out, with 1 Disoriented and 1 Vulnerable. **Sonar Wave** runs down its own row, after moving within its column to where it hits the
+  most; more enemies mean more damage; and it gains 2 Block for each one it stuns. With nobody to hit it waits.
+- **Thunder Mane** (B) is what Thunder Lion was: an Affinity Attacker now, not a Stunner. **Thunder-Charged**: cannot be stunned, and gains 1 Energized, 1 Strength and 1 Block when an ally
+  is. **Electro-shock**: 1 Slow with every basic attack. **Lightning-Fang** takes every Stun Counter off its team and does more damage for each.
+- **Cream Hog** (B-) is new: a healer with very high health. **Caring Heart**, **Big Softy** and **Cream Puff** are as in the notes.
+- **The slim Mad Cat is a variant** (the owner): more frail than Mad Cat, with a legendary passive that lifts it to A.
+- **Peanut, Punchadillo, Terror Terrier and Scruffy** gained 3 to 5% on their stats, and Fuzzy, Dovey, Syrup, Celery, Milk Truck and Gnollbacabra lost 1 to 7% on some of theirs. Thunder Mane hands out no more Stun Counters,
+  which made every other stunner weaker, and this puts them back at their targets. Hunting Fox was left alone.
+
+Not confirmed:
+- **Madcap**, the name of the variant, and its passive **Nine Lives**: when it would be knocked out, by anything, it rolls a six-sided die, loses that many of its nine lives, leaps to a random free cell and gets back a ninth of
+  its health for each life left. It gets away 1.4 times a fight on average. Without it, Madcap would be a D (1.8, and it is at 7.6 with it). It has 30% less health than Mad Cat, 22% lower defences and 4% more Attack.
+- **Thunder Mane takes Thunder Lion's place**, id and picture: the notes describe a Balto bred for lightning, and that is what the picture shows. Cream Hog did not take Milk Truck's: the notes say "previously" where a pet replaces another one.
+- **Cream Hog and Madcap are in no lord's team yet**, so you only see them in the unit guide, the rules and the tier list. The owner asked for the lords to be left alone.
+- **Slow beats Kill Command**: a Slowed Balto goes last. A lost turn uses up Slow, but not Disoriented. Whoever knocks out Fish Sticks on its own turn moves at the end of that same turn.
+- **On Thunder Mane Stun Counters go on adding up**, past three, until its special uses them.
+- **Big Softy** works once a fight, for the first ally, and only against attacks. The ally keeps its health and shield, and whatever comes with the blow lands on Cream Hog too. Heal Charges and Cream Puff clear a kind of debuff with all its stacks.
+- **Cream Hog** has low Attack and a very low Special charge. With more it was as strong as Fruit Punch: Big Softy alone is worth 1.6 points of power, and the special as much again. Big Softy goes off in 9 fights out of 10.
+- **Sprinkles** does not hand out the three new keywords.
+- The lords whose teams have Thunder Mane (Weathervane, Storme and Graves) are a little easier than the numbers below say. The lines about their teams were corrected, and no team or level changed.
 
 ### The lords' new teams, asked for by the owner on 2026-12-25
 The owner asked for teams whose pets work together, and for the top lord to have a Conga team with Hellberus as its Ace. The rest is not confirmed:
@@ -64,11 +99,11 @@ The owner asked for teams whose pets work together, and for the top lord to have
 - **Supports** also still charge their allies when they act, by 5. The notes do not mention it.
 - **Two Terror Terriers** do not hand Stun Counters back and forth: the second lets them drop.
 - **A decoy** (Red Herring) covers others and can be hit, but takes no turns, and a squad with only decoys left has lost. Its picture is a painted wooden fish on a post, with the same eye as the ones in Hunting Fox's tail.
-- **When the last Red Herring falls, the Distracted it gave at the start of rounds goes with it** (the owner, 2026-12-25, who saw pets miss long after it was gone). Whoever knocks one out still gains 1, and what Hunting Fox gives with its attacks and dodges stays. Other stacks are used up first. In the rules such stacks are `lent` (`takeBack` in `simulate.js`), and a pet that has none left shows "Focused". In 700 fights, misses after the last herring fell went from about 1,800 to about 1,170. The owner did not want Hunting Fox measured again: see Balance.
+- **When the last Red Herring falls, the Distracted it gave at the start of rounds goes with it** (the owner, 2026-12-25, who saw pets miss long after it was gone). Whoever knocks one out still gains 1, and what Hunting Fox gives with its attacks and dodges stays. Other stacks are used up first. In the rules such stacks are `lent` (`takeBack` in `simulate.js`), and a pet that has none left shows "Focused". In 700 fights, misses after the last herring fell went from about 1,800 to about 1,170.
 - **Fade is now Block**, the same thing. Advantage, Disadvantage, Powerful and Stunt are gone: Ground Pound gives Weaken, and random buffs and debuffs come from the new keywords. The old ones stay in `data/statuses.js` for recorded fights.
 - **Hellberus** has Cerberus's new passives and special.
 - Ids are still the old names (`famine_wolf` is Chupacabra, `bone_boar` Gore Boar, `felightning` Hunting Fox, `bellybummer` Weasel Wheeler, `wild_cat` Mad Cat, `mega_chicken` Malady Mallard). Their pictures are new: see Look.
-- Dragon Turtle, Milk Truck and Thunder Lion are not in the notes, and three empty templates at their end may be meant for them.
+- Dragon Turtle and Milk Truck are not in the notes. Three empty templates at their end may be meant for them.
 
 ### Chosen while building Peanut and Celery on 2026-12-25, not confirmed
 - **Peanut's first passive** had no name, and is called Rolling Thunder.
@@ -152,8 +187,10 @@ Only looks: the same seeds give the same fights, and they last as long as before
 - Not confirmed: on a narrow bar, on a phone on its side, a long name gets smaller letters and an Ace goes without its crown, but keeps its gold rim and gold name. Before, the end of the health number was cut off there. The padlock of Shunt moved in a little, clear of the neighbour's emblem.
 
 ### How a new picture gets in
-- Hunting Fox, Weasel Wheeler, Malady Mallard and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name. Red Herring is only in the Squad Battler, so its file was replaced.
+- Hunting Fox, Weasel Wheeler, Malady Mallard, Gore Boar, Mad Cat and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name. Red Herring is only in the Squad Battler, so its file was replaced.
 - They were made in ChatGPT from a sheet of the four style pets. It can give a truly transparent PNG of 1254 x 1254. Trim it, make the body fully solid (it comes a few percent see-through) and save it as `.webp`. Then run `small-art.mjs`.
+- Gore Boar, Mad Cat, Madcap and Cream Hog came as cut-outs of up to 1568 wide. They are saved at 1254 at most. The cats and the boar are half as wide again as they are
+  high, and a cell has room for 196, so their `size` is about 0.8: a larger one would only push what they wear for their statuses up into the air.
 - There is a tiny round mark by Malady Mallard's tail. It came with the picture and may be ChatGPT's own, so it was left in.
 
 ## Testing

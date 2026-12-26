@@ -8,7 +8,8 @@
 import { sideOf } from './layout.js';
 import { Crackle, Flower, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
-import { BRICK, DROPLET, FIRE, FLAME, FLAME_IN, INK, LEAF, range } from './shapes.js';
+import { PASSIVES } from '../data/passives.js';
+import { BRICK, DROPLET, FIRE, FLAME, FLAME_IN, HEART, INK, LEAF, PAW, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -33,6 +34,10 @@ const Blossom = ({ at, count = 5, late = 0 }) => range(count).map((i) => (
   <span key={i} className="fx-bloom" style={{ left: at.x + (i - (count - 1) / 2) * 34, top: at.y + 50 - Math.abs(i - (count - 1) / 2) * 5, '--late': `${late + ((i * 3) % count) * 0.05}s`, '--size': i % 2 ? 0.98 : 0.74 }}><Flower tone={i % 2 ? 'pink' : 'white'} /></span>
 ));
 
+const HEARTS = ['#ff9fd2', '#ffd6ea', '#f0559f'];
+const HEART_EDGE = '#8a1f57';
+const NINE = PASSIVES.nine_lives.tally.most;
+
 /** Which way a unit's back is: -1 for left, 1 for right. */
 const rearOf = (uid) => (sideOf(uid) === 0 ? -1 : 1);
 
@@ -54,6 +59,28 @@ const MOMENTS = {
   'Shedded Moss': ({ cellAt, beat }) => <Petals at={cellAt(beat.cells[0])} tones={['#7ed957', '#3f8f2f', '#b6ef8a']} count={16} edge="#1f4a17" />,
   Lifebloom: ({ at }) => <Petals at={at} tones={['#ffd1ec', '#f472b6', '#86efac']} count={8} wide={80} />,
   'Charge passed on': ({ at, struck }) => struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="energized" count={4} size={42} tone="#22b8e6" />),
+  /** Cream Hog: a few hearts from whoever it looks after. */
+  'Caring Heart': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={HEARTS} count={6} wide={70} shape={HEART} edge={HEART_EDGE} spin={false} />),
+  /** Thunder Mane: every Stun Counter on its team comes to it. */
+  'Gathers Stun Counters': ({ at, struck, beat }) => struck.filter(({ uid }) => uid !== beat.actor).map(({ uid, place }, i) => <Stream key={uid} from={place} to={at} icon="counter" count={3} size={40} tone="#fff06a" late={i * 0.06} />),
+  /** Fish Sticks: its last song goes to whoever did it. */
+  'Sonic Swan Song': ({ at, struck }) => struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="note" count={5} size={42} tone="#7dd3fc" late={0.1} />),
+  /** Turned round and round, over its back. */
+  Disoriented: ({ at, beat }) => <svg className="fx-lost" viewBox="0 0 24 24" style={{ left: at.x + rearOf(beat.actor) * 40, top: at.y - 62 }} fill="none" strokeLinecap="round">{[['#0b3f3a', 5.6], ['#5eead4', 2.6]].map(([tone, wide]) => <path key={tone} d="M12 12c1.600 0 2 2.200.4 2.700-2.600.8-4.700-1.500-4.200-3.900C8.900 7.400 13 6 16 8c3.600 2.400 3.600 7.600.7 10.300-3.500 3.200-9.200 2.500-12-1.200" stroke={tone} strokeWidth={wide} />)}</svg>,
+  /** Madcap: the lives it has left, and those it has just lost. */
+  'Nine Lives': ({ at, beat, before }) => {
+    const left = beat.units.find((u) => u.uid === beat.actor).tallies?.nine_lives ?? 0;
+    const had = before ?? NINE;
+    return (
+      <span className="fx-lives" style={{ left: at.x, top: Math.max(at.y - 104, at.y + 92 - at.tallest) }}>
+        {range(NINE).map((i) => {
+          const off = i - (NINE - 1) / 2;
+          const kind = i < left ? '' : i < had ? 'is-going' : 'is-lost';
+          return <svg key={i} viewBox="-16 -16 32 32" className={kind} style={{ left: off * 23, top: off * off * 1.7, '--n': i - left }}><path d={PAW} transform={`rotate(${off * 5})`} fill={i < had ? '#ffb347' : '#a89a86'} stroke={INK} strokeWidth="3" paintOrder="stroke" strokeLinejoin="round" /></svg>;
+        })}
+      </span>
+    );
+  },
   /** Hearts from whoever heals to whoever needs it. */
   'Heal Charges': ({ at, struck, beat }) => struck.filter(({ uid }) => uid !== beat.actor).map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="heart" count={5} tone="#4ade80" />),
 };
@@ -84,6 +111,8 @@ const CASTS = {
   plop: ({ cells, arena, beat }) => <Petals at={arena.centre(beat.cellSide, cells[0])} tones={['#a5e3ff', '#d7f3ff']} count={10} wide={110} shape={DROPLET} edge="#1f6f96" spin={false} late={0.06} />,
   /** Gnollbacabra: the mask comes down over the back of one of them, and stays. */
   mask: ({ struck }) => struck.map(({ uid, place }) => <span key={uid} className="fx-mask" style={{ left: place.x + rearOf(uid) * 30, top: place.y - 70 }}><Mask /></span>),
+  /** Cream Hog: hearts from everyone who gets some. */
+  puff: ({ struck }) => struck.map(({ uid, place }, i) => <Petals key={uid} at={place} tones={HEARTS} count={i ? 6 : 9} wide={96} high={90} shape={HEART} edge={HEART_EDGE} spin={false} late={i ? 0.16 : 0.06} />),
   /** Milk Truck: a round for everyone near it. */
   pour: ({ struck }) => struck.map(({ uid, place }, i) => <Petals key={uid} at={place} tones={['#fff', '#dbe6ff']} count={7} wide={76} shape={DROPLET} edge="#7f8fb8" spin={false} late={i ? 0.14 : 0} />),
 };
@@ -98,6 +127,8 @@ const ANSWERS = {
   braced: ({ place }) => <svg className="fx-guard" viewBox="0 0 160 160" style={{ left: place.x - 98, top: place.y - 100, width: 196, height: 196 }} fill="none" strokeLinejoin="round"><path d="M80 8 142 44V116L80 152 18 116V44Z" stroke={INK} strokeWidth="9" /><path d="M80 8 142 44V116L80 152 18 116V44Z" stroke="#a78bfa" strokeWidth="4.500" /></svg>,
   /** Protector: it takes the edge off for everyone. */
   softened: ({ place }) => <svg className="fx-guard" viewBox="0 0 240 150" style={{ left: place.x - 124, top: place.y - 106, width: 248, height: 155 }} fill="none" strokeLinecap="round"><path d="M12 138C12 60 60 12 120 12S228 60 228 138" stroke="#4d453c" strokeWidth="10" /><path d="M12 138C12 60 60 12 120 12S228 60 228 138" stroke="#efe9df" strokeWidth="5.500" /></svg>,
+  /** Big Softy: it takes this one to heart. */
+  stepped_in: ({ place }) => <svg className="fx-guard" viewBox="-20 -18 40 36" style={{ left: place.x - 104, top: place.y - 112, width: 208, height: 187 }} fill="none" strokeLinejoin="round"><path d={HEART} stroke={HEART_EDGE} strokeWidth="2.200" /><path d={HEART} stroke="#ff9fd2" strokeWidth="1.100" /></svg>,
   /** Unphased: straight back to where they came from. */
   returned: ({ place, at }) => <Stream from={place} to={at} icon="counter" count={3} size={38} tone="#a78bfa" late={0.18} />,
   /** Double damage. */
@@ -114,7 +145,8 @@ const beside = (arena, side, { x, y, tallest }) => {
   return { x: x + (x < arena.width / 2 ? 96 : -96), y: y - ahead.y * 112 + 108, tallest: Infinity };
 };
 
-export default function Moments({ arena, beat, byUid, look }) {
+/** `lives` is how many Madcap had before this beat. */
+export default function Moments({ arena, beat, byUid, look, lives }) {
   const actor = byUid.get(beat.actor);
   const at = actor && arena.unit(actor);
   const cellAt = (cell) => arena.centre(beat.cellSide, cell);
@@ -128,7 +160,7 @@ export default function Moments({ arena, beat, byUid, look }) {
   const mouth = type === 'impact' && beat.target !== beat.actor ? beside(arena, actor.side, arena.unit(byUid.get(beat.target))) : at;
   return (
     <>
-      {Moment && <Moment arena={arena} beat={beat} cells={beat.cells ?? []} at={at} cellAt={cellAt} struck={type === 'impact' ? onSide : struck} />}
+      {Moment && <Moment arena={arena} beat={beat} cells={beat.cells ?? []} at={at} cellAt={cellAt} before={lives} struck={type === 'impact' ? onSide : struck} />}
       {type === 'impact' && look?.word && <Shout at={look.pose === 'swoop' ? mouth : at} word={look.word} />}
       {type === 'impact' && struck.flatMap(({ uid, hit, place }) => [...new Set(hit.statuses)].filter((word) => ANSWERS[word]).map((word) => { const Answer = ANSWERS[word]; return <Answer key={`${uid}${word}`} place={place} at={at} mouth={mouth} />; }))}
     </>

@@ -33,6 +33,9 @@ export const Mask = () => (
 );
 const Hexed = () => <span className="sq-hexed"><svg viewBox="0 0 24 24"><path d="M14.500 2A10.200 10.200 0 1 0 22 16.800 8.600 8.600 0 0 1 14.500 2Z" /></svg></span>;
 
+/** A swirl that cannot make up its mind which way to turn. */
+const Swirl = () => <svg viewBox="0 0 24 24" className="sq-swirl" aria-hidden="true">{['is-edge', ''].map((kind) => <path key={kind} className={kind} d="M12 12c1.600 0 2 2.200.4 2.700-2.600.8-4.700-1.500-4.200-3.900C8.900 7.400 13 6 16 8c3.600 2.400 3.600 7.600.7 10.300-3.500 3.200-9.200 2.500-12-1.200" />)}</svg>;
+
 /* ── ON THE FLANK ────────────────────────────────────────────────── */
 
 /** A line with an outline of its own: the wide one lies under the narrow one. */
@@ -58,6 +61,8 @@ const Cracked = () => (
     <Line d="M58 6 50 28 64 40 46 58 60 72 48 104M50 28 26 24M64 40 92 34M46 58 18 66M60 72 88 82" />
   </svg>
 );
+/** Hit here. */
+const Bullseye = () => <svg viewBox="-24 -24 48 48" className="sq-bullseye" aria-hidden="true"><circle r="21" fill="#e11d2e" stroke={INK} strokeWidth="4" /><circle r="13.500" fill="#fff6e6" /><circle r="7" fill="#e11d2e" /></svg>;
 const Gash = () => (
   <svg viewBox="0 0 100 60" className="sq-gash" aria-hidden="true">
     <path d="M4 40 22 26 32 36 46 18 56 32 72 14 80 26 97 12 84 38 74 32 60 48 50 38 36 52 26 42Z" fill="#7f0d24" stroke="#ffc2cc" strokeWidth="3" strokeLinejoin="round" />
@@ -72,6 +77,12 @@ const BRICKS = [[1, 0], [2, 0], [3, 0], [0, 0], [4, 0], [0, 1], [4, 1]];
 const Wall = ({ level }) => (
   <svg viewBox="0 0 190 34" className="sq-wall" aria-hidden="true">
     {BRICKS.slice(0, [3, 5, 7][level - 1]).map(([i, row]) => <rect key={`${row}${i}`} x={6 + i * 36} y={18 - row * 15} width="34" height="13" rx="3.500" fill={(i + row) % 2 ? BRICK.light : BRICK.dark} stroke={BRICK.edge} />)}
+  </svg>
+);
+/** A snail at its heels. */
+const Snail = () => (
+  <svg viewBox="0 0 60 44" className="sq-snail" aria-hidden="true" stroke={INK} strokeWidth="3.500" strokeLinejoin="round" strokeLinecap="round">
+    <path d="M46 18 43 6M51 18 55 7" fill="none" /><path d="M3 40C5 33 14 32 24 32H40C42 26 41 17 48 16 56 16 57 24 55 31 53 38 48 41 41 41H6C4 41 3 41 3 40Z" fill="#c9d36a" /><circle cx="24" cy="21" r="15" fill="#b8733a" /><path d="M24 21c2 0 3 3 0 4-4 1-7-3-6-7 2-5 9-6 12-1 2 4 1 9-3 12" fill="none" strokeWidth="3" />
   </svg>
 );
 const Spikes = () => (
@@ -121,7 +132,7 @@ export const Spiked = memo(function Spiked({ level }) {
 });
 
 const PIECES = {
-  stun: Stars, distracted: Puzzled, cackled: () => <span className="sq-masked"><Mask /></span>, curse: Hexed,
+  stun: Stars, distracted: Puzzled, disoriented: Swirl, vulnerable: Bullseye, slow: Snail, cackled: () => <span className="sq-masked"><Mask /></span>, curse: Hexed,
   paralyzed: Crackle, bleed: Bleeding, quills: Stuck, rend: Cracked, mortal: Gash,
   slice: () => <Carved kind="slice" />, dice: () => <Carved kind="dice" />,
   block: Wall, trap: Spikes, zaptap: Charged,

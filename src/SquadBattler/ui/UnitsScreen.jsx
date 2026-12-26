@@ -14,7 +14,7 @@ import { ENEMIES, VARIANT_IDS } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES } from '../data/roles.js';
 import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
-import { ATTACK_LABEL, ATTACK_TEXT, chargeText, moveEffects, powerText, shapeText, typeMeta, percent } from './describe.js';
+import { ATTACK_LABEL, chargeText, moveEffects, pickText, powerText, shapeText, typeMeta, percent } from './describe.js';
 import { AttackIcon, ShapeIcon, Sprite } from './Parts.jsx';
 import Sheet from './Sheet.jsx';
 
@@ -68,7 +68,7 @@ const matchups = ({ attackType, defenceType, kind }) => {
 /** Status words this unit uses that its own text does not explain. */
 const EXPLAIN = {
   burn: /burn/i, poison: /poison/i, bleed: /bleed/i, mortal: /Mortal Wound/, quills: /\d Quills|Quills:|with Quills/, curse: /\bcurse/i, damp: /Damp/, stun: /\bstun(s|ned)?\b(?! counter)/i,
-  paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
+  slow: /\d Slow\b/, disoriented: /\d Disoriented/, vulnerable: /\d Vulnerable/, paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
 };
 /** Whoever hands out random ones needs all of those explained. */
 const RANDOM = [...RANDOM_BUFFS, ...RANDOM_DEBUFFS].filter((key) => STATUSES[key]);
@@ -132,7 +132,7 @@ function SpecialCard({ unit }) {
         {move.attack === 'wild'
           ? <span className="shrink-0" style={{ color: hex }}><AttackIcon attack="wild" size={30} /></span>
           : <ShapeIcon shape={move.shape} own={help !== unit.wild} help={help} size={34} />}
-        <span><strong className="text-white">{ATTACK_LABEL[move.attack]}.</strong> {ATTACK_TEXT[move.attack]}.<br />{shapeText(move)}.</span>
+        <span><strong className="text-white">{ATTACK_LABEL[move.attack]}.</strong> {pickText(move)}.<br />{shapeText(move)}.</span>
       </p>
       {moveEffects(move).length > 0 && (
         <ul className="mt-2 space-y-0.5 text-sm leading-snug text-stone-300">

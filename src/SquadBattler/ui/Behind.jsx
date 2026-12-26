@@ -93,7 +93,7 @@ const GROUNDS = {
     const long = Math.hypot(dx, dy) || 1;
     return range(6).map((i) => { const t = 0.12 + i * 0.13; const off = i % 2 ? 15 : -15; return <svg key={i} className="fx-ember" viewBox="-13 -20 26 38" style={{ left: at.x + dx * t - (dy / long) * off, top: at.y + dy * t + (dx / long) * off * 0.6 + 34, '--late': `${0.1 + i * 0.03}s` }}><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="2" /><path d={FLAME_IN} fill={FIRE.inner} /></svg>; });
   },
-  /** Thunder Lion: lightning on every enemy at once. */
+  /** Thunder Mane: lightning on whoever it bites, and once, as Thunder Lion, on every enemy. */
   bolts: ({ arena, beat }) => <Lightning arena={arena} side={beat.cellSide} cells={beat.cells.filter((cell) => beat.units.some((u) => u.side === beat.cellSide && u.cell === cell))} />,
   /** Fruit Punch: the ground splits all along the column. */
   crack: ({ places }) => {
@@ -129,6 +129,17 @@ const GROUNDS = {
   bristle: ({ at }) => <Quills at={at} />,
   /** Milk Truck: a pool of it under everyone who gets some. */
   puddle: ({ at, struck }) => struck.map(({ place }, i) => <svg key={i} className="fx-pool" viewBox="0 0 360 150" style={{ left: place.x, top: place.y + 46, '--size': place === at ? 1 : 0.62, '--late': `${place === at ? 0 : 0.14}s` }}><path d="M180 20C226 6 250 34 292 32 340 32 352 66 332 88 344 118 292 134 254 126 222 146 166 142 140 130 96 142 44 132 40 104 6 96 14 54 56 50 78 22 132 30 180 20Z" fill="#fff" stroke="#7f8fb8" strokeWidth="8" /><path d="M176 48C230 40 288 56 292 78S242 112 184 110 74 104 78 80 124 54 176 48Z" fill="#e8eefc" /></svg>),
+  /** Cream Hog: a heap of cream behind everyone who gets some, the largest behind the one it is for. */
+  cream: ({ struck, to }) => struck.map(({ place }, i) => {
+    const main = place.x === to.x && place.y === to.y;
+    const size = (main ? 1 : 0.7) * place.scale;
+    return (
+      <svg key={i} className="fx-cream" viewBox="0 0 200 180" width={262 * size} height={236 * size} style={{ left: place.x - 131 * size, top: place.y + 56 * place.scale - 232 * size, '--late': `${main ? 0 : 0.14}s` }} strokeLinejoin="round" strokeLinecap="round">
+        <g stroke="#a3386f" strokeWidth="6"><path d="M22 176C0 170 2 136 28 132 60 122 140 122 172 132 198 136 200 170 178 176Z" fill="#fff3f8" /><path d="M44 134C24 128 28 98 52 94 76 86 124 86 148 94 172 98 176 128 156 134 130 142 70 142 44 134Z" fill="#ffc2de" /><path d="M66 96C50 90 54 66 74 62 88 58 112 58 126 62 146 66 150 90 134 96 116 102 84 102 66 96Z" fill="#fff3f8" /><path d="M84 64C74 44 92 34 92 12 112 22 128 44 116 64 108 70 92 70 84 64Z" fill="#ffc2de" /></g>
+        <path d="M34 154C70 164 130 164 166 154M62 114C84 122 116 122 138 114" fill="none" stroke="#f7a1c8" strokeWidth="6" />
+      </svg>
+    );
+  }),
   /** Hunting Fox: what it throws lands with a splash. */
   ripple: ({ places }) => <Rings at={places[0]} tone="#7dd3fc" flat />,
   rings: ({ at, tone }) => <Rings at={at} tone={tone} />,
@@ -148,6 +159,13 @@ const MOMENTS = {
   Laughter: ({ at }) => <Rings at={at} tone="#f5c26b" count={2} />,
   /** The fish that nobody can ignore. */
   'Red Herring': ({ at }) => <Rings at={at} tone="#ff6fae" flat />,
+  /** Madcap: off it goes. */
+  'Nine Lives': ({ places: [place], moved }) => <>{moved && <Tracks from={moved} to={place} kind="paws" />}<Rings at={moved ?? place} tone="#ffd9a3" count={2} flat /></>,
+  /** Somewhere else, and not in a straight line. */
+  Disoriented: ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="scuff" bend={46} />,
+  /** Fish Sticks: through the sand as if it were water. */
+  'Lines up': ({ places: [place], moved }) => <>{moved && <Rings at={moved} tone="#7dd3fc" count={2} flat />}<Rings at={place} tone="#7dd3fc" count={2} flat /></>,
+  'Sonic Swan Song': ({ at }) => <Rings at={at} tone="#38bdf8" count={4} />,
   'Swapped places': ({ places: [a, b] }) => <><Tracks from={a} to={b} kind="scuff" bend={34} /><Tracks from={b} to={a} kind="scuff" bend={34} /></>,
   'Dragged away': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="skid" />,
   'Carried to the backline': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="paws" />,

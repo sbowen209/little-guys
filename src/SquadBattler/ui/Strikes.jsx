@@ -8,7 +8,7 @@
  * middle and the attacker to the left of it.
  */
 
-import { CHUNK, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, INK, LEAF, PLATE, QUILL, SPARKLE, TUFT, around, hexagon, range, star } from './shapes.js';
+import { CHUNK, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, HEART, INK, LEAF, PLATE, QUILL, SPARKLE, TUFT, around, hexagon, range, star } from './shapes.js';
 
 /* ── SHARED PIECES ───────────────────────────────────────────────── */
 
@@ -87,8 +87,14 @@ const MARKS = {
   hellbite: () => <Jaws gum="#c2260c" tooth="#fff0d0" mouth="canine" flames size={0.86} />,
   /** Its special: both heads, one after the other. */
   twinbite: () => <><Jaws gum="#c2260c" tooth="#fff0d0" mouth="canine" flames size={0.76} turn={-26} /><Jaws gum="#7a1a03" tooth="#ffe3ad" mouth="canine" flames size={0.86} turn={24} at={0.3} /></>,
-  /** Thunder Lion: teeth of lightning. */
+  /** Thunder Mane: teeth of lightning. */
   zapbite: () => <Jaws gum="#1c8fdc" tooth="#fff06a" jagged />,
+  /** Its special: two fangs of lightning, one from above and one from below. */
+  boltfang: () => <><g className="fx-fangs" fill="#fff06a" stroke="#14548c" strokeWidth="6" strokeLinejoin="round"><path d="M70 0 34 58 58 56 38 116 96 44 68 46 104 0Z" /></g><g className="fx-fangs fx-fangs--low" fill="#fff06a" stroke="#14548c" strokeWidth="6" strokeLinejoin="round"><path d="M110 180 146 122 122 124 142 64 84 136 112 134 76 180Z" /></g><Scatter shape={SPARKLE} count={6} far={92} size={1.15} fill={['#fff27a', '#8fd8ff']} /></>,
+  /** Cream Hog: a heart that bursts into little ones. */
+  smitten: () => <><path className="fx-pow" d="M90 164C16 108 6 78 14 52 24 22 64 16 90 54 116 16 156 22 166 52 174 78 164 108 90 164ZM90 130C136 94 142 76 137 62 130 46 106 50 90 80 74 50 50 46 43 62 38 76 44 94 90 130Z" fill="#ff7fbf" fillRule="evenodd" stroke="#8a1f57" strokeWidth="6" strokeLinejoin="round" /><Scatter shape={HEART} count={7} far={90} size={0.95} fill={['#ff9fd2', '#ffd6ea', '#f0559f']} stroke="#8a1f57" spin={40} /></>,
+  /** Fish Sticks' special: the wave goes right through, and leaves drops in the air. */
+  wash: () => <><g className="fx-tusks" fill="none" strokeLinecap="round">{[[26, 58], [68, 72], [110, 84]].map(([x, tall]) => <g key={x}><path d={`M${x} ${90 - tall}Q${x + 46} 90 ${x} ${90 + tall}`} stroke="#0c4a6e" strokeWidth="17" /><path d={`M${x} ${90 - tall}Q${x + 46} 90 ${x} ${90 + tall}`} stroke="#7dd3fc" strokeWidth="8.500" /></g>)}</g><Scatter shape={DROPLET} count={7} far={92} size={1.1} fill={['#a5e3ff', '#e0f6ff']} stroke="#0c4a6e" /></>,
   /** Terror Terrier: it bites and does not let go. */
   chomp: () => <g className="fx-shake"><Jaws gum="#7c3aed" mouth="canine" size={0.84} /></g>,
   /** Gnollbacabra: crooked yellow teeth. */
@@ -148,6 +154,10 @@ function Volley({ from, to }) {
   const turn = Math.atan2(to.y - from.y, to.x - from.x);
   return range(5).map((i) => <svg key={i} className="fx-dart" viewBox="0 0 80 14" style={{ left: from.x, top: from.y - 24 + (i - 2) * 15, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px`, '--turn': `${turn}rad`, '--late': `${(i % 3) * 0.03}s` }}><path d="M2 7 58 2 78 7 58 12Z" fill={QUILL.light} stroke={QUILL.edge} strokeWidth="2.500" strokeLinejoin="round" /></svg>);
 }
+/** A heart that floats across, swelling as it goes. */
+function Hearts({ from, to }) {
+  return <span className="fx-shade" style={{ left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px` }}><svg className="is-floating" viewBox="-18 -16 36 32"><path d={HEART} fill="#ff7fbf" stroke="#8a1f57" strokeWidth="2.600" strokeLinejoin="round" /><path d="M-8.500-5C-7.500-8-5-8.500-3.500-7" fill="none" stroke="#fff" strokeWidth="2.400" strokeLinecap="round" /></svg></span>;
+}
 /** A dark bolt that spins as it flies. */
 function Shade({ from, to }) {
   return <span className="fx-shade" style={{ left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px` }}><svg viewBox="0 0 80 80">{range(4).map((i) => <path key={i} transform={`rotate(${i * 90} 40 40)`} d="M38 16C48 0 68 0 80 12 64 12 56 20 54 32Z" fill="#6d28d9" stroke={INK} strokeWidth="3.500" strokeLinejoin="round" />)}<circle cx="40" cy="40" r="22" fill="#4c1d95" stroke={INK} strokeWidth="4" /><circle cx="40" cy="40" r="9" fill="#c4b5fd" /></svg></span>;
@@ -171,6 +181,18 @@ function Lance({ arena, beat, from }) {
       <svg viewBox="-6 -4 332 98" strokeLinejoin="round"><path d="M0 45C30 34 34 14 66 20 100 2 160 12 224 22L318 45 224 68C160 78 100 88 66 70 34 76 30 56 0 45Z" fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="6" /><path d="M50 45C110 24 180 28 232 33L300 45 232 57C180 62 110 66 50 45Z" fill={FIRE.inner} /><path d="M120 45 236 39 288 45 236 51Z" fill={FIRE.core} /></svg>
     </span>
   );
+}
+/** Fish Sticks: waves of sound, one after another, down the whole row and out behind it. */
+function Sonar({ arena, beat, from }) {
+  const line = inLine(arena, beat, from);
+  const far = line.at(-1);
+  const [dx, dy] = [far.x - from.x, far.y - from.y];
+  const long = Math.hypot(dx, dy) || 1;
+  return range(4).map((i) => (
+    <svg key={i} className="fx-wave" viewBox="-30 -70 60 140" fill="none" strokeLinecap="round" style={{ left: from.x, top: from.y - 8, '--tx': `${dx + (dx / long) * 90}px`, '--ty': `${dy + (dy / long) * 90}px`, '--turn': `${Math.atan2(dy, dx)}rad`, '--late': `${i * 0.08}s` }}>
+      <path d="M-14-58Q26 0-14 58" stroke="#0c4a6e" strokeWidth="17" /><path d="M-14-58Q26 0-14 58" stroke={i % 2 ? '#e0f6ff' : '#38bdf8'} strokeWidth="9" />
+    </svg>
+  ));
 }
 /** Dragon Turtle's shell, down the row and back again. */
 function Shell({ arena, beat, from }) {
@@ -214,7 +236,7 @@ const PASSAGES = {
   rock: ({ from, to }) => <Lob from={from} to={to} kind="rock" />,
   moss: ({ from, to }) => <Lob from={from} to={to} kind="moss" />,
   milk: ({ from, to }) => <Lob from={from} to={to} kind="milk" />,
-  volley: Volley, shade: Shade, lance: Lance, shell: Shell, gloves: Gloves, siphon: Siphon,
+  volley: Volley, shade: Shade, heart: Hearts, lance: Lance, sonar: Sonar, shell: Shell, gloves: Gloves, siphon: Siphon,
 };
 export function Passage({ kind, arena, beat, byUid }) {
   const Piece = PASSAGES[kind];

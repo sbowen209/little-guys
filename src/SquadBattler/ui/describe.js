@@ -22,6 +22,8 @@ export const ATTACK_TEXT = {
   wild: 'Picks anyone in the arena at random, friend or foe',
   storm: 'Hangs over the enemy squad and strikes from above',
 };
+/** Who a move can pick, in words. */
+export const pickText = (move) => (move.lane ? 'Goes for enemies straight ahead of it, wherever they stand' : ATTACK_TEXT[move.attack]);
 /** Is it a hit? The other specials do no damage, so their type does not matter. */
 export const isHit = (move) => !['support', 'curse', 'wild', 'storm'].includes(move.attack);
 /** Does this beat's move help whoever it lands on? A wild special helps its own side and harms the other. */
@@ -101,18 +103,23 @@ export const moveEffects = (move, might = 1) => {
   if (move.leap) out.push(`Can jump on: ${move.leap.chances.map(percent).join(', then ')}${move.leap.chances.length > 1 ? ' for every jump after' : ' for every jump'}. Each keeps ${percent(move.leap.keep)} of the damage`);
   if (move.drain) out.push('Rolls its special charge once and takes that much from every enemy. The more it takes, the more damage it does. Whoever is left with none gains 1 Shunt');
   if (move.sureWhenAlone) out.push('Always does double damage to an enemy with nobody next to it');
+  if (move.lane) out.push('Moves within its own column first, to the row with the most enemies. With no enemy in a row it can get to, it waits');
+  if (move.swell) out.push(`Everyone takes ${percent(move.swell)} more damage for every enemy it hits past the first`);
+  if (move.gathers) out.push(`First takes every ${STATUSES[move.gathers.status].label} off its own team, and gains ${move.gathers.power} power for each`);
   if (move.shove) out.push(SHOVES[move.shove]);
   if (move.summon) out.push('Puts a decoy in a free cell of its own grid. It has 1 health, and every round it gives each enemy 1 Distracted. When it is knocked out, what is left of that goes, and whoever did it gains 1');
   if (move.using === 'defence') out.push('Hits with its physical defence instead of its attack');
-  if (move.heal) out.push(`Heals ${move.healsOne ? 'the most hurt ally for ' : ''}${n(move.heal)}`);
+  if (move.heal) out.push(`Heals ${move.healsOne || move.beside ? 'the most hurt ally for ' : ''}${n(move.heal)}`);
   if (move.shield) out.push(`Shields for ${n(move.shield)}`);
   if (move.cleanse) out.push('Clears debuffs');
+  if (move.beside) out.push(`Heals the others for ${n(move.beside.heal)}, and ${n(move.beside.each)} more for every kind of debuff it clears off them`);
   for (const effect of move.inflict ?? []) out.push(inflictText(effect));
   for (const { status, amount = 1 } of move.give ?? []) out.push(`${move.gain ? 'Every other ally gains' : 'All of them gain'} ${amountText(amount)} ${STATUSES[status].label}`);
   for (const { status, amount = 1 } of move.gain ?? []) {
     out.push(status === 'zaptap' ? `Until the end of next round, shocks anything that hits it for ${n(amount)}`
       : status === 'trap' ? `Whoever uses up that Block gains ${TUNING.TRAP_QUILLS} Quills` : `Gains ${amountText(amount)} ${STATUSES[status].label}`);
   }
+  for (const { status, amount = 1 } of move.perStun ?? []) out.push(`Gains ${amountText(amount)} ${STATUSES[status].label} for every enemy it stuns`);
   for (const { status, amount = 1 } of move.spoils ?? []) out.push(`Gains ${amountText(amount)} ${STATUSES[status].label} for every knockout`);
   if (isHit(move) && move.shape !== 'single' && move.spill) out.push(`Others hit take ${percent(move.spill)}`);
   if (move.pick) out.push(PICKS[move.pick]);
@@ -130,6 +137,7 @@ export const shapeText = (move) => {
   if (move.summon) return 'A free cell of its own grid';
   if (move.shapes) return 'The target\'s row, then its column';
   if (move.storm) return 'Cells of the enemy grid, at random';
+  if (move.lane) return 'Row: everyone in the row it stands in itself, front to back';
   if (SHAPES[move.shape].fixed) return `${SHAPES[move.shape].label}: ${SHAPES[move.shape].text}`;
   if (move.shape === 'single' && move.attack !== 'support') return 'Single target';
   if (move.attack !== 'support') return `${SHAPES[move.shape].label}: ${SHAPES[move.shape].text}`;
@@ -158,7 +166,7 @@ export const exposure = (cell, named) => {
 
 /** The most pressing status first. */
 export const STATUS_ORDER = [
-  'stun', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'weaken', 'distracted', 'paralyzed', 'burn', 'poison', 'bleed', 'quills', 'rend', 'sliced', 'damp', 'disadvantage', 'counter',
+  'stun', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'burn', 'poison', 'bleed', 'quills', 'rend', 'sliced', 'damp', 'disadvantage', 'counter',
   'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'soul', 'heart', 'punch_drunk',
 ];
 
@@ -170,6 +178,7 @@ export const EVENT_WORDS = {
   dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Charged',
   dodged: 'Dodged', crit: 'Double damage', guarded: 'Block', moved: 'Moved', summoned: 'Decoy',
   sharp: 'Sharp blade', reopened: 'Wound reopens', refocused: 'Focused',
+  stepped_in: 'Steps in', relieved: 'Counters gone',
   braced: 'Impenetrable', softened: 'Protected', returned: 'Sent back', sprung: 'Trap!',
 };
 

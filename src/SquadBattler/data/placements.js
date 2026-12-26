@@ -44,18 +44,22 @@ export const PLACEMENTS = {
     down: 'Very frail for a pet that fights in front, and one round in four its blades come out blunt.',
   },
   fish_sticks: {
-    up: 'Hits up to twice as hard when it is nearly knocked out, stuns a whole row, and stuns whoever finishes it.',
-    down: 'So fragile that it rarely gets more than a hit or two at its strongest.',
+    up: 'Its special hits a whole row, harder the more enemies are in it. Every attack sends someone out of formation, and whoever finishes it is stunned.',
+    down: 'Fragile, and enemies who move can end up somewhere better. With only one enemy in every row its special is a single hit.',
   },
 
   /* ── Wild pets ──────────────────────────────────────────────────── */
   cerberus: {
-    up: 'Hits two enemies at once with some of the highest Attack there is, and moves along the frontline to where it hurts most.',
+    up: 'Can hit two enemies at once with some of the highest Attack there is, and moves along the frontline to where it hurts most.',
     down: 'Its defences are the lowest of any pet. Focused attacks, above all affinity ones, bring it down fast.',
   },
   hellberus: {
     up: 'Everything that makes Cerberus strong, with better stats, and it hits harder every time anyone in the arena is knocked out.',
     down: 'Its defences are very low, so it has to win fast. It rarely lives to use its special twice.',
+  },
+  madcap: {
+    up: 'Gets away from being knocked out once or twice a fight, and all that time it keeps tearing into the enemy backline.',
+    down: 'Very little health and defence, so its lives go fast. A bad roll or two leaves it with almost nothing to come back on.',
   },
   emboar: {
     up: 'No weak stats, and its flames reach anyone. Its special burns a whole row, and those burns stack.',
@@ -66,8 +70,8 @@ export const PLACEMENTS = {
     down: 'Low health and physical defence. It relies on allies to keep attackers away.',
   },
   thunder_lion: {
-    up: 'Builds stuns quickly, and its special hits every enemy at once and adds a Stun Counter to each.',
-    down: 'Its special spreads damage thinly over the whole squad, so healers can undo a lot of it.',
+    up: 'Solid all round, and nothing can stun it. Slowed enemies act last, so its team often gets to strike first.',
+    down: 'It hits one enemy at a time, and against teams without stuns its first passive and half its special do nothing.',
   },
   watthog: {
     up: 'Its lightning reaches more enemies than its attacks do, and Paralyze costs them turns.',
@@ -90,7 +94,7 @@ export const PLACEMENTS = {
     down: 'Its Block and Strength are soon used up. After that it is a plain attacker who hits one enemy at a time.',
   },
   felightning: {
-    up: 'Its decoy distracts every enemy every round, so half their basic attacks miss until someone gets rid of it.',
+    up: 'Its decoy distracts every enemy every round, so half their basic attacks go for the wrong cell until someone gets rid of it.',
     down: 'The lowest Attack of any pet, and little health. An attack that hits an area clears its decoy for free.',
   },
   mosstiff: {
@@ -124,6 +128,10 @@ export const PLACEMENTS = {
   gnollbacabra: {
     up: 'Weakens two enemies with every attack, and its special halves the damage of the strongest one for good.',
     down: 'Low health and defences, so it is one of the first to fall. Its special does no damage.',
+  },
+  cream_hog: {
+    up: 'Hard to bring down, heals and cleanses its team, and once a fight it saves an ally from a blow that would have knocked it out.',
+    down: 'The least damage of any pet, and it charges very slowly. The blow it takes for an ally can be its own last.',
   },
   milk_truck: {
     up: 'Takes more damage than any other pet before it falls, heals itself every round, and charges faster when attacked.',

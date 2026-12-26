@@ -4,14 +4,14 @@
  * pets.js for the fields. Stats are in stats.js, and the lords who keep them in lords.js. Art
  * comes from src/Pets, unless a kit names its own `art`.
  *
- * The 16 pets of Konga follow their designer's notes, so their names, types, moves and passives are
+ * The 18 pets of Konga with notes follow those of their designer, so their names, types, moves and passives are
  * not the Pet Battler's. An `id` is still the old name: saves, art and lords' teams use it.
  *
  * A variant is a rare version of a wild pet, named by `variantOf`. Its card is in newCards.js,
  * and only a lord's team has one.
  */
 
-import { ELEMENT } from '../../Pets/data/constants.js';
+import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
 import { SPECIES } from '../../Pets/data/species.js';
 import { unitFromCard } from './cards.js';
 import { NEW_CARDS } from './newCards.js';
@@ -34,9 +34,9 @@ const KITS = {
     special: { name: 'Lifebloom Burst', attack: 'support', shape: 'splash', aim: 'mostHurt', heal: 80, healsOne: true, give: [{ status: 'lifebloom' }], vfx: 'bloom' },
   },
   bone_boar: {
-    name: 'Gore Boar',
+    name: 'Gore Boar', art: '/images/pets/GoreBoar.webp', faces: 'right',
     about: 'Well-rounded melee attacker that makes everyone it hits bleed and goes past shields. It also hits the enemy behind its target.',
-    reach: 'melee', strikes: ELEMENT.SHADOW, defends: ELEMENT.EARTH, passives: ['gore', 'bone_thrust'], size: 1.05, look: { vfx: 'tusks', tint: '#e7e5e4' },
+    reach: 'melee', strikes: ELEMENT.SHADOW, defends: ELEMENT.EARTH, passives: ['gore', 'bone_thrust'], size: 0.82, look: { vfx: 'tusks', tint: '#e7e5e4' },
     special: { name: 'Bone Lance', attack: 'hybrid', shape: 'row', shapes: ['row', 'column'], hits: 2, power: 40, vfx: 'bones' },
   },
 
@@ -58,7 +58,7 @@ const KITS = {
   },
   felightning: {
     name: 'Hunting Fox', art: '/images/pets/HuntingFox.webp', faces: 'right',
-    about: 'Frail support that can hit anyone, dodges attacks and distracts enemies, so they miss and take more damage. Its special puts a decoy on the field.',
+    about: 'Frail support that can hit anyone, dodges attacks and distracts enemies, so their attacks go astray and they take more damage. Its special puts a decoy on the field.',
     reach: 'hybrid', kind: 'affinity', strikes: ELEMENT.SPIRIT, defends: ELEMENT.EARTH, passives: ['nimble', 'distraction'], size: 0.95, look: { vfx: 'rock', tint: '#f0abfc' },
     special: { name: 'Red Herring', attack: 'support', shape: 'single', aim: 'self', summon: 'red_herring', vfx: 'plop' },
   },
@@ -70,7 +70,7 @@ const KITS = {
 
   /* ── The Pack ───────────────────────────────────────────────────── */
   cerberus: {
-    about: 'High-damage melee attacker with very low defences that hits two enemies side by side. It moves along the frontline to face an enemy.',
+    about: 'High-damage melee attacker with very low defences that hits two enemies side by side when nobody covers them. It moves along the frontline to face an enemy.',
     reach: 'melee', strikes: ELEMENT.FIRE, passives: ['twin_heads', 'rivalry'], size: 1.2, boss: true, look: { vfx: 'hellbite' },
     special: { name: 'Twin Fang', attack: 'melee', shape: 'column', power: 84, spill: 0.9, pick: 'widest', spoils: [{ status: 'strength' }], vfx: 'twinbite' },
   },
@@ -99,9 +99,9 @@ const KITS = {
 
   /* ── The Stampede ───────────────────────────────────────────────── */
   wild_cat: {
-    name: 'Mad Cat',
+    name: 'Mad Cat', art: '/images/pets/MadCat.webp', faces: 'left',
     about: 'High-damage attacker that leaps at the enemy backline, and hits harder the closer its target is to its special. Its special drags an enemy to the back.',
-    reach: 'ranged', strikes: ELEMENT.EARTH, defends: ELEMENT.EARTH, passives: ['ambush', 'moment_to_strike'], size: 1, look: { vfx: 'swat', tint: '#fb923c' },
+    reach: 'ranged', strikes: ELEMENT.EARTH, defends: ELEMENT.EARTH, passives: ['ambush', 'moment_to_strike'], size: 0.8, look: { vfx: 'swat', tint: '#fb923c' },
     special: { name: 'Abduct', attack: 'hybrid', shape: 'single', power: 86, pick: 'forward', shove: 'back', vfx: 'grab' },
   },
   balto: {
@@ -121,11 +121,18 @@ const KITS = {
     special: { name: 'Chaos Quack', attack: 'hybrid', shape: 'single', hits: 3, retarget: true, power: 36, vfx: 'quack' },
   },
 
+  cream_hog: {
+    about: 'Healer with very high health that clears debuffs off its team, and once a fight takes the blow that would knock out an ally. Its special heals and cleanses an ally and those next to it.',
+    reach: 'ranged', passives: ['caring_heart', 'big_softy'], size: 1.1, look: { vfx: 'heart', tint: '#f472b6' },
+    special: { name: 'Cream Puff', attack: 'support', shape: 'splash', aim: 'mostHurt', heal: 90, beside: { heal: 20, each: 8 }, cleanse: true, vfx: 'puff' },
+  },
+
   /* ── The Howling ────────────────────────────────────────────────── */
   thunder_lion: {
-    about: 'Melee stunner that builds up stuns quickly and can shock enemies that hit it. Its special hits the whole enemy squad.',
-    reach: 'melee', passives: ['electrofang', 'electrocyclone'], size: 1.1, look: { vfx: 'zapbite', tint: '#7dd3fc' },
-    special: { name: 'Thunderstorm', attack: 'hybrid', shape: 'all', power: 34, inflict: [{ status: 'counter' }], gain: [{ status: 'zaptap', amount: 20 }], vfx: 'bolts' },
+    name: 'Thunder Mane', role: ROLE.AFF_ATTACKER,
+    about: 'Melee air attacker that slows enemies, cannot be stunned, and gets stronger when an ally is. Its special turns the Stun Counters on its team into damage.',
+    reach: 'melee', passives: ['thunder_charged', 'electro_shock'], size: 1.1, look: { vfx: 'zapbite', tint: '#7dd3fc' },
+    special: { name: 'Lightning-Fang', attack: 'melee', shape: 'single', power: 90, gathers: { status: 'counter', power: 18 }, vfx: 'boltfang' },
   },
   hellhound_affinity: {
     about: 'A weaker version of Fluffy: a ranged fire attacker that burns enemies. Its special hits and burns a group.',
@@ -149,6 +156,12 @@ const KITS = {
     about: 'Bred in Conga from a Cerberus and a Hellhound from Eldrazi. It does everything Cerberus can, with slightly better stats, and hits harder every time anyone in the arena is knocked out.',
     reach: 'melee', passives: ['soul_toll', 'twin_heads', 'rivalry'], size: 1.25, boss: true, look: { vfx: 'hellbite', tint: '#f87171' },
     special: { name: 'Hellfangs', attack: 'melee', shape: 'column', power: 84, spill: 0.9, pick: 'widest', spoils: [{ status: 'strength' }], vfx: 'twinbite' },
+  },
+  madcap: {
+    variantOf: 'wild_cat',
+    about: 'Slimmer and far more frail than Mad Cat, and just as keen on the enemy backline. It has nine lives, so it takes several tries to knock it out.',
+    reach: 'ranged', passives: ['nine_lives', 'ambush', 'moment_to_strike'], size: 0.87, look: { vfx: 'swat', tint: '#fb923c' },
+    special: { name: 'Abduct', attack: 'hybrid', shape: 'single', power: 86, pick: 'forward', shove: 'back', vfx: 'grab' },
   },
 };
 

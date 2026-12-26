@@ -6,10 +6,10 @@
   "/images/pets/BirthdayPhoenix.webp": "5d87098103c3",
   "/images/pets/BlackHellhound.webp": "24887795e26a",
   "/images/pets/BlueHellhound.webp": "9f574357949c",
-  "/images/pets/BoneBoar.webp": "c8f11eac15fc",
   "/images/pets/BubbleTrouble_Affinity.webp": "20ba422132f6",
   "/images/pets/BubbleTrouble_Physical.webp": "6ba614b57a45",
   "/images/pets/Cerberus.webp": "3278ee35ce4b",
+  "/images/pets/CreamHog.webp": "1bf32967cfbd",
   "/images/pets/Decrephin.webp": "28f03a943610",
   "/images/pets/DragonTurtle.webp": "9705df04d865",
   "/images/pets/Electrephant.webp": "55520532d522",
@@ -17,10 +17,13 @@
   "/images/pets/FamineWolf.webp": "4561f8fa967e",
   "/images/pets/FruitPunch.webp": "b0075fd8a3aa",
   "/images/pets/Gnollbacabra.webp": "06a811c01d82",
+  "/images/pets/GoreBoar.webp": "9a877ba0fb4b",
   "/images/pets/HellHound_Fluffy.webp": "f55cc297f93e",
   "/images/pets/HellHound_Fuzzy.webp": "90c6e33e6a86",
   "/images/pets/Hellberus.webp": "c4c421909d23",
   "/images/pets/HuntingFox.webp": "2cff72b34eeb",
+  "/images/pets/MadCat.webp": "5a406f8227ba",
+  "/images/pets/Madcap.webp": "4a00720f1990",
   "/images/pets/MaladyMallard.webp": "1368141fee80",
   "/images/pets/MilkTruck.webp": "6187ce30f684",
   "/images/pets/Mosstiff.webp": "162742476f16",
@@ -34,6 +37,5 @@
   "/images/pets/TerrorTerrier.webp": "4e41299679c2",
   "/images/pets/ThunderLion.webp": "201355af99ed",
   "/images/pets/Watthog.webp": "39710e0e40b7",
-  "/images/pets/WeaselWheeler.webp": "3d46eab4d3fd",
-  "/images/pets/WildCat.webp": "fdfea78f9581"
+  "/images/pets/WeaselWheeler.webp": "3d46eab4d3fd"
 }

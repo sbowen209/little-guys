@@ -50,11 +50,11 @@ test('every move has a look, and everything a look names is drawn', () => {
 test('no two pets of Conga fight alike, and no special looks like a basic attack', () => {
   // A variant fights like the pet it comes from: Hellberus bites like Cerberus.
   const conga = Object.keys(UNITS).filter((id) => regionOf(id) === 'Conga' && !UNITS[id].variantOf);
-  assert.equal(conga.length, 20);
+  assert.equal(conga.length, 21);
   const basics = conga.map((id) => UNITS[id].attack.vfx);
   const specials = conga.map((id) => UNITS[id].special.vfx);
-  assert.equal(new Set(basics).size, 20, `basic attacks: ${basics}`);
-  assert.equal(new Set(specials).size, 20, `specials: ${specials}`);
+  assert.equal(new Set(basics).size, 21, `basic attacks: ${basics}`);
+  assert.equal(new Set(specials).size, 21, `specials: ${specials}`);
   // Watthog's special is its lightning again, only longer.
   assert.deepEqual(specials.filter((vfx) => basics.includes(vfx)), ['zap']);
 });
@@ -125,8 +125,8 @@ test('Spiked counts the hits Fruit Punch has taken, up to ten, and grows its spi
     const [before, after] = [was.tallies.spiked ?? 0, now.tallies.spiked ?? 0];
     assert.ok(after >= before && after <= most, `${before} to ${after}`);
     if (after > before) assert.ok(hit, `it went up in a beat that did not touch it: ${beat.type} ${beat.name ?? ''}`);
-    // One blow of an attack at a time, unless it was already at its height.
-    if (beat.type === 'impact' && hit?.roll && beat.move.hits === undefined) assert.equal(after, Math.min(most, before + 1));
+    // One blow of an attack at a time, unless it was already at its height. Only lightning can jump back to it.
+    if (beat.type === 'impact' && hit?.roll && beat.move.hits === undefined && !beat.move.leap) assert.equal(after, Math.min(most, before + 1));
     assert.equal(spikesOf(now) > 0, after > 0);
     highest = Math.max(highest, after);
   });

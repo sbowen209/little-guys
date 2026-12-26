@@ -57,6 +57,12 @@
 @keyframes fxDart { 0% { opacity: 1; transform: rotate(var(--turn)); } 96% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--turn)); } }
 .fx-shade { position: absolute; width: 0; height: 0; animation: fxAcross calc(0.28s / var(--sp)) ease-in both; }
 .fx-shade svg { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; overflow: visible; animation: fxTurn calc(0.28s / var(--sp)) linear both; }
+/* A heart does not spin. It bobs. */
+.fx-shade svg.is-floating { animation: fxFloat calc(0.28s / var(--sp)) ease-in-out both; }
+@keyframes fxFloat { 0% { transform: scale(0.45) rotate(-10deg); } 35% { transform: translateY(-20px) scale(0.85) rotate(10deg); } 70% { transform: translateY(8px) scale(1.05) rotate(-9deg); } 100% { transform: scale(1.2); } }
+/* Sound: every wave grows as it goes. */
+.fx-wave { position: absolute; width: 74px; height: 172px; margin: -86px -37px; overflow: visible; opacity: 0; animation: fxWave calc(0.52s / var(--sp)) calc(var(--late) / var(--sp)) linear both; }
+@keyframes fxWave { 0% { opacity: 0; transform: rotate(var(--turn)) scale(0.25); } 18%, 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--turn)) scale(1.1); } }
 @keyframes fxTurn { from { transform: scale(0.5); } to { transform: rotate(-420deg) scale(1.1); } }
 /* Out to the front of the row, then down the whole of it. */
 .fx-lance { position: absolute; width: 0; height: 0; animation: fxLance calc(0.5s / var(--sp)) both; }
@@ -94,6 +100,7 @@
 @keyframes fxBurst { 0% { opacity: 0; transform: scale(0.3); } 18% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5) rotate(20deg); } }
 .fx-pool { position: absolute; width: 360px; height: 150px; margin: -75px -180px; overflow: visible; opacity: 0; scale: var(--size); animation: fxPool calc(0.82s / var(--sp)) calc(var(--late) / var(--sp)) both; }
 @keyframes fxPool { 0% { opacity: 1; transform: scale(0.1); } 26% { opacity: 1; transform: scale(1.06); } 40%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+.fx-cream { position: absolute; overflow: visible; opacity: 0; transform-origin: 50% 100%; animation: fxGrow calc(0.82s / var(--sp)) calc(var(--late) / var(--sp)) both; }
 .fx-sound { position: absolute; width: 100px; height: 100px; margin: -50px; border-radius: 50%; border: 7px solid var(--tone); opacity: 0; animation: fxSound calc(0.56s / var(--sp)) calc(var(--late) / var(--sp)) ease-out both; }
 .fx-sound--flat { width: 130px; height: 50px; margin: -25px -65px; }
 @keyframes fxSound { 0% { opacity: 1; transform: scale(0.5); } 60% { opacity: 0.9; } 100% { opacity: 0; transform: scale(3); } }
@@ -123,6 +130,15 @@
 .fx-mask { position: absolute; width: 0; height: 0; animation: fxMask calc(0.94s / var(--sp)) both; }
 .fx-mask .sq-mask { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; }
 @keyframes fxMask { 0% { opacity: 0; transform: translateY(-240px) scale(1.7); } 26% { opacity: 1; transform: none; } 38% { transform: rotate(-9deg) scale(1.06); } 50% { transform: rotate(9deg); } 62% { transform: rotate(-9deg) scale(1.06); } 74% { opacity: 1; transform: rotate(6deg); } 100% { opacity: 0; transform: scale(0.35) translateY(-60px); } }
+/* Nine lives over its back: those it has just lost fall off. */
+.fx-lives { position: absolute; width: 0; height: 0; animation: fxHeld calc(0.96s / var(--sp)) both; }
+.fx-lives svg { position: absolute; width: 27px; height: 27px; margin: -13px; overflow: visible; }
+.fx-lives .is-lost { opacity: 0.6; }
+.fx-lives .is-going { animation: fxLost calc(0.6s / var(--sp)) calc((0.22s + var(--n) * 0.05s) / var(--sp)) ease-in both; }
+@keyframes fxLost { 0% { opacity: 1; transform: none; } 25% { opacity: 1; transform: translateY(-9px) rotate(-12deg); } 100% { opacity: 0; transform: translateY(74px) rotate(80deg); } }
+/* Which way was it? */
+.fx-lost { position: absolute; width: 74px; height: 74px; margin: -37px; overflow: visible; animation: fxDizzyTurn calc(0.62s / var(--sp)) both; }
+@keyframes fxDizzyTurn { 0% { opacity: 0; transform: scale(0.4) rotate(-200deg); } 25%, 75% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05) rotate(260deg); } }
 /* Why it lost its turn. */
 .fx-dazed, .fx-jolt, .fx-lock { position: absolute; width: 0; height: 0; animation: fxHeld calc(0.6s / var(--sp)) both; }
 .fx-dazed { scale: 1.1; }
@@ -175,5 +191,6 @@
 @media (prefers-reduced-motion: reduce) {
   .is-ram > .sq-unit__body, .is-pounce > .sq-unit__body, .is-swoop > .sq-unit__body, .is-slam > .sq-unit__body, .is-spin > .sq-unit__body, .is-brawl > .sq-unit__body, .is-away > .sq-unit__body, .is-howl > .sq-unit__body, .is-laugh > .sq-unit__body, .is-dodge > .sq-unit__body { animation: none; }
   .fx-shake, .fx-roll svg { animation: none; }
+  .fx-lost, .fx-lives .is-going { animation: fxHeld calc(0.62s / var(--sp)) both; }
   .fx-sound, .fx-vortex, .fx-petal, .fx-bit { display: none; }
 }

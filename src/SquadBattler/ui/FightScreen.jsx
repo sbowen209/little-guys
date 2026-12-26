@@ -87,15 +87,21 @@ const Warm = memo(function Warm() {
 /** The arena shows first, and the symbols follow while the first round is announced. */
 const WARM_AFTER = 120;
 
-/** For every beat: the last one in which the sand turned to swamp, who had been knocked out last, and the cell someone was moved out of. */
+/**
+ * For every beat: the last one in which the sand turned to swamp, who had been knocked out last, the cell someone was
+ * moved out of, and how many lives a pet with nine of them had before it lost some.
+ */
 const pastOf = (beats) => {
   const past = [];
   for (const [i, beat] of beats.entries()) {
-    const before = past[i - 1] ?? { swamp: -1, fallen: null };
+    const before = past[i - 1] ?? { swamp: -1, fallen: null, livesOf: {} };
     const mover = i > 0 && beat.hits.find((h) => h.statuses.includes('moved'))?.uid;
     past.push({
       swamp: beat.name === 'Toxic Terrain' ? i : before.swamp, fallen: beat.hits.find((h) => h.ko)?.uid ?? before.fallen,
       moved: mover ? beats[i - 1].units.find((u) => u.uid === mover).cell : null,
+      // The blow itself has counted them already, so this is from the last time it got away.
+      lives: beat.name === 'Nine Lives' ? before.livesOf[beat.actor] : null,
+      livesOf: beat.name === 'Nine Lives' ? { ...before.livesOf, [beat.actor]: beat.units.find((u) => u.uid === beat.actor).tallies?.nine_lives } : before.livesOf,
     });
   }
   return past;
@@ -210,7 +216,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
               })}
             </div>
             {beat.weather?.map(({ side, full }) => <Rain key={side} arena={arena} side={side} full={full} />)}
-            {effects.map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} />)}
+            {effects.map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} lives={past[i].lives} />)}
             <div className="sq-layer sq-readouts">
               {beat.units.map((unit) => <UnitReadout key={unit.uid} arena={arena} unit={unit} falling={beat.hits.some((h) => h.uid === unit.uid && h.ko)} guards={guardsOf(unit, sides[unit.side])} />)}
             </div>

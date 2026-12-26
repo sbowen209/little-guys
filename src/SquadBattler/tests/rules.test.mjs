@@ -82,6 +82,9 @@ test('shapes cover the right cells', () => {
   assert.deepEqual(sorted(shapeCells('chain', 7, { occupied: new Set([7, 4, 3]) })), [4, 7]);
   assert.deepEqual(shapeCells('fork', 8, { occupied: new Set([8, 5]) }), [8, 5]);
   assert.deepEqual(shapeCells('fork', 8, { occupied: new Set([8, 1]) }), [8]);
+  assert.deepEqual(shapeCells('twin', 8, { occupied: new Set([8, 7, 4]) }), [8, 7]);
+  assert.deepEqual(shapeCells('twin', 3, { occupied: new Set([3, 2]) }), [3, 2]);
+  assert.deepEqual(shapeCells('twin', 3, { occupied: new Set([3, 2, 5]) }), [3], 'someone stands in front of the one beside it');
   assert.equal(shapeCells('all', 5).length, 9);
 });
 
@@ -140,7 +143,7 @@ test('the teams swap after every action while both still have someone to act', (
       if (beat.type === 'stunned' || (['windup', 'miss'].includes(beat.type) && !beat.again)) {
         const side = beat.actor[0] === 'a' ? 0 : 1;
         if (side === last && !goesFirst) {
-          const waiting = before.filter((u) => u.side !== side && u.alive && !u.acted);
+          const waiting = before.filter((u) => u.side !== side && u.alive && !u.acted && !u.status.slow);
           assert.equal(waiting.length, 0, 'a team went twice while the other was still waiting');
         }
         last = side;
@@ -159,6 +162,7 @@ test('melee never picks a covered unit and ranged never picks one with a unit be
     const cell = cellNow(beat, beat.target);
     const standing = occupiedOn(previous, beat.cellSide);
     assert.ok(standing.has(cell), 'target was already down');
+    if (beat.astray) return; // A Distracted unit can hit anyone by mistake.
     if (beat.move.attack === 'melee') { melee += 1; assert.ok(!cellsInFront(cell).some((c) => standing.has(c))); }
     if (beat.move.attack === 'ranged') { ranged += 1; assert.ok(!cellsBehind(cell).some((c) => standing.has(c))); }
   });
@@ -307,14 +311,17 @@ const firstHit = (attacker, target) => {
 };
 
 test('every pet has a card, a row of stats and a plain description', () => {
-  for (const [id, { variantOf }] of Object.entries(ENEMIES)) assert.ok(SPECIES[variantOf ?? id], `${id} is not a Pet Battler species, or a variant of one`);
+  /** Not in the Pet Battler, but in its designer's notes. */
+  const NEW = ['cream_hog'];
+  for (const [id, { variantOf }] of Object.entries(ENEMIES)) assert.ok(NEW.includes(id) || SPECIES[variantOf ?? id], `${id} is not a Pet Battler species, or a variant of one`);
   const everyone = { ...PETS, ...ENEMIES };
   /** Pets whose notes give them another type than the Pet Battler does. */
   const RETYPED = ['bone_boar', 'felightning', 'famine_wolf', 'wild_cat'];
   assert.deepEqual(Object.keys(PET_STATS).sort(), Object.keys(everyone).sort());
   for (const [id, unit] of Object.entries(everyone)) {
     const card = PET_CARDS[id] ?? SPECIES[id];
-    assert.equal(unit.role, card.role);
+    // Thunder Mane was a Stunner, as Thunder Lion.
+    assert.equal(unit.role !== card.role, id === 'thunder_lion', id);
     assert.equal(unit.defenceType !== card.typing.defensive, RETYPED.includes(id), id);
     const { power, stats } = PET_STATS[id];
     for (const [key, value] of Object.entries(stats)) assert.ok(unit[key] === value && Number.isInteger(value) && value > 0, `${id} ${key}`);
@@ -388,8 +395,8 @@ test('an average level has one decimal, and none when it is a whole number', () 
 
 /* ── PASSIVES ────────────────────────────────────────────────────── */
 
-test('every pet has 2 passives, and the four legendaries have 3, one of them legendary', () => {
-  const LEGENDARIES = ['birthday_phoenix', 'fruit_punch', 'hellberus', 'syrup'];
+test('every pet has 2 passives, and the five legendaries have 3, one of them legendary', () => {
+  const LEGENDARIES = ['birthday_phoenix', 'fruit_punch', 'hellberus', 'madcap', 'syrup'];
   const used = new Set();
   for (const [id, { passives }] of Object.entries({ ...PETS, ...ENEMIES })) {
     const legendary = LEGENDARIES.includes(id);
@@ -485,6 +492,8 @@ test('Shedded Moss brings an ally to its cell and heals it, and Bulky Beast show
     shed += 1;
     const [moss, ...allies] = beat.units.filter((u) => u.side === 0);
     assert.equal(moss.alive, false);
+    // The heal can open a Mortal Wound from Celery instead.
+    if (beat.hits.some((h) => h.statuses.includes('reopened') && h.ko)) continue;
     const heir = allies.find((u) => u.alive && u.cell === moss.cell);
     assert.ok(heir && heir.status.lifebloom >= 1);
   }
@@ -563,7 +572,8 @@ test('every hit of an attack rolls a d20: Attackers with advantage on Healers an
   eachBeat((beat) => {
     if (beat.type !== 'impact' && beat.type !== 'assist') { assert.ok(beat.hits.every((h) => !h.roll), 'damage that is not an attack shows no roll'); return; }
     const role = (uid) => unitDef(beat.units.find((u) => u.uid === uid).id).role;
-    for (const hit of beat.hits.filter((h) => h.roll)) {
+    // Whoever steps in for an ally takes the blow as it was rolled for that one.
+    for (const hit of beat.hits.filter((h) => h.roll && !h.statuses.includes('stepped_in'))) {
       const [from, to] = [role(beat.actor), role(hit.uid)];
       const edge = !ATTACKERS.includes(from) ? 0 : ['HEALER', 'SUPPORT'].includes(to) ? 1 : ['TANK', 'AFF_TANK'].includes(to) ? -1 : 0;
       assert.deepEqual([hit.roll.edge, hit.roll.sides, hit.roll.rolls.length], [edge, 20, edge ? 2 : 1], `${from} on ${to}`);
@@ -592,7 +602,7 @@ test('a unit rolls its own die for special charge once a turn, a Support twice, 
     if (times > 1) doubled += 1;
     const charge = Math.min(100, before.charge + kept * times);
     if (beat.special || beat.shunted) assert.equal(charge, 100, `${before.id} fired from ${before.charge} with a ${kept}`);
-    else assert.ok(now.charge === charge && (charge < 100 || beat.paralyzed || ['mosstiff', 'gnollbacabra', 'felightning'].includes(before.id)), `${before.id} kept ${charge}`);
+    else assert.ok(now.charge === charge && (charge < 100 || beat.paralyzed || ['mosstiff', 'cream_hog', 'gnollbacabra', 'felightning', 'fish_sticks'].includes(before.id)), `${before.id} kept ${charge}`);
     if (beat.shunted) { shunted += 1; assert.deepEqual([now.charge, now.status.shunt], [TUNING.SHUNT_CHARGE, undefined]); }
     if (beat.special) { specials += 1; assert.ok(!before.status.shunt); }
     // What a reader is told beforehand: `odds`, and `ready` when it is certain.
@@ -806,14 +816,20 @@ test('Cake gives two different buffs', () => {
   assert.ok(cakes > 50, `only ${cakes} cakes were seen`);
 });
 
-test('three Stun Counters become a stun, and Thick Coat shrugs off every debuff', () => {
+test('three Stun Counters become a stun, a lost turn clears both, and Thick Coat shrugs off every debuff', () => {
   let stuns = 0;
   eachBeat((beat) => {
     for (const unit of beat.units) {
-      assert.ok((unit.status.counter ?? 0) < TUNING.STUN_COUNTERS);
+      const steady = unitDef(unit.id).passives.includes('thunder_charged');
+      if (steady) assert.ok(!unit.status.stun);
+      else assert.ok((unit.status.counter ?? 0) < TUNING.STUN_COUNTERS && (unit.status.stun ?? 0) <= 1);
       if (unit.id === 'scruffy') assert.deepEqual(Object.keys(unit.status).filter((key) => !STATUSES[key].good), []);
     }
-    if (beat.type === 'stunned') stuns += 1;
+    if (beat.type !== 'stunned') return;
+    stuns += 1;
+    if (beat.paralyzed || beat.shunted) return;
+    const { status } = beat.units.find((u) => u.uid === beat.actor);
+    assert.ok(!status.stun && !status.counter, 'a turn lost to a stun clears the stun and its counters');
   });
   assert.ok(stuns > 500, `only ${stuns} stuns were seen`);
 });
@@ -1235,17 +1251,25 @@ test('Rivalry moves along the frontline to a row with an enemy in it', () => {
   assert.ok(moves > 30, `only ${moves}`);
 });
 
-test('half the basic attacks of a Distracted unit miss, and each uses up one stack', () => {
-  let [misses, tries] = [0, 0];
+test('half the basic attacks of a Distracted unit go for another cell, and each uses up one stack', () => {
+  let [misses, astray, covered, tries] = [0, 0, 0, 0];
   watch([{ id: 'felightning', cell: 1, level: 4 }, { id: 'milk_truck', cell: 8, level: 4 }], [{ id: 'lovey', cell: 8 }, { id: 'dovey', cell: 2 }], 200, (beat, previous) => {
     if (beat.actor?.[0] !== 'b' || beat.special || !['windup', 'miss'].includes(beat.type)) return;
     const stacks = (b) => b.units.find((u) => u.uid === beat.actor).status.distracted ?? 0;
-    if (!stacks(previous)) { assert.equal(beat.type, 'windup'); return; }
+    if (!stacks(previous)) { assert.ok(beat.type === 'windup' && !beat.astray); return; }
     tries += 1;
     assert.equal(stacks(beat), stacks(previous) - 1);
-    if (beat.type === 'miss') { misses += 1; assert.ok(!occupiedOn(beat, 0).has(beat.cells[0]) && beat.cellSide === 0); }
+    assert.equal(beat.cellSide, 0);
+    const taken = occupiedOn(beat, 0);
+    if (beat.type === 'miss') { misses += 1; assert.ok(!taken.has(beat.cells[0])); return; }
+    const inReach = canReach(beat.move.attack, beat.units.find((u) => u.uid === beat.target).cell, taken);
+    if (!beat.astray) { assert.ok(inReach); return; }
+    astray += 1;
+    if (!inReach) covered += 1;
   });
-  assert.ok(tries > 400 && Math.abs(misses / tries - TUNING.DISTRACTED_MISS) < 0.05, `${misses} of ${tries}`);
+  const wrong = misses + astray;
+  assert.ok(tries > 400 && Math.abs(wrong / tries - TUNING.DISTRACTED_STRAY) < 0.05, `${wrong} of ${tries}`);
+  assert.ok(misses > 100 && astray > 20 && covered > 5, `${misses} missed, ${astray} hit someone else, ${covered} of them out of reach`);
 });
 
 test('a Red Herring covers allies and distracts enemies, but takes no turns and cannot hold a fight alone', () => {
@@ -1359,4 +1383,198 @@ test('Nimble dodges a quarter of attacks, takes nothing, and distracts whoever m
     assert.ok(beat.units[0].status.distracted);
   });
   assert.ok(hits > 300 && Math.abs(dodged / hits - 0.25) < 0.06, `${dodged} of ${hits}`);
+});
+
+/* ── THE SECOND NOTES: SLOW, DISORIENTED, VULNERABLE AND WHO USES THEM ─ */
+
+const unitOf = (beat, uid) => beat.units.find((u) => u.uid === uid);
+const cellsOf = (beat, side) => new Set(beat.units.filter((u) => u.side === side && u.alive).map((u) => u.cell));
+
+test('the Slowed act after everyone else, on both sides, and that turn uses up one stack', () => {
+  let slow = 0;
+  watch([{ id: 'thunder_lion', cell: 8, level: 3 }, { id: 'thunder_lion', cell: 7, level: 3 }, { id: 'lovey', cell: 9, level: 3 }], [{ id: 'balto', cell: 8, level: 3 }, { id: 'thunder_lion', cell: 7, level: 3 }, { id: 'dovey', cell: 2, level: 3 }], 150, (beat, previous) => {
+    if (!(beat.type === 'stunned' || (['windup', 'miss'].includes(beat.type) && !beat.again))) return;
+    const [was, now] = [previous, beat].map((b) => unitOf(b, beat.actor));
+    if (!was.status.slow) return;
+    slow += 1;
+    assert.equal(now.status.slow ?? 0, was.status.slow - 1);
+    // Balto too, who would otherwise go first.
+    assert.deepEqual(previous.units.filter((u) => u.alive && !u.acted && !u.status.slow).map((u) => u.id), []);
+  });
+  assert.ok(slow > 400, `only ${slow}`);
+});
+
+test('a Disoriented unit ends its turn in a free cell of its own grid, and a lost turn does not count', () => {
+  let [moved, lost] = [0, 0];
+  watch([{ id: 'fish_sticks', cell: 2, level: 4 }, { id: 'peanut', cell: 8, level: 4 }], [{ id: 'balto', cell: 8, level: 3 }, { id: 'milk_truck', cell: 5, level: 3 }, { id: 'mosstiff', cell: 1, level: 3 }], 150, (beat, previous) => {
+    const stacks = (b) => unitOf(b, beat.actor)?.status.disoriented ?? 0;
+    if (beat.type === 'stunned' && stacks(previous)) { lost += 1; assert.equal(stacks(beat), stacks(previous)); assert.equal(cellNow(beat, beat.actor), cellNow(previous, beat.actor)); }
+    if (beat.name !== 'Disoriented') return;
+    moved += 1;
+    const { side, cell } = unitOf(beat, beat.actor);
+    assert.equal(stacks(beat), stacks(previous) - 1);
+    assert.notEqual(cell, cellNow(previous, beat.actor));
+    assert.ok(!cellsOf(previous, side).has(cell), 'someone was there already');
+  });
+  assert.ok(moved > 300 && lost > 40, `${moved} moved, ${lost} lost a turn`);
+});
+
+test('a Vulnerable unit takes half as much again from one basic attack, and not from a special', () => {
+  const sums = { open: [], usual: [] };
+  let specials = 0;
+  // Whoever knocks out a Fish Sticks is Vulnerable, and stunned as well.
+  const teamA = [{ id: 'fish_sticks', cell: 8 }, { id: 'fish_sticks', cell: 9 }, { id: 'balto', cell: 7, level: 5 }, { id: 'mosstiff', cell: 4, level: 9 }];
+  watch(teamA, [{ id: 'fuzzy', cell: 8, level: 12 }, { id: 'balto', cell: 7, level: 12 }], 1200, (beat, previous) => {
+    if (beat.type !== 'impact' || beat.actor !== 'a7' || beat.stagnation.level) return;
+    const [was, now] = [previous, beat].map((x) => unitOf(x, beat.target));
+    const hit = beat.hits.find((h) => h.uid === beat.target);
+    if (beat.special) { if (was.status.vulnerable && now.alive) { specials += 1; assert.equal(now.status.vulnerable, was.status.vulnerable); } return; }
+    if (was.status.vulnerable) assert.equal(now.status.vulnerable ?? 0, now.alive ? was.status.vulnerable - 1 : 0);
+    if (hit.ko || was.status.block || unitOf(previous, 'a7').status.strength) return;
+    sums[was.status.vulnerable ? 'open' : 'usual'].push((evened(hit) * unitDef(was.id).physDef) / hit.effect / (was.status.stun ? 1 + TUNING.STUN_BONUS : 1));
+  });
+  const mean = (list) => list.reduce((n, x) => n + x, 0) / list.length;
+  assert.ok(sums.open.length > 100 && specials > 10, `${sums.open.length} and ${specials} specials`);
+  assert.ok(Math.abs(mean(sums.open) / mean(sums.usual) - 1 - TUNING.VULNERABLE) < 0.03, `${mean(sums.open)} and ${mean(sums.usual)}`);
+});
+
+test('Sonic Swan Song stuns whoever knocks out Fish Sticks, which is Disoriented and Vulnerable too', () => {
+  let songs = 0;
+  watch([{ id: 'fish_sticks', cell: 8 }, { id: 'lovey', cell: 7 }], [{ id: 'fuzzy', cell: 8, level: 3 }, { id: 'balto', cell: 7, level: 3 }], 120, (beat, previous) => {
+    if (beat.name !== 'Sonic Swan Song') return;
+    songs += 1;
+    const [{ uid, statuses }] = beat.hits;
+    assert.deepEqual(statuses, ['stun', 'disoriented', 'vulnerable']);
+    assert.equal(uid, previous.actor);
+    assert.ok(unitOf(beat, uid).status.stun);
+  });
+  assert.ok(songs > 50, `only ${songs}`);
+});
+
+test('Sonar Wave runs down its own row, where it hits the most, and waits when it can hit nobody', () => {
+  let [waves, slid, stunned, held] = [0, 0, 0, 0];
+  const teamB = [{ id: 'milk_truck', cell: 7, level: 4 }, { id: 'lovey', cell: 4, level: 4 }, { id: 'dovey', cell: 9, level: 4 }];
+  watch([{ id: 'fish_sticks', cell: 2, level: 6 }, { id: 'lovey', cell: 7, level: 6 }], teamB, 200, (beat, previous) => {
+    if (beat.name === 'Lines up') { slid += 1; assert.equal(columnOf(cellNow(beat, 'a2')), columnOf(cellNow(previous, 'a2'))); }
+    if (beat.type !== 'impact' || !beat.special || beat.actor !== 'a2') return;
+    waves += 1;
+    const row = rowOf(cellNow(beat, 'a2'));
+    const foes = previous.units.filter((u) => u.side === 1 && u.alive);
+    const count = (r) => foes.filter((u) => rowOf(u.cell) === r).length;
+    assert.deepEqual(sorted(beat.cells), CELLS.filter((c) => rowOf(c) === row));
+    const taken = cellsOf(previous, 0);
+    const open = CELLS.filter((c) => columnOf(c) === columnOf(cellNow(beat, 'a2')) && (c === cellNow(beat, 'a2') || !taken.has(c)));
+    assert.equal(count(row), Math.max(...open.map((c) => count(rowOf(c)))));
+    const dazed = beat.hits.filter((h) => h.uid[0] === 'b' && h.statuses.includes('stun') && !unitOf(previous, h.uid).status.stun).length;
+    stunned += dazed;
+    assert.equal((unitOf(beat, 'a2').status.block ?? 0) - (unitOf(previous, 'a2').status.block ?? 0), 2 * dazed);
+    for (const h of beat.hits.filter((x) => x.uid[0] === 'b' && !x.ko)) assert.ok(h.statuses.includes('disoriented') && (h.statuses.includes('counter') || h.statuses.includes('stun')));
+  });
+  assert.ok(waves > 150 && slid > 40 && stunned > 20, `${waves} waves, ${slid} slid, ${stunned} stunned`);
+  // Walled in, with the only enemy in another row.
+  watch([{ id: 'fish_sticks', cell: 1, level: 6 }, { id: 'milk_truck', cell: 3, level: 6 }, { id: 'lovey', cell: 2, level: 6 }], [{ id: 'dovey', cell: 8, level: 5 }], 60, (beat) => {
+    if (beat.type !== 'windup' || beat.actor !== 'a1') return;
+    if (beat.special) assert.equal(rowOf(cellNow(beat, beat.target)), rowOf(cellNow(beat, 'a1')));
+    else if (unitOf(beat, 'a1').charge === 100) held += 1;
+  });
+  assert.ok(held > 30, `only held ${held} times`);
+});
+
+test('Thunder Mane cannot be stunned, is stirred by a stunned ally, and turns its team\'s Stun Counters into damage', () => {
+  let [stirred, gathered, piled] = [0, 0, 0];
+  const bites = [];
+  let fed = 0;
+  watch([{ id: 'thunder_lion', cell: 8, level: 4 }, { id: 'lovey', cell: 7, level: 4 }], [{ id: 'punchadillo', cell: 8, level: 4 }, { id: 'peanut', cell: 7, level: 4 }], 300, (beat, previous) => {
+    const [was, now] = [previous, beat].map((b) => b && unitOf(b, 'a8'));
+    if (!was) return;
+    assert.ok(!now.status.stun);
+    if ((now.status.counter ?? 0) >= TUNING.STUN_COUNTERS) piled += 1;
+    const ally = beat.hits.find((h) => h.uid === 'a7');
+    if (beat.type === 'impact' && beat.actor[0] === 'b' && ally?.statuses.includes('stun') && !unitOf(previous, 'a7').status.stun && !ally.ko && now.alive && !beat.hits.some((h) => h.uid === 'a8' && h.damage + h.blocked)) {
+      stirred += 1;
+      for (const key of ['energized', 'strength', 'block']) assert.equal(now.status[key], (was.status[key] ?? 0) + 1, key);
+    }
+    if (beat.name === 'Gathers Stun Counters') {
+      gathered += 1;
+      fed = previous.units.filter((u) => u.side === 0).reduce((n, u) => n + (u.status.counter ?? 0), 0);
+      assert.ok(fed > 0 && beat.units.every((u) => u.side === 1 || !u.status.counter));
+    }
+    if (beat.type !== 'impact' || !beat.special || beat.actor !== 'a8') return;
+    const hit = beat.hits.find((h) => h.uid === beat.target);
+    if (!hit.ko && !beat.stagnation.level && !unitOf(previous, beat.target).status.block && !unitOf(previous, beat.target).status.stun) bites.push((evened(hit) * unitDef(unitOf(beat, beat.target).id).affDef) / hit.effect / (ENEMIES.thunder_lion.special.power + fed * ENEMIES.thunder_lion.special.gathers.power));
+    fed = 0;
+  });
+  assert.ok(stirred > 60 && gathered > 80 && piled > 50, `${stirred} stirred, ${gathered} gathered, ${piled} piled up`);
+  assert.ok(bites.length > 150 && Math.max(...bites) / Math.min(...bites) < 1.05, 'every counter is worth the power it says');
+});
+
+test('Cream Hog clears one debuff with its Heal Charges, and all of them with Cream Puff', () => {
+  let [washed, puffs, beside] = [0, 0, 0];
+  const bad = (u) => Object.keys(u.status).filter((key) => !STATUSES[key].good && !STATUSES[key].lasting && key !== 'stun');
+  const { heal, beside: { heal: least, each } } = ENEMIES.cream_hog.special;
+  watch([{ id: 'cream_hog', cell: 5, level: 1 }, { id: 'lovey', cell: 8, level: 5 }, { id: 'milk_truck', cell: 4, level: 5 }], [{ id: 'dragon_turtle', cell: 8, level: 3 }, { id: 'fluffy', cell: 1, level: 3 }, { id: 'bone_boar', cell: 7, level: 3 }], 250, (beat, previous) => {
+    if (beat.name === 'Caring Heart' && beat.hits[0]?.statuses.includes('cleansed')) {
+      washed += 1;
+      const [{ uid }] = beat.hits;
+      assert.equal(bad(unitOf(beat, uid)).length, bad(unitOf(previous, uid)).length - 1);
+    }
+    if (beat.type !== 'impact' || !beat.special || beat.actor !== 'a5') return;
+    puffs += 1;
+    for (const hit of beat.hits) {
+      const [was, now] = [previous, beat].map((b) => unitOf(b, hit.uid));
+      assert.deepEqual(bad(now), []);
+      if (beat.stagnation.level) continue;
+      const meant = hit.uid === beat.target ? heal : least + each * bad(was).length;
+      assert.equal(hit.heal, Math.min(meant, was.maxHp - was.hp), hit.uid);
+      if (hit.uid !== beat.target && bad(was).length) beside += 1;
+    }
+  });
+  assert.ok(washed > 60 && puffs > 80 && beside > 20, `${washed} washed, ${puffs} puffs, ${beside} beside`);
+});
+
+test('Big Softy takes one blow a fight that would knock out an ally, in its place, and the ally keeps its health', () => {
+  let saves = 0;
+  let fight = 0;
+  watch([{ id: 'cream_hog', cell: 1, level: 3 }, { id: 'celery', cell: 8 }, { id: 'fluffy', cell: 5 }], [{ id: 'fuzzy', cell: 8, level: 3 }, { id: 'watthog', cell: 1, level: 3 }], 300, (beat, previous) => {
+    if (!previous) fight = 0;
+    const taken = beat.hits.find((h) => h.statuses.includes('stepped_in'));
+    if (!taken) return;
+    saves += 1;
+    fight += 1;
+    assert.equal(fight, 1, 'only once a fight');
+    assert.equal(taken.uid, 'a1');
+    assert.ok(['impact', 'assist'].includes(beat.type), beat.type);
+    const swapped = beat.units.find((u) => u.uid !== 'a1' && u.side === 0 && u.cell === cellNow(previous, 'a1'));
+    const was = unitOf(previous, swapped.uid);
+    assert.equal(cellNow(beat, 'a1'), was.cell);
+    // Lightning can have hurt it earlier in the same beat.
+    if (beat.hits.some((h) => h.uid === swapped.uid && h.damage + h.blocked)) return;
+    assert.deepEqual([swapped.alive, swapped.hp], [true, was.hp]);
+    assert.ok(taken.damage + taken.blocked >= was.hp, 'it would have been knocked out');
+  });
+  assert.ok(saves > 80, `only ${saves}`);
+});
+
+test('Madcap is frailer than Mad Cat, and is only down once its nine lives are gone', () => {
+  const { madcap, wild_cat } = ENEMIES;
+  for (const key of ['hp', 'physDef', 'affDef']) assert.ok(madcap[key] < wild_cat[key] * 0.85, key);
+  for (const passive of wild_cat.passives) assert.ok(madcap.passives.includes(passive), passive);
+  assert.equal(madcap.variantOf, 'wild_cat');
+  let [saved, falls, fights] = [0, 0, 0];
+  let lives = 9;
+  watch([{ id: 'madcap', cell: 2, level: 2 }], [{ id: 'fluffy', cell: 1 }, { id: 'fuzzy', cell: 8 }], 400, (beat, previous) => {
+    if (!previous) { lives = 9; fights += 1; }
+    const now = unitOf(beat, 'a2');
+    if (previous && unitOf(previous, 'a2').alive && !now.alive) falls += 1;
+    if (beat.name !== 'Nine Lives') return;
+    saved += 1;
+    const left = now.tallies.nine_lives;
+    assert.ok(left >= 1 && lives - left >= 1 && lives - left <= 6, `${lives} to ${left}`);
+    lives = left;
+    assert.equal(unitOf(previous, 'a2').hp, 1);
+    assert.equal(now.hp, Math.round((now.maxHp * left) / 9));
+  });
+  // A roll of 1 to 6 never takes all nine at once. After that it is down to luck: 1.03 more on average.
+  assert.ok(falls > 300, `only ${falls}`);
+  assert.ok(saved / falls > 1.8 && saved / falls < 2.4, `${(saved / falls).toFixed(2)} a fight, in ${fights}`);
 });

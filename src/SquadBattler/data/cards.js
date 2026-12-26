@@ -24,7 +24,7 @@ const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity
  * `kit` is what neither the card nor the stats can say: { about, reach, special, passives, look }.
  * The basic attack has the same power for everyone, so the Attack stat is what counts.
  *
- * A kit can also differ from the Pet Battler's card: `name`, `kind` (physical or affinity),
+ * A kit can also differ from the Pet Battler's card: `name`, `role`, `kind` (physical or affinity),
  * `defends` and `strikes`, the types it defends and attacks with. Physical attacks have a type here
  * too. Unless the kit says otherwise it is the one the pet defends with.
  * `art` and `faces` ('left' or 'right') give it a picture of its own, and the Pet Battler keeps its old one.
@@ -45,7 +45,7 @@ export const unitFromCard = (card, { name = card.name, about, level, reach, spec
     art: kit.art ?? card.art,
     faces: kit.faces ?? (card.facing === 'Right' ? 'right' : 'left'),
 
-    role: card.role,
+    role: kit.role ?? card.role,
     defenceType,
     attackType: type,
     kind,

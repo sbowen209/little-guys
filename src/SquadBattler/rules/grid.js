@@ -106,9 +106,9 @@ export const SHAPES = {
   },
   twin: {
     label: 'Twin',
-    text: 'the target and one unit beside it in the same column',
+    text: 'the target and one unit beside it in the same column, if nobody stands in front of that one',
     cells: (cell, { occupied, rng }) => {
-      const beside = columnAdjacent(cell).filter((c) => occupied.has(c));
+      const beside = columnAdjacent(cell).filter((c) => canReach('melee', c, occupied));
       return beside.length ? [cell, rng ? rng.pick(beside) : beside[0]] : [cell];
     },
   },

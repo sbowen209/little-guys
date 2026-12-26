@@ -12,6 +12,9 @@
  *
  * Hellberus is a variant of Cerberus and came with a name and a picture too. It is from Conga, where
  * it was bred from a Cerberus and a Hellhound from Eldrazi.
+ *
+ * Cream Hog is from its designer's notes. Madcap is a variant of Mad Cat, much slimmer. It came with a
+ * picture, and its name and what it does are ours.
  */
 
 import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
@@ -51,6 +54,28 @@ export const NEW_CARDS = {
     base: { hp: 8, atk: 60, def: 25, spc: 25 },
     level: 1,
     art: '/images/pets/Hellberus.webp',
+    facing: 'Left',
+  },
+  cream_hog: {
+    id: 'cream_hog',
+    name: 'Cream Hog',
+    family: 'creamhog',
+    role: ROLE.HEALER,
+    typing: { offensive: ELEMENT.SPIRIT, defensive: ELEMENT.SPIRIT },
+    base: { hp: 10, atk: 20, def: 45, spc: 20 },
+    level: 1,
+    art: '/images/pets/CreamHog.webp',
+    facing: 'Right',
+  },
+  madcap: {
+    id: 'madcap',
+    name: 'Madcap',
+    family: 'wildcat',
+    role: ROLE.ATTACKER,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.EARTH },
+    base: { hp: 4, atk: 60, def: 20, spc: 25 },
+    level: 1,
+    art: '/images/pets/Madcap.webp',
     facing: 'Left',
   },
 };

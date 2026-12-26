@@ -57,11 +57,13 @@ export const TUNING = {
   /** How much a basic attack gains from Strength, and loses to Weaken. */
   STRENGTH: 0.5,
   WEAKEN: 0.5,
+  /** How much more a Vulnerable unit takes from the next basic attack. */
+  VULNERABLE: 0.5,
   /** Extra damage from attacks while stunned, and for every Distracted. */
   STUN_BONUS: 0.1,
   DISTRACTED_BONUS: 0.1,
-  /** The chance that a Distracted unit attacks an empty cell. */
-  DISTRACTED_MISS: 0.5,
+  /** The chance that a Distracted unit attacks another cell than the one it meant to. */
+  DISTRACTED_STRAY: 0.5,
   /** What sets off a Quill Trap gains this many Quills. */
   TRAP_QUILLS: 40,
   /** What Shunt leaves of a full special meter. */

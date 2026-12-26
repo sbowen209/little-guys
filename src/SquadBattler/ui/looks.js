@@ -36,6 +36,10 @@ export const LOOKS = {
   thunder: { behind: 'tremor', mark: 'zap', dust: true, pose: 'stomp' },
   saber: { travel: 'saber', mark: 'slice', pose: 'whirl' },
   clouds: {},
+  /** Thunder Lion's, before it was Thunder Mane. */
+  bolts: { behind: 'bolts', pose: 'howl' },
+  /** Fish Sticks: a wave down the whole row. */
+  sonar: { passage: 'sonar', strike: 'wash', aimed: true, pose: 'howl' },
 
   /* Conga: basic attacks */
   fist: { strike: 'punch', dust: true },
@@ -57,12 +61,13 @@ export const LOOKS = {
   fangs: { strike: 'fangs' },
   glove: { strike: 'jab' },
   shade: { passage: 'shade', strike: 'shadow' },
+  heart: { passage: 'heart', strike: 'smitten' },
 
   /* Conga: specials */
   quake: { behind: 'crack', strike: 'crater', pose: 'slam' },
   twinbite: { strike: 'twinbite' },
   lance: { passage: 'lance', behind: 'pillars' },
-  bolts: { behind: 'bolts', pose: 'howl' },
+  boltfang: { behind: 'bolts', strike: 'boltfang', pose: 'pounce' },
   roll: { passage: 'shell', strike: 'shell', pose: 'away' },
   rend: { strike: 'rend', pose: 'pounce' },
   tussle: { strike: 'tussle', pose: 'brawl' },
@@ -79,4 +84,5 @@ export const LOOKS = {
   bristle: { behind: 'bristle', pose: 'howl' },
   mask: { behind: 'rings', tone: '#d946ef', pose: 'laugh', word: 'HA HA HA!' },
   pour: { behind: 'puddle' },
+  puff: { behind: 'cream' },
 };

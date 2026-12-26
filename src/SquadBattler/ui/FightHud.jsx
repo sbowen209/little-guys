@@ -134,13 +134,17 @@ const LINES = {
   roundEnd: ({ stagnation }) => (stagnation?.level ? `Stagnation takes ${percent(stagnation.drain)} health` : 'End of the round'),
   end: (beat) => (beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down'),
 };
-const titleOf = (beat) => LINES[beat.type]?.(beat) ?? beat.move?.name ?? (beat.shuffle ? `${beat.name} Everyone moves to a random cell!` : beat.name);
+/** How many lives whoever just got away has left. */
+const livesOf = ({ name, actor, units }) => (name === 'Nine Lives' ? units.find((u) => u.uid === actor).tallies?.nine_lives : 0);
+const titleOf = (beat) => LINES[beat.type]?.(beat) ?? (livesOf(beat) ? `Nine Lives: ${livesOf(beat)} left` : null) ?? (beat.astray ? 'Goes astray' : beat.move?.name) ?? (beat.shuffle ? `${beat.name} Everyone moves to a random cell!` : beat.name);
 
 /** What happened to one unit, as a face and a few words. `brief` leaves out what the field already shows. */
 function Outcome({ hit, unit, brief = false }) {
   const def = unitDef(unit.id);
   const word = effectWord(hit.effect);
   const quiet = !hit.damage && !hit.blocked && !hit.heal && !hit.shield && !hit.ko;
+  // In brief there is nothing to show of someone who was only moved.
+  if (brief && quiet && !hit.statuses.some((s) => STATUSES[s])) return null;
   return (
     <span className={`sq-outcome sq-outcome--${SIDE[unit.side]}`} title={def.name}>
       <Sprite def={def} side={unit.side} />
@@ -166,6 +170,8 @@ function Outcome({ hit, unit, brief = false }) {
   );
 }
 
+/** How many words two outcomes side by side have room for, both together. */
+const MOST_SAID = 4;
 /** Who is acting, with what, and to whom. The same place for every beat, so your eye can rest there. */
 function ActionBar({ beat, byUid }) {
   const actor = beat.actor ? byUid.get(beat.actor) : null;
@@ -173,7 +179,9 @@ function ActionBar({ beat, byUid }) {
   const { move, type } = beat;
   // Two fit side by side in full. More go in two short rows, and a whole field only as faces and numbers.
   const count = beat.hits.length;
-  const many = count > 2;
+  /** Two with a lot to say do not fit in full either. */
+  const said = beat.hits.reduce((n, hit) => n + new Set(hit.statuses).size + (effectWord(hit.effect) ? 1 : 0), 0);
+  const many = count > 2 || (count === 2 && said > MOST_SAID);
   const target = type === 'windup' && (beat.target !== beat.actor || move.attack === 'wild') ? byUid.get(beat.target) : null;
   const stagnant = !actor && beat.stagnation?.level > 0;
   // With nothing to show beside it, the title may use the whole bar.
