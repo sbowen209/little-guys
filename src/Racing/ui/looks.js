@@ -7,6 +7,11 @@ import { TALL_AS } from './course.js';
 
 /** `shown` is about how large it is on screen, in CSS pixels. Most are small, and get a small picture. */
 export const artOf = (look, shown = 96) => assetUrl(artFor(lookOf(look).art, shown));
+/** Fetches the pictures of a race before it starts, about as large as it will show them, so nobody comes to the line late. */
+export const fetchArt = (looks) => {
+  const scale = Math.min(window.innerWidth / 1480, window.innerHeight / 860, 1.4);
+  for (const look of looks) new Image().src = artOf(look, heightOf(look) * Math.max(0.5, scale) * 1.15);
+};
 /** 1 when the picture itself looks right, -1 when it looks left. */
 export const drawnFacing = (look) => (lookOf(look).faces === 'right' ? 1 : -1);
 

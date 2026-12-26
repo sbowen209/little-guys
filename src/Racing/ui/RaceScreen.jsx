@@ -1,6 +1,7 @@
 /**
  * Plays a finished race back on a course that fits the screen (course.js), with its bars laid over it
- * at their own size. Nothing here decides anything: it only draws the current beat.
+ * at their own size. Nothing here decides anything: what there is to see in each beat is in scenes.js,
+ * and how long it takes in timing.js.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,58 +13,40 @@ import { SPEEDS, usePlayback } from '../../SquadBattler/ui/usePlayback.js';
 import Sheet from '../../SquadBattler/ui/Sheet.jsx';
 import FullScreenPrompt from '../../SquadBattler/ui/FullScreenPrompt.jsx';
 import '../../SquadBattler/ui/fight.css';
-import { bubbleSpot } from './bubble.js';
-import { FEATURES, courseFor, nameBelow, stepOf } from './course.js';
-import { FEATURE_TEXT, popOf, statusesOf } from './describe.js';
+import { FEATURES, courseFor, nameBelow } from './course.js';
+import { FEATURE_TEXT, popOf } from './describe.js';
 import { heightOf } from './looks.js';
-import { holdFor, travelTime } from './timing.js';
+import { scenesOf } from './scenes.js';
+import { COUNT, SPIN, scheduleOf, travelTime } from './timing.js';
 import Course from './Course.jsx';
 import Racer from './Racer.jsx';
-import { Confetti, Countdown, Dust, Feathers, JumpGlow, Mound, Pop, Reach, RollBubble } from './RaceFx.jsx';
+import { Burst, Confetti, Countdown, JumpGlow, Pop, Reach, RollBubble } from './RaceFx.jsx';
 import { RaceDock, RaceLog, TopBar } from './RaceHud.jsx';
 import { FeatureInfo, HoverCard, RacerInfo } from './RaceInfo.jsx';
 import './race.css';
 
-/** What a mount's body does in a beat. A class in race.css. */
-const poseOf = (beat, side) => {
-  if (beat.type === 'finish') return beat.winner === side ? 'cheer' : 'idle';
-  if (beat.actor !== side) return 'idle';
-  if (beat.type === 'move') return beat.glide ? 'glide' : 'gallop';
-  if (beat.type === 'over') return beat.how === 'tunnel' ? 'tunnel' : 'leap';
-  if (beat.type === 'fall') return 'tumble';
-  return { ready: 'ready', roll: 'ready', jump: 'gather', corner: 'skid' }[beat.type] ?? 'idle';
-};
-
-/** For every beat: where the mounts were before it, the roll it belongs to, and where that turn began. */
-const pastOf = (beats) => {
-  const past = [];
-  for (const [i, beat] of beats.entries()) {
-    const last = past[i - 1];
-    past.push({
-      before: beats[Math.max(0, i - 1)].racers,
-      since: beat.type === 'roll' ? beat : last?.since,
-      from: beat.type === 'ready' ? beat.racers[beat.actor] : last?.from,
-    });
-  }
-  return past;
-};
-
-const STILL = [null, null];
 /** A tap this close, in course units, is meant for it. A mouse has to be on it. */
 const TAP = 120;
 const POINT = 78;
 /** How long a mouse rests on something before its card comes up, unless the race is paused. */
 const DWELL = 300;
+/** Whoever is still pressing Skip or Space as a race ends sees who won first. */
+const SEE_WINNER = 450;
 
 /**
  *   race     what rules/race.js returned
  *   racers   both of them: { look, name, level, racingStats, passives }
  *   note     where the race belongs, such as 'Heat 2 of 3'
  *   bet      what is on it, or nothing
+ *   onSpeed  is told the speed whenever it changes, so the next race can start with it
  */
-export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone, onLeave }) {
+export default function RaceScreen({ race, racers, note, bet, startSpeed, onSpeed, onDone, onLeave }) {
   const { beats } = race;
-  const { index, beat, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(beats, { startSpeed, hold: holdFor });
+  const [scenes, hold] = useMemo(() => {
+    const times = new Map(scheduleOf(beats).map((ms, i) => [beats[i], ms]));
+    return [scenesOf(beats), (beat) => times.get(beat)];
+  }, [beats]);
+  const { index, beat, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(beats, { startSpeed, hold });
   const { frame, top, bottom, stage: course, zoom } = useStage(courseFor);
   const light = useMedia(TOUCH);
   useStillness(frame, paused);
@@ -73,32 +56,48 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone
   const [logOpen, setLogOpen] = useState(false);
   /** What you are reading about, and whether the race goes on after. */
   const [reading, setReading] = useState(null);
-  const past = useMemo(() => pastOf(beats), [beats]);
-  const { before, since, from } = past[index];
+  const { mounts, throwing, reach, since, dice, lasting, roar } = scenes[index];
+  const over = beat.type === 'finish';
 
   const told = useRef(false);
-  useEffect(() => { if (finished && !told.current) { told.current = true; onDone(speed); } }, [finished, onDone, speed]);
+  const end = useCallback(() => { if (!told.current) { told.current = true; onDone(); } }, [onDone]);
+  useEffect(() => { if (finished) end(); }, [finished, end]);
+  useEffect(() => { onSpeed(speed); }, [onSpeed, speed]);
   useEffect(() => { if (undecided) setPaused(true); }, [undecided, setPaused]);
+  /** Once the winner has been seen, Skip, a tap or a key goes on to the result. */
+  const seen = useRef(false);
+  useEffect(() => {
+    if (!over) return undefined;
+    const timer = setTimeout(() => { seen.current = true; }, SEE_WINNER);
+    return () => clearTimeout(timer);
+  }, [over]);
+  const goOn = useCallback(() => { if (!over) skip(); else if (seen.current) end(); }, [over, skip, end]);
   useEffect(() => {
     const onKey = (e) => {
-      if (reading || undecided) return;
-      if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPaused((p) => !p); }
+      if (reading || undecided || e.ctrlKey || e.metaKey || e.altKey) return;
+      // On a button that was reached with the keyboard, these press it.
+      if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('button, a')) {
+        e.preventDefault();
+        if (over) goOn();
+        else if (e.key === ' ' && !e.repeat) setPaused((p) => !p);
+      }
       if (SPEEDS.includes(Number(e.key))) setSpeed(Number(e.key));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [reading, undecided, setPaused, setSpeed]);
-  const toggleLog = () => { setPaused(!logOpen); setLogOpen(!logOpen); };
+  }, [reading, undecided, over, goOn, setPaused, setSpeed]);
+  /** The log holds the race, and lets go only of what it held. */
+  const held = useRef(false);
+  const toggleLog = () => {
+    if (!logOpen) { held.current = !paused; setPaused(true); } else if (held.current) setPaused(false);
+    setLogOpen(!logOpen);
+  };
   const togglePause = useCallback(() => setPaused((p) => !p), [setPaused]);
-
-  /** One new list for every beat in which somebody goes somewhere, so each starts its own animation. */
-  const journeys = useMemo(() => {
-    if (!travelTime(beat)) return STILL;
-    return [0, 1].map((side) => (side === beat.actor ? [stepOf(before[side].at, before[side].over), stepOf(beat.racers[side].at, beat.racers[side].over)] : null));
-  }, [beat, before]);
+  /** A button that was clicked, not pressed with a key, lets go, so Space is Pause again. */
+  const letGo = (e) => { if (e.detail > 0) document.activeElement?.blur(); };
 
   /* Pointing. */
-  const spotOf = (side) => course.spot(stepOf(beat.racers[side].at, beat.racers[side].over), side);
+  const spotOf = (side) => course.spot(mounts[side].step, side);
   const featureSpot = (feature) => course.spot(feature.step, 0.5);
   const nearest = (e, reach) => {
     const [x, y] = onStage(frame.current, course, turned, e);
@@ -126,6 +125,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone
   };
   useEffect(() => () => clearTimeout(dwell.current.timer), []);
   const read = (e) => {
+    if (over) { goOn(); return; }
     const what = nearest(e, TAP);
     if (!what) return;
     point(null);
@@ -140,52 +140,44 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onDone
 
   const { actor } = beat;
   const below = course ? nameBelow([spotOf(0), spotOf(1)]) : -1;
-  const pop = popOf(beat);
-  const rolling = beat.type === 'ready' || beat.type === 'roll' || beat.type === 'jump';
-  const lit = beat.type === 'ready' || beat.type === 'roll' ? beat : beat.type === 'move' && !beat.glide ? since : null;
-  const roar = beat.type === 'finish' || beat.type === 'fall' || (beat.type === 'over' && (beat.how === 'tunnel' || beat.at === 100)) ? 'is-roar' : '';
 
   return (
-    <div ref={frame} className={`sq-fight rc-race ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${roar}`} style={{ '--sp': speed }}>
+    <div ref={frame} className={`sq-fight rc-race ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${roar ? 'is-roar' : ''} ${over ? 'is-over' : ''}`} style={{ '--sp': speed, '--spin': `${SPIN}ms`, '--count': `${COUNT}ms` }}>
       {course && (
         <div className="sq-stage" style={{ width: course.width, height: course.height, transform: `scale(${course.scale})`, '--p': course.readouts }} onClick={read} onPointerMove={(e) => { if (e.pointerType === 'mouse') point(nearest(e, POINT)); }} onPointerLeave={() => point(null)}>
           <div className={`sq-layer ${beat.type === 'fall' && !beat.saved ? `sq-shake--${index % 2}` : ''}`}>
             <Course course={course} still={light} />
-            {lit && <Reach key={beats.indexOf(lit)} course={course} beat={lit} from={from} />}
+            {reach && <Reach course={course} {...reach} key={reach.key} />}
             {beat.type === 'jump' && <JumpGlow course={course} at={beat.at} side={actor} />}
             {shown?.feature && <span className="rc-pointed" style={{ left: featureSpot(shown.feature).x, top: featureSpot(shown.feature).y }} />}
-            {beat.type === 'over' && beat.how === 'tunnel' && <Mound key={index} course={course} lane={actor} at={beat.at} />}
             <div className="sq-layer rc-racers">
               {racers.map((racer, side) => (
                 <Racer
-                  key={side} course={course} racer={racer} side={side} state={beat.racers[side]} statuses={statusesOf(beat.racers[side])}
-                  step={stepOf(beat.racers[side].at, beat.racers[side].over)} journey={journeys[side]} time={travelTime(beat)} speed={speed}
-                  pose={poseOf(beat, side)} below={below === side} acting={actor === side && beat.type !== 'finish'}
+                  key={side} course={course} racer={racer} side={side} now={mounts[side]} speed={speed}
+                  below={below === side} acting={actor === side && !over} light={light}
                 />
               ))}
             </div>
-            {beat.type === 'fall' && <Dust key={`fall${index}`} spot={spotOf(actor)} pieces={beat.saved ? 2 : 5} big={1.25} />}
-            {beat.type === 'corner' && <Dust key={`corner${index}`} spot={spotOf(actor)} big={beat.lost >= 5 ? 1.2 : 0.8} />}
-            {beat.type === 'over' && beat.glide > 0 && <Feathers key={`glide${index}`} spot={spotOf(actor)} />}
+            {lasting.map(({ key, beat: past }) => <Burst key={key} course={course} beat={past} />)}
           </div>
-          {rolling && <RollBubble key={`${beat.type}${index}`} course={course} at={bubbleSpot(course, spotOf(actor), spotOf(1 - actor))} beat={beat} index={index} />}
-          {pop && <Pop key={`pop${index}`} course={course} spot={spotOf(actor)} high={heightOf(racers[actor].look) + (beat.type === 'over' && beat.how === 'jump' ? 78 : 30)} words={pop} />}
+          {throwing && <RollBubble key={throwing.key} course={course} throwing={throwing} speed={speed} />}
+          {lasting.map(({ key, beat: past }) => popOf(past) && <Pop key={key} course={course} beat={past} high={heightOf(racers[past.actor].look)} />)}
         </div>
       )}
 
       {beat.type === 'start' && <Countdown />}
-      {beat.type === 'finish' && (
+      {over && (
         <>
           <Confetti />
           <div className={`sq-round sq-round--end ${beat.winner === 0 ? 'is-win' : 'is-loss'} rc-winner`}><strong>{racers[beat.winner].name} wins</strong></div>
         </>
       )}
 
-      <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}><TopBar beat={beat} racers={racers} note={note} /></div></div>
+      <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}><TopBar beat={beat} racers={racers} note={note} run={travelTime(beat)} /></div></div>
       {logOpen && <RaceLog beats={beats} index={index} racers={racers} />}
-      <div ref={bottom} className="sq-bars sq-bars--bottom">
+      <div ref={bottom} className="sq-bars sq-bars--bottom" onClick={letGo}>
         <div style={{ zoom, '--zoom': zoom }}>
-          <RaceDock beat={beat} racers={racers} since={since} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} touch={phone} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: skip }} />
+          <RaceDock beat={beat} racers={racers} since={since} dice={dice} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} touch={phone} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: goOn }} />
         </div>
       </div>
       {shown && <HoverCard course={course} at={shown.feature ? featureSpot(shown.feature) : spotOf(shown.side)} reach={shown.feature ? 60 : 84} widest={shown.feature ? 330 : undefined}>{infoOf(shown)}</HoverCard>}

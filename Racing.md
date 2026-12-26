@@ -54,7 +54,7 @@ One to three heats, each against a rival made for the circuit. One rival, at ran
 | `rules/` | the race, circuits and odds. No React, no clock |
 | `data/` | mounts, rivals and abilities |
 | `save/` | what is kept on the device, and what is shared |
-| `ui/` | everything visible. `course.js` is where every space lies, `RaceScreen.jsx` plays a race back |
+| `ui/` | everything visible. `course.js` is where every space lies, `RaceScreen.jsx` plays a race back, `timing.js` says how fast and `scenes.js` what is on screen |
 | `tests/` | `node --test src/Racing/tests/*.test.mjs` in Git Bash |
 
 A race is worked out at once and then played back, like a fight in the Squad Battler, whose bars, sheets and controls it uses. The

@@ -3,6 +3,7 @@
 import { useFullScreen } from './fullScreen.js';
 import FullScreenButton from './FullScreenButton.jsx';
 import { SharedStatus } from './Basics.jsx';
+import { plainClick } from './plainClick.js';
 
 /**
  *   game      { name, picture, href }, which leads to its home page
@@ -11,7 +12,7 @@ import { SharedStatus } from './Basics.jsx';
  */
 export default function TopNav({ game, tabs, page, onGo, onLeave, cloudStatus, className = '' }) {
   const { offered } = useFullScreen();
-  const link = (to, href) => ({ href, onClick: () => onGo(to), 'aria-current': to === page ? 'page' : undefined });
+  const link = (to, href) => ({ href, onClick: plainClick(() => onGo(to)), 'aria-current': to === page ? 'page' : undefined });
   return (
     <header className={`sq-nav ${className}`}>
       <a className="sq-nav__brand" {...link('home', game.href)} aria-label={`${game.name} home`}>

@@ -12,7 +12,7 @@ const SLICE = 100;
 
 export const winsOf = (pair, races = RACES, from = 0) => {
   let wins = 0;
-  for (let i = from; i < from + races; i += 1) if (runRace(pair, diceFrom(seeded(i * 2654435761 + 17))).winner === 0) wins += 1;
+  for (let i = from; i < from + races; i += 1) if (runRace(pair, diceFrom(seeded(i * 2654435761 + 17)), { record: false }).winner === 0) wins += 1;
   return wins;
 };
 

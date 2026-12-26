@@ -50,8 +50,10 @@ const OVER = '.sq-bars, .sq-fightlog, .sq-hovercard, dialog';
 export function useStillness(frame, paused) {
   useEffect(() => {
     if (!paused) return undefined;
-    const moving = frame.current.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && !a.effect.target.closest(OVER));
-    moving.forEach((a) => a.pause());
-    return () => moving.forEach((a) => a.play());
+    const stage = frame.current;
+    const all = (state) => stage.getAnimations({ subtree: true }).filter((a) => a.playState === state && !a.effect.target.closest(OVER));
+    all('running').forEach((a) => a.pause());
+    // Only what is still there. One that has been taken off since would start again from the beginning.
+    return () => all('paused').forEach((a) => a.play());
   }, [frame, paused]);
 }

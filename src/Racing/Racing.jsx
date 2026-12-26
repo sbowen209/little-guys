@@ -10,8 +10,10 @@ import { entrantOf, newRivals } from './data/mounts.js';
 import { newCircuit, nextHeat, runHeat } from './rules/circuit.js';
 import { diceFrom, newSeed, seeded } from './rules/dice.js';
 import { runRace } from './rules/race.js';
+import { loadSpeed, storeSpeed } from './save/device.js';
 import { useRacing } from './save/useRacing.js';
-import { artOf } from './ui/looks.js';
+import { artOf, fetchArt } from './ui/looks.js';
+import { SPEEDS } from '../SquadBattler/ui/usePlayback.js';
 import TopNav from '../SquadBattler/ui/TopNav.jsx';
 import '../SquadBattler/ui/squad.css';
 import '../SquadBattler/ui/pages.css';
@@ -50,7 +52,8 @@ export default function Racing({ onBack }) {
   /** The race on screen, and the one that was just run: { kind, race, racers }. One you watch again has `again`. */
   const [running, setRunning] = useState(null);
   const [last, setLast] = useState(null);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState(() => loadSpeed(SPEEDS));
+  const keepSpeed = useCallback((used) => { setSpeed(used); storeSpeed(used); }, []);
 
   const go = useCallback((page) => {
     setPlace(({ visit }) => ({ page, visit: visit + 1 }));
@@ -69,6 +72,11 @@ export default function Racing({ onBack }) {
     return () => window.removeEventListener('hashchange', follow);
   }, [place.page]);
   useEffect(() => { window.scrollTo(0, 0); }, [place, running, last]);
+
+  /** Whoever could be racing next from this page. */
+  const coming = place.page === 'quick' ? pair.map((e) => e.look) : place.page !== 'circuit' ? [] : open ? open.heats.flatMap((h) => [h.player.look, h.rival.look]) : [...Object.values(mounts), ...plan.rivals].map((m) => m.look);
+  const looks = [...new Set(coming)].join(' ');
+  useEffect(() => { if (looks) fetchArt(looks.split(' ')); }, [looks]);
 
   const runNext = (circuit) => {
     const heat = circuit.heats[nextHeat(circuit)];
@@ -89,8 +97,7 @@ export default function Racing({ onBack }) {
     setLast(null);
     setRunning({ kind: 'quick', race: runRace(pair, diceFrom(seeded(newSeed()))), racers: pair });
   };
-  const done = (used) => {
-    setSpeed(used);
+  const done = () => {
     if (running.kind === 'circuit' && !running.again) store.finishHeat(running.race);
     if (running.kind !== 'history') setLast(running);
     setRunning(null);
@@ -111,7 +118,7 @@ export default function Racing({ onBack }) {
       <div className="sq-root rc-root" key={visit}>
         {running ? (
           <RaceScreen
-            race={running.race} racers={running.racers} startSpeed={speed} onDone={done} onLeave={leave}
+            race={running.race} racers={running.racers} startSpeed={speed} onSpeed={keepSpeed} onDone={done} onLeave={leave}
             note={running.note ?? (heat && open.heats.length > 1 ? `Heat ${running.heat + 1} of ${open.heats.length}` : null)} bet={heat && !open.practice && heat.stake ? `Bet $${heat.stake}` : null}
           />
         ) : (
