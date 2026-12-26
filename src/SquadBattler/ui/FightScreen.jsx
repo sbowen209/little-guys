@@ -11,6 +11,7 @@ import { arenaFor } from './layout.js';
 import { usePageLock } from './usePageLock.js';
 import { TOUCH, useMedia } from './media.js';
 import { chooseFullScreen, useFullScreen, useFullScreenHere } from './fullScreen.js';
+import { letGo } from './letGo.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
 import { onStage, useStage, useStillness } from './useStage.js';
 import { isHit, moveColour } from './describe.js';
@@ -128,7 +129,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
 
   useEffect(() => {
     const onKey = (e) => {
-      if (reading || undecided) return;
+      if (reading || undecided || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPaused((p) => !p); }
       if (SPEEDS.includes(Number(e.key))) setSpeed(Number(e.key));
     };
@@ -136,7 +137,12 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
     return () => window.removeEventListener('keydown', onKey);
   }, [reading, undecided, setPaused, setSpeed]);
 
-  const toggleLog = () => { setPaused(!logOpen); setLogOpen(!logOpen); };
+  /** The log holds the fight, and lets go only of what it held. */
+  const held = useRef(false);
+  const toggleLog = () => {
+    if (!logOpen) { held.current = !paused; setPaused(true); } else if (held.current) setPaused(false);
+    setLogOpen(!logOpen);
+  };
   const togglePause = useCallback(() => setPaused((p) => !p), [setPaused]);
 
   /** Whoever is nearest to a pointer, no further off than this many arena units. */
@@ -221,7 +227,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
 
       <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}><TopBar beat={beat} sides={sides} names={[title, team.name]} /></div></div>
       {logOpen && <FightLog beats={fight.beats} index={index} />}
-      <div ref={bottom} className="sq-bars sq-bars--bottom">
+      <div ref={bottom} className="sq-bars sq-bars--bottom" onClick={letGo}>
         <div style={{ zoom, '--zoom': zoom }}>
           <Dock beat={beat} byUid={byUid} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} touch={phone} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: skip }} />
         </div>

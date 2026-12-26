@@ -89,9 +89,9 @@ Measured with `rules/umbra.js` on 300 rivals for each mount.
 On 2026-12-26:
 - The bar said "Moves 8" while the die was still rolling, and the track lit up the spaces.
 - Skip while paused made a mount run its last move again at the finish. A new window size did so too, and let a paused mount run.
-- Closing the log started a race that was paused before it was opened. Fights in the Squad Battler still do this.
-- After a click on a speed button, Space pressed that button again and did not pause. Ctrl and a number changed the speed.
-- Ctrl and a click on a tab opened it in a new tab and moved this page too. Fixed for the Squad Battler's tabs as well, not for the cards on its home page.
+- Closing the log started a race that was paused before it was opened. Fights in the Squad Battler had the same bug.
+- After a click on a speed button, Space pressed that button again and did not pause. Ctrl and a number changed the speed. Both were in fights too.
+- Ctrl and a click on a tab opened it in a new tab and moved this page too. The Squad Battler's tabs and home page cards had the same bug.
 - A name jumped over the other mount's face as its mount set off, and the winner's name was behind the banner.
 
 ## Keeping it light

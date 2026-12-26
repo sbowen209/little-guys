@@ -11,6 +11,7 @@ import { PAGES } from '../routes.js';
 import Coliseum from './Coliseum.jsx';
 import { SharedStatus } from './Basics.jsx';
 import { Crest, Faces, Sprite } from './Parts.jsx';
+import { plainClick } from './plainClick.js';
 
 /** A few faces for the cover of the unit guide. */
 const GUIDE = ['fruit_punch', 'syrup', 'birthday_phoenix', 'cerberus'];
@@ -27,7 +28,7 @@ function Line({ cells, side }) {
 
 function Tile({ page, onGo, title, children }) {
   return (
-    <a className="sq-tilecard" href={PAGES[page]} onClick={() => onGo(page)}>
+    <a className="sq-tilecard" href={PAGES[page]} onClick={plainClick(() => onGo(page))}>
       <strong>{title}</strong>
       {children}
     </a>

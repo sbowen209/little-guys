@@ -9,6 +9,7 @@ import { usePageLock } from '../../SquadBattler/ui/usePageLock.js';
 import { onStage, useStage, useStillness } from '../../SquadBattler/ui/useStage.js';
 import { TOUCH, useMedia } from '../../SquadBattler/ui/media.js';
 import { chooseFullScreen, useFullScreen, useFullScreenHere } from '../../SquadBattler/ui/fullScreen.js';
+import { letGo } from '../../SquadBattler/ui/letGo.js';
 import { SPEEDS, usePlayback } from '../../SquadBattler/ui/usePlayback.js';
 import Sheet from '../../SquadBattler/ui/Sheet.jsx';
 import FullScreenPrompt from '../../SquadBattler/ui/FullScreenPrompt.jsx';
@@ -93,8 +94,6 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onSpee
     setLogOpen(!logOpen);
   };
   const togglePause = useCallback(() => setPaused((p) => !p), [setPaused]);
-  /** A button that was clicked, not pressed with a key, lets go, so Space is Pause again. */
-  const letGo = (e) => { if (e.detail > 0) document.activeElement?.blur(); };
 
   /* Pointing. */
   const spotOf = (side) => course.spot(mounts[side].step, side);
