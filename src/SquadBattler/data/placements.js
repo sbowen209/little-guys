@@ -32,12 +32,12 @@ export const PLACEMENTS = {
     down: 'Low damage, shared out over everyone it hits, and its storm takes a while to charge.',
   },
   lovey: {
-    up: 'Draws attacks, soaks up a lot of damage and shields the allies next to it.',
-    down: 'Deals almost no damage. Without Dovey beside it, it misses the bond that makes them both strong.',
+    up: 'Hard to bring down, and his special weakens a whole group of enemies, opens them up to the next attack and costs each of them a buff.',
+    down: 'Deals little damage, and without Dovey both of his passives do nothing at all.',
   },
   dovey: {
-    up: 'Lasts longer than almost any pet, and heals, shields and clears debuffs around it. Very good against burns and poison.',
-    down: 'Deals little damage, and its low physical defence lets physical attackers through.',
+    up: 'A healer that is hard to bring down, and her special shields two allies and clears every debuff off them.',
+    down: 'Deals little damage, and half of what she does is for Lovey. Attackers roll with advantage against her.',
   },
   celery: {
     up: 'Some of the highest Attack there is, and no shield, buff or heal is safe from it. A sharp blade or two makes it hit far harder.',
@@ -56,6 +56,18 @@ export const PLACEMENTS = {
   hellberus: {
     up: 'Everything that makes Cerberus strong, with better stats, and it hits harder every time anyone in the arena is knocked out.',
     down: 'Its defences are very low, so it has to win fast. It rarely lives to use its special twice.',
+  },
+  ironback_badger: {
+    up: 'Block upon Block makes it the hardest pet to hurt, and an ally next to it is never picked while the Badger can be.',
+    down: 'Very little damage until its special, and affinity attacks, burns and Bleeds get past its defence.',
+  },
+  solar_mane: {
+    up: 'Every attack on a group blinds someone, which costs them a whole attack, and its special scorches everyone round the cell it lands on.',
+    down: 'Its special picks a free cell at random, so it can hit one enemy, or nobody. Alone against one enemy it is a plain attacker.',
+  },
+  royal_grouse: {
+    up: 'Two Goose Goons take hits and turns for its team, and Strength, Block and Knighting make every ally stronger all fight long.',
+    down: 'It needs allies. Once the last of them is gone, its next special is to surrender.',
   },
   madcap: {
     up: 'Gets away from being knocked out once or twice a fight, and all that time it keeps tearing into the enemy backline.',
@@ -94,7 +106,7 @@ export const PLACEMENTS = {
     down: 'Its Block and Strength are soon used up. After that it is a plain attacker who hits one enemy at a time.',
   },
   felightning: {
-    up: 'Its decoy distracts every enemy every round, so half their basic attacks go for the wrong cell until someone gets rid of it.',
+    up: 'Its decoy distracts every enemy every round, so half their basic attacks go astray, and most of those hit nobody.',
     down: 'The lowest Attack of any pet, and little health. An attack that hits an area clears its decoy for free.',
   },
   mosstiff: {

@@ -25,10 +25,13 @@ export const ROLES = {
   [ROLE.STUNNER]:      role(ROLE.STUNNER,
     `Every basic attack adds 1 Stun Counter. At ${T.STUN_COUNTERS} the enemy is stunned.`),
   [ROLE.HEALER]:       role(ROLE.HEALER,
-    `Every basic attack gives it 1 Heal Charge. At ${T.HEART_COUNTERS} it heals the most hurt teammate and itself for ${T.HEART_HEAL}, and more at higher levels.`),
+    `Every basic attack gives it 1 Heal Charge. At ${T.HEART_COUNTERS} it heals the most hurt teammate and itself. How much depends on the pet.`),
   [ROLE.SUPPORT]:      role(ROLE.SUPPORT,
     `Rolls its special charge twice every turn and keeps the higher, and whenever it acts every ally gains ${T.SUPPORT_BOOST} charge. When it is knocked out, its charge goes to the ally with the least.`),
 };
+
+/** What a pet's role does, with the amount if it is a Healer. `might` is how many times larger its flat amounts are at its level. */
+export const roleText = ({ role: id, hearts }, might = 1) => `${ROLES[id].text}${hearts ? ` This one heals ${Math.round(hearts * might)}.` : ''}`;
 
 export const isTank = (role_) => role_ === ROLE.TANK || role_ === ROLE.AFF_TANK;
 const isAttacker = (role_) => role_ === ROLE.ATTACKER || role_ === ROLE.AFF_ATTACKER;

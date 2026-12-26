@@ -15,6 +15,8 @@
  *   dust      kicks up sand round the target
  *   word      what the attacker shouts
  *
+ * A special that lands on a free cell has no target: it is drawn round the first of the beat's cells.
+ *
  * What is drawn on whoever is hit is one main picture. Anything else belongs somewhere else: on the
  * way there, behind them, or over the attacker.
  */
@@ -40,6 +42,9 @@ export const LOOKS = {
   bolts: { behind: 'bolts', pose: 'howl' },
   /** Fish Sticks: a wave down the whole row. */
   sonar: { passage: 'sonar', strike: 'wash', aimed: true, pose: 'howl' },
+  /** Lovey blows blue bubbles and Dovey pink ones. His special is one large one, that bursts between them. */
+  bubbles: { passage: 'bubble', strike: 'pop', pose: 'shoot' },
+  bomb: { passage: 'bomb', behind: 'splash', strike: 'pop', pose: 'shoot' },
 
   /* Conga: basic attacks */
   fist: { strike: 'punch', dust: true },
@@ -62,6 +67,11 @@ export const LOOKS = {
   glove: { strike: 'jab' },
   shade: { passage: 'shade', strike: 'shadow' },
   heart: { passage: 'heart', strike: 'smitten' },
+  rake: { strike: 'steel', pose: 'lunge' },
+  sunbite: { strike: 'sunburst', pose: 'lunge' },
+  goose: { passage: 'goose', strike: 'speared', aimed: true, pose: 'cast' },
+  /** A Goose Goon's own, the same leek. */
+  leek: { strike: 'speared', aimed: true, pose: 'ram' },
 
   /* Conga: specials */
   quake: { behind: 'crack', strike: 'crater', pose: 'slam' },
@@ -85,4 +95,8 @@ export const LOOKS = {
   mask: { behind: 'rings', tone: '#d946ef', pose: 'laugh', word: 'HA HA HA!' },
   pour: { behind: 'puddle' },
   puff: { behind: 'cream' },
+  curtain: { behind: 'curtain', strike: 'steel', pose: 'howl' },
+  solar: { behind: 'sun', strike: 'sunburst', pose: 'leap' },
+  knight: { behind: 'rings', tone: '#ffd23f' },
+  salute: { behind: 'rings', tone: '#ffd23f', word: 'HONK!' },
 };

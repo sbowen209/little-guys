@@ -30,7 +30,6 @@ export const TUNING = {
   /** Role traits. Who rolls with advantage is in data/roles.js. */
   STUN_COUNTERS: 3,
   HEART_COUNTERS: 3,
-  HEART_HEAL: 78,
   /** What every ally gains when a Support acts. */
   SUPPORT_BOOST: 5,
   /** The share of an ally's chance to be picked that a Tank beside it takes over. */
@@ -64,12 +63,17 @@ export const TUNING = {
   DISTRACTED_BONUS: 0.1,
   /** The chance that a Distracted unit attacks another cell than the one it meant to. */
   DISTRACTED_STRAY: 0.5,
+  /** The share of those that go for an empty cell for sure. The rest go for any other cell, and may hit someone there. */
+  DISTRACTED_EMPTY: 0.5,
   /** What sets off a Quill Trap gains this many Quills. */
   TRAP_QUILLS: 40,
   /** What Shunt leaves of a full special meter. */
   SHUNT_CHARGE: 50,
   /** A unit under the Cackling Curse deals this share of its damage. */
   CACKLED_DAMAGE: 0.5,
+
+  /** What Knighting adds to every stat, each time. */
+  KNIGHTED: 0.08,
 
   /** Extra damage from one sharp blade to whoever has its mark. */
   SHARP: 0.5,

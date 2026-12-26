@@ -14,16 +14,17 @@ import { TUNING } from '../rules/tuning.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
 import { DECOYS } from '../data/decoys.js';
+import { MINIONS } from '../data/minions.js';
 import { PASSIVES } from '../data/passives.js';
 import { chargeEdge, damageEdge } from '../data/roles.js';
 import { LORDS } from '../data/lords.js';
 
 /** Functions count by their source. Names, descriptions and looks do not count. */
-const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag', 'tally']);
+const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'sink', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag', 'tally']);
 const plain = (key, value) => (SKIP.has(key) ? undefined : typeof value === 'function' ? String(value).replace(/\s+/g, ' ') : value);
 
 export const fingerprint = () =>
-  createHash('sha256').update(JSON.stringify([PETS, ENEMIES, DECOYS, PASSIVES, TUNING, simulate, stagnationAt, roll, damageShare, damageEdge, chargeEdge], plain)).digest('hex').slice(0, 12);
+  createHash('sha256').update(JSON.stringify([PETS, ENEMIES, DECOYS, MINIONS, PASSIVES, TUNING, simulate, stagnationAt, roll, damageShare, damageEdge, chargeEdge], plain)).digest('hex').slice(0, 12);
 
 /** The same for the lords' season (data/standings.js). Here levels do count, and who is in which team. */
 export const seasonFingerprint = () => {

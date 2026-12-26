@@ -62,22 +62,26 @@ export function Floor({ arena, beat, byUid }) {
   );
 }
 
-/** The thread between Lovey and Dovey while they stand together. */
-export function Bond({ arena, units }) {
+/** What joins Lovey and Dovey while they stand together: a thread on the sand, or the `heart` on it, in front of the two. */
+export function Bond({ arena, units, heart = false }) {
   return units.filter((u) => u.alive && u.id === 'lovey').map((lovey) => {
     const dovey = units.find((u) => u.alive && u.id === 'dovey' && u.side === lovey.side && areAdjacent(u.cell, lovey.cell));
     if (!dovey) return null;
-    return <Thread key={lovey.uid} arena={arena} side={lovey.side} from={lovey.cell} to={dovey.cell} />;
+    const Piece = heart ? Heart : Thread;
+    return <Piece key={lovey.uid} arena={arena} side={lovey.side} from={lovey.cell} to={dovey.cell} />;
   });
 }
 
 const Thread = memo(function Thread({ arena, side, from, to }) {
   const [a, b] = [arena.centre(side, from), arena.centre(side, to)];
-  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  return (
-    <svg className="sq-layer sq-bond" viewBox={`0 0 ${arena.width} ${arena.height}`}>
-      <path d={`M${a.x} ${a.y} L${b.x} ${b.y}`} />
-      <path className="sq-bond__heart" transform={`translate(${mid.x - 18} ${mid.y - 17})`} d="M18 33C-6 17 1 0 11 1c4 0 6 3 7 6 1-3 3-6 7-6 10-1 17 16-7 32Z" />
-    </svg>
-  );
+  return <svg className="sq-layer sq-bond" viewBox={`0 0 ${arena.width} ${arena.height}`}><path d={`M${a.x} ${a.y} L${b.x} ${b.y}`} /></svg>;
+});
+
+/** With one above the other it hangs beside the crown of the lower one, on the side without badges. */
+const ASIDE = 62;
+const Heart = memo(function Heart({ arena, side, from, to }) {
+  const [a, b] = [arena.centre(side, from), arena.centre(side, to)];
+  const stacked = Math.abs(a.x - b.x) < Math.abs(a.y - b.y);
+  const mid = { x: (a.x + b.x) / 2 + (stacked ? (side === 0 ? ASIDE : -ASIDE) : 0), y: (a.y + b.y) / 2 + (stacked ? 14 : 0) };
+  return <svg className="sq-layer sq-bond" viewBox={`0 0 ${arena.width} ${arena.height}`}><path className="sq-bond__heart" transform={`translate(${mid.x - 18} ${mid.y - 17})`} d="M18 33C-6 17 1 0 11 1c4 0 6 3 7 6 1-3 3-6 7-6 10-1 17 16-7 32Z" /></svg>;
 });

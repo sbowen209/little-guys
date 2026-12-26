@@ -57,6 +57,13 @@
 @keyframes fxDart { 0% { opacity: 1; transform: rotate(var(--turn)); } 96% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--turn)); } }
 .fx-shade { position: absolute; width: 0; height: 0; animation: fxAcross calc(0.28s / var(--sp)) ease-in both; }
 .fx-shade svg { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; overflow: visible; animation: fxTurn calc(0.28s / var(--sp)) linear both; }
+/* A bomb of a bubble is larger, and does not tumble. */
+.fx-lob--big svg { left: -52px; top: -52px; width: 104px; height: 104px; animation-name: fxArcBig; }
+@keyframes fxArcBig { 0% { transform: scale(0.4); animation-timing-function: ease-out; } 50% { transform: translateY(-96px) scale(0.95, 1.04); animation-timing-function: ease-in; } 100% { transform: scale(1.12, 0.94); } }
+/* A goose runs up, stabs and is gone. */
+.fx-goose { position: absolute; width: 0; height: 0; opacity: 0; animation: fxGoose calc(0.62s / var(--sp)) ease-in both; }
+.fx-goose img { position: absolute; left: -48px; top: -56px; width: 96px; max-width: none; height: 104px; object-fit: contain; }
+@keyframes fxGoose { 0% { opacity: 0; transform: translateY(8px); } 8% { opacity: 1; } 18% { transform: translate(calc(var(--tx) * 0.5), calc(var(--ty) * 0.5 - 14px)); } 33% { opacity: 1; transform: translate(var(--tx), var(--ty)); } 42% { transform: translate(calc(var(--tx) * 0.96), var(--ty)); } 66% { opacity: 1; transform: translate(calc(var(--tx) * 0.9), var(--ty)); } 100% { opacity: 0; transform: translate(calc(var(--tx) * 0.8), var(--ty)); } }
 /* A heart does not spin. It bobs. */
 .fx-shade svg.is-floating { animation: fxFloat calc(0.28s / var(--sp)) ease-in-out both; }
 @keyframes fxFloat { 0% { transform: scale(0.45) rotate(-10deg); } 35% { transform: translateY(-20px) scale(0.85) rotate(10deg); } 70% { transform: translateY(8px) scale(1.05) rotate(-9deg); } 100% { transform: scale(1.2); } }
@@ -101,6 +108,12 @@
 .fx-pool { position: absolute; width: 360px; height: 150px; margin: -75px -180px; overflow: visible; opacity: 0; scale: var(--size); animation: fxPool calc(0.82s / var(--sp)) calc(var(--late) / var(--sp)) both; }
 @keyframes fxPool { 0% { opacity: 1; transform: scale(0.1); } 26% { opacity: 1; transform: scale(1.06); } 40%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
 .fx-cream { position: absolute; overflow: visible; opacity: 0; transform-origin: 50% 100%; animation: fxGrow calc(0.82s / var(--sp)) calc(var(--late) / var(--sp)) both; }
+/* A sun that rises where Solar Mane lands. It lies on the sand, behind everyone. */
+.fx-sun { position: absolute; width: 0; height: 0; opacity: 0; animation: fxPool calc(0.92s / var(--sp)) calc(0.16s / var(--sp)) both; }
+.fx-sun svg { position: absolute; left: -230px; top: -230px; width: 460px; height: 460px; overflow: visible; animation: fxSunTurn calc(0.92s / var(--sp)) calc(0.16s / var(--sp)) linear both; }
+@keyframes fxSunTurn { to { transform: rotate(50deg); } }
+.fx-steel { position: absolute; overflow: visible; opacity: 0; transform-origin: 50% 0; animation: fxSteel calc(0.8s / var(--sp)) calc(var(--late) / var(--sp)) both; }
+@keyframes fxSteel { 0% { opacity: 1; transform: translateY(-120px) scale(1, 0.2); } 24% { opacity: 1; transform: scale(1, 1.06); } 36%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1, 0.7); } }
 .fx-sound { position: absolute; width: 100px; height: 100px; margin: -50px; border-radius: 50%; border: 7px solid var(--tone); opacity: 0; animation: fxSound calc(0.56s / var(--sp)) calc(var(--late) / var(--sp)) ease-out both; }
 .fx-sound--flat { width: 130px; height: 50px; margin: -25px -65px; }
 @keyframes fxSound { 0% { opacity: 1; transform: scale(0.5); } 60% { opacity: 0.9; } 100% { opacity: 0; transform: scale(3); } }
@@ -127,6 +140,11 @@
 .fx-bloom { position: absolute; width: 0; height: 0; scale: var(--size); }
 .fx-bloom svg { position: absolute; left: -20px; bottom: 0; width: 40px; height: 56px; overflow: visible; transform-origin: 50% 100%; opacity: 0; animation: fxGrow calc(0.62s / var(--sp)) calc(var(--late) / var(--sp)) both; }
 @keyframes fxGrow { 0% { opacity: 1; transform: scale(0.2, 0.02); } 30% { opacity: 1; transform: scale(1.1, 1.2) rotate(-6deg); } 46% { transform: scale(1, 0.96) rotate(4deg); } 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.05); } }
+/* Knighted: the flat of the blade on one shoulder. */
+.fx-sword { position: absolute; width: 60px; height: 170px; margin: -170px -30px 0; overflow: visible; transform-origin: 50% 0; animation: fxSword calc(0.95s / var(--sp)) both; }
+@keyframes fxSword { 0% { opacity: 0; transform: translateY(-90px) rotate(var(--lean)); } 24% { opacity: 1; transform: translateY(6px) rotate(var(--lean)); } 34%, 74% { opacity: 1; transform: rotate(var(--lean)); } 100% { opacity: 0; transform: translateY(-60px) rotate(var(--lean)); } }
+.fx-flag { position: absolute; width: 96px; height: 130px; margin: -130px -20px 0; overflow: visible; transform-origin: 20% 100%; animation: fxFlag calc(1.6s / var(--sp)) both; }
+@keyframes fxFlag { 0% { opacity: 0; transform: translateY(50px); } 14% { opacity: 1; transform: rotate(-14deg); } 32%, 68% { transform: rotate(12deg); } 50%, 86% { opacity: 1; transform: rotate(-12deg); } 100% { opacity: 0; transform: none; } }
 .fx-mask { position: absolute; width: 0; height: 0; animation: fxMask calc(0.94s / var(--sp)) both; }
 .fx-mask .sq-mask { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; }
 @keyframes fxMask { 0% { opacity: 0; transform: translateY(-240px) scale(1.7); } 26% { opacity: 1; transform: none; } 38% { transform: rotate(-9deg) scale(1.06); } 50% { transform: rotate(9deg); } 62% { transform: rotate(-9deg) scale(1.06); } 74% { opacity: 1; transform: rotate(6deg); } 100% { opacity: 0; transform: scale(0.35) translateY(-60px); } }
@@ -162,6 +180,8 @@
 /* Up, over, and down on top of someone. */
 .is-pounce > .sq-unit__body { animation: fxPounce calc(0.75s / var(--sp)) both; }
 @keyframes fxPounce { 0% { transform: translate(calc(var(--fx) * 24px), calc(var(--fy) * 18px)) scale(1.1, 0.88); } 14% { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 120px)) rotate(calc(var(--dir) * -13deg)) scale(1.02, 1.1); } 28% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--dir) * 9deg)) scale(1.16, 0.94); } 48% { transform: translate(var(--dx), var(--dy)) scale(1.06); } 74% { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 50px)); } 100% { transform: none; } }
+/* The same onto a free cell, right in the middle of them. */
+.is-leap > .sq-unit__body { animation: fxPounce calc(0.95s / var(--sp)) both; }
 /* The same, from much higher. */
 .is-swoop > .sq-unit__body { animation: fxSwoop calc(0.75s / var(--sp)) both; }
 @keyframes fxSwoop { 0% { transform: translateY(-20px) scale(1.06); } 14% { transform: translate(calc(var(--dx) * 0.55), calc(var(--dy) * 0.55 - 210px)) rotate(calc(var(--dir) * -20deg)); } 28% { transform: translate(var(--dx), calc(var(--dy) - 26px)) rotate(calc(var(--dir) * 32deg)) scale(1.1); } 50% { transform: translate(var(--dx), calc(var(--dy) - 46px)) rotate(calc(var(--dir) * 12deg)); } 76% { transform: translate(calc(var(--dx) * 0.4), calc(var(--dy) * 0.4 - 130px)) rotate(calc(var(--dir) * -10deg)); } 100% { transform: none; } }
@@ -189,8 +209,8 @@
 
 /* Nobody runs, leaps or spins, and what shakes or whirls stays away. The marks still say who did what. */
 @media (prefers-reduced-motion: reduce) {
-  .is-ram > .sq-unit__body, .is-pounce > .sq-unit__body, .is-swoop > .sq-unit__body, .is-slam > .sq-unit__body, .is-spin > .sq-unit__body, .is-brawl > .sq-unit__body, .is-away > .sq-unit__body, .is-howl > .sq-unit__body, .is-laugh > .sq-unit__body, .is-dodge > .sq-unit__body { animation: none; }
-  .fx-shake, .fx-roll svg { animation: none; }
+  .is-ram > .sq-unit__body, .is-pounce > .sq-unit__body, .is-leap > .sq-unit__body, .is-swoop > .sq-unit__body, .is-slam > .sq-unit__body, .is-spin > .sq-unit__body, .is-brawl > .sq-unit__body, .is-away > .sq-unit__body, .is-howl > .sq-unit__body, .is-laugh > .sq-unit__body, .is-dodge > .sq-unit__body { animation: none; }
+  .fx-shake, .fx-roll svg, .fx-sun svg { animation: none; }
   .fx-lost, .fx-lives .is-going { animation: fxHeld calc(0.62s / var(--sp)) both; }
   .fx-sound, .fx-vortex, .fx-petal, .fx-bit { display: none; }
 }

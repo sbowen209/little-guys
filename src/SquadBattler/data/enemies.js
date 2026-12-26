@@ -4,7 +4,7 @@
  * pets.js for the fields. Stats are in stats.js, and the lords who keep them in lords.js. Art
  * comes from src/Pets, unless a kit names its own `art`.
  *
- * The 18 pets of Konga with notes follow those of their designer, so their names, types, moves and passives are
+ * The 21 pets of Konga with notes follow those of their designer, so their names, types, moves and passives are
  * not the Pet Battler's. An `id` is still the old name: saves, art and lords' teams use it.
  *
  * A variant is a rare version of a wild pet, named by `variantOf`. Its card is in newCards.js,
@@ -30,7 +30,7 @@ const KITS = {
   },
   mosstiff: {
     about: 'Ranged healer with high health that sometimes charges a heal by itself. When it is knocked out, an ally takes its cell and is healed.',
-    reach: 'ranged', kind: 'affinity', strikes: ELEMENT.EARTH, passives: ['growing_moss', 'shedded_moss'], size: 1, look: { vfx: 'moss', tint: '#4ade80' },
+    reach: 'ranged', kind: 'affinity', strikes: ELEMENT.EARTH, passives: ['growing_moss', 'shedded_moss'], size: 1, hearts: 82, look: { vfx: 'moss', tint: '#4ade80' },
     special: { name: 'Lifebloom Burst', attack: 'support', shape: 'splash', aim: 'mostHurt', heal: 80, healsOne: true, give: [{ status: 'lifebloom' }], vfx: 'bloom' },
   },
   bone_boar: {
@@ -75,7 +75,7 @@ const KITS = {
     special: { name: 'Twin Fang', attack: 'melee', shape: 'column', power: 84, spill: 0.9, pick: 'widest', spoils: [{ status: 'strength' }], vfx: 'twinbite' },
   },
   famine_wolf: {
-    name: 'Chupacabra',
+    name: 'Chupacabra', art: '/images/pets/Chupacabra.webp', faces: 'left',
     about: 'Squishy melee attacker that sometimes does double damage and grows stronger with every knockout. Its special always does against an enemy standing alone.',
     reach: 'melee', strikes: ELEMENT.EARTH, defends: ELEMENT.SHADOW, passives: ['crunch', 'night_of_the_chupacabra'], size: 1, look: { vfx: 'fangs' },
     special: { name: 'Single Out', attack: 'melee', shape: 'single', power: 78, pick: 'lone', sureWhenAlone: true, vfx: 'spotlight' },
@@ -123,8 +123,25 @@ const KITS = {
 
   cream_hog: {
     about: 'Healer with very high health that clears debuffs off its team, and once a fight takes the blow that would knock out an ally. Its special heals and cleanses an ally and those next to it.',
-    reach: 'ranged', passives: ['caring_heart', 'big_softy'], size: 1.1, look: { vfx: 'heart', tint: '#f472b6' },
+    reach: 'ranged', passives: ['caring_heart', 'big_softy'], size: 1.1, hearts: 70, look: { vfx: 'heart', tint: '#f472b6' },
     special: { name: 'Cream Puff', attack: 'support', shape: 'splash', aim: 'mostHurt', heal: 90, beside: { heal: 20, each: 8 }, cleanse: true, vfx: 'puff' },
+  },
+
+  /* From the third notes. No lord has them yet. */
+  ironback_badger: {
+    about: 'Tank with extremely high physical defence that builds up Block every round and covers its neighbours completely. Its special hits the fullest enemy column, harder for every Block it has.',
+    reach: 'melee', passives: ['ironback', 'hold_the_line'], size: 0.86, look: { vfx: 'rake', tint: '#94a3b8' },
+    special: { name: 'Steel Curtain', attack: 'hybrid', shape: 'column', power: 38, pick: 'widest', stacks: { status: 'block', power: 5 }, curtain: { status: 'block' }, vfx: 'curtain' },
+  },
+  solar_mane: {
+    about: 'Melee fire attacker that blinds enemies next to its target and takes burns off its allies. Its special leaps in among the enemies and scorches everyone around it.',
+    reach: 'melee', passives: ['sun_spot', 'heat_shield'], size: 1.1, look: { vfx: 'sunbite', tint: '#fb923c' },
+    special: { name: 'Solar Flare', attack: 'hybrid', shape: 'splash', gap: 'random', power: 62, inflict: [{ status: 'blind', chance: 0.5 }], whiff: { gain: [{ status: 'blind' }], heal: 80 }, vfx: 'solar' },
+  },
+  royal_grouse: {
+    about: 'Rare support that brings two Goose Goons and hands out Strength and Block with every attack. Its special raises every stat of an ally for good, and it surrenders if it has no ally left.',
+    reach: 'ranged', passives: ['goose_goons', 'sword_and_shield'], size: 1.05, look: { vfx: 'goose', tint: '#ef4444' },
+    special: { name: 'Knighting Ceremony', attack: 'support', shape: 'single', aim: 'mate', knights: { heal: 15, hurt: 75 }, vfx: 'knight' },
   },
 
   /* ── The Howling ────────────────────────────────────────────────── */
@@ -132,7 +149,7 @@ const KITS = {
     name: 'Thunder Mane', role: ROLE.AFF_ATTACKER,
     about: 'Melee air attacker that slows enemies, cannot be stunned, and gets stronger when an ally is. Its special turns the Stun Counters on its team into damage.',
     reach: 'melee', passives: ['thunder_charged', 'electro_shock'], size: 1.1, look: { vfx: 'zapbite', tint: '#7dd3fc' },
-    special: { name: 'Lightning-Fang', attack: 'melee', shape: 'single', power: 90, gathers: { status: 'counter', power: 18 }, vfx: 'boltfang' },
+    special: { name: 'Lightning-Fang', attack: 'melee', shape: 'single', power: 98, gathers: { status: 'counter', power: 11 }, vfx: 'boltfang' },
   },
   hellhound_affinity: {
     about: 'A weaker version of Fluffy: a ranged fire attacker that burns enemies. Its special hits and burns a group.',

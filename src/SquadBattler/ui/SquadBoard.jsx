@@ -13,12 +13,12 @@ import { COLUMNS, COLUMN_LABEL, columnOf, depthOf, reachableCells, rowOf } from 
 import { PAGES } from '../routes.js';
 import { cellOf, sizeOf } from '../rules/formation.js';
 import { averageLevel, statsAt } from '../rules/levels.js';
-import { spcOf, unitDef } from '../rules/simulate.js';
+import { unitDef } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS } from '../data/pets.js';
 import { levelIn } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
-import { ROLES } from '../data/roles.js';
+import { ROLES, roleText } from '../data/roles.js';
 import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, briefName, chargeText, exposure, isHit, moveEffects, percent, powerText, shapeText, typeMeta } from './describe.js';
 import { SCREEN_ORDER } from './layout.js';
 import { NO_RAIL, useMedia } from './media.js';
@@ -114,9 +114,8 @@ function Grid({ side, cells, levelOf, ace, fixed = [], selected, targeted, waiti
 
 /* ── THE PANEL ───────────────────────────────────────────────────── */
 
-function SpecialText({ move, def, side, charge, might }) {
+function SpecialText({ move, def, side, might }) {
   const help = move.attack === 'support';
-  const boosted = charge > def.spc;
   return (
     <>
       <div className="sq-special"><strong>{move.name}</strong>{powerText(move) && <span>{powerText(move)}</span>}</div>
@@ -128,7 +127,7 @@ function SpecialText({ move, def, side, charge, might }) {
           : <span className="sq-move__shape"><ShapeIcon shape={move.shape} own={help === (side === 0)} help={help} size={20} />{shapeText(move)}</span>}
       </div>
       {moveEffects(move, might).length > 0 && <p>{moveEffects(move, might).join('. ')}.</p>}
-      <p className={boosted ? 'is-up' : ''}>{chargeText(def.role, charge)}{boosted ? `, up from ${def.spc}` : ''}. Fires at {TUNING.CHARGE_MAX}.</p>
+      <p>{chargeText(def.role, def.spc)}. Fires at {TUNING.CHARGE_MAX}.</p>
     </>
   );
 }
@@ -177,9 +176,6 @@ function UnitCard({ focus, cells, ace, team, children }) {
   const level = side === 1 ? levelIn(team, id) : def.level;
   const stats = statsAt(def, level, isAce);
   const placed = cell !== null;
-  const sideCells = side === 0 ? cells : team.cells;
-  const squadmates = Object.entries(sideCells).map(([c, other]) => ({ cell: Number(c), passives: unitDef(other).passives }));
-  const charge = placed ? spcOf({ ...def, cell }, squadmates) : stats.spc;
   const stat = (label, value) => <div><dt>{label}</dt><dd>{value}</dd></div>;
   return (
     <aside className={`sq-panel sq-panel--${side === 0 ? 'own' : 'foe'}`}>
@@ -198,17 +194,17 @@ function UnitCard({ focus, cells, ace, team, children }) {
         {stat('Physical defence', stats.physDef)}
         {stat('Affinity defence', stats.affDef)}
       </dl>
-      {placed && <ExposureText info={exposure(cell, names(sideCells))} />}
+      {placed && <ExposureText info={exposure(cell, names(side === 0 ? cells : team.cells))} />}
       <section>
         <h3>Special</h3>
-        <SpecialText move={def.special} def={def} side={side} charge={charge} might={stats.might} />
+        <SpecialText move={def.special} def={def} side={side} might={stats.might} />
       </section>
       <section>
         <h3>{def.passives.length > 1 ? 'Passives' : 'Passive'}</h3>
         {def.passives.map((key) => (
           <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, stats.might)}</p>
         ))}
-        <p className="sq-panel__role"><strong>{ROLES[def.role].label}.</strong> {ROLES[def.role].text}</p>
+        <p className="sq-panel__role"><strong>{ROLES[def.role].label}.</strong> {roleText(def, stats.might)}</p>
       </section>
       {children}
     </aside>

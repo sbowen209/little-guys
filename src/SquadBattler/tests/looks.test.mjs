@@ -14,6 +14,7 @@ import { CELLS } from '../rules/grid.js';
 import { createRng } from '../../Pets/engine/rng.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
+import { MINIONS } from '../data/minions.js';
 import { regionOf } from '../data/regions.js';
 import { PASSIVES } from '../data/passives.js';
 import { STATUSES, kindOf } from '../data/statuses.js';
@@ -31,7 +32,7 @@ const namesIn = (file, table) => {
 };
 
 test('every move has a look, and everything a look names is drawn', () => {
-  for (const [id, { attack, special }] of Object.entries(UNITS)) {
+  for (const [id, { attack, special }] of Object.entries({ ...UNITS, ...MINIONS })) {
     for (const move of [attack, special]) assert.ok(LOOKS[move.vfx], `${id} has no look for ${move.name}: ${move.vfx}`);
   }
   const drawn = {
@@ -50,11 +51,11 @@ test('every move has a look, and everything a look names is drawn', () => {
 test('no two pets of Conga fight alike, and no special looks like a basic attack', () => {
   // A variant fights like the pet it comes from: Hellberus bites like Cerberus.
   const conga = Object.keys(UNITS).filter((id) => regionOf(id) === 'Conga' && !UNITS[id].variantOf);
-  assert.equal(conga.length, 21);
+  assert.equal(conga.length, 24);
   const basics = conga.map((id) => UNITS[id].attack.vfx);
   const specials = conga.map((id) => UNITS[id].special.vfx);
-  assert.equal(new Set(basics).size, 21, `basic attacks: ${basics}`);
-  assert.equal(new Set(specials).size, 21, `specials: ${specials}`);
+  assert.equal(new Set(basics).size, 24, `basic attacks: ${basics}`);
+  assert.equal(new Set(specials).size, 24, `specials: ${specials}`);
   // Watthog's special is its lightning again, only longer.
   assert.deepEqual(specials.filter((vfx) => basics.includes(vfx)), ['zap']);
 });
@@ -139,7 +140,7 @@ test('Night of the Chupacabra counts its own knockouts, and Rough and Tumble the
   follow('famine_wolf', 60, ({ beat, was, now, uid }) => {
     if (!now.alive) return;
     const gained = (now.tallies.night_of_the_chupacabra ?? 0) - (was.tallies?.night_of_the_chupacabra ?? 0);
-    const felled = beat.type === 'impact' && beat.actor === uid ? beat.hits.filter((h) => h.ko && h.uid[0] !== uid[0] && !beat.units.find((u) => u.uid === h.uid).decoy).length : 0;
+    const felled = beat.type === 'impact' && beat.actor === uid ? beat.hits.filter((h) => h.ko && h.uid[0] !== uid[0] && !['decoy', 'minion'].some((kind) => beat.units.find((u) => u.uid === h.uid)[kind])).length : 0;
     assert.equal(gained, felled, beat.type);
     feasts += gained;
   });

@@ -27,16 +27,19 @@ const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity
  * A kit can also differ from the Pet Battler's card: `name`, `role`, `kind` (physical or affinity),
  * `defends` and `strikes`, the types it defends and attacks with. Physical attacks have a type here
  * too. Unless the kit says otherwise it is the one the pet defends with.
+ * `size` is how tall it is drawn, next to the usual, as far as its cell has room. `sink` lets something that floats hang
+ * that much lower, behind its own health bar, and be as much taller.
+ * `hearts` is how much a Healer's Heal Charges heal, at level 1.
  * `art` and `faces` ('left' or 'right') give it a picture of its own, and the Pet Battler keeps its old one.
  */
-export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, boss = false, variantOf, ...kit }) => {
+export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, sink = 0, boss = false, variantOf, ...kit }) => {
   const { offensive, defensive } = card.typing;
   const kind = kit.kind ?? attackKind(offensive);
   const defenceType = kit.defends ?? defensive;
   const type = kit.strikes ?? (offensive === ELEMENT.PHYSICAL ? defenceType : offensive);
   return {
     id: card.id,
-    name, about, size, boss, variantOf,
+    name, about, size, sink, boss, variantOf,
     /** Virgil's pets have a name of their own. A wild pet goes by its species. */
     region: regionOf(card.id),
     /** The level Virgil's pets fight at. A wild pet's comes from its team. */
@@ -51,6 +54,7 @@ export const unitFromCard = (card, { name = card.name, about, level, reach, spec
     kind,
     reach,
     ...PET_STATS[card.id].stats,
+    hearts: kit.hearts,
     growth: PET_STATS[card.id].growth,
     special: { ...look, ...special, type, kind },
     passives,

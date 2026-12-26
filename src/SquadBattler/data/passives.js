@@ -12,11 +12,13 @@
  *   softensAreas   number           multiplies an attack that hits it and someone else, for all of them
  *   dodge          number           its chance to take nothing from an attack
  *   actsFirst      true             takes its turn before anyone else in the round
- *   spcScale       ({ self, allies })                 -> multiplier on its Special charge stat
+ *   draws          number           how much of an ally's chance to be picked this Tank takes over, next to the usual
+ *   takesOff       'status'         a debuff it takes off an ally the moment it lands.   onTakenOff  ({ self, ally, battle })
  *   dealt          ({ self, target, basic, move, battle })  -> multiplier on damage dealt
  *   taken          ({ self, attacker, battle })       -> multiplier on damage taken
+ *   shelters       ({ self, ally, battle })           -> multiplier on damage an ally takes from an attack
  *   swings         ({ self })                          -> basic attacks in a turn, 1 unless it says so
- *   onSwing        ({ self, target, battle })         an attack of its lands, before it is worked out. Can return { shred: true }: all
+ *   onSwing        ({ self, target, basic, battle })  an attack of its lands, before it is worked out. Can return { shred: true }: all
  *                                                     of it lands on the health, and as much again on any shield
  *   onHit          ({ self, target, main, basic, battle })  after a hit that leaves an enemy standing; main = it was the target
  *   onFelled       ({ self, target, battle })         its attack knocked an enemy out
@@ -29,7 +31,7 @@
  *   onStun         ({ self, target, counted, basic, battle })  it stunned an enemy; counted = with a third Stun Counter
  *   onAllyStunned  ({ self, ally, battle })           an ally that was not stunned yet is now
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
- *   onAttacked     ({ self, basic, battle })          after the whole action, whatever became of the target
+ *   onAttacked     ({ self, basic, done, battle })    after the whole action, whatever became of the target. `done` is the damage it did
  *   shuffles       2                both squads move to random cells before anything else (Surprise!)
  *   onHearts       ({ self, patient, battle })        its Heal Charges just healed the patient, and itself
  *   onFightStart   ({ self, battle })
@@ -55,9 +57,13 @@ import { ROLE } from '../../Pets/data/constants.js';
 
 const percent = (n) => `${Math.round(n * 100)}%`;
 
-const BOND_GUARD = 0.8;
-const BOND_SPC = 1.4;
-const BOND_POWER = 14;
+/** Lovey and Dovey: how much less Dovey takes, and the share of their damage that shields the other. Apart, and side by side. */
+const [SHELTER, SHELTER_BESIDE] = [0.15, 0.25];
+const [SHARED, SHARED_BESIDE] = [0.1, 0.15];
+/** A target on its own takes this much more from Solar Mane. */
+const LONE = 0.1;
+/** Its chance to blind a neighbour. The notes have it every time, which was worth three points of power. */
+const DAZZLE = 0.5;
 const BURST_PER_STACK = 6;
 const SPIKED_STEP = 4;
 const SPIKED_MAX = 40;
@@ -80,9 +86,18 @@ const TUMBLE_STEP = 0.06;
 const TUMBLE_MOST = 0.3;
 
 const livesOf = (self) => self.memo.lives ?? LIVES;
-const neighbours = (self, allies) =>
-  allies.filter((ally) => ally !== self && ally.alive !== false && areAdjacent(ally.cell, self.cell));
-const partnerOf = (self, allies) => neighbours(self, allies).find((ally) => ally.passives.includes('lovey_dovey'));
+/** Lovey is the husband, blue, and the Tank. Dovey is the wife, pink, and the Healer. Each finds the other by the passive only that one has. */
+const loveyOf = (self, battle) => battle.petsOf(self).find((ally) => ally.passives.includes('loving_husband'));
+const doveyOf = (self, battle) => battle.petsOf(self).find((ally) => ally.passives.includes('loving_wife'));
+/** After a basic attack, a share of the damage becomes a shield on the other one. */
+const shieldsMate = (name, whose, mate, mateOf) => ({
+  name,
+  text: `${whose} basic attacks give ${mate} a shield for ${percent(SHARED)} of the damage they did, or ${percent(SHARED_BESIDE)} when the two stand next to each other.`,
+  onAttacked: ({ self, basic, done, battle }) => {
+    const other = basic && done > 0 && mateOf(self, battle);
+    if (other) battle.effect(self, name, () => battle.shield(other, Math.round(done * (areAdjacent(self.cell, other.cell) ? SHARED_BESIDE : SHARED)), self), [other.cell], self.side, { quick: true });
+  },
+});
 
 /* Fluffy and Fuzzy share these four with the wild hellhounds, who have weaker versions. */
 const more = (times) => `${Math.round((times - 1) * 100)}% more damage`;
@@ -104,24 +119,28 @@ export const PASSIVES = {
   intimidating: versusHealthy(1.5),
   relentless: versusHurt(1.5),
 
-  lovey_dovey: {
-    name: 'Lovey Dovey',
-    text: `While Lovey and Dovey stand in adjacent cells, both have ${percent(BOND_SPC - 1)} more Special charge and take ${percent(1 - BOND_GUARD)} less damage from hits.`,
-    spcScale: ({ self, allies }) => (partnerOf(self, allies) ? BOND_SPC : 1),
-    taken: ({ self, battle }) => (partnerOf(self, battle.alliesOf(self)) ? BOND_GUARD : 1),
-  },
-
-  together: {
-    name: 'Together',
-    text: 'When an adjacent partner attacks, throws a small bubble at the same enemy.',
-    onAttackDone: ({ self, target, battle }) => {
-      const partner = partnerOf(self, battle.alliesOf(self));
-      if (!partner || battle.isStunned(partner)) return;
-      battle.assist(partner, target, {
-        name: 'Together', attack: 'hybrid', shape: 'single', type: partner.attackType, power: BOND_POWER, vfx: 'orb', tint: partner.def_.special.tint,
-      });
+  /* Lovey's */
+  loving_husband: {
+    name: 'Loving Husband',
+    text: `While Lovey stands, Dovey takes ${percent(SHELTER)} less damage from attacks, or ${percent(SHELTER_BESIDE)} less when the two stand next to each other.`,
+    shelters: ({ self, ally, battle }) => {
+      if (ally !== doveyOf(self, battle)) return 1;
+      battle.mark(ally, 'sheltered');
+      return 1 - (areAdjacent(self.cell, ally.cell) ? SHELTER_BESIDE : SHELTER);
     },
   },
+  protecting_husband: shieldsMate('Protecting Husband', 'His', 'Dovey', doveyOf),
+
+  /* Dovey's */
+  loving_wife: {
+    name: 'Loving Wife',
+    text: 'When her Heal Charges heal an ally, they heal Lovey for the same amount too, and for twice as much when the two stand next to each other.',
+    onHearts: ({ self, battle }) => {
+      const lovey = loveyOf(self, battle);
+      if (lovey) battle.effect(self, 'Loving Wife', () => battle.heal(lovey, flat(self, self.def_.hearts * (areAdjacent(self.cell, lovey.cell) ? 2 : 1)), self), [lovey.cell], self.side);
+    },
+  },
+  protecting_wife: shieldsMate('Protecting Wife', 'Her', 'Lovey', loveyOf),
 
   sonic_boom: {
     name: 'Sonic Boom',
@@ -249,7 +268,7 @@ export const PASSIVES = {
     name: 'Present',
     text: 'When knocked out, gives a random ally one of Cake\'s buffs, and whoever did it a random debuff.',
     onKO: ({ self, killer, battle }) => {
-      const ally = battle.rng.pick(battle.alliesOf(self));
+      const ally = battle.rng.pick(battle.petsOf(self));
       battle.effect(self, 'Present', () => {
         battle.randomBuffs(self, ally, 1);
         if (killer?.alive) battle.randomDebuffs(self, killer, 1);
@@ -571,7 +590,7 @@ export const PASSIVES = {
     name: 'Shedded Moss',
     text: (n) => `When knocked out, a random ally moves to its cell and gets a Lifebloom Burst: heals ${n(BLOOM)}, and it and those next to it gain 1 Lifebloom.`,
     onKO: ({ self, battle }) => {
-      const heir = battle.rng.pick(battle.alliesOf(self));
+      const heir = battle.rng.pick(battle.petsOf(self));
       battle.effect(self, 'Shedded Moss', () => {
         battle.move(heir, self.cell);
         battle.heal(heir, flat(self, BLOOM), self);
@@ -638,6 +657,66 @@ export const PASSIVES = {
     text: 'The first time an attack would knock out an ally, Cream Hog trades places with it and takes the blow instead. Once a fight.',
     tally: { icon: 'softy', hex: '#ec6aa8', label: 'Big Softy', most: 1, count: (self) => (self.memo.softy ? 0 : 1), say: () => 'Will take the next blow that would knock out an ally' },
     onAllyFalling: ({ self }) => { if (self.memo.softy) return {}; self.memo.softy = true; return { stepsIn: true }; },
+  },
+
+  ironback: {
+    name: 'Ironback',
+    text: 'Every round starts with 1 Block for itself, or 2 if it still had any when the last round ended.',
+    onRoundStart: ({ self, battle }) => battle.effect(self, 'Ironback', () => battle.inflict(self, self, { status: 'block', amount: self.memo.kept ? 2 : 1 }), [self.cell], self.side, { quick: true }),
+    onRoundOver: ({ self }) => { self.memo.kept = Boolean(self.status.block); },
+  },
+
+  hold_the_line: {
+    name: 'Hold the Line',
+    text: 'Covers allies twice as well as other Tanks: next to it, an ally is not picked at all while the Badger can be. When an ally is knocked out, it moves to that cell.',
+    draws: 2,
+    onAnyKO: ({ self, fallen, battle }) => {
+      if (fallen.side !== self.side || !battle.freeCells(self.side, [fallen.cell]).length) return;
+      battle.effect(self, 'Hold the Line', () => battle.move(self, fallen.cell), [fallen.cell], self.side, { quick: true });
+    },
+  },
+
+  sun_spot: {
+    name: 'Sun Spot',
+    text: `Goes for enemies with an ally next to them first, and its basic attacks have a ${percent(DAZZLE)} chance to give one of those neighbours 1 Blind. An enemy with nobody next to it takes ${percent(LONE)} more damage instead.`,
+    attack: { pick: 'accompanied' },
+    onSwing: ({ self, target, basic, battle }) => {
+      const dazzled = basic && battle.rng.pick(battle.besideOf(target).filter((foe) => !foe.decoy));
+      if (dazzled) battle.inflict(self, dazzled, { status: 'blind', chance: DAZZLE });
+    },
+    dealt: ({ target, basic, battle }) => (basic && !battle.besideOf(target).some((foe) => !foe.decoy) ? 1 + LONE : 1),
+  },
+
+  heat_shield: {
+    name: 'Heat Shield',
+    text: 'Cannot be burned. When an ally gains Burn, it takes it off at once and gains 1 Strength.',
+    immuneTo: 'burn',
+    takesOff: 'burn',
+    onTakenOff: ({ self, battle }) => battle.inflict(self, self, { status: 'strength' }),
+  },
+
+  goose_goons: {
+    name: 'Goose Goon',
+    text: 'Starts the fight with two Goose Goons in random free cells of its grid. They are frail and only attack, but one that ever fills its special charge heals Royal Grouse a lot and fills its charge.',
+    onFightStart: ({ self, battle }) => {
+      const cells = battle.freeCells(self.side, battle.cells(CELLS.length)).slice(0, 2);
+      if (cells.length) battle.effect(self, 'Goose Goon', () => battle.summon(self, 'goose_goon', cells), cells, self.side);
+    },
+  },
+
+  sword_and_shield: {
+    name: 'Sword and Shield',
+    text: 'After its basic attacks, one ally gains 1 Strength and another 1 Block. Never itself or a Goose Goon.',
+    onAttacked: ({ self, basic, battle }) => {
+      const mates = basic ? battle.petsOf(self).filter((ally) => ally !== self) : [];
+      if (!mates.length) return;
+      const sword = battle.rng.pick(mates);
+      const shield = battle.rng.pick(mates.filter((ally) => ally !== sword));
+      battle.effect(self, 'Sword and Shield', () => {
+        battle.inflict(self, sword, { status: 'strength' });
+        if (shield) battle.inflict(self, shield, { status: 'block' });
+      }, [sword, shield].filter(Boolean).map((ally) => ally.cell), self.side, { quick: true });
+    },
   },
 
   webbed_claws: {

@@ -31,6 +31,11 @@
 
 .sq-swirl { left: calc(var(--back) - 17px); top: calc(-1px - var(--room)); width: 34px; height: 34px; overflow: visible; fill: none; stroke: #5eead4; stroke-width: 2.8; stroke-linecap: round; animation: sqSwirl 1.5s ease-in-out infinite alternate; }
 .sq-swirl .is-edge { stroke: #0b3f3a; stroke-width: 6; }
+.sq-shut { left: calc(var(--back) - 20px); top: calc(-3px - var(--room)); width: 40px; height: 40px; overflow: visible; fill: #fffaf0; stroke-linecap: round; stroke-linejoin: round; animation: sqPuzzle 2s ease-in-out infinite alternate; }
+.sq-shut circle { fill: #334155; }
+.sq-shut .is-edge { stroke: #1e293b; stroke-width: 2.6; }
+.sq-shut path.is-edge:nth-of-type(2) { stroke-width: 5.6; }
+.sq-shut .is-line { stroke: #ff7d6b; stroke-width: 2.6; }
 @keyframes sqSwirl { from { transform: rotate(-150deg) scale(0.94); } to { transform: rotate(190deg) scale(1.06); } }
 
 /* ── On the flank ────────────────────────────────────────────────── */

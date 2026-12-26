@@ -26,7 +26,8 @@ export const STATUSES = {
   cackled: { label: 'Cackling Curse', icon: '☹', hex: '#c026d3', lasting: true, text: `Deals ${pct(1 - T.CACKLED_DAMAGE)} less damage for the rest of the fight. Nothing clears it.` },
   paralyzed: { label: 'Paralyze', icon: 'ϟ', hex: '#d9a90c', counted: true, text: `Each stack has a ${pct(T.PARALYZE_CHANCE)} chance to cost it its turn. When it does, one stack goes.` },
   weaken:  { label: 'Weaken', icon: '▼', hex: '#e0607a', counted: true, text: `Its next basic attack does ${pct(T.WEAKEN)} less damage. Each basic attack uses up one stack, and specials ignore it.` },
-  distracted: { label: 'Distracted', icon: '?', hex: '#d65fe8', counted: true, text: `Its next basic attack has a ${pct(T.DISTRACTED_STRAY)} chance to go for another cell than its target's, in reach or not, and an empty one is a miss. The attack uses up one stack either way. Takes ${pct(T.DISTRACTED_BONUS)} more damage from attacks per stack.` },
+  distracted: { label: 'Distracted', icon: '?', hex: '#d65fe8', counted: true, text: `Its next basic attack has a ${pct(T.DISTRACTED_STRAY)} chance to go astray: half of those hit an empty cell for sure, and the rest any other cell, in reach or not. The attack uses up one stack either way. Takes ${pct(T.DISTRACTED_BONUS)} more damage from attacks per stack.` },
+  blind:   { label: 'Blind', icon: '🕶', hex: '#475569', counted: true, text: 'Its next basic attack misses, and nothing that comes with one happens. The attack uses up one stack.' },
   slow:    { label: 'Slow', icon: '🐌', hex: '#7c8a3c', counted: true, text: 'Takes its next turn after everyone who is not Slowed, on both sides. That turn uses up one stack.' },
   disoriented: { label: 'Disoriented', icon: '✥', hex: '#0d9488', counted: true, text: 'At the end of its turn it moves to a random free cell of its own grid, which uses up one stack. A lost turn does not count.' },
   vulnerable: { label: 'Vulnerable', icon: '◎', hex: '#dc2626', counted: true, text: `Takes ${pct(T.VULNERABLE)} more damage from the next basic attack that hits it, which uses up one stack.` },
@@ -43,6 +44,7 @@ export const STATUSES = {
   keen_both: { label: 'Both Blades Sharp', icon: '⚔', hex: '#facc15', good: true, single: true, text: 'Until the next round its basic attack strikes twice, on the same target.' },
   tantrum: { label: 'Tantrum', icon: '💢', hex: '#ff4d2e', good: true, kept: true, single: true, text: `Deals and takes ${pct(T.TANTRUM)} more damage from hits, and gains no special charge, for the rest of the fight. Nothing clears it.` },
   punch_drunk: { label: 'Punch Drunk', icon: '🥊', hex: '#f43f5e', counted: true, good: true, kept: true, text: `Deals and takes ${pct(T.PUNCH_DRUNK)} more damage from hits per stack. Does not wear off.` },
+  knighted: { label: 'Knighted', icon: '⚜', hex: '#c8960c', counted: true, good: true, kept: true, text: `Every stat is ${pct(T.KNIGHTED)} higher for the rest of the fight, each time. Nothing takes it off.` },
   soul:    { label: 'Soul', icon: '👻', hex: '#e11d48', counted: true, good: true, text: `Deals ${pct(T.SOUL_POWER)} more damage per stack. Does not wear off.` },
   heart:   { label: 'Heal Charge', icon: '♥', hex: '#4ade80', counted: true, good: true, kept: true, text: `At ${T.HEART_COUNTERS} charges it heals the most hurt teammate and itself.` },
 
@@ -56,7 +58,7 @@ export const STATUSES = {
 };
 
 /** What can cost a unit its turn, and what hurts it every round. The rest of the bad ones make it weaker. */
-const TURN = ['stun', 'shunt', 'distracted', 'paralyzed', 'counter', 'stunt'];
+const TURN = ['stun', 'shunt', 'distracted', 'blind', 'paralyzed', 'counter', 'stunt'];
 const HARM = ['burn', 'poison', 'bleed'];
 /** What sort of thing a status is: 'good', 'turn', 'harm' or 'weak'. Its badge has a shape for each (ui/Badge.jsx). */
 export const kindOf = (key) => (STATUSES[key].good ? 'good' : TURN.includes(key) ? 'turn' : HARM.includes(key) ? 'harm' : 'weak');

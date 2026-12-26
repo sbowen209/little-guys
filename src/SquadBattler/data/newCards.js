@@ -13,7 +13,7 @@
  * Hellberus is a variant of Cerberus and came with a name and a picture too. It is from Conga, where
  * it was bred from a Cerberus and a Hellhound from Eldrazi.
  *
- * Cream Hog is from its designer's notes. Madcap is a variant of Mad Cat, much slimmer. It came with a
+ * Cream Hog, Ironback Badger, Solar Mane and Royal Grouse are from their designer's notes. Madcap is a variant of Mad Cat, much slimmer. It came with a
  * picture, and its name and what it does are ours.
  */
 
@@ -66,6 +66,39 @@ export const NEW_CARDS = {
     level: 1,
     art: '/images/pets/CreamHog.webp',
     facing: 'Right',
+  },
+  ironback_badger: {
+    id: 'ironback_badger',
+    name: 'Ironback Badger',
+    family: 'badger',
+    role: ROLE.TANK,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.EARTH },
+    base: { hp: 8, atk: 25, def: 60, spc: 25 },
+    level: 1,
+    art: '/images/pets/IronbackBadger.webp',
+    facing: 'Left',
+  },
+  solar_mane: {
+    id: 'solar_mane',
+    name: 'Solar Mane',
+    family: 'balto',
+    role: ROLE.AFF_ATTACKER,
+    typing: { offensive: ELEMENT.FIRE, defensive: ELEMENT.FIRE },
+    base: { hp: 6, atk: 45, def: 35, spc: 28 },
+    level: 1,
+    art: '/images/pets/SolarMane.webp',
+    facing: 'Left',
+  },
+  royal_grouse: {
+    id: 'royal_grouse',
+    name: 'Royal Grouse',
+    family: 'grouse',
+    role: ROLE.SUPPORT,
+    typing: { offensive: ELEMENT.FIRE, defensive: ELEMENT.AIR },
+    base: { hp: 6, atk: 48, def: 33, spc: 38 },
+    level: 1,
+    art: '/images/pets/RoyalGrouse.webp',
+    facing: 'Left',
   },
   madcap: {
     id: 'madcap',

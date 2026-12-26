@@ -52,6 +52,8 @@ const fitted = ({ name, ace, plate, maxHp }) => {
 const HEIGHT = 158;
 /** How far from its target a unit stops when it charges in, side on and from below or above. */
 const REACH = { wide: 118, tall: 112 };
+/** Onto a free cell it goes all the way. */
+const reachOf = (pose, tall) => (pose === 'leap' ? 0 : tall ? REACH.tall : REACH.wide);
 
 /**
  * `pose` from poses.js. `turn` is a new number whenever it starts to move, so each movement plays
@@ -62,13 +64,14 @@ function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielde
   const def = unitDef(id);
   const { x, y, scale, tallest } = arena.centre(side, cell);
   // Never so tall that its head is behind the bars of whoever stands above it.
-  const height = Math.min(HEIGHT * (def.size ?? 1), tallest / scale);
+  const sink = def.sink ?? 0;
+  const height = Math.min(HEIGHT * (def.size ?? 1), tallest / scale + sink);
   const ahead = arena.ahead(side);
 
   const vars = { '--dir': side === 0 ? 1 : -1, '--fx': ahead.x, '--fy': ahead.y, '--k': scale };
   if (towards) {
     const to = arena.centre(1 - side, towards);
-    const reach = arena.tall ? REACH.tall : REACH.wide;
+    const reach = reachOf(pose, arena.tall);
     vars['--dx'] = `${(to.x - x - ahead.x * reach) / scale}px`;
     vars['--dy'] = `${(to.y - y - ahead.y * reach) / scale}px`;
   }
@@ -83,9 +86,9 @@ function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielde
       <div key={turn} className="sq-unit__body">
         {raging && <span className="sq-unit__fury" />}
         {spikes > 0 && <Spiked level={spikes} />}
-        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height }} />
-        {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.min(height + 6, 166)}px` }} />}
-        {worn && <Worn wears={worn} height={height} room={Math.min(16, Math.round(tallest / scale - height))} />}
+        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink }} />
+        {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.max(height - sink, Math.min(height + 6, 166))}px` }} />}
+        {worn && <Worn wears={worn} height={height - sink} room={Math.min(16, Math.round(tallest / scale + sink - height))} />}
       </div>
     </div>
   );

@@ -133,7 +133,7 @@ export default function RulesScreen({ onOpen }) {
           <li>A stunned unit loses the turn here, before it charges. That clears the stun and all its Stun Counters.</li>
           <li>The unit rolls for special charge.</li>
           <li>Paralyze can cost it the turn.</li>
-          <li>With {T.CHARGE_MAX} charge it uses its special, or loses the turn to Shunt. Otherwise it makes a basic attack, which can go for the wrong cell if it is Distracted.</li>
+          <li>With {T.CHARGE_MAX} charge it uses its special, or loses the turn to Shunt. Otherwise it makes a basic attack, which misses if it is Blind, and can go for the wrong cell if it is Distracted.</li>
           <li>If it is Disoriented, it ends the turn in another cell.</li>
         </ol>
       </Section>
@@ -197,9 +197,12 @@ export default function RulesScreen({ onOpen }) {
 
       <Section id="special" title="Specials">
         <p>Every pet starts a fight with {T.CHARGE_START} charge. On each of its turns it rolls for more, anything from 1 to its Special charge stat, and when it is hit it gains {percent(T.CHARGE_HIT_SHARE)} of that stat. At {T.CHARGE_MAX} it uses its special instead of a basic attack, and starts again from nothing.</p>
-        <p>A special with nothing to do waits: a heal when nobody is hurt, a curse when everyone has it, a wave with nobody in its way. The pet keeps attacking and holds its charge. Weaken, Strength and Distracted only change basic attacks.</p>
+        <p>A special with nothing to do waits: a heal when nobody is hurt, a curse when everyone has it, a wave with nobody in its way. The pet keeps attacking and holds its charge. Weaken, Strength, Blind and Distracted only change basic attacks.</p>
         <p>A <strong>storm</strong> does nothing when it is cast. It strikes at the start of the next {STORM.rounds} rounds, even if whoever called it has been knocked out by then. Cast again before its last round is over, it becomes a full storm and strikes every cell.</p>
         <p>An <strong>X</strong> always covers the same five cells of the enemy grid. It does not wait for a target: with nobody in the X, the special goes wrong for good.</p>
+        <p>Some specials land on a <strong>free cell</strong> of the enemy grid and hit everyone next to it. They have no target, so nobody can cover anyone from them.</p>
+        <p>Lovey's and Dovey's specials call for the other one's. That one is free, and does not call back.</p>
+        <p>A <strong>minion</strong>, like a Goose Goon, takes turns and can be hit, and keywords stick to it. But it is not a pet: heals that pick someone pass it by, knocking it out earns nothing, and a squad with only minions left has lost.</p>
         <p>A <strong>decoy</strong> covers whoever stands in front of or behind it and can be hit, but it takes no turns and no keyword sticks to it. A squad with only decoys left has lost.</p>
       </Section>
 

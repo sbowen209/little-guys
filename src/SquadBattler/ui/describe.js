@@ -23,7 +23,7 @@ export const ATTACK_TEXT = {
   storm: 'Hangs over the enemy squad and strikes from above',
 };
 /** Who a move can pick, in words. */
-export const pickText = (move) => (move.lane ? 'Goes for enemies straight ahead of it, wherever they stand' : ATTACK_TEXT[move.attack]);
+export const pickText = (move) => (move.gap ? 'Lands on a free cell of the enemy grid' : move.lane ? 'Goes for enemies straight ahead of it, wherever they stand' : ATTACK_TEXT[move.attack]);
 /** Is it a hit? The other specials do no damage, so their type does not matter. */
 export const isHit = (move) => !['support', 'curse', 'wild', 'storm'].includes(move.attack);
 /** Does this beat's move help whoever it lands on? A wild special helps its own side and harms the other. */
@@ -40,6 +40,7 @@ const PICKS = {
   backed: 'Aims for an enemy with an ally right behind it',
   backline: 'Aims for the backline',
   forward: 'Aims for enemies outside the backline',
+  accompanied: 'Aims for enemies with an ally next to them',
   honed: 'Aims for whoever its one sharp blade hurts most',
 };
 const SHOVES = {
@@ -52,6 +53,9 @@ export const percent = (n) => `${Math.round(n * 100)}%`;
 const ACE_STATS = { hp: 'Health', atk: 'Attack' };
 /** For example "Ace: 15% more Health, 15% more Attack". */
 export const ACE_TEXT = `Ace: ${Object.entries(TUNING.ACE).map(([key, times]) => `${percent(times - 1)} more ${ACE_STATS[key]}`).join(', ')}`;
+
+/** Who a special calls for, by the passive that one has. */
+const CALLED = { loving_wife: 'Dovey uses her special', loving_husband: 'Lovey uses his special' };
 
 const VERBS = { stun: 'stun', curse: 'curse' };
 
@@ -106,11 +110,16 @@ export const moveEffects = (move, might = 1) => {
   if (move.lane) out.push('Moves within its own column first, to the row with the most enemies. With no enemy in a row it can get to, it waits');
   if (move.swell) out.push(`Everyone takes ${percent(move.swell)} more damage for every enemy it hits past the first`);
   if (move.gathers) out.push(`First takes every ${STATUSES[move.gathers.status].label} off its own team, and gains ${move.gathers.power} power for each`);
+  if (move.gap) out.push(move.gap === 'widest' ? 'Lands where it hits the most enemies' : 'Which free cell it lands on is random');
+  if (move.stacks) out.push(`Gains ${move.stacks.power} power for every ${STATUSES[move.stacks.status].label} it has`);
+  if (move.strips) out.push('Takes one random buff off everyone it hits');
   if (move.shove) out.push(SHOVES[move.shove]);
   if (move.summon) out.push('Puts a decoy in a free cell of its own grid. It has 1 health, and every round it gives each enemy 1 Distracted. When it is knocked out, what is left of that goes, and whoever did it gains 1');
   if (move.using === 'defence') out.push('Hits with its physical defence instead of its attack');
   if (move.heal) out.push(`Heals ${move.healsOne || move.beside ? 'the most hurt ally for ' : ''}${n(move.heal)}`);
   if (move.shield) out.push(`Shields for ${n(move.shield)}`);
+  if (move.knights) out.push(`Raises every stat by ${percent(TUNING.KNIGHTED)} for the rest of the fight, and heals ${n(move.knights.heal)}, or up to ${n(move.knights.hurt)} the more it is hurt`, 'With no other pet left on its side it surrenders, and the fight is over');
+  if (move.fills) out.push('Fills its special charge');
   if (move.cleanse) out.push('Clears debuffs');
   if (move.beside) out.push(`Heals the others for ${n(move.beside.heal)}, and ${n(move.beside.each)} more for every kind of debuff it clears off them`);
   for (const effect of move.inflict ?? []) out.push(inflictText(effect));
@@ -122,6 +131,9 @@ export const moveEffects = (move, might = 1) => {
   for (const { status, amount = 1 } of move.perStun ?? []) out.push(`Gains ${amountText(amount)} ${STATUSES[status].label} for every enemy it stuns`);
   for (const { status, amount = 1 } of move.spoils ?? []) out.push(`Gains ${amountText(amount)} ${STATUSES[status].label} for every knockout`);
   if (isHit(move) && move.shape !== 'single' && move.spill) out.push(`Others hit take ${percent(move.spill)}`);
+  if (move.curtain) out.push(`Then everyone in the same column of its own squad gains ${amountText(move.curtain.amount ?? 1)} ${STATUSES[move.curtain.status].label}`);
+  if (move.whiff) out.push(`If it hits nobody, it heals ${n(move.whiff.heal)} and gains ${move.whiff.gain.map(({ status, amount = 1 }) => `${amount} ${STATUSES[status].label}`).join(' and ')}`);
+  if (move.calls) out.push(`${CALLED[move.calls]} at once if the two stand next to each other, without using up a turn or charge`);
   if (move.pick) out.push(PICKS[move.pick]);
   if (move.aim === 'mostHurt') out.push('Waits until someone is hurt');
   return out;
@@ -137,6 +149,10 @@ export const shapeText = (move) => {
   if (move.summon) return 'A free cell of its own grid';
   if (move.shapes) return 'The target\'s row, then its column';
   if (move.storm) return 'Cells of the enemy grid, at random';
+  if (move.gap) return 'A free cell, and everyone next to it';
+  if (move.aim === 'mate') return 'One random ally, never itself';
+  if (move.aim === 'two') return 'Two random allies, the second can be itself';
+  if (move.aim === 'owner') return 'Whoever it serves';
   if (move.lane) return 'Row: everyone in the row it stands in itself, front to back';
   if (SHAPES[move.shape].fixed) return `${SHAPES[move.shape].label}: ${SHAPES[move.shape].text}`;
   if (move.shape === 'single' && move.attack !== 'support') return 'Single target';
@@ -166,8 +182,8 @@ export const exposure = (cell, named) => {
 
 /** The most pressing status first. */
 export const STATUS_ORDER = [
-  'stun', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'burn', 'poison', 'bleed', 'quills', 'rend', 'sliced', 'damp', 'disadvantage', 'counter',
-  'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'soul', 'heart', 'punch_drunk',
+  'stun', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'burn', 'poison', 'bleed', 'quills', 'rend', 'sliced', 'damp', 'disadvantage', 'counter',
+  'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'soul', 'heart', 'punch_drunk',
 ];
 
 /** A name for a small space: one too long for it goes by its last word. The two hellhounds do not look alike. */
@@ -178,6 +194,7 @@ export const EVENT_WORDS = {
   dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Charged',
   dodged: 'Dodged', crit: 'Double damage', guarded: 'Block', moved: 'Moved', summoned: 'Decoy',
   sharp: 'Sharp blade', reopened: 'Wound reopens', refocused: 'Focused',
+  sheltered: 'Sheltered', doused: 'Burn put out', joined: 'Joins in', surrendered: 'Surrenders',
   stepped_in: 'Steps in', relieved: 'Counters gone',
   braced: 'Impenetrable', softened: 'Protected', returned: 'Sent back', sprung: 'Trap!',
 };

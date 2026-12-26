@@ -8,15 +8,16 @@ import { flat, statsAt } from '../rules/levels.js';
 import { rowOf } from '../rules/grid.js';
 import { STATUSES, kindOf } from '../data/statuses.js';
 import { PASSIVES, textOf } from '../data/passives.js';
-import { ROLES } from '../data/roles.js';
+import { ROLES, roleText } from '../data/roles.js';
 import { ATTACK_TEXT, STATUS_ORDER, isHit, moveEffects, percent, powerText, shapeText } from './describe.js';
 import { AceTag, AttackChip, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import Badge from './Badge.jsx';
 
 const HIGHEST_LEVEL = 12;
-/** A fight's beats do not carry levels, but only one level gives this much health. Old recordings may match none. */
-const levelOf = (def, { maxHp, ace }) => {
-  for (let level = 1; level <= HIGHEST_LEVEL; level += 1) if (statsAt(def, level, ace).hp === maxHp) return level;
+/** A fight's beats do not carry levels, but only one level gives this much health. A pet that was knighted
+ * says what it had at first. Old recordings may match none. */
+const levelOf = (def, { maxHp, firstHp = maxHp, ace }) => {
+  for (let level = 1; level <= HIGHEST_LEVEL; level += 1) if (statsAt(def, level, ace).hp === firstHp) return level;
   return null;
 };
 
@@ -81,11 +82,11 @@ export function UnitInfo({ unit, guards = [] }) {
           {unit.alive && unit.odds > 0 && unit.odds < 1 && <p>If it rolls enough charge, its next action is its special. The chance is {percent(unit.odds)}.</p>}
         </section>}
 
-        <section>
+        {def.minion ? <section><h3>Minion</h3><p>It takes turns and can be hit, but it is not a pet: heals that pick someone pass it by, and a squad with nobody else standing has lost.</p></section> : <section>
           <h3>Passives</h3>
           {def.passives.map((key) => <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, might)}</p>)}
-          {def.role && <p className="sq-info__role"><strong>{ROLES[def.role].label}.</strong> {ROLES[def.role].text}</p>}
-        </section>
+          {def.role && <p className="sq-info__role"><strong>{ROLES[def.role].label}.</strong> {roleText(def, might)}</p>}
+        </section>}
       </div>
     </div>
   );

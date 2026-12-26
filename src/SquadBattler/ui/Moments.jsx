@@ -9,7 +9,7 @@ import { sideOf } from './layout.js';
 import { Crackle, Flower, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { PASSIVES } from '../data/passives.js';
-import { BRICK, DROPLET, FIRE, FLAME, FLAME_IN, HEART, INK, LEAF, PAW, range } from './shapes.js';
+import { BRICK, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, HEART, INK, LEAF, PAW, PLATE, SPARKLE, TUFT, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -37,6 +37,15 @@ const Blossom = ({ at, count = 5, late = 0 }) => range(count).map((i) => (
 const HEARTS = ['#ff9fd2', '#ffd6ea', '#f0559f'];
 const HEART_EDGE = '#8a1f57';
 const NINE = PASSIVES.nine_lives.tally.most;
+
+/** A low wall in front of everyone here, two courses of what a Block looks like. */
+const Walls = ({ struck, late = 0 }) => struck.map(({ uid, place }, n) => (
+  <svg key={uid} className="fx-raise" viewBox="0 0 196 40" width="188" height="38" style={{ left: place.x - 94, top: place.y + 4, '--late': `${late + n * 0.06}s` }}>
+    {range(2).map((row) => range(row ? 4 : 5).map((i) => <rect key={`${row}${i}`} x={(row ? 26 : 6) + i * 37} y={22 - row * 17} width="35" height="15" rx="3.500" fill={(i + row) % 2 ? BRICK.light : BRICK.dark} stroke={BRICK.edge} strokeWidth="3.500" />))}
+  </svg>
+));
+const STEEL = ['#cbd5e1', '#94a3b8', '#eef4fa'];
+const GOLD = ['#ffd23f', '#fff3c4', '#f0a81c'];
 
 /** Which way a unit's back is: -1 for left, 1 for right. */
 const rearOf = (uid) => (sideOf(uid) === 0 ? -1 : 1);
@@ -81,6 +90,17 @@ const MOMENTS = {
       </span>
     );
   },
+  /** Lovey's bubbles go to Dovey, in his blue, and hers to him, in her pink. */
+  'Protecting Husband': ({ at, struck }) => struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="shield" count={2} size={36} tone="#7dd3fc" />),
+  'Protecting Wife': ({ at, struck }) => struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="shield" count={2} size={36} tone="#ff9fd2" />),
+  'Loving Wife': ({ at, struck }) => struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="heart" count={6} size={38} tone="#ff7fbf" />),
+  /** Ironback Badger: another plate or two. */
+  Ironback: ({ at }) => <Petals at={at} tones={STEEL} count={6} wide={66} high={46} shape={PLATE} edge="#334155" />,
+  'Steel Curtain': ({ struck }) => <Walls struck={struck} />,
+  /** Royal Grouse: two geese, at once. */
+  'Goose Goon': ({ at, struck }) => <><Shout at={at} word="HONK!" tone="#ffd23f" />{struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={['#fff', '#f3e6da', '#c81e33']} count={8} wide={80} shape={FEATHER} />)}</>,
+  /** A sword for one, and a shield for another. */
+  'Sword and Shield': ({ at, struck }) => struck.map(({ uid, hit, place }) => { const sword = hit.statuses.includes('strength'); return <Stream key={uid} from={at} to={place} icon={sword ? 'strength' : 'block'} count={2} size={38} tone={sword ? '#4ade80' : '#a9c8ea'} />; }),
   /** Hearts from whoever heals to whoever needs it. */
   'Heal Charges': ({ at, struck, beat }) => struck.filter(({ uid }) => uid !== beat.actor).map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="heart" count={5} tone="#4ade80" />),
 };
@@ -99,12 +119,8 @@ const Missed = ({ at }) => range(5).map((i) => <i key={i} className="sq-dust" st
 /* ── SPECIALS THAT DO NOT HIT, BY THEIR LOOK ─────────────────────── */
 
 const CASTS = {
-  /** Scruffy: the howl raises a low wall in front of everyone, two courses of what a Block looks like. */
-  howl: ({ struck }) => struck.map(({ uid, place }, n) => (
-    <svg key={uid} className="fx-raise" viewBox="0 0 196 40" width="188" height="38" style={{ left: place.x - 94, top: place.y + 4, '--late': `${0.14 + n * 0.06}s` }}>
-      {range(2).map((row) => range(row ? 4 : 5).map((i) => <rect key={`${row}${i}`} x={(row ? 26 : 6) + i * 37} y={22 - row * 17} width="35" height="15" rx="3.500" fill={(i + row) % 2 ? BRICK.light : BRICK.dark} stroke={BRICK.edge} strokeWidth="3.500" />))}
-    </svg>
-  )),
+  /** Scruffy: the howl raises a low wall in front of everyone. */
+  howl: ({ struck }) => <Walls struck={struck} late={0.14} />,
   /** Mosstiff: everything flowers. */
   bloom: ({ struck }) => struck.map(({ uid, place }, i) => <span key={uid}><Blossom at={place} late={i * 0.08} /><Petals at={place} tones={['#ffd1ec', '#f472b6', '#86efac', '#fff']} count={8} wide={110} high={90} late={0.15} /></span>),
   /** Hunting Fox: a splash, and there it lies. */
@@ -113,6 +129,15 @@ const CASTS = {
   mask: ({ struck }) => struck.map(({ uid, place }) => <span key={uid} className="fx-mask" style={{ left: place.x + rearOf(uid) * 30, top: place.y - 70 }}><Mask /></span>),
   /** Cream Hog: hearts from everyone who gets some. */
   puff: ({ struck }) => struck.map(({ uid, place }, i) => <Petals key={uid} at={place} tones={HEARTS} count={i ? 6 : 9} wide={96} high={90} shape={HEART} edge={HEART_EDGE} spin={false} late={i ? 0.16 : 0.06} />),
+  /** Royal Grouse: arise. The blade comes down over the back, clear of the face. */
+  knight: ({ struck }) => struck.map(({ uid, place }) => (
+    <span key={uid}>
+      <svg className="fx-sword" viewBox="0 0 60 170" style={{ left: place.x + rearOf(uid) * 40, top: place.y + 4, '--lean': `${rearOf(uid) * 16}deg` }} stroke={INK} strokeWidth="5" strokeLinejoin="round"><path d="M22 44H38V148L30 168 22 148Z" fill="#eef4fa" /><path d="M30 48V150" stroke="#94a3b8" strokeWidth="4" /><path d="M6 34H54V46H6Z" fill="#ffd23f" /><path d="M25 8H35V34H25Z" fill="#c81e33" /><circle cx="30" cy="7" r="6" fill="#ffd23f" /></svg>
+      <Petals at={place} tones={GOLD} count={12} wide={100} high={90} shape={SPARKLE} edge="#7a5200" late={0.24} />
+    </span>
+  )),
+  /** A Goose Goon gives its all: everything it has goes to the Grouse. */
+  salute: ({ at, struck }) => struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="heart" count={7} size={42} tone="#ffd23f" late={0.05} />),
   /** Milk Truck: a round for everyone near it. */
   pour: ({ struck }) => struck.map(({ uid, place }, i) => <Petals key={uid} at={place} tones={['#fff', '#dbe6ff']} count={7} wide={76} shape={DROPLET} edge="#7f8fb8" spin={false} late={i ? 0.14 : 0} />),
 };
@@ -131,6 +156,10 @@ const ANSWERS = {
   stepped_in: ({ place }) => <svg className="fx-guard" viewBox="-20 -18 40 36" style={{ left: place.x - 104, top: place.y - 112, width: 208, height: 187 }} fill="none" strokeLinejoin="round"><path d={HEART} stroke={HEART_EDGE} strokeWidth="2.200" /><path d={HEART} stroke="#ff9fd2" strokeWidth="1.100" /></svg>,
   /** Unphased: straight back to where they came from. */
   returned: ({ place, at }) => <Stream from={place} to={at} icon="counter" count={3} size={38} tone="#a78bfa" late={0.18} />,
+  /** Loving Husband: he takes the edge off it, wherever he is. */
+  sheltered: ({ place }) => <svg className="fx-guard" viewBox="0 0 200 200" style={{ left: place.x - 104, top: place.y - 118, width: 208, height: 208 }} fill="none" strokeLinecap="round"><path d="M20 146A92 92 0 0 1 100 8M180 54A92 92 0 0 1 100 192" stroke="#12324a" strokeWidth="11" /><path d="M20 146A92 92 0 0 1 100 8M180 54A92 92 0 0 1 100 192" stroke="#7dd3fc" strokeWidth="5.500" /></svg>,
+  /** Heat Shield: out before it caught. */
+  doused: ({ place }) => <Petals at={place} tones={['#e2e8f0', '#94a3b8']} count={5} wide={56} high={60} shape={TUFT} edge="#475569" late={0.16} />,
   /** Double damage. */
   crit: ({ mouth }) => <Shout at={mouth} word="CRUNCH!" tone="#ff5a5a" small />,
 };
@@ -153,11 +182,12 @@ export default function Moments({ arena, beat, byUid, look, lives }) {
   const { type } = beat;
   if (type === 'stunned') return <Lost at={at} beat={beat} />;
   if (type === 'miss') return <Missed at={cellAt(beat.cells[0])} />;
+  if (type === 'surrender') return <><svg className="fx-flag" viewBox="0 0 96 130" style={{ left: at.x + rearOf(actor.uid) * 50, top: at.y + 20 }} stroke={INK} strokeWidth="5" strokeLinejoin="round"><path d="M16 4H24V128H16Z" fill="#8f6a39" /><path d="M24 8C46-2 62 22 92 10V62C62 74 46 50 24 60Z" fill="#fff" /></svg><Shout at={at} word="I YIELD!" tone="#fff" /></>;
   const struck = beat.hits.map((hit) => ({ uid: hit.uid, hit, place: hit.uid === beat.actor ? at : arena.unit(byUid.get(hit.uid)) }));
   const Moment = type === 'effect' || type === 'hearts' ? MOMENTS[beat.name] : type === 'impact' && beat.special ? CASTS[beat.move.vfx] : null;
   const onSide = struck.filter(({ uid }) => sideOf(uid) === beat.cellSide);
   /** A shout comes from where they are: some have left their cell by then. */
-  const mouth = type === 'impact' && beat.target !== beat.actor ? beside(arena, actor.side, arena.unit(byUid.get(beat.target))) : at;
+  const mouth = type === 'impact' && beat.target && beat.target !== beat.actor ? beside(arena, actor.side, arena.unit(byUid.get(beat.target))) : at;
   return (
     <>
       {Moment && <Moment arena={arena} beat={beat} cells={beat.cells ?? []} at={at} cellAt={cellAt} before={lives} struck={type === 'impact' ? onSide : struck} />}

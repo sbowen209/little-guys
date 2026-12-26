@@ -68,7 +68,7 @@ const Warm = memo(function Warm() {
   const all = Object.entries(STATUSES).filter(([, { retired }]) => !retired);
   return (
     <div className="sq-warm" aria-hidden="true">
-      <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HA</span>
+      <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HONK! I YIELD! HA</span>
       {['', 'super', 'weak'].map((tone) => (
         <div key={tone} className={`sq-pop ${tone}`}>
           <span className="sq-pop__damage">0123456789</span><span className="sq-pop__edge"><Die value="0123456789" />Advantage Disadvantage</span><span className="sq-pop__word">Super effective Resisted</span>
@@ -215,10 +215,11 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
                 return <FightUnit key={uid} arena={arena} id={id} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} acting={alive && beat.actor === uid} shielded={alive && shield > 0} ready={alive && unit.ready} worn={wornBy(unit)} spikes={spikesOf(unit)} />;
               })}
             </div>
+            <Bond arena={arena} units={beat.units} heart />
             {beat.weather?.map(({ side, full }) => <Rain key={side} arena={arena} side={side} full={full} />)}
             {effects.map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} lives={past[i].lives} />)}
             <div className="sq-layer sq-readouts">
-              {beat.units.map((unit) => <UnitReadout key={unit.uid} arena={arena} unit={unit} falling={beat.hits.some((h) => h.uid === unit.uid && h.ko)} guards={guardsOf(unit, sides[unit.side])} />)}
+              {beat.units.map((unit) => <UnitReadout key={unit.uid} arena={arena} unit={unit} falling={beat.hits.some((h) => h.uid === unit.uid && (h.ko || h.statuses.includes('surrendered')))} guards={guardsOf(unit, sides[unit.side])} />)}
             </div>
           </div>
           {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}

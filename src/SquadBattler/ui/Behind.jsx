@@ -9,7 +9,7 @@ import { memo } from 'react';
 import { sideOf } from './layout.js';
 import { LOOKS } from './looks.js';
 import { Lightning, Uprush } from './Sky.jsx';
-import { FIRE, FLAME, FLAME_IN, INK, QUILL, lightning, range } from './shapes.js';
+import { FIRE, FLAME, FLAME_IN, INK, QUILL, around, lightning, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -143,6 +143,16 @@ const GROUNDS = {
   /** Hunting Fox: what it throws lands with a splash. */
   ripple: ({ places }) => <Rings at={places[0]} tone="#7dd3fc" flat />,
   rings: ({ at, tone }) => <Rings at={at} tone={tone} />,
+  /** Lovey: the bubble comes down between them and bursts. */
+  splash: ({ places }) => <Rings at={places[0]} tone="#38bdf8" count={3} flat />,
+  /** Solar Mane: a sun on the sand, round the cell it leaps into. */
+  sun: ({ places: [{ x, y, scale }] }) => <span className="fx-sun" style={{ left: x, top: y + 30, scale: `${scale} ${scale * 0.62}` }}><svg viewBox="-230 -230 460 460" strokeLinejoin="round"><path d={`M${range(32).map((i) => { const { x: px, y: py } = around(i, 32, i % 2 ? 150 : i % 4 ? 200 : 226); return `${px.toFixed(0)} ${py.toFixed(0)}`; }).join('L')}Z`} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="8" /><circle r="138" fill={FIRE.inner} /><circle r="92" fill={FIRE.core} /></svg></span>,
+  /** Ironback Badger: a curtain of steel scales comes down behind everyone in the column. */
+  curtain: ({ places }) => places.map(({ x, y, scale }, i) => (
+    <svg key={i} className="fx-steel" viewBox="0 0 200 190" width={210 * scale} height={200 * scale} style={{ left: x - 105 * scale, top: y + 52 * scale - 200 * scale, '--late': `${0.04 + i * 0.06}s` }} stroke="#334155" strokeWidth="5" strokeLinejoin="round">
+      {range(4).map((row) => range(row % 2 ? 5 : 4).map((n) => <path key={`${row}${n}`} transform={`translate(${(row % 2 ? 20 : 40) + n * 40} ${22 + row * 42})`} d="M-21-20H21V10L0 30-21 10Z" fill={(n + row) % 2 ? '#94a3b8' : '#cbd5e1'} />))}
+    </svg>
+  )),
 };
 
 /* ── PASSIVES, BY NAME ───────────────────────────────────────────── */
@@ -165,6 +175,10 @@ const MOMENTS = {
   Disoriented: ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="scuff" bend={46} />,
   /** Fish Sticks: through the sand as if it were water. */
   'Lines up': ({ places: [place], moved }) => <>{moved && <Rings at={moved} tone="#7dd3fc" count={2} flat />}<Rings at={place} tone="#7dd3fc" count={2} flat /></>,
+  /** Ironback Badger: over to where its ally fell. */
+  'Hold the Line': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="paws" />,
+  /** Royal Grouse calls, and there they are. */
+  'Goose Goon': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#ffd23f" count={2} flat />),
   'Sonic Swan Song': ({ at }) => <Rings at={at} tone="#38bdf8" count={4} />,
   'Swapped places': ({ places: [a, b] }) => <><Tracks from={a} to={b} kind="scuff" bend={34} /><Tracks from={b} to={a} kind="scuff" bend={34} /></>,
   'Dragged away': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="skid" />,

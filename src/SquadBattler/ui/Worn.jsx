@@ -36,6 +36,9 @@ const Hexed = () => <span className="sq-hexed"><svg viewBox="0 0 24 24"><path d=
 /** A swirl that cannot make up its mind which way to turn. */
 const Swirl = () => <svg viewBox="0 0 24 24" className="sq-swirl" aria-hidden="true">{['is-edge', ''].map((kind) => <path key={kind} className={kind} d="M12 12c1.600 0 2 2.200.4 2.700-2.600.8-4.700-1.500-4.200-3.900C8.900 7.400 13 6 16 8c3.600 2.400 3.600 7.600.7 10.300-3.500 3.200-9.200 2.500-12-1.200" />)}</svg>;
 
+/** An eye with a line through it. It hangs over the back, so the pet's own eyes stay in sight. */
+const Shut = () => <svg viewBox="0 0 24 24" className="sq-shut" aria-hidden="true"><path className="is-edge" d="M2 12c2.800-4.700 6-7 10-7s7.200 2.300 10 7c-2.800 4.700-6 7-10 7s-7.200-2.300-10-7Z" /><circle cx="12" cy="12" r="3.200" /><path className="is-edge" d="M4 21.500 20 2.500" /><path className="is-line" d="M4 21.500 20 2.500" /></svg>;
+
 /* ── ON THE FLANK ────────────────────────────────────────────────── */
 
 /** A line with an outline of its own: the wide one lies under the narrow one. */
@@ -132,7 +135,7 @@ export const Spiked = memo(function Spiked({ level }) {
 });
 
 const PIECES = {
-  stun: Stars, distracted: Puzzled, disoriented: Swirl, vulnerable: Bullseye, slow: Snail, cackled: () => <span className="sq-masked"><Mask /></span>, curse: Hexed,
+  stun: Stars, blind: Shut, distracted: Puzzled, disoriented: Swirl, vulnerable: Bullseye, slow: Snail, cackled: () => <span className="sq-masked"><Mask /></span>, curse: Hexed,
   paralyzed: Crackle, bleed: Bleeding, quills: Stuck, rend: Cracked, mortal: Gash,
   slice: () => <Carved kind="slice" />, dice: () => <Carved kind="dice" />,
   block: Wall, trap: Spikes, zaptap: Charged,

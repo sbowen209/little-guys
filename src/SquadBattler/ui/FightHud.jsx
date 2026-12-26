@@ -101,17 +101,20 @@ const SidePanel = memo(function SidePanel({ side, name, units, actor }) {
   );
 }, sameSide);
 
+/** Only pets count: not a decoy, nor whoever was summoned to help. */
+const isPet = (unit) => !unit.decoy && !unit.minion;
+
 export function TopBar({ beat, sides, names }) {
   // Recordings from before Stagnation do not carry it.
   const { round, stagnation } = beat;
   const near = stagnation ? Math.min(1, round / (stagnation.starts - 1)) : 0;
   return (
     <div className="sq-hud">
-      <SidePanel side={0} name={names[0]} units={sides[0].filter((u) => !u.decoy)} actor={beat.actor} />
+      <SidePanel side={0} name={names[0]} units={sides[0].filter(isPet)} actor={beat.actor} />
       <div className={`sq-medal ${stagnation?.level ? 'is-stagnant' : ''}`} style={{ '--near': near }} title={stagnation && !stagnation.level ? `Stagnation begins in round ${stagnation.starts}` : undefined}>
         <span>Round</span><strong>{round}</strong>
       </div>
-      <SidePanel side={1} name={names[1]} units={sides[1].filter((u) => !u.decoy)} actor={beat.actor} />
+      <SidePanel side={1} name={names[1]} units={sides[1].filter(isPet)} actor={beat.actor} />
       {/* The ribbon says it while a new round is announced. */}
       {beat.type !== 'round' && beat.type !== 'end' && (
         <div className="sq-signs">
@@ -130,6 +133,7 @@ const LINES = {
   round: ({ round, stagnation }) => (stagnation?.level === 1 ? 'Stagnation begins' : stagnation?.level ? `Stagnation ${stagnation.level}` : `Round ${round}`),
   stunned: (beat) => (beat.shunted ? 'Shunted: no special, and half its charge is gone' : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
   fit: () => 'Nobody there! It throws a fit',
+  surrender: () => 'Nobody left to knight. It surrenders',
   storm: ({ full }) => (full ? 'The storm strikes everywhere' : 'The storm strikes'),
   roundEnd: ({ stagnation }) => (stagnation?.level ? `Stagnation takes ${percent(stagnation.drain)} health` : 'End of the round'),
   end: (beat) => (beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down'),
@@ -193,7 +197,7 @@ function ActionBar({ beat, byUid }) {
       {def && <Sprite def={def} side={0} className="sq-now__art" />}
       {stagnant && <span className="sq-now__art sq-now__web" aria-hidden="true">{COBWEB}</span>}
       <div className="sq-now__what">
-        {def && <span className="sq-now__who">{def.name}{type === 'assist' ? ' joins in' : ''}{beat.special && <i>Special</i>}{charging && !siphon && <Dice roll={charging} className="sq-now__charge">{charging.times > 1 ? `× ${charging.times} charge` : 'charge'}</Dice>}{siphon && <Dice roll={siphon} className="sq-now__charge">drained</Dice>}</span>}
+        {def && <span className="sq-now__who">{def.name}{type === 'assist' || beat.called ? ' joins in' : ''}{beat.special && <i>Special</i>}{charging && !siphon && <Dice roll={charging} className="sq-now__charge">{charging.times > 1 ? `× ${charging.times} charge` : 'charge'}</Dice>}{siphon && <Dice roll={siphon} className="sq-now__charge">drained</Dice>}</span>}
         {stagnant && <span className="sq-now__who">Round {beat.round}</span>}
         <strong>{titleOf(beat)}</strong>
         {move && type !== 'assist' && (

@@ -26,7 +26,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Sprinkles' special (Birthday Beam) does no damage. It picks one random standing pet from the whole arena: several random buffs for an ally, several random debuffs for an enemy. An earlier brief gave this to Fruit Punch by mistake: Fruit Punch keeps Ground Pound.
 - Surprise! sends every pet on both sides to a random cell anywhere in its own 3x3 grid.
 - Punch Drunk is Fruit Punch's legendary passive and affects Fruit Punch too.
-- Lovey is blue and Dovey is pink. They are much stronger side by side.
+- **Lovey is blue, the husband (he) and the Tank. Dovey is pink, the wife (she) and the Healer.** The notes mix up the names now and then ("Lovely", "Dovely"), so check who is meant. Apart they are D tier, side by side C.
 - Levels: Virgil's pets are level 1, Fluffy and Fuzzy level 2. Wherever a team's level is shown, it is the average of its pets, with one decimal.
 - Regions are in `data/regions.js`. Necrodoodle in Eldrazi is not confirmed.
 
@@ -36,6 +36,9 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Weasel Wheeler adds Shunt with every third basic attack (the owner, 2026-12-25), as long as it is not too strong.
 
 ## Balance
+- **The words in the notes are a guide, not numbers** (the owner and the friend, 2026-12-26): "way too strict with the numbers", "you don't have to make things so uniform". Two pets that both say "medium"
+  should not have the same stat, only stats that are somewhat close, and nobody's two defences should be equal. Play with every number, in stats, moves and passives, a chance the notes give included, until the pet feels right and is as strong as its
+  tier. Balance and how strong a pet is meant to feel come first. A test checks that the stats do not drift together again.
 - `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. The pets of the notes have targets from the tiers in the notes instead (A 7.9, B+ 6.6, B 5.8, B- 5.3, C+ 4.8, C 4.4, C- 4.1, D+ 3.6). Changed by the owner on 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
 - Tier cut-offs: S from 9, A from 7, B from 5, C from 4, D below.
 - A level is worth about the same to every pet (within 20%), except Sprinkles and Fruit Punch, who gain 15 to 25% more. Level 1 is the reference: levels never move the tier list.
@@ -51,13 +54,34 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
 
 ### The balance patch, asked for by the owner on 2026-12-26
-- **Distracted**: half the basic attacks of a Distracted pet go for a random other cell than the one it meant to, in reach or not. Before, they always went for an empty one. The bar and the log say "Goes astray", and the hit itself looks like any other.
+- **Distracted** (changed again since: see the third notes): half the basic attacks of a Distracted pet go for a random other cell than the one it meant to, in reach or not. Before, they always went for an empty one. The bar and the log say "Goes astray", and the hit itself looks like any other.
   - Not confirmed: all eight other enemy cells are as likely, and an empty one is a miss, also for an attack that hits a shape. A shape lands around the new cell as it would around any target, so it can still touch the pet it was meant for. It never hits the attacker's own side. With both blades sharp, Celery's second blow goes for the pet it first meant to hit.
 - **Stun**: a turn lost to a stun clears the stun and every Stun Counter. A stun no longer piles up, so its badge has no number. A pet can still be stunned anew before its next turn.
 - **Cerberus and Hellberus**: Twin Heads only bites the unit beside the target when nobody stands in front of that one. Basic attacks only (the owner): Twin Fang and Hellfangs still hit the whole column.
 - **Celery** looks at the enemy now: its picture faces left, and the card said right (`faces` in `data/pets.js`). The Pet Battler was left alone.
 - What it did, in 3,000 random fights with the old rules and the new: turns lost to a stun right after another one went from 0.44 to 0.16 a fight, and turns lost to stuns from 4.7 to 4.4. Misses went from 1.5 to 0.8 a fight, with 0.6 hits on someone else. Cerberus and Hellberus bite two in 48% of their basic attacks, down from 59%. Fights still last 10.4 rounds.
-- What it did to the pets, in wins: **Hunting Fox 40% to 33%**, by far the weakest now. Fish Sticks, Terror Terrier, Peanut, Punchadillo and Thunder Lion lost 1 to 2 points, and Cerberus about half a point. No stats were changed.
+- What it did to the pets, in wins: **Hunting Fox 40% to 33%**, by far the weakest then (fixed with the third notes). Fish Sticks, Terror Terrier, Peanut, Punchadillo and Thunder Lion lost 1 to 2 points, and Cerberus about half a point. No stats were changed.
+
+### The third notes, asked for by the owner on 2026-12-26
+`Types1.txt`, with one new keyword, three new pets, and new abilities for Lovey and Dovey. The other pets in it are as they were.
+- **Blind**: the next basic attack misses, and nothing that comes with a basic attack happens: no Heal Charge, no Flame Geyser.
+- **Ironback Badger** (tank), **Solar Mane** (B) and **Royal Grouse** (A) with its two **Goose Goons**. The owner sent pictures for all of them, and a new one for Chupacabra.
+- **Lovey and Dovey**: Lovey attacks with affinity now, and Dovey is a Healer. Each one's special sets off the other's when they stand side by side, for free. It does not call back, or it would never end.
+- **Their new pictures should be very large**, as much of the space as possible without looking odd next to the others (the owner). They are as tall as their cell has room for, and their tails hang behind their own health bars (`sink` in `data/cards.js`). The heart between them is drawn in front of them.
+- **Every pet got a stat line of its own**, and every Healer heals for an amount of its own (`hearts`): Mosstiff 82, Sprinkles 78, Cream Hog 70, Dovey 36.
+- **Hunting Fox and Distracted: a middle ground** (the owner: the last patch "killed it"). Still half the attacks of a Distracted pet go astray, but half of those now hit an empty cell for sure, and only the rest can hit someone else (`DISTRACTED_EMPTY`). It also has more health,
+  defence and special charge. It went from 1.4 to about 4.3, which is C, as in the notes.
+- Thunder Mane's Lightning-Fang does more by itself and less for every Stun Counter, because it beat teams with Peanut far too often.
+
+Not confirmed:
+- **The Badger's second passive is called Hold the Line.** The notes call both that and its special Steel Curtain. Its tier is empty in the notes, and it is at 5.3, a B like Cream Hog.
+- **Numbers that differ from the notes**, because with those the pets were far too strong (Royal Grouse 12.7, Solar Mane 10.2, the pair 9.9): Sun Spot blinds half the time instead of always, and Loving Husband takes 15% off, or 25% side by side, instead of 25% and 50%.
+  Lovey and Dovey have a low Special charge, because each special counts for two when they stand together. Goose Goons have less Attack than "medium", and Knighting adds 8% to every stat.
+- **Minions** (`data/minions.js`) are not pets: heals that pick someone and Big Softy pass them by, knocking one out feeds nobody, and they cannot hold a fight alone. Their damage counts for Royal Grouse. The Goons' special has no name in the notes and is called Royal Service.
+- **A stunned Lovey or Dovey** does not answer the other's special. **Surrendering** knocks out Royal Grouse and its Goons.
+- **Heat Shield** gives 1 Strength each time an ally gains Burn, however many stacks it was.
+- **Sprinkles** does not hand out Blind.
+- **None of the three is in a lord's team yet**, like Cream Hog and Madcap.
 
 ### The second notes, asked for by the owner on 2026-12-26
 The owner downloaded a second version of the friend's notes. The 16 pets in it are as they were. New are three keywords and three pets, and the owner
@@ -121,7 +145,7 @@ The owner asked for teams whose pets work together, and for the top lord to have
 - **What you see of the dice**: the bar at the bottom shows every roll for one or two targets, and the log shows them all. On the field a die shows only for advantage and disadvantage. "Ready" now means the next action is certain to be the special, and a pet's card gives the chance.
 - **Fights last 10.5 rounds on average at level 1** (8 in 10 take 7 to 14, the longest 16) with Stagnation after round 10. It was 6.3 before. The reason is Health, a little over double for everyone. What piles up was slowed down to match: Punch Drunk is 6% a round (was 10%), Quills are 4 to 8 a hit (8 to 14) and 40 from a trap (70).
 - **A level** adds 8% Health, 10% Attack and 10% to heals, shields, burns, poison and damage thrown back (Attack and the rest were 16%), times the pet's own `growth`. In longer fights the stronger side wins more often, so the old numbers made every lord harder. With these the lords are as hard as they were.
-- **Sprinkles** no longer gets a free Heal Charge every round. A heal is 78 instead of 54 for every Healer, and Birthday Beam gives 5 buffs or 5 debuffs instead of 4.
+- **Sprinkles** no longer gets a free Heal Charge every round. A heal is 78 instead of 54 for every Healer (since the third notes each has its own), and Birthday Beam gives 5 buffs or 5 debuffs instead of 4.
 - **Specials that got stronger**, to keep up with longer fights: Rend and Tear 150 (was 108), Doom Curse 66 (56), Toxic Spray 34 (24).
 
 ### Chosen for the owner on 2026-12-25, not confirmed

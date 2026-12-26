@@ -20,8 +20,14 @@
  *              it, and the share of damage each jump keeps
  *     lane     it runs down its user's own row. Before that the user moves within its column, to where it hits the
  *              most. With no enemy in any row it can get to, it waits
+ *     gap      it lands on a free cell of the enemy grid, and hits whoever stands next to that: 'random', or 'widest' for
+ *              where it hits the most. `whiff` is what its user gets when that is nobody: { gain, heal }
  *     swell    this much more damage to everyone for each one hit past the first
  *     gathers  { status, power }: takes that status off its own squad first, and gains this much power for each stack
+ *     stacks   { status, power }: gains this much power for each stack of that status on its user
+ *     strips   takes one random buff off everyone it hits
+ *     curtain  { status, amount }: afterwards everyone in its user's squad gains this, in the same column as the one it hit
+ *     calls    a passive: an ally next to it that has it uses its own special right away, for free
  *     perStun  [{ status, amount }] placed on the user for every enemy it stunned
  *     split    everyone hit shares the damage evenly, and it grows by this much for each past the first
  *     spill    share of the damage dealt to everyone in the shape except the target (default 1)
@@ -29,9 +35,13 @@
  *     inflict  [{ status, amount, chance, targetOnly }]. An amount can be a list to pick from
  *     gain     [{ status, amount }] placed on the user.   spoils   the same, for every knockout
  *     give     [{ status, amount }] for every ally a support special covers
- *     heal / shield / cleanse   for support specials, with aim: 'self' | 'mostHurt'. With
+ *     heal / shield / cleanse   for support specials, with aim: 'self' | 'mostHurt' | 'mate' (a random ally) |
+ *              'two' (a random ally, and then anyone else on its side) | 'owner' (whoever summoned it). With
  *              `healsOne` only the target is healed, and with `beside`, { heal, each }, the others for that
  *              much, and `each` more for every debuff it cleared off them
+ *     knights  { heal, hurt }: raises every stat of whoever it picks, and heals it for `heal` in full health up to `hurt`
+ *              near none. With nobody to pick, its user surrenders
+ *     fills    fills the special charge of whoever it picks
  *     summon   puts this decoy (data/decoys.js) in a free cell
  *     using    'defence' hits with physical defence
  *     drain    { power }: rolls the user's Special charge once, takes that much from everyone, and hits
@@ -41,6 +51,7 @@
  *   look      { vfx, tint }: which projectile or slash the screen draws, and its colour
  */
 
+import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
 import { PRESETS } from '../../Pets/data/presets.js';
 import { unitFromCard } from './cards.js';
 import { NEW_CARDS } from './newCards.js';
@@ -62,17 +73,24 @@ const KITS = {
   },
   lovey: {
     level: 1,
-    about: 'Physical tank that draws attacks, and shields itself and adjacent allies. Next to Dovey, both take less damage, charge faster and join each other\'s attacks.',
-    reach: 'melee', passives: ['lovey_dovey', 'together'], size: 0.92,
-    look: { vfx: 'bump', tint: '#38bdf8' },
-    special: { name: 'Bubble Shield', attack: 'support', shape: 'splash', aim: 'self', shield: 56, vfx: 'bubble' },
+    about: 'Sturdy tank that takes some of the damage off Dovey and shields her with every attack. His special bursts among the enemies, weakens them, and lets Dovey use hers when she is next to him.',
+    reach: 'melee', kind: 'affinity', strikes: ELEMENT.WATER, passives: ['loving_husband', 'protecting_husband'],
+    // A bubble as large as its cell can hold.
+    art: '/images/pets/Lovey.webp', faces: 'right', size: 1.3, sink: 16,
+    look: { vfx: 'bubbles', tint: '#38bdf8' },
+    special: {
+      name: 'Bubble Bomb', attack: 'hybrid', shape: 'splash', gap: 'widest', power: 13, strips: true,
+      inflict: [{ status: 'weaken' }, { status: 'vulnerable' }], calls: 'loving_wife', vfx: 'bomb',
+    },
   },
   dovey: {
     level: 1,
-    about: 'Affinity tank that draws attacks, and heals, shields and cleanses itself and adjacent allies. Next to Lovey, both take less damage, charge faster and join each other\'s attacks.',
-    reach: 'ranged', passives: ['lovey_dovey', 'together'], size: 0.92,
-    look: { vfx: 'orb', tint: '#f472b6' },
-    special: { name: 'Bubble Shield', attack: 'support', shape: 'splash', aim: 'self', shield: 42, heal: 42, cleanse: true, vfx: 'bubble' },
+    about: 'Bulky healer that heals Lovey along with everyone else and shields him with every attack. Her special shields and cleanses two allies, and lets Lovey use his when he is next to her.',
+    role: ROLE.HEALER, reach: 'ranged', kind: 'affinity', strikes: ELEMENT.SPIRIT, passives: ['loving_wife', 'protecting_wife'],
+    art: '/images/pets/Dovey.webp', faces: 'left', size: 1.3, sink: 16,
+    look: { vfx: 'bubbles', tint: '#f472b6' },
+    hearts: 36,
+    special: { name: 'Loving Bubble', attack: 'support', shape: 'single', aim: 'two', shield: 14, cleanse: true, calls: 'loving_husband', vfx: 'bubble' },
   },
   fish_sticks: {
     level: 1,
@@ -112,7 +130,7 @@ const KITS = {
   birthday_phoenix: {
     level: 1,
     about: 'Ranged healer that sends every pet to a random cell at the start, and gains two random buffs each time it heals. Its special gives a random pet several buffs if it is an ally, or debuffs if not.',
-    reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15,
+    reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15, hearts: 78,
     look: { vfx: 'orb', tint: '#f0abfc' },
     special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', buffs: 5, debuffs: 5, vfx: 'beam' },
   },

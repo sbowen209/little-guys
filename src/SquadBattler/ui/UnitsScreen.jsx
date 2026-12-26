@@ -8,11 +8,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
-import { spcOf } from '../rules/simulate.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES, VARIANT_IDS } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
-import { ROLES } from '../data/roles.js';
+import { ROLES, roleText } from '../data/roles.js';
 import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
 import { ATTACK_LABEL, chargeText, moveEffects, pickText, powerText, shapeText, typeMeta, percent } from './describe.js';
 import { AttackIcon, ShapeIcon, Sprite } from './Parts.jsx';
@@ -68,12 +67,12 @@ const matchups = ({ attackType, defenceType, kind }) => {
 /** Status words this unit uses that its own text does not explain. */
 const EXPLAIN = {
   burn: /burn/i, poison: /poison/i, bleed: /bleed/i, mortal: /Mortal Wound/, quills: /\d Quills|Quills:|with Quills/, curse: /\bcurse/i, damp: /Damp/, stun: /\bstun(s|ned)?\b(?! counter)/i,
-  slow: /\d Slow\b/, disoriented: /\d Disoriented/, vulnerable: /\d Vulnerable/, paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
+  blind: /\d Blind/, slow: /\d Slow\b/, disoriented: /\d Disoriented/, vulnerable: /\d Vulnerable/, paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
 };
 /** Whoever hands out random ones needs all of those explained. */
 const RANDOM = [...RANDOM_BUFFS, ...RANDOM_DEBUFFS].filter((key) => STATUSES[key]);
 const keywords = (unit) => {
-  const said = [...moveEffects(unit.special), ...unit.passives.map((id) => textOf(id)), ROLES[unit.role].text].join(' ');
+  const said = [...moveEffects(unit.special), ...unit.passives.map((id) => textOf(id)), roleText(unit)].join(' ');
   const keys = Object.keys(EXPLAIN).filter((key) => EXPLAIN[key].test(said));
   return [...new Set([...(unit.special.buffs ? RANDOM : []), ...keys])].map((key) => STATUSES[key]);
 };
@@ -269,7 +268,7 @@ function Showcase({ unit }) {
             <section>
               <h3 className={HEADING}>Special</h3>
               <SpecialCard unit={unit} />
-              <p className="mt-2 text-sm text-stone-400">{chargeText(unit.role, spcOf(unit, []))}. It gains some when hit too, and fires at {TUNING.CHARGE_MAX}.</p>
+              <p className="mt-2 text-sm text-stone-400">{chargeText(unit.role, unit.spc)}. It gains some when hit too, and fires at {TUNING.CHARGE_MAX}.</p>
             </section>
             <section>
               <h3 className={HEADING}>{unit.passives.length > 1 ? 'Passives' : 'Passive'}</h3>
@@ -284,7 +283,7 @@ function Showcase({ unit }) {
                 {TUNING.ATTACK_POWER} power × {unit.atk} attack ÷ the target's {unit.kind} defence, then a roll of a {TUNING.DAMAGE_ROLL.SIDES}-sided die, the type matchup and passives. Power is how strong a move is before stats.
               </dd>
             </div>
-            <div><dt className="inline font-bold" style={{ color: role.hex }}>{role.label}: </dt><dd className="inline">{role.text}</dd></div>
+            <div><dt className="inline font-bold" style={{ color: role.hex }}>{role.label}: </dt><dd className="inline">{roleText(unit)}</dd></div>
             {words.map(({ label, text, hex }) => (
               <div key={label}><dt className="inline font-bold" style={{ color: hex }}>{label}: </dt><dd className="inline">{text}</dd></div>
             ))}

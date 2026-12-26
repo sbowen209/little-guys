@@ -9,14 +9,14 @@ import { isHit } from './describe.js';
 import { LOOKS } from './looks.js';
 
 /** Poses that carry a unit to whoever it hits. */
-const GOING = ['lunge', 'ram', 'pounce', 'swoop', 'slam', 'spin', 'brawl'];
+const GOING = ['lunge', 'ram', 'pounce', 'leap', 'swoop', 'slam', 'spin', 'brawl'];
 /** The cell a pose carries a unit to, or null when it stays where it is. */
-export const towardsOf = (pose, beat, byUid) => (pose === 'whirl' ? 5 : GOING.includes(pose) ? byUid.get(beat.target).cell : null);
+export const towardsOf = (pose, beat, byUid) => (pose === 'whirl' ? 5 : GOING.includes(pose) ? byUid.get(beat.target)?.cell ?? beat.cells[0] : null);
 
 /** What a unit is doing in this beat. Its class name says how it moves (fight.css). */
 export const poseOf = (unit, beat) => {
   const hit = beat.hits.find((h) => h.uid === unit.uid);
-  if (hit?.ko) return 'fall';
+  if (hit?.ko || hit?.statuses.includes('surrendered')) return 'fall';
   if (!unit.alive) return 'gone';
   if (beat.actor === unit.uid) {
     if (beat.type === 'windup') return beat.special ? 'charge' : 'ready';
@@ -42,7 +42,7 @@ export const poseOf = (unit, beat) => {
  * no more than MOST at once. The badges beside the unit have them all.
  */
 const WORN = [
-  ['stun', 'distracted', 'disoriented', 'cackled', 'curse'],
+  ['stun', 'blind', 'distracted', 'disoriented', 'cackled', 'curse'],
   ['slice', 'dice'],
   ['trap', 'block', 'zaptap', 'slow'],
   ['mortal', 'paralyzed', 'vulnerable', 'quills', 'rend', 'bleed'],

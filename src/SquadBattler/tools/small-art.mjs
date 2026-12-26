@@ -16,6 +16,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { PETS } from '../data/pets.js';
 import { ENEMIES } from '../data/enemies.js';
 import { DECOYS } from '../data/decoys.js';
+import { MINIONS } from '../data/minions.js';
 import { CAST } from '../data/cast.js';
 import { SMALL_SIDE, smallArt } from '../ui/art.js';
 
@@ -23,7 +24,7 @@ const PUBLIC = fileURLToPath(new URL('../../../public', import.meta.url));
 /** Which version of each picture its copy was made from. */
 const MADE_FROM = new URL('../tests/small-art.json', import.meta.url);
 
-export const ART = [...new Set([...Object.values(PETS), ...Object.values(ENEMIES), ...Object.values(DECOYS)].map((unit) => unit.art).concat(CAST.map(({ src }) => src)))].sort();
+export const ART = [...new Set([...Object.values(PETS), ...Object.values(ENEMIES), ...Object.values(DECOYS), ...Object.values(MINIONS)].map((unit) => unit.art).concat(CAST.map(({ src }) => src)))].sort();
 export const fileOf = (art) => path.join(PUBLIC, art);
 export const versionOf = (art) => createHash('sha256').update(readFileSync(fileOf(art))).digest('hex').slice(0, 12);
 export const madeFrom = () => JSON.parse(readFileSync(MADE_FROM, 'utf8'));

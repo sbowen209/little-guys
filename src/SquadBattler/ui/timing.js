@@ -17,6 +17,7 @@ export const holdFor = (beat) => {
     case 'effect': return beat.shuffle ? 1900 : beat.quick ? 450 : 1000;
     case 'storm': return beat.full ? 1700 : 1250;
     case 'fit': return 1700;
+    case 'surrender': return 1900;
     case 'roundEnd': return 850;
     case 'end': return 1400;
     default: return 600;

@@ -177,7 +177,7 @@ function Travel({ arena, kind, beat, colour, byUid }) {
 /* ── NUMBERS ─────────────────────────────────────────────────────── */
 
 /** These have a picture of their own (Moments.jsx, Behind.jsx), so the word can go when there is much to say. */
-const PICTURED = ['guarded', 'braced', 'softened', 'returned', 'sprung', 'relieved', 'stepped_in'];
+const PICTURED = ['guarded', 'braced', 'softened', 'sheltered', 'doused', 'returned', 'sprung', 'relieved', 'stepped_in'];
 /** More than one thing to say with a number, and its statuses are badges side by side instead of words. */
 const LINES = 1;
 /** Everything stands on the health bar, this far below the middle of a unit. */

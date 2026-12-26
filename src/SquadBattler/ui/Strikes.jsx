@@ -8,6 +8,8 @@
  * middle and the attacker to the left of it.
  */
 
+import { MINIONS } from '../data/minions.js';
+import { Sprite } from './Parts.jsx';
 import { CHUNK, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, HEART, INK, LEAF, PLATE, QUILL, SPARKLE, TUFT, around, hexagon, range, star } from './shapes.js';
 
 /* ── SHARED PIECES ───────────────────────────────────────────────── */
@@ -95,6 +97,14 @@ const MARKS = {
   smitten: () => <><path className="fx-pow" d="M90 164C16 108 6 78 14 52 24 22 64 16 90 54 116 16 156 22 166 52 174 78 164 108 90 164ZM90 130C136 94 142 76 137 62 130 46 106 50 90 80 74 50 50 46 43 62 38 76 44 94 90 130Z" fill="#ff7fbf" fillRule="evenodd" stroke="#8a1f57" strokeWidth="6" strokeLinejoin="round" /><Scatter shape={HEART} count={7} far={90} size={0.95} fill={['#ff9fd2', '#ffd6ea', '#f0559f']} stroke="#8a1f57" spin={40} /></>,
   /** Fish Sticks' special: the wave goes right through, and leaves drops in the air. */
   wash: () => <><g className="fx-tusks" fill="none" strokeLinecap="round">{[[26, 58], [68, 72], [110, 84]].map(([x, tall]) => <g key={x}><path d={`M${x} ${90 - tall}Q${x + 46} 90 ${x} ${90 + tall}`} stroke="#0c4a6e" strokeWidth="17" /><path d={`M${x} ${90 - tall}Q${x + 46} 90 ${x} ${90 + tall}`} stroke="#7dd3fc" strokeWidth="8.500" /></g>)}</g><Scatter shape={DROPLET} count={7} far={92} size={1.1} fill={['#a5e3ff', '#e0f6ff']} stroke="#0c4a6e" /></>,
+  /** Lovey and Dovey: a bubble bursts, in the colour of whoever blew it. */
+  pop: () => <><g className="fx-pow" fill="none" strokeLinecap="round"><circle cx="90" cy="90" r="66" stroke="#12324a" strokeWidth="13" strokeDasharray="46 23" /><circle cx="90" cy="90" r="66" stroke="currentColor" strokeWidth="6.500" strokeDasharray="46 23" /><path d="M52 62Q64 44 84 40" stroke="#fff" strokeWidth="7" /></g><Scatter shape={DROPLET} count={7} far={90} size={1.15} fill={['currentColor', '#fff']} stroke="#12324a" /></>,
+  /** Ironback Badger: claws like steel, and plates that ring. */
+  steel: () => <><g transform="rotate(-24 90 90)"><Rakes count={4} colour="#eef4fa" edge="#475569" /></g><Scatter shape={PLATE} count={5} far={88} size={1.1} fill={['#cbd5e1', '#94a3b8']} stroke="#334155" /></>,
+  /** Solar Mane: a small sun, open in the middle. */
+  sunburst: () => <><g className="fx-pow" strokeLinejoin="round"><path d={`${star(14, 88, 60, 0.1)}M90 48a42 42 0 1 0 .1 0Z`} fill={FIRE.inner} fillRule="evenodd" stroke={FIRE.edge} strokeWidth="6" /><circle cx="90" cy="90" r="49" fill="none" stroke={FIRE.core} strokeWidth="6" /></g><Scatter shape={SPARKLE} count={5} far={92} size={1.1} fill={[FIRE.core, FIRE.outer]} stroke={FIRE.edge} /></>,
+  /** Royal Grouse and its Goons: the point of a leek, and bits of green. */
+  speared: () => <><g className="fx-tusks" stroke="#1f4a17" strokeWidth="6" strokeLinejoin="round"><path d="M0 72C52 70 108 76 176 90 108 104 52 110 0 108 18 96 18 84 0 72Z" fill="#7ed957" /><path d="M12 82C60 82 104 86 146 90 104 94 60 98 12 98Z" fill="#f4fbe6" stroke="none" /></g><Scatter shape={LEAF} count={6} far={90} size={1.15} fill={['#4d9b3a', '#b6ef8a', '#f4fbe6']} stroke="#1f4a17" /></>,
   /** Terror Terrier: it bites and does not let go. */
   chomp: () => <g className="fx-shake"><Jaws gum="#7c3aed" mouth="canine" size={0.84} /></g>,
   /** Gnollbacabra: crooked yellow teeth. */
@@ -157,6 +167,22 @@ function Volley({ from, to }) {
 /** A heart that floats across, swelling as it goes. */
 function Hearts({ from, to }) {
   return <span className="fx-shade" style={{ left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px` }}><svg className="is-floating" viewBox="-18 -16 36 32"><path d={HEART} fill="#ff7fbf" stroke="#8a1f57" strokeWidth="2.600" strokeLinejoin="round" /><path d="M-8.500-5C-7.500-8-5-8.500-3.500-7" fill="none" stroke="#fff" strokeWidth="2.400" strokeLinecap="round" /></svg></span>;
+}
+/** A bubble in the colour of whoever blew it, wobbling as it goes. */
+const Bubble = ({ colour }) => <><circle r="15" fill={colour} fillOpacity="0.4" stroke="#12324a" strokeWidth="2.600" /><circle r="12.500" fill="none" stroke={colour} strokeWidth="2.600" /><path d="M-7.500-4C-6-8-3-9.500 0-9.500" fill="none" stroke="#fff" strokeWidth="2.800" strokeLinecap="round" /></>;
+function Bubbles({ beat, from, to }) {
+  return <span className="fx-shade" style={{ left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px` }}><svg className="is-floating" viewBox="-18 -16 36 32"><Bubble colour={beat.move.tint} /></svg></span>;
+}
+/** Lovey's special: a large one, that comes down on the free cell. */
+function Bomb({ beat, from, to }) {
+  return <span className="fx-lob fx-lob--big" style={{ left: from.x, top: from.y - 24, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y + 30}px` }}><svg viewBox="-18 -18 36 36"><Bubble colour={beat.move.tint} /></svg></span>;
+}
+/** Royal Grouse sends a goose. It runs up, leek first, and is gone. */
+function Goose({ from, to, beat }) {
+  const side = 1 - beat.cellSide;
+  const long = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  const stop = 74 / long;
+  return <span className="fx-goose" style={{ left: from.x, top: from.y, '--tx': `${(to.x - from.x) * (1 - stop)}px`, '--ty': `${(to.y - from.y) * (1 - stop)}px` }}><Sprite def={MINIONS.goose_goon} side={side} /></span>;
 }
 /** A dark bolt that spins as it flies. */
 function Shade({ from, to }) {
@@ -236,9 +262,9 @@ const PASSAGES = {
   rock: ({ from, to }) => <Lob from={from} to={to} kind="rock" />,
   moss: ({ from, to }) => <Lob from={from} to={to} kind="moss" />,
   milk: ({ from, to }) => <Lob from={from} to={to} kind="milk" />,
-  volley: Volley, shade: Shade, heart: Hearts, lance: Lance, sonar: Sonar, shell: Shell, gloves: Gloves, siphon: Siphon,
+  volley: Volley, shade: Shade, heart: Hearts, bubble: Bubbles, bomb: Bomb, goose: Goose, lance: Lance, sonar: Sonar, shell: Shell, gloves: Gloves, siphon: Siphon,
 };
 export function Passage({ kind, arena, beat, byUid }) {
   const Piece = PASSAGES[kind];
-  return <Piece arena={arena} beat={beat} byUid={byUid} from={arena.unit(byUid.get(beat.actor))} to={arena.unit(byUid.get(beat.target))} />;
+  return <Piece arena={arena} beat={beat} byUid={byUid} from={arena.unit(byUid.get(beat.actor))} to={beat.target ? arena.unit(byUid.get(beat.target)) : arena.centre(beat.cellSide, beat.cells[0])} />;
 }
