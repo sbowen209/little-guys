@@ -3,8 +3,8 @@
 import { memo, useEffect, useRef } from 'react';
 import Controls from '../../SquadBattler/ui/Controls.jsx';
 import FullScreenButton from '../../SquadBattler/ui/FullScreenButton.jsx';
-import { JUMPS, TRACK } from '../rules/track.js';
-import { STATS, STAT_IDS, diceOf, leadText, sayBeat, sayBefore, spaces, turnsIn } from './describe.js';
+import { JUMPS, TRACK, comingUp } from '../rules/track.js';
+import { STATS, STAT_IDS, comingTo, diceOf, leadText, sayBeat, sayBefore, spaces, turnsIn } from './describe.js';
 import Die from './Die.jsx';
 import Mount from './Mount.jsx';
 import { Landing } from './RaceFx.jsx';
@@ -16,22 +16,23 @@ const share = (at) => `${(at / TRACK.length) * 100}%`;
 /* ── TOP: WHO IS WHERE ───────────────────────────────────────────── */
 
 /** The whole race as a line, with its jumps and turns. */
-const Line = ({ side, at }) => (
+const Line = ({ side, at, next }) => (
   <div className="sq-total rc-line" role="img" aria-label={`Space ${at} of ${TRACK.length}`}>
     <span className="sq-total__fill" style={{ transform: `scaleX(${at / TRACK.length})` }} />
-    {TRACK.turns.map((turn) => <i key={turn.start} className="rc-line__turn" style={{ [side ? 'right' : 'left']: share(turn.start), width: share(turn.end - turn.start) }} />)}
+    {TRACK.turns.map((turn) => <i key={turn.start} className={`rc-line__turn ${next?.at === turn.start ? 'is-next' : ''}`} style={{ [side ? 'right' : 'left']: share(turn.start), width: share(turn.end - turn.start) }} />)}
     {JUMPS.map((jump) => <i key={jump.at} className={`rc-line__jump ${jump.need > 10 ? 'is-high' : ''}`} style={{ [side ? 'right' : 'left']: share(jump.at) }} />)}
   </div>
 );
 
 /** `ahead` is how many spaces it leads by. */
 const Panel = memo(function Panel({ side, racer, at, ahead, acting, rolling }) {
+  const coming = comingTo(at);
   return (
     <div className={`sq-side-panel sq-side-panel--${SIDE[side]} rc-panel ${acting ? 'is-acting' : ''}`}>
       <span className="rc-panel__face"><Mount look={racer.look} faces={side ? -1 : 1} /></span>
       <div className="sq-side-panel__main">
-        <div className="sq-side-panel__name"><strong>{racer.name}</strong>{ahead > 0 && <em className="rc-ahead" title={`Leads by ${ahead}`}>+{ahead}</em>}<span>{at}<small> of {TRACK.length}</small></span></div>
-        <Line side={side} at={at} />
+        <div className="sq-side-panel__name"><strong>{racer.name}</strong>{ahead > 0 && <em className="rc-ahead" title={`Leads by ${ahead}`}>+{ahead}</em>}{coming && <em className="rc-coming" key={coming.icon} title={`${coming.words} ${coming.away}`}><RaceIcon of={coming.icon} size={15} /><span>{coming.words} </span>{coming.away}</em>}<span>{at}<small> of {TRACK.length}</small></span></div>
+        <Line side={side} at={at} next={comingUp(at)} />
       </div>
       <div className="rc-panel__stats">
         {STAT_IDS.map((stat) => <span key={stat} className={rolling === stat ? 'is-on' : ''} style={{ '--stat': STATS[stat].hex }} title={`${STATS[stat].label} ${racer.racingStats[stat]}`}><RaceIcon of={stat} /><b>{racer.racingStats[stat]}</b></span>)}

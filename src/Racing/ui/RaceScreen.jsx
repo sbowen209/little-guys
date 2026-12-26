@@ -14,6 +14,7 @@ import { SPEEDS, usePlayback } from '../../SquadBattler/ui/usePlayback.js';
 import Sheet from '../../SquadBattler/ui/Sheet.jsx';
 import FullScreenPrompt from '../../SquadBattler/ui/FullScreenPrompt.jsx';
 import '../../SquadBattler/ui/fight.css';
+import { markNear } from '../rules/track.js';
 import { FEATURES, courseFor } from './course.js';
 import { FEATURE_TEXT, popOf } from './describe.js';
 import { heightOf } from './looks.js';
@@ -21,6 +22,7 @@ import { scenesOf } from './scenes.js';
 import { COUNT, SPIN, scheduleOf, travelTime } from './timing.js';
 import Course from './Course.jsx';
 import Racer from './Racer.jsx';
+import TurnFlags from './TurnFlags.jsx';
 import { Burst, Confetti, Countdown, Pop, RollBubble } from './RaceFx.jsx';
 import { RaceDock, RaceLog, TopBar } from './RaceHud.jsx';
 import { FeatureInfo, HoverCard, RacerInfo } from './RaceInfo.jsx';
@@ -147,6 +149,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onSpee
             <Course course={course} />
             {shown?.feature && <span className="rc-pointed" style={{ left: featureSpot(shown.feature).x, top: featureSpot(shown.feature).y }} />}
             <div className="sq-layer rc-racers">
+              <TurnFlags course={course} near={beat.racers.map(({ at }) => markNear(at))} />
               {racers.map((racer, side) => (
                 <Racer
                   key={side} course={course} racer={racer} side={side} now={mounts[side]} speed={speed}

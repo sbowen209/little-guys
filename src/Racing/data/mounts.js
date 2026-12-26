@@ -203,6 +203,15 @@ export const newRivals = (count) => {
   return Array.from({ length: count }, (_, i) => generateOpponent(i, i === ace));
 };
 
+/**
+ * The rivals of a shorter circuit, from the ones drawn for the longest: the same ones in the same places.
+ * When the Ace is not among them it takes the last place, because every circuit has one.
+ */
+export const rivalsFor = (drawn, count) => {
+  const shown = drawn.slice(0, count);
+  return shown.some((rival) => rival.isAce) ? shown : [...shown.slice(0, -1), drawn.find((rival) => rival.isAce)];
+};
+
 /* ── LOOKS ───────────────────────────────────────────────────────── */
 
 export const lookId = (mountId, skinId) => (skinId === 'default' ? mountId : `${mountId}.${skinId}`);

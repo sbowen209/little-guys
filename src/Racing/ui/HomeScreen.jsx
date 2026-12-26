@@ -83,11 +83,11 @@ export default function HomeScreen({ saved, mounts: kept, open, onGo, onLeave, c
         <section className="sq-next">
           <span className="rc-menu__art"><Mount look={(heat?.player ?? mounts[0]).look} /></span>
           <div className="sq-next__text">
-            <span>{open ? (next < 0 ? 'Circuit complete' : `Circuit in play, ${open.results.length} of ${open.heats.length} heats run`) : 'Up to three heats, with bets'}</span>
+            <span>{open ? `Circuit in play, ${open.results.length} of ${open.heats.length} heats run` : 'Up to three heats, with bets'}</span>
             <h2>{heat ? `${heat.player.name} against ${heat.rival.name}` : 'Wager circuit'}</h2>
             <p>{open ? (open.results.length ? <>So far <Money of={profitOf(open)} /></> : 'Nothing has been run yet.') : 'Choose a mount for each rival and bet on it. Records and winnings count.'}</p>
           </div>
-          <button type="button" className="sq-btn sq-btn--go" onClick={() => onGo('circuit')}>{open ? (next < 0 ? 'See how it went' : 'Continue') : 'Plan a circuit'}</button>
+          <button type="button" className="sq-btn sq-btn--go" onClick={() => onGo('circuit')}>{open ? 'Continue' : 'Plan a circuit'}</button>
         </section>
         <Tile page="quick" onGo={onGo} title="Quick race">
           <span className="sq-faces">{['perseus', 'goraffe', 'warhog', 'tunnel_viper'].map((look) => <span key={look}><Mount look={look} /></span>)}</span>

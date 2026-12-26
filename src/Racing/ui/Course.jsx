@@ -11,7 +11,9 @@
  */
 
 import { memo } from 'react';
-import { FEATURES, STEPS, bandOf, jumpStep, pathOf } from './course.js';
+import { seeded } from '../rules/dice.js';
+import { TRACK } from '../rules/track.js';
+import { FEATURES, RAILS, STEPS, bandOf, jumpStep, pathOf, stepOf } from './course.js';
 import Shrine from './Shrine.jsx';
 import { TILE, grassTile, sandTile } from './ground.js';
 
@@ -99,7 +101,7 @@ function Rail({ course, t }) {
 /** Paler and deeper patches, as if it had been run on, in places that are always the same. */
 const PATCHES = range(34).map((i) => ({ at: (i + ((i * 7) % 5) / 6) / 34, t: -0.35 + ((i * 11) % 17) / 10, wide: 70 + ((i * 29) % 90), pale: i % 2 === 0 }));
 
-/** Sand, the same all the way round: patches, grain, and a little shade along both rails. No lines. */
+/** Sand, the same all the way round: patches, grain, and a little shade along both rails. No lines: a turn starts where the sand is churned up. */
 function Track({ course }) {
   const sand = loop(course, 1.5) + loop(course, -0.5);
   return (
@@ -113,8 +115,36 @@ function Track({ course }) {
         {[52, 34, 18].map((wide) => <path key={wide} d={sand} fill="none" stroke="#8a5526" strokeWidth={wide} opacity="0.07" />)}
       </g>
       <Grain id="rcSand" tile={sandTile()} d={sand} />
+      {TRACK.turns.map(({ start }) => <Churned key={start} course={course} at={start} />)}
       <Finish course={course} />
     </g>
+  );
+}
+
+/**
+ * Sand churned up where a turn starts, because everyone brakes there: loose heaps, and the prints of hooves
+ * dragged through them. Most of it is at the first space, and it thins out before and after.
+ */
+const CHURN = (() => {
+  const part = seeded(77);
+  const around = () => part() + part() + part() - 1.5;
+  const one = (spread) => ({ ahead: around() * spread + 0.3, t: -0.42 + part() * 1.84, turned: around() * 40, size: 0.75 + part() * 0.6 });
+  return { heaps: range(26).map(() => one(2.6)), prints: range(64).map(() => one(3.4)) };
+})();
+
+function Churned({ course, at }) {
+  const start = stepOf(at, true);
+  const place = ({ ahead, t, turned, size: big }) => {
+    const [{ x, y, size }, next] = [course.spot(start + ahead, t), course.spot(start + ahead + 0.5, t)];
+    const way = (Math.atan2(next.y - y, next.x - x) * 180) / Math.PI + turned;
+    // Flat on the ground, so all of it is wider than it is high.
+    return `translate(${f(x)} ${f(y)}) scale(${(size * big).toFixed(2)} ${(size * big * 0.58).toFixed(2)}) rotate(${f(way)})`;
+  };
+  return (
+    <>
+      {CHURN.heaps.map((heap, i) => <ellipse key={i} transform={place(heap)} rx={i % 2 ? 21 : 27} ry={i % 2 ? 11 : 15} fill={i % 2 ? 'url(#rcPale)' : 'url(#rcDeep)'} />)}
+      {CHURN.prints.map((print, i) => <path key={i} transform={place(print)} d={i % 3 ? 'M-4-4.500Q5-5.500 5 0Q5 5.500-4 4.500' : 'M-13 1Q-4-3 9 0'} fill="none" stroke="#83501f" strokeWidth={i % 3 ? 2.6 : 3.4} strokeLinecap="round" opacity={(0.16 + print.size * 0.13).toFixed(2)} />)}
+    </>
   );
 }
 
@@ -172,7 +202,7 @@ function Course({ course }) {
         <Sky course={course} />
         <Lawn course={course} />
         <Track course={course} />
-        <Rail course={course} t={-0.55} /><Rail course={course} t={1.56} />
+        {RAILS.map((t) => <Rail key={t} course={course} t={t} />)}
         {FEATURES.filter((feature) => feature.kind === 'jump').map((jump) => <Jump key={jump.at} course={course} {...jump} />)}
         <rect width={width} height={height} fill="url(#rcEdge)" />
       </svg>
