@@ -1,7 +1,7 @@
-/** What lights up on the track and what flies and flashes over it. Styles are in race.css. */
+/** The roll beside a mount, and what flies and flashes over the track. Styles are in race.css. */
 
 import { Fragment, memo } from 'react';
-import { JUMP_ROOM, bandOf, jumpStep, pathOf, reachOf, spotOf, stepOf } from './course.js';
+import { spotOf, stepOf } from './course.js';
 import { bubbleScale, bubbleSpot } from './bubble.js';
 import { STATS, popOf } from './describe.js';
 import { mostOf, travelTime } from './timing.js';
@@ -11,46 +11,6 @@ import RaceIcon from './RaceIcon.jsx';
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const total = (plus) => plus.reduce((n, [, amount]) => n + amount, 0);
-
-/* ── ON THE GROUND ───────────────────────────────────────────────── */
-
-const EDGE = 34;
-/** Something drawn on part of one lane. Only that part of the screen is drawn for it. */
-function Patch({ course, lane, from, to, className, children }) {
-  const points = [-0.5, 0.5].flatMap((t) => course.line(from, to, lane + t));
-  const [xs, ys] = [points.map((p) => p.x), points.map((p) => p.y)];
-  const [left, top] = [Math.min(...xs) - EDGE, Math.min(...ys) - EDGE].map(Math.floor);
-  const [width, height] = [Math.max(...xs) + EDGE - left, Math.max(...ys) + EDGE - top].map(Math.ceil);
-  return <svg className={`rc-reach rc-reach--${lane ? 'foe' : 'own'} ${className}`} style={{ left, top, width, height }} viewBox={`${left} ${top} ${width} ${height}`} aria-hidden="true">{children}</svg>;
-}
-
-/** Lights the spaces a roll can reach, and once the dice have landed those it does. `roll` is null until it is made. */
-export const Reach = memo(function Reach({ course, ready, roll, from }) {
-  const lane = ready.actor;
-  const start = stepOf(from.at, from.over) + 1;
-  const band = (to) => bandOf(course, start, to + 0.5, lane - 0.4, lane + 0.4);
-  const open = reachOf(from, mostOf(ready));
-  const set = roll && reachOf(from, roll.spaces);
-  const end = set && course.spot(set.to, lane);
-  return (
-    <Patch course={course} lane={lane} from={start} to={open.to + 0.5} className={roll ? 'is-rolled' : ''}>
-      <path className="rc-reach__open" d={band(open.to)} />
-      {set && <g className="rc-reach__set"><path d={band(set.to)} />{!set.next && <ellipse cx={end.x} cy={end.y} rx={26 * end.size} ry={13 * end.size} />}</g>}
-    </Patch>
-  );
-});
-
-/** A ring round the jump that is being jumped. */
-export const JumpGlow = memo(function JumpGlow({ course, at, side }) {
-  const u = jumpStep(at);
-  const [from, to] = [u - JUMP_ROOM / 2, u + JUMP_ROOM / 2];
-  return (
-    <Patch course={course} lane={side} from={from} to={to} className="is-jump">
-      <path d={bandOf(course, from, to, side - 0.46, side + 0.46)} />
-      <path d={pathOf(course.line(u, u + 0.01, side))} />
-    </Patch>
-  );
-});
 
 /* ── OVER A MOUNT ────────────────────────────────────────────────── */
 
@@ -91,13 +51,16 @@ export const RollBubble = memo(function RollBubble({ course, throwing, speed }) 
   );
 });
 
-/** Words that rise from a mount in a beat, if it has any. `high` is how tall the mount is. */
+/** Words at a mount in a beat, if it has any. `high` is how tall the mount is. */
 export const Pop = memo(function Pop({ course, beat, high: tall }) {
   const words = popOf(beat);
   const spot = spotOf(course, beat.racers[beat.actor], beat.actor);
-  const high = tall + (beat.type === 'over' && beat.how === 'jump' ? 78 : 30);
+  const high = tall + (beat.type === 'over' && beat.how === 'jump' ? 56 : 8);
+  // On the furthest lane there is no room for them there, so they go under its feet, clear of its face.
+  const [over, deep] = [spot.y - high * spot.size, 38 * words.length * Math.min(course.readouts, 1.4)];
+  const top = over - deep > course.roof + 6 ? over : spot.y + 18 * spot.size + deep;
   return (
-    <div className="rc-pop" style={{ left: spot.x, top: spot.y - high * spot.size, '--p': course.readouts }}>
+    <div className="rc-pop" style={{ left: spot.x, top, '--p': course.readouts }}>
       {words.map(([text, tone]) => <span key={text} className={tone && `is-${tone}`}>{text}</span>)}
     </div>
   );

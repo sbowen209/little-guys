@@ -51,8 +51,8 @@ One to three heats, each against a rival made for the circuit. One rival, at ran
 ## Where things are
 | Folder | What is in it |
 |---|---|
-| `rules/` | the race, circuits and odds. No React, no clock |
-| `data/` | mounts, rivals and abilities |
+| `rules/` | the race, circuits and odds, and `tally.js`, which adds circuits up. No React, no clock |
+| `data/` | mounts, rivals, abilities, and the archive of circuits up to August 2026 |
 | `save/` | what is kept on the device, and what is shared |
 | `ui/` | everything visible. `course.js` is where every space lies, `RaceScreen.jsx` plays a race back, `timing.js` says how fast and `scenes.js` what is on screen |
 | `tests/` | `node --test src/Racing/tests/*.test.mjs` in Git Bash |

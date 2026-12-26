@@ -1,25 +1,27 @@
 /** The front page: the course with mounts on it, and the way to everything else. */
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SharedStatus } from '../../SquadBattler/ui/Basics.jsx';
 import { plainClick } from '../../SquadBattler/ui/plainClick.js';
 import { nextHeat, profitOf } from '../rules/circuit.js';
+import { heatsIn, rateOf, tallyOf } from '../rules/tally.js';
 import { MOUNTS } from '../data/mounts.js';
 import { PAGES } from '../routes.js';
 import { courseFor } from './course.js';
+import { percent, plural } from './describe.js';
 import { heightOf } from './looks.js';
 import { Money, Pair } from './Parts.jsx';
 import Course from './Course.jsx';
 import Mount from './Mount.jsx';
 
 /** Who is out on the track: a look, the step it has reached and its lane. */
-const FIELD = [['harehorse', 23, 0], ['tauros', 153, 1], ['perseus', 86, 0], ['goraffe', 68, 1]];
+const FIELD = [['harehorse', 122, 0], ['tauros', 153, 1], ['perseus', 86, 0], ['goraffe', 68, 1]];
 const MINE = [[3, 0], [13, 1], [40, 1]];
 /** The oval keeps its shape on a narrow screen, which then shows the middle of it. */
 const SHAPE = 1.4;
 
-/** Room above the grandstand, so nobody's head is behind the awning. Less where there is little to spare. */
-const headroom = (height) => Math.round(Math.max(26, Math.min(76, height * 0.085)));
+/** Room above the hills, for the title. Less where there is little to spare, and more on a narrow screen, where the course is small under it. */
+const headroom = (width, height) => Math.round(width < 760 ? Math.max(26, Math.min(112, height * 0.125)) : Math.max(26, Math.min(76, height * 0.085)));
 
 /** Works out the course for the space above the menu. */
 function useCover() {
@@ -33,7 +35,7 @@ function useCover() {
       const bottom = menu.current.offsetHeight;
       const width = Math.max(clientWidth, (height - bottom) * SHAPE);
       const now = `${clientWidth} ${height} ${bottom}`;
-      if (now !== before) setCourse({ ...courseFor({ width, height, top: headroom(height), bottom, tall: false }), left: (clientWidth - width) / 2 });
+      if (now !== before) setCourse({ ...courseFor({ width, height, top: headroom(clientWidth, height), bottom, tall: false }), left: (clientWidth - width) / 2 });
       before = now;
     };
     fit();
@@ -49,7 +51,7 @@ function Cover({ course, mounts }) {
   const field = [...Object.values(mounts).slice(0, MINE.length).map((m, i) => [m.look, ...MINE[i]]), ...FIELD];
   return (
     <div className="rc-cover__course" style={{ left: course.left, width: course.width, height: course.height, transform: `scale(${course.scale})` }}>
-      <Course course={course} still signs={false} />
+      <Course course={course} />
       {field.map(([look, step, lane]) => {
         const { x, y, size, faces } = course.spot(step, lane);
         return <span key={look} className="rc-cover__mount" style={{ left: x, top: y, zIndex: Math.round(y), '--k': size }}><i /><Mount look={look} faces={faces} style={{ height: heightOf(look) * 1.1 }} /></span>;
@@ -66,6 +68,7 @@ export default function HomeScreen({ saved, mounts: kept, open, onGo, onLeave, c
   const next = open ? nextHeat(open) : -1;
   const heat = open?.heats[next];
   const [last] = saved.races;
+  const tally = useMemo(() => tallyOf(saved.races), [saved.races]);
   const total = (race) => race.heats.reduce((n, h) => n + h[6], 0);
   return (
     <main className="sq-home rc-home">
@@ -94,8 +97,8 @@ export default function HomeScreen({ saved, mounts: kept, open, onGo, onLeave, c
           <span className="sq-faces">{mounts.map((m) => <span key={m.look}><Mount look={m.look} /></span>)}</span>
           <span>{mounts.map((m) => `${m.name} ${m.won}–${m.lost}`).join(', ')}</span>
         </Tile>
-        <Tile page="history" onGo={onGo} title="History">
-          {last ? <><Pair own={last.heats.at(-1)[0]} rival={last.heats.at(-1)[3]} won={last.heats.at(-1)[2] === 150} /><span>Last circuit <Money of={total(last)} />, {saved.races.length} in all</span></> : <span>Every circuit you run is kept here</span>}
+        <Tile page="codex" onGo={onGo} title="Codex">
+          {last ? <><Pair own={last.heats.at(-1)[0]} rival={last.heats.at(-1)[3]} won={last.heats.at(-1)[2] === 150} /><span>Last circuit <Money of={total(last)} />. {percent(rateOf(tally))} of {plural(heatsIn(tally), 'heat')} won</span></> : <span>Every circuit you run is saved here</span>}
         </Tile>
       </div>
     </main>

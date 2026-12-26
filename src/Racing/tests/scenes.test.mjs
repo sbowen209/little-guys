@@ -112,8 +112,8 @@ test('one bubble for a throw, from taking the die until the mount is off', () =>
   for (const beats of WILD) {
     const scenes = scenesOf(beats);
     for (const [i, beat] of beats.entries()) {
-      const { throwing, reach, since } = scenes[i];
-      if (beat.type === 'roll') assert.deepEqual([throwing.key, throwing.landed, reach.key, reach.roll], [scenes[i - 1].throwing.key, true, i - 1, beat]);
+      const { throwing, since } = scenes[i];
+      if (beat.type === 'roll') assert.deepEqual([throwing.key, throwing.landed], [scenes[i - 1].throwing.key, true]);
       if (beat.type === 'move') { assert.equal(since.type, 'roll'); assert.equal(Boolean(throwing), beats[i - 1].type === 'roll'); }
       if (beat.type === 'fall') assert.deepEqual([since.type, throwing.leaving], ['jump', true]);
       if (throwing?.leaving) assert.equal(throwing.key, scenes[i - 1].throwing.key);

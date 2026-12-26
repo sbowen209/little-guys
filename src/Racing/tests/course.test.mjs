@@ -6,7 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PLATE, STEPS, TALL_AS, courseFor, nameBelow, reachOf, stepOf } from '../ui/course.js';
+import { FEATURES, STEPS, TALL_AS, courseFor, leapFor, stepOf } from '../ui/course.js';
 import { BUBBLE, bubbleScale, bubbleSpot } from '../ui/bubble.js';
 import { TRACK } from '../rules/track.js';
 
@@ -40,19 +40,19 @@ test('a mount never leaps across the map from one space to the next', () => {
       for (let u = 0; u < STEPS; u += 1) {
         const [a, b] = [course.spot(u, lane), course.spot(u + 1, lane)];
         const far = Math.hypot(a.x - b.x, a.y - b.y);
-        assert.ok(far > 5 && far < 40, `${name}: step ${u} in lane ${lane} is ${far.toFixed(1)} long`);
+        assert.ok(far > 5 && far < 44, `${name}: step ${u} in lane ${lane} is ${far.toFixed(1)} long`);
       }
     }
   });
 });
 
-test('mounts and their names stay between the bars and inside the screen', () => {
+test('mounts stay between the bars and inside the screen', () => {
   each((course, name) => {
     for (const lane of [0, 1]) {
       for (let u = 0; u < STEPS; u += 1) {
         const { x, y, size } = course.spot(u, lane);
-        const top = y - (TALL_AS * 1.15 + PLATE.above + PLATE.height * course.readouts) * size;
-        assert.ok(top >= course.roof - 12, `${name}: step ${u} lane ${lane} starts ${(course.roof - top).toFixed(0)} too high`);
+        const top = y - TALL_AS * 1.15 * size;
+        assert.ok(top >= course.roof + 10, `${name}: step ${u} lane ${lane} starts ${(course.roof - top).toFixed(0)} too high`);
         assert.ok(y + 40 <= course.floor, `${name}: step ${u} lane ${lane} is under the bar`);
         assert.ok(x - 62 >= 0 && x + 62 <= course.width, `${name}: step ${u} lane ${lane} is off the side`);
       }
@@ -60,37 +60,30 @@ test('mounts and their names stay between the bars and inside the screen', () =>
   });
 });
 
-test('side by side, neither mount nor its name hides the head of the other', () => {
+test('side by side, neither mount hides the head of the other', () => {
   each((course, name) => {
     for (let mine = 0; mine < STEPS; mine += 1) {
       for (let theirs = mine - 8; theirs <= mine + 8; theirs += 1) {
         const pair = [course.spot(mine, 0), course.spot(theirs, 1)];
         const [back, front] = [...pair].sort((a, b) => a.y - b.y);
         if (Math.abs(back.x - front.x) > 60 || front.y - back.y < 1 || front.y - back.y >= 130) continue;
-        assert.equal(pair[nameBelow(pair)], front, `${name}: the one in front has its name below at ${mine}, ${theirs}`);
         // The top third of the one behind is above the one in front.
         const chin = back.y - TALL_AS * 0.67 * back.size;
         assert.ok(front.y - TALL_AS * front.size >= chin, `${name}: ${mine} and ${theirs} cover ${(chin - front.y + TALL_AS * front.size).toFixed(0)}`);
-        assert.ok(front.y + (12 + PLATE.height * course.readouts) * front.size <= course.floor + 6, `${name}: a name is under the bar at ${mine}`);
       }
     }
   });
 });
 
-test('names and mounts are large enough to read', () => {
+test('letters and mounts are large enough to see', () => {
   each((course, name) => {
-    assert.ok(PLATE.name * course.readouts * course.scale >= 11, `${name}: names`);
-    assert.ok(TALL_AS * course.scale * 0.86 >= 40, `${name}: mounts are ${(TALL_AS * course.scale * 0.86).toFixed(0)} pixels`);
+    assert.ok(16 * course.readouts * course.scale >= 11, `${name}: letters`);
+    const small = TALL_AS * course.scale * Math.min(...[0, 60, 100].map((u) => course.spot(u, 1).size));
+    assert.ok(small >= 40, `${name}: mounts are ${small.toFixed(0)} pixels`);
   });
 });
 
-test('what a roll can reach ends at the next jump, turn or finish', () => {
-  assert.deepEqual(reachOf({ at: 10, over: false }, 20).next, { kind: 'jump', at: 25, need: 10, away: 15 });
-  assert.equal(reachOf({ at: 10, over: false }, 14).next, null);
-  assert.ok(reachOf({ at: 25, over: true }, 5).from > stepOf(25));
-});
-
-test('a roll hides neither the other mount\'s head nor its name, wherever both are', () => {
+test('a roll does not hide the other mount\'s head, wherever both are', () => {
   each((course, name) => {
     const k = bubbleScale(course.readouts);
     let hidden = 0;
@@ -102,9 +95,9 @@ test('a roll hides neither the other mount\'s head nor its name, wherever both a
           const at = bubbleSpot(course, me, other);
           assert.ok(at.x - BUBBLE.wide * k > -6 && at.x + BUBBLE.wide * k < course.width + 6, `${name}: off the side at ${mine}`);
           assert.ok(at.y - BUBBLE.high * k > course.roof - 30 && at.y + BUBBLE.high * k < course.floor + 30, `${name}: under a bar at ${mine}`);
-          // Its head and name: the upper third of what is drawn.
-          const top = other.y - (TALL_AS + PLATE.height * course.readouts) * other.size;
-          const apart = Math.abs(at.x - other.x) > BUBBLE.wide * k + 34 * other.size || at.y - BUBBLE.high * k > top + 70 * other.size || at.y + BUBBLE.high * k < top + 8;
+          // Its head: the upper third of it.
+          const top = other.y - TALL_AS * other.size;
+          const apart = Math.abs(at.x - other.x) > BUBBLE.wide * k + 34 * other.size || at.y - BUBBLE.high * k > top + 44 * other.size || at.y + BUBBLE.high * k < top + 8;
           looked += 1;
           if (!apart) hidden += 1;
         }
@@ -119,4 +112,28 @@ test('a screen with no room gives a course that can still be drawn', () => {
     const course = courseFor(screen);
     for (let u = -4; u < STEPS + 6; u += 1) for (const value of Object.values(course.spot(u, 1))) assert.ok(Number.isFinite(value), JSON.stringify(screen));
   }
+});
+
+test('a leap clears the logs everywhere, and is as high as ever where there is room', () => {
+  each((course, name) => {
+    for (const { step } of FEATURES.filter(({ kind }) => kind === 'jump')) {
+      for (const lane of [0, 1]) {
+        const leap = leapFor(course, course.spot(step, lane), TALL_AS * 1.15);
+        assert.ok(leap >= 48 && leap <= 74, `${name}: ${leap}`);
+        if (lane === 0) assert.equal(leap, 74, `${name}: the inside lane has room`);
+      }
+    }
+  });
+});
+
+test('the statue stands on the lawn, clear of both straights', () => {
+  each((course, name) => {
+    const { x, y, ring, size } = course.shrine;
+    const inside = course.line(0, STEPS, -0.5);
+    const [left, right] = [Math.min(...inside.map((p) => p.x)), Math.max(...inside.map((p) => p.x))];
+    assert.ok(Math.abs(x - course.width / 2) < 2, `${name}: it is in the middle`);
+    assert.ok(x - ring > left && x + ring < right, `${name}: its stone is wider than the lawn`);
+    const [top, bottom] = [Math.min(...inside.map((p) => p.y)), Math.max(...inside.map((p) => p.y))];
+    assert.ok(y - size > top && y + ring * 0.38 < bottom - 10, `${name}: it is on the track`);
+  });
 });

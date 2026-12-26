@@ -14,14 +14,14 @@ import { SPEEDS, usePlayback } from '../../SquadBattler/ui/usePlayback.js';
 import Sheet from '../../SquadBattler/ui/Sheet.jsx';
 import FullScreenPrompt from '../../SquadBattler/ui/FullScreenPrompt.jsx';
 import '../../SquadBattler/ui/fight.css';
-import { FEATURES, courseFor, nameBelow } from './course.js';
+import { FEATURES, courseFor } from './course.js';
 import { FEATURE_TEXT, popOf } from './describe.js';
 import { heightOf } from './looks.js';
 import { scenesOf } from './scenes.js';
 import { COUNT, SPIN, scheduleOf, travelTime } from './timing.js';
 import Course from './Course.jsx';
 import Racer from './Racer.jsx';
-import { Burst, Confetti, Countdown, JumpGlow, Pop, Reach, RollBubble } from './RaceFx.jsx';
+import { Burst, Confetti, Countdown, Pop, RollBubble } from './RaceFx.jsx';
 import { RaceDock, RaceLog, TopBar } from './RaceHud.jsx';
 import { FeatureInfo, HoverCard, RacerInfo } from './RaceInfo.jsx';
 import './race.css';
@@ -57,7 +57,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onSpee
   const [logOpen, setLogOpen] = useState(false);
   /** What you are reading about, and whether the race goes on after. */
   const [reading, setReading] = useState(null);
-  const { mounts, throwing, reach, since, dice, lasting, roar } = scenes[index];
+  const { mounts, throwing, since, dice, lasting } = scenes[index];
   const over = beat.type === 'finish';
 
   const told = useRef(false);
@@ -138,22 +138,19 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onSpee
     : <RacerInfo racer={racers[what.side]} side={what.side} state={beat.racers[what.side]} rolling={beat.actor === what.side ? beat.throw?.stat : undefined} bet={what.side ? null : bet} />);
 
   const { actor } = beat;
-  const below = course ? nameBelow([spotOf(0), spotOf(1)]) : -1;
 
   return (
-    <div ref={frame} className={`sq-fight rc-race ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${roar ? 'is-roar' : ''} ${over ? 'is-over' : ''}`} style={{ '--sp': speed, '--spin': `${SPIN}ms`, '--count': `${COUNT}ms` }}>
+    <div ref={frame} className={`sq-fight rc-race ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${over ? 'is-over' : ''}`} style={{ '--sp': speed, '--spin': `${SPIN}ms`, '--count': `${COUNT}ms` }}>
       {course && (
         <div className="sq-stage" style={{ width: course.width, height: course.height, transform: `scale(${course.scale})`, '--p': course.readouts }} onClick={read} onPointerMove={(e) => { if (e.pointerType === 'mouse') point(nearest(e, POINT)); }} onPointerLeave={() => point(null)}>
           <div className={`sq-layer ${beat.type === 'fall' && !beat.saved ? `sq-shake--${index % 2}` : ''}`}>
-            <Course course={course} still={light} />
-            {reach && <Reach course={course} {...reach} key={reach.key} />}
-            {beat.type === 'jump' && <JumpGlow course={course} at={beat.at} side={actor} />}
+            <Course course={course} />
             {shown?.feature && <span className="rc-pointed" style={{ left: featureSpot(shown.feature).x, top: featureSpot(shown.feature).y }} />}
             <div className="sq-layer rc-racers">
               {racers.map((racer, side) => (
                 <Racer
                   key={side} course={course} racer={racer} side={side} now={mounts[side]} speed={speed}
-                  below={below === side} acting={actor === side && !over} light={light}
+                  acting={actor === side && !over} light={light}
                 />
               ))}
             </div>

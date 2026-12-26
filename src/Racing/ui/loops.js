@@ -1,6 +1,7 @@
 /**
  * @file ui/loops.js
- * @description The movements that repeat: a gallop, its dust and wind, a die that is shaken, a fire.
+ * @description The movements that repeat: a gallop, its dust and wind, a die that is shaken, and the
+ * fire and lightning round the statue.
  *
  * They are started by script, not by race.css, for one reason. A CSS animation sends an event at the end
  * of every cycle, and React listens for it, so each short cycle wakes the page. A gallop with its dust
@@ -27,7 +28,9 @@ const LOOPS = {
   hoof: { time: 420, ease: 'ease-out', paced: true, light: true, frames: (n) => [{ opacity: 0.9, transform: 'translate(0, 0) scale(0.4)' }, { opacity: 0, transform: `translate(${n * -44}px, -15px) scale(1.4)` }] },
   wind: { time: 420, ease: 'linear', paced: true, light: true, frames: (n) => [{ opacity: 0, transform: `translateX(${n * 36}px) scaleX(0.4)` }, { offset: 0.4, opacity: 0.9, transform: `translateX(${n * 3.2}px) scaleX(0.64)` }, { opacity: 0, transform: `translateX(${n * -46}px) scaleX(1)` }] },
   shake: { time: 160, ease: SOFT, back: true, paced: true, light: true, frames: () => [{ transform: 'rotate(-14deg) translateY(2px)' }, { transform: 'rotate(14deg) translateY(-3px)' }] },
-  fire: { time: 500, ease: SOFT, back: true, frames: () => [{ transform: 'scale(0.93, 0.88) skewX(4deg)' }, { transform: 'scale(1.04, 1.08) skewX(-5deg)' }] },
+  glow: { time: 1700, ease: SOFT, back: true, light: true, frames: () => [{ opacity: 0.65, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1.05)' }] },
+  turn: { time: 15000, ease: 'linear', light: true, frames: () => [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }] },
+  bolt: { time: 3600, ease: 'step-end', light: true, frames: () => [[0, 0], [0.86, 1], [0.88, 0.15], [0.9, 0.9], [0.925, 0.3], [0.94, 0.8], [0.96, 0], [1, 0]].map(([offset, opacity]) => ({ offset, opacity })) },
 };
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -5,7 +5,9 @@ export const PAGES = {
   circuit: '#racing-circuit',
   quick: '#racing-quick',
   stable: '#racing-stable',
-  history: '#racing-history',
+  codex: '#racing-codex',
 };
 
-export const pageOf = (hash) => Object.keys(PAGES).find((page) => PAGES[page] === hash) ?? 'home';
+/** What the Codex was called before. */
+const OLD = { '#racing-history': 'codex' };
+export const pageOf = (hash) => OLD[hash] ?? Object.keys(PAGES).find((page) => PAGES[page] === hash) ?? 'home';

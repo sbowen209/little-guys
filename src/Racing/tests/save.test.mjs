@@ -309,7 +309,7 @@ test('mounts and races from the first version of the game are all carried over',
   assert.deepEqual([saved.mounts.plum.before, saved.mounts.plum.raced], [{ won: 6, lost: 3 }, { won: 1, lost: 0, earned: 79 }], 'the race in its history was raced, and the rest was typed in');
   assert.deepEqual([p.name, p.level, p.speed, p.won, p.lost, p.passives, p.earned], ['Plum', 6, 25, 7, 3, ['headstrong', 'soar'], 79]);
   assert.deepEqual([fudgedale.passives, fudgedale.earned, beefcake.earned], [['corner_demon'], 0, -100], 'the invented circuit is not counted');
-  assert.deepEqual([saved.races.length, saved.races[0].heats.length, saved.examples.length], [1, 2, 1]);
+  assert.deepEqual([saved.races.length, saved.archived.find((r) => r.id === '1784700000000k3f9a').heats.length, saved.examples.length], [0, 2, 1], 'it is from July, so it is in the archive');
 
   const cloud = pretendCloud();
   const [laptop, phone] = [device(cloud, saved), device(cloud)];
