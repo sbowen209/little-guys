@@ -1,5 +1,5 @@
 /*
- * strikes.css: the attacks, specials and moments of the pets of Conga (Strikes.jsx, Moments.jsx and
+ * strikes.css: the attacks, specials and moments of the pets of Konga (Strikes.jsx, Moments.jsx and
  * Behind.jsx), and the ways they move. In arena units, like the rest of the stage in fight.css. Only
  * places, turns, sizes and fades move. A blow always lands 0.2 seconds in (--at), and everything is
  * over before the next beat: 0.76 seconds for a basic attack, 1 for a special (timing.js).

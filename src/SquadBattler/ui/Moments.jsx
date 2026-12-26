@@ -76,7 +76,7 @@ const MOMENTS = {
   'Sonic Swan Song': ({ at, struck }) => struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="note" count={5} size={42} tone="#7dd3fc" late={0.1} />),
   /** Turned round and round, over its back. */
   Disoriented: ({ at, beat }) => <svg className="fx-lost" viewBox="0 0 24 24" style={{ left: at.x + rearOf(beat.actor) * 40, top: at.y - 62 }} fill="none" strokeLinecap="round">{[['#0b3f3a', 5.6], ['#5eead4', 2.6]].map(([tone, wide]) => <path key={tone} d="M12 12c1.600 0 2 2.200.4 2.700-2.600.8-4.700-1.500-4.200-3.900C8.900 7.400 13 6 16 8c3.600 2.400 3.600 7.600.7 10.300-3.500 3.200-9.200 2.500-12-1.200" stroke={tone} strokeWidth={wide} />)}</svg>,
-  /** Madcap: the lives it has left, and those it has just lost. */
+  /** Caracalamity: the lives it has left, and those it has just lost. */
   'Nine Lives': ({ at, beat, before }) => {
     const left = beat.units.find((u) => u.uid === beat.actor).tallies?.nine_lives ?? 0;
     const had = before ?? NINE;
@@ -174,7 +174,7 @@ const beside = (arena, side, { x, y, tallest }) => {
   return { x: x + (x < arena.width / 2 ? 96 : -96), y: y - ahead.y * 112 + 108, tallest: Infinity };
 };
 
-/** `lives` is how many Madcap had before this beat. */
+/** `lives` is how many Caracalamity had before this beat. */
 export default function Moments({ arena, beat, byUid, look, lives }) {
   const actor = byUid.get(beat.actor);
   const at = actor && arena.unit(actor);

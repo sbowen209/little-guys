@@ -1,6 +1,6 @@
 /**
  * @file data/pets.js
- * @description Virgil's pets: what each one adds to its Pet Battler card.
+ * @description The farm pets, who are yours: what each one adds to its Pet Battler card.
  *
  *   level     the level it fights at
  *   about     what it does, in a sentence or two. Plain words, no jokes
@@ -69,7 +69,7 @@ const KITS = {
     about: 'Melee physical attacker that deals extra damage to enemies near full health or close to being knocked out. Its special is a heavy single hit that halves the target\'s defences.',
     reach: 'melee', passives: ['intimidating', 'relentless'], size: 1.08,
     look: { vfx: 'bite' },
-    special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 115, pick: 'healthiest', inflict: [{ status: 'rend' }] },
+    special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 122, pick: 'healthiest', inflict: [{ status: 'rend' }] },
   },
   lovey: {
     level: 1,
@@ -89,8 +89,8 @@ const KITS = {
     role: ROLE.HEALER, reach: 'ranged', kind: 'affinity', strikes: ELEMENT.SPIRIT, passives: ['loving_wife', 'protecting_wife'],
     art: '/images/pets/Dovey.webp', faces: 'left', size: 1.3, sink: 16,
     look: { vfx: 'bubbles', tint: '#f472b6' },
-    hearts: 36,
-    special: { name: 'Loving Bubble', attack: 'support', shape: 'single', aim: 'two', shield: 14, cleanse: true, calls: 'loving_husband', vfx: 'bubble' },
+    hearts: 42,
+    special: { name: 'Loving Bubble', attack: 'support', shape: 'single', aim: 'two', shield: 12, cleanse: true, calls: 'loving_husband', vfx: 'bubble' },
   },
   fish_sticks: {
     level: 1,
@@ -98,7 +98,7 @@ const KITS = {
     reach: 'hybrid', kind: 'affinity', passives: ['sonic_boom', 'sonic_swan_song'], size: 1,
     look: { vfx: 'ring', tint: '#38bdf8' },
     special: {
-      name: 'Sonar Wave', attack: 'hybrid', shape: 'row', lane: true, power: 78, swell: 0.2,
+      name: 'Sonar Wave', attack: 'hybrid', shape: 'row', lane: true, power: 86, swell: 0.25,
       inflict: [{ status: 'counter' }, { status: 'disoriented' }], perStun: [{ status: 'block', amount: 2 }], vfx: 'sonar',
     },
   },
@@ -108,7 +108,7 @@ const KITS = {
     // The picture looks left. The Pet Battler's card says right, and stays as it is.
     faces: 'left', reach: 'melee', passives: ['slice_and_dice', 'sharpen'], size: 1.1,
     look: { vfx: 'slash', tint: '#2dd4bf' },
-    special: { name: 'X-Saber', attack: 'hybrid', shape: 'saber', power: 74, vfx: 'saber' },
+    special: { name: 'X-Saber', attack: 'hybrid', shape: 'saber', power: 78, vfx: 'saber' },
   },
   peanut: {
     level: 1,
@@ -117,7 +117,7 @@ const KITS = {
     look: { vfx: 'thunder', tint: '#fde047' },
     special: {
       name: 'T-Storm', attack: 'storm', shape: 'all', vfx: 'clouds',
-      storm: { rounds: 3, power: 28, spare: 14, inflict: [{ status: 'paralyzed' }, { status: 'counter' }] },
+      storm: { rounds: 3, power: 26, spare: 13, inflict: [{ status: 'paralyzed' }, { status: 'counter' }] },
     },
   },
   syrup: {
@@ -125,12 +125,12 @@ const KITS = {
     about: 'Ranged support that poisons everyone else in the arena each round, including its own team. Its special poisons the whole enemy squad.',
     reach: 'ranged', passives: ['toxic_terrain', 'venom_blood', 'septic_burst'], size: 1,
     look: { vfx: 'orb', tint: '#84cc16' },
-    special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 34, inflict: [{ status: 'poison', amount: 3 }], vfx: 'rain' },
+    special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 36, inflict: [{ status: 'poison', amount: 3 }], vfx: 'rain' },
   },
   birthday_phoenix: {
     level: 1,
     about: 'Ranged healer that sends every pet to a random cell at the start, and gains two random buffs each time it heals. Its special gives a random pet several buffs if it is an ally, or debuffs if not.',
-    reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15, hearts: 78,
+    reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15, hearts: 89,
     look: { vfx: 'orb', tint: '#f0abfc' },
     special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', buffs: 5, debuffs: 5, vfx: 'beam' },
   },

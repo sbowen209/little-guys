@@ -20,16 +20,19 @@ import { chargeEdge, damageEdge } from '../data/roles.js';
 import { LORDS } from '../data/lords.js';
 
 /** Functions count by their source. Names, descriptions and looks do not count. */
-const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'sink', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag', 'tally']);
+const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'sink', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag', 'tally', 'shelved']);
 const plain = (key, value) => (SKIP.has(key) ? undefined : typeof value === 'function' ? String(value).replace(/\s+/g, ' ') : value);
 
+/** Nothing is measured with a shelved pet, so its numbers do not count. */
+const IN_PLAY = Object.fromEntries(Object.entries(ENEMIES).filter(([, { shelved }]) => !shelved));
+
 export const fingerprint = () =>
-  createHash('sha256').update(JSON.stringify([PETS, ENEMIES, DECOYS, MINIONS, PASSIVES, TUNING, simulate, stagnationAt, roll, damageShare, damageEdge, chargeEdge], plain)).digest('hex').slice(0, 12);
+  createHash('sha256').update(JSON.stringify([PETS, IN_PLAY, DECOYS, MINIONS, PASSIVES, TUNING, simulate, stagnationAt, roll, damageShare, damageEdge, chargeEdge], plain)).digest('hex').slice(0, 12);
 
 /** The same for the lords' season (data/standings.js). Here levels do count, and who is in which team. */
 export const seasonFingerprint = () => {
   const { LEVEL_HEALTH, LEVEL_ATTACK, LEVEL_FLAT } = TUNING;
-  const growth = Object.entries(ENEMIES).map(([id, def]) => [id, def.growth]);
+  const growth = Object.entries(IN_PLAY).map(([id, def]) => [id, def.growth]);
   const teams = LORDS.map(({ id, teams: three }) => [id, three.map(({ cells, ace, level, raised }) => [cells, ace, level, raised])]);
   return createHash('sha256').update(JSON.stringify([fingerprint(), LEVEL_HEALTH, LEVEL_ATTACK, LEVEL_FLAT, growth, teams])).digest('hex').slice(0, 12);
 };

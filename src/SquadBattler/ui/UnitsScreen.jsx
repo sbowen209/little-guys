@@ -1,5 +1,5 @@
 /**
- * The unit guide: every pet and wild pet, one at a time or side by side. The look
+ * The unit guide: every farm pet and Kongan pet, and those still in the works, one at a time or side by side. The look
  * is the Little Guys main menu (src/views/MainMenu.jsx), where Heroes and Bestiary
  * live: a big portrait in its affinity glow, stat badges, and a picker underneath.
  * Every number and sentence is read from the same data the fights use.
@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
 import { PETS } from '../data/pets.js';
-import { ENEMIES, VARIANT_IDS } from '../data/enemies.js';
+import { ENEMIES, SHELVED_IDS, VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES, roleText } from '../data/roles.js';
 import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
@@ -22,19 +22,22 @@ import Sheet from './Sheet.jsx';
 /** Everyone is shown at level 1, so pets can be compared. What a level adds is in rules/levels.js. */
 const asEntry = (def, wild) => ({ ...def, def, wild });
 const OWN = Object.values(PETS).map((def) => asEntry(def, false));
-const WILD = Object.values(ENEMIES).filter((def) => !def.variantOf).map((def) => asEntry(def, true));
+const WILD = WILD_IDS.map((id) => asEntry(ENEMIES[id], true));
 const VARIANTS = VARIANT_IDS.map((id) => asEntry(ENEMIES[id], true));
-const ROSTERS = { own: OWN, wild: WILD, variant: VARIANTS };
+const SHELVED = SHELVED_IDS.map((id) => asEntry(ENEMIES[id], true));
+const ROSTERS = { own: OWN, wild: WILD, variant: VARIANTS, shelved: SHELVED };
 /** The tab a pet is on. */
-const homeOf = (unit) => (unit.variantOf ? 'variant' : unit.wild ? 'wild' : 'own');
+const homeOf = (unit) => (unit.shelved ? 'shelved' : unit.variantOf ? 'variant' : unit.wild ? 'wild' : 'own');
+/** Everyone in play, to compare. */
 const EVERYONE = [...OWN, ...WILD, ...VARIANTS];
 /** What a picked pet is ringed in, on its tab. */
 const RINGS = {
   own: 'border-amber-400 shadow-[0_0_22px_-2px_rgba(251,191,36,0.55)]',
   wild: 'border-rose-500 shadow-[0_0_22px_-2px_rgba(244,63,94,0.55)]',
   variant: 'border-violet-400 shadow-[0_0_22px_-2px_rgba(167,139,250,0.6)]',
+  shelved: 'border-stone-400 shadow-[0_0_22px_-2px_rgba(168,162,158,0.5)]',
 };
-const EYEBROWS = { own: 'text-amber-500', wild: 'text-rose-400', variant: 'text-violet-300' };
+const EYEBROWS = { own: 'text-amber-500', wild: 'text-rose-400', variant: 'text-violet-300', shelved: 'text-stone-300' };
 
 const STATS = [
   { key: 'hp', label: 'Health', icon: '♥', tone: '#34d399' },
@@ -227,9 +230,9 @@ function Browser({ roster, unit, onSelect }) {
 function Showcase({ unit }) {
   const role = ROLES[unit.role];
   const attack = typeMeta(unit.attackType);
-  const eyebrow = unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
-    ? 'Wild pet, shown at level 1'
-    : `Virgil's ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
+  const eyebrow = unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
+    ? 'Kongan pet, shown at level 1'
+    : `Farm pet: ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
   const words = keywords(unit);
   return (
     <main className="relative z-10 grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_36%]">
@@ -353,7 +356,7 @@ function CompareTable({ onOpen }) {
                   <button type="button" className="flex min-h-11 items-center gap-1.5 text-left font-serif text-sm font-bold leading-tight text-white sm:gap-3 sm:whitespace-nowrap sm:text-base">
                     <Sprite def={unit.def} side={0} className="h-8 w-9 shrink-0 object-contain sm:h-10 sm:w-11" />
                     {unit.name}
-                    {unit.wild && <span className="rounded border border-rose-500/40 max-sm:hidden bg-rose-500/10 px-1.5 font-sans text-xs font-semibold text-rose-300">{unit.variantOf ? 'Variant' : unit.boss ? 'Boss' : 'Wild'}</span>}
+                    {unit.wild && <span className="rounded border border-rose-500/40 max-sm:hidden bg-rose-500/10 px-1.5 font-sans text-xs font-semibold text-rose-300">{unit.variantOf ? 'Variant' : unit.boss ? 'Boss' : 'Kongan'}</span>}
                   </button>
                 </th>
                 <td className={`${WIDE_ONLY} whitespace-nowrap px-3 font-semibold`} style={{ color: ROLES[unit.role].hex }}>{ROLES[unit.role].label}</td>
@@ -375,17 +378,18 @@ function CompareTable({ onOpen }) {
 /* ── THE PAGE ────────────────────────────────────────────────────── */
 
 const TABS = [
-  { id: 'own', label: 'Your pets', on: 'border-amber-400 text-amber-400 shadow-[0_4px_20px_-5px_rgba(251,191,36,0.4)]' },
-  { id: 'wild', label: 'Wild pets', on: 'border-rose-500 text-rose-400 shadow-[0_4px_20px_-5px_rgba(244,63,94,0.4)]' },
+  { id: 'own', label: 'Farm pets', on: 'border-amber-400 text-amber-400 shadow-[0_4px_20px_-5px_rgba(251,191,36,0.4)]' },
+  { id: 'wild', label: 'Kongan pets', on: 'border-rose-500 text-rose-400 shadow-[0_4px_20px_-5px_rgba(244,63,94,0.4)]' },
   { id: 'variant', label: 'Variants', on: 'border-violet-400 text-violet-300 shadow-[0_4px_20px_-5px_rgba(167,139,250,0.45)]' },
+  { id: 'shelved', label: 'In the works', on: 'border-stone-400 text-stone-200 shadow-[0_4px_20px_-5px_rgba(168,162,158,0.4)]' },
   { id: 'compare', label: 'Compare', on: 'border-sky-400 text-sky-300 shadow-[0_4px_20px_-5px_rgba(56,189,248,0.4)]' },
 ];
 
 /** `first` is the pet to start on, when you came here for one. */
 export default function UnitsScreen({ first }) {
-  const asked = EVERYONE.find((u) => u.id === first);
+  const asked = [...EVERYONE, ...SHELVED].find((u) => u.id === first);
   const [tab, setTab] = useState(asked ? homeOf(asked) : 'own');
-  const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0], variant: VARIANTS[0], ...(asked && { [homeOf(asked)]: asked }) });
+  const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0], variant: VARIANTS[0], shelved: SHELVED[0], ...(asked && { [homeOf(asked)]: asked }) });
   const roster = ROSTERS[tab] ?? OWN;
   const unit = picked[tab];
 
@@ -414,7 +418,7 @@ export default function UnitsScreen({ first }) {
 
       <header className="relative z-20 order-first flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2 px-4 pb-2 pt-4 sm:px-5 sm:py-4 lg:px-8 lg:[@media(max-height:800px)]:py-2">
         <h1 className="bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 bg-clip-text font-serif text-2xl font-black tracking-tighter text-transparent sm:text-3xl lg:text-4xl">UNIT GUIDE</h1>
-        <nav className="flex gap-2 sm:gap-3">
+        <nav className="flex flex-wrap gap-2 sm:gap-3">
           {TABS.map((t) => (
             <button
               key={t.id}

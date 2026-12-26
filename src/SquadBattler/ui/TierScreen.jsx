@@ -17,7 +17,7 @@ const TIERS = [
   { name: 'C', from: 4, colour: '#5f8fd0' },
   { name: 'D', from: 0, colour: '#9a8766' },
 ];
-const FILTERS = [['all', 'All pets'], ['own', 'Virgil\'s'], ['wild', 'Wild'], ['variant', 'Variants']];
+const FILTERS = [['all', 'All pets'], ['own', 'Farm pets'], ['wild', 'Kongan'], ['variant', 'Variants']];
 const PAIR = { lovey: 'Dovey', dovey: 'Lovey' };
 
 const RANKED = Object.entries(MEASURED.pets)

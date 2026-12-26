@@ -80,11 +80,11 @@ function Pet({ def, onOpen }) {
 }
 
 const byName = (a, b) => a.name.localeCompare(b.name);
-/** The pets of each region that a lord can have, the largest region first, and Virgil's. */
+/** The pets of each region that a lord can have, the largest region first, and the farm pets. */
 const GROUPS = [
-  ...REGIONS.map((region) => ({ key: region, label: region, pets: Object.values(ENEMIES).filter((def) => def.region === region).sort(byName) }))
+  ...REGIONS.map((region) => ({ key: region, label: region, pets: Object.values(ENEMIES).filter((def) => def.region === region && !def.shelved).sort(byName) }))
     .filter(({ pets }) => pets.length).sort((a, b) => b.pets.length - a.pets.length),
-  { key: 'own', label: 'Virgil\'s', pets: Object.values(PETS).sort(byName) },
+  { key: 'own', label: 'Farm pets', pets: Object.values(PETS).sort(byName) },
 ];
 
 /** `onOpen(id)` shows a pet in the unit guide. */

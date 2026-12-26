@@ -6,7 +6,7 @@
  */
 
 export const PLACEMENTS = {
-  /* ── Virgil's pets ──────────────────────────────────────────────── */
+  /* ── The farm pets ──────────────────────────────────────────────── */
   fruit_punch: {
     up: 'Draws attacks, gains Attack from each one, and gets harder to hurt with every status on it. Punch Drunk makes everyone hit harder.',
     down: 'Punch Drunk makes Fruit Punch take more damage too, so it goes down faster the longer a fight lasts.',
@@ -25,7 +25,7 @@ export const PLACEMENTS = {
   },
   syrup: {
     up: 'Its poison hits every enemy every round and keeps adding up, so it deals a lot of damage without aiming at anyone.',
-    down: 'It poisons its own team too, and Dovey and Milk Truck can clear the poison off their allies.',
+    down: 'It poisons its own team too, and Dovey and Cream Hog can clear the poison off their allies.',
   },
   peanut: {
     up: 'Builds stuns on a whole column at once, charges its team with lightning, and its storm goes on costing enemies turns for three rounds.',
@@ -62,7 +62,7 @@ export const PLACEMENTS = {
     down: 'Very little damage until its special, and affinity attacks, burns and Bleeds get past its defence.',
   },
   solar_mane: {
-    up: 'Every attack on a group blinds someone, which costs them a whole attack, and its special scorches everyone round the cell it lands on.',
+    up: 'Half its attacks on a group blind someone, which costs them a whole attack, and its special scorches everyone round the cell it lands on.',
     down: 'Its special picks a free cell at random, so it can hit one enemy, or nobody. Alone against one enemy it is a plain attacker.',
   },
   royal_grouse: {
@@ -70,7 +70,7 @@ export const PLACEMENTS = {
     down: 'It needs allies. Once the last of them is gone, its next special is to surrender.',
   },
   madcap: {
-    up: 'Gets away from being knocked out once or twice a fight, and all that time it keeps tearing into the enemy backline.',
+    up: 'Gets away from being knocked out once or twice a fight, comes back with Strength each time, and goes on tearing into the backline.',
     down: 'Very little health and defence, so its lives go fast. A bad roll or two leaves it with almost nothing to come back on.',
   },
   emboar: {
@@ -82,8 +82,8 @@ export const PLACEMENTS = {
     down: 'Low health and physical defence. It relies on allies to keep attackers away.',
   },
   thunder_lion: {
-    up: 'Solid all round, and nothing can stun it. Slowed enemies act last, so its team often gets to strike first.',
-    down: 'It hits one enemy at a time, and against teams without stuns its first passive and half its special do nothing.',
+    up: 'Solid all round with a hard-hitting special, and nothing can stun it. Slowed enemies act last, so its team often gets to strike first.',
+    down: 'It hits one enemy at a time, and against teams without stuns its first passive does nothing.',
   },
   watthog: {
     up: 'Its lightning reaches more enemies than its attacks do, and Paralyze costs them turns.',
@@ -138,12 +138,12 @@ export const PLACEMENTS = {
     down: 'It has no way to protect itself, and pets that clear debuffs undo its Bleeds.',
   },
   gnollbacabra: {
-    up: 'Weakens two enemies with every attack, and its special halves the damage of the strongest one for good.',
+    up: 'High Attack, and every attack weakens two enemies. Its special halves the damage of the strongest one for good.',
     down: 'Low health and defences, so it is one of the first to fall. Its special does no damage.',
   },
   cream_hog: {
     up: 'Hard to bring down, heals and cleanses its team, and once a fight it saves an ally from a blow that would have knocked it out.',
-    down: 'The least damage of any pet, and it charges very slowly. The blow it takes for an ally can be its own last.',
+    down: 'It does very little damage and charges very slowly. The blow it takes for an ally can be its own last.',
   },
   milk_truck: {
     up: 'Takes more damage than any other pet before it falls, heals itself every round, and charges faster when attacked.',

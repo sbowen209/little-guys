@@ -7,7 +7,7 @@
  * the attacker's own body, like a fist or a paw: it is right there, doing it.
  *
  *   travel    what goes from the attacker to the target, drawn in Fx.jsx
- *   passage   the same, for the pets of Conga (Strikes.jsx)
+ *   passage   the same, for the pets of Konga (Strikes.jsx)
  *   mark      what it leaves on whoever it hits.   strike   the same, from Strikes.jsx
  *   aimed     the strike comes from the attacker's side, whichever way that is
  *   behind    what comes out of the ground behind the units (Behind.jsx), and the `tone` of its rings
@@ -22,7 +22,7 @@
  */
 
 export const LOOKS = {
-  /* Virgil's pets, Eldrazi's, and fights recorded a while ago */
+  /* The farm pets, Eldrazi's, and fights recorded a while ago */
   bite: { mark: 'bite' },
   slash: { mark: 'slash' },
   bump: { mark: 'burst', dust: true },
@@ -46,7 +46,7 @@ export const LOOKS = {
   bubbles: { passage: 'bubble', strike: 'pop', pose: 'shoot' },
   bomb: { passage: 'bomb', behind: 'splash', strike: 'pop', pose: 'shoot' },
 
-  /* Conga: basic attacks */
+  /* Konga: basic attacks */
   fist: { strike: 'punch', dust: true },
   hellbite: { strike: 'hellbite' },
   ram: { behind: 'trail', strike: 'flare', aimed: true, pose: 'ram' },
@@ -73,7 +73,7 @@ export const LOOKS = {
   /** A Goose Goon's own, the same leek. */
   leek: { strike: 'speared', aimed: true, pose: 'ram' },
 
-  /* Conga: specials */
+  /* Konga: specials */
   quake: { behind: 'crack', strike: 'crater', pose: 'slam' },
   twinbite: { strike: 'twinbite' },
   lance: { passage: 'lance', behind: 'pillars' },
@@ -87,7 +87,7 @@ export const LOOKS = {
   spotlight: { behind: 'light', strike: 'fangs', pose: 'pounce' },
   gloves: { passage: 'gloves', pose: 'howl' },
   siphon: { passage: 'siphon', behind: 'vortex', pose: 'howl' },
-  /* Conga: specials that do not hit. Their pictures are in Moments.jsx */
+  /* Konga: specials that do not hit. Their pictures are in Moments.jsx */
   howl: { behind: 'rings', tone: '#fffaf0', pose: 'howl', word: 'AWOOO!' },
   bloom: {},
   plop: { behind: 'ripple' },

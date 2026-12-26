@@ -48,12 +48,12 @@ test('every move has a look, and everything a look names is drawn', () => {
   }
 });
 
-test('no two pets of Conga fight alike, and no special looks like a basic attack', () => {
+test('no two pets of Konga fight alike, and no special looks like a basic attack', () => {
   // A variant fights like the pet it comes from: Hellberus bites like Cerberus.
-  const conga = Object.keys(UNITS).filter((id) => regionOf(id) === 'Conga' && !UNITS[id].variantOf);
-  assert.equal(conga.length, 24);
-  const basics = conga.map((id) => UNITS[id].attack.vfx);
-  const specials = conga.map((id) => UNITS[id].special.vfx);
+  const konga = Object.keys(UNITS).filter((id) => regionOf(id) === 'Konga' && !UNITS[id].variantOf);
+  assert.equal(konga.length, 24);
+  const basics = konga.map((id) => UNITS[id].attack.vfx);
+  const specials = konga.map((id) => UNITS[id].special.vfx);
   assert.equal(new Set(basics).size, 24, `basic attacks: ${basics}`);
   assert.equal(new Set(specials).size, 24, `specials: ${specials}`);
   // Watthog's special is its lightning again, only longer.
@@ -63,7 +63,7 @@ test('no two pets of Conga fight alike, and no special looks like a basic attack
 test('a special that hits nobody has a picture of its own', () => {
   const casts = namesIn('Moments.jsx', 'CASTS');
   for (const [id, { special }] of Object.entries(UNITS)) {
-    if (regionOf(id) !== 'Conga' || !['support', 'curse'].includes(special.attack)) continue;
+    if (regionOf(id) !== 'Konga' || !['support', 'curse'].includes(special.attack)) continue;
     assert.ok(casts.includes(special.vfx) || LOOKS[special.vfx].behind, `${id}: ${special.vfx}`);
   }
 });

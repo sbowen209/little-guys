@@ -15,7 +15,8 @@ import { simulate, unitDef } from '../rules/simulate.js';
 import { statsAt } from '../rules/levels.js';
 import { TUNING } from '../rules/tuning.js';
 import { PETS, PET_IDS } from '../data/pets.js';
-import { ENEMIES, levelIn, teamSlots } from '../data/enemies.js';
+import { ENEMIES, VARIANT_IDS, WILD_IDS, levelIn, teamSlots } from '../data/enemies.js';
+import { PET_STATS } from '../data/stats.js';
 import { LADDER, LORDS, LORD_TEAMS, recordOf, stableOf } from '../data/lords.js';
 import { STANDINGS } from '../data/standings.js';
 import { seasonFingerprint } from './fingerprint.mjs';
@@ -46,20 +47,34 @@ test('there are ten lords, each with ten wild pets in two teams of five', () => 
   }
 });
 
-test('lords keep to their region: nine from Conga, and a strong one from Eldrazi', () => {
+test('every lord is from Konga and keeps ten different Kongan pets, all of them in play', () => {
   for (const id of [...PET_IDS, ...Object.keys(ENEMIES)]) assert.ok(REGIONS.includes(regionOf(id)), `${id} has no region`);
-  const eldrazi = LORDS.filter((l) => l.region === 'Eldrazi');
-  assert.equal(eldrazi.length, 1);
-  assert.equal(LORDS.filter((l) => l.region === 'Conga').length, 9);
-  // Weakest first: the one from Eldrazi is in the better half.
-  assert.ok(LORDS.indexOf(eldrazi[0]) >= 5, eldrazi[0].name);
   for (const lord of LORDS) {
     const stable = stableOf(lord);
-    const home = stable.filter((id) => regionOf(id) === lord.region).length;
-    if (lord.region === 'Conga') assert.ok(home === 10 && new Set(stable).size === 10, lord.name);
-    // Eldrazi has only three wild pets, so its lord keeps some twice and borrows the rest.
-    else assert.ok(home >= 5, `${lord.name} has only ${home} from Eldrazi`);
+    assert.equal(lord.region, 'Konga', lord.name);
+    assert.equal(new Set(stable).size, 10, lord.name);
+    for (const id of stable) assert.ok(regionOf(id) === 'Konga' && !ENEMIES[id].shelved, `${lord.name}, ${id}`);
   }
+  // Nobody in play is left out.
+  const kept = new Set(LORDS.flatMap(stableOf));
+  assert.deepEqual([...WILD_IDS, ...VARIANT_IDS].filter((id) => !kept.has(id)), []);
+});
+
+test('the first lords have the pets from the bottom of the tier list, and it climbs from there', () => {
+  const strength = LORDS.map((lord) => stableOf(lord).reduce((n, id) => n + PET_STATS[id].power, 0) / 10);
+  const third = (from, to) => strength.slice(from, to).reduce((n, x) => n + x, 0) / (to - from);
+  assert.equal(Math.min(...strength), strength[0]);
+  assert.equal(Math.max(...strength), strength.at(-1));
+  assert.ok(third(0, 3) < third(3, 6) && third(3, 6) < third(6, 10), strength.join(' '));
+  // Lord Crumb has nobody from tier B or above, and tier A waits for the second half.
+  assert.ok(stableOf(LORDS[0]).every((id) => PET_STATS[id].power < 5));
+  for (const lord of LORDS.slice(0, 5)) assert.ok(stableOf(lord).every((id) => PET_STATS[id].power < 7), lord.name);
+});
+
+test('Caracalamity belongs to one lord, and is an Ace', () => {
+  const owners = LORDS.filter((lord) => stableOf(lord).includes('madcap'));
+  assert.deepEqual(owners.map(({ id }) => id), ['hollow']);
+  for (const team of owners[0].teams) if (Object.values(team.cells).includes('madcap')) assert.equal(team.ace, 'madcap');
 });
 
 test('Hellberus belongs to the champion alone, and is his Ace', () => {
@@ -70,7 +85,7 @@ test('Hellberus belongs to the champion alone, and is his Ace', () => {
   assert.ok(ENEMIES[ENEMIES.hellberus.variantOf]);
 });
 
-test('the lowest four lords average about level 3, nobody is above the champion, and Virgil fights at his own', () => {
+test('the lowest four lords average about level 3, nobody is above the champion, and the farm pets fight at their own', () => {
   const averages = LORDS.map((lord) => stableOf(lord).reduce((n, id) => n + levelIn(lord, id), 0) / 10);
   for (const average of averages.slice(0, 4)) assert.ok(average >= 2.5 && average <= 3.5, String(averages));
   assert.equal(Math.max(...averages), averages.at(-1));
@@ -96,7 +111,6 @@ test('the tiebreaker team takes five of the stable, from both teams', () => {
   for (const lord of LORDS) {
     const [first, second, decider] = lord.teams.map((t) => Object.values(t.cells));
     assert.ok(decider.every((id) => stableOf(lord).includes(id)), lord.name);
-    // An Eldrazi lord has some pets in both teams, so neither team may hold all five.
     for (const team of [first, second]) assert.ok(!decider.every((id) => team.includes(id)), `${lord.name} takes everyone from one team`);
   }
 });

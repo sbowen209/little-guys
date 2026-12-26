@@ -16,7 +16,7 @@ import { stagnationAt } from '../rules/stagnation.js';
 import { createRng } from '../../Pets/engine/rng.js';
 import { SPECIES } from '../../Pets/data/species.js';
 import { PETS, PET_CARDS, PET_IDS } from '../data/pets.js';
-import { ENEMIES, teamSlots } from '../data/enemies.js';
+import { ENEMIES, SHELVED_IDS, teamSlots } from '../data/enemies.js';
 import { TEAMS } from './teams.mjs';
 import { PAIR_POWER, PET_STATS } from '../data/stats.js';
 import { MEASURED } from '../data/measured.js';
@@ -348,7 +348,7 @@ test('the words in the notes are a guide, so pets do not all have the same numbe
 
 test('the tier list was measured with the pets as they are now, and they are near their targets', () => {
   assert.equal(MEASURED.fingerprint, fingerprint(), 'a pet changed: run node src/SquadBattler/tests/power.mjs --save');
-  assert.deepEqual(Object.keys(MEASURED.pets).sort(), Object.keys(PET_STATS).sort());
+  assert.deepEqual(Object.keys(MEASURED.pets).sort(), Object.keys(PET_STATS).filter((id) => !SHELVED_IDS.includes(id)).sort());
   for (const [id, { power }] of Object.entries(MEASURED.pets)) assert.ok(Math.abs(power - PET_STATS[id].power) <= 0.5, `${id}: ${power}, meant to be ${PET_STATS[id].power}`);
   assert.ok(Math.abs(MEASURED.pair - PAIR_POWER) <= 0.5, `Lovey and Dovey side by side: ${MEASURED.pair}, meant to be ${PAIR_POWER}`);
 });
@@ -1511,7 +1511,7 @@ test('Thunder Mane cannot be stunned, is stirred by a stunned ally, and turns it
     const ally = beat.hits.find((h) => h.uid === 'a7');
     if (beat.type === 'impact' && beat.actor[0] === 'b' && ally?.statuses.includes('stun') && !unitOf(previous, 'a7').status.stun && !ally.ko && now.alive && !beat.hits.some((h) => h.uid === 'a8' && h.damage + h.blocked)) {
       stirred += 1;
-      for (const key of ['energized', 'strength', 'block']) assert.equal(now.status[key], (was.status[key] ?? 0) + 1, key);
+      for (const key of ['energized', 'strength', 'block']) assert.equal(now.status[key], Math.max(1, was.status[key] ?? 0), key);
     }
     if (beat.name === 'Gathers Stun Counters') {
       gathered += 1;
@@ -1574,7 +1574,7 @@ test('Big Softy takes one blow a fight that would knock out an ally, in its plac
   assert.ok(saves > 80, `only ${saves}`);
 });
 
-test('Madcap is frailer than Mad Cat, and is only down once its nine lives are gone', () => {
+test('Caracalamity is frailer than Mad Cat, and is only down once its nine lives are gone', () => {
   const { madcap, wild_cat } = ENEMIES;
   for (const key of ['hp', 'physDef', 'affDef']) assert.ok(madcap[key] < wild_cat[key] * 0.85, key);
   for (const passive of wild_cat.passives) assert.ok(madcap.passives.includes(passive), passive);
@@ -1592,6 +1592,7 @@ test('Madcap is frailer than Mad Cat, and is only down once its nine lives are g
     lives = left;
     assert.equal(unitOf(previous, 'a2').hp, 1);
     assert.equal(now.hp, Math.round((now.maxHp * left) / 9));
+    assert.equal(now.status.strength, (unitOf(previous, 'a2').status.strength ?? 0) + 1, 'it comes back angrier');
   });
   // A roll of 1 to 6 never takes all nine at once. After that it is down to luck: 1.03 more on average.
   assert.ok(falls > 300, `only ${falls}`);
@@ -1627,8 +1628,8 @@ test('Loving Husband takes some of what hurts Dovey off her, more next to him, a
     return sum / n;
   };
   const alone = taken('dovey', 1, null);
-  assert.ok(Math.abs(taken('dovey', 1, 9) / alone - 0.85) < 0.03, 'apart');
-  assert.ok(Math.abs(taken('dovey', 1, 4) / alone - 0.75) < 0.03, 'side by side');
+  assert.ok(Math.abs(taken('dovey', 1, 9) / alone - 0.9) < 0.03, 'apart');
+  assert.ok(Math.abs(taken('dovey', 1, 4) / alone - 0.84) < 0.03, 'side by side');
   assert.ok(Math.abs(taken('mosstiff', 1, 4) / taken('mosstiff', 1, null) - 1) < 0.03, 'he does nothing for the others');
 });
 
@@ -1740,18 +1741,21 @@ test('Sun Spot blinds half the time, and only someone next to the target', () =>
   assert.ok(tries > 400 && Math.abs(blinded / tries - 0.5) < 0.06, `${blinded} of ${tries}`);
 });
 
-test('Heat Shield: Solar Mane and its allies never burn, and every Burn it takes off gives it Strength', () => {
-  let doused = 0;
-  watch([{ id: 'solar_mane', cell: 8, level: 3 }, { id: 'milk_truck', cell: 7, level: 3 }], [{ id: 'fluffy', cell: 1, level: 3 }, { id: 'emboar', cell: 8, level: 3 }], 60, (beat, previous) => {
-    const solar = beat.units.find((u) => u.uid === 'a8');
+test('Heat Shield: Solar Mane never burns, and takes half the Burns off its allies, for 1 Strength if it has none', () => {
+  let [doused, burned] = [0, 0];
+  watch([{ id: 'solar_mane', cell: 8, level: 3 }, { id: 'milk_truck', cell: 7, level: 3 }], [{ id: 'fluffy', cell: 1, level: 3 }], 200, (beat, previous) => {
+    const [solar, ally] = ['a8', 'a7'].map((uid) => beat.units.find((u) => u.uid === uid));
     assert.ok(!solar.status.burn);
-    if (!solar.alive || !previous?.units[0].alive) return;
-    assert.ok(!beat.units.find((u) => u.uid === 'a7').status.burn);
-    if (!beat.hits.some((h) => h.statuses.includes('doused'))) return;
+    if (!solar.alive || !previous) return;
+    const words = beat.hits.find((h) => h.uid === 'a7')?.statuses ?? [];
+    // At the end of a round the word is there for what the Burn does.
+    if (beat.type !== 'roundEnd' && words.includes('burn')) burned += 1;
+    if (!words.includes('doused')) return;
     doused += 1;
-    assert.ok(solar.status.strength > (previous.units[0].status.strength ?? 0));
+    assert.ok(!words.includes('burn') && (ally.status.burn ?? 0) <= (previous.units.find((u) => u.uid === 'a7').status.burn ?? 0));
+    assert.equal(solar.status.strength, Math.max(1, previous.units.find((u) => u.uid === 'a8').status.strength ?? 0), 'it does not pile up');
   });
-  assert.ok(doused > 60, `only ${doused}`);
+  assert.ok(doused > 60 && Math.abs(doused / (doused + burned) - 0.5) < 0.08, `${doused} taken off, ${burned} not`);
 });
 
 test('Solar Flare hits whoever stands round a free cell, and on a miss blinds and heals Solar Mane', () => {

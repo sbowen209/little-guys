@@ -8,13 +8,13 @@
  * Spirit is used for that too.
  *
  * Fruit Punch, a Sasquash, came with a name and a picture. Its role, types and stats are a first
- * draft, in the range of Virgil's other pets.
+ * draft, in the range of the other farm pets.
  *
- * Hellberus is a variant of Cerberus and came with a name and a picture too. It is from Conga, where
+ * Hellberus is a variant of Cerberus and came with a name and a picture too. It is from Konga, where
  * it was bred from a Cerberus and a Hellhound from Eldrazi.
  *
- * Cream Hog, Ironback Badger, Solar Mane and Royal Grouse are from their designer's notes. Madcap is a variant of Mad Cat, much slimmer. It came with a
- * picture, and its name and what it does are ours.
+ * Cream Hog, Ironback Badger, Solar Mane and Royal Grouse are from their designer's notes. Caracalamity is a variant of Mad Cat, much slimmer. It came with a
+ * picture, and its name and what it does are ours. It was called Madcap first, so that is its id.
  */
 
 import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
@@ -102,7 +102,7 @@ export const NEW_CARDS = {
   },
   madcap: {
     id: 'madcap',
-    name: 'Madcap',
+    name: 'Caracalamity',
     family: 'wildcat',
     role: ROLE.ATTACKER,
     typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.EARTH },

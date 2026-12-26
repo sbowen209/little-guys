@@ -6,7 +6,7 @@
  *   simulate({ teamA, teamB, seed, record }) -> { winner, rounds, actions, stats, beats }
  *
  * A team is a list of { id, cell, level, ace }, where id is a pet or enemy. Without a level,
- * Virgil's pets fight at their own (data/pets.js) and wild ones at 1. With record:false
+ * The farm pets fight at their own (data/pets.js) and wild ones at 1. With record:false
  * nothing is saved but the outcome, which is what the balance tests use.
  *
  * Beats, in the order the screen sees them:
@@ -345,7 +345,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     }
     /** An ally may take it off again before it has done anything. */
     const keeper = STATUSES[status].good ? null : standing(target.side).find((ally) => ally !== target && valueOf(ally, 'takesOff') === status);
-    if (keeper) {
+    if (keeper && rng.float() < (valueOf(keeper, 'takesOffChance') ?? 1)) {
       note(target, { statuses: ['doused'] });
       fire(keeper, 'onTakenOff', { ally: target, battle });
       return;

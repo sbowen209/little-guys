@@ -16,7 +16,7 @@ export const MINIONS = {
     about: 'A frail goose with a leek for a spear, at the service of Royal Grouse.',
     art: '/images/pets/GooseGoon.webp', faces: 'left',
     role: null, defenceType: 'AIR', attackType: 'AIR', kind: 'physical', reach: 'melee',
-    hp: 58, atk: 74, physDef: 50, affDef: 44, spc: 9, growth: 1,
+    hp: 58, atk: 62, physDef: 50, affDef: 44, spc: 9, growth: 1,
     passives: [],
     attack: { name: 'Attack', basic: true, attack: 'melee', shape: 'single', power: TUNING.ATTACK_POWER, vfx: 'leek', ...TYPE },
     special: { name: 'Royal Service', attack: 'support', shape: 'single', aim: 'owner', heal: 140, fills: true, vfx: 'salute', ...TYPE },

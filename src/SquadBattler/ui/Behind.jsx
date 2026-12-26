@@ -169,7 +169,7 @@ const MOMENTS = {
   Laughter: ({ at }) => <Rings at={at} tone="#f5c26b" count={2} />,
   /** The fish that nobody can ignore. */
   'Red Herring': ({ at }) => <Rings at={at} tone="#ff6fae" flat />,
-  /** Madcap: off it goes. */
+  /** Caracalamity: off it goes. */
   'Nine Lives': ({ places: [place], moved }) => <>{moved && <Tracks from={moved} to={place} kind="paws" />}<Rings at={moved ?? place} tone="#ffd9a3" count={2} flat /></>,
   /** Somewhere else, and not in a straight line. */
   Disoriented: ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="scuff" bend={46} />,

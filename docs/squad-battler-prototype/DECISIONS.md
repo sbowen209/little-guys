@@ -1,10 +1,10 @@
 # Squad Battler: decisions so far
 
-What the owner has decided, up to 2026-12-26. `PROMPT.md` is the original brief; this file wins where they differ,
+What the owner has decided, up to 2026-12-27. `PROMPT.md` is the original brief; this file wins where they differ,
 and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when you add it here.
 
 ## Design
-- Every pet has exactly 2 passives. The five legendaries (Fruit Punch, Sprinkles, Syrup, Hellberus, Madcap) have 3, one of them marked legendary.
+- Every pet has exactly 2 passives. The five legendaries (Fruit Punch, Sprinkles, Syrup, Hellberus, Caracalamity) have 3, one of them marked legendary.
 - Every unit is one simple card: Role, Defensive affinity, Health, Attack (type), Melee, ranged or hybrid, Physical defence, Affinity defence, Special, Passives. No moves that change with position.
 - Only Pet Battler pets, enemies included. Stay close to the Pet Battler's roles and its special at 100 charge.
 - Dice are welcome (the owner, 2026-12-25). Damage and Special charge are rolled, with advantage and disadvantage as in the friend's notes. An earlier version of this file said "No dice", which the owner never asked for.
@@ -22,12 +22,12 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 
 ## Pets
 - Sprinkles is the Birthday Phoenix (id `birthday_phoenix`). Fruit Punch is a Sasquash. Hellberus is a variant of Cerberus, owned only by Lord Graves. It is from Conga, bred there from a Cerberus and a Hellhound from Eldrazi (the owner, 2026-12-25; the owner left open which Conga pet, and Cerberus is not confirmed).
-- Hellberus has everything Cerberus has, slightly better Health, Attack and defences, and Soul Toll. If it is too strong, weaken Soul Toll, not its stats.
+- Hellberus has everything Cerberus has, slightly better Health, Attack and defences, and Soul Toll (12% a knockout since the big patch). If it is too strong, weaken Soul Toll, not its stats.
 - Sprinkles' special (Birthday Beam) does no damage. It picks one random standing pet from the whole arena: several random buffs for an ally, several random debuffs for an enemy. An earlier brief gave this to Fruit Punch by mistake: Fruit Punch keeps Ground Pound.
 - Surprise! sends every pet on both sides to a random cell anywhere in its own 3x3 grid.
 - Punch Drunk is Fruit Punch's legendary passive and affects Fruit Punch too.
 - **Lovey is blue, the husband (he) and the Tank. Dovey is pink, the wife (she) and the Healer.** The notes mix up the names now and then ("Lovely", "Dovely"), so check who is meant. Apart they are D tier, side by side C.
-- Levels: Virgil's pets are level 1, Fluffy and Fuzzy level 2. Wherever a team's level is shown, it is the average of its pets, with one decimal.
+- Levels: the farm pets are level 1, Fluffy and Fuzzy level 2. Wherever a team's level is shown, it is the average of its pets, with one decimal.
 - Regions are in `data/regions.js`. Necrodoodle in Eldrazi is not confirmed.
 
 - **Peanut and Celery are the owner's own designs** (2026-12-25), and so are the words for their stats. They replace First Impression, Overcharge, Static Charge, Wristblades, Open Wounds, Sever and Sliced.
@@ -39,19 +39,40 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - **The words in the notes are a guide, not numbers** (the owner and the friend, 2026-12-26): "way too strict with the numbers", "you don't have to make things so uniform". Two pets that both say "medium"
   should not have the same stat, only stats that are somewhat close, and nobody's two defences should be equal. Play with every number, in stats, moves and passives, a chance the notes give included, until the pet feels right and is as strong as its
   tier. Balance and how strong a pet is meant to feel come first. A test checks that the stats do not drift together again.
-- `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. The pets of the notes have targets from the tiers in the notes instead (A 7.9, B+ 6.6, B 5.8, B- 5.3, C+ 4.8, C 4.4, C- 4.1, D+ 3.6). Changed by the owner on 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
+- `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. The pets of the notes have targets from the tiers in the notes instead (A 7.9, B+ 6.6, B 5.8, B- 5.3, C+ 4.8, C 4.5, C- 4.2, D+ 3.6, D 3). Changed by the owner on 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
 - Tier cut-offs: S from 9, A from 7, B from 5, C from 4, D below.
 - A level is worth about the same to every pet (within 20%), except Sprinkles and Fruit Punch, who gain 15 to 25% more. Level 1 is the reference: levels never move the tier list.
-- Teams of weak pets are close to Virgil's at an average level of about 3. The bottom four lords are close matches.
-- Virgil's pets are stronger than wild ones at equal level. Lords become hard through higher levels.
+- Teams of weak pets are close to the farm pets' at an average level of about 3 (2.5 to 2.8 since the big patch). The bottom four lords are close matches.
+- The farm pets are stronger than wild ones at equal level. Lords become hard through higher levels.
 - Every lord's Aces but Crumb's are a level above what they would otherwise be.
 - The jump in difficulty at Lady Hollow stays: a careful player beats the lord before her 57% of the time, and her 24%.
 - A lord's record is their season: every lord against every other lord twice, 18 matches each, worked out by simulation (`data/standings.js`). The league is ranked by it. Your own matches are not in it. It is not the same as how hard a lord is for you.
 - Balancing the pets matters more than balancing the lords for now (the owner, 2026-12-25). The new pets first went straight into the lords' old teams. The teams were then made anew: see "The lords' new teams".
-- **Until the owner says otherwise, do not redo the lords' season or other league-wide measuring** (2026-12-25): no `lords.mjs`, with or without `--season`, and no league retuning. After a change to a pet, the test that says the season is out of date will fail. Leave it failing, and say so.
+- **Until the owner says otherwise, do not redo the lords' season or other league-wide measuring** (2026-12-25; done once more for the big patch, when the owner asked for new teams): no `lords.mjs`, with or without `--season`, and no league retuning. After a change to a pet, the test that says the season is out of date will fail. Leave it failing, and say so.
 - Lords climb steadily in difficulty. The top lord should beat Virgil fairly easily at his current levels.
 - Stagnation starts after round 10 (the owner, 2026-12-25). Fights average about 10.5 rounds with it. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
+
+### The big patch and the new league, asked for by the owner on 2026-12-26
+The focus is on two groups for now, and everything below was built on 2026-12-27.
+- **Farm pets** is the name for what used to be Virgil's pets, and **Kongan pets** for the pets of Konga. The region is spelled Konga everywhere, as in the friend's notes (it was Conga here and there).
+- **Five pets are hidden**, because they are not in the notes: Dragon Turtle, Milk Truck, Necrodoodle and the two wild Hellhounds. They are `shelved` in `data/enemies.js`: only in the unit guide, under "In the works", in no lord's team, and
+  not measured. Take `shelved` off to bring one back. **Hellberus stays** (the owner).
+- **Madcap got a better name and a small buff** (the owner asked for both; the name Caracalamity is ours, the owner has seen it and not said no). The id is still `madcap`. It comes back from every knockout with 1 Strength, and its target went from 7.9 to 8.5.
+- **Every pet was balanced again**, with the friend's notes as a guideline and not as rules. First each got stats that fit the words in the notes next to everyone else's: Gnollbacabra now really has high Attack, the Badger more health than Balto's
+  "high", and Hunting Fox the lowest Attack of all. Then moves and passives were tuned until each pet was as strong as its tier, so what a pet does carries more of its strength than before.
+- **Tiers**: the Kongan pets, Fish Sticks (C-), and Lovey and Dovey (D apart, C together) follow the notes. Peanut is B+: B on its first card, and the owner raised it on 2026-12-25. **Nobody has given Celery a tier.** It is at 5.3, a B-, up from 5.0. Not confirmed.
+- **Two counters were far too hard, and are softer now.** Thunder Mane won 13 in 100 fights more than it should against teams with Peanut, and Solar Mane as many against Fluffy; now it is about 10 and 7. Thunder-Charged gives each of its three only if Thunder Mane has none of it, and
+  Lightning-Fang does more by itself and less for every Stun Counter. Heat Shield takes off half the Burns of its allies instead of all, and gives Strength only if Solar Mane has none.
+- **The lords have only Kongan pets**, the first ones mostly those from the bottom of the tier list, and it climbs from there. One lord has Caracalamity, and the best team has Hellberus (the owner).
+
+Not confirmed:
+- **Who has what**: Caracalamity is Lady Hollow's, who is from Konga now and keeps cats. Cerberus and Royal Grouse start with the seventh lord. All 21 Kongan pets in play are in somebody's stable.
+- **How hard they are**, as the share a careful player wins, give or take 5: Crumb 62%, Applewhite 51%, Trotter 49%, Bristle 51%, Weathervane 43%, Hollow 19%, Cinder 16%, Fang 5%, Storme 1%, Graves 1%. The jump is still at Lady Hollow.
+  This was a shorter test than `lords.mjs`, with the same kind of player. Levels are lower than before for most, because the new teams work together better: 2.4 to 2.8 for the first six, then 3.2, 3.3, 3.7 and 4.3.
+- **Cinder does better than Storme in the season**, though he is easier for you. His Bleed and Quills team beats most other lords. As before, the season is not how hard a lord is for you.
+- **The season was played again**, since the teams are new. That lifts the hold of 2026-12-25 on `lords.mjs` for this patch only.
+- What a level adds to each pet (`growth`) was measured again too, because the stats changed.
 
 ### The balance patch, asked for by the owner on 2026-12-26
 - **Distracted** (changed again since: see the third notes): half the basic attacks of a Distracted pet go for a random other cell than the one it meant to, in reach or not. Before, they always went for an empty one. The bar and the log say "Goes astray", and the hit itself looks like any other.
@@ -111,7 +132,7 @@ Not confirmed:
 - The lords whose teams have Thunder Mane (Weathervane, Storme and Graves) are a little easier than the numbers below say. The lines about their teams were corrected, and no team or level changed.
 
 ### The lords' new teams, asked for by the owner on 2026-12-25
-The owner asked for teams whose pets work together, and for the top lord to have a Conga team with Hellberus as its Ace. The rest is not confirmed:
+**These teams were replaced on 2026-12-27**: see "The big patch and the new league". The owner asked for teams whose pets work together, and for the top lord to have a Conga team with Hellberus as its Ace. The rest is not confirmed:
 - **Every team has an idea**, said in the line above it in `data/lords.js`: for example stuns from several pets at once, Bleeds and Quills for pets that hit often, or a support that charges slow specials. Keep those lines true when a team changes.
 - **Lord Graves is from Conga now**, so nine lords are, and only Lady Hollow is from Eldrazi. It has three wild pets left, so she keeps the two Hellhounds in both teams.
 - **Levels**: six lords kept theirs. On 2026-12-26 the owner asked for the lords out of place to be fixed. Average levels went from 3.2 to 2.7 for Trotter, 2.6 to 2.2 for Weathervane, 3.2 to 3.5 for Hollow and 3.1 to 3.9 for Cinder. No team changed.

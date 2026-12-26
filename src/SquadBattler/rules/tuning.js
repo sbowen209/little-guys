@@ -66,14 +66,14 @@ export const TUNING = {
   /** The share of those that go for an empty cell for sure. The rest go for any other cell, and may hit someone there. */
   DISTRACTED_EMPTY: 0.5,
   /** What sets off a Quill Trap gains this many Quills. */
-  TRAP_QUILLS: 40,
+  TRAP_QUILLS: 46,
   /** What Shunt leaves of a full special meter. */
   SHUNT_CHARGE: 50,
   /** A unit under the Cackling Curse deals this share of its damage. */
   CACKLED_DAMAGE: 0.5,
 
   /** What Knighting adds to every stat, each time. */
-  KNIGHTED: 0.08,
+  KNIGHTED: 0.07,
 
   /** Extra damage from one sharp blade to whoever has its mark. */
   SHARP: 0.5,
@@ -91,7 +91,7 @@ export const TUNING = {
   PUNCH_DRUNK: 0.06,
 
   /** Soul Toll: extra damage per Soul. */
-  SOUL_POWER: 0.06,
+  SOUL_POWER: 0.12,
 
   /** Lost from both defences per Damp stack, down to the floor. */
   DAMP_DEFENCE: 8,

@@ -32,17 +32,17 @@ const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity
  * `hearts` is how much a Healer's Heal Charges heal, at level 1.
  * `art` and `faces` ('left' or 'right') give it a picture of its own, and the Pet Battler keeps its old one.
  */
-export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, sink = 0, boss = false, variantOf, ...kit }) => {
+export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, sink = 0, boss = false, shelved = false, variantOf, ...kit }) => {
   const { offensive, defensive } = card.typing;
   const kind = kit.kind ?? attackKind(offensive);
   const defenceType = kit.defends ?? defensive;
   const type = kit.strikes ?? (offensive === ELEMENT.PHYSICAL ? defenceType : offensive);
   return {
     id: card.id,
-    name, about, size, sink, boss, variantOf,
-    /** Virgil's pets have a name of their own. A wild pet goes by its species. */
+    name, about, size, sink, boss, shelved, variantOf,
+    /** The farm pets have a name of their own. A wild pet goes by its species. */
     region: regionOf(card.id),
-    /** The level Virgil's pets fight at. A wild pet's comes from its team. */
+    /** The level the farm pets fight at. A wild pet's comes from its team. */
     level,
     species: card.species ?? SPECIES[card.baseSpeciesId]?.name ?? name,
     art: kit.art ?? card.art,

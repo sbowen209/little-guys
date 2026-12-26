@@ -8,10 +8,11 @@ import os from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { createRng } from '../../Pets/engine/rng.js';
 import { unitDef } from '../rules/simulate.js';
-import { PETS } from '../data/pets.js';
-import { ENEMIES } from '../data/enemies.js';
+import { PET_IDS } from '../data/pets.js';
+import { VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
 
-export const ALL = [...Object.keys(PETS), ...Object.keys(ENEMIES)];
+/** Everyone in play. Shelved pets are not measured, and nobody is measured with them. */
+export const ALL = [...PET_IDS, ...WILD_IDS, ...VARIANT_IDS];
 /** One point of power, in share of fights won. */
 export const POINT = 0.04;
 

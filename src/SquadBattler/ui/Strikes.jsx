@@ -1,5 +1,5 @@
 /**
- * How the pets of Conga fight: a mark for what each attack does to whoever it hits, and a passage for
+ * How the pets of Konga fight: a mark for what each attack does to whoever it hits, and a passage for
  * what crosses the sand. looks.js says which move has which, and Fx.jsx draws them over the units.
  * What comes out of the ground is in Behind.jsx, behind the units.
  *

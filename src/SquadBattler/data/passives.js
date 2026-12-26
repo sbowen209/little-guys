@@ -13,7 +13,8 @@
  *   dodge          number           its chance to take nothing from an attack
  *   actsFirst      true             takes its turn before anyone else in the round
  *   draws          number           how much of an ally's chance to be picked this Tank takes over, next to the usual
- *   takesOff       'status'         a debuff it takes off an ally the moment it lands.   onTakenOff  ({ self, ally, battle })
+ *   takesOff       'status'         a debuff it takes off an ally the moment it lands, always or with a `takesOffChance`.
+ *                                   onTakenOff  ({ self, ally, battle })
  *   dealt          ({ self, target, basic, move, battle })  -> multiplier on damage dealt
  *   taken          ({ self, attacker, battle })       -> multiplier on damage taken
  *   shelters       ({ self, ally, battle })           -> multiplier on damage an ally takes from an attack
@@ -58,22 +59,24 @@ import { ROLE } from '../../Pets/data/constants.js';
 const percent = (n) => `${Math.round(n * 100)}%`;
 
 /** Lovey and Dovey: how much less Dovey takes, and the share of their damage that shields the other. Apart, and side by side. */
-const [SHELTER, SHELTER_BESIDE] = [0.15, 0.25];
-const [SHARED, SHARED_BESIDE] = [0.1, 0.15];
+const [SHELTER, SHELTER_BESIDE] = [0.1, 0.16];
+const [SHARED, SHARED_BESIDE] = [0.08, 0.1];
 /** A target on its own takes this much more from Solar Mane. */
-const LONE = 0.1;
+const LONE = 0.15;
 /** Its chance to blind a neighbour. The notes have it every time, which was worth three points of power. */
 const DAZZLE = 0.5;
+/** Its chance to take a Burn off an ally. The notes have it every time, which left Fluffy and Emboar nothing to do. */
+const DOUSE = 0.5;
 const BURST_PER_STACK = 6;
 const SPIKED_STEP = 4;
 const SPIKED_MAX = 40;
 const STOMACH = 15;
-const FEAST = 26;
-const FEAST_HEAL = 45;
+const FEAST = 32;
+const FEAST_HEAL = 55;
 const BLOOM = 80;
 const GEYSER = 14;
-const STORM = 8;
-const RALLY = 30;
+const STORM = 6;
+const RALLY = 20;
 const CUTS = 2;
 const SHARP = 1 + T.SHARP;
 const SHUNTS_EVERY = 3;
@@ -113,7 +116,7 @@ const versusHurt = (times) => ({
 });
 
 export const PASSIVES = {
-  /* ── Virgil's pets ──────────────────────────────────────────────── */
+  /* ── The farm pets ──────────────────────────────────────────────── */
   hellfire: burnsOnHit(1 / 2, '1 in 2'),
   hell_flames: burnsHurt(2, 'twice as much as'),
   intimidating: versusHealthy(1.5),
@@ -362,7 +365,7 @@ export const PASSIVES = {
   /* No notes: ours. */
   nine_lives: {
     name: 'Nine Lives',
-    text: `Has nine lives. When it would be knocked out it loses 1 to ${LIVES_DIE} of them instead, a die roll. With any left it leaps to a random free cell, and gets back a ninth of its health for every life it still has.`,
+    text: `Has nine lives. When it would be knocked out it loses 1 to ${LIVES_DIE} of them instead, a die roll. With any left it leaps to a random free cell, gets back a ninth of its health for every life it still has, and gains 1 Strength.`,
     legendary: true,
     tally: { icon: 'lives', hex: '#e07a12', label: 'Lives left', most: LIVES, count: livesOf, say: (n) => `${n} of its nine lives left` },
     onFalling: ({ self, battle }) => {
@@ -371,7 +374,7 @@ export const PASSIVES = {
     },
     onSaved: ({ self, battle }) => {
       const to = battle.rng.pick(battle.freeCells(self.side)) ?? self.cell;
-      battle.effect(self, 'Nine Lives', () => { battle.move(self, to); battle.revive(self, livesOf(self) / LIVES); }, [to], self.side);
+      battle.effect(self, 'Nine Lives', () => { battle.move(self, to); battle.revive(self, livesOf(self) / LIVES); battle.inflict(self, self, { status: 'strength' }); }, [to], self.side);
     },
   },
 
@@ -444,15 +447,15 @@ export const PASSIVES = {
 
   pack_hunter: {
     name: 'Pack Hunter',
-    text: 'Goes for enemies already damaged this round, the most hurt first, and does 8% more damage for each time they were.',
+    text: 'Goes for enemies already damaged this round, the most hurt first, and does 10% more damage for each time they were.',
     attack: { pick: 'hurt' },
-    dealt: ({ target }) => 1 + target.hurt * 0.08,
+    dealt: ({ target }) => 1 + target.hurt * 0.1,
   },
 
   chain_lightning: {
     name: 'Chain Lightning',
-    text: 'Basic attacks have a 1 in 3 chance to jump to another enemy for 60% damage. Every jump can jump again.',
-    attack: { shape: 'leap', leap: { chances: [1 / 3], keep: 0.6 } },
+    text: 'Basic attacks have a 1 in 3 chance to jump to another enemy for 50% damage. Every jump can jump again.',
+    attack: { shape: 'leap', leap: { chances: [1 / 3], keep: 0.5 } },
   },
 
   thunder_storm: {
@@ -507,8 +510,8 @@ export const PASSIVES = {
 
   twin_heads: {
     name: 'Twin Heads',
-    text: 'Basic attacks also hit one unit beside the target in the same column, for 70% damage, if nobody stands in front of it.',
-    attack: { shape: 'twin', spill: 0.7 },
+    text: 'Basic attacks also hit one unit beside the target in the same column, for 75% damage, if nobody stands in front of it.',
+    attack: { shape: 'twin', spill: 0.75 },
   },
 
   rivalry: {
@@ -553,8 +556,8 @@ export const PASSIVES = {
 
   gore: {
     name: 'Gore',
-    text: 'Basic attacks also hit the enemy right behind the target, for 60% damage.',
-    attack: { shape: 'pierce', spill: 0.6 },
+    text: 'Basic attacks also hit the enemy right behind the target, for 50% damage.',
+    attack: { shape: 'pierce', spill: 0.5 },
   },
 
   bone_thrust: {
@@ -634,9 +637,9 @@ export const PASSIVES = {
 
   thunder_charged: {
     name: 'Thunder-Charged',
-    text: 'Cannot be stunned. When an ally is stunned, it gains 1 Energized, 1 Strength and 1 Block.',
+    text: 'Cannot be stunned. When an ally is stunned, it gains 1 Energized, 1 Strength and 1 Block, each only if it has none.',
     immuneTo: 'stun',
-    onAllyStunned: ({ self, battle }) => { for (const status of ['energized', 'strength', 'block']) battle.inflict(self, self, { status }); },
+    onAllyStunned: ({ self, battle }) => { for (const status of ['energized', 'strength', 'block']) if (!self.status[status]) battle.inflict(self, self, { status }); },
   },
 
   electro_shock: {
@@ -689,10 +692,11 @@ export const PASSIVES = {
 
   heat_shield: {
     name: 'Heat Shield',
-    text: 'Cannot be burned. When an ally gains Burn, it takes it off at once and gains 1 Strength.',
+    text: `Cannot be burned. When an ally gains Burn, it has a ${percent(DOUSE)} chance to take it off at once and gain 1 Strength, unless it has some already.`,
     immuneTo: 'burn',
     takesOff: 'burn',
-    onTakenOff: ({ self, battle }) => battle.inflict(self, self, { status: 'strength' }),
+    takesOffChance: DOUSE,
+    onTakenOff: ({ self, battle }) => { if (!self.status.strength) battle.inflict(self, self, { status: 'strength' }); },
   },
 
   goose_goons: {

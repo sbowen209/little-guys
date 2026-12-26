@@ -9,7 +9,7 @@
  *   1. PETS   one pet raised to level 2, 3 and 4 while the other nine stay at level 1, in the same
  *             fights each time. `a level` is what one is worth in points of power (4% more wins)
  *   2. TEAMS  a lord's first two teams, everyone in them at one level and no Ace, against five
- *             random pets of Virgil's at his own levels, seated sensibly. The lord's share of fights won
+ *             random farm pets at their own levels, seated sensibly. The lord's share of fights won
  */
 
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -25,7 +25,7 @@ const TEAM_LEVELS = [1, 2, 3, 4, 5, 6];
 /** These two are meant to gain more than the rest, by 15 to 25%. Everyone else, within 20% of the average. */
 const FAST = { birthday_phoenix: 1.2, fruit_punch: 1.2 };
 const SPREAD = 0.2;
-/** The four lords whose teams should be close to Virgil's at level 3. */
+/** The four lords whose teams should be close to the farm pets' at level 3. */
 const LOWEST = 4;
 
 /* ── WORK DONE IN A WORKER ───────────────────────────────────────── */
@@ -110,7 +110,7 @@ async function reportTeams() {
   const jobs = LORDS.flatMap((_, lord) => TEAM_LEVELS.flatMap((level) => Array.from({ length: PARTS }, (__, part) => ({ job: 'team', lord, level, fights: 1200, from: 400 + part * 97 + lord }))));
   const done = await runJobs(import.meta.url, 'levels', jobs);
   const share = LORDS.map((_, lord) => TEAM_LEVELS.map((level) => mean(done.filter((__, i) => jobs[i].lord === lord && jobs[i].level === level))));
-  console.log('\nTEAMS  how often a lord beats five random pets of Virgil\'s, with the whole team at one level');
+  console.log('\nTEAMS  how often a lord beats five random farm pets, with the whole team at one level');
   console.log(`  ${''.padEnd(24)}${TEAM_LEVELS.map((level) => `L${level}`.padStart(5)).join(' ')}`);
   LORDS.forEach((lord, i) => console.log(`  ${lord.name.padEnd(24)}${share[i].map(pct).join(' ')}`));
   console.log(`  ${'The lowest four'.padEnd(24)}${TEAM_LEVELS.map((_, k) => pct(mean(share.slice(0, LOWEST).map((row) => row[k])))).join(' ')}   meant to be 45 to 50% at level 3\n`);
