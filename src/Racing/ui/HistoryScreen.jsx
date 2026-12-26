@@ -45,8 +45,8 @@ export default function HistoryScreen({ saved, mounts, replays, onWatch, onRemov
   const [shown, setShown] = useState(PAGE);
   const { races, examples } = saved;
   const all = [...races, ...examples];
-  const mine = Object.values(mounts);
-  const earned = mine.reduce((n, m) => n + m.earned, 0);
+  const mine = Object.entries(mounts);
+  const earned = mine.reduce((n, [, m]) => n + m.earned, 0);
   return (
     <main className="sq-page rc-history">
       <header className="sq-pagehead">
@@ -56,8 +56,8 @@ export default function HistoryScreen({ saved, mounts, replays, onWatch, onRemov
       </header>
       <section className="rc-totals" aria-label="All circuits">
         <div className="rc-totals__sum"><span>Winnings</span><Money of={earned} /></div>
-        {mine.map((mount) => (
-          <div key={mount.name}><Mount look={mount.look} /><p><b>{mount.name}</b><span>{mount.won} won, {mount.lost} lost</span></p><Money of={mount.earned} /></div>
+        {mine.map(([id, mount]) => (
+          <div key={id}><Mount look={mount.look} /><p><b>{mount.name}</b><span>{mount.won} won, {mount.lost} lost</span></p><Money of={mount.earned} /></div>
         ))}
       </section>
       {all.length ? (

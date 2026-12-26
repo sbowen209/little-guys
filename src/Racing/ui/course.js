@@ -146,6 +146,8 @@ export const courseFor = ({ width: across, height: down, top, bottom, tall = dow
 
 const text = (points) => points.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
 export const pathOf = (points) => `M${text(points)}`;
+/** Where a mount stands: { at, over } is its state in a beat. */
+export const spotOf = (course, { at, over }, lane) => course.spot(stepOf(at, over), lane);
 /** Part of the track as a shape, between two steps and two lanes. */
 export const bandOf = (course, from, to, inside = -0.5, outside = 1.5) => `M${text(course.line(from, to, inside))}L${text(course.line(from, to, outside).reverse())}Z`;
 

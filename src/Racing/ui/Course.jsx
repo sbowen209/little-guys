@@ -3,14 +3,16 @@
  * Reinhart between two fires, and the dirt track with its rails, jumps and turns. Drawn for the
  * screen it is on (course.js), and only again when that changes.
  *
- * The crowd is a layer of its own so it can jump (is-roar in race.css) without the rest being drawn
- * again. A `still` course is a single picture, for phones.
+ * Whatever moves is a small picture of its own over the large ones: the crowd, Juri, the sails and the
+ * fires (Live). Inside the course, each would have the browser draw that part of it again for every
+ * frame. A `still` course is a single picture, for phones, and nothing in it moves.
  */
 
 import { memo } from 'react';
 import { assetUrl } from '../../utils/assets.js';
 import { smallArt } from '../../SquadBattler/ui/art.js';
 import { TRACK, inTurn } from '../rules/track.js';
+import Loop from './Loop.jsx';
 import { FEATURES, PARTS, STEPS, bandOf, jumpStep, pathOf, stepOf } from './course.js';
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -35,14 +37,17 @@ const Defs = () => (
 
 const Cloud = ({ x, y, k }) => <g transform={`translate(${x} ${y}) scale(${k})`} fill="#fff" opacity="0.9"><ellipse rx="62" ry="17" /><ellipse cx="-20" cy="-13" rx="28" ry="20" /><ellipse cx="17" cy="-18" rx="33" ry="25" /></g>;
 
-function Windmill({ x, y }) {
+/** A small picture over the course. `box` is the part of the course it covers: [x, y, width, height]. */
+const Live = ({ box: [x, y, width, height], className = '', loop, children }) => <Loop as="svg" of={loop} className={`rc-live ${className}`} style={{ left: x, top: y, width, height }} viewBox={`${f(x)} ${f(y)} ${f(width)} ${f(height)}`}>{children}</Loop>;
+
+const Sails = ({ x, y }) => <g transform={`translate(${f(x)} ${f(y)})`}>{range(4).map((i) => <path key={i} transform={`rotate(${i * 90 + 20} 0 -60)`} d="M-1.500-60V-106M0-104h11v34H0" stroke="#7a4d28" strokeWidth="2.500" fill="#fffaf0" />)}</g>;
+
+function Windmill({ x, y, still }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <path d="M-15 0L-9-58H9L15 0Z" fill="#f4ead2" /><path d="M9-58L15 0H4L2-58Z" fill="#d9c9a4" />
       <path d="M-12-57L0-75L12-57Z" fill="#b8452f" /><path d="M-4 0v-14a4 4 0 0 1 8 0V0Z" fill="#7a4d28" />
-      <g className="rc-sails" style={{ transformOrigin: '0px -60px' }}>
-        {range(4).map((i) => <path key={i} transform={`rotate(${i * 90 + 20} 0 -60)`} d="M-1.500-60V-106M0-104h11v34H0" stroke="#7a4d28" strokeWidth="2.500" fill="#fffaf0" />)}
-      </g>
+      {still && <Sails x={0} y={0} />}
     </g>
   );
 }
@@ -104,29 +109,33 @@ function StandFront({ from, to, foot, wall, roof }) {
   );
 }
 
-function Fire({ x, y, k = 1 }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${k})`}>
-      <path d="M-13-8h26l-5 14h-16zM-3 6h6v26h-6zM-10 32h20v6h-20z" fill="#5a5044" />
-      <g className="rc-fire">
-        <path d="M0-46c3 11 13 17 13 28a13 12 0 0 1-26 0c0-9 8-13 13-28Z" fill="#f28a2e" /><path d="M0-31c2 7 7 9 7 15a7 7 0 0 1-14 0c0-6 5-8 7-15Z" fill="#ffd95e" />
-      </g>
-    </g>
-  );
-}
+const Flame = () => <><path d="M0-46c3 11 13 17 13 28a13 12 0 0 1-26 0c0-9 8-13 13-28Z" fill="#f28a2e" /><path d="M0-31c2 7 7 9 7 15a7 7 0 0 1-14 0c0-6 5-8 7-15Z" fill="#ffd95e" /></>;
 
-/** The commentator's box, with Juri in it. */
-function Box({ x, y }) {
+const Fire = ({ x, y, still }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path d="M-13-8h26l-5 14h-16zM-3 6h6v26h-6zM-10 32h20v6h-20z" fill="#5a5044" />
+    {still && <Flame />}
+  </g>
+);
+
+/** The commentator's box, with Juri in it: what is behind her, her, and what is in front. */
+const boxOf = ({ course, stand }) => ({ x: Math.max(112, stand.from - 128), y: course.top + 2 });
+const Juri = () => <image href={assetUrl(smallArt('/images/characters/Juri.webp'))} x="-48" y="-170" width="104" height="112" preserveAspectRatio="xMidYMax meet" />;
+const Desk = () => <><path d="M-42-84h84v24h-84z" fill="#fbf1da" stroke="#c2ab7c" strokeWidth="2" /><path d="M-42-72h84" stroke="#d8432e" strokeWidth="6" strokeDasharray="12 12" /></>;
+function Box({ x, y, still }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <path d="M-34 0L-28-62M34 0L28-62M-32-20L30-50M32-20L-30-50" stroke="#7a4d28" strokeWidth="6" strokeLinecap="round" />
-      <image className="rc-juri" href={assetUrl(smallArt('/images/characters/Juri.webp'))} x="-48" y="-170" width="104" height="112" preserveAspectRatio="xMidYMax meet" />
-      <path d="M-42-84h84v24h-84z" fill="#fbf1da" stroke="#c2ab7c" strokeWidth="2" /><path d="M-42-72h84" stroke="#d8432e" strokeWidth="6" strokeDasharray="12 12" />
+      {still && <Juri />}
+      <Desk />
     </g>
   );
 }
 
-function Sky({ course, stand }) {
+/** Where the windmill stands. */
+const millOf = ({ width, top }) => ({ x: width - 62, y: top - 90 });
+
+function Sky({ course, stand, still }) {
   const { width, top, tall } = course;
   const horizon = top - 34;
   const hill = (points, fill) => <path d={`M0 ${horizon + 40}V${horizon - points[0]}${points.slice(1).map((h, i) => { const x = (width * (i + 1)) / (points.length - 1); const half = width / (points.length - 1) / 2; return `C${f(x - half)} ${f(horizon - points[i])} ${f(x - half)} ${f(horizon - h)} ${f(x)} ${f(horizon - h)}`; }).join('')}V${horizon + 40}Z`} fill={fill} />;
@@ -136,7 +145,7 @@ function Sky({ course, stand }) {
       <Cloud x={width * 0.14} y={course.roof + 34} k={0.95} /><Cloud x={width * 0.83} y={course.roof + 26} k={1.15} />{!tall && <Cloud x={width * 0.66} y={course.roof - 14} k={0.7} />}
       {hill([96, 62, 118, 70, 128, 84, 108], '#a9cfc6')}
       {hill([58, 92, 40, 76, 50, 98, 54], '#8fbf7f')}
-      {!tall && <Windmill x={width - 62} y={horizon - 56} />}
+      {!tall && <Windmill {...millOf(course)} still={still} />}
       {range(Math.ceil(width / 36) + 1).map((i) => <circle key={i} cx={i * 36 + ((i * 7) % 5) * 5} cy={horizon - 2 + (i % 4) * 4} r={19 + (i % 5) * 5} fill={['#4a8f38', '#5aa544', '#3f7a2e', '#68b84e'][i % 4]} />)}
       <Stand {...stand} />
     </>
@@ -311,18 +320,19 @@ function Beds({ course }) {
   ));
 }
 
-function Statue({ course, stand }) {
-  const { width, tall } = course;
-  // Beside the grandstand, or in front of it where there is no room.
-  const x = tall ? width / 2 : Math.min(width - 150, stand.to + 122);
-  const y = stand.foot + 14;
-  const k = tall ? 0.86 : 1;
+/** Beside the grandstand, or in front of it where there is no room. */
+const statueOf = ({ course: { width, tall }, stand }) => ({ x: tall ? width / 2 : Math.min(width - 150, stand.to + 122), y: stand.foot + 14, k: tall ? 0.86 : 1 });
+/** The fires on either side of it, from its middle. */
+const FIRES = [[-82, -34], [82, -34]];
+
+function Statue({ course, stand, still }) {
+  const { x, y, k } = statueOf({ course, stand });
   return (
     <g transform={`translate(${x} ${y}) scale(${k})`}>
       <ellipse cy="3" rx="96" ry="13" fill="#3f6a22" opacity="0.5" />
       <path d="M-62 2h124v-13h-124zM-50-11h100v-13h-100z" fill="url(#rcStone)" stroke="#8f8266" strokeWidth="1.500" />
       <image href={assetUrl(smallArt('/images/characters/Reinhart_Statue.webp'))} x="-66" y="-158" width="132" height="140" preserveAspectRatio="xMidYMax meet" />
-      <Fire x={-82} y={-34} /><Fire x={82} y={-34} />
+      {FIRES.map(([left, up]) => <Fire key={left} x={left} y={up} still={still} />)}
     </g>
   );
 }
@@ -333,14 +343,15 @@ function Course({ course, still = false, signs = true }) {
   const { width, height, tall } = course;
   const stand = standOf(course);
   const view = { viewBox: `0 0 ${f(width)} ${f(height)}`, width, height };
-  const behind = <Sky course={course} stand={stand} />;
+  const behind = <Sky course={course} stand={stand} still={still} />;
   const crowd = stand.rows.map((y, row) => <CrowdRow key={row} row={row} from={stand.from} to={stand.to} y={y} />);
+  const box = tall ? null : boxOf({ course, stand });
   const front = (
     <>
       <StandFront {...stand} />
       <Lawn course={course} />
-      {!tall && <Box x={Math.max(112, stand.from - 128)} y={course.top + 2} />}
-      <Statue course={course} stand={stand} />
+      {box && <Box {...box} still={still} />}
+      <Statue course={course} stand={stand} still={still} />
       <Beds course={course} />
       <Track course={course} />
       <Rail course={course} t={-0.55} /><Rail course={course} t={1.56} />
@@ -350,11 +361,24 @@ function Course({ course, still = false, signs = true }) {
     </>
   );
   if (still) return <svg className="rc-course" {...view} aria-hidden="true"><Defs />{behind}{crowd}{front}</svg>;
+  const mill = millOf(course);
+  const statue = statueOf({ course, stand });
   return (
     <div className="rc-course" aria-hidden="true">
       <svg {...view}><Defs />{behind}</svg>
-      {crowd.map((row, i) => <svg key={i} className={`rc-crowd rc-crowd--${i}`} {...view}>{row}</svg>)}
+      {!tall && <Live className="rc-sails" box={[mill.x - 50, mill.y - 110, 100, 100]}><Sails {...mill} /></Live>}
+      {crowd.map((row, i) => <Live key={i} className={`rc-crowd rc-crowd--${i}`} box={[stand.from, stand.rows[i] - 14, stand.to - stand.from, 46]}>{row}</Live>)}
       <svg {...view}>{front}</svg>
+      {box && (
+        <>
+          <Live className="rc-juri" box={[box.x - 60, box.y - 172, 120, 116]}><g transform={`translate(${f(box.x)} ${f(box.y)})`}><Juri /></g></Live>
+          <Live box={[box.x - 46, box.y - 88, 92, 32]}><g transform={`translate(${f(box.x)} ${f(box.y)})`}><Desk /></g></Live>
+        </>
+      )}
+      {FIRES.map(([left, up]) => {
+        const [x, y] = [statue.x + left * statue.k, statue.y + up * statue.k];
+        return <Live key={left} loop="fire" className="rc-fire" box={[x - 16 * statue.k, y - 48 * statue.k, 32 * statue.k, 44 * statue.k]}><g transform={`translate(${f(x)} ${f(y)}) scale(${statue.k})`}><Flame /></g></Live>;
+      })}
     </div>
   );
 }

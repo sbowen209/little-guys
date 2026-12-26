@@ -71,11 +71,12 @@ const workings = ({ throw: { plus }, value, halved, spaces: moved }) => [
 
 /**
  * The dice of a beat as they fell, before anything is added: { stat, sides, values, kept }. `kept` is
- * the one that counts. Before a roll the values are null, and without dice there is nothing.
+ * the one that counts. Before a roll the values are null, and without dice there is nothing. A move, a
+ * leap and a fall show the roll they come from, `since`.
  */
 export const diceOf = (beat, since) => {
   if (beat.type === 'first') return beat.how === 'roll' ? { stat: 'jump', sides: beat.dice[0], values: beat.rolls, kept: beat.actor } : null;
-  const roll = beat.type === 'move' && !beat.glide ? since : beat;
+  const roll = beat.throw || beat.glide === true ? beat : since;
   if (!roll?.throw) return null;
   const { stat, sides, plus, twice } = roll.throw;
   const bonus = plus.reduce((n, [, amount]) => n + amount, 0);
@@ -113,6 +114,9 @@ export const sayBeat = (beat, racers, since) => {
     default: return say('');
   }
 };
+
+/** What a roll says until its dice have landed, or null for a beat that has nothing to hide. */
+export const sayBefore = (beat) => (beat.type === 'roll' || beat.type === 'jump' ? `Rolls ${STATS[beat.throw.stat].label}` : null);
 
 /** The few words that rise from a mount: [[words, tone]], or null. */
 export const popOf = (beat) => {

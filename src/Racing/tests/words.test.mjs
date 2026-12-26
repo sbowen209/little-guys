@@ -9,9 +9,8 @@ import assert from 'node:assert/strict';
 import { runRace } from '../rules/race.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { FEATURES } from '../ui/course.js';
-import { FEATURE_TEXT, chanceOf, diceOf, leadText, money, nextJump, popOf, sayBeat, signed, statusesOf, turnsIn } from '../ui/describe.js';
+import { FEATURE_TEXT, chanceOf, diceOf, leadText, money, nextJump, popOf, sayBeat, sayBefore, signed, statusesOf, turnsIn } from '../ui/describe.js';
 import { recapOf, recapRows } from '../ui/recap.js';
-import { holdFor, travelTime } from '../ui/timing.js';
 import { PASSIVE_IDS } from '../data/passives.js';
 
 const RACES = Array.from({ length: 250 }, (_, seed) => {
@@ -23,7 +22,7 @@ const RACES = Array.from({ length: 250 }, (_, seed) => {
 const words = (list) => list.map(([text]) => text).join(' ');
 const broken = /undefined|NaN|null|\[object/;
 
-test('every beat has a title, clean words and a time on screen', () => {
+test('every beat has a title and clean words', () => {
   const seen = new Set();
   for (const { race, racers } of RACES) {
     let since = null;
@@ -32,7 +31,8 @@ test('every beat has a title, clean words and a time on screen', () => {
       const { title, notes } = sayBeat(beat, racers, since);
       const all = `${title} ${words(notes)} ${words(popOf(beat) ?? [])}`;
       assert.ok(title && !broken.test(all), `${beat.type}: ${all}`);
-      assert.ok(holdFor(beat) >= 100 && travelTime(beat) <= holdFor(beat), `${beat.type} stays ${holdFor(beat)}`);
+      const before = sayBefore(beat);
+      assert.ok(before === null ? !['roll', 'jump'].includes(beat.type) : !/\d/.test(before), `${beat.type} says ${before} before the dice land`);
       for (const [side, racer] of racers.entries()) {
         assert.ok(!broken.test(JSON.stringify(statusesOf(beat.racers[side])).replaceAll('null', '')));
         const jump = nextJump(racer, beat.racers[side]);

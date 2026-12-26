@@ -126,6 +126,11 @@ export const storeSaved = (saved) => Object.entries(writeSaved(saved)).forEach((
 /** Before the cloud changes anything here for the first time: a copy of what there was, which nothing reads or removes. */
 export const keepCopy = () => { if (!get(COPY_KEY)) set(COPY_KEY, JSON.stringify({ [MOUNTS_KEY]: get(MOUNTS_KEY), [RACES_KEY]: get(RACES_KEY) })); };
 
+/** The speed races were last watched at, for the next one. */
+const SPEED_KEY = 'racing_speed_v1';
+export const loadSpeed = (speeds) => { const speed = Number(get(SPEED_KEY)); return speeds.includes(speed) ? speed : speeds[0]; };
+export const storeSpeed = (speed) => set(SPEED_KEY, String(speed));
+
 /** One side of a race, checked. Its abilities stay in the order they were in. */
 function readRacer({ look, name, level, racingStats: { speed, jump, turning }, passives }) {
   const mount = cleanMount({ look, name, level, speed, jump, turning, passives });

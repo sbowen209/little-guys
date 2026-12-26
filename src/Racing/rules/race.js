@@ -33,14 +33,17 @@ const START = { at: 0, over: false, slowed: false, charged: false, resilient: fa
 
 const sum = (plus) => plus.reduce((n, [, amount]) => n + amount, 0);
 
-/** `entrants` are two of { racingStats: { speed, jump, turning }, passives }. `roll(sides)` rolls one die. */
-export function runRace(entrants, roll = diceFrom(Math.random)) {
+/**
+ * `entrants` are two of { racingStats: { speed, jump, turning }, passives }. `roll(sides)` rolls one die.
+ * Without `record` it is the same race, but keeps no beats: for running thousands only to see who wins.
+ */
+export function runRace(entrants, roll = diceFrom(Math.random), { record = true } = {}) {
   const racers = entrants.map((entrant) => ({ ...START, used: [], stats: entrant.racingStats, passives: entrant.passives ?? [] }));
   const beats = [];
   let round = 1;
 
   const seen = ({ at, over, slowed, charged, resilient, strides, turns, used }) => ({ at, over, slowed, charged, resilient, strides, turns, used: [...used] });
-  const beat = (type, actor, more) => beats.push({ type, round, actor, racers: racers.map(seen), ...more });
+  const beat = record ? (type, actor, more) => { beats.push({ type, round, actor, racers: racers.map(seen), ...more }); } : () => {};
   const has = (racer, passive) => racer.passives.includes(passive);
   /** True the first time, for passives that work once in a race. */
   const once = (racer, passive) => {

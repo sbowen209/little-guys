@@ -1,5 +1,6 @@
 /** After a race: who won and why. Between the heats of a circuit it is also where the next one starts. */
 
+import { useEffect } from 'react';
 import { nextHeat, profitOf } from '../rules/circuit.js';
 import { ConfirmButton } from '../../SquadBattler/ui/Basics.jsx';
 import { money, percent, spaces } from './describe.js';
@@ -8,6 +9,20 @@ import { Money, Pair } from './Parts.jsx';
 import Mount from './Mount.jsx';
 import RaceIcon from './RaceIcon.jsx';
 import { useUmbra } from './useUmbra.js';
+
+/** Enter goes on to the next race, from anywhere but a button, which does what it says. */
+function useEnter(goOn) {
+  useEffect(() => {
+    if (!goOn) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Enter' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('a, button, input, dialog')) return;
+      e.preventDefault();
+      goOn();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goOn]);
+}
 
 /** How often this mount would beat this rival. Worked out after the race, so it never helps with a bet. */
 function Umbra({ racers }) {
@@ -59,10 +74,11 @@ function Verdict({ last, line, children }) {
 }
 
 export function QuickResult({ last, onAgain, onWatch, onChange }) {
+  useEnter(onAgain);
   return (
     <main className={`sq-page sq-page--result ${last.race.winner === 0 ? 'is-win' : 'is-loss'}`}>
       <Verdict last={last}>
-        <button type="button" className="sq-btn sq-btn--go" onClick={onAgain}>Race again</button>
+        <button type="button" className="sq-btn sq-btn--go" title="Race again (Enter)" onClick={onAgain}>Race again</button>
         <Watch onWatch={onWatch} />
         <button type="button" className="sq-btn sq-btn--quiet" onClick={onChange}>Change mounts</button>
       </Verdict>
@@ -87,10 +103,11 @@ function Heat({ heat, index, result, next }) {
 export default function CircuitBoard({ circuit, last, onRun, onWatch, onEnd }) {
   const next = nextHeat(circuit);
   const over = next < 0;
+  useEnter(over ? null : onRun);
   const { heats, results, practice } = circuit;
   const total = profitOf(circuit);
   const won = results.filter((r) => r.won).length;
-  const run = !over && <button type="button" className="sq-btn sq-btn--go" onClick={onRun}>{results.length ? `Run heat ${next + 1}` : 'Run the first heat'}</button>;
+  const run = !over && <button type="button" className="sq-btn sq-btn--go" title="Run the next heat (Enter)" onClick={onRun}>{results.length ? `Run heat ${next + 1}` : 'Run the first heat'}</button>;
   const end = over
     ? <button type="button" className="sq-btn sq-btn--go" onClick={onEnd}>New circuit</button>
     : <ConfirmButton ask="Really stop here?" onConfirm={onEnd}>Stop the circuit</ConfirmButton>;

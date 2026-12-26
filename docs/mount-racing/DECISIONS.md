@@ -9,6 +9,18 @@ The rules of a race are in `Racing.md` at the top of the repo.
 - It takes the place of the old racing option in the menu. Live since 2026-12-25.
 - Two chats built it at once. The owner asked for the best of both in one: see below.
 
+## What the owner asked for on 2026-12-26
+"The race is now a little too slow because of the dice rolling. I like the core idea, but can you find little ways to speed up time?" And: improve the
+interface, fix bugs and optimize. The rules, dice and outcomes are still as they were. How it was done is not confirmed:
+- **A race takes about 68 seconds at 1x on average, down from 112.** 1x, 2x and 4x are still there.
+- One throw is one movement: the die shakes, lands and the mount is off, in one bubble.
+- Turns overlap: the next mount takes its die while the last one is still coming in, or getting up.
+- Time goes to what is new. The first time an ability, a fall or a lost space comes up there is time to read it, after that it is quick. The first two
+  rounds are a little calmer. A throw that could win takes longer, whether it does or not.
+- Nothing tells a roll before the dice land: not the bar, the track, the sparks of Super Charged or the colour of the number.
+- The speed you choose is kept on the device (`racing_speed_v1`). At the finish, Skip, a click or a key goes on to the result, and Enter starts the next race.
+- All times are in `ui/timing.js`, and what is on screen in each beat in `ui/scenes.js`. `scenes.test.mjs` holds the pace to 55 to 75 seconds.
+
 ## The best of two versions
 This is the version from `claude/mount-racing-d993e1`, for its race screen, its map, the plan of a circuit on one page and its pages.
 From `claude/mount-racing-1fbfeb` came: a record you type in is kept apart from races run, watching a race again, a colour for every number
@@ -74,6 +86,19 @@ Measured with `rules/umbra.js` on 300 rivals for each mount.
 - Broken data in storage stopped the page from opening.
 - The log opened out of sight, because pausing stopped it while it faded in. Fights in the Squad Battler had the same bug.
 
+On 2026-12-26:
+- The bar said "Moves 8" while the die was still rolling, and the track lit up the spaces.
+- Skip while paused made a mount run its last move again at the finish. A new window size did so too, and let a paused mount run.
+- Closing the log started a race that was paused before it was opened. Fights in the Squad Battler still do this.
+- After a click on a speed button, Space pressed that button again and did not pause. Ctrl and a number changed the speed.
+- Ctrl and a click on a tab opened it in a new tab and moved this page too. Fixed for the Squad Battler's tabs as well, not for the cards on its home page.
+- A name jumped over the other mount's face as its mount set off, and the winner's name was behind the banner.
+
+## Keeping it light
+- What moves all the time must not be inside the large drawing of the course, or the browser draws that part again for every frame. See `Live` in `Course.jsx`.
+- Short movements that repeat are in `ui/loops.js`, not in CSS: React listens for the event a CSS animation sends after every cycle, so each one wakes the page.
+- With both, a second of racing went from 132 to 88 milliseconds of work for the page, and from 43 to 5 layouts.
+
 ## Testing
 All in Git Bash, from the repo root.
 
@@ -83,6 +108,7 @@ All in Git Bash, from the repo root.
 | `race.test.mjs` | 3,000 races against the first version's own code (`tests/original/`), with the same rolls |
 | `save.test.mjs`, `circuit.test.mjs` | merging, lost connections, bad data, moving over from the old storage, odds and bets |
 | `course.test.mjs`, `words.test.mjs` | the map on nine screens, and everything a race says |
+| `scenes.test.mjs` | the pace, that turns overlap without a mount being put somewhere else, and that nothing tells a roll early |
 | `node src/Racing/tools/small-art.mjs` | run after adding or changing a mount's picture, or `art.test.mjs` fails |
 
 Test at http://test.localhost:5173/little-guys/#racing so the owner's own mounts at localhost are not touched. Development has no shared

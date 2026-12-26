@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { SharedStatus } from '../../SquadBattler/ui/Basics.jsx';
+import { plainClick } from '../../SquadBattler/ui/plainClick.js';
 import { nextHeat, profitOf } from '../rules/circuit.js';
 import { MOUNTS } from '../data/mounts.js';
 import { PAGES } from '../routes.js';
@@ -17,6 +18,9 @@ const MINE = [[3, 0], [13, 1], [40, 1]];
 /** The oval keeps its shape on a narrow screen, which then shows the middle of it. */
 const SHAPE = 1.4;
 
+/** Room above the grandstand, so nobody's head is behind the awning. Less where there is little to spare. */
+const headroom = (height) => Math.round(Math.max(26, Math.min(76, height * 0.085)));
+
 /** Works out the course for the space above the menu. */
 function useCover() {
   const frame = useRef(null);
@@ -29,7 +33,7 @@ function useCover() {
       const bottom = menu.current.offsetHeight;
       const width = Math.max(clientWidth, (height - bottom) * SHAPE);
       const now = `${clientWidth} ${height} ${bottom}`;
-      if (now !== before) setCourse({ ...courseFor({ width, height, top: 26, bottom, tall: false }), left: (clientWidth - width) / 2 });
+      if (now !== before) setCourse({ ...courseFor({ width, height, top: headroom(height), bottom, tall: false }), left: (clientWidth - width) / 2 });
       before = now;
     };
     fit();
@@ -54,7 +58,7 @@ function Cover({ course, mounts }) {
   );
 }
 
-const Tile = ({ page, onGo, title, children }) => <a className="sq-tilecard" href={PAGES[page]} onClick={() => onGo(page)}><strong>{title}</strong>{children}</a>;
+const Tile = ({ page, onGo, title, children }) => <a className="sq-tilecard" href={PAGES[page]} onClick={plainClick(() => onGo(page))}><strong>{title}</strong>{children}</a>;
 
 export default function HomeScreen({ saved, mounts: kept, open, onGo, onLeave, cloudStatus }) {
   const { frame, menu, course } = useCover();
