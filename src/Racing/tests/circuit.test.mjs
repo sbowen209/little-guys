@@ -7,7 +7,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newCircuit, nextHeat, oddsFor, profitOf, returnsOf, runHeat, settle } from '../rules/circuit.js';
-import { MOUNTS, lookByArt, lookOf, newRivals } from '../data/mounts.js';
+import { MOUNTS, lookByArt, lookOf, newRivals, rivalsFor } from '../data/mounts.js';
+import { readPlan } from '../save/device.js';
 import { PASSIVES } from '../data/passives.js';
 import { STARTERS as KEPT, withRecord } from '../save/shared.js';
 import { addHeat } from '../save/addHeat.js';
@@ -83,4 +84,25 @@ test('rivals are mounts the game can draw, and a circuit has one Ace', () => {
 
 test('every picture belongs to one look', () => {
   for (const mount of Object.values(MOUNTS)) for (const skin of mount.skins) assert.equal(lookOf(lookByArt(skin.imagePath)).art, skin.imagePath);
+});
+
+test('fewer heats show the same rivals, always with an Ace, and more bring back the rest', () => {
+  for (let i = 0; i < 60; i += 1) {
+    const drawn = newRivals(3);
+    assert.deepEqual(rivalsFor(drawn, 3), drawn);
+    for (const count of [1, 2]) {
+      const shown = rivalsFor(drawn, count);
+      assert.equal(shown.length, count);
+      assert.equal(shown.filter((rival) => rival.isAce).length, 1);
+      for (const [n, rival] of shown.entries()) assert.ok(rival === drawn[n] || rival.isAce, 'only the Ace changes places');
+    }
+  }
+});
+
+test('a plan is the same after a refresh, or is not used at all', () => {
+  const plan = { practice: true, count: 2, drawn: newRivals(3), picks: [{ mount: 'plum', stake: 75 }, { mount: 'beefcake', stake: 0 }, { mount: 'fudgedale', stake: 500 }] };
+  assert.deepEqual(readPlan(JSON.parse(JSON.stringify(plan))), plan);
+  assert.equal(readPlan({ ...plan, picks: plan.picks.map((p) => ({ ...p, stake: 9e9 })) }).picks[0].stake, 100_000);
+  const without = { ...plan, drawn: plan.drawn.map((rival) => ({ ...rival, isAce: false })) };
+  for (const bad of [null, {}, 7, { ...plan, count: 4 }, { ...plan, count: 0 }, { ...plan, drawn: plan.drawn.slice(1) }, { ...plan, drawn: [{ look: 'dragon' }, ...plan.drawn.slice(1)] }, { ...plan, picks: [] }, { ...plan, picks: plan.picks.map((p) => ({ ...p, stake: 'x' })) }, without]) assert.equal(readPlan(bad), null);
 });

@@ -47,6 +47,17 @@ How that was done is not confirmed:
   room in the save, and Clear does not touch it. Older circuits that only one device still has show up in the archive there.
 - Records in the Stable still count archived heats, because the bookmaker's odds use them.
 
+### Turns, and choosing heats
+Asked for on 2026-12-26: something that shows where a turn starts and ends and when a mount is close to it, "not too obstructive" and "pretty natural", and
+fixes for choosing heats.
+- **Posts with pennants stand on both rails** where a turn starts (gold) and where it ends (smaller, green). The last turn ends at the finish, which marks itself.
+  The inside post is yours, the outside one the rival's. 12 spaces or fewer before a post, a mount's pennant lifts, takes its colour and flutters
+  (`ui/TurnFlags.jsx`, `comingUp` in `rules/track.js`). The sand is churned up where every move stops. There are still no lines.
+- The top bar says "Turn in 8", "Straight in 5" or "Finish in 3" in the same moment. On a phone it is a picture and the number.
+- **The number of heats never changes the rivals.** Three are drawn, and 1 or 2 heats show the first of them; the Ace takes the last place when it would be left
+  out. Only New rivals draws others, and it keeps your mounts and bets. The plan is kept on the device (`racing_plan_v1`), so a refresh does not lose it.
+- A circuit that is over closes when you go to another page. It is in the Codex.
+
 ## The best of two versions
 This is the version from `claude/mount-racing-d993e1`, for its race screen, its map, the plan of a circuit on one page and its pages.
 From `claude/mount-racing-1fbfeb` came: a record you type in is kept apart from races run, watching a race again, a colour for every number
@@ -117,6 +128,13 @@ On 2026-12-26:
 - After a click on a speed button, Space pressed that button again and did not pause. Ctrl and a number changed the speed.
 - Ctrl and a click on a tab opened it in a new tab and moved this page too. Fixed for the Squad Battler's tabs as well, not for the cards on its home page.
 - A name jumped over the other mount's face as its mount set off, and the winner's name was behind the banner.
+
+Later on 2026-12-26:
+- Clicking the number of heats that was chosen already drew new rivals, and asking for fewer heats forgot mounts and bets.
+- The bet box went on showing what was typed when the bet was changed another way, so it could say $75 while the bet was $200.
+- A circuit that was over still counted as one in play, and hid the page to plan the next.
+- Arrow keys did nothing in a row of choices. On middle widths the bet buttons ran into each other and names were cut to one letter.
+- The card of the next heat looked like a button and was not one.
 
 ## Keeping it light
 - What moves all the time must not be inside the large drawing of the course, or the browser draws that part again for every frame. See `Shrine.jsx`: every moving part is a layer of its own.

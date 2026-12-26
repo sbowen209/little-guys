@@ -9,7 +9,7 @@ import RaceIcon from './RaceIcon.jsx';
 const RULES = [
   ['flag', 'Start', 'The mount with the higher Jump goes first. If they are equal, both roll for it. Then they take turns.'],
   ['speed', 'Speed', 'On a straight, a mount rolls from 1 to its Speed and moves that many spaces.'],
-  ['turning', 'Turning', `A move stops where a turn starts, at spaces ${TRACK.turns.map((t) => t.start).join(' and ')}, and what is left of it is lost. In a turn, a mount rolls Turning instead of Speed.`],
+  ['turning', 'Turning', `A move stops where a turn starts, at spaces ${TRACK.turns.map((t) => t.start).join(' and ')}, and what is left of it is lost. In a turn, a mount rolls Turning instead of Speed. Posts stand where a turn starts, with gold flags, and where it ends, with green ones. A mount's flag goes up as it comes close.`],
   ['jump', 'Jump', `At spaces ${JUMPS.map((j) => j.at).join(', ')} it rolls Jump. ${JUMPS[0].need} or more clears it, or ${Math.max(...JUMPS.map((j) => j.need))} at the hedge, and the move goes on. Less is a fall: the move ends, and its next roll is halved.`],
   ['flag', 'Finish', `The first to reach space ${TRACK.length} wins at once.`],
 ];

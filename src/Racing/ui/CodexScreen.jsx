@@ -11,6 +11,7 @@ import { watchAgain } from '../rules/circuit.js';
 import { heatsIn, likelyOf, netOf, rateOf, tallyOf } from '../rules/tally.js';
 import { startedAt } from '../save/shared.js';
 import { percent, plural } from './describe.js';
+import { withArrows } from './withArrows.js';
 import { Money, Pair } from './Parts.jsx';
 import Mount from './Mount.jsx';
 import RaceIcon from './RaceIcon.jsx';
@@ -106,9 +107,9 @@ export default function CodexScreen({ saved, replays, onWatch, onRemove, onClear
     <main className="sq-page rc-codex">
       <header className="sq-pagehead">
         <h1>Codex</h1>
-        <div className="sq-tabs rc-codex__tabs" role="radiogroup" aria-label="Which circuits">
-          <button type="button" role="radio" aria-checked={!old} onClick={() => turn(false)}>Since September 2026 <b>{races.length}</b></button>
-          <button type="button" role="radio" aria-checked={old} onClick={() => turn(true)}>Archive <b>{archived.length}</b></button>
+        <div className="sq-tabs rc-codex__tabs" role="radiogroup" aria-label="Which circuits" onKeyDown={withArrows}>
+          <button type="button" role="radio" aria-checked={!old} tabIndex={old ? -1 : 0} onClick={() => turn(false)}>Since September 2026 <b>{races.length}</b></button>
+          <button type="button" role="radio" aria-checked={old} tabIndex={old ? 0 : -1} onClick={() => turn(true)}>Archive <b>{archived.length}</b></button>
         </div>
         {!old && races.length > 0 && <div className="sq-pagehead__end"><ConfirmButton ask="Really clear them all?" onConfirm={onClear}>Clear these</ConfirmButton></div>}
       </header>

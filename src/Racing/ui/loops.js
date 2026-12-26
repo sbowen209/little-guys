@@ -1,7 +1,7 @@
 /**
  * @file ui/loops.js
  * @description The movements that repeat: a gallop, its dust and wind, a die that is shaken, and the
- * fire and lightning round the statue.
+ * fire and lightning round the statue, and a pennant in the wind.
  *
  * They are started by script, not by race.css, for one reason. A CSS animation sends an event at the end
  * of every cycle, and React listens for it, so each short cycle wakes the page. A gallop with its dust
@@ -30,6 +30,7 @@ const LOOPS = {
   shake: { time: 160, ease: SOFT, back: true, paced: true, light: true, frames: () => [{ transform: 'rotate(-14deg) translateY(2px)' }, { transform: 'rotate(14deg) translateY(-3px)' }] },
   glow: { time: 1700, ease: SOFT, back: true, light: true, frames: () => [{ opacity: 0.65, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1.05)' }] },
   turn: { time: 15000, ease: 'linear', light: true, frames: () => [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }] },
+  flutter: { time: 420, ease: SOFT, back: true, light: true, frames: () => [{ transform: 'skewY(-7deg) scaleX(1)' }, { transform: 'skewY(6deg) scaleX(0.9)' }] },
   bolt: { time: 3600, ease: 'step-end', light: true, frames: () => [[0, 0], [0.86, 1], [0.88, 0.15], [0.9, 0.9], [0.925, 0.3], [0.94, 0.8], [0.96, 0], [1, 0]].map(([offset, opacity]) => ({ offset, opacity })) },
 };
 

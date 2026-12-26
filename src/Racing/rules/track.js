@@ -24,3 +24,18 @@ export const nextFeature = (at) => {
   if (turn) return { kind: 'turn', at: turn.start, away: turn.start - at };
   return { kind: 'finish', at: TRACK.length, away: TRACK.length - at };
 };
+
+/** Where the track changes from straight to turn and back: [{ kind, at }]. The last turn ends at the finish, which marks itself. */
+export const MARKS = TRACK.turns.flatMap(({ start, end }) => [{ kind: 'turn', at: start }, ...(end < TRACK.length ? [{ kind: 'straight', at: end }] : [])]);
+
+/** So many spaces before one of those, or the finish, a mount is coming up to it. */
+const CLOSE = 12;
+/** What a mount at this space is coming up to: { kind, at, away }, a turn, the straight after one, or the finish. Null when it is further off, or a jump comes first. */
+export const comingUp = (at) => {
+  // In a turn, the next mark is its end. The last one ends at the finish.
+  const out = inTurn(at) && !inLastTurn(at) ? MARKS.find((mark) => mark.at > at) : null;
+  const next = out ? { ...out, away: out.at - at } : nextFeature(at);
+  return next.kind !== 'jump' && next.away > 0 && next.away <= CLOSE ? next : null;
+};
+/** The mark a mount is coming up to, or has just come to, by its space. Null when there is none. */
+export const markNear = (at) => { const next = comingUp(at); return next && next.kind !== 'finish' ? next.at : MARKS.find((mark) => mark.at === at)?.at ?? null; };

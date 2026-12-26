@@ -14,6 +14,7 @@
  */
 
 import { TRACK } from '../rules/track.js';
+import { LONGEST } from '../rules/circuit.js';
 import { lookByArt, lookId, lookOf } from '../data/mounts.js';
 import { ARCHIVE } from '../data/archive.js';
 import { STARTERS, cleanMount, cleanRace, cleanShared, isArchived, isRemoved, joinRaces, startedAt, withRecord } from './shared.js';
@@ -158,6 +159,35 @@ export const readReplays = (raw) => {
 };
 export const loadReplays = () => readReplays(parse(get(REPLAYS_KEY)));
 export const storeReplays = (replays) => set(REPLAYS_KEY, JSON.stringify(replays));
+
+/* ── WHAT YOU ARE PLANNING ───────────────────────────────────────── */
+
+/**
+ * The circuit you are choosing mounts and bets for, so it is the same after a refresh. It is not shared.
+ *   { practice, count, drawn: [rival], picks: [{ mount, stake }] }   drawn and picks are always for the longest circuit
+ */
+const PLAN_KEY = 'racing_plan_v1';
+export const MOST_BET = 100_000;
+const readRival = ({ id, look, name, level, speed, jump, turning, passives, won, lost, isAce }) => {
+  const racer = readRacer({ look, name, level, racingStats: { speed, jump, turning }, passives });
+  if (![won, lost].every((n) => Number.isInteger(n) && n >= 0)) throw new Error('record');
+  return { look: racer.look, id: String(id), name: racer.name, level: racer.level, ...racer.racingStats, won, lost, passives: racer.passives, isAce: isAce === true };
+};
+/** Null unless every part still fits this version of the game. */
+export const readPlan = (raw) => {
+  try {
+    const { practice, count, picks } = raw;
+    const drawn = raw.drawn.map(readRival);
+    const kept = picks.map(({ mount, stake }) => ({ mount: String(mount), stake: Math.min(MOST_BET, Math.max(0, Math.round(stake))) }));
+    if (!Number.isInteger(count) || count < 1 || count > LONGEST || drawn.length !== LONGEST || kept.length !== LONGEST) return null;
+    if (drawn.filter((rival) => rival.isAce).length !== 1 || !kept.every(({ stake }) => Number.isFinite(stake))) return null;
+    return { practice: practice === true, count, drawn, picks: kept };
+  } catch {
+    return null;
+  }
+};
+export const loadPlan = () => readPlan(parse(get(PLAN_KEY)));
+export const storePlan = (plan) => set(PLAN_KEY, JSON.stringify(plan));
 
 /** The circuit you are in the middle of. It is not shared. */
 export const loadOpen = () => readOpen(parse(get(OPEN_KEY)));

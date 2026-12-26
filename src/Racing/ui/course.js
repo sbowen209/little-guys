@@ -14,7 +14,7 @@
  * own, so a mount can stand before it or after it on the same space.
  */
 
-import { JUMPS, TRACK, inTurn } from '../rules/track.js';
+import { JUMPS, MARKS, TRACK, inTurn } from '../rules/track.js';
 
 /** How many steps a jump takes up. */
 export const JUMP_ROOM = 5;
@@ -169,10 +169,14 @@ export const spotOf = (course, { at, over }, lane) => course.spot(stepOf(at, ove
 /** Part of the track as a shape, between two steps and two lanes. */
 export const bandOf = (course, from, to, inside = -0.5, outside = 1.5) => `M${text(course.line(from, to, inside))}L${text(course.line(from, to, outside).reverse())}Z`;
 
+/** Where the inside and the outside rail stand, as lanes. */
+export const RAILS = [-0.55, 1.56];
+
 /** The places on the track you can read about: { kind, at, need?, step }. */
 export const FEATURES = [
   ...JUMPS.map((jump) => ({ kind: 'jump', ...jump, step: jumpStep(jump.at) })),
   ...TRACK.turns.map((turn) => ({ kind: 'turn', at: turn.start, to: turn.end, step: stepOf(turn.start, true) })),
+  ...MARKS.filter((mark) => mark.kind === 'straight').map((mark) => ({ ...mark, step: stepOf(mark.at) })),
   { kind: 'finish', at: TRACK.length, step: 0 },
 ];
 export { PARTS, inTurn };

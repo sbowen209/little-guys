@@ -7,9 +7,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runRace } from '../rules/race.js';
+import { MARKS, markNear } from '../rules/track.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { FEATURES } from '../ui/course.js';
-import { FEATURE_TEXT, chanceOf, diceOf, leadText, money, nextJump, popOf, sayBeat, sayBefore, signed, statusesOf, turnsIn } from '../ui/describe.js';
+import { FEATURE_TEXT, chanceOf, comingTo, diceOf, leadText, money, nextJump, popOf, sayBeat, sayBefore, signed, statusesOf, turnsIn } from '../ui/describe.js';
 import { recapOf, recapRows } from '../ui/recap.js';
 import { PASSIVE_IDS } from '../data/passives.js';
 
@@ -99,4 +100,16 @@ test('the numbers after a race agree with the race', () => {
 test('places on the track, and money', () => {
   for (const feature of FEATURES) assert.ok(!broken.test(Object.values(FEATURE_TEXT[feature.kind](feature)).join(' ')));
   assert.deepEqual([money(1500), money(-40), signed(40), signed(0), signed(-40)], ['$1,500', '−$40', '+$40', '$0', '−$40']);
+});
+
+test('a turn, its end and the finish are announced on the last spaces before them, and only then', () => {
+  const said = (at) => { const next = comingTo(at); return next && `${next.words} ${next.away}`; };
+  assert.deepEqual([37, 38, 49, 50, 62, 63, 74, 75].map(said), [null, 'Turn in 12', 'Turn in 1', null, null, 'Straight in 12', 'Straight in 1', null]);
+  assert.deepEqual([114, 115, 124, 125, 137, 138, 149, 150].map(said), [null, 'Turn in 10', 'Turn in 1', null, null, 'Finish in 12', 'Finish in 1', null]);
+  // A jump comes first, and has its own words.
+  assert.equal(said(20), null);
+  // A flag stays up while its mount stands at the post.
+  assert.deepEqual([37, 38, 50, 51, 63, 75, 76, 115, 125, 140].map(markNear), [null, 50, 50, null, 75, 75, null, 125, 125, null]);
+  assert.deepEqual(MARKS.map(({ kind, at }) => [kind, at]), [['turn', 50], ['straight', 75], ['turn', 125]]);
+  for (const { kind, ...feature } of FEATURES) assert.ok(FEATURE_TEXT[kind](feature).text, kind);
 });

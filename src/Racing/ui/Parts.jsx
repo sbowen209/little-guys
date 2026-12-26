@@ -43,20 +43,29 @@ export function Versus({ own, rival }) {
 
 /** A number with a minus and a plus, which you can also type. */
 export function Stepper({ label, value, min = 0, max = 99999, step = 1, onChange, prefix = '', className = '' }) {
-  /** What is being typed, until you leave the box. */
+  /** What is being typed, as { text, value }. It shows for as long as the number is still that one: any other way to change it wins. */
   const [typed, setTyped] = useState(null);
-  const put = (n) => onChange(Math.min(max, Math.max(min, Math.round(n))));
+  const within = (n) => Math.min(max, Math.max(min, Math.round(n)));
+  const put = (n) => { setTyped(null); onChange(within(n)); };
+  const type = (text) => {
+    const [digits] = text.replace(/[$,\s]/g, '').match(/^-?\d*/);
+    const n = Number(digits);
+    if (!digits || digits === '-') { setTyped({ text: digits, value }); return; }
+    setTyped({ text: n > max ? String(max) : digits, value: within(n) });
+    onChange(within(n));
+  };
+  const shown = typed?.value === value ? typed.text : String(value);
   return (
     <div className={`rc-stepper ${className}`} role="group" aria-label={label}>
       <button type="button" aria-label={`${label}: ${step} less`} disabled={value <= min} onClick={() => put(value - step)}>−</button>
       <label>
         {prefix && <span aria-hidden="true">{prefix}</span>}
         <input
-          type="text" inputMode={min < 0 ? 'text' : 'numeric'} aria-label={label} value={typed ?? value}
-          onChange={(e) => { setTyped(e.target.value); const n = Number(e.target.value.replace(/[$,\s]/g, '')); if (e.target.value.trim() && Number.isFinite(n)) put(n); }}
+          type="text" inputMode={min < 0 ? 'text' : 'numeric'} aria-label={label} value={shown}
+          onChange={(e) => type(e.target.value)}
           onFocus={(e) => e.target.select()} onBlur={() => setTyped(null)}
           onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
-          style={{ width: `${Math.max(1, String(typed ?? value).length) + 0.3}ch` }}
+          style={{ width: `${Math.max(1, shown.length) + 0.3}ch` }}
         />
       </label>
       <button type="button" aria-label={`${label}: ${step} more`} disabled={value >= max} onClick={() => put(value + step)}>+</button>
@@ -77,7 +86,7 @@ export function Pair({ own, rival, won = null }) {
   );
 }
 
-/** Two shares of one bar. `share` is the first one's, from 0 to 1, or null while it is worked out. */
+/** Two shares of one bar. A name that does not fit in its share is left out. `share` is the first one's, from 0 to 1, or null while it is worked out. */
 export function OddsBar({ share, names }) {
   const known = share !== null;
   const whole = known ? Math.round(share * 100) : 50;
@@ -86,7 +95,7 @@ export function OddsBar({ share, names }) {
   return (
     <div className={`rc-odds ${known ? '' : 'is-counting'}`}>
       <span style={{ width: `${wide}%` }}><b>{known ? `${whole}%` : '…'}</b><i>{names[0]}</i></span>
-      <span><i>{names[1]}</i><b>{known ? `${100 - whole}%` : '…'}</b></span>
+      <span><b>{known ? `${100 - whole}%` : '…'}</b><i>{names[1]}</i></span>
     </div>
   );
 }

@@ -4,7 +4,7 @@
  * what a place on the track does. No React.
  */
 
-import { nextFeature } from '../rules/track.js';
+import { comingUp, nextFeature } from '../rules/track.js';
 import { PASSIVES } from '../data/passives.js';
 
 /** `hex` is its colour wherever it shows. */
@@ -53,8 +53,12 @@ export const nextJump = (racer, state) => {
 export const FEATURE_TEXT = {
   jump: ({ need }) => ({ title: `Jump: ${need} or more`, text: `Every mount that gets here rolls Jump. ${need} or more clears it, and the move goes on. Less is a fall: the move ends, and its next roll is halved.` }),
   turn: ({ at, to }) => ({ title: 'Turn', text: `A move stops here, and spaces left over are lost. From space ${at} to ${to} mounts roll Turning instead of Speed.` }),
+  straight: ({ at }) => ({ title: 'End of the turn', text: `From space ${at} mounts roll Speed again. A move does not stop here.` }),
   finish: ({ at }) => ({ title: 'Finish', text: `The first mount to reach space ${at} wins at once.` }),
 };
+/** What a mount is coming up to, or null: { icon, words, away }, such as 'Turn in' and 6. */
+const COMING = { turn: ['turning', 'Turn in'], straight: ['speed', 'Straight in'], finish: ['flag', 'Finish in'] };
+export const comingTo = (at) => { const next = comingUp(at); return next && { icon: COMING[next.kind][0], words: COMING[next.kind][1], away: next.away }; };
 export const nextText = (next) => {
   if (next.kind === 'jump') return `Jump of ${next.need}+ in ${spaces(next.away)}`;
   return `${next.kind === 'turn' ? 'Turn' : 'Finish'} in ${spaces(next.away)}`;

@@ -4,13 +4,13 @@
  * save/, and everything visible in ui/.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PAGES, pageOf } from './routes.js';
-import { entrantOf, newRivals } from './data/mounts.js';
-import { newCircuit, nextHeat, runHeat } from './rules/circuit.js';
+import { entrantOf, newRivals, rivalsFor } from './data/mounts.js';
+import { LONGEST, newCircuit, nextHeat, runHeat } from './rules/circuit.js';
 import { diceFrom, newSeed, seeded } from './rules/dice.js';
 import { runRace } from './rules/race.js';
-import { loadSpeed, storeSpeed } from './save/device.js';
+import { loadPlan, loadSpeed, storePlan, storeSpeed } from './save/device.js';
 import { useRacing } from './save/useRacing.js';
 import { artOf, fetchArt } from './ui/looks.js';
 import { SPEEDS } from '../SquadBattler/ui/usePlayback.js';
@@ -34,12 +34,23 @@ const TABS = [
 ].map((tab) => ({ ...tab, href: PAGES[tab.page] }));
 
 const BET = 100;
-/** Each heat starts with a different mount. A new plan keeps the mounts and bets of the one before. */
+/** Each heat starts with a different mount. */
 const FIRST = ['plum', 'fudgedale', 'beefcake'];
-const planOf = (count, before) => ({
+/**
+ * A plan always has rivals, mounts and bets for the longest circuit (save/device.js), and shows as many as
+ * you want heats. So asking for fewer heats, and then for more, brings back what was there. New rivals
+ * leave your mounts and bets as they are.
+ */
+const newPlan = (before) => ({
   practice: before?.practice ?? false,
-  rivals: newRivals(count),
-  picks: Array.from({ length: count }, (_, i) => before?.picks[i] ?? { mount: FIRST[i], stake: BET }),
+  count: before?.count ?? LONGEST,
+  drawn: newRivals(LONGEST),
+  picks: before?.picks ?? FIRST.map((mount) => ({ mount, stake: BET })),
+});
+/** The heats of a plan: { practice, rivals, picks }. */
+const heatsOf = ({ practice, count, drawn, picks }, mounts) => ({
+  practice, rivals: rivalsFor(drawn, count),
+  picks: picks.slice(0, count).map(({ mount, stake }, i) => ({ mount: mounts[mount] ? mount : FIRST[i], stake })),
 });
 
 export default function Racing({ onBack }) {
@@ -47,7 +58,12 @@ export default function Racing({ onBack }) {
   const { saved, mounts, open, cloudStatus } = store;
   /** `visit` changes on every move, so each page starts fresh. */
   const [place, setPlace] = useState(() => ({ page: pageOf(window.location.hash), visit: 0 }));
-  const [plan, setPlan] = useState(() => planOf(3));
+  const [plan, setPlan] = useState(() => loadPlan() ?? newPlan());
+  useEffect(() => { storePlan(plan); }, [plan]);
+  const heats = useMemo(() => heatsOf(plan, mounts), [plan, mounts]);
+  /** A circuit with heats still to run. One that is over stays only until you go to another page: it is in the Codex. */
+  const inPlay = open && nextHeat(open) >= 0 ? open : null;
+  useEffect(() => { if (open && !inPlay && place.page !== 'circuit') store.closeCircuit(); }, [open, inPlay, place.page, store]);
   const [pair, setPair] = useState(() => [entrantOf('bolt_bison'), entrantOf('perseus')]);
   /** The race on screen, and the one that was just run: { kind, race, racers }. One you watch again has `again`. */
   const [running, setRunning] = useState(null);
@@ -74,7 +90,7 @@ export default function Racing({ onBack }) {
   useEffect(() => { window.scrollTo(0, 0); }, [place, running, last]);
 
   /** Whoever could be racing next from this page. */
-  const coming = place.page === 'quick' ? pair.map((e) => e.look) : place.page !== 'circuit' ? [] : open ? open.heats.flatMap((h) => [h.player.look, h.rival.look]) : [...Object.values(mounts), ...plan.rivals].map((m) => m.look);
+  const coming = place.page === 'quick' ? pair.map((e) => e.look) : place.page !== 'circuit' ? [] : open ? open.heats.flatMap((h) => [h.player.look, h.rival.look]) : [...Object.values(mounts), ...plan.drawn].map((m) => m.look);
   const looks = [...new Set(coming)].join(' ');
   useEffect(() => { if (looks) fetchArt(looks.split(' ')); }, [looks]);
 
@@ -84,14 +100,15 @@ export default function Racing({ onBack }) {
     setRunning({ kind: 'circuit', heat: circuit.results.length, race: runHeat(heat), racers: [heat.player, heat.rival] });
   };
   const startCircuit = () => {
-    const circuit = newCircuit(plan.picks.map(({ mount, stake }, i) => ({ mount: { id: mount, ...mounts[mount] }, rival: plan.rivals[i], stake })), plan.practice);
+    const circuit = newCircuit(heats.picks.map(({ mount, stake }, i) => ({ mount: { id: mount, ...mounts[mount] }, rival: heats.rivals[i], stake })), plan.practice);
     store.startCircuit(circuit);
+    // These rivals have been met. The next plan has others.
+    setPlan(newPlan);
     runNext(circuit);
   };
   const endCircuit = () => {
     store.closeCircuit();
     setLast(null);
-    setPlan((old) => planOf(old.rivals.length, old));
   };
   const runQuick = () => {
     setLast(null);
@@ -112,7 +129,7 @@ export default function Racing({ onBack }) {
     <>
       <TopNav
         className="rc-nav" game={{ name: 'Mount Racing', picture: artOf('buoffolaunt.plum'), href: PAGES.home }}
-        tabs={TABS.map((tab) => (tab.page === 'circuit' && open ? { ...tab, badge: 1, hint: 'A circuit in play' } : tab))}
+        tabs={TABS.map((tab) => (tab.page === 'circuit' && inPlay ? { ...tab, badge: 1, hint: 'A circuit in play' } : tab))}
         page={page} onGo={go} onLeave={onBack} cloudStatus={cloudStatus}
       />
       <div className="sq-root rc-root" key={visit}>
@@ -123,10 +140,10 @@ export default function Racing({ onBack }) {
           />
         ) : (
           <>
-            {page === 'home' && <HomeScreen saved={saved} mounts={mounts} open={open} onGo={go} onLeave={onBack} cloudStatus={cloudStatus} />}
+            {page === 'home' && <HomeScreen saved={saved} mounts={mounts} open={inPlay} onGo={go} onLeave={onBack} cloudStatus={cloudStatus} />}
             {page === 'circuit' && (open
               ? <CircuitBoard circuit={open} last={last?.kind === 'circuit' ? last : null} onRun={() => runNext(open)} onWatch={watch} onEnd={endCircuit} />
-              : <CircuitScreen plan={plan} mounts={mounts} onPlan={(patch) => setPlan((old) => ({ ...old, ...patch }))} onNewRivals={(count) => setPlan((old) => planOf(count, old))} onStart={startCircuit} onStable={() => go('stable')} />)}
+              : <CircuitScreen plan={heats} mounts={mounts} onPlan={(patch) => setPlan((old) => ({ ...old, ...patch }))} onPick={(index, patch) => setPlan((old) => ({ ...old, picks: old.picks.map((p, i) => (i === index ? { ...heats.picks[i], ...patch } : p)) }))} onNewRivals={() => setPlan(newPlan)} onStart={startCircuit} onStable={() => go('stable')} />)}
             {page === 'quick' && (last?.kind === 'quick'
               ? <QuickResult last={last} onAgain={runQuick} onWatch={watch} onChange={() => setLast(null)} />
               : <QuickScreen pair={pair} onPair={setPair} onStart={runQuick} />)}

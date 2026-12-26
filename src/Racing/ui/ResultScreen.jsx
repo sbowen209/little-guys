@@ -87,14 +87,15 @@ export function QuickResult({ last, onAgain, onWatch, onChange }) {
   );
 }
 
-/** One heat of the circuit: run, next, or still to come. */
-function Heat({ heat, index, result, next }) {
+/** One heat of the circuit: run, next, or still to come. The next one starts when you click it. */
+function Heat({ heat, index, result, next, onRun }) {
   return (
     <li className={`rc-leg ${result ? (result.won ? 'is-won' : 'is-lost') : next ? 'is-next' : ''}`}>
       <span className="rc-leg__name">Heat {index + 1}</span>
       <Pair own={heat.player.look} rival={heat.rival.look} won={result ? result.won : null} />
       <span className="rc-leg__who">{heat.player.name} <small>Level {heat.player.level}</small><br />{heat.rival.name} <small>Level {heat.rival.level}</small></span>
       <span className="rc-leg__money">{result ? <Money of={result.profit} /> : <><b>{money(heat.stake)}</b><small>pays back {money(heat.returns)}</small></>}</span>
+      {next && <button type="button" className="rc-leg__run" title={`Run heat ${index + 1}`} onClick={onRun}><span className="sq-hidden">Run heat {index + 1}</span></button>}
     </li>
   );
 }
@@ -121,7 +122,7 @@ export default function CircuitBoard({ circuit, last, onRun, onWatch, onEnd }) {
           <p>{results.length > 0 && <>Won {won} of {results.length}. {practice ? 'It would be ' : over ? 'In all ' : 'So far '}<Money of={total} /></>}</p>
           {!last && <div className="rc-circuit__actions">{run}{end}</div>}
         </header>
-        <ol>{heats.map((heat, i) => <Heat key={i} heat={heat} index={i} result={results[i]} next={i === next} />)}</ol>
+        <ol>{heats.map((heat, i) => <Heat key={i} heat={heat} index={i} result={results[i]} next={i === next} onRun={onRun} />)}</ol>
         {!over && <p className="rc-circuit__note">Heats you have run stay in the record if you stop. Bets on the others are returned.</p>}
       </section>
       {last && <Recap {...last} />}

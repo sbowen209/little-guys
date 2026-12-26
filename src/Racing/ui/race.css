@@ -29,6 +29,19 @@
 
 .rc-pointed { position: absolute; width: 92px; height: 92px; margin: -46px; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 3px rgb(42 29 13 / 0.6); }
 
+/* A post with a pennant on either rail, gold where a turn starts and green where it ends. It hangs until its mount is on the way to it. */
+.rc-flag { --cloth: #f2b632; --bands: #d8432e; position: absolute; width: 0; height: 0; transform: scale(var(--k)); pointer-events: none; }
+.rc-flag__post { position: absolute; left: -12px; top: -62px; }
+.rc-flag__cloth { position: absolute; left: 0; top: -53px; width: 36px; height: 20px; transform-origin: 0 4px; transform: scaleX(var(--blows)) rotate(66deg) scale(0.86, 0.6); transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.rc-flag__cloth svg { display: block; transform-origin: 0 50%; }
+.rc-flag.is-straight { --cloth: #6fbf5a; --bands: #3f8f3f; }
+.rc-flag__bands { stroke: var(--bands); }
+.rc-flag__knob { fill: var(--cloth); }
+.rc-flag__cloth path { fill: var(--cloth); stroke: #4d3319; stroke-width: 1.500; stroke-linejoin: round; transition: fill 0.25s; }
+.rc-flag.is-up .rc-flag__cloth { transform: scaleX(var(--blows)) scale(1.12); }
+.rc-flag--own.is-up .rc-flag__cloth path { fill: #2f8fe0; }
+.rc-flag--foe.is-up .rc-flag__cloth path { fill: #e0523c; }
+
 /* ── 2. THE MOUNTS ───────────────────────────────────────────────── */
 
 /* A mount stands on its own 0, 0. --high is how tall it is, --leap how high it leaps, --n which way its picture looks. */
@@ -179,11 +192,15 @@
 .rc-panel .sq-side-panel__name small { font-size: 0.74em; font-weight: 600; color: var(--text-dim); }
 .rc-ahead { margin-right: auto; padding: 0 7px; border-radius: 99px; background: var(--gold); color: #2b1d02; font-style: normal; font-size: 0.8em; font-weight: 800; line-height: 1.45; }
 .sq-side-panel--foe .rc-ahead { margin: 0 0 0 auto; }
+/* What it is coming up to, for as long as it is close. */
+.rc-coming { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 0 8px; border-radius: 99px; background: rgb(255 212 94 / 0.2); color: #ffdf8a; font-style: normal; font-size: 0.76em; font-weight: 700; line-height: 1.55; white-space: nowrap; animation: rcShown calc(0.2s / var(--sp)) ease-out; }
+.sq-side-panel__name .rc-coming span { font: inherit; }
 .rc-line { overflow: hidden; }
 /* It fills while its mount runs. */
 .rc-line .sq-total__fill { transition: transform calc(max(var(--run), 0.2s) / var(--sp)) cubic-bezier(0.42, 0, 0.5, 1); }
 .sq-side-panel .rc-line i { position: absolute; top: 0; bottom: 0; }
 .rc-line__turn { background: repeating-linear-gradient(115deg, rgb(255 246 223 / 0.32) 0 3px, transparent 3px 8px); }
+.rc-line__turn.is-next { background-color: rgb(255 212 94 / 0.55); }
 .rc-line__jump { width: 4px; margin: 0 -2px; background: #fff6df; box-shadow: 0 0 0 1px rgb(42 29 13 / 0.55); }
 .rc-line__jump.is-high { background: #ffd23f; }
 .rc-panel__stats { flex: none; display: flex; gap: 5px; }
@@ -269,13 +286,15 @@
   .rc-now .rc-die b { font-size: 18px; }
   .rc-now .rc-die small { display: none; }
   .rc-signs { top: calc(100% + 5px); left: 8px; display: flex; justify-content: center; }
-  .rc-ahead { display: none; }
+  .rc-ahead, .rc-coming span { display: none; }
 }
 @container fight (max-height: 519px) and (min-aspect-ratio: 3/2) {
   .rc-panel__face { width: 30px; height: 30px; }
   .rc-panel__stats span { display: flex; align-items: center; justify-content: center; gap: 3px; width: 42px; padding: 2px 0; }
   /* They would cover the far lane. The leader's panel says it too. */
-  .rc-signs, .rc-panel .sq-side-panel__name small { display: none; }
+  .rc-signs, .rc-panel .sq-side-panel__name small, .rc-coming span { display: none; }
+  /* One of the two fits beside a name. */
+  .sq-side-panel__name:has(.rc-coming) .rc-ahead { display: none; }
   .rc-now .sq-now__what { min-width: 128px; }
   .rc-now .sq-now__who .rc-stat { display: none; }
   .rc-why em { font-size: 12.500px; padding: 1px 7px 2px; }
