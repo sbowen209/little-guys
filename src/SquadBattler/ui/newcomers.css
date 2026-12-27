@@ -42,6 +42,8 @@
 .nw-roadsign { background: linear-gradient(90deg, #7a2d5c, #7a4a1c, #2f6b3a, #23507a, #4c3a86); border-color: #ffe9a8; }
 .nw-roadsign--honey { background: linear-gradient(90deg, #6b3d06, #a4640c, #6b3d06); }
 .sq-stagnation--storm.nw-roadsign strong { color: #fff; }
+.nw-frostsign { background: rgb(12 58 82 / 0.92); border-color: #7dd3fc; }
+.nw-frostsign strong { color: #cffafe; }
 
 @media (prefers-reduced-motion: reduce) { .nw-vexed, .nw-gusts g, .nw-road g, .nw-road polygon { animation: none; } .nw-gale, .nw-puff { display: none; } }
 

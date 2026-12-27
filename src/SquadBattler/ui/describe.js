@@ -121,7 +121,7 @@ export const moveEffects = (move, might = 1) => {
   if (move.rends) out.push(`Adds 1 Torn: both defences are ${percent(move.rends)} lower for the rest of the fight`);
   if (move.banish) out.push(`Sends the target to Perdition: off the board until the end of the round. Then it is back with ${move.banish.burn} Burn, and whoever stands next to it is hit with ${move.banish.power} power and gains 1`, 'The last one of its squad on the board stays, and gains the Burn at once');
   if (move.hurl) {
-    out.push('Comes to the front, grabs the healthiest ally next to it and throws it at any enemy', `The ally is hit with ${move.hurl.ally} power, which can knock it out, and bounces back to its cell`);
+    out.push('Comes to the front, grabs the healthiest ally next to it and throws it at any enemy', `The ally takes ${percent(move.hurl.ally)} of the damage that did, which can knock it out, and bounces back to its cell`);
     out.push(`With no ally left it throws the closest enemy at another one, and hits both with ${move.hurl.foe} power. The last enemy goes into the ground, with ${move.hurl.ground}`);
   }
   if (move.shove) out.push(SHOVES[move.shove]);

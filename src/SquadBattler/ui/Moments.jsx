@@ -113,6 +113,8 @@ const MOMENTS = {
   'Back from Perdition': ({ cellAt, beat }) => <Petals at={cellAt(beat.cells[0])} tones={[FIRE.outer, FIRE.inner, '#4a1206']} count={12} wide={120} high={90} shape={FLAME} edge={FIRE.edge} late={0.1} />,
   /** Sprinkles: a slice for whoever it healed. */
   Cake: ({ at, struck }) => struck.map(({ uid, place }) => <span key={uid}><Stream from={at} to={place} count={1}><Slice /></Stream><Petals at={place} tones={PARTY} count={12} wide={104} high={86} shape={SPARKLE} late={0.36} /></span>),
+  /** A present for everyone, itself too. */
+  'Surprise Party': ({ at, struck, beat }) => struck.filter(({ uid }) => uid !== beat.actor).map(({ uid, place }, i) => <Stream key={uid} from={at} to={place} count={1} size={40} icon="special" tone={PARTY[i % PARTY.length]} late={0.2 + i * 0.05} />),
   'Leaves an egg': ({ at }) => <Petals at={at} tones={['#7dd3fc', '#a78bfa', '#f9a8d4', '#fde68a']} count={12} wide={110} high={60} shape={FEATHER} />,
   /** And there it is again. Everyone gets something, wanted or not. */
   'Rainbow Reincarnation': ({ at, struck, beat }) => (
@@ -172,6 +174,8 @@ const MOMENTS = {
   'Steel Curtain': ({ struck }) => <Walls struck={struck} />,
   'Honeycomb Curtain': ({ struck }) => <Walls struck={struck} />,
   /** Honey Badger: honey runs off its back when it is laid, and off whoever wades through it. */
+  /** Ice Mane: snow all round it, and everyone knows who is first. */
+  'First Frost': ({ at }) => <><Shout at={at} word="WE GO FIRST!" tone={ICE.light} />{[0, 0.3].map((late) => <Petals key={late} at={at} tones={[ICE.light, ICE.body, ICE.dark]} count={13} wide={150} high={110} shape={CRYSTAL} edge={ICE.edge} late={late} />)}</>,
   'Honey Trap': ({ at, struck }) => (struck.length ? struck : [{ uid: 'own', place: at }]).map(({ uid, place }) => <Petals key={uid} at={place} tones={[HONEY.body, HONEY.light, HONEY.dark]} count={struck.length ? 7 : 14} wide={struck.length ? 76 : 130} shape={DROPLET} edge={HONEY.edge} spin={false} />),
   /** Royal Grouse: two geese, at once. */
   'Goose Goon': ({ at, struck }) => <><Shout at={at} word="HONK!" tone="#ffd23f" />{struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={['#fff', '#f3e6da', '#c81e33']} count={8} wide={80} shape={FEATHER} />)}</>,

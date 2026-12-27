@@ -1,5 +1,8 @@
 # Next
 
+**Done and live since 2026-12-27: bigger shields for Lovey and Dovey, a new Surprise Party and Sweet Tooth for Sprinkles, the name Honey, stronger Poison and Burn, Man Boar Pig's throw, and First Frost for Ice Mane.** See "Bigger bubbles, a new Surprise Party and a new turn order" in `DECISIONS.md`. What is left of it:
+1. **The lords' season** (`lords.mjs --season`), when the owner says so: three pets in lords' teams changed, and Ice Mane changes the turn order for its whole team.
+
 **Done and live since 2026-12-27: Honey Buddy Bear, a team builder that is easier to use, new teams for every lord, and one big balance sweep with everyone in it.** See "Honey Buddy Bear, the lords' new teams and the big balance sweep" in `DECISIONS.md`. What is left of it:
 1. **What the owner thinks of the teams.** The owner said they will edit many of them. "Copy teams" on the league page gives them as text, to put into `data/lords.js` so everyone gets them. After that: levels (`lords.mjs`) and the season (`lords.mjs --season`).
 2. **Say yes or no to what is marked "not confirmed"** there: above all that Punchadillo Creed has no lord, and that three teams have no Tank.

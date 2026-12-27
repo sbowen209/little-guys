@@ -22,8 +22,8 @@ import { SEATS } from './seats.js';
 
 const HEALING = ['HEALER', 'SUPPORT'];
 
-/** Variants need a seat too. Only whoever mixes everyone up does not. */
-const pool = ALL.filter((id) => FIELD.includes(id) || unitDef(id).variantOf);
+/** Variants need a seat too. */
+const pool = ALL;
 const index = featuresOf(pool);
 const anyhow = (ids, shuffled) => { const cells = shuffled(CELLS); return ids.map((id, i) => ({ id, level: 1, cell: cells[i] })); };
 /** How it was done until 2026-12-27: melee pets in front, everyone else at the back, and any row. */

@@ -87,7 +87,7 @@ export const ORIGINALS = [
     'Reads the sky. Her first team is sun and thunder at once, and when the snow comes she sends the sled.',
     // Thunder on one side and sun on the other. The Peacock gets everyone to their specials sooner, and Clay Pigeon keeps the storm off Watthog.
     { name: 'Sun and Thunder', cells: { 8: 'clay_pigeon', 4: 'thunder_lion', 6: 'solar_mane', 5: 'watthog', 2: 'stellar_peacock' }, ace: 'thunder_lion' },
-    // Two dogs pull out in front, and Ice Mane rides behind them between Scruffy and Weasler. Whoever is Slowed freezes, and whoever is not gets stunned or shunted.
+    // Two dogs pull out in front, and Ice Mane rides behind them between Scruffy and Weasler. While it stands they all go before the enemy does.
     { name: 'The Sled Team', cells: { 7: 'balto', 9: 'terror_terrier', 2: 'ice_mane', 1: 'bellybummer', 3: 'scruffy' }, ace: 'ice_mane' },
     { cells: { 8: 'scruffy', 4: 'thunder_lion', 6: 'solar_mane', 5: 'stellar_peacock', 2: 'ice_mane' }, ace: 'ice_mane' },
     { thunder_lion: 3, ice_mane: 2, solar_mane: 2, watthog: 2 }),

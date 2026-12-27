@@ -10,19 +10,17 @@ import { createRng } from '../../Pets/engine/rng.js';
 import { unitDef } from '../rules/simulate.js';
 import { PET_IDS } from '../data/pets.js';
 import { VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
-import { PASSIVES } from '../data/passives.js';
 import { SEATS } from './seats.js';
 import { bestCells } from './seating.mjs';
 
 /** Everyone in play. Shelved pets are not measured, and nobody is measured with them. */
 export const ALL = [...PET_IDS, ...WILD_IDS, ...VARIANT_IDS];
-/** Whoever mixes up both squads at the start. How anybody stands means nothing in a fight with it. */
-const shuffles = (id) => unitDef(id).passives.some((key) => PASSIVES[key].shuffles);
 /**
- * GUESTS are measured one at a time, among the pets of the FIELD, and nobody else's result counts then: Sprinkles, because she
- * undoes every placement, and the variants, which are on a list of their own and which few teams have.
+ * GUESTS are measured one at a time, among the pets of the FIELD, and nobody else's result counts then: the variants, which
+ * are on a list of their own and which few teams have, and Sprinkles. A team has one Healer at most, so the others would only
+ * ever meet her as an enemy, and she is by far the strongest of them: that made all of them look weaker than they are.
  */
-export const GUESTS = ALL.filter((id) => VARIANT_IDS.includes(id) || shuffles(id));
+export const GUESTS = ALL.filter((id) => id === 'birthday_phoenix' || VARIANT_IDS.includes(id));
 export const FIELD = ALL.filter((id) => !GUESTS.includes(id));
 
 /** At most this many of a role in a team. */

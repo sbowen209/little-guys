@@ -119,6 +119,11 @@ export const countsOf = ({ tallies = {} }) => Object.entries(tallies).filter(([i
 export const furyOf = ({ alive, tallies }) => (alive && tallies?.peeved_off ? levelOf('peeved_off', tallies.peeved_off) : 0);
 
 /** Whether the fight never ends right now: someone who sees to that is still in it. */
+/** The side that goes as a whole before the other one, thanks to Ice Mane, or null. */
+export const leaderOf = (units) => {
+  const led = [0, 1].map((side) => units.some((u) => u.side === side && u.alive && !u.away && unitDef(u.id).passives?.some((id) => PASSIVES[id].leads)));
+  return led[0] === led[1] ? null : Number(led[1]);
+};
 export const isEndless = (units) => units.some((u) => (u.alive || u.fading) && !u.decoy && unitDef(u.id).passives.some((id) => PASSIVES[id].neverEnds));
 
 /** The badges a unit's passives earn it where it stands. */

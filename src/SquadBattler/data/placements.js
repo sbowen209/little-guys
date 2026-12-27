@@ -13,7 +13,7 @@ export const PLACEMENTS = {
   },
   birthday_phoenix: {
     up: 'Heals its team and buffs whoever it heals, and it has to be knocked out twice. Each comeback hands out buffs and debuffs.',
-    down: 'Nobody knows who its special will pick or how strong it will be, and its party can leave your own team in any cell.',
+    down: 'Nobody knows who its special will pick or how strong it will be, and its party hands the enemy buffs and your own team debuffs too.',
   },
   fuzzy: {
     up: 'Finishes off whoever is hurt, marks a target for the whole team, and its special tears down both defences for good.',
@@ -95,11 +95,11 @@ export const PLACEMENTS = {
   },
   man_boar_pig: {
     up: 'What it throws is the hardest single hit there is, on anyone at all, and in between it tears through two enemies at once.',
-    down: 'Every throw hurts a friend, and can knock out a weak one. It has no way to protect itself.',
+    down: 'A friend takes half of what every throw does to the enemy, and a weak one can go down with it. It has no way to protect itself.',
   },
   ice_mane: {
-    up: 'Slows whoever it bites, and the next bite freezes them: hitting the same enemy twice costs them a turn, and nothing prevents it.',
-    down: 'It has to get to the same enemy again before the Slow is gone, and it hits one at a time.',
+    up: 'While it stands, all five of its team have had their turns before any enemy moves, so whoever they knock out or stun never gets to act.',
+    down: 'The turn order goes with it when it falls, it fights up close, and it hits one enemy at a time.',
   },
   darkwing_duck: {
     up: 'Attacks twice every turn, on anyone at all, with Bleeds that never wear off. No Tank and no taunt can stop it.',

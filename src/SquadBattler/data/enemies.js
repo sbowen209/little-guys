@@ -241,12 +241,12 @@ const KITS = {
     variantOf: 'bone_boar',
     about: 'Gore Boar on its hind legs, and strong enough to pick up anyone. Its special grabs an ally and throws it at an enemy, and with no ally left it throws enemies.',
     reach: 'melee', strikes: ELEMENT.SHADOW, defends: ELEMENT.EARTH, passives: ['gore', 'bone_thrust'], size: 1.2, look: { vfx: 'tusks', tint: '#e7e5e4' },
-    special: { name: 'Fastball Special', attack: 'hybrid', shape: 'single', power: 200, hurl: { ally: 45, foe: 150, ground: 220 }, vfx: 'hurl' },
+    special: { name: 'Fastball Special', attack: 'hybrid', shape: 'single', power: 200, hurl: { ally: 0.5, foe: 150, ground: 220 }, vfx: 'hurl' },
   },
   ice_mane: {
     variantOf: 'thunder_lion',
-    about: 'A Thunder Mane out of the snow that does everything the plain one does. It slows enemies with every bite, and whoever is Slowed already when it hits them freezes and loses a turn.',
-    reach: 'melee', passives: ['deep_freeze', 'thunder_charged', 'electro_shock'], size: 1.16, look: { vfx: 'frostbite', tint: '#a5f3fc' },
+    about: 'A Thunder Mane out of the snow that does everything the plain one does. While it stands, its whole team takes its turns before the enemy team gets any.',
+    reach: 'melee', passives: ['first_frost', 'thunder_charged', 'electro_shock'], size: 1.16, look: { vfx: 'frostbite', tint: '#a5f3fc' },
     special: { name: 'Glacial Fang', attack: 'melee', shape: 'single', power: 150, gathers: { status: 'counter', power: 6 }, vfx: 'icefang' },
   },
   darkwing_duck: {

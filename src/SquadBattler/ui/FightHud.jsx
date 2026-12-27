@@ -13,7 +13,7 @@ import Dice from './Dice.jsx';
 import FullScreenButton from './FullScreenButton.jsx';
 import { AttackChip, Pips, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import StatusIcon from './StatusIcon.jsx';
-import { isEndless, shownAs } from './poses.js';
+import { isEndless, leaderOf, shownAs } from './poses.js';
 
 const SIDE = ['own', 'foe'];
 /** The most rounds a storm can last. */
@@ -55,6 +55,17 @@ function EndlessSign({ units }) {
   return (
     <div className="sq-stagnation sq-stagnation--endless" title={PASSIVES.fight_never_ends.text}>
       <strong><StatusIcon of="simian" /> {PASSIVES.fight_never_ends.name}</strong><span className="sq-stagnates"><span>One last turn for everyone</span></span>
+    </div>
+  );
+}
+
+/** Ice Mane's rule for the whole arena: which team goes first, as long as it stands. */
+function FrostSign({ units, names }) {
+  const side = leaderOf(units);
+  if (side === null) return null;
+  return (
+    <div className="sq-stagnation nw-frostsign" role="status" title={PASSIVES.first_frost.text}>
+      <strong><StatusIcon of="frozen" /> {PASSIVES.first_frost.name}</strong><span>{names[side]} goes first</span>
     </div>
   );
 }
@@ -132,6 +143,7 @@ export function TopBar({ beat, sides, names }) {
           {beat.weather && <StormSign weather={beat.weather} names={names} />}
           {beat.roads && <RoadSign roads={beat.roads} names={names} />}
           <EndlessSign units={beat.units} />
+          <FrostSign units={beat.units} names={names} />
           {stagnation && <StagnationSign round={round} stagnation={stagnation} />}
         </div>
       )}
@@ -154,7 +166,9 @@ const LINES = {
 const livesOf = ({ name, actor, units }) => (name === 'Nine Lives' ? units.find((u) => u.uid === actor).tallies?.nine_lives : 0);
 /** What a beat is called here, when its name alone would not say enough. */
 const TITLES = {
+  'Surprise Party': ({ name, shuffle }) => (shuffle ? null : `${name}: a buff and a debuff for everyone`),
   'Fight Never Ends': () => 'The fight never ends: one last turn',
+  'First Frost': () => 'First Frost: the whole team goes first',
   'Friendly Fire': ({ units, hits }) => `That was a friend: ${unitDef(units.find((u) => u.uid === hits[0].uid).id).name}`,
   Grabs: ({ units, hits }) => `Grabs ${unitDef(units.find((u) => u.uid === hits[0].uid).id).name}`,
   Throws: ({ units, hits, cells, cellSide }) => {

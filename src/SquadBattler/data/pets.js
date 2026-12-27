@@ -54,8 +54,8 @@
  *              with this much power for each point it got
  *     shove    'swap' | 'drag' | 'back' | 'launch': moves the target afterwards. One that is launched flies back along its
  *              row, and whoever it ends up against is hit with `crash` power and stunned
- *     hurl     { ally, foe, ground }: comes to the front and throws an ally at any enemy, for `power`, and the ally is hit with
- *              `ally` power. Without allies it throws the closest enemy at another, both for `foe`, or the last one into the ground
+ *     hurl     { ally, foe, ground }: comes to the front and throws an ally at any enemy, for `power`, and the ally takes
+ *              `ally` of the damage that did. Without allies it throws the closest enemy at another, both for `foe`, or the last one into the ground
  *     buffs / debuffs   for wild specials: how many random ones an ally or an enemy gets
  *     shields / powers  the same: [least, most] of the shield an ally gets, and of the power an enemy is hit with
  *   look      { vfx, tint }: which projectile or slash the screen draws, and its colour
@@ -100,7 +100,7 @@ const KITS = {
     art: '/images/pets/Dovey.webp', faces: 'left', size: 1.3, sink: 16,
     look: { vfx: 'bubbles', tint: '#f472b6' },
     hearts: 28,
-    special: { name: 'Loving Bubble', attack: 'support', shape: 'single', aim: 'two', shield: 8, cleanse: true, calls: 'loving_husband', vfx: 'bubble' },
+    special: { name: 'Loving Bubble', attack: 'support', shape: 'single', aim: 'two', shield: 40, cleanse: true, calls: 'loving_husband', vfx: 'bubble' },
   },
   fish_sticks: {
     level: 1,
@@ -150,7 +150,7 @@ const KITS = {
   },
   birthday_phoenix: {
     level: 1,
-    about: 'Ranged healer full of chance: it mixes up both squads at the start, gives buffs when it heals, and comes back once. Its special shields and buffs a random ally, or hits and weakens a random enemy.',
+    about: 'Ranged healer: everyone starts with a random buff and debuff, its heals add buffs, and it comes back once. Its special shields and buffs an ally, or hits and weakens an enemy, at random.',
     reach: 'ranged', passives: ['surprise', 'cake', 'rainbow_reincarnation'], size: 1.15, hearts: 73,
     look: { vfx: 'rainbow', tint: '#f0abfc' },
     special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', shields: [20, 180], powers: [20, 160], buffs: 3, debuffs: 3, vfx: 'beam' },

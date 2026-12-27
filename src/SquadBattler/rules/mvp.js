@@ -127,7 +127,8 @@ const deedsIn = (beats, uids) => {
         // Poison among friends earns nothing.
         // Distracted by its own attack: that is from whoever dodged it, and not from whoever it was meant for.
         const dodger = word === 'distracted' && uid === actor && hits.find((h) => h.statuses.includes('dodged') && sideOf(h.uid) !== sideOf(uid));
-        const giver = dodger ? dodger.uid : sideOf(actor) === sideOf(uid) && actor !== uid ? null : enemyOf(uid);
+        // What Sprinkles hands itself at its own party is nobody's work.
+        const giver = dodger ? dodger.uid : sideOf(actor) === sideOf(uid) && (actor !== uid || beat.name === 'Surprise Party') ? null : enemyOf(uid);
         if (!giver) continue;
         if (MVP.HINDERS[word]) credit(giver, 'hindered', MVP.HINDERS[word] * stacks(word));
         const blamed = blameFor(uid);

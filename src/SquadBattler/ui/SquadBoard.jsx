@@ -317,9 +317,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
   const waiting = picked?.side === 0;
   const hint = waiting
     ? pickedCell ? `Choose another cell to move ${PETS[picked.id].name}, or a pet to swap with.` : `Now choose a cell for ${PETS[picked.id].name}.`
-    : Object.values(cells).some((id) => PETS[id].passives.some((key) => PASSIVES[key].shuffles))
-      ? 'Surprise Party: when the fight starts, Sprinkles sends every pet on both sides to a random cell anywhere in its own grid.'
-      : count ? '' : 'Choose a pet to begin.';
+    : count ? '' : 'Choose a pet to begin.';
 
   const standing = (id, cell) => {
     if (cell) return `In a${cell}`;

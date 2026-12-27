@@ -10,7 +10,7 @@
  * Squash, a Sasquash, was called Fruit Punch first, so that is its id. It came with a picture, and with another of it as
  * a Super Simian. What it does is from its designer's notes.
  *
- * Honey Buddy Bear, the eleventh farm pet, came with a picture and its designer's notes.
+ * Honey, a Honey Buddy Bear and the eleventh farm pet, came with a picture and its designer's notes.
  *
  * Hellberus is a variant of Cerberus and came with a name and a picture too. It is from Konga, where
  * it was bred from a Cerberus and a Hellhound from Eldrazi.
@@ -39,7 +39,8 @@ export const NEW_CARDS = {
   },
   honey_buddy_bear: {
     id: 'honey_buddy_bear',
-    name: 'Honey Buddy Bear',
+    name: 'Honey',
+    species: 'Honey Buddy Bear',
     family: 'bear',
     role: ROLE.SUPPORT,
     typing: { offensive: ELEMENT.SPIRIT, defensive: ELEMENT.EARTH },

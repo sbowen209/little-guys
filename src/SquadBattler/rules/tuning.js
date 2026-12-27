@@ -39,8 +39,8 @@ export const TUNING = {
   TYPE_EDGE: { physical: 0.1, affinity: 0.2 },
 
   /** Damage each stack does at the end of every round. */
-  BURN_PER_STACK: 9,
-  POISON_PER_STACK: 3,
+  BURN_PER_STACK: 12,
+  POISON_PER_STACK: 4,
   BLEED_PER_STACK: 4,
   /** The chance of each Burn and each Poison to go after that. Bleed stays. */
   WEAR_OFF: 1 / 3,
@@ -81,7 +81,7 @@ export const TUNING = {
   /** What Knighting adds to every stat, each time. */
   KNIGHTED: 0.07,
 
-  /** What a taste of Honey Buddy Bear's honey adds to every stat, each time. */
+  /** What Sweet Tooth adds to every stat, each time: a taste of Honey's honey, or a present from Sprinkles. */
   SWEET: 0.02,
 
   /** Extra damage from one sharp blade to whoever has its mark. */

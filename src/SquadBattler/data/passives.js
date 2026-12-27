@@ -12,6 +12,7 @@
  *   softensAreas   number           multiplies an attack that hits it and someone else, for all of them
  *   dodge          number           its chance to take nothing from an attack
  *   actsFirst      true             takes its turn before anyone else in the round
+ *   leads          true             while it stands, its whole squad takes its turns before anyone in the other one
  *   draws          number           how much of an ally's chance to be picked this Tank takes over, next to the usual
  *   lures          number           how many times as often as anyone else a move with a single target picks it, and no Tank covers it from those
  *   outfoxes       true             an enemy whose basic attack goes astray hits one of its own squad instead
@@ -50,7 +51,6 @@
  *   onAllyStunned  ({ self, ally, battle })           an ally that was not stunned yet is now
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
  *   onAttacked     ({ self, basic, done, battle })    after the whole action, whatever became of the target. `done` is the damage it did
- *   shuffles       2                both squads move to random cells before anything else (Surprise Party)
  *   onHearts       ({ self, patient, battle })        its Heal Charges just healed the patient, and itself
  *   onFightStart   ({ self, battle })
  *   onRoundStart   ({ self, round, battle })
@@ -79,7 +79,7 @@ const percent = (n) => `${Math.round(n * 100)}%`;
 
 /** Lovey and Dovey: how much less Dovey takes, and the share of their damage that shields the other. Apart, and side by side. */
 const [SHELTER, SHELTER_BESIDE] = [0.06, 0.1];
-const [SHARED, SHARED_BESIDE] = [0.05, 0.08];
+const [SHARED, SHARED_BESIDE] = [0.25, 0.3];
 /** A target on its own takes this much more from Solar Mane. */
 const LONE = 0.15;
 /** Its chance to blind a neighbour. The notes have it every time, which was worth three points of power. */
@@ -113,7 +113,7 @@ const [GRUDGE, GRUDGE_MOST] = [7, 1.5];
 /** Stellar Peacock: how much more its squad charges, and what a Heal Charge does for someone. */
 const AURA = 0.15;
 const GLOW = 9;
-/** Honey Buddy Bear: what its honey heals, how often it would rather eat, and how often a bee stings. */
+/** Honey: what its honey heals, how often it would rather eat, and how often a bee stings. */
 const [HONEY_HEAL, SNACKS, STINGS] = [22, 1 / 3, 0.25];
 /** Said over an enemy once the bonus is this high. */
 const RUTHLESS_SHOWN = 0.3;
@@ -212,10 +212,10 @@ export const PASSIVES = {
   /* Dovey's */
   loving_wife: {
     name: 'Loving Wife',
-    text: 'When her Heal Charges heal an ally, they heal Lovey for the same amount too, and for twice as much when the two stand next to each other.',
+    text: 'When her Heal Charges heal an ally, they heal Lovey for the same amount too, wherever he stands.',
     onHearts: ({ self, battle }) => {
       const lovey = loveyOf(self, battle);
-      if (lovey) battle.effect(self, 'Loving Wife', () => battle.heal(lovey, flat(self, self.def_.hearts * (areAdjacent(self.cell, lovey.cell) ? 2 : 1)), self), [lovey.cell], self.side);
+      if (lovey) battle.effect(self, 'Loving Wife', () => battle.heal(lovey, flat(self, self.def_.hearts), self), [lovey.cell], self.side);
     },
   },
   protecting_wife: shieldsMate('Protecting Wife', 'Her', 'Lovey', loveyOf),
@@ -323,14 +323,25 @@ export const PASSIVES = {
 
   surprise: {
     name: 'Surprise Party',
-    text: 'When the fight starts, every pet on both sides moves to a random cell of its own side\'s 3x3 grid. That can be the one it was in.',
+    text: 'When the fight starts, every pet on both sides gains a random buff and a random debuff, itself too.',
     legendary: true,
-    shuffles: 2,
+    onFightStart: ({ self, battle }) => {
+      const guests = [...battle.petsOf(self), ...battle.foesOf(self).filter((foe) => !foe.minion)];
+      // One party a fight, however many of them came.
+      if (guests.some((guest) => guest.memo.partied)) return;
+      self.memo.partied = true;
+      battle.effect(self, 'Surprise Party', () => {
+        for (const guest of guests) {
+          battle.randomBuffs(self, guest, 1);
+          battle.randomDebuffs(self, guest, 1);
+        }
+      }, [self.cell], self.side);
+    },
   },
 
   cake: {
     name: 'Cake',
-    text: 'When its Heal Charges heal an ally, that ally also gains two random buffs: Block, Zaptap, Strength, Lifebloom or Energized.',
+    text: 'When its Heal Charges heal an ally, that ally also gains two random buffs: Block, Zaptap, Strength, Lifebloom, Energized or Sweet Tooth.',
     onHearts: ({ self, patient, battle }) => { if (patient !== self) battle.effect(self, 'Cake', () => battle.randomBuffs(self, patient, 2), [patient.cell], self.side); },
   },
 
@@ -468,16 +479,12 @@ export const PASSIVES = {
     onFightStart: ({ self, battle }) => battle.effect(self, 'Honey Trap', () => battle.layRoad(self, { name: 'Honey Trap', kind: 'honey', whileUp: true, give: [{ status: 'block', upTo: 1, chance: T.HONEY_BLOCK }], inflict: [{ status: 'sticky', upTo: T.STICKY_MOST }] }), [self.cell], self.side, { always: true }),
   },
 
-  deep_freeze: {
-    name: 'Deep Freeze',
-    text: `When it hits an enemy that was Slowed already, that enemy is ${STATUSES.frozen.label} and loses its next turn. That uses up every ${STATUSES.slow.label} on it.`,
+  first_frost: {
+    name: 'First Frost',
+    text: 'While it stands, its whole team takes its turns first every round, and then the whole enemy team. Whoever is Slowed still goes last. With one of these on each side, the teams take turns as usual.',
     legendary: true,
-    onSwing: ({ self, target }) => { self.memo.chilled ??= new Set(); if (target.status.slow && !target.status.frozen) self.memo.chilled.add(target.uid); else self.memo.chilled.delete(target.uid); return {}; },
-    onHit: ({ self, target, battle }) => {
-      if (!self.memo.chilled?.delete(target.uid)) return;
-      battle.inflict(self, target, { status: 'frozen' });
-      if (target.status.frozen) battle.clear(target, 'slow');
-    },
+    leads: true,
+    onFightStart: ({ self, battle }) => battle.effect(self, 'First Frost', () => {}, [self.cell], self.side, { always: true }),
   },
 
   dangerous: {

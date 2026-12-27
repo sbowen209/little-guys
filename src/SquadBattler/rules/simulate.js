@@ -19,7 +19,7 @@
  *   stunned   a unit loses its turn: to a stun, to paralysis or to Shunt
  *   miss      a `blind` unit misses, or a Distracted one attacks an empty cell. When that one hits someone it did not mean to, its
  *             windup and impact are `astray`
- *   effect    a passive goes off (`shuffle` when it moved everyone), or someone is moved. `bolts` lists
+ *   effect    a passive goes off, or someone is moved. `bolts` lists
  *             the cells lightning comes down on, struck or empty. `rises` when someone gets up for a last turn, and
  *             `fooled` is who hit one of its own by mistake
  *   storm     a storm someone cast earlier strikes again (`bolts` too, the main one first)
@@ -328,6 +328,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
    * is worked out the same way, but it is not an attack, so nothing that answers or changes attacks
    * counts. `credit` is whose work it is, when that is not the attacker. Returns whoever took it, or null when the target dodged.
    */
+  /** What the last attack that landed did, as the screen shows it: also what was more than its target had left. */
+  let force = 0;
   const strike = (attacker, target, { type, power, using, basic = false, echo = false, credit = attacker, ...move }) => {
     if (!echo && !target.status.petrify && rng.float() < (valueOf(target, 'dodge') ?? 0)) {
       note(target, { statuses: ['dodged'] });
@@ -372,6 +374,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     if (blocked) note(target, { statuses: ['guarded'] });
     const taker = takerOf(target, amount, shred || valueOf(attacker, 'ignoresShields'));
     note(taker, { effect, roll: rolled });
+    force = amount;
     loseHp(taker, amount, attacker, { shred });
     if (taker.alive) {
       gainCharge(taker, T.CHARGE_HIT_SHARE);
@@ -462,8 +465,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     note(unit, { shield: gained });
   };
 
-  /** The debuffs on a unit that a cleanse can clear. Not a stun or ice: those it has to sit out. */
-  const washable = (unit) => Object.keys(unit.status).filter((key) => !STATUSES[key].good && !STATUSES[key].lasting && key !== 'stun' && key !== 'frozen');
+  /** The debuffs on a unit that a cleanse can clear. Not a stun: that it has to sit out. */
+  const washable = (unit) => Object.keys(unit.status).filter((key) => !STATUSES[key].good && !STATUSES[key].lasting && key !== 'stun');
 
   /** The buffs that can be taken off a unit. */
   const strippable = (unit) => Object.keys(unit.status).filter((key) => STATUSES[key].good && !STATUSES[key].kept);
@@ -612,18 +615,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     move: (unit, cell) => { unit.cell = cell; note(unit, { statuses: ['moved'] }); },
     /** That many different random buffs, or debuffs, for a unit. */
     randomBuffs: (source, target, count) => {
-      for (const status of draw(RANDOM_BUFFS, count)) inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
+      for (const status of draw(RANDOM_BUFFS, count)) {
+        // Sweet Tooth only shows that every stat went up.
+        if (status === 'sweet') raise(target, T.SWEET, status);
+        else inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
+      }
     },
     randomDebuffs: (source, target, count) => {
       for (const status of draw(RANDOM_DEBUFFS, count)) inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
-    },
-    /** Everyone on both sides moves to a random cell anywhere in their own grid. No two share one. */
-    shuffle: (unit, name) => {
-      for (const team of teams) {
-        const cells = draw(CELLS, team.length);
-        team.forEach((u, i) => { u.cell = cells[i]; });
-      }
-      beat('effect', { actor: unit.uid, name, shuffle: true });
     },
     /** A passive going off: run it, then show it as its own beat. Lightning is shown even when it strikes nobody, and so is what is `always`. `turn` when that is all its unit does with its turn. */
     effect: (unit, name, run, cells, side, { quick = false, bolts = false, always = false, turn = false } = {}) => {
@@ -1011,7 +1010,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
    * row it lines up with, or whoever a Distracted unit hits by mistake, `astray`. `again` for the second
    * of two. `poise` is what it still does between winding up and the blow. Returns who it hit.
    *
-   * Whoever is `thrown` (see hurl) takes part in the blow: { unit, cells, power, lands, after }. `lands` hurts it, and `after` brings it back.
+   * Whoever is `thrown` (see hurl) takes part in the blow: { unit, cells, power, lands, after }. `lands` hurts it, given the damage of the blow, and `after` brings it back.
    *
    * With a `gap` it lands on a free cell of the enemy grid and hits whoever stands round it, so it has no target.
    */
@@ -1026,6 +1025,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     let extra = 0;
     const gap = move.gap ? gapFor(foeSide, move) : null;
     const before = unit.stats.damage;
+    /** The damage of the blow to the one it was meant for. */
+    let landed = 0;
     for (let swing = 0; swing < (move.hits ?? 1); swing += 1) {
       // Whoever is left may all be waiting for a last turn.
       if (over() || !unit.alive || (!gap && !present(foeSide).length)) break;
@@ -1066,6 +1067,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
         const power = (move.drain ? taken * move.drain.power : (thrown?.power ?? move.power) + extra) * portion * softened * swollen;
         /** Usually the one it was meant for. Whoever steps in takes everything that comes with the blow too. */
         const body = power > 0 ? strike(unit, foe, { ...move, power, basic }) : foe;
+        if (main && body && power > 0) landed = force;
         if (body === null) continue;
         const dazed = Boolean(body.status.stun);
         if (emptied) inflict(unit, foe, { status: 'shunt' });
@@ -1095,7 +1097,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
         for (const effect of move.whiff.gain) inflict(unit, unit, effect);
         heal(unit, flat(unit, move.whiff.heal), unit);
       }
-      thrown?.lands();
+      thrown?.lands(landed);
       beat('impact', { ...shot, target: target?.uid ?? null });
       // The squad stands guard in the same column as the one it hit.
       if (move.curtain && unit.alive) {
@@ -1246,7 +1248,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
         unit: grabbed,
         cells: friend || target === grabbed ? [target.cell] : [target.cell, grabbed.cell],
         power: friend ? move.power : target === grabbed ? move.hurl.ground : move.hurl.foe,
-        lands: () => { if (friend) strike(unit, grabbed, { type: move.type, power: move.hurl.ally, echo: true }); },
+        lands: (done) => { if (friend && done > 0) loseHp(grabbed, Math.max(1, Math.round(done * move.hurl.ally)), unit); },
         after: () => { if (target !== grabbed && (grabbed.alive || grabbed.fading) && !grabbed.away && !over()) step('Bounces back', 'landed', [target.cell], foeSide); },
       },
     });
@@ -1324,13 +1326,6 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     if (unit.status.petrify) {
       if (unit.status.stun) { delete unit.status.stun; delete unit.status.counter; }
       beat('stunned', { actor: unit.uid, petrified: true });
-      return;
-    }
-    // Ice holds for one turn. A stun under it passes with it, so nobody loses two turns in a row to both.
-    if (unit.status.frozen) {
-      delete unit.status.frozen;
-      if (unit.status.stun) { delete unit.status.stun; delete unit.status.counter; }
-      beat('stunned', { actor: unit.uid, frozen: true });
       return;
     }
     // The lost turn takes the Stun Counters along too, so nobody is stunned for good.
@@ -1439,7 +1434,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     roads = roads.filter((road) => road.whileUp || road.left > 0);
   };
 
-  // A coin flip decides who opens. After that the teams keep swapping, across rounds too.
+  /** The side that goes as a whole before the other one, while someone who `leads` it stands. With one on both sides neither does. */
+  const leader = () => { const led = [0, 1].map((s) => standing(s).some((u) => valueOf(u, 'leads'))); return led[0] === led[1] ? null : Number(led[1]); };
+
+  // A coin flip decides who opens. After that the teams keep swapping, across rounds too, unless one of them has a leader.
   let side = rng.coin() ? 0 : 1;
 
   while (!over() && round < T.ROUND_LIMIT) {
@@ -1447,10 +1445,6 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     stagnation = stagnationAt(round);
     for (const unit of units) { unit.acted = unit.decoy; unit.hurt = 0; }
     beat('round');
-    if (round === 1) {
-      const shuffler = units.find((unit) => multiply(unit, 'shuffles') > 1);
-      if (shuffler) battle.shuffle(shuffler, 'Surprise Party');
-    }
     if (round === 1) for (const unit of [...units]) fire(unit, 'onFightStart', { battle });
     // Whoever laid an egg hatches first, so it is there for everything else.
     for (const unit of units.filter((u) => u.egg)) {
@@ -1466,9 +1460,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     lastTurns();
     strikeStorms();
 
-    // Whoever always acts first does, unless it is Slowed. After that the teams take turns, starting with the other one.
+    // Whoever always acts first does, unless it is Slowed or the other side goes before it. After that the teams take turns, starting with the other one.
     for (const unit of [...units].filter((u) => valueOf(u, 'actsFirst')).sort((a, b) => (a.side === side ? 0 : 1) - (b.side === side ? 0 : 1))) {
-      if (over() || !here(unit) || unit.acted || unit.status.slow) continue;
+      if (over() || !here(unit) || unit.acted || unit.status.slow || leader() === 1 - unit.side) continue;
       turn(unit);
       side = 1 - unit.side;
     }
@@ -1478,8 +1472,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       if (!ready[0].length && !ready[1].length) break;
       const prompt = ready.map((list) => list.filter((u) => !u.status.slow));
       if (prompt[0].length || prompt[1].length) {
+        const first = leader();
+        if (first !== null && prompt[first].length) side = first;
         if (!prompt[side].length) side = 1 - side;
-        turn(rng.pick(prompt[side]));
+        // Whoever always acts first and had to wait for the other side is the first of its own.
+        const eager = prompt[side].filter((u) => valueOf(u, 'actsFirst'));
+        turn(rng.pick(eager.length ? eager : prompt[side]));
         side = 1 - side;
       } else {
         // Only the Slowed are left. They go in any order, whichever side they are on.

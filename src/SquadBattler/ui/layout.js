@@ -147,6 +147,6 @@ const tallArena = ({ width, height, top, bottom }) => {
  */
 export const arenaFor = (screen) => {
   const arena = (screen.height >= screen.width ? tallArena : wideArena)(screen);
-  // Where a unit stands now. Its uid keeps the cell it started in, which Surprise! can change.
+  // Where a unit stands now. Its uid keeps the cell it started in, and it can be moved.
   return { ...arena, unit: (unit) => arena.centre(unit.side, unit.cell) };
 };

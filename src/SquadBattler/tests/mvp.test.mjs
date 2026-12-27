@@ -67,17 +67,23 @@ test('most MVPs are from the side that won the match', () => {
 
 test('every turn lost to a pet is credited once, to whoever cost it', () => {
   const { seed, shuffled, stand } = mixer(11);
-  let [lost, sent, credited] = [0, 0, 0];
+  const [plain, partied] = [{ lost: 0, credited: 0 }, { lost: 0, credited: 0 }];
+  let sent = 0;
   for (let i = 0; i < 80; i += 1) {
     const ids = shuffled(ALL).slice(0, 10);
     const game = simulate({ teamA: stand(ids.slice(0, 5)), teamB: stand(ids.slice(5)), seed: seed() });
-    lost += game.beats.filter(({ type, feel }) => type === 'stunned' || (type === 'miss' && !feel)).length;
+    // Sprinkles gives her own squad debuffs too, and nobody earns anything for a turn lost to one of those.
+    const count = ids.includes('birthday_phoenix') ? partied : plain;
+    count.lost += game.beats.filter(({ type, feel }) => type === 'stunned' || (type === 'miss' && !feel)).length;
     // Whoever is sent to Perdition before its turn loses that one too.
-    game.beats.forEach(({ hits }, k) => { sent += hits.filter(({ uid, statuses }) => statuses.includes('banished') && !game.beats[k - 1].units.find((u) => u.uid === uid).acted).length; });
-    credited += total(gamePoints(game), (r) => r.did.turns);
+    const away = total(game.beats.map(({ hits }, k) => hits.filter(({ uid, statuses }) => statuses.includes('banished') && !game.beats[k - 1].units.find((u) => u.uid === uid).acted).length), (n) => n);
+    sent += away;
+    count.lost += away;
+    count.credited += total(gamePoints(game), (r) => r.did.turns);
   }
-  assert.ok(lost > 200 && sent > 0);
-  assert.ok(Math.abs(credited - lost - sent) < 0.01 * lost, `${credited} of ${lost} and ${sent}`);
+  assert.ok(plain.lost > 200 && partied.lost > 50 && sent > 0, JSON.stringify([plain, partied, sent]));
+  assert.ok(Math.abs(plain.credited - plain.lost) < 0.01 * plain.lost, JSON.stringify(plain));
+  assert.ok(partied.credited < partied.lost && partied.credited > partied.lost * 0.7, JSON.stringify(partied));
 });
 
 test('what a Red Herring and the Goose Goons do counts for whoever brought them', () => {

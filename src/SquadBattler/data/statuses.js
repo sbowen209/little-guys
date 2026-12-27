@@ -24,7 +24,6 @@ export const STATUSES = {
   counter: { label: 'Stun Counter', icon: '✶', hex: '#8b5cf6', counted: true, text: `At ${T.STUN_COUNTERS} counters it is stunned. A turn lost to a stun clears them. On a pet that cannot be stunned they only add up.` },
   stun:    { label: 'Stun', icon: '✸', hex: '#e0a800', single: true, text: `Loses its next turn, charge included, and takes ${pct(T.STUN_BONUS)} more damage from attacks until then. That turn clears the stun and every Stun Counter.` },
   petrify: { label: 'Petrify', icon: '⬟', hex: '#78716c', single: true, text: `Turned to stone: it loses every turn, and gains no special charge, until an attack hits it. That attack does ${T.STONE_DAMAGE} times the damage and breaks the stone. Burn, Poison and Bleed do not.` },
-  frozen:  { label: 'Frozen', icon: '❄', hex: '#0ea5c6', single: true, text: 'Loses its next turn, charge included, and thaws. Nothing clears it before that.' },
   taunt:   { label: 'Taunt', icon: '‼', hex: '#e2571e', single: true, text: 'On its next turn it has to make a basic attack on whoever taunted it, in reach or not, even with a full special. That turn uses it up.' },
   curse:   { label: 'Cursed', icon: '☽',  hex: '#7e22ce', counted: true, shelved: true, text: `Deals ${pct(T.CURSE_DAMAGE)} damage. One stack falls off after each of its actions.` },
   cackled: { label: 'Cackling Curse', icon: '☹', hex: '#c026d3', lasting: true, text: `Deals ${pct(1 - T.CACKLED_DAMAGE)} less damage for the rest of the fight. Nothing clears it.` },
@@ -60,6 +59,7 @@ export const STATUSES = {
 
   /* No pet gives these any more. They are here for fights recorded when one did. */
   punch_drunk: { label: 'Punch Drunk', icon: '🥊', hex: '#f43f5e', counted: true, good: true, kept: true, retired: true, text: 'Deals and takes more damage from hits.' },
+  frozen:  { label: 'Frozen', icon: '❄', hex: '#0ea5c6', single: true, retired: true, text: 'Loses its next turn, charge included, and thaws.' },
   sliced:  { label: 'Sliced', icon: '✂', hex: '#22d3ee', counted: true, retired: true, text: 'Takes more damage from attacks.' },
   fade:    { label: 'Fade', icon: '≋', hex: '#d6d3d1', counted: true, good: true, retired: true, text: 'The next hit against it does half damage.' },
   advantage: { label: 'Advantage', icon: '▲', hex: '#4ade80', counted: true, good: true, retired: true, text: 'Its next attack does more damage.' },
@@ -76,7 +76,7 @@ export const kindOf = (key) => (STATUSES[key].good ? 'good' : TURN.includes(key)
 export const isDebuff = (key) => !STATUSES[key].good && !STATUSES[key].plain;
 
 /** What Sprinkles can hand out: the keywords that do something on anyone, and none that would decide a fight by itself, like a stun. */
-export const RANDOM_BUFFS = ['block', 'zaptap', 'strength', 'lifebloom', 'energized'];
+export const RANDOM_BUFFS = ['block', 'zaptap', 'strength', 'lifebloom', 'energized', 'sweet'];
 export const RANDOM_DEBUFFS = ['burn', 'poison', 'bleed', 'weaken', 'paralyzed', 'distracted', 'shunt', 'slow', 'disoriented', 'vulnerable', 'blind'];
 /** Stacks when it is not simply 1: shock damage for Zaptap. */
 export const RANDOM_AMOUNT = { zaptap: 20 };

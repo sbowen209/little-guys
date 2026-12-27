@@ -18,8 +18,7 @@
  *   turns   how long it lasts
  *
  * Sprinkles and the variants are guests (GUESTS in mixed.mjs): each is measured among the others in fights of its
- * own, and nobody else's result counts there. So no pet is judged by fights in which everyone stood anyhow,
- * and no variant pushes the others down.
+ * own, and nobody else's result counts there. So none of them pushes the others down.
  *
  * Lovey and Dovey are measured apart, so not when they are in the same team, and then as a pair.
  */

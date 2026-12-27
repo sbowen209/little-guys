@@ -134,10 +134,11 @@ test('a spring fills special charge and a dry well drains it, and never below no
 
 test('a square only works for who stands on it now: a pet that is moved leaves it behind', () => {
   const home = { 8: 'clover', 1: 'spring', 5: 'brambles' };
-  // Sprinkles sends everyone to another cell as the fight starts.
+  // Fish Sticks send whoever they hit to another cell.
+  const teamB = [8, 5, 2].map((cell) => ({ id: 'fish_sticks', cell, level: 1 }));
   let [moved, stood] = [0, 0];
   for (let seed = 0; seed < 40; seed += 1) {
-    const { beats } = simulate({ teamA: teamSlots({ cells: { 8: 'lovey', 1: 'birthday_phoenix', 5: 'fuzzy' }, level: 1, home }), teamB: FOES, seed });
+    const { beats } = simulate({ teamA: teamSlots({ cells: { 8: 'lovey', 1: 'fluffy', 5: 'fuzzy' }, level: 1, home }), teamB, seed });
     const ends = beats.filter(({ type }) => type === 'roundEnd');
     for (const { hits, units } of ends) {
       for (const { uid, statuses } of hits) {

@@ -318,7 +318,8 @@ function Fx({ arena, beat, fallen, lives }) {
   const honed = name === 'Sharpen' ? hits[0]?.look : null;
   return (
     <div className="sq-layer sq-fx">
-      {beat.shuffle && <Party arena={arena} />}
+      {/* Until 2026-12-27 a party moved everyone, and it had another name once. Recordings of those still show it. */}
+      {(name === 'Surprise Party' || beat.shuffle) && <Party arena={arena} />}
 
       {name === 'Soul Toll' && byUid.has(fallen) && <Soul arena={arena} from={byUid.get(fallen)} to={actor} />}
       {look?.dust && (move.vfx === 'wave' ? beat.cells : [byUid.get(beat.target).cell]).map((cell, i) => <Dust key={cell} arena={arena} side={beat.cellSide} cell={cell} late={0.2 + i * 0.07} />)}

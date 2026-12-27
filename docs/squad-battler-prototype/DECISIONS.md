@@ -24,7 +24,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Sprinkles is the Birthday Phoenix (id `birthday_phoenix`). Squash is a Sasquash, and was called Fruit Punch until 2026-12-27 (id `fruit_punch`). Hellberus is a variant of Cerberus, owned only by Lord Graves. It is from Conga, bred there from a Cerberus and a Hellhound from Eldrazi (the owner, 2026-12-25; the owner left open which Conga pet, and Cerberus is not confirmed).
 - Hellberus has everything Cerberus has, slightly better Health, Attack and defences, and Soul Toll (12% a knockout since the big patch). If it is too strong, weaken Soul Toll, not its stats.
 - The farm pets' abilities are now the friend's: see "The fourth notes". What this file says elsewhere about Fruit Punch (Punch Drunk, Spiked, Ground Pound) and about the old Fluffy, Fuzzy, Syrup and Sprinkles is history.
-- The Surprise Party sends every pet on both sides to a random cell anywhere in its own 3x3 grid.
+- The Surprise Party gives every pet on both sides, Sprinkles too, one random buff and one random debuff as the fight starts (the owner, 2026-12-27). It used to send everyone to a random cell. See "Bigger bubbles, a new Surprise Party and a new turn order".
 - **Lovey is blue, the husband (he) and the Tank. Dovey is pink, the wife (she) and the Healer.** The notes mix up the names now and then ("Lovely", "Dovely"), so check who is meant. Apart they are D tier, side by side C.
 - Levels: the farm pets are level 1, Fluffy and Fuzzy level 2. Wherever a team's level is shown, it is the average of its pets, with one decimal.
 - Regions are in `data/regions.js`. Necrodoodle in Eldrazi is not confirmed.
@@ -141,6 +141,31 @@ Not confirmed: every theme and name; **Lord Fallow**, who was Trotter (his hogs 
 - **A fight could stop with an error**, once in about 13,000: when Man Boar Pig threw its last friend at the last enemy on its own last turn, and both went down. Whoever took that turn has won. This was in the live version too. The tier list and the season were measured just before that fix, which changes no other fight, so only their fingerprints were renewed.
 - Fights run about three times as fast in the tools (`listOf` in `data/passives.js`, `bestCells` in `tests/seating.mjs`), with the same results.
 
+### Bigger bubbles, a new Surprise Party and a new turn order, asked for by the owner on 2026-12-27
+No big balance patch. What the owner asked for:
+- **Loving Bubble shields for 40**, it was 8. The owner: "something like shield for 80. Well, maybe not that much, but it should be higher than 8."
+- **Protecting Husband and Protecting Wife** shield for **25%** of the damage (the owner), they had 5%, and for 30% side by side (8%).
+- **Surprise Party** gives everyone on both sides a random buff and a random debuff, "again, excluding the ones that are unreasonable". They come from the same two lists as everything else Sprinkles hands out (`RANDOM_BUFFS` and `RANDOM_DEBUFFS`), so no Stun.
+- **Sweet Tooth is one of the buffs Sprinkles can hand out**, with everything it does: 2% on every stat for the rest of the fight, each time.
+- **Honey Buddy Bear is called Honey.** The species keeps the long name, and the id is still `honey_buddy_bear`.
+- **Poison does 4 a stack (3) and Burn 12 (9)**: "slightly increase the dot damage". Bleed stays at 4.
+- **Man Boar Pig's throw**: the ally it throws takes **half the damage of the blow**, whatever its own defences. It was a hit of its own with 45 power, which did far less.
+- **Ice Mane's legendary passive is First Frost** now, in place of Deep Freeze: its whole team goes, then the whole enemy team, every round. "You could balance that however the hell you need to balance that."
+
+Not confirmed:
+- **Both Lovey and Dovey have the 25%.** The owner said "wife protecting husband", and the two passives have always had the same numbers.
+- **What paid for the shields**, to keep the two a D apart and a C together: with a shield of 50 and nothing else changed Dovey was at 4.4 and the two together at 6.3, a B. So Loving Wife heals Lovey for the same amount wherever he stands, no longer twice as much side by side. Dovey has about 7% less
+  Health, Attack and defences, and Lovey about 1.5% less.
+- **There is one party a fight**, however many Sprinkles there are, and Goose Goons get nothing. The MVP count gives nobody points for a turn that the party cost Sprinkles' own team.
+- Sprinkles did not need any other change. Where she stands matters now, so she has a seat in `tests/seats.js`.
+- **What paid for Poison and Burn**, so that everyone stays in the owner's tiers: poison alone was half of Syrup's damage already, and with 4 a stack Syrup went from B to A (7.5). It has 8% less of every stat now. Fluffy and Emboar lost 1 to 4%.
+- **The throw**: "half" is half of the number on the screen, also when that is more than the enemy had left. When it throws an enemy at another one both are still hit alike. It has 5% more Health and 17% more Attack for it, or it would be a B.
+- **First Frost**: the name. It lasts as long as Ice Mane stands on the board, and from the very next turn after it falls the teams take turns again. With one on each side nothing changes. Kill Command does not get ahead of it, and is the first of its own team then. Whoever is Slowed still goes last, on both sides.
+  Ice Mane was at 9.1 with it, so it has 2% less Health and 6% less Attack. A sign under the round says whose team goes first.
+- **Nothing gives Frozen any more.** It is `retired`, only for recorded fights.
+- **How strong everyone turned out** is on the tier list: every pet is within 0.3 of its target, and none is in another tier than it was. Sprinkles 7.7, Ice Mane 7.9, Man Boar Pig 8.1, Syrup 5.7, Lovey and Dovey 2.8 apart and 4.9 together. What a level adds to each pet (`growth`) was not measured again.
+- **The lords' season is out of date**, and its test fails on purpose: Emboar, Man Boar Pig and Ice Mane are in lords' teams. The owner has not asked for it to be played again (see Balance).
+
 ### Six new variants and editable teams, asked for by the owner on 2026-12-27
 Every lord is to have a variant that their team is built around. The owner sent six pictures, and **works out the teams in the game**, so the league's teams can be edited there.
 - **Punchadillo Creed**, **Honey Badger**, **Man Boar Pig**, **Darkwing Duck**, **Cavacabra** (the pale, blind Chupacabra from a cave, with broken chains) and an ice lion the owner left us to name.
@@ -175,7 +200,7 @@ Built after that, and live since the same day:
 - **Darkwing Duck**: **Let's Get Dangerous**, two attacks a turn, each on any enemy at random, and no taunt sticks to it. Its special is **Terror That Flaps**, one attack on every enemy with 40 power.
 - **Cavacabra**: **Blind as a Bat**. The d10 is shown in the fight. On a 1 it hits an ally next to it for its usual damage, and otherwise one of the nine enemy cells for three times that, or nobody if the cell is empty. It cannot be made Blind, and a distraction or a taunt does not change where it swings. Its special, Single Out, still knows who it goes for.
 - **Punchadillo Creed**: **Lights Out**, three times the damage to whoever is stunned, with its special too, and they fly back along their row as far as there is room. Nobody behind them is hurt by that.
-- **Ice Mane**: Frozen is a status of its own, and not a stun: who cannot be stunned can be frozen, and nothing clears it before the turn it costs. It uses up every Slow on the enemy, or Ice Mane would hold one enemy in ice for the whole fight. It has teeth and crystals of ice instead of lightning, and its special is **Glacial Fang**.
+- **Ice Mane** (Deep Freeze was replaced the same day, by First Frost): Frozen is a status of its own, and not a stun: who cannot be stunned can be frozen, and nothing clears it before the turn it costs. It uses up every Slow on the enemy, or Ice Mane would hold one enemy in ice for the whole fight. It has teeth and crystals of ice instead of lightning, and its special is **Glacial Fang**.
 - **A first look at how strong they are**, level 1 in random teams, on the scale of the tier list (an A is 7 to 9). The balance pass has to bring them there: Honey Badger about 13.7 (wins 84%), Darkwing Duck 10.6, Cavacabra 6.8, Punchadillo Creed 5.6, because Lights Out only comes about once a fight.
 
 Not confirmed: those names, the numbers, that Punchadillo Creed goes for a stunned enemy first, the name **Ice Mane** (after Thunder Mane and Solar Mane, and it sounds like Iceman), that it comes from Thunder Mane, the numbers of Honey Trap and Honeycomb Curtain, levels up to 10, and that farm pets can be in a lord's team too.
@@ -235,6 +260,7 @@ Not confirmed:
 - **Some healers and supports still stand in front, next to somebody**: Dovey, Mosstiff, Cream Hog, Syrup and Hunting Fox, because their team wins more that way. They are up for 8 to 10 rounds of 11. Always hiding them behind someone would cost 2 wins in 100. Weasler and Royal Grouse stay covered.
 - **Only teams that somebody would pick**: one Healer, two Supports and two Tanks at most, and two pets that fight, one of them an Attacker. That is 9 in 10 random teams. The friend's notes say "every possible team comp", but the odd ones only held Tanks and Healers down, by up to 0.7.
 - **Sprinkles and the variants are guests.** Each is measured in fights of its own, and nobody else's result counts there. She was in 3 of 10 fights and undid everyone's placing, and the variants pushed the others down though they are on a list of their own.
+  She moves nobody any more, but still is one: a team has one Healer at most, so the other healers would only ever meet her as an enemy. With her in the field Mosstiff and Cream Hog looked half a point weaker than they are.
 - **Lovey and Dovey** apart are only measured in teams without the other one.
 - **Who had been misjudged**, before anything was changed: Fish Sticks 6.4 (it was 4.1), Quillbacabra 6.3 (4.4), Mad Puss 9.8 (8.7) and Fluffy 7.5 (6.3) were far better than they seemed, and Cerberus 6.8 (8.1), Punchadillo 3.3 (4.5), Ironback Badger 3.1 (4.0), Chupacabra 3.4 (4.4), Terror Terrier 3.8 (4.7) and Fuzzy 5.9 (6.8) worse.
 - **What changed to put them right**: mostly 1 to 9% on Health, Attack and defences. Rivalry gives 30% (was 25%), Rending Fangs has 128 power (118), Quills are 3 to 7 a hit (4 to 8) and 40 from a trap (46), and Loving Husband takes 13% off side by side (16%).
@@ -345,7 +371,7 @@ Not confirmed:
 - **The records in the league are from the old teams**, and so is the order of the league.
 
 ### Chosen while building the notes on 2026-12-25, not confirmed
-- **Poison** wears off like Burn: every stack has a 1 in 3 chance to go after each round. It does 3 a stack.
+- **Poison** wears off like Burn: every stack has a 1 in 3 chance to go after each round. It does 3 a stack, and 4 since 2026-12-27.
 - **Supports** also still charge their allies when they act, by 5. The notes do not mention it.
 - **Two Terror Terriers** do not hand Stun Counters back and forth: the second lets them drop.
 - **A decoy** (Red Herring) covers others and can be hit, but takes no turns, and a squad with only decoys left has lost. Its picture is a painted wooden fish on a post, with the same eye as the ones in Hunting Fox's tail.

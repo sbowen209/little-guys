@@ -140,7 +140,7 @@ export default function RulesScreen({ onOpen }) {
       <Section id="round" title="A round">
         <ol className="sq-rule__steps">
           <li><strong>The round starts.</strong> Passives that go off every round do so now, and then a storm strikes if there is one.</li>
-          <li><strong>The teams take turns.</strong> A random unit of one side acts, then a random unit of the other, and so on. A coin decides who opens the fight. Everyone acts once a round, and whoever always goes first does. The Slowed wait until everyone else has gone, and then go in any order.</li>
+          <li><strong>The teams take turns.</strong> A random unit of one side acts, then a random unit of the other, and so on. A coin decides who opens the fight. With Ice Mane on one side only, that whole team goes first every round, and then the other one. Everyone acts once a round, and whoever always goes first does. The Slowed wait until everyone else has gone, and then go in any order.</li>
           <li><strong>The round ends.</strong> Burn, Poison and Bleed do their damage, and some of it wears off.</li>
         </ol>
         <h3>What happens in a turn</h3>
@@ -225,7 +225,7 @@ export default function RulesScreen({ onOpen }) {
         <p>Fluffy's special sends its target to <strong>Perdition</strong>: it is off the board until the end of the round. It does not act, nothing reaches it, and its cell stays taken. If the rest of its squad falls before that, it is back at once.</p>
         <p>Lovey's and Dovey's specials call for the other one's. That one is free, and does not call back.</p>
         <p>A <strong>rainbow road</strong> lies between the squads until the end of the next round. Whoever runs over to the enemy for a melee attack has to cross it. It heals its own side on the way there and on the way back, and weakens the other side once. The Honey Badger&apos;s <strong>honey</strong> lies there as long as it stands: whoever crosses it on its own side can come out with a Block, and an enemy gets Sticky, which makes all its attacks weaker and adds up.</p>
-        <p>A <strong>Honey Coat</strong> is another honey, from Honey Buddy Bear. It does nothing to the enemy who wears it, but the next of the bear&apos;s friends who hits that enemy with a basic attack licks it off, and is better for it.</p>
+        <p>A <strong>Honey Coat</strong> is another honey, from Honey, the Honey Buddy Bear. It does nothing to the enemy who wears it, but the next of the bear&apos;s friends who hits that enemy with a basic attack licks it off, and is better for it.</p>
         <p>A <strong>minion</strong>, like a Goose Goon, takes turns and can be hit, and keywords stick to it. But it is not a pet: heals that pick someone pass it by, knocking it out earns nothing, and a squad with only minions left has lost.</p>
         <p>A <strong>decoy</strong> covers whoever stands in front of or behind it and can be hit, but it takes no turns and no keyword sticks to it. A squad with only decoys left has lost. The Useless Rock also covers those next to it as a Tank does.</p>
       </Section>
