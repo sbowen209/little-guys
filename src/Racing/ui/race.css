@@ -42,6 +42,32 @@
 .rc-flag--own.is-up .rc-flag__cloth path { fill: #2f8fe0; }
 .rc-flag--foe.is-up .rc-flag__cloth path { fill: #e0523c; }
 
+/* The way to its next goal: a stud for every space, a ring at the end, and a sign over it that counts down. */
+@property --spaces { syntax: '<integer>'; inherits: false; initial-value: 0; }
+.rc-trail { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0.72; transition: opacity calc(0.25s / var(--sp)); }
+.rc-trail.is-acting { opacity: 1; }
+.rc-trail--own { --c: #2f8fe0; --deep: #17558f; }
+.rc-trail--foe { --c: #e0523c; --deep: #97291a; }
+.rc-trail i { position: absolute; width: 9px; height: 6px; margin: -3px -4.500px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.500px rgb(255 250 240 / 0.92), 0 2px 2px 1px rgb(92 54 18 / 0.35); transform: scale(var(--k)); animation: rcStud calc(0.24s / var(--sp)) calc(var(--in) / var(--sp)) cubic-bezier(0.3, 1.6, 0.6, 1) backwards; transition: opacity calc(0.1s / var(--sp)) calc(var(--after) / var(--sp)), transform calc(0.1s / var(--sp)) calc(var(--after) / var(--sp)); }
+.rc-trail .is-five { width: 15px; height: 9px; margin: -4.500px -7.500px; }
+.rc-trail .is-gone { opacity: 0; transform: scale(calc(var(--k) * 0.3)); }
+@keyframes rcStud { from { opacity: 0; transform: translateY(-9px) scale(0); } }
+.rc-trail__end { position: absolute; width: 46px; height: 18px; margin: -9px -23px; border-radius: 50%; border: 3px solid var(--c); box-shadow: 0 0 0 1.500px rgb(255 250 240 / 0.9), inset 0 0 0 1.500px rgb(255 250 240 / 0.9); background: color-mix(in srgb, var(--c) 26%, transparent); transform: scale(var(--k)); animation: rcEnd calc(0.3s / var(--sp)) calc(var(--laid) / var(--sp)) ease-out backwards; }
+@keyframes rcEnd { from { opacity: 0; transform: scale(0.2); } }
+.rc-sign { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transition: transform calc(var(--run) / var(--sp)) var(--ease); }
+.rc-sign__plate { position: absolute; left: 0; bottom: 14px; display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 11px 0 8px; border-radius: 99px; background: linear-gradient(var(--c), var(--deep)); border: 2.500px solid #fffaf0; color: #fffaf0; box-shadow: 0 0 0 1.500px rgb(42 29 13 / 0.55), 0 4px 7px rgb(42 29 13 / 0.4); transform: translateX(-50%) scale(0.86); transform-origin: 50% 130%; opacity: 0.92; transition: transform calc(0.25s / var(--sp)), opacity calc(0.25s / var(--sp)); animation: rcSignIn calc(0.32s / var(--sp)) calc(var(--laid) / var(--sp)) cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+.rc-sign__plate::after { content: ""; position: absolute; left: 50%; top: calc(100% + 1px); margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top: 9px solid #fffaf0; filter: drop-shadow(0 1.500px 0 rgb(42 29 13 / 0.45)); }
+.rc-sign.is-acting .rc-sign__plate { transform: translateX(-50%) scale(1.08); opacity: 1; }
+.rc-sign b { font: 900 22px/1 Georgia, serif; font-variant-numeric: lining-nums tabular-nums; transition: --spaces calc(var(--run) / var(--sp)) var(--ease); counter-reset: spaces var(--spaces); }
+.rc-sign b::before { content: counter(spaces); }
+@keyframes rcSignIn { from { opacity: 0; transform: translateX(-50%) translateY(-14px) scale(0.3); } }
+/* It got there: the sign bursts and the ring runs out over the sand. */
+.is-hit .rc-sign__plate { animation: rcSignHit calc(0.3s / var(--sp)) calc(var(--done) / var(--sp)) ease-out both; }
+@keyframes rcSignHit { 0% { opacity: 1; transform: translateX(-50%) scale(1.08); } 35% { opacity: 1; transform: translateX(-50%) scale(1.34); } 100% { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(1.5); } }
+.is-hit .rc-trail__end { animation: rcEndHit calc(0.42s / var(--sp)) calc(var(--done) / var(--sp)) ease-out both; }
+@keyframes rcEndHit { to { opacity: 0; transform: scale(calc(var(--k) * 2.6)); } }
+.is-off, .is-off .rc-sign__plate { opacity: 0; }
+
 /* ── 2. THE MOUNTS ───────────────────────────────────────────────── */
 
 /* A mount stands on its own 0, 0. --high is how tall it is, --leap how high it leaps, --n which way its picture looks. */
@@ -286,7 +312,8 @@
   .rc-now .rc-die b { font-size: 18px; }
   .rc-now .rc-die small { display: none; }
   .rc-signs { top: calc(100% + 5px); left: 8px; display: flex; justify-content: center; }
-  .rc-ahead, .rc-coming span { display: none; }
+  /* The sign at the end of its trail says it. */
+  .rc-ahead, .rc-coming { display: none; }
 }
 @container fight (max-height: 519px) and (min-aspect-ratio: 3/2) {
   .rc-panel__face { width: 30px; height: 30px; }
@@ -314,10 +341,19 @@
 .is-light .rc-sparks svg { animation: none; }
 .is-light .rc-racer__body img, .is-light .rc-sparks { filter: none; }
 .is-light .rc-confetti i:nth-child(2n) { display: none; }
+/* A trail comes in as one piece there, and its studs go out at once: many small movements cost a phone more than they show. */
+.is-light .rc-trail { animation: rcTrailIn calc(0.25s / var(--sp)) calc(var(--wait) / var(--sp)) backwards; }
+.is-light .rc-trail i { animation: none; box-shadow: 0 0 0 1.500px #fff3dc; transition: opacity 1ms calc(var(--after) / var(--sp)); }
+.is-light .rc-trail .is-gone { transform: scale(var(--k)); }
+.is-light .rc-sign__plate { box-shadow: 0 0 0 1.500px rgb(42 29 13 / 0.55); }
+.is-light .rc-sign__plate::after { filter: none; }
+@keyframes rcTrailIn { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .rc-racer__body, .rc-die svg, .rc-confetti i, .rc-sparks svg { animation: none !important; }
+  .rc-racer__body, .rc-die svg, .rc-confetti i, .rc-sparks svg, .rc-trail *, .rc-sign * { animation: none !important; }
+  .rc-trail *, .rc-sign, .rc-sign * { transition: none !important; }
+  .is-hit.rc-trail, .is-hit.rc-sign { display: none; }
   .rc-confetti, .rc-hooves, .rc-wind { display: none; }
 }
 
 /* In rules of their own: inside a rule with `font`, the build puts these first, and `font` undoes them. */
-.rc-bubble strong, .rc-die b, .rc-pop span, .rc-count strong, .rc-now .sq-now__what > strong { font-variant-numeric: lining-nums tabular-nums; }
+.rc-bubble strong, .rc-die b, .rc-pop span, .rc-count strong, .rc-sign b, .rc-now .sq-now__what > strong { font-variant-numeric: lining-nums tabular-nums; }

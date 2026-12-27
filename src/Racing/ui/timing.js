@@ -73,3 +73,12 @@ export const scheduleOf = (beats) => {
 };
 
 export const raceSeconds = (beats) => scheduleOf(beats).reduce((sum, ms) => sum + ms, 0) / 1000;
+
+/** When a movement with this easing, a cubic-bezier(), is so far on its way. Both are shares from 0 to 1. */
+export const whenAt = (ease, share) => {
+  const [x1, y1, x2, y2] = ease.match(/[\d.]+/g).map(Number);
+  const curve = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + t ** 3;
+  let [low, high] = [0, 1];
+  for (let i = 0; i < 24; i += 1) { const t = (low + high) / 2; if (curve(y1, y2, t) < share) low = t; else high = t; }
+  return curve(x1, x2, (low + high) / 2);
+};

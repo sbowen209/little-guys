@@ -21,6 +21,7 @@ import { scenesOf } from './scenes.js';
 import { COUNT, SPIN, scheduleOf, travelTime } from './timing.js';
 import Course from './Course.jsx';
 import Racer from './Racer.jsx';
+import Trail from './Trail.jsx';
 import TurnFlags from './TurnFlags.jsx';
 import { Burst, Confetti, Countdown, Pop, RollBubble } from './RaceFx.jsx';
 import { RaceDock, RaceLog, TopBar } from './RaceHud.jsx';
@@ -58,7 +59,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onSpee
   const [logOpen, setLogOpen] = useState(false);
   /** What you are reading about, and whether the race goes on after. */
   const [reading, setReading] = useState(null);
-  const { mounts, throwing, since, dice, lasting } = scenes[index];
+  const { mounts, trails, throwing, since, dice, lasting } = scenes[index];
   const over = beat.type === 'finish';
 
   const told = useRef(false);
@@ -151,6 +152,7 @@ export default function RaceScreen({ race, racers, note, bet, startSpeed, onSpee
             {shown?.feature && <span className="rc-pointed" style={{ left: featureSpot(shown.feature).x, top: featureSpot(shown.feature).y }} />}
             <div className="sq-layer rc-racers">
               <TurnFlags course={course} near={beat.racers.map(({ at }) => markNear(at))} />
+              {trails.flatMap((list, side) => list.map((trail) => <Trail key={trail.key} course={course} lane={side} trail={trail} acting={actor === side && !over} />))}
               {racers.map((racer, side) => (
                 <Racer
                   key={side} course={course} racer={racer} side={side} now={mounts[side]} speed={speed}

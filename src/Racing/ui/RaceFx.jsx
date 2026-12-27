@@ -3,6 +3,7 @@
 import { Fragment, memo } from 'react';
 import { spotOf, stepOf } from './course.js';
 import { bubbleScale, bubbleSpot } from './bubble.js';
+import { signBox, signSpot } from './trail.js';
 import { STATS, popOf } from './describe.js';
 import { mostOf, travelTime } from './timing.js';
 import Die from './Die.jsx';
@@ -28,9 +29,10 @@ export const Landing = ({ before, after }) => <span className="rc-landing"><span
  * `throwing` is in scenes.js. The place is from where both stood then, so it stays when one sets off.
  */
 export const RollBubble = memo(function RollBubble({ course, throwing, speed }) {
-  const { key, beat, landed, leaving, racers } = throwing;
+  const { key, beat, landed, leaving, racers, trails } = throwing;
   const { throw: { stat, sides, plus, twice }, rolls, value, actor } = beat;
-  const at = bubbleSpot(course, spotOf(course, racers[actor], actor), spotOf(course, racers[1 - actor], 1 - actor));
+  const signs = trails.flatMap((list, lane) => list.filter((trail) => !trail.done).map((trail) => signBox(course, signSpot(course, lane, trail))));
+  const at = bubbleSpot(course, spotOf(course, racers[actor], actor), spotOf(course, racers[1 - actor], 1 - actor), signs);
   const bonus = total(plus);
   const best = rolls ? rolls.indexOf(Math.max(...rolls)) : 0;
   const late = beat.type === 'jump' ? (beat.cleared ? 'is-good' : 'is-bad') : beat.halved ? 'is-bad' : '';
