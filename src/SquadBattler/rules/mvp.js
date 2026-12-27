@@ -45,11 +45,11 @@ export const MVP = {
   /* Everything below is in average actions. */
   KNOCKOUT: 2.5,
   /** A turn the enemy lost, by what cost it. */
-  LOST: { banished: 1.1, stun: 1.1, petrify: 1.1, paralyzed: 1.1, shunt: 1.5, blind: 0.9, distracted: 0.7 },
+  LOST: { banished: 1.1, stun: 1.1, petrify: 1.1, frozen: 1.1, paralyzed: 1.1, shunt: 1.5, blind: 0.9, distracted: 0.7 },
   /** Each stack of these on an enemy. What does damage, like Burn, is counted as damage already. */
-  HINDERS: { taunt: 0.4, marked: 0.2, torn: 0.9, weaken: 0.4, vulnerable: 0.4, rend: 0.9, curse: 0.5, cackled: 2.2, mortal: 0.4, slow: 0.1, disoriented: 0.1, quills: 0.05, damp: 0.15, distracted: 0.05 },
+  HINDERS: { taunt: 0.4, marked: 0.2, torn: 0.9, weaken: 0.4, sticky: 0.4, vulnerable: 0.4, rend: 0.9, curse: 0.5, cackled: 2.2, mortal: 0.4, slow: 0.1, disoriented: 0.1, quills: 0.05, damp: 0.15, distracted: 0.05 },
   /** Each stack of these on an ally. On itself they show in its own damage. */
-  HELPS: { block: 0.8, strength: 0.7, energized: 0.5, zaptap: 0.35, knighted: 2 },
+  HELPS: { block: 0.8, strength: 0.7, energized: 0.5, zaptap: 0.35, knighted: 2, sweet: 0.5 },
   /** Other things done for an ally. */
   FAVOURS: { cleansed: 0.5, charged: 0.5 },
   /** What a Support's action charges its squad. */
@@ -97,9 +97,10 @@ const deedsIn = (beats, uids) => {
     const sideOf = (uid) => now[uid]?.side;
     for (const { uid, statuses } of hits) if (statuses.includes('summoned') || statuses.includes('joined')) owners[uid] = creditOf(actor);
 
-    if (type === 'miss') lostTurn(actor, beat.blind ? 'blind' : 'distracted');
+    // Someone who cannot see misses all by itself.
+    if (type === 'miss' && !beat.feel) lostTurn(actor, beat.blind ? 'blind' : 'distracted');
     if (type === 'stunned') {
-      const status = beat.petrified ? 'petrify' : beat.shunted ? 'shunt' : beat.paralyzed ? 'paralyzed' : 'stun';
+      const status = beat.petrified ? 'petrify' : beat.frozen ? 'frozen' : beat.shunted ? 'shunt' : beat.paralyzed ? 'paralyzed' : 'stun';
       lostTurn(actor, status);
       // A turn lost to a stun takes the Stun Counters along.
       if (status === 'stun') blameFor(actor).counter = [];
@@ -124,7 +125,9 @@ const deedsIn = (beats, uids) => {
           continue;
         }
         // Poison among friends earns nothing.
-        const giver = sideOf(actor) === sideOf(uid) && actor !== uid ? null : enemyOf(uid);
+        // Distracted by its own attack: that is from whoever dodged it, and not from whoever it was meant for.
+        const dodger = word === 'distracted' && uid === actor && hits.find((h) => h.statuses.includes('dodged') && sideOf(h.uid) !== sideOf(uid));
+        const giver = dodger ? dodger.uid : sideOf(actor) === sideOf(uid) && actor !== uid ? null : enemyOf(uid);
         if (!giver) continue;
         if (MVP.HINDERS[word]) credit(giver, 'hindered', MVP.HINDERS[word] * stacks(word));
         const blamed = blameFor(uid);

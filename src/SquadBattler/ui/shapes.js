@@ -56,6 +56,9 @@ export const PAW = 'M-7 6C-7-1 7-1 7 6 7 12-7 12-7 6ZM-10.500-3.500a3 4 0 1 0 .1
 /** Honey, and one cell of the comb it comes from. */
 export const HONEY = { edge: '#5c3206', dark: '#c9780a', body: '#f5a623', light: '#ffd35c', shine: '#fff0b8' };
 export const HEX = 'M0-22 19-11V11L0 22-19 11V-11Z';
+/** Ice, and one crystal of it, that stands on its foot. */
+export const ICE = { edge: '#155e75', dark: '#38bdf8', body: '#a5f3fc', light: '#f0fdff' };
+export const CRYSTAL = 'M0-24 8-8 6 12-6 12-8-8Z';
 export const PLATE = 'M0-13 11-6V6L0 13-11 6V-6Z';
 
 /**

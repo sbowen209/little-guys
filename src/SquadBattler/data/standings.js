@@ -5,18 +5,18 @@
  */
 
 export const STANDINGS = {
-  fingerprint: '1a62f1e1dd5e',
+  fingerprint: '7f0dee7b20c5',
   matches: 18,
   lords: {
     graves:      { won: 17, lost: 1 },
-    cinder:      { won: 15, lost: 3 },
     storme:      { won: 13, lost: 5 },
     fang:        { won: 13, lost: 5 },
-    hollow:      { won: 8, lost: 10 },
-    weathervane: { won: 7, lost: 11 },
+    cinder:      { won: 11, lost: 7 },
+    bristle:     { won: 10, lost: 8 },
+    applewhite:  { won: 7, lost: 11 },
+    hollow:      { won: 6, lost: 12 },
+    weathervane: { won: 5, lost: 13 },
     trotter:     { won: 5, lost: 13 },
-    bristle:     { won: 4, lost: 14 },
-    applewhite:  { won: 4, lost: 14 },
-    crumb:       { won: 4, lost: 14 },
+    crumb:       { won: 3, lost: 15 },
   },
 };

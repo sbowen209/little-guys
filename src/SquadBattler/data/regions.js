@@ -4,7 +4,7 @@
  */
 
 const FROM = {
-  Supergrass: ['lovey', 'dovey', 'fish_sticks', 'celery', 'peanut', 'syrup', 'birthday_phoenix'],
+  Supergrass: ['lovey', 'dovey', 'fish_sticks', 'celery', 'peanut', 'syrup', 'birthday_phoenix', 'honey_buddy_bear'],
   'parts unknown': ['fruit_punch'],
   Eldrazi: ['fluffy', 'fuzzy', 'hellhound_affinity', 'hellhound_physical', 'necrodoodle'],
   Konga: [

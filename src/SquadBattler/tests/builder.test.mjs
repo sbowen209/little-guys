@@ -6,11 +6,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_LEVEL, PICKABLE, cleanLord, cleanTeam, emptyTeam, moveTo, problemWith, putIn, setLevel, setLevels, takeOff } from '../rules/builder.js';
+import { MAX_LEVEL, PICKABLE, adviceFor, cleanLord, cleanTeam, emptyTeam, moveTo, problemWith, putIn, sameLord, setLevel, shiftLevels, spotFor, takeOff } from '../rules/builder.js';
 import { isMatch, lineup, newMatch, opponentOf, pinTeams, readMatch } from '../rules/league.js';
 import { aceCellOf } from '../rules/formation.js';
 import { simulate, unitDef } from '../rules/simulate.js';
-import { DRAFT_IDS, SHELVED_IDS, teamSlots } from '../data/enemies.js';
+import { SHELVED_IDS, VARIANT_IDS, teamSlots } from '../data/enemies.js';
 import { LADDER, LORDS, LORD_TEAMS, ORIGINALS, applyEdits, lordOf } from '../data/lords.js';
 
 const build = (...ids) => ids.reduce((team, id, i) => putIn(team, id, [8, 7, 9, 5, 2][i]), emptyTeam('Mine'));
@@ -18,9 +18,9 @@ const FIVE = ['honey_badger', 'cavacabra', 'cavacabra', 'balto', 'mosstiff'];
 /** An edit the way the editor makes one. */
 const editOf = (lord, patch = {}) => ({ name: lord.name, style: lord.style, colour: lord.colour, level: lord.level, raised: lord.raised, teams: lord.teams.map(({ name, cells, ace }) => ({ name, cells, ace })), ...patch });
 
-test('any pet in the game can be picked, the new variants too, and none that is still in the works', () => {
+test('any pet in the game can be picked, all ten variants too, and none that is still in the works', () => {
   assert.equal(new Set(PICKABLE).size, PICKABLE.length);
-  assert.ok(DRAFT_IDS.length === 6 && DRAFT_IDS.every((id) => PICKABLE.includes(id) && unitDef(id).variantOf));
+  assert.ok(VARIANT_IDS.length === 10 && VARIANT_IDS.every((id) => PICKABLE.includes(id)));
   assert.ok(!SHELVED_IDS.some((id) => PICKABLE.includes(id)));
 });
 
@@ -38,13 +38,36 @@ test('a team takes the same pet twice, holds five, and always has an Ace', () =>
   assert.deepEqual(Object.values(takeOff(team, 7).cells).filter((id) => id === 'cavacabra'), ['cavacabra']);
 });
 
+test('a pet that is clicked goes where one like it belongs', () => {
+  const add = (team, id) => putIn(team, id, spotFor(team, id));
+  const { cells } = ['balto', 'scruffy', 'mosstiff', 'watthog', 'emboar'].reduce(add, emptyTeam());
+  assert.deepEqual(cells, { 8: 'scruffy', 7: 'balto', 9: 'emboar', 5: 'mosstiff', 4: 'watthog' });
+  assert.deepEqual(adviceFor({ cells }), []);
+  assert.equal(spotFor({ cells }, 'syrup'), null, 'a full team');
+  // The same pet five times never lands on itself.
+  assert.equal(Object.keys(Array(5).fill('scruffy').reduce(add, emptyTeam()).cells).length, 5);
+});
+
+test('the builder says what is wrong with how a team stands, and nothing about one that is not full', () => {
+  const says = (cells) => adviceFor({ cells }).join(' ');
+  assert.equal(says({ 8: 'mega_chicken' }), '');
+  assert.match(says({ 7: 'balto', 8: 'emboar', 9: 'watthog', 5: 'mosstiff', 2: 'cream_hog' }), /No Tank/);
+  assert.match(says({ 8: 'balto', 5: 'scruffy', 2: 'mosstiff', 7: 'emboar', 9: 'watthog' }), /Scruffy is a Tank, but stands hidden/);
+  assert.match(says({ 1: 'scruffy', 7: 'balto', 5: 'emboar', 9: 'watthog', 3: 'mosstiff' }), /Scruffy is a Tank, but covers nobody/);
+  assert.match(says({ 8: 'scruffy', 2: 'balto', 7: 'emboar', 4: 'mosstiff', 6: 'mega_chicken' }), /Disaster Duck is frail/);
+  // Nobody can leave Cupig alone, so nobody else needs a Tank beside them.
+  assert.doesNotMatch(says({ 8: 'cupig', 2: 'scruffy', 5: 'balto', 4: 'mosstiff', 6: 'mega_chicken' }), /frail/);
+});
+
 test('levels belong to a pet, or to everyone', () => {
   const team = setLevel(build(...FIVE), 'cavacabra', 4);
   assert.deepEqual(teamSlots(team).map(({ id, level }) => (id === 'cavacabra' ? level === 4 : level === 1)), [true, true, true, true, true]);
   assert.deepEqual(setLevel(team, 'cavacabra', 1).raised, {}, 'the same as the team is nothing special');
-  assert.deepEqual([setLevels(team, 3).level, setLevels(team, 3).raised], [3, {}]);
-  assert.equal(setLevels(team, 99).level, MAX_LEVEL);
-  assert.equal(setLevels(team, -4).level, 1);
+  // Together they go up and down, and whoever was better trained still is.
+  assert.deepEqual([shiftLevels(team, 1).level, shiftLevels(team, 1).raised], [2, { cavacabra: 5 }]);
+  assert.deepEqual(shiftLevels(shiftLevels(team, 2), -2), team);
+  assert.deepEqual([shiftLevels(team, 99).level, shiftLevels(team, 99).raised], [MAX_LEVEL, {}]);
+  assert.equal(shiftLevels(team, -4).level, 1);
 });
 
 test('every pet can fight in a free build, on either side and next to itself', () => {
@@ -61,6 +84,8 @@ test('storage is never trusted', () => {
   assert.deepEqual(odd, { name: 'A name', cells: { 1: 'balto', 2: 'syrup' }, ace: 'balto', level: 1, raised: { balto: MAX_LEVEL } });
   const whole = editOf(ORIGINALS[0]);
   assert.deepEqual(cleanLord(JSON.parse(JSON.stringify(whole))), whole);
+  assert.ok(sameLord(whole, { ...whole, name: `${whole.name}  `, raised: Object.fromEntries(Object.entries(whole.raised).reverse()) }));
+  assert.ok(!sameLord(whole, { ...whole, level: whole.level + 1 }) && !sameLord(whole, { ...whole, name: '' }));
   for (const patch of [{ name: ' ' }, { teams: whole.teams.slice(1) }, { teams: whole.teams.map((team, i) => (i ? team : { ...team, cells: { 1: 'balto' } })) }]) {
     assert.equal(cleanLord({ ...whole, ...patch }), null);
   }

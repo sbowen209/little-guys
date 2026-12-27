@@ -29,6 +29,8 @@ const permutations = (list) => (list.length < 2 ? [list] : list.flatMap((item, i
 const choose = (list, k) => (k === 0 ? [[]] : list.flatMap((item, i) => choose(list.slice(i + 1), k - 1).map((rest) => [item, ...rest])));
 /** Who stands in the first cell, the second and so on. They are in order, so most of them start like the one before. */
 const ORDERS = permutations([...Array(SIZE).keys()]);
+/** All of them in one row. */
+const FLAT = Uint8Array.from(ORDERS.flat());
 /** From where on each order differs from the one before it. */
 const CHANGES = ORDERS.map((order, i) => (i ? order.findIndex((who, at) => who !== ORDERS[i - 1][at]) : 0));
 
@@ -74,8 +76,9 @@ export const bestCells = (ids, seats, { doubt = null, coin = 0 } = {}) => {
   const alone = ids.map(() => new Float64Array(SIZE));
   /** What the first so many of an order are worth together. */
   const upTo = new Float64Array(SIZE + 1);
-  for (const five of FIVES) {
-    const { cells, places, touching } = five;
+  /** The same table in one row, since it is read many thousands of times. */
+  const close = Float64Array.from(together.flat());
+  for (const { cells, places, touching } of FIVES) {
     for (let who = 0; who < SIZE; who += 1) {
       for (let at = 0; at < SIZE; at += 1) {
         let sum = doubts ? doubts[who][cells[at] - 1] : 0;
@@ -83,15 +86,16 @@ export const bestCells = (ids, seats, { doubt = null, coin = 0 } = {}) => {
         alone[who][at] = soft[who] && places[at][OPEN] && !places[at][BESIDE] ? sum + ISLAND : sum;
       }
     }
-    for (let i = 0; i < ORDERS.length; i += 1) {
-      const order = ORDERS[i];
+    for (let i = 0; i < CHANGES.length; i += 1) {
+      const row = i * SIZE;
       for (let at = CHANGES[i]; at < SIZE; at += 1) {
-        const who = order[at];
+        const who = FLAT[row + at];
+        const near = touching[at];
         let sum = upTo[at] + alone[who][at];
-        for (const other of touching[at]) sum += together[who][order[other]];
+        for (let n = 0; n < near.length; n += 1) sum += close[who * SIZE + FLAT[row + near[n]]];
         upTo[at + 1] = sum;
       }
-      if (upTo[SIZE] > best.score) best = { score: upTo[SIZE], cells, order };
+      if (upTo[SIZE] > best.score) best = { score: upTo[SIZE], cells, order: ORDERS[i] };
     }
   }
   const where = [];

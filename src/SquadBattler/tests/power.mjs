@@ -9,6 +9,9 @@
  *   node src/SquadBattler/tests/power.mjs --save     measure for 4 minutes, and save the result
  *                                                    for the tier list in data/measured.js
  *
+ * --field leaves out the guests, and --guests everyone else: half the time each. --guests=foxy,cupig is only those. With --tune only
+ * those that are measured are nudged.
+ *
  *   power   what its results are worth out of 10, next to the target
  *   wins    how often a team with it wins
  *   dealt / soaked / helped   damage, damage taken or blocked, and healing plus shields, per fight
@@ -35,7 +38,7 @@ import { ALL, FIELD, GUESTS, POINT, THREADS, mixer, runJobs } from './mixed.mjs'
 const AVERAGE = FIELD.reduce((n, id) => n + PET_STATS[id].power, 0) / FIELD.length;
 const powerOf = (wins) => AVERAGE + (wins - 0.5) / POINT;
 /** A variant keeps this step above the pet it comes from in all four. Hellberus's own dial is Soul Toll. */
-const FOLLOWS = { hellberus: { of: 'cerberus', step: 1.015 } };
+const FOLLOWS = { hellberus: { of: 'cerberus', step: 1.03 } };
 /** What to nudge, and how much: attackers mostly gain Attack, tanks mostly toughness, so each stays itself. */
 const DAMAGE = { hp: 0.5, atk: 1.8, physDef: 0.5, affDef: 0.5 };
 const TOUGH = { hp: 1.2, atk: 0.5, physDef: 1.1, affDef: 1.1 };
@@ -103,9 +106,14 @@ const JOBS = {
 const split = (job, fights, from, more) => Array.from({ length: THREADS }, (_, i) => ({ job, fights: Math.ceil(fights / THREADS), from: from + i * 7919, ...more }));
 const inWorkers = (jobs) => runJobs(import.meta.url, 'power', jobs);
 
+/** Who is measured this time. */
+const asked = process.argv.find((arg) => arg.startsWith('--guests='))?.slice('--guests='.length).split(',');
+const guests = process.argv.includes('--field') ? [] : asked ?? GUESTS;
+const withField = !asked && !process.argv.includes('--guests');
+
 /** `each` is how many fights every guest gets. They are noisier than the rest: one result a fight. */
 const measure = async (stats, fights, each, seed) => {
-  const parts = await inWorkers([...split('mixed', fights, seed, { stats }), ...(each ? GUESTS.flatMap((guest, i) => split('mixed', each, seed + 1000 + i * 61, { stats, guest })) : [])]);
+  const parts = await inWorkers([...split('mixed', fights, seed, { stats }), ...(each ? guests.flatMap((guest, i) => split('mixed', each, seed + 1000 + i * 61, { stats, guest })) : [])]);
   const now = Object.fromEntries(ALL.map((id) => {
     const sum = Object.fromEntries(COUNTS.map((k) => [k, parts.reduce((n, p) => n + p.totals[id][k], 0)]));
     return [id, { wins: sum.won / sum.fought, ...Object.fromEntries(['dealt', 'soaked', 'helped', 'turns'].map((k) => [k, sum[k] / sum.fought])) }];
@@ -179,7 +187,7 @@ async function report() {
 
   for (let round = 0; round < rounds; round += 1) {
     // The guests change nobody else, so they wait until the field has nearly settled.
-    const now = await measure(stats, 30_000, round >= rounds - 2 ? 6000 : 0, 100 + round);
+    const now = await measure(stats, withField ? 21_000 : 0, !withField || round >= rounds - 2 ? 6000 : 0, 100 + round);
     for (const id of ALL) {
       if (FOLLOWS[id] || Number.isNaN(now[id].wins)) continue;
       const off = PET_STATS[id].power - powerOf(now[id].wins);
@@ -191,11 +199,12 @@ async function report() {
   }
   for (const id of ALL) for (const key of Object.keys(EVEN)) stats[id][key] = Math.round(stats[id][key]);
 
-  const now = await (saving ? measure(stats, SAVED_FIGHTS, SAVED_EACH, 9000) : measure(stats, 40_000, 6000, 9000));
-  const pairs = await inWorkers(split('pair', saving ? 12_000 : 8000, 500, { stats }));
+  const now = await (saving ? measure(stats, SAVED_FIGHTS, SAVED_EACH, 9000) : measure(stats, withField ? 40_000 : 0, 6000, 9000));
+  const pairs = withField ? await inWorkers(split('pair', saving ? 12_000 : 6000, 500, { stats })) : [];
   console.log(`\nPOWER  average ${AVERAGE.toFixed(1)}, one point is ${POINT * 100}% more wins`);
   console.log(`  ${''.padEnd(20)}target  power   wins    dealt  soaked  helped  turns`);
-  for (const id of ALL) {
+  const shown = ALL.filter((id) => !Number.isNaN(now[id].wins));
+  for (const id of shown) {
     const { wins, dealt, soaked, helped, turns } = now[id];
     const off = powerOf(wins) - PET_STATS[id].power;
     const cells = [dealt, soaked, helped].map((n) => n.toFixed(0).padStart(6)).join('  ');
@@ -203,11 +212,11 @@ async function report() {
   }
   const pair = pairs.reduce((n, x) => n + x, 0) / pairs.length;
   const pairPower = AVERAGE + (pair - 0.5) / POINT / 2;
-  console.log(`\n  Lovey and Dovey side by side: their team wins ${(pair * 100).toFixed(1)}%, so each is worth ${pairPower.toFixed(1)}\n`);
+  if (withField) console.log(`\n  Lovey and Dovey side by side: their team wins ${(pair * 100).toFixed(1)}%, so each is worth ${pairPower.toFixed(1)}\n`);
   if (saving) save(now, pairPower);
   if (rounds) {
     console.log('  New rows for data/stats.js:');
-    for (const id of ALL) console.log(`  ${`${id}:`.padEnd(20)}pet(${[PET_STATS[id].power, ...['hp', 'atk', 'physDef', 'affDef', 'spc'].map((k) => stats[id][k]), ...(PET_STATS[id].growth === 1 ? [] : [PET_STATS[id].growth])].join(', ')}),`);
+    for (const id of shown) console.log(`  ${`${id}:`.padEnd(20)}pet(${[PET_STATS[id].power, ...['hp', 'atk', 'physDef', 'affDef', 'spc'].map((k) => stats[id][k]), ...(PET_STATS[id].growth === 1 ? [] : [PET_STATS[id].growth])].join(', ')}),`);
   }
 }
 

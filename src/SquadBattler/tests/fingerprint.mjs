@@ -22,11 +22,11 @@ import { SEATS } from './seats.js';
 import { bestCells } from './seating.mjs';
 
 /** Functions count by their source. Names, descriptions and looks do not count. */
-const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'sink', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag', 'tally', 'shelved', 'draft']);
+const SKIP = new Set(['about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'sink', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag', 'tally', 'shelved']);
 const plain = (key, value) => (SKIP.has(key) ? undefined : typeof value === 'function' ? String(value).replace(/\s+/g, ' ') : value);
 
-/** Nothing is measured with a shelved pet or a draft, so their numbers do not count. */
-const IN_PLAY = Object.fromEntries(Object.entries(ENEMIES).filter(([, { shelved, draft }]) => !shelved && !draft));
+/** Nothing is measured with a shelved pet, so its numbers do not count. */
+const IN_PLAY = Object.fromEntries(Object.entries(ENEMIES).filter(([, { shelved }]) => !shelved));
 
 export const fingerprint = () =>
   createHash('sha256').update(JSON.stringify([PETS, IN_PLAY, DECOYS, MINIONS, PASSIVES, TUNING, simulate, stagnationAt, roll, damageShare, damageEdge, chargeEdge], plain)).digest('hex').slice(0, 12);

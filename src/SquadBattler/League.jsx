@@ -6,7 +6,7 @@
 import { useCallback, useState } from 'react';
 import { simulate } from './rules/simulate.js';
 import { isDecider, isOver, lineup, newMatch, nextGame, opponentOf, pinTeams, recordGame, scoreOf, wonMatch } from './rules/league.js';
-import { lordOf } from './data/lords.js';
+import { LORDS, lordOf } from './data/lords.js';
 import { matchMvp, mvpIn } from './rules/mvp.js';
 import { matchEntry, mvpAwards } from './codex/entries.js';
 import LeagueScreen from './ui/LeagueScreen.jsx';
@@ -55,8 +55,10 @@ export default function League({ store, workshop, results, entries, challenge, o
   /** An open match goes on against the teams it began with, whatever becomes of them. */
   const holdOn = (ids) => { for (const id of ids) if (open[id] && !open[id].teams) keep(pinTeams(open[id])); };
   const edit = (id) => { setLordId(id); setSaved(null); setScreen('edit'); };
-  const saveLord = (lord) => { holdOn([lordId]); workshop.saveLord(lordId, lord); setScreen('ladder'); };
-  const revertLord = () => { holdOn([lordId]); workshop.revertLord(lordId); setScreen('ladder'); };
+  const saveLord = (lord) => { holdOn([lordId]); workshop.saveLord(lordId, lord); };
+  const revertLord = () => { holdOn([lordId]); workshop.revertLord(lordId); };
+  /** Your edits were made before the league got new teams: keep them, or put them away among your own teams. */
+  const renew = (keepMine) => { if (!keepMine) holdOn(Object.keys(workshop.lords)); workshop.renew(keepMine); };
   const takeTeams = (found) => { holdOn(Object.keys(found.lords)); workshop.take(found); };
 
   /** A finished match counts only when you say so. */
@@ -117,10 +119,10 @@ export default function League({ store, workshop, results, entries, challenge, o
       </ResultScreen>
     );
   }
-  if (screen === 'edit') return <LordEditor key={lordId} lord={lordOf(lordId)} teams={workshop.teams} playing={Boolean(open[lordId])} onSave={saveLord} onRevert={revertLord} onClose={() => setScreen('ladder')} />;
+  if (screen === 'edit') return <LordEditor key={lordId} lord={lordOf(lordId)} lords={LORDS} teams={workshop.teams} playing={Boolean(open[lordId])} onSave={saveLord} onRevert={revertLord} onPick={edit} onClose={() => setScreen('ladder')} />;
   if (screen === 'match') {
     const match = open[lordId];
     return <MatchScreen key={`${lordId}${match.games.length}`} match={match} onChange={keep} onFight={play} onDiscard={() => drop(match)} onBack={() => setScreen('ladder')} />;
   }
-  return <LeagueScreen open={open} results={results} first={lordId} saved={saved} onEnter={enter} onEdit={edit} workshop={workshop} onTake={takeTeams} onSettle={settle} onDiscard={drop} onReset={onReset} onRecap={onRecap} shared={shared} />;
+  return <LeagueScreen open={open} results={results} first={lordId} saved={saved} onEnter={enter} onEdit={edit} workshop={workshop} onRenew={renew} onTake={takeTeams} onSettle={settle} onDiscard={drop} onReset={onReset} onRecap={onRecap} shared={shared} />;
 }

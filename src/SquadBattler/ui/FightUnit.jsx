@@ -12,7 +12,7 @@ import { ACE_TEXT, STATUS_ORDER, briefName, typeMeta } from './describe.js';
 import { ARMS, countsOf, REACH } from './poses.js';
 import Badge from './Badge.jsx';
 import { Sprite } from './Parts.jsx';
-import { Ascended, Egg, Worn } from './Worn.jsx';
+import { Ascended, Egg, IceBlock, Worn } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { TYPES } from './shapes.js';
 
@@ -57,9 +57,9 @@ const reachOf = (pose, tall) => (pose === 'leap' ? 0 : tall ? REACH.tall : REACH
  * `pose` from poses.js. `turn` is a new number whenever it starts to move, so each movement plays
  * from the start. `towards` is the enemy cell it charges at. `worn` lists what it wears on its body
  * for its statuses, `flight` is the way it is thrown (flightOf in poses.js), and `fury` is how angry Squash is. `def` is its card, or what a status has made of it (all from
- * poses.js). `stone` while it is Petrified. `fading` while it is on a last turn, or waiting for it, and `egg` when it left one.
+ * poses.js). `stone` while it is Petrified, and `ice` while it is Frozen. `fading` while it is on a last turn, or waiting for it, and `egg` when it left one.
  */
-function FightUnit({ arena, def, side, cell, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, fading, egg }) {
+function FightUnit({ arena, def, side, cell, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, ice, fading, egg }) {
   const { x, y, scale, tallest } = arena.centre(side, cell);
   // Never so tall that its head is behind the bars of whoever stands above it.
   const sink = def.sink ?? 0;
@@ -82,7 +82,7 @@ function FightUnit({ arena, def, side, cell, pose, turn, towards, flight, acting
   const raging = worn.includes('tantrum');
 
   return (
-    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${fading ? 'is-fading' : ''}`} style={{ left: x, top: y, zIndex: flight ? 45 : front ? 40 : 10 + Math.round(y / 100), ...vars }}>
+    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${ice ? 'is-ice' : ''} ${fading ? 'is-fading' : ''}`} style={{ left: x, top: y, zIndex: flight ? 45 : front ? 40 : 10 + Math.round(y / 100), ...vars }}>
       {pose !== 'gone' && <span className="sq-unit__shadow" />}
       {ready && <span className="sq-unit__glow" />}
       {acting && <span className="sq-unit__ring" />}
@@ -92,6 +92,7 @@ function FightUnit({ arena, def, side, cell, pose, turn, towards, flight, acting
         {ascended && <Ascended height={height} />}
         {fading && <span className="fm-spite" />}
         <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink }} />
+        {ice && <IceBlock height={Math.min(height - sink, 172)} />}
         {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.max(height - sink, Math.min(height + 6, 166))}px` }} />}
         {(worn || fury > 0) && <Worn wears={worn} fury={fury} height={height - sink} room={Math.min(16, Math.round(tallest / scale + sink - height))} />}
       </div>

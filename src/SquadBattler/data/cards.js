@@ -33,14 +33,14 @@ const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity
  * `art` and `faces` ('left' or 'right') give it a picture of its own, and the Pet Battler keeps its old one.
  * `forms` are other pictures of it, by the status that turns it into each: { status: { name, art, faces, size } }.
  */
-export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, sink = 0, boss = false, shelved = false, draft = false, variantOf, ...kit }) => {
+export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, sink = 0, boss = false, shelved = false, variantOf, ...kit }) => {
   const { offensive, defensive } = card.typing;
   const kind = kit.kind ?? attackKind(offensive);
   const defenceType = kit.defends ?? defensive;
   const type = kit.strikes ?? (offensive === ELEMENT.PHYSICAL ? defenceType : offensive);
   return {
     id: card.id,
-    name, about, size, sink, boss, shelved, draft, variantOf,
+    name, about, size, sink, boss, shelved, variantOf,
     /** The farm pets have a name of their own. A wild pet goes by its species. */
     region: regionOf(card.id),
     /** The level the farm pets fight at. A wild pet's comes from its team. */

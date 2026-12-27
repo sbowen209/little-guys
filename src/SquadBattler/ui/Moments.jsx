@@ -6,10 +6,10 @@
  */
 
 import { sideOf } from './layout.js';
-import { Crackle, Flower, Mask, Stars } from './Worn.jsx';
+import { Bee, Crackle, Flower, HoneyPot, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { PASSIVES } from '../data/passives.js';
-import { BRICK, CHUNK, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, INK, KI, LEAF, PARTY, PAW, PLATE, SPARKLE, TUFT, VENOM, range, star } from './shapes.js';
+import { BRICK, CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SPARKLE, TUFT, VENOM, range, star } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -63,6 +63,18 @@ const rearOf = (uid) => (sideOf(uid) === 0 ? -1 : 1);
 
 /** Everything a moment can use: where its actor is, whoever it touched, and any cell. */
 const MOMENTS = {
+  /** Honey Buddy Bear: never mind the fight, there is honey. */
+  'Snack Time': ({ at, beat, arena }) => (
+    <>
+      {/* Clear of its face, and with the squads one above the other of its badges too. */}
+      <Shout at={{ ...at, x: at.x + rearOf(beat.actor) * (arena.tall ? -58 : 58), y: at.y + 18 }} word="YUM!" tone={HONEY.light} small />
+      <span className="fm-snack" style={{ left: at.x - rearOf(beat.actor) * 46, top: at.y + 6 }}><HoneyPot size={84} /></span>
+      <Petals at={{ ...at, x: at.x - rearOf(beat.actor) * 46 }} tones={[HONEY.body, HONEY.light, HONEY.dark]} count={9} wide={64} high={60} shape={DROPLET} edge={HONEY.edge} spin={false} late={0.22} />
+      <Petals at={at} tones={HEARTS} count={4} wide={90} high={96} shape={HEART} edge={HEART_EDGE} spin={false} late={0.4} />
+    </>
+  ),
+  /** Its honey, off an enemy and into whoever hit that one. */
+  Honeycoat: ({ struck, cellAt, beat }) => struck.map(({ uid, place }) => <span key={uid}><Stream from={cellAt(beat.cells[0])} to={place} count={5} size={34} tone={HONEY.body}><svg viewBox="-13 -13 26 28" width="30" height="33"><path d={DROPLET} fill={HONEY.body} /></svg></Stream><Petals at={place} tones={[HONEY.light, HONEY.shine, HONEY.body]} count={7} wide={76} shape={SPARKLE} edge={HONEY.edge} late={0.3} /></span>),
   /** Clay Pigeon: come on, then. */
   'Target Practice': ({ at, struck }) => <><Shout at={at} word="COO!" tone="#ffb070" small />{struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="taunt" count={2} size={40} tone="#ff8a5c" />)}</>,
   Crumbles: ({ cellAt, beat }) => <Petals at={cellAt(beat.cells[0])} tones={STONE} count={10} wide={84} high={46} shape={CHUNK} />,
@@ -176,6 +188,8 @@ function Lost({ at, beat }) {
   const back = at.x + rearOf(beat.actor) * 32;
   // It is stone from head to foot: a little dust comes off it, and that is all.
   if (beat.petrified) return <Petals at={at} tones={STONE} count={5} wide={52} high={24} shape={CHUNK} />;
+  // The ice holds for this turn, and falls off it.
+  if (beat.frozen) return <Petals at={at} tones={[ICE.light, ICE.body, ICE.dark]} count={14} wide={120} high={90} shape={CRYSTAL} edge={ICE.edge} />;
   if (beat.shunted) return <span className="fx-lock" style={{ left: back, top: at.y - 74 }}><StatusIcon of="shunt" size={56} /></span>;
   return <span className={beat.paralyzed ? 'fx-jolt' : 'fx-dazed'} style={{ left: beat.paralyzed ? back : at.x, top: beat.paralyzed ? at.y + 44 : at.y - 96 }}>{beat.paralyzed ? <Crackle /> : <Stars />}</span>;
 }
@@ -187,6 +201,18 @@ const Missed = ({ at }) => range(5).map((i) => <i key={i} className="sq-dust" st
 const CASTS = {
   /** Scruffy: the howl raises a low wall in front of everyone. */
   howl: ({ struck }) => <Walls struck={struck} late={0.14} />,
+  /** Honey Buddy Bear: honey for everyone over there, and the bees along with it. */
+  hunny: ({ at, struck }) => (
+    <>
+      <Petals at={at} tones={[HONEY.body, HONEY.light, HONEY.dark]} count={14} wide={130} high={120} shape={DROPLET} edge={HONEY.edge} spin={false} />
+      {struck.map(({ uid, place }, i) => (
+        <span key={uid}>
+          <svg className="fm-dollop" viewBox="0 0 180 150" style={{ left: place.x + rearOf(uid) * 40 - 62, top: place.y - 62, '--late': `${0.08 + i * 0.07}s` }} stroke={HONEY.edge} strokeWidth="6" strokeLinejoin="round"><path d="M8 40C8 8 172 8 172 40V62A11 11 0 0 1 150 62V54A9 9 0 0 0 132 54V104A12 12 0 0 1 108 104V60A9 9 0 0 0 90 60V84A11 11 0 0 1 68 84V56A9 9 0 0 0 50 56V116A11 11 0 0 1 28 116V60A10 10 0 0 1 8 58Z" fill={HONEY.body} fillOpacity="0.86" /><path d="M30 30C52 22 78 20 100 21" fill="none" stroke={HONEY.shine} strokeWidth="7" strokeLinecap="round" /></svg>
+          <Bee className="is-landing" style={{ left: place.x + rearOf(uid) * 52, top: place.y - 30, '--late': `${0.3 + i * 0.07}s`, '--way': -rearOf(uid) }} />
+        </span>
+      ))}
+    </>
+  ),
   /** Mosstiff: everything flowers. */
   bloom: ({ struck }) => struck.map(({ uid, place }, i) => <span key={uid}><Blossom at={place} late={i * 0.08} /><Petals at={place} tones={['#ffd1ec', '#f472b6', '#86efac', '#fff']} count={8} wide={110} high={90} late={0.15} /></span>),
   /** Jackalope: leaves and sand, caught in the wind. */

@@ -2,14 +2,14 @@
 
 import { useCallback, useState } from 'react';
 import { simulate } from './rules/simulate.js';
-import { emptyTeam } from './rules/builder.js';
+import { emptyTeam, shiftLevels } from './rules/builder.js';
 import { sizeOf } from './rules/formation.js';
 import { teamSlots } from './data/enemies.js';
 import { ConfirmButton } from './ui/Basics.jsx';
 import { Faces } from './ui/Parts.jsx';
 import FightScreen from './ui/FightScreen.jsx';
 import ResultScreen from './ui/ResultScreen.jsx';
-import TeamBuilder, { LoadTeam } from './ui/TeamBuilder.jsx';
+import TeamBuilder, { LoadTeam, Stepper } from './ui/TeamBuilder.jsx';
 
 const newSeed = () => (Math.random() * 0xffffffff) >>> 0;
 const NAMES = ['Blue team', 'Red team'];
@@ -20,7 +20,7 @@ const copyOf = ({ name, cells, ace, level, raised }) => ({ name, cells, ace, lev
 function Shelf({ teams, onUse, onDrop }) {
   if (!teams.length) return null;
   return (
-    <section className="sq-shelf" aria-label="My teams">
+    <section className="sq-myteams" aria-label="My teams">
       <h2>My teams</h2>
       <ul>
         {teams.map((team) => (
@@ -70,11 +70,12 @@ export default function FreeBuild({ workshop }) {
     const team = sides[side];
     const count = sizeOf(team.cells);
     return {
-      side, team,
-      title: <input className="sq-build__name" aria-label={`Name of the ${NAMES[side].toLowerCase()}`} value={team.name} placeholder={NAMES[side]} maxLength={40} onChange={(e) => set(side, { ...team, name: e.target.value })} />,
+      side, team, label: NAMES[side],
+      name: <input className="sq-bteam__name" aria-label={`Name of the ${NAMES[side].toLowerCase()}`} value={team.name} placeholder={NAMES[side]} maxLength={40} onChange={(e) => set(side, { ...team, name: e.target.value })} />,
       tools: (
         <>
           <LoadTeam teams={teams} onLoad={(loaded) => set(side, copyOf(loaded))} />
+          <span className="sq-controls__level">All levels <Stepper label={`Level of the ${NAMES[side].toLowerCase()}`} value={team.level} onChange={(by) => set(side, shiftLevels(team, by))} /></span>
           <button type="button" className="sq-btn sq-btn--quiet" disabled={!count} onClick={() => { keepTeam(named(team, side)); setKept(team); }}>{kept === team ? 'Saved' : 'Save'}</button>
           <button type="button" className="sq-btn sq-btn--quiet" disabled={!count} onClick={() => set(side, emptyTeam(NAMES[side]))}>Clear</button>
         </>
@@ -84,7 +85,7 @@ export default function FreeBuild({ workshop }) {
   const ready = sides.every(({ cells }) => sizeOf(cells));
 
   return (
-    <main className="sq-page sq-page--board">
+    <main className="sq-page sq-page--build">
       <header className="sq-pagehead">
         <h1>Free build</h1>
         <p>Any pets, any levels, on both sides. Nothing here counts for your record.</p>

@@ -15,7 +15,7 @@
 import { memo } from 'react';
 import { Carved, Rage } from './Blades.jsx';
 import StatusIcon from './StatusIcon.jsx';
-import { BRICK, FIRE, FLAME, FLAME_IN, INK, KI, PAW, QUILL, range } from './shapes.js';
+import { BRICK, CRYSTAL, FIRE, FLAME, FLAME_IN, HEX, HONEY, ICE, INK, KI, PAW, QUILL, range } from './shapes.js';
 
 /* ── OVER THE BACK ───────────────────────────────────────────────── */
 
@@ -111,6 +111,39 @@ const Flames = ({ level }) => (
   ))}</span>
 );
 const Fumes = ({ level }) => <span className={`sq-fumes is-${level}`}><i /><i /><i /></span>;
+/** It stands in honey, and more of it runs down on both sides the stickier it is. */
+const Honeyed = ({ level }) => (
+  <svg viewBox="0 0 200 110" className="sq-honeyed" aria-hidden="true" stroke={HONEY.edge} strokeWidth="4" strokeLinejoin="round">
+    <path d="M10 88C0 74 22 66 42 70 60 62 142 62 160 70 180 66 200 74 190 88 196 104 152 110 100 110S4 104 10 88Z" fill={HONEY.body} />
+    <path d="M30 82C46 75 70 74 88 76M150 78C158 78 166 80 172 83" fill="none" stroke={HONEY.shine} strokeWidth="5" strokeLinecap="round" />
+    {range(level * 2).map((i) => { const [x, y, size] = [[16, 40, 1.25], [184, 40, 1.25], [34, 18, 1], [166, 18, 1], [4, 62, 0.9], [196, 62, 0.9]][i]; return <g key={i} className="is-drip" style={{ '--n': i }}><path transform={`translate(${x} ${y}) scale(${size})`} d="M0-18C3-8 9-2 9 5A9 9 0 0 1-9 5C-9-2-3-8 0-18Z" fill={i % 4 < 2 ? HONEY.body : HONEY.light} strokeWidth={3.5 / size} /></g>; })}
+  </svg>
+);
+/** One of the bees that come with the honey, 34 wide, flying to the right. */
+export const Bee = ({ className = '', style }) => (
+  <svg viewBox="-20 -19 40 32" className={`fm-bee ${className}`} style={style} aria-hidden="true" stroke={INK} strokeWidth="2.400" strokeLinejoin="round">
+    <g className="fm-bee__wings" fill="#eaf8ff"><ellipse cx="-4" cy="-10" rx="5" ry="8" transform="rotate(-24 -4 -10)" /><ellipse cx="4" cy="-10" rx="5" ry="8" transform="rotate(16 4 -10)" /></g>
+    <path d="M-12 2-18 3-12 5Z" fill={INK} /><ellipse cx="0" cy="2" rx="13" ry="9" fill={HONEY.light} /><path d="M-5-6V10M2-7V11" strokeWidth="4.500" /><circle cx="8.500" cy="0" r="1.500" fill={INK} stroke="none" />
+  </svg>
+);
+/** Honey Buddy Bear's pot. It wrote on it itself. */
+export const HoneyPot = ({ size = 92 }) => (
+  <svg viewBox="0 0 92 92" width={size} height={size} className="fm-pot" aria-hidden="true" stroke={INK} strokeWidth="4.500" strokeLinejoin="round">
+    <path d="M16 28C4 46 8 88 46 88S88 46 76 28Z" fill="#b8652a" /><path d="M20 44C40 50 56 50 72 44" fill="none" stroke="#8a4617" strokeWidth="3" />
+    <path d="M10 18C10 8 82 8 82 18V28C78 34 74 30 72 40 71 48 62 48 61 40 60 32 52 32 50 42 49 54 38 54 37 42 36 32 28 34 26 38 23 44 16 42 15 34 14 30 10 32 10 28Z" fill={HONEY.body} /><path d="M20 18C30 14 44 14 52 15" fill="none" stroke={HONEY.shine} strokeWidth="4" strokeLinecap="round" />
+    <text x="46" y="73" textAnchor="middle" fill="#fff3d0" strokeWidth="3" paintOrder="stroke" transform="rotate(-4 46 73)">HUNY</text>
+  </svg>
+);
+/** A coat of honey: bits of comb stuck to its flank, and a bee that will not leave it alone. */
+const Coated = () => (
+  <span className="fm-coated">
+    <svg viewBox="-34 -40 72 88" aria-hidden="true" stroke={HONEY.edge} strokeWidth="3.500" strokeLinejoin="round">
+      {[[-14, -12, HONEY.body], [15, -14, HONEY.light], [0, 12, HONEY.dark]].map(([x, y, fill]) => <path key={x} transform={`translate(${x} ${y}) scale(0.740)`} d={HEX} fill={fill} />)}
+      <path d="M-20 6V20A5 5 0 0 0-10 20V8ZM14 20V34A5 5 0 0 0 24 34V8L14 14Z" fill={HONEY.body} />
+    </svg>
+    <Bee />
+  </span>
+);
 const Puddle = () => <span className="sq-puddle"><i /><i /><i /></span>;
 const PETALS = { pink: ['#ff9fd2', '#a92f74'], white: ['#ffe3f2', '#c04d8d'] };
 /** The flower of Lifebloom, 56 high. */
@@ -148,15 +181,25 @@ export const Ascended = memo(function Ascended({ height }) {
 });
 
 /** What Sprinkles leaves behind until the next round. */
+/** Frozen: a block of ice all round it, clear in the middle, so you still see who it is. */
+export const IceBlock = ({ height }) => (
+  <svg viewBox="0 0 200 180" className="nw-ice" aria-hidden="true" style={{ height: height * 1.12, width: height * 1.24, marginLeft: height * -0.62 }} strokeLinejoin="round">
+    <path d="M22 170 8 96 34 34 84 8 134 14 176 48 192 108 176 170Z" fill={ICE.body} fillOpacity="0.36" stroke={ICE.edge} strokeWidth="5" />
+    <path d="M34 34 52 92 22 170M84 8 52 92M176 48 150 98 176 170M134 14 150 98" fill="none" stroke={ICE.light} strokeWidth="4" strokeOpacity="0.9" />
+    <path d="M44 52 72 30 60 78Z" fill="#fff" fillOpacity="0.75" /><path d="M160 116 172 140 164 158Z" fill="#fff" fillOpacity="0.6" />
+    {[[26, 170, 1.5, -14], [58, 174, 1.1, -4], [146, 174, 1.2, 6], [178, 170, 1.6, 15]].map(([x, y, size, lean]) => <path key={x} transform={`translate(${x} ${y - size * 12}) rotate(${lean}) scale(${size})`} d={CRYSTAL} fill={ICE.light} stroke={ICE.edge} strokeWidth="3" />)}
+  </svg>
+);
 export const Egg = () => <svg viewBox="0 0 80 100" className="fm-egg" aria-hidden="true" stroke={INK} strokeWidth="4" strokeLinejoin="round"><path d="M40 4C60 4 74 38 74 62 74 84 60 96 40 96S6 84 6 62C6 38 20 4 40 4Z" fill="#fdf4ff" /><g stroke="none"><path d="M12 44 24 34 36 46 48 34 60 46 69 38C72 46 73 52 74 58L60 66 48 54 36 66 24 54 7 64C6 58 8 50 12 44Z" fill="#f472b6" /><path d="M8 68 24 60 36 72 48 60 60 72 73 65C72 72 70 78 66 83L48 74 36 86 24 74 12 80C10 77 8 73 8 68Z" fill="#38bdf8" /><circle cx="30" cy="24" r="5" fill="#facc15" /><circle cx="50" cy="22" r="5" fill="#4ade80" /></g></svg>;
 
 const PIECES = {
   taunt: Vexed, swift: Gusts,
   stun: Stars, blind: Shut, distracted: Puzzled, disoriented: Swirl, vulnerable: Bullseye, slow: Snail, cackled: () => <span className="sq-masked"><Mask /></span>, curse: Hexed,
   paralyzed: Crackle, bleed: Bleeding, quills: Stuck, rend: Cracked, torn: Broken, mortal: Gash, marked: Hunted,
+  honeycoat: Coated,
   slice: () => <Carved kind="slice" />, dice: () => <Carved kind="dice" />,
   block: Wall, trap: Spikes, zaptap: Charged,
-  burn: Flames, poison: Fumes, damp: Puddle, lifebloom: Flowers,
+  burn: Flames, poison: Fumes, damp: Puddle, sticky: Honeyed, lifebloom: Flowers,
   strength: () => <Chevrons way="up" />, weaken: () => <Chevrons way="down" />, soul: Wisps,
 };
 

@@ -171,7 +171,7 @@ html.sq-gutter { scrollbar-gutter: stable; }
 
 .sq-lesson { margin: 8px 0 10px; font-size: 0.95rem; line-height: 1.4; }
 
-.sq-roster { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.sq-roster { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; }
 .sq-pet {
   display: flex; flex-direction: column; align-items: center; padding: 4px 4px 6px; border-radius: 10px;
   background: var(--peat); color: var(--text); border: 2px solid var(--peat); font-size: 0.8rem; line-height: 1.25;
@@ -182,6 +182,7 @@ html.sq-gutter { scrollbar-gutter: stable; }
 .sq-pet { touch-action: manipulation; transition: border-color 0.12s, transform 0.12s; }
 .sq-pet:active { transform: scale(0.95); }
 @media (hover: hover) { .sq-pet:hover { border-color: var(--own); } }
+@media (min-width: 761px) { .sq-roster .sq-pet strong { font-size: 0.86rem; white-space: nowrap; } }
 .sq-pet.is-placed { background: var(--peat-3); }
 .sq-pet.is-placed img { opacity: 0.5; }
 .sq-pet.is-placed span { color: #9fd0ff; }
@@ -322,7 +323,7 @@ html.sq-gutter { scrollbar-gutter: stable; }
   .sq-lesson { margin: 0 0 8px; font-size: 0.86rem; }
   .sq-field { display: flex; flex-direction: column; }
   .sq-lesson { order: -1; }
-  .sq-roster { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
+  .sq-roster { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-top: 10px; }
   .sq-pet { padding: 2px 2px 4px; font-size: 0.7rem; line-height: 1.15; }
   .sq-pet img { height: 36px; margin-bottom: 2px; }
   .sq-pet strong { max-width: 100%; overflow: hidden; font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap; }

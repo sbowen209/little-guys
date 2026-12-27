@@ -121,6 +121,32 @@
 .is-hatch > .sq-unit__body { animation: fmHatch calc(1.5s / var(--sp)) both; }
 @keyframes fmHatch { 0%, 12% { opacity: 0; transform: translateY(20px) scale(0.1); } 26% { opacity: 1; transform: translateY(-70px) scale(1.24) rotate(calc(var(--dir) * -10deg)); filter: brightness(2.2); } 42% { transform: translateY(-58px) scale(1.12, 1.04) rotate(calc(var(--dir) * 5deg)); filter: none; } 56% { transform: translateY(-66px) scale(1.08, 1.14); } 78% { transform: scale(1.1, 0.9); } 90%, 100% { opacity: 1; transform: none; } }
 
+/* ── HONEY BUDDY BEAR ────────────────────────────────────────────── */
+
+.fm-bee { position: absolute; width: 36px; height: 29px; margin: -15px -18px; overflow: visible; }
+.fm-bee__wings { transform-origin: 0 -3px; animation: fmBuzz 0.12s ease-in-out infinite alternate; }
+@keyframes fmBuzz { from { transform: scaleY(1); } to { transform: scaleY(0.62); } }
+.fm-bee.is-flying { opacity: 0; animation: fmSwarm calc(0.34s / var(--sp)) calc(var(--late) / var(--sp)) ease-in both; }
+@keyframes fmSwarm { 0% { opacity: 1; transform: scaleX(var(--way)); } 45% { opacity: 1; transform: translate(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45 - 34px)) scaleX(var(--way)) rotate(-12deg); } 92% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scaleX(var(--way)) rotate(10deg); } }
+.fm-bee.is-landing { opacity: 0; animation: fmLanding calc(0.7s / var(--sp)) calc(var(--late) / var(--sp)) ease-out both; }
+@keyframes fmLanding { 0% { opacity: 0; transform: translate(calc(var(--way) * -90px), -110px) scaleX(var(--way)); } 25% { opacity: 1; } 60% { transform: translate(calc(var(--way) * 24px), 12px) scaleX(var(--way)); } 100% { opacity: 1; transform: scaleX(var(--way)); } }
+
+/* On its flank, the back half of the body, and the bee goes round behind it. */
+.fm-coated { left: calc(var(--dir) * -52px); bottom: 74px; }
+.fm-coated > svg:first-child { position: absolute; left: -24px; bottom: -22px; width: 48px; height: 59px; overflow: visible; }
+.fm-coated > .fm-bee { left: 0; bottom: -20px; width: 28px; height: 22px; animation: fmCircling 3.1s ease-in-out infinite; }
+@keyframes fmCircling { 0%, 100% { transform: translate(-34px, 0) scaleX(1); } 46% { transform: translate(30px, -12px) scaleX(1); } 50% { transform: translate(34px, -8px) scaleX(-1); } 96% { transform: translate(-32px, 8px) scaleX(-1); } }
+
+/* The pot comes up before its belly, and goes when it is empty. */
+.fm-snack { position: absolute; margin: -42px; animation: fmSnack calc(0.95s / var(--sp)) both; }
+@keyframes fmSnack { 0% { opacity: 0; transform: translateY(30px) scale(0.3); } 18% { opacity: 1; transform: translateY(-8px) scale(1.12); } 34%, 58% { transform: rotate(-9deg); } 46%, 70% { transform: translateY(-6px) rotate(9deg) scale(1.05); } 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.7); } }
+.fm-pot text { font: 900 21px/1 "Comic Sans MS", "Chalkboard SE", cursive; stroke: #4a2208; }
+.is-munch > .sq-unit__body { animation: fmMunch calc(0.95s / var(--sp)) both; transform-origin: 50% 100%; }
+@keyframes fmMunch { 0%, 18%, 100% { transform: none; } 28%, 52%, 76% { transform: scale(1.07, 0.92); } 40%, 64%, 88% { transform: translateY(-5px) scale(0.98, 1.05); } }
+/* It runs down over the back of whoever gets it, clear of the face. */
+.fm-dollop { position: absolute; width: 124px; height: 103px; overflow: visible; opacity: 0; transform-origin: 50% 0; animation: fmDollop calc(0.95s / var(--sp)) calc(var(--late) / var(--sp)) both; }
+@keyframes fmDollop { 0% { opacity: 0; transform: translateY(-120px) scale(0.7, 0.3); } 24% { opacity: 1; transform: scale(1, 0.4); } 62% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(16px); } }
+
 /* ── 7. SMALLER, AND STILL ───────────────────────────────────────── */
 
 /* A phone does without the costly ones. */
@@ -134,6 +160,8 @@
   .is-haymaker > .sq-unit__body, .is-flung > .sq-unit__body, .is-buckle > .sq-unit__body, .is-rise > .sq-unit__body, .is-ascend > .sq-unit__body, .is-ascend .sq-unit__art, .is-ascend .fm-ki, .is-surface > .sq-unit__body, .is-hatch > .sq-unit__body,
   .fm-ki svg, .fm-ki i, .fm-pit > i, .fm-egg, .fm-rays svg, .fm-broken, .sq-worn > .fm-hunted, .fm-spite, .fm-surprise b { animation: none; }
   .fm-surprise b { opacity: 1; }
+  .fm-bee, .fm-bee__wings, .fm-snack, .is-munch > .sq-unit__body { animation: none; }
+  .fm-bee.is-flying { display: none; }
   .is-sink > .sq-unit__body { animation: fmFade calc(0.8s / var(--sp)) both; }
   .fm-shadow, .fm-balloon, .fm-streaks { display: none; }
 }

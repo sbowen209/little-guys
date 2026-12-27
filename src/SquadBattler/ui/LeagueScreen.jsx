@@ -5,7 +5,7 @@ import { unitDef } from '../rules/simulate.js';
 import { isOver, nextChallenge, scoreOf } from '../rules/league.js';
 import { levelIn } from '../data/enemies.js';
 import { averageLevel } from '../rules/levels.js';
-import { LADDER, LORDS, recordOf, stableOf } from '../data/lords.js';
+import { LADDER, LORDS, faceOf, recordOf, stableOf } from '../data/lords.js';
 import { ONE_COLUMN, useMedia } from './media.js';
 import { ConfirmButton } from './Basics.jsx';
 import { Crest, MiniGrid, Pips, Sprite } from './Parts.jsx';
@@ -69,7 +69,7 @@ function LordCard({ lord, rank, record, result, children }) {
           <h2>{lord.name}</h2>
           <p>{lord.style}</p>
         </div>
-        <Sprite def={unitDef(lord.teams[0].ace)} side={1} shown={200} className="sq-lord__portrait" />
+        <Sprite def={unitDef(faceOf(lord))} side={1} shown={200} className="sq-lord__portrait" />
       </header>
       <dl className="sq-lord__facts">
         <div><dt>Rank</dt><dd>{rank}</dd></div>
@@ -84,10 +84,10 @@ function LordCard({ lord, rank, record, result, children }) {
       {children}
       <details className="sq-lord__rules">
         <summary>How a league match works</summary>
-        <p>You bring two squads against your rival&apos;s two teams, and choose which team each one meets.</p>
+        <p>You bring two squads against the lord&apos;s two teams, and choose which team each one meets.</p>
         <p>Each squad is given two of your pets at random that have to play. One of them is its Ace. You pick the other three, and a pet can only be in one of the two squads.</p>
         <p>In every game three of your squares are special, two good and one bad. You see them before you place your pets.</p>
-        <p>At 1–1 there is a tiebreaker. Only its Ace is drawn. The other four places are free, for any of your ten pets.</p>
+        <p>At 1–1 there is a tiebreaker. Only its Ace is drawn. The other four places are free, for any of your pets.</p>
         <p>When the match is over, its most valuable pet is named, and you decide whether the match counts.</p>
       </details>
     </section>
@@ -113,7 +113,7 @@ function LordActions({ lord, match, onEnter, onEdit, onSettle, onDiscard }) {
   );
 }
 
-export default function LeagueScreen({ open, results, first, saved, workshop, onEnter, onEdit, onTake, onSettle, onDiscard, onReset, onRecap, shared }) {
+export default function LeagueScreen({ open, results, first, saved, workshop, onEnter, onEdit, onRenew, onTake, onSettle, onDiscard, onReset, onRecap, shared }) {
   const [resetting, setResetting] = useState(false);
   const [moving, setMoving] = useState(false);
   const [chosen, setChosen] = useState(() => first ?? nextChallenge(open, results).lord.id);
@@ -133,7 +133,7 @@ export default function LeagueScreen({ open, results, first, saved, workshop, on
     <main className="sq-page">
       <header className="sq-pagehead">
         <h1>League</h1>
-        <p><Pips count={beaten} of={LORDS.length} /> {beaten} of {LORDS.length} rivals beaten</p>
+        <p><Pips count={beaten} of={LORDS.length} /> {beaten} of {LORDS.length} lords beaten</p>
         <p className="sq-pagehead__end">Your record <strong>{won}–{fought - won}</strong></p>
         <button type="button" className="sq-btn sq-btn--quiet" onClick={() => setMoving(true)}>Copy teams</button>
         <button type="button" className="sq-btn sq-btn--quiet" onClick={() => setResetting(true)}>Reset</button>
@@ -142,6 +142,14 @@ export default function LeagueScreen({ open, results, first, saved, workshop, on
       {moving && <MoveTeams text={workshop.write()} read={workshop.read} onTake={onTake} onClose={() => setMoving(false)} />}
       {saved && (
         <p className="sq-toast" role="status">Your match against {saved.name} is in the Codex. <button type="button" onClick={() => onRecap(saved.id)}>See the recap</button></p>
+      )}
+      {workshop.outdated && (
+        <div className="sq-toast sq-league__new" role="status">
+          <p><strong>Every lord has new teams.</strong> You edited {Object.keys(workshop.lords).length === 1 ? 'one of them' : `${Object.keys(workshop.lords).length} of them`} before that, so there you still see your own.</p>
+          <button type="button" onClick={() => onRenew(false)}>Use the new teams</button>
+          <button type="button" onClick={() => onRenew(true)}>Keep mine</button>
+          <small>With the new ones, yours move to “My teams”, and nothing is lost.</small>
+        </div>
       )}
       <p className="sq-league__what"><strong>The season:</strong> everyone in the league has fought everyone else twice, 18 matches each. Your own matches are not in it.{LORDS.some(({ edited }) => edited) && ' It was played with the original teams, not with your edits.'}</p>
       <div className="sq-league">

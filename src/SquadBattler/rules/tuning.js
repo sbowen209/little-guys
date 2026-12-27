@@ -56,6 +56,10 @@ export const TUNING = {
   /** How much a basic attack gains from Strength, and loses to Weaken. */
   STRENGTH: 0.5,
   WEAKEN: 0.5,
+  /** How much weaker every attack gets for each Sticky, and how many Honey Trap gives at most. Its chance to give an ally a Block, who has none. */
+  STICKY: 0.05,
+  STICKY_MOST: 3,
+  HONEY_BLOCK: 0.15,
   /** How much more a Vulnerable unit takes from the next basic attack. */
   VULNERABLE: 0.5,
   /** Extra damage from attacks while stunned, and for every Distracted. */
@@ -76,6 +80,9 @@ export const TUNING = {
 
   /** What Knighting adds to every stat, each time. */
   KNIGHTED: 0.07,
+
+  /** What a taste of Honey Buddy Bear's honey adds to every stat, each time. */
+  SWEET: 0.02,
 
   /** Extra damage from one sharp blade to whoever has its mark. */
   SHARP: 0.5,

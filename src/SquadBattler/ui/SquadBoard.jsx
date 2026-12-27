@@ -1,5 +1,5 @@
 /**
- * The formation board: both grids, your ten pets, and the full card of whichever unit is
+ * The formation board: both grids, your pets, and the full card of whichever unit is
  * selected or hovered. The squad screen and league matches both use it. It holds no
  * formation of its own: it asks with onPlace and onRemove, and shows the notice they return.
  *
@@ -8,7 +8,7 @@
  * upright screen the grids stand one above the other, turned the way the fight is (layout.js).
  *
  * The team builder (TeamBuilder.jsx) borrows the grid and the card. Its grids are `free`: on either side anyone can be put
- * anywhere, the same pet more than once, so there a cell counts and not a pet.
+ * anywhere, the same pet more than once, so there a cell counts and not a pet. `board` tells several of them apart.
  */
 
 import { useState } from 'react';
@@ -76,7 +76,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
       onClick={onClick}
       {...hovering(onHover, id ?? null)}
       draggable={open && Boolean(def)}
-      onDragStart={(e) => { e.dataTransfer.setData('text/plain', state.free ? `${side}:${cell}` : id); e.dataTransfer.effectAllowed = 'move'; }}
+      onDragStart={(e) => { e.dataTransfer.setData('text/plain', state.free ? `${state.board}:${cell}` : id); e.dataTransfer.effectAllowed = 'move'; }}
       onDragOver={open ? (e) => { e.preventDefault(); setOver(true); } : undefined}
       onDragLeave={() => setOver(false)}
       onDrop={open ? (e) => { e.preventDefault(); setOver(false); onDrop(e.dataTransfer.getData('text/plain')); } : undefined}
@@ -103,7 +103,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   );
 }
 
-export function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, targeted = [], waiting = null, free = false, onCell, onHover, onDrop }) {
+export function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, targeted = [], waiting = null, free = false, board = 0, onCell, onHover, onDrop }) {
   const named = names(cells);
   const columns = side === 0 ? COLUMNS : [...COLUMNS].reverse();
   return (
@@ -116,7 +116,7 @@ export function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, ta
             cell={cell}
             id={cells[cell]}
             info={cells[cell] ? exposure(cell, named) : null}
-            state={{ ground: groundUnder(home, cell), free, selected: Boolean(selected) && cells[cell] === selected.id && ((side === 0 && !free) || cell === selected.cell), targeted: targeted.includes(cell), waiting: waiting === 'all' || (waiting === 'swap' && Boolean(cells[cell])), level: cells[cell] && levelOf(cells[cell]), ace: cell === aceCellOf({ cells, ace }), fixed: fixed.includes(cells[cell]) }}
+            state={{ ground: groundUnder(home, cell), free, board, selected: Boolean(selected) && cells[cell] === selected.id && ((side === 0 && !free) || cell === selected.cell), targeted: targeted.includes(cell), waiting: waiting === 'all' || (waiting === 'swap' && Boolean(cells[cell])) || (waiting === 'free' && !cells[cell]), level: cells[cell] && levelOf(cells[cell]), ace: cell === aceCellOf({ cells, ace }), fixed: fixed.includes(cells[cell]) }}
             onClick={() => onCell(cell)}
             onHover={(id) => onHover(id ? { id, side, cell } : null)}
             onDrop={(id) => onDrop?.(id, cell)}
@@ -369,7 +369,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
                 {...hovering(hover, { id, side: 0, cell })}
               >
                 <Sprite def={def} side={0} />
-                <strong>{def.name}</strong>
+                <strong>{briefName(def.name)}</strong>
                 <span style={cell || away ? undefined : { color: ROLES[def.role].hex }}>{standing(id, cell)}</span>
               </button>
             );

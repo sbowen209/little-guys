@@ -24,6 +24,7 @@ import { createRng } from '../../Pets/engine/rng.js';
 import { PETS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, teamSlots } from '../data/enemies.js';
 import { LORDS, lordOf } from '../data/lords.js';
+import { PET_STATS } from '../data/stats.js';
 import { CELLS } from './grid.js';
 import { TUNING } from './tuning.js';
 import { cellOf, isFull, put, sizeOf, without } from './formation.js';
@@ -114,10 +115,12 @@ export const benchPet = (match, index, id) => {
   return { match: withCells(match, { [index]: without(cells, id) }) };
 };
 
+/** There is one farm pet more than two squads need, so the strongest go first. */
+const BEST_FIRST = [...PET_IDS].sort((a, b) => PET_STATS[b].power - PET_STATS[a].power);
 /** Fills the empty places of every squad still to play with pets from the bench. */
 export const fillSquads = (match) => match.squads.reduce((now, _, index) => {
   if (index < now.games.length) return now;
-  const free = PET_IDS.filter((id) => !cellOf(now.squads[index].cells, id) && squadHolding(now, index, id) < 0);
+  const free = BEST_FIRST.filter((id) => !cellOf(now.squads[index].cells, id) && squadHolding(now, index, id) < 0);
   const seat = seatOn(now.squads[index].home);
   const cells = free.reduce((filled, id) => (isFull(filled) ? filled : seat(filled, id)), now.squads[index].cells);
   return withCells(now, { [index]: cells });

@@ -9,7 +9,7 @@ import { memo } from 'react';
 import { sideOf } from './layout.js';
 import { LOOKS } from './looks.js';
 import { Lightning, Uprush } from './Sky.jsx';
-import { FIRE, FLAME, FLAME_IN, HEX, HONEY, INK, KI, PARTY, QUILL, VENOM, around, lightning, range } from './shapes.js';
+import { CRYSTAL, FIRE, FLAME, FLAME_IN, HEX, HONEY, ICE, INK, KI, PARTY, QUILL, VENOM, around, lightning, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -204,6 +204,8 @@ const GROUNDS = {
   stare: ({ at, places }) => <><Rays at={at} tones={['rgb(250 204 21 / 0.75)', 'rgb(190 242 100 / 0.55)']} />{places.map((place, i) => <Rings key={i} at={place} tone="#d6d3d1" count={1} flat />)}</>,
   /** Stellar Peacock: a rainbow, before it is laid down. */
   road: ({ at }) => <Arch place={at} size={0.9} />,
+  /** Ice Mane: crystals break out of the ground round whoever it bites. */
+  icicles: ({ to }) => <svg className="fx-cream" viewBox="-150 -170 300 200" width="300" height="200" style={{ left: to.x - 150, top: to.y - 112, '--late': '0.06s' }} stroke={ICE.edge} strokeWidth="4" strokeLinejoin="round"><ellipse cx="0" cy="8" rx="128" ry="20" fill={ICE.body} opacity="0.85" />{[[-104, 2.6, -24], [-66, 4.4, -12], [66, 4.6, 12], [106, 2.8, 24], [-34, 5.2, -4], [34, 5.4, 5]].map(([x, tall, lean], i) => <path key={x} transform={`translate(${x} ${tall * -12 + 14}) rotate(${lean}) scale(${tall * 0.62} ${tall})`} d={CRYSTAL} fill={[ICE.body, ICE.light, ICE.dark][i % 3]} strokeWidth={4 / tall} />)}</svg>,
   /** Darkwing Duck: night falls behind it, and under everyone it comes for. */
   wings: ({ at, struck }) => <><Rays at={at} tones={['rgb(59 26 99 / 0.85)', 'rgb(124 58 237 / 0.6)']} />{struck.filter(({ place }) => place !== at).map(({ place }, i) => <Rings key={i} at={place} tone="#7c3aed" count={1} flat />)}</>,
   /** Honey Badger: the same curtain, of honeycomb. */

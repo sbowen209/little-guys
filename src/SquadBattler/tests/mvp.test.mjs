@@ -71,7 +71,7 @@ test('every turn lost to a pet is credited once, to whoever cost it', () => {
   for (let i = 0; i < 80; i += 1) {
     const ids = shuffled(ALL).slice(0, 10);
     const game = simulate({ teamA: stand(ids.slice(0, 5)), teamB: stand(ids.slice(5)), seed: seed() });
-    lost += game.beats.filter(({ type }) => type === 'stunned' || type === 'miss').length;
+    lost += game.beats.filter(({ type, feel }) => type === 'stunned' || (type === 'miss' && !feel)).length;
     // Whoever is sent to Perdition before its turn loses that one too.
     game.beats.forEach(({ hits }, k) => { sent += hits.filter(({ uid, statuses }) => statuses.includes('banished') && !game.beats[k - 1].units.find((u) => u.uid === uid).acted).length; });
     credited += total(gamePoints(game), (r) => r.did.turns);

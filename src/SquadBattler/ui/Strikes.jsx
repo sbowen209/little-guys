@@ -11,7 +11,8 @@
 import { MINIONS } from '../data/minions.js';
 import { unitDef } from '../rules/simulate.js';
 import { Sprite } from './Parts.jsx';
-import { CHUNK, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, INK, LEAF, PARTY, PLATE, QUILL, SPARKLE, TUFT, VENOM, around, hexagon, range, star } from './shapes.js';
+import { Bee } from './Worn.jsx';
+import { CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, LEAF, PARTY, PLATE, QUILL, SPARKLE, TUFT, VENOM, around, hexagon, range, star } from './shapes.js';
 
 /* ── SHARED PIECES ───────────────────────────────────────────────── */
 
@@ -130,6 +131,10 @@ const MARKS = {
   zapbite: () => <Jaws gum="#1c8fdc" tooth="#fff06a" jagged />,
   /** Its special: two fangs of lightning, one from above and one from below. */
   boltfang: () => <><g className="fx-fangs" fill="#fff06a" stroke="#14548c" strokeWidth="6" strokeLinejoin="round"><path d="M70 0 34 58 58 56 38 116 96 44 68 46 104 0Z" /></g><g className="fx-fangs fx-fangs--low" fill="#fff06a" stroke="#14548c" strokeWidth="6" strokeLinejoin="round"><path d="M110 180 146 122 122 124 142 64 84 136 112 134 76 180Z" /></g><Scatter shape={SPARKLE} count={6} far={92} size={1.15} fill={['#fff27a', '#8fd8ff']} /></>,
+  /** Ice Mane: teeth of ice, and splinters. */
+  frostbite: () => <><Jaws gum="#0e7490" tooth="#e8fdff" jagged /><Scatter shape={CRYSTAL} count={6} far={90} size={0.8} fill={[ICE.light, ICE.body, ICE.dark]} stroke={ICE.edge} /></>,
+  /** Its special: two fangs of ice, and a frozen ring that bursts. */
+  icefang: () => <><g className="fx-fangs" fill={ICE.light} stroke={ICE.edge} strokeWidth="6" strokeLinejoin="round"><path d="M52 0 76 6 60 100Z" /><path d="M128 0 104 6 120 100Z" /></g><g className="fx-fangs fx-fangs--low" fill={ICE.body} stroke={ICE.edge} strokeWidth="6" strokeLinejoin="round"><path d="M78 180 90 92 102 180Z" /></g><Scatter shape={CRYSTAL} count={9} far={104} size={1.1} fill={[ICE.light, ICE.body, ICE.dark]} stroke={ICE.edge} spin={260} /></>,
   /** Cream Hog: a heart that bursts into little ones. */
   smitten: () => <><path className="fx-pow" d="M90 164C16 108 6 78 14 52 24 22 64 16 90 54 116 16 156 22 166 52 174 78 164 108 90 164ZM90 130C136 94 142 76 137 62 130 46 106 50 90 80 74 50 50 46 43 62 38 76 44 94 90 130Z" fill="#ff7fbf" fillRule="evenodd" stroke="#8a1f57" strokeWidth="6" strokeLinejoin="round" /><Scatter shape={HEART} count={7} far={90} size={0.95} fill={['#ff9fd2', '#ffd6ea', '#f0559f']} stroke="#8a1f57" spin={40} /></>,
   /** Fish Sticks' special: the wave goes right through, and leaves drops in the air. */
@@ -140,6 +145,8 @@ const MARKS = {
   steel: () => <><g transform="rotate(-24 90 90)"><Rakes count={4} colour="#eef4fa" edge="#475569" /></g><Scatter shape={PLATE} count={5} far={88} size={1.1} fill={['#cbd5e1', '#94a3b8']} stroke="#334155" /></>,
   /** Man Boar Pig: a whole pet, at full speed. The largest burst there is. */
   bowled: () => <><Pow points={15} far={128} near={88} open={66} fill="#fff7e8" /><Pow points={15} far={108} near={78} open={62} fill="#ff8a3c" /><Scatter shape={CHUNK} count={11} far={128} size={1.6} fill={['#c79a5c', '#8f6a39', '#fff7e8']} spin={320} /></>,
+  /** Honey Buddy Bear: the honey lands, and that is harmless. The bees that come after it are not. */
+  stung: () => <><path className="fx-splat" d={SPLAT} fill={HONEY.body} fillRule="evenodd" stroke={HONEY.edge} strokeWidth="6" strokeLinejoin="round" /><Scatter shape={DROPLET} count={5} far={92} size={1.2} fill={[HONEY.body, HONEY.light]} stroke={HONEY.edge} spin={40} />{[[44, 58], [132, 70], [70, 134], [124, 128]].map(([x, y], i) => <g key={x} transform={`translate(${x} ${y})`}><path className="fx-tap" d={SPARKLE} fill="#fff27a" stroke={INK} strokeWidth="2.400" strokeLinejoin="round" style={{ '--n': i * 0.7 }} /></g>)}</>,
   /** Honey Badger: a cell of comb that bursts, and honey everywhere. */
   honeyed: () => <><path className="fx-pow" d="M90 8 161 49V131L90 172 19 131V49ZM90 46 52 68V112L90 134 128 112V68Z" fill={HONEY.body} fillRule="evenodd" stroke={HONEY.edge} strokeWidth="6" strokeLinejoin="round" /><Scatter shape={DROPLET} count={8} far={94} size={1.35} fill={[HONEY.body, HONEY.light, HONEY.dark]} stroke={HONEY.edge} /></>,
   /** Solar Mane: a small sun, open in the middle. */
@@ -207,12 +214,15 @@ const LOBBED = {
   rock: <path d="M6 26 2 12 14 2 30 4 38 16 34 30 20 36Z" fill="#a08d78" stroke={INK} strokeWidth="4" strokeLinejoin="round" />,
   moss: <><circle cx="20" cy="20" r="16" fill="#4d9b3a" stroke="#1f4a17" strokeWidth="4" /><path d="M8 14c6 4 10 0 12-6M22 32c0-6 6-10 12-9M10 26c4-2 8 0 10 4" fill="none" stroke="#a5e07c" strokeWidth="4" strokeLinecap="round" /></>,
   glob: <g stroke={VENOM.edge} strokeWidth="4" strokeLinejoin="round"><path d="M20 1C28 8 40 12 38 24 36 38 22 40 13 36 2 32 1 20 7 12 11 7 16 8 20 1Z" fill={VENOM.body} /><circle cx="15" cy="17" r="5" fill={VENOM.light} strokeWidth="2.500" /><circle cx="27" cy="27" r="3.500" fill={VENOM.light} strokeWidth="2.500" /></g>,
+  honey: <g stroke={HONEY.edge} strokeWidth="4" strokeLinejoin="round"><path d="M20 1C30 4 40 10 38 22 37 32 30 34 29 39 27 43 23 41 23 36 20 38 12 38 7 32 0 24 2 12 9 6 13 3 16 2 20 1Z" fill={HONEY.body} /><path d="M11 16C13 11 17 8 22 8" fill="none" stroke={HONEY.shine} strokeLinecap="round" /></g>,
   milk: <><path d="M20 2C30 14 36 20 36 26A16 14 0 0 1 4 26C4 20 10 14 20 2Z" fill="#fff" stroke="#7f8fb8" strokeWidth="4" /><path d="M12 26c0 5 4 7 8 7" fill="none" stroke="#c9d3ea" strokeWidth="4" strokeLinecap="round" /></>,
 };
 /** Something thrown, in a curve. */
 function Lob({ from, to, kind }) {
   return <span className="fx-lob" style={{ left: from.x, top: from.y - 24, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px` }}><svg viewBox="0 0 40 40">{LOBBED[kind]}</svg></span>;
 }
+/** The bees follow their honey, each on a line of its own. */
+const Swarm = ({ from, to }) => range(4).map((i) => <Bee key={i} className="is-flying" style={{ left: from.x - 20 + ((i * 31) % 44), top: from.y - 50 + ((i * 23) % 40), '--tx': `${to.x - from.x + (i % 2 ? 30 : -34)}px`, '--ty': `${to.y - from.y + ((i * 37) % 60) - 24}px`, '--late': `${0.05 + i * 0.035}s`, '--way': Math.sign(to.x - from.x) || 1 }} />);
 /** Five quills at once. */
 function Volley({ from, to }) {
   const turn = Math.atan2(to.y - from.y, to.x - from.x);
@@ -347,6 +357,7 @@ const PASSAGES = {
   moss: ({ from, to }) => <Lob from={from} to={to} kind="moss" />,
   milk: ({ from, to }) => <Lob from={from} to={to} kind="milk" />,
   glob: ({ from, to }) => <Lob from={from} to={to} kind="glob" />,
+  honey: ({ from, to }) => <><Lob from={from} to={to} kind="honey" /><Swarm from={from} to={to} /></>,
   plume: Plume, starlight: Starlight,
   comet: Comet, rainbow: Rainbow, charm: Charm, pack: Pack,
   volley: Volley, shade: Shade, heart: Hearts, bubble: Bubbles, bomb: Bomb, goose: Goose, lance: Lance, sonar: Sonar, shell: Shell, gloves: Gloves, siphon: Siphon,

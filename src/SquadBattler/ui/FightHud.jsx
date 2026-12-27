@@ -143,7 +143,7 @@ export function TopBar({ beat, sides, names }) {
 
 const LINES = {
   round: ({ round, stagnation }) => (stagnation?.level === 1 ? 'Stagnation begins' : stagnation?.level ? `Stagnation ${stagnation.level}` : `Round ${round}`),
-  stunned: (beat) => (beat.petrified ? 'Turned to stone, and loses its turn' : beat.shunted ? 'Shunted: no special, and half its charge is gone' : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
+  stunned: (beat) => (beat.petrified ? 'Turned to stone, and loses its turn' : beat.frozen ? 'Frozen solid, and loses its turn' : beat.shunted ? 'Shunted: no special, and half its charge is gone' : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
   fit: () => 'Nobody there! It throws a fit',
   surrender: () => 'Nobody left to knight. It surrenders',
   storm: ({ full }) => (full ? 'The storm strikes everywhere' : 'The storm strikes'),

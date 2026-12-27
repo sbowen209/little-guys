@@ -112,7 +112,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   let storms = [];
   /**
    * Roads between the squads: { unit, name, left, heal, give, inflict, whileUp, kind }. `heal` works on the way there and back,
-   * `give` and `inflict` once. They outlast whoever laid them too, but for one that is there `whileUp`: that one has no `left`.
+   * `give` and `inflict` once, and never past `upTo` stacks. They outlast whoever laid them too, but for one that is there `whileUp`: that one has no `left`.
    */
   let roads = [];
   let round = 0;
@@ -247,6 +247,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   const saved = [];
   /** Knocked out while the fight never ends: they each get a last turn, after the turn that felled them. */
   const leaving = [];
+  /** Coats of honey that this attack licked off: { eater, giver, cell }. */
+  const licked = [];
   const neverEnds = (unit) => !unit.decoy && [...units, unit].some((u) => (u === unit || u.alive || u.fading) && valueOf(u, 'neverEnds'));
 
   /** The end of a unit, and what its passives make of that comes in settleFallen. */
@@ -298,7 +300,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
         note(unit, { statuses: ['last_stand'] });
         leaving.push({ unit, killer });
       } else knockOut(unit, killer);
-      if (isPet(unit) && !firm(unit.side)) emptied = unit.side;
+      // Once a squad has nobody at all the fight is decided, whoever else falls to the same blow.
+      const decided = emptied !== null && !firm(emptied) && !lingers(emptied);
+      if (isPet(unit) && !firm(unit.side) && !decided) emptied = unit.side;
     }
   };
 
@@ -347,7 +351,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     }
     const { status: on } = target;
     const open = 1 + (on.distracted?.amount ?? 0) * T.DISTRACTED_BONUS + (on.stun ? T.STUN_BONUS : 0) + (on.marked ? T.MARKED : 0);
-    const cursed = (attacker.status.curse ? T.CURSE_DAMAGE : 1) * (attacker.status.cackled ? T.CACKLED_DAMAGE : 1);
+    const cursed = (attacker.status.curse ? T.CURSE_DAMAGE : 1) * (attacker.status.cackled ? T.CACKLED_DAMAGE : 1) * (1 - (attacker.status.sticky?.amount ?? 0) * T.STICKY);
     const mood = basic ? (1 + (attacker.status.strength ? T.STRENGTH : 0)) * (1 - (attacker.status.weaken ? T.WEAKEN : 0)) : 1;
     /** A tantrum raises what is dealt and what is taken alike. */
     const fury = [attacker, target].reduce((n, u) => n * (u.status.tantrum ? 1 + T.TANTRUM : 1), 1);
@@ -358,6 +362,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     if (stone) { delete on.petrify; note(target, { statuses: ['shattered'] }); }
     const exposed = basic && Boolean(on.vulnerable);
     if (exposed) spend(target, 'vulnerable');
+    /** A coat of honey is for the friends of whoever threw it. */
+    const coat = basic && on.honeycoat;
+    const giver = coat && byUid.get(coat.source);
+    if (giver && giver !== attacker && giver.side === attacker.side) { delete on.honeycoat; licked.push({ eater: attacker, giver, cell: target.cell }); }
     const dealt = multiply(attacker, 'dealt', { target, battle, basic, move });
     const taken = standing(target.side).reduce((n, ally) => (ally === target ? n : n * multiply(ally, 'shelters', { ally: target, battle })), multiply(target, 'taken', { attacker, move, battle }));
     const amount = Math.max(1, Math.round(base * open * cursed * mood * fury * (blocked ? T.BLOCK_DAMAGE : 1) * (exposed ? 1 + T.VULNERABLE : 1) * (stone ? T.STONE_DAMAGE : 1) * dealt * taken)) + (on.quills?.amount ?? 0);
@@ -454,8 +462,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     note(unit, { shield: gained });
   };
 
-  /** The debuffs on a unit that a cleanse can clear. Not a stun: that one it has to sit out. */
-  const washable = (unit) => Object.keys(unit.status).filter((key) => !STATUSES[key].good && !STATUSES[key].lasting && key !== 'stun');
+  /** The debuffs on a unit that a cleanse can clear. Not a stun or ice: those it has to sit out. */
+  const washable = (unit) => Object.keys(unit.status).filter((key) => !STATUSES[key].good && !STATUSES[key].lasting && key !== 'stun' && key !== 'frozen');
 
   /** The buffs that can be taken off a unit. */
   const strippable = (unit) => Object.keys(unit.status).filter((key) => STATUSES[key].good && !STATUSES[key].kept);
@@ -478,13 +486,19 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     note(unit, { heal: gained });
   };
 
-  /** Raises every stat by this share, for the rest of the fight. The health it gains it has at once. `status` is only what shows it. */
+  /** Raises every stat by this share, for the rest of the fight. The health it gains it has at once. `status` is only what shows it. What is lost to rounding counts the next time, so many small ones add up. */
   const raise = (unit, share, status) => {
     unit.firstHp ??= unit.maxHp;
     const more = Math.round(unit.maxHp * share);
     unit.maxHp += more;
     if (!unit.fading) unit.hp += more;
-    for (const key of ['atk', 'physDef', 'affDef', 'spc']) unit[key] = Math.round(unit[key] * (1 + share));
+    unit.rest ??= { atk: 0, physDef: 0, affDef: 0, spc: 0 };
+    for (const key of Object.keys(unit.rest)) {
+      const exact = (unit[key] + unit.rest[key]) * (1 + share);
+      unit[key] = Math.round(exact);
+      unit.rest[key] = exact - unit[key];
+    }
+    unit.raises = { ...unit.raises, [status]: (unit.raises?.[status] ?? 0) + 1 };
     inflict(unit, unit, { status });
   };
 
@@ -611,10 +625,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       }
       beat('effect', { actor: unit.uid, name, shuffle: true });
     },
-    /** A passive going off: run it, then show it as its own beat. Lightning is shown even when it strikes nobody, and so is what is `always`. */
-    effect: (unit, name, run, cells, side, { quick = false, bolts = false, always = false } = {}) => {
+    /** A passive going off: run it, then show it as its own beat. Lightning is shown even when it strikes nobody, and so is what is `always`. `turn` when that is all its unit does with its turn. */
+    effect: (unit, name, run, cells, side, { quick = false, bolts = false, always = false, turn = false } = {}) => {
       run();
-      if (hits.length || bolts || always || !record) beat('effect', { actor: unit.uid, name, cells, cellSide: side, quick, ...(bolts && { bolts: cells }) });
+      if (hits.length || bolts || always || !record) beat('effect', { actor: unit.uid, name, cells, cellSide: side, quick, ...(turn && { turn }), ...(bolts && { bolts: cells }) });
       settleFallen();
     },
   };
@@ -927,7 +941,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       if (!unit.alive || over() || (back && !(own && road.heal))) continue;
       battle.effect(road.unit, road.name, () => {
         if (own && road.heal) heal(unit, flat(road.unit, road.heal), road.unit);
-        if (!back) for (const effect of (own ? road.give : road.inflict) ?? []) inflict(road.unit, unit, effect);
+        if (!back) for (const effect of (own ? road.give : road.inflict) ?? []) if ((unit.status[effect.status]?.amount ?? 0) < (effect.upTo ?? Infinity)) inflict(road.unit, unit, effect);
       }, [unit.cell], unit.side, { quick: true });
     }
   };
@@ -973,6 +987,15 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     }
     beat('impact', { ...shot, target: struck?.uid ?? target.uid });
     settleFallen();
+  };
+
+  /** Whoever licked honey off an enemy has it now, from every one it hit at once. */
+  const savour = () => {
+    const tastes = licked.splice(0);
+    for (const giver of new Set(tastes.map((taste) => taste.giver))) {
+      const [{ eater }] = tastes;
+      if (eater.alive && !over()) fire(giver, 'onTasted', { eater, cells: tastes.filter((taste) => taste.giver === giver).map(({ cell }) => cell), battle });
+    }
   };
 
   /** Takes a status off the whole squad, and returns how much power that adds to an attack. */
@@ -1080,6 +1103,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
         battle.effect(unit, move.name, () => { for (const ally of behind) inflict(unit, ally, move.curtain); }, behind.map((ally) => ally.cell), unit.side, { quick: true });
       }
       settleFallen();
+      savour();
       if (move.shove && unit.alive) shove(unit, target, move);
       thrown?.after();
     }
@@ -1241,9 +1265,18 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
   /** One roll for Special charge. A Support rolls twice and keeps the higher. */
   const rollCharge = (unit) => roll(rng, unit.spc, chargeEdge(unit.def_.role));
 
+  /** A special with `names` goes by another of them every time, until it has used them all. */
+  const titled = (unit, move) => {
+    if (!move.names) return move;
+    const left = unit.memo.names?.length ? unit.memo.names : [...move.names];
+    const [name] = left.splice(Math.floor(rng.float() * left.length), 1);
+    unit.memo.names = left;
+    return { ...move, name };
+  };
+
   /** Uses its special, whatever that takes. */
   const cast = (unit) => {
-    const move = unit.def_.special;
+    const move = titled(unit, unit.def_.special);
     if (move.aim === 'mate' && pets(unit.side).length < 2) surrender(unit, move);
     else if (move.attack === 'support') support(unit, move, true);
     else if (move.attack === 'storm') brew(unit, move, true);
@@ -1293,6 +1326,13 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       beat('stunned', { actor: unit.uid, petrified: true });
       return;
     }
+    // Ice holds for one turn. A stun under it passes with it, so nobody loses two turns in a row to both.
+    if (unit.status.frozen) {
+      delete unit.status.frozen;
+      if (unit.status.stun) { delete unit.status.stun; delete unit.status.counter; }
+      beat('stunned', { actor: unit.uid, frozen: true });
+      return;
+    }
     // The lost turn takes the Stun Counters along too, so nobody is stunned for good.
     if (unit.status.stun) {
       delete unit.status.stun;
@@ -1333,7 +1373,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     // One picked up during this very action is spared, so it always costs a full one.
     const cursed = Boolean(unit.status.curse);
 
-    if (!special) {
+    if (!special && !dare && gather(unit, 'onTurn', { battle }).rests) {
+      // It had something better to do than attack.
+      charging = null;
+    } else if (!special) {
       let target = null;
       // Two attacks from two blades are for the same target. More of them, for being fast, pick a new one each time.
       const extra = unit.status.swift?.amount ?? 0;
@@ -1413,7 +1456,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     for (const unit of units.filter((u) => u.egg)) {
       const free = freeCells(unit.side);
       if (!free.length || over()) continue;
-      Object.assign(unit, { egg: false, alive: true, hp: 1, cell: rng.pick(free) });
+      // Whatever raised its stats still does, and shows.
+      const status = Object.fromEntries(Object.entries(unit.raises ?? {}).map(([key, amount]) => [key, { amount }]));
+      Object.assign(unit, { egg: false, alive: true, hp: 1, cell: rng.pick(free), status });
       unit.stats.fellIn = 0;
       fire(unit, 'onHatched', { battle });
     }

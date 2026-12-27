@@ -12,8 +12,10 @@
  */
 
 import { ENEMIES } from '../data/enemies.js';
+import { PASSIVES } from '../data/passives.js';
 import { PETS } from '../data/pets.js';
-import { CELLS } from './grid.js';
+import { isTank } from '../data/roles.js';
+import { CELLS, adjacentCells, canReach } from './grid.js';
 import { isFull, sizeOf } from './formation.js';
 import { TUNING } from './tuning.js';
 
@@ -49,8 +51,45 @@ export const setLevel = (team, id, level) => {
   const others = Object.fromEntries(Object.entries(team.raised).filter(([other]) => other !== id));
   return { ...team, raised: inRange(level) === team.level ? others : { ...others, [id]: inRange(level) } };
 };
-/** The level of the whole team, whatever anyone had before. */
-export const setLevels = (team, level) => ({ ...team, level: inRange(level), raised: {} });
+/** Everyone goes up or down together, and whoever was better trained still is. */
+export const shiftLevels = (team, by) => {
+  const level = inRange(team.level + by);
+  return { ...team, level, raised: Object.fromEntries(Object.entries(team.raised).map(([id, own]) => [id, inRange(own + by)]).filter(([, own]) => own !== level)) };
+};
+
+/* ── WHERE PETS BELONG ──────────────────────────────────────────── */
+
+const cardOf = (id) => PETS[id] ?? ENEMIES[id];
+const isSoft = ({ role }) => role === 'HEALER' || role === 'SUPPORT';
+/** Where each kind of pet likes to stand, best first: Tanks in front, fighters beside them, the soft ones behind somebody. */
+const SPOTS = { tank: [8, 5, 2, 7, 9, 4, 6, 1, 3], melee: [7, 9, 8, 4, 6, 5, 1, 3, 2], far: [4, 6, 5, 1, 3, 2, 7, 9, 8], soft: [5, 2, 4, 6, 1, 3, 8, 7, 9] };
+/** A free cell where this pet makes sense, or null in a full team. */
+export const spotFor = ({ cells }, id) => {
+  if (isFull(cells)) return null;
+  const card = cardOf(id);
+  return SPOTS[isTank(card.role) ? 'tank' : isSoft(card) ? 'soft' : card.reach === 'melee' ? 'melee' : 'far'].find((cell) => !cells[cell]);
+};
+
+/** Below this much health, counting both defences, a pet goes down fast. */
+const FRAIL = 400;
+const isFrail = ({ hp, physDef, affDef }) => (hp * Math.sqrt(physDef * affDef)) / 100 < FRAIL;
+/** What somebody who knows the rules would say about how a full team stands, the most important first. Empty when it is fine. */
+export const adviceFor = ({ cells }) => {
+  if (!isFull(cells)) return [];
+  const taken = new Set(Object.keys(cells).map(Number));
+  const units = [...taken].map((cell) => ({ cell, card: cardOf(cells[cell]) }));
+  const tanks = units.filter(({ card }) => isTank(card.role));
+  const [open, rear] = ['melee', 'ranged'].map((reach) => (cell) => canReach(reach, cell, taken));
+  /** Whoever nobody can leave alone draws attacks from the whole team, wherever it stands. */
+  const lure = units.some(({ card }) => card.passives.some((key) => PASSIVES[key].lures));
+  const beside = (cell, others) => others.some((other) => adjacentCells(cell).includes(other.cell));
+  return [
+    ...(tanks.length ? [] : ['No Tank, so nobody covers the others.']),
+    ...tanks.filter(({ cell }) => !open(cell) && !rear(cell)).map(({ card }) => `${card.name} is a Tank, but stands hidden behind others.`),
+    ...tanks.filter(({ cell }) => !beside(cell, units)).map(({ card }) => `${card.name} is a Tank, but covers nobody: nobody stands next to it.`),
+    ...(lure ? [] : units).filter(({ cell, card }) => !isTank(card.role) && isFrail(card) && open(cell) && !beside(cell, tanks.filter((tank) => open(tank.cell)))).map(({ card }) => `${card.name} is frail, and open to melee with no Tank beside it.`),
+  ];
+};
 
 /* ── READING WHAT WAS STORED. Trust nothing ─────────────────────── */
 
@@ -72,6 +111,12 @@ export const problemWith = ({ name, teams }) => {
   const short = teams.findIndex(({ cells }) => sizeOf(cells) < TUNING.MAX_SQUAD);
   if (short >= 0) return `${['The first team', 'The second team', 'The tiebreaker'][short]} needs ${TUNING.MAX_SQUAD} pets.`;
   return teams.slice(0, 2).some((team) => !words(team.name, LONGEST_NAME)) ? 'Both teams need a name.' : null;
+};
+
+/** Do these two come to the same lord? */
+export const sameLord = (a, b) => {
+  const plain = (lord) => { const clean = cleanLord(lord); return clean && JSON.stringify({ ...clean, raised: Object.entries(clean.raised).sort() }); };
+  return plain(a) !== null && plain(a) === plain(b);
 };
 
 /** A lord's edit, or null when it is no longer complete: then the league goes by the original. */

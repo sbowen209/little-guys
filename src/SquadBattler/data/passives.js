@@ -36,6 +36,9 @@
  *   onFelled       ({ self, target, battle })         its attack knocked an enemy out
  *   onStruck       ({ self, attacker, move, amount, battle })  after surviving a hit of that much
  *   onHeart        ({ self, battle })                 it gained a Heal Charge
+ *   onTurn         ({ self, battle })                 it is about to make its basic attack, and nobody taunted it. Can return { rests: true }: it does
+ *                                                     something else with its turn
+ *   onTasted       ({ self, eater, cells, battle })   an ally licked its honey off the enemies in these cells
  *   onDodge        ({ self, attacker, battle })       it dodged one
  *   onAllyFalling  ({ self, ally, battle })           an attack is about to knock out an ally. Can return { stepsIn: true }: the two trade
  *                                                     places, and it takes the blow instead
@@ -75,8 +78,8 @@ import { ROLE } from '../../Pets/data/constants.js';
 const percent = (n) => `${Math.round(n * 100)}%`;
 
 /** Lovey and Dovey: how much less Dovey takes, and the share of their damage that shields the other. Apart, and side by side. */
-const [SHELTER, SHELTER_BESIDE] = [0.1, 0.13];
-const [SHARED, SHARED_BESIDE] = [0.08, 0.1];
+const [SHELTER, SHELTER_BESIDE] = [0.06, 0.1];
+const [SHARED, SHARED_BESIDE] = [0.05, 0.08];
 /** A target on its own takes this much more from Solar Mane. */
 const LONE = 0.15;
 /** Its chance to blind a neighbour. The notes have it every time, which was worth three points of power. */
@@ -106,10 +109,12 @@ const FLAIL = { sides: 10, slips: 1, power: 3 };
 const LIGHTS_OUT = 3;
 /** Clay Pigeon: what is left of the damage from whoever it taunted, and how much more it does to whoever hurt it, for each share of its health that took. */
 const DUCKED = 0.25;
-const [GRUDGE, GRUDGE_MOST] = [4, 1];
+const [GRUDGE, GRUDGE_MOST] = [7, 1.5];
 /** Stellar Peacock: how much more its squad charges, and what a Heal Charge does for someone. */
 const AURA = 0.15;
 const GLOW = 9;
+/** Honey Buddy Bear: what its honey heals, how often it would rather eat, and how often a bee stings. */
+const [HONEY_HEAL, SNACKS, STINGS] = [22, 1 / 3, 0.25];
 /** Said over an enemy once the bonus is this high. */
 const RUTHLESS_SHOWN = 0.3;
 /** Syrup: how much more a basic attack does for each Poison on its target. */
@@ -121,6 +126,13 @@ const [PEEVED, PEEVED_STACK, PEEVED_STACKS] = [0.08, 0.02, 5];
 
 const peeveOf = ({ status }) => Object.keys(status).filter(isDebuff).reduce((n, key) => n + (STATUSES[key].counted ? Math.min(PEEVED_STACKS, status[key].amount) * PEEVED_STACK : PEEVED), 0);
 const livesOf = (self) => self.memo.lives ?? LIVES;
+/** One taste of honey, whoever has it. */
+const taste = (bear, eater, battle) => {
+  battle.heal(eater, flat(bear, HONEY_HEAL), bear);
+  battle.raise(eater, T.SWEET, 'sweet');
+  battle.inflict(bear, eater, { status: 'energized' });
+};
+const snack = (self, battle, turn = false) => battle.effect(self, 'Snack Time', () => taste(self, self, battle), [self.cell], self.side, { turn });
 /** Lovey is the husband, blue, and the Tank. Dovey is the wife, pink, and the Healer. Each finds the other by the passive only that one has. */
 const loveyOf = (self, battle) => battle.petsOf(self).find((ally) => ally.passives.includes('loving_husband'));
 const doveyOf = (self, battle) => battle.petsOf(self).find((ally) => ally.passives.includes('loving_wife'));
@@ -295,6 +307,20 @@ export const PASSIVES = {
     onStruck: ({ self, attacker, battle }) => { battle.mark(self, 'barbed'); battle.inflict(self, attacker, { status: 'poison', amount: BARBS }); },
   },
 
+  honeycoat: {
+    name: 'Honeycoat',
+    text: (n) => `Basic attacks cover the target in a Honey Coat, and the bees that come with it have a ${percent(STINGS)} chance to add 1 Poison. The next ally who hits that enemy with a basic attack licks the honey off: it heals ${n(HONEY_HEAL)}, gains 1 Energized, and every stat goes up by ${percent(T.SWEET)} for the rest of the fight.`,
+    attack: { inflict: [{ status: 'honeycoat' }, { status: 'poison', chance: STINGS }] },
+    onTasted: ({ self, eater, cells, battle }) => battle.effect(self, 'Honeycoat', () => { for (let i = 0; i < cells.length; i += 1) taste(self, eater, battle); }, cells, 1 - self.side),
+  },
+
+  snack_time: {
+    name: 'Snack Time',
+    text: (n) => `Every turn there is a 1 in ${Math.round(1 / SNACKS)} chance that it does not attack, and snacks on some honey instead: it heals ${n(HONEY_HEAL)}, gains 1 Energized, and every stat goes up by ${percent(T.SWEET)} for the rest of the fight. It always has a snack after its special.`,
+    onTurn: ({ self, battle }) => { if (battle.rng.float() >= SNACKS) return {}; snack(self, battle, true); return { rests: true }; },
+    onAttacked: ({ self, basic, battle }) => { if (!basic) snack(self, battle); },
+  },
+
   surprise: {
     name: 'Surprise Party',
     text: 'When the fight starts, every pet on both sides moves to a random cell of its own side\'s 3x3 grid. That can be the one it was in.',
@@ -437,9 +463,21 @@ export const PASSIVES = {
 
   honey_trap: {
     name: 'Honey Trap',
-    text: `As long as it stands, honey lies between the squads. An enemy who crosses it for a melee attack gains 1 ${STATUSES.weaken.label}, and an ally who does gains 1 ${STATUSES.block.label}.`,
+    text: `As long as it stands, honey lies between the squads. An enemy who crosses it for a melee attack gains 1 ${STATUSES.sticky.label}, up to ${T.STICKY_MOST}, and each makes all its attacks ${percent(T.STICKY)} weaker. An ally who does has a ${percent(T.HONEY_BLOCK)} chance to gain 1 ${STATUSES.block.label}, if it has none.`,
     legendary: true,
-    onFightStart: ({ self, battle }) => battle.effect(self, 'Honey Trap', () => battle.layRoad(self, { name: 'Honey Trap', kind: 'honey', whileUp: true, give: [{ status: 'block' }], inflict: [{ status: 'weaken' }] }), [self.cell], self.side, { always: true }),
+    onFightStart: ({ self, battle }) => battle.effect(self, 'Honey Trap', () => battle.layRoad(self, { name: 'Honey Trap', kind: 'honey', whileUp: true, give: [{ status: 'block', upTo: 1, chance: T.HONEY_BLOCK }], inflict: [{ status: 'sticky', upTo: T.STICKY_MOST }] }), [self.cell], self.side, { always: true }),
+  },
+
+  deep_freeze: {
+    name: 'Deep Freeze',
+    text: `When it hits an enemy that was Slowed already, that enemy is ${STATUSES.frozen.label} and loses its next turn. That uses up every ${STATUSES.slow.label} on it.`,
+    legendary: true,
+    onSwing: ({ self, target }) => { self.memo.chilled ??= new Set(); if (target.status.slow && !target.status.frozen) self.memo.chilled.add(target.uid); else self.memo.chilled.delete(target.uid); return {}; },
+    onHit: ({ self, target, battle }) => {
+      if (!self.memo.chilled?.delete(target.uid)) return;
+      battle.inflict(self, target, { status: 'frozen' });
+      if (target.status.frozen) battle.clear(target, 'slow');
+    },
   },
 
   dangerous: {
@@ -517,8 +555,8 @@ export const PASSIVES = {
 
   protector: {
     name: 'Protector',
-    text: 'When an attack hits Scruffy and others at once, everyone it hits takes 25% less damage.',
-    softensAreas: 0.75,
+    text: 'When an attack hits Scruffy and others at once, everyone it hits takes 15% less damage.',
+    softensAreas: 0.85,
   },
 
   flame_aura: {
@@ -673,10 +711,10 @@ export const PASSIVES = {
 
   quillspikes: {
     name: 'Quillspikes',
-    text: 'When hurt by a physical melee attack, has a 50% chance to throw back half the damage of its own basic attack, with Quills.',
+    text: 'When hurt by a physical melee attack, has a 50% chance to hit back as hard as its own basic attack, with Quills.',
     onStruck: ({ self, attacker, move, battle }) => {
       if (move.attack !== 'melee' || attacker.kind !== 'physical' || battle.rng.float() >= 0.5) return;
-      battle.echo(self, attacker, T.ATTACK_POWER / 2);
+      battle.echo(self, attacker, T.ATTACK_POWER);
       battle.inflict(self, attacker, { status: 'quills', amount: QUILLS });
     },
   },
@@ -918,27 +956,37 @@ export const textOf = (id, might = 1) => {
   return typeof text === 'function' ? text((n) => flat({ might }, n)) : text;
 };
 
+/** The passives behind a card's list of ids. They are asked for many thousands of times in a fight, so each list is made once. */
+const LISTS = new WeakMap();
 /** Its passives, and the special square it stands on (ground.js), which works like one more. */
 const listOf = (unit) => {
-  const own = unit.passives.map((id) => PASSIVES[id]);
+  let own = LISTS.get(unit.passives);
+  if (!own) LISTS.set(unit.passives, own = unit.passives.map((id) => PASSIVES[id]));
   const ground = unit.home?.[unit.cell];
   return ground ? [...own, GROUND[ground]] : own;
 };
 
 /** Run a hook on every passive that has it. */
 export const fire = (unit, hook, args) => {
-  for (const passive of listOf(unit)) passive[hook]?.({ self: unit, ...args });
+  for (const passive of listOf(unit)) if (passive[hook]) passive[hook]({ self: unit, ...args });
 };
 /** Multiply together a hook, or a plain number, across a unit's passives. */
-export const multiply = (unit, hook, args) =>
-  listOf(unit).reduce((total, passive) => {
-    const value = passive[hook];
-    return total * (typeof value === 'function' ? value({ self: unit, ...args }) : value ?? 1);
-  }, 1);
+export const multiply = (unit, hook, args) => {
+  let total = 1;
+  for (const { [hook]: value } of listOf(unit)) if (value !== undefined) total *= typeof value === 'function' ? value({ self: unit, ...args }) : value;
+  return total;
+};
 /** What a hook returns, from every passive that has it, put together. */
-export const gather = (unit, hook, args) => Object.assign({}, ...listOf(unit).map((passive) => passive[hook]?.({ self: unit, ...args })));
+export const gather = (unit, hook, args) => {
+  const all = {};
+  for (const passive of listOf(unit)) if (passive[hook]) Object.assign(all, passive[hook]({ self: unit, ...args }));
+  return all;
+};
 /** The first of a unit's passives to say something about `key`, or undefined. */
-export const valueOf = (unit, key) => listOf(unit).find((passive) => passive[key] !== undefined)?.[key];
+export const valueOf = (unit, key) => {
+  for (const { [key]: value } of listOf(unit)) if (value !== undefined) return value;
+  return undefined;
+};
 export const isImmune = (unit, status) => listOf(unit).some((p) => p.debuffImmune || p.immuneTo === status);
 /** What a unit's passives have counted up so far, by passive: only those that have begun. */
 export const talliesOf = (unit) => Object.fromEntries(unit.passives.filter((id) => PASSIVES[id].tally).map((id) => [id, PASSIVES[id].tally.count(unit)]).filter(([, n]) => n > 0));

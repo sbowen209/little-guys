@@ -67,7 +67,11 @@
 @keyframes sqCrawl { from { transform: translateX(-6px) scaleX(var(--dir)); } to { transform: translateX(6px) scaleX(var(--dir)) scale(1.04, 0.95); } }
 
 /* ── Behind it ───────────────────────────────────────────────────── */
-.sq-worn > :is(.sq-trapped, .sq-charged, .sq-flames, .sq-fumes, .sq-puddle, .sq-flowers) { z-index: -1; }
+.sq-worn > :is(.sq-trapped, .sq-charged, .sq-flames, .sq-fumes, .sq-puddle, .sq-honeyed, .sq-flowers) { z-index: -1; }
+.sq-honeyed { left: -104px; bottom: -12px; width: 208px; height: 114px; overflow: visible; }
+/* Slowly, as honey does. */
+.sq-honeyed .is-drip { animation: sqHoneyed 2.6s calc(var(--n) * -0.7s) ease-in infinite; }
+@keyframes sqHoneyed { 0% { opacity: 0; transform: translateY(-14px); } 18% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(34px); } }
 .sq-trapped { left: -104px; bottom: -2px; width: 208px; height: 62px; overflow: visible; fill: #e9d2a2; stroke: #4b3621; stroke-width: 3; stroke-linejoin: round; animation: sqBristling 1.4s ease-in-out infinite alternate; transform-origin: 50% 80%; }
 @keyframes sqBristling { from { transform: scaleY(0.86); } to { transform: scaleY(1.06); } }
 .sq-charged { left: -106px; bottom: -8px; width: 212px; height: 78px; }

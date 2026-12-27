@@ -31,9 +31,13 @@ export const PLACEMENTS = {
     up: 'Builds stuns on a whole column at once, charges its team with lightning, and its storm goes on costing enemies turns for three rounds.',
     down: 'Low damage, shared out over everyone it hits, and its storm takes a while to charge.',
   },
+  honey_buddy_bear: {
+    up: 'Its honey feeds whoever hits next, and everyone who tastes it is a little stronger for the rest of the fight. Its special covers the whole enemy squad in it.',
+    down: 'It needs allies who attack: nobody else can use the honey. One turn in three it eats instead of helping.',
+  },
   lovey: {
-    up: 'Hard to bring down, and his special weakens a whole group of enemies, opens them up to the next attack and costs each of them a buff.',
-    down: 'Deals little damage, and without Dovey both of his passives do nothing at all.',
+    up: 'Hard to bring down, and his special weakens a whole group of enemies, costs each of them a buff, and opens some of them up to the next attack.',
+    down: 'Without Dovey both of his passives do nothing at all, and affinity attacks get past his defence.',
   },
   dovey: {
     up: 'A healer that is hard to bring down, and her special shields two allies and clears every debuff off them.',
@@ -59,7 +63,7 @@ export const PLACEMENTS = {
   },
   ironback_badger: {
     up: 'Block upon Block makes it the hardest pet to hurt, and an ally next to it is never picked while the Badger can be.',
-    down: 'Very little damage until its special, and affinity attacks, burns and Bleeds get past its defence.',
+    down: 'Affinity attacks, burns and Bleeds get past its defence, and it needs a few rounds of Blocks before its special hits hard.',
   },
   solar_mane: {
     up: 'Half its attacks on a group blind someone, which costs them a whole attack, and its special scorches everyone round the cell it lands on.',
@@ -75,11 +79,35 @@ export const PLACEMENTS = {
   },
   cupig: {
     up: 'Draws attacks away from its whole team and takes only half of them, while it goes on healing and clearing debuffs.',
-    down: 'Almost no damage and a very slow special. Attacks on an area, Burn, Poison and Bleed hurt it like anyone else.',
+    down: 'Little damage and a slow special. Attacks on an area, Burn, Poison and Bleed hurt it like anyone else.',
   },
   foxy: {
     up: 'Every enemy its decoy distracts may hit a friend instead, so a strong squad does much of the work against itself.',
-    down: 'Frail, with hardly any Attack of its own. An enemy with nobody left beside it cannot be fooled.',
+    down: 'Frail, with little Attack of its own. An enemy with nobody left beside it cannot be fooled.',
+  },
+  punchadillo_creed: {
+    up: 'Everything Punchadillo does, and whoever is stunned takes three times the damage from it and flies to the back.',
+    down: 'Somebody has to be stunned first. Against enemies who cannot be, it is a plain Punchadillo.',
+  },
+  honey_badger: {
+    up: 'As hard to hurt as the Ironback Badger, and every enemy who comes over for a melee attack is weaker for the rest of the fight.',
+    down: 'Ranged attackers never touch the honey, and affinity attacks, burns and Bleeds get past its defence.',
+  },
+  man_boar_pig: {
+    up: 'What it throws is the hardest single hit there is, on anyone at all, and in between it tears through two enemies at once.',
+    down: 'Every throw hurts a friend, and can knock out a weak one. It has no way to protect itself.',
+  },
+  ice_mane: {
+    up: 'Slows whoever it bites, and the next bite freezes them: hitting the same enemy twice costs them a turn, and nothing prevents it.',
+    down: 'It has to get to the same enemy again before the Slow is gone, and it hits one at a time.',
+  },
+  darkwing_duck: {
+    up: 'Attacks twice every turn, on anyone at all, with Bleeds that never wear off. No Tank and no taunt can stop it.',
+    down: 'Very little health, and it does not choose who it hits, so its damage is spread over the whole squad.',
+  },
+  cavacabra: {
+    up: 'Three times the damage with every swing that lands, whoever stands in the way, and nothing can lead it astray.',
+    down: 'About half its swings hit nobody, more as the enemy squad gets smaller, and now and then it hits a friend.',
   },
   emboar: {
     up: 'No weak stats, and its flames reach anyone. Its special burns a whole row, and those burns stack.',
@@ -110,12 +138,12 @@ export const PLACEMENTS = {
     down: 'In between it is a plain attacker, and high physical defence slows it down.',
   },
   balto: {
-    up: 'Goes first every round, and its special is the hardest single hit there is. It can also pull a protected enemy into the open.',
+    up: 'Goes first every round, and its special is one of the hardest hits there is. It can also pull a protected enemy into the open.',
     down: 'Its Block and Strength are soon used up. After that it is a plain attacker who hits one enemy at a time.',
   },
   felightning: {
     up: 'Its decoy distracts every enemy every round, so half their basic attacks go astray, and most of those hit nobody.',
-    down: 'The lowest Attack of any pet, and little health. An attack that hits an area clears its decoy for free.',
+    down: 'Little Attack and little health. An attack that hits an area clears its decoy for free.',
   },
   mosstiff: {
     up: 'Heals more than any other pet, keeps itself up while doing it, and helps an ally once more when it falls.',
@@ -139,7 +167,7 @@ export const PLACEMENTS = {
   },
   scruffy: {
     up: 'No debuff works on it, it softens area attacks for everyone they hit, and its special gives the whole team Block.',
-    down: 'Does almost no damage, charges slowly, and affinity attacks go right through it.',
+    down: 'Affinity attacks go right through it, and its special does no damage.',
   },
   bone_boar: {
     up: 'Hits two enemies deep, goes past shields, and leaves Bleeds that never wear off. The longer a fight, the more they hurt.',
@@ -151,7 +179,7 @@ export const PLACEMENTS = {
   },
   cream_hog: {
     up: 'Hard to bring down, heals and cleanses its team, and once a fight it saves an ally from a blow that would have knocked it out.',
-    down: 'It does very little damage and charges very slowly. The blow it takes for an ally can be its own last.',
+    down: 'Little damage, and its special comes once or twice a fight. The blow it takes for an ally can be its own last.',
   },
   jackalope: {
     up: 'Attacks on an area never touch it, its first kick at anyone counts double towards a stun, and the longer it lives the more often it attacks.',
@@ -159,7 +187,7 @@ export const PLACEMENTS = {
   },
   clay_pigeon: {
     up: 'Wastes the turn of one enemy every round, special and all, and there is hardly a way through its physical defence.',
-    down: 'Low Attack, and affinity attacks from anyone it did not taunt go right through it. Its rock does nothing by itself.',
+    down: 'Affinity attacks from anyone it did not taunt go right through it, and its rock does nothing by itself.',
   },
   cockatrice: {
     up: 'Counts towards a stun on up to four enemies at once, and whoever turns to stone loses turns and then takes a double blow. It is sturdy too.',

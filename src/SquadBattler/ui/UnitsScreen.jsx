@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
 import { PETS } from '../data/pets.js';
-import { DRAFT_IDS, ENEMIES, SHELVED_IDS, VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
+import { ENEMIES, SHELVED_IDS, VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES, roleText } from '../data/roles.js';
 import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
@@ -23,7 +23,7 @@ import Sheet from './Sheet.jsx';
 const asEntry = (def, wild) => ({ ...def, def, wild });
 const OWN = Object.values(PETS).map((def) => asEntry(def, false));
 const WILD = WILD_IDS.map((id) => asEntry(ENEMIES[id], true));
-const VARIANTS = [...VARIANT_IDS, ...DRAFT_IDS].map((id) => asEntry(ENEMIES[id], true));
+const VARIANTS = VARIANT_IDS.map((id) => asEntry(ENEMIES[id], true));
 const SHELVED = SHELVED_IDS.map((id) => asEntry(ENEMIES[id], true));
 const ROSTERS = { own: OWN, wild: WILD, variant: VARIANTS, shelved: SHELVED };
 /** The tab a pet is on. */
@@ -70,7 +70,7 @@ const matchups = ({ attackType, defenceType, kind }) => {
 /** Status words this unit uses that its own text does not explain. */
 const EXPLAIN = {
   burn: /burn/i, poison: /poison/i, bleed: /bleed/i, mortal: /Mortal Wound/, quills: /\d Quills|Quills:|with Quills/, curse: /\bcurse/i, damp: /Damp/, stun: /\bstun(s|ned)?\b(?! counter)/i,
-  blind: /\d Blind/, marked: /\bMarked\b/, torn: /\d Torn/, slow: /\d Slow\b/, disoriented: /\d Disoriented/, vulnerable: /\d Vulnerable/, paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
+  blind: /\d Blind/, marked: /\bMarked\b/, torn: /\d Torn/, slow: /\d Slow\b|\bSlowed\b/, frozen: /\bFrozen\b/, sticky: /\bSticky\b/, disoriented: /\d Disoriented/, vulnerable: /\d Vulnerable/, paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
 };
 /** Whoever hands out random ones needs all of those explained. */
 const RANDOM = [...RANDOM_BUFFS, ...RANDOM_DEBUFFS].filter((key) => STATUSES[key]);
@@ -234,7 +234,7 @@ function Showcase({ unit }) {
   const [turned, setTurned] = useState(false);
   const shown = form && turned ? { ...unit.def, ...form } : unit.def;
   const attack = typeMeta(unit.attackType);
-  const eyebrow = unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, ${unit.draft ? 'not finished yet' : 'shown at level 1'}` : unit.wild
+  const eyebrow = unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
     ? 'Kongan pet, shown at level 1'
     : `Farm pet: ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
   const words = keywords(unit);

@@ -241,9 +241,9 @@ function Pop({ arena, hit, unit, tick, late = 0 }) {
 }
 
 /** Why someone does nothing, and a blow that hits nobody. */
-const LOST = { petrify: 'Turned to stone', stun: 'Stunned', paralyzed: 'Paralyzed', shunt: 'Shunted' };
+const LOST = { petrify: 'Turned to stone', frozen: 'Frozen', stun: 'Stunned', paralyzed: 'Paralyzed', shunt: 'Shunted' };
 function Said({ arena, beat, byUid }) {
-  const why = beat.type === 'miss' ? null : beat.petrified ? 'petrify' : beat.shunted ? 'shunt' : beat.paralyzed ? 'paralyzed' : 'stun';
+  const why = beat.type === 'miss' ? null : beat.petrified ? 'petrify' : beat.frozen ? 'frozen' : beat.shunted ? 'shunt' : beat.paralyzed ? 'paralyzed' : 'stun';
   const { x, y } = why ? arena.unit(byUid.get(beat.actor)) : arena.centre(beat.cellSide, beat.cells[0]);
   return <div className="sq-pop" style={{ left: x, top: y + ON_BAR }}><span className="sq-pop__said" style={why ? { '--s': STATUSES[why].hex } : undefined}>{why ? LOST[why] : 'Miss!'}</span></div>;
 }

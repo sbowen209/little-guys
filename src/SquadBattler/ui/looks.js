@@ -56,6 +56,9 @@ export const LOOKS = {
   /** Syrup: a glob of venom, and a swamp that boils up under everyone. */
   venom: { passage: 'glob', strike: 'venomous' },
   swamp: { behind: 'swamp', pose: 'howl' },
+  /** Honey Buddy Bear: a glob of honey with bees after it, and then honey for all of them. */
+  honey: { passage: 'honey', strike: 'stung' },
+  hunny: { pose: 'howl' },
   /** Sprinkles: an orb with a rainbow behind it. Its beam ends in a rainbow, whoever it is for. */
   rainbow: { passage: 'rainbow', strike: 'sparkled' },
   beam: { travel: 'beam', mark: 'party', behind: 'arch' },
@@ -64,6 +67,8 @@ export const LOOKS = {
   hellbite: { strike: 'hellbite' },
   ram: { behind: 'trail', strike: 'flare', aimed: true, pose: 'ram' },
   zapbite: { strike: 'zapbite', pose: 'lunge' },
+  /** Ice Mane: the same teeth, of ice. For its special the ground freezes and breaks open. */
+  frostbite: { strike: 'frostbite', pose: 'lunge' },
   shell: { strike: 'shell', pose: 'spin', dust: true },
   claws: { strike: 'claws' },
   rock: { passage: 'rock', strike: 'rock' },
@@ -113,6 +118,7 @@ export const LOOKS = {
   twinbite: { strike: 'twinbite' },
   lance: { passage: 'lance', behind: 'pillars' },
   boltfang: { behind: 'bolts', strike: 'boltfang', pose: 'pounce' },
+  icefang: { behind: 'icicles', strike: 'icefang', pose: 'pounce' },
   roll: { passage: 'shell', strike: 'shell', pose: 'away' },
   rend: { strike: 'rend', pose: 'pounce' },
   tussle: { strike: 'tussle', pose: 'brawl' },

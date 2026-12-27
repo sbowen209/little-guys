@@ -79,6 +79,8 @@ export function Floor({ arena, beat, byUid, home }) {
 
 /** How much of the sand between the frontlines a road takes, across, and how far it runs on past them. */
 const [ROAD_WIDE, ROAD_LONG] = [0.62, 0.07];
+/** With one squad above the other there is hardly any sand between them, so there it runs under the feet of both frontlines. */
+const ROAD_WIDE_TALL = 1.9;
 /** Where things lie on a road: `t` says where between the squads, 0 at yours and 1 at theirs, and `end` at which end. */
 const roadOf = (arena) => {
   const [front, last] = arena.tall ? [[0, 1], [3, 2]] : [[0, 3], [0, 3]];
@@ -108,8 +110,9 @@ export const Roads = memo(function Roads({ arena, roads }) {
     <svg className="sq-layer nw-road" viewBox={`0 0 ${arena.width} ${arena.height}`} aria-hidden="true">
       {kinds.map(([kind, fading], k) => {
         const lanes = LANES[kind];
-        const wide = ROAD_WIDE / count;
-        const start = (1 - ROAD_WIDE) / 2 + k * wide + (count > 1 ? (k - 0.5) * 0.08 : 0);
+        const across = arena.tall ? ROAD_WIDE_TALL : ROAD_WIDE;
+        const wide = across / count;
+        const start = (1 - across) / 2 + k * wide + (count > 1 ? (k - 0.5) * 0.08 : 0);
         const step = (wide * (count > 1 ? 0.94 : 1)) / lanes.length;
         return (
           <g key={k} className={fading ? 'is-fading' : ''}>

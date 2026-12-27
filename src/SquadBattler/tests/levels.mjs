@@ -5,6 +5,8 @@
  *   node src/SquadBattler/tests/levels.mjs             measure, about 8 minutes
  *   node src/SquadBattler/tests/levels.mjs --tune 4    also nudge every pet's growth 4 times, and print it, about 12 minutes
  *   node src/SquadBattler/tests/levels.mjs --teams     only the second table, about a minute
+ *   node src/SquadBattler/tests/levels.mjs --pets      only the first
+ *   ... --fights 1400                                  as many for every pet each time, instead of 1400 while tuning and 5000 at the end
  *
  *   1. PETS   one pet raised to level 2, 3 and 4 while the other nine stay at level 1, in the same
  *             fights each time. `a level` is what one is worth in points of power (4% more wins)
@@ -81,7 +83,7 @@ async function reportPets() {
   const usualOf = (now) => mean(ALL.filter((id) => !FAST[id]).map((id) => now[id].gain));
   const rounds = option('--tune', 4);
   for (let round = 0; round < rounds; round += 1) {
-    const now = await measurePets(growth, 1400, 100 + round * 31);
+    const now = await measurePets(growth, option('--fights', 1400) || 1400, 100 + round * 31);
     const usual = usualOf(now);
     for (const id of ALL) growth[id] *= Math.max(0.6, Math.min(1.7, ((FAST[id] ?? 1) * usual) / now[id].gain)) ** 0.8;
     // The usual pet stays at 1: how much a level is worth to everyone is set in tuning.js.
@@ -90,7 +92,7 @@ async function reportPets() {
   }
   for (const id of ALL) growth[id] = Math.round(growth[id] * 100) / 100;
 
-  const now = await measurePets(growth, rounds ? 2400 : 5000, 9000);
+  const now = await measurePets(growth, option('--fights', 0) || (rounds ? 2400 : 5000), 9000);
   const usual = usualOf(now);
   console.log(`\nPETS  a level is worth ${usual.toFixed(2)} points of power to the usual pet`);
   console.log(`  ${''.padEnd(20)}a level   next to the usual   growth   team wins at level 1, 2, 3, 4`);
@@ -117,7 +119,7 @@ async function reportTeams() {
 
 if (isMainThread) {
   if (!process.argv.includes('--teams')) await reportPets();
-  await reportTeams();
+  if (!process.argv.includes('--pets')) await reportTeams();
 } else if (workerData === 'levels') {
   parentPort.on('message', ({ i, job, ...rest }) => parentPort.postMessage({ i, result: JOBS[job](rest) }));
 }

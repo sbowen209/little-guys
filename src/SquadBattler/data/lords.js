@@ -3,15 +3,22 @@
  * @description The ten lords of the league, weakest first. Every one of them is from Konga, and brings ten Kongan pets in
  * two teams of five. If a match stands at 1-1 the lord brings the decider: five pets taken from both teams.
  *
- * Every team is built round one idea, mostly with five different pets. A double is the exception (the owner): Crumb's ducks and
- * Scruffies, Lady Hollow's cats, the three badgers and the champion's two Cerberus. The first lords have mostly pets of tier C and
- * D, and it climbs from there. Each variant belongs to one lord and is always the Ace: Mad Puss is Lady Hollow's, Foxy
- * Lady Fang's, Cupig Lord Storme's and Hellberus the champion's.
+ *   first team    an idea of its own, led by an ordinary pet
+ *   second team   built round the lord's variant, which is its Ace and is on the lord's banner (faceOf). Lord Storme has
+ *                 Cockatrice instead of one. No variant is with two lords
+ *   decider       the best of both: the variant as the Ace, the Ace of the first team, and three more
  *
- * Everyone goes by one name, and only the strongest five are really a Lord or a Lady (the owner). The code calls all ten lords,
- * and the screen never does. An `id` is still the first name they had.
+ * How they stand. Every team is the same on both sides of the middle row, with two pets that belong together facing each
+ * other across it. A Tank stands where it covers whoever is frail, and Healers and Supports have somebody in front of them.
+ * adviceFor (rules/builder.js) says so when one does not, and tests/layouts.mjs looks for the best way that also looks good.
+ *
+ * Mostly five different pets. A double is the exception (the owner): Crumb's ducks, Bristle's badgers, Lady Hollow's cats and
+ * boars, and the champion's two Cerberus. The first lords have mostly pets of tier C and D, and it climbs from there.
+ *
+ * All ten are a Lord or a Lady (the owner), and each goes by one name. An `id` is still the first name they had.
  *
  *   region   where their pets come from (regions.js)
+ *   colour   of the banner. It is chosen so that whoever is on it stands out
  *   level    of every pet in the stable that is not `raised`
  *   raised   { pet: level } for those that are better trained, all of that pet. Together they set the average level,
  *            which is the main dial for how strong a lord is. Some lords have stronger pets than
@@ -28,106 +35,107 @@
  * when you need them and keep no copy. The tests and the measuring tools have no edits.
  */
 
+import { ENEMIES } from './enemies.js';
 import { STANDINGS } from './standings.js';
+
+/** Change this when the lords get new teams. Whoever edited the old ones is asked whether to keep theirs (useWorkshop.js). */
+export const EDITION = 2;
 
 const lord = (region, id, name, colour, level, style, first, second, decider, raised = {}) => ({
   id, name, region, colour, level, raised, style,
   teams: [first, second, { name: 'The Decider', ...decider }].map((team) => ({ ...team, level, raised })),
 });
 
-/*
- * A first guess of 2026-12-27: neither the teams nor the levels have been measured yet.
- */
 export const ORIGINALS = [
-  lord('Konga', 'crumb', 'Crumb', '#d9a066', 2,
-    'Feeds the ducks, and likes his pets shaggy. Three Disaster Ducks lead one team, and three Scruffies the other.',
-    // Three very frail attackers that hit anyone and leave Bleeds. Scruffy covers the two beside it, and Weasler charges three Chaos Quacks.
-    { name: 'The Duck Pond', cells: { 8: 'scruffy', 7: 'mega_chicken', 9: 'mega_chicken', 5: 'mega_chicken', 2: 'bellybummer' }, ace: 'mega_chicken' },
-    // Every Defensive Howl gives all five Block, and nothing sticks to a Scruffy. Mosstiff heals behind them, and Hunting Fox charges the howls.
-    { name: 'The Cuddle Pile', cells: { 8: 'scruffy', 7: 'scruffy', 9: 'scruffy', 5: 'mosstiff', 2: 'felightning' }, ace: 'scruffy' },
-    { cells: { 8: 'scruffy', 7: 'mega_chicken', 9: 'scruffy', 5: 'mega_chicken', 2: 'mosstiff' }, ace: 'mega_chicken' },
-    { mega_chicken: 3, scruffy: 3 }),
+  lord('Konga', 'crumb', 'Lord Crumb', '#f2c230', 1,
+    'Feeds the ducks, and takes in every stray that follows him home. One duck came back from the dark, and the others follow it.',
+    // Every stray he ever fed. Scruffy stands in the middle where it covers both beside it, and the two that bite are out of reach behind them.
+    { name: 'The Cuddle Pile', cells: { 8: 'scruffy', 7: 'felightning', 9: 'mosstiff', 4: 'terror_terrier', 6: 'gnollbacabra' }, ace: 'scruffy' },
+    // Darkwing leads the flight, safe between Clay Pigeon and Weasler. The Pigeon draws fire away from the two ducks at its sides, and Weasler charges three specials.
+    { name: 'The Duck Pond', cells: { 8: 'clay_pigeon', 7: 'mega_chicken', 9: 'mega_chicken', 5: 'darkwing_duck', 2: 'bellybummer' }, ace: 'darkwing_duck' },
+    { cells: { 8: 'scruffy', 7: 'mega_chicken', 9: 'mega_chicken', 5: 'darkwing_duck', 2: 'mosstiff' }, ace: 'darkwing_duck' },
+    { scruffy: 3, darkwing_duck: 3, mosstiff: 2, felightning: 2, terror_terrier: 2, gnollbacabra: 2, mega_chicken: 2 }),
 
-  lord('Konga', 'applewhite', 'Applewhite', '#8fbf6a', 2,
-    'Opens her garden to every animal that likes it there. Some of them come at night, for the apples.',
-    // A country garden: moss, thorns, a hare in the lettuce, a pigeon on the fence and a peacock on the lawn. Two healers keep it green.
-    { name: 'The Orchard', cells: { 8: 'clay_pigeon', 6: 'mosstiff', 5: 'jackalope', 4: 'quillbacabra', 2: 'stellar_peacock' }, ace: 'mosstiff' },
-    // Everyone takes something: Weasler your special charge, Mad Cat a pet out of its place, Hunting Fox your aim. The guard dog has changed sides.
-    { name: 'The Apple Thieves', cells: { 8: 'felightning', 7: 'terror_terrier', 5: 'wild_cat', 4: 'bellybummer', 2: 'gnollbacabra' }, ace: 'wild_cat' },
-    { cells: { 9: 'mosstiff', 8: 'jackalope', 7: 'quillbacabra', 4: 'bellybummer', 2: 'wild_cat' }, ace: 'mosstiff' },
-    { mosstiff: 3, wild_cat: 3, jackalope: 3, clay_pigeon: 3, stellar_peacock: 3, bellybummer: 3 }),
+  lord('Konga', 'applewhite', 'Lady Applewhite', '#8ccf5f', 1,
+    'Opens her garden to every animal that likes it there. Everyone dotes on Cupig, and while they do, the others help themselves.',
+    // A hedge of quills with a stunner on either side, who share their Stun Counters. Moss and foxfire keep to the shade behind them.
+    { name: 'The Orchard', cells: { 8: 'quillbacabra', 7: 'punchadillo', 9: 'jackalope', 4: 'mosstiff', 6: 'felightning' }, ace: 'quillbacabra' },
+    // Nobody can leave Cupig alone, sitting at the back where everyone can see it, and Clay Pigeon has the rest of them. That leaves two spotted thieves free to rob them.
+    { name: 'Cream Supreme', cells: { 2: 'cupig', 4: 'wild_cat', 6: 'gnollbacabra', 1: 'clay_pigeon', 3: 'bellybummer' }, ace: 'cupig' },
+    { cells: { 8: 'quillbacabra', 7: 'wild_cat', 9: 'jackalope', 4: 'cupig', 6: 'bellybummer' }, ace: 'cupig' },
+    { quillbacabra: 3, jackalope: 3, cupig: 2, punchadillo: 2, mosstiff: 2, felightning: 2, wild_cat: 2, gnollbacabra: 2 }),
 
-  lord('Konga', 'trotter', 'Trotter', '#c98b9b', 2,
-    'Runs the hunting grounds. One team is the game that is bred there, and the other is what gets in through the fence.',
-    // Everything the lords like to hunt, and all of it hits back: Jackalope is never where an area attack lands, and Clay Pigeon is used to being shot at.
-    { name: 'The Game Reserve', cells: { 8: 'cream_hog', 5: 'mega_chicken', 4: 'clay_pigeon', 2: 'stellar_peacock', 1: 'jackalope' }, ace: 'jackalope' },
-    // One of every bacabra there is. Quills make each blow hurt more, Gnollbacabra goes for the hurt, and Chupacabra grows with whoever it finishes off.
-    { name: 'The Cabra Clan', cells: { 9: 'quillbacabra', 6: 'bellybummer', 4: 'mosstiff', 2: 'famine_wolf', 1: 'gnollbacabra' }, ace: 'famine_wolf' },
-    { cells: { 8: 'quillbacabra', 6: 'cream_hog', 5: 'jackalope', 2: 'gnollbacabra', 1: 'famine_wolf' }, ace: 'famine_wolf' },
-    { jackalope: 4, famine_wolf: 3, clay_pigeon: 3, mega_chicken: 3, stellar_peacock: 3, gnollbacabra: 3 }),
+  lord('Konga', 'trotter', 'Lord Fallow', '#a8613a', 1,
+    'Runs the hunting grounds. By day there is game of every kind, and by night he lets the cabras out of their cave.',
+    // Hare, boar, duck, fox and pigeon: everything the lords like to hunt. Clay Pigeon is used to being shot at, and covers the hare.
+    { name: 'The Game Reserve', cells: { 8: 'jackalope', 7: 'bone_boar', 9: 'clay_pigeon', 4: 'mega_chicken', 6: 'felightning' }, ace: 'jackalope' },
+    // One of every bacabra there is. Quills make each blow hurt more, two lean hunters wait behind them, and Cavacabra swings from the back of the cave, where it cannot hit a friend.
+    { name: 'The Cabra Clan', cells: { 2: 'cavacabra', 4: 'famine_wolf', 6: 'gnollbacabra', 7: 'quillbacabra', 9: 'mosstiff' }, ace: 'cavacabra' },
+    { cells: { 8: 'quillbacabra', 7: 'bone_boar', 9: 'jackalope', 4: 'cavacabra', 6: 'mosstiff' }, ace: 'cavacabra' },
+    { jackalope: 3, cavacabra: 2, bone_boar: 2, clay_pigeon: 2, mega_chicken: 2, felightning: 2, quillbacabra: 2, famine_wolf: 2, gnollbacabra: 2 }),
 
-  lord('Konga', 'bristle', 'Bristle', '#a3a3a3', 2,
-    'Trusts armour and nothing else. Three Ironback Badgers guard the burrow, and the other team comes down like a rockslide.',
-    // Everyone who lives underground. Placed like this, nothing that picks a target can pick the fox while the badgers stand, until a Red Herring gets in the way.
-    { name: 'The Sett', cells: { 9: 'ironback_badger', 8: 'felightning', 7: 'ironback_badger', 5: 'ironback_badger', 4: 'jackalope' }, ace: 'ironback_badger' },
-    // Hard to hurt and slow to stop. Two Stunners share their Stun Counters while Clay Pigeon and its rock stand in the way.
-    { name: 'The Rockslide', cells: { 9: 'clay_pigeon', 8: 'quillbacabra', 4: 'terror_terrier', 3: 'mosstiff', 1: 'punchadillo' }, ace: 'punchadillo' },
-    { cells: { 8: 'clay_pigeon', 6: 'ironback_badger', 5: 'jackalope', 4: 'ironback_badger', 2: 'punchadillo' }, ace: 'ironback_badger' },
-    { ironback_badger: 3, punchadillo: 3, clay_pigeon: 3, terror_terrier: 3 }),
+  lord('Konga', 'bristle', 'Lord Bristle', '#93a5ba', 1,
+    'Trusts armour and nothing else. Three badgers guard his burrow, and the fourth one keeps the honey.',
+    // Jackalope in the middle of the burrow, with a badger on three sides: nobody can pick it while one of them stands, and it gets faster all the while. Mosstiff has the back door.
+    { name: 'The Sett', cells: { 8: 'ironback_badger', 4: 'ironback_badger', 6: 'ironback_badger', 5: 'jackalope', 2: 'mosstiff' }, ace: 'ironback_badger' },
+    // Whoever comes over to hit them wades through honey first, and gets stickier every time. The honey lasts as long as its keeper, so the Badger has the back, behind Balto and two stunners who share their Stun Counters.
+    { name: 'The Honey Pot', cells: { 2: 'honey_badger', 4: 'punchadillo', 6: 'terror_terrier', 8: 'balto', 5: 'mosstiff' }, ace: 'honey_badger' },
+    { cells: { 2: 'honey_badger', 4: 'ironback_badger', 6: 'ironback_badger', 5: 'jackalope', 8: 'balto' }, ace: 'honey_badger' },
+    { jackalope: 3, honey_badger: 2, ironback_badger: 2, mosstiff: 2, balto: 2 }),
 
-  lord('Konga', 'weathervane', 'Weathervane', '#7dd3fc', 2,
-    'Reads the sky. Her first team is every kind of weather at once, and on still days she sends the one that lets nobody move.',
-    // Sun, thunder, lightning, starlight and wind. Solar Mane blinds, Thunder Mane slows, and the Peacock gets all of them to their specials sooner.
-    { name: 'Sun and Thunder', cells: { 9: 'solar_mane', 8: 'jackalope', 7: 'thunder_lion', 5: 'watthog', 1: 'stellar_peacock' }, ace: 'thunder_lion' },
-    // Not a breath of wind: Punchadillo stuns, Weasler shunts specials, Hunting Fox sends blows astray, and Scruffy and Mosstiff outlast what is left.
-    { name: 'The Doldrums', cells: { 9: 'scruffy', 8: 'felightning', 7: 'punchadillo', 6: 'mosstiff', 4: 'bellybummer' }, ace: 'punchadillo' },
-    { cells: { 8: 'thunder_lion', 7: 'punchadillo', 5: 'bellybummer', 3: 'solar_mane', 1: 'stellar_peacock' }, ace: 'thunder_lion' },
-    { thunder_lion: 3, punchadillo: 3, solar_mane: 3, stellar_peacock: 3, jackalope: 3, bellybummer: 3 }),
+  lord('Konga', 'weathervane', 'Lady Weathervane', '#2f86e0', 1,
+    'Reads the sky. Her first team is sun and thunder at once, and when the snow comes she sends the sled.',
+    // Thunder on one side and sun on the other. The Peacock gets everyone to their specials sooner, and Clay Pigeon keeps the storm off Watthog.
+    { name: 'Sun and Thunder', cells: { 8: 'clay_pigeon', 4: 'thunder_lion', 6: 'solar_mane', 5: 'watthog', 2: 'stellar_peacock' }, ace: 'thunder_lion' },
+    // Two dogs pull out in front, and Ice Mane rides behind them between Scruffy and Weasler. Whoever is Slowed freezes, and whoever is not gets stunned or shunted.
+    { name: 'The Sled Team', cells: { 7: 'balto', 9: 'terror_terrier', 2: 'ice_mane', 1: 'bellybummer', 3: 'scruffy' }, ace: 'ice_mane' },
+    { cells: { 8: 'scruffy', 4: 'thunder_lion', 6: 'solar_mane', 5: 'stellar_peacock', 2: 'ice_mane' }, ace: 'ice_mane' },
+    { thunder_lion: 3, ice_mane: 2, solar_mane: 2, watthog: 2 }),
 
-  lord('Konga', 'hollow', 'Lady Hollow', '#a78bfa', 2,
+  lord('Konga', 'hollow', 'Lady Hollow', '#9b3f8f', 1,
     'Mad Puss and four Mad Cats live in her house. On the road outside, foxfire leads travellers astray and boars wait in the dark.',
-    // Nothing but cats, all of them after your backline. Mad Puss sits in the middle, covered on every side.
+    // Two boars charge out of the dark on either side of the quills, which make every one of their many blows hurt more. The fox and Weasler stay out of sight.
+    { name: 'The Unlit Road', cells: { 8: 'quillbacabra', 7: 'bone_boar', 9: 'bone_boar', 4: 'felightning', 6: 'bellybummer' }, ace: 'bone_boar' },
+    // Nothing but cats, all of them after your backline. Mad Puss sits in the middle, with a cat on every side.
     { name: 'The House of Cats', cells: { 5: 'madcap', 8: 'wild_cat', 4: 'wild_cat', 6: 'wild_cat', 2: 'wild_cat' }, ace: 'madcap' },
-    // Two Hunting Foxes send attacks astray and make everyone easier to hurt, which is when two Gore Boars charge. Weasler halves the strongest.
-    { name: 'The Unlit Road', cells: { 8: 'felightning', 7: 'bone_boar', 9: 'bone_boar', 5: 'felightning', 2: 'bellybummer' }, ace: 'bone_boar' },
-    { cells: { 8: 'bone_boar', 5: 'madcap', 4: 'wild_cat', 6: 'wild_cat', 2: 'felightning' }, ace: 'madcap' },
-    { madcap: 4, wild_cat: 3, bone_boar: 3 }),
+    { cells: { 5: 'madcap', 4: 'bone_boar', 6: 'quillbacabra', 1: 'wild_cat', 3: 'wild_cat' }, ace: 'madcap' },
+    { bone_boar: 3, madcap: 2, quillbacabra: 2, felightning: 2, bellybummer: 2 }),
 
-  lord('Konga', 'cinder', 'Lord Cinder', '#fb923c', 3,
-    'Whatever he keeps, there is fire under it. One team is every hog in Konga, and the other comes straight out of the kiln.',
-    // One of each hog, and a lion to keep the fire going. The boars hit several at once, and Cream Hog takes the blow that would knock one of them out.
-    { name: 'The Hog Roast', cells: { 7: 'cream_hog', 6: 'bone_boar', 5: 'emboar', 4: 'watthog', 1: 'solar_mane' }, ace: 'emboar' },
-    // Fire, clay and stone. Cockatrice turns enemies to stone, and Cerberus breaks two of them at a time.
-    { name: 'The Kiln', cells: { 8: 'cerberus', 7: 'clay_pigeon', 5: 'emboar', 3: 'cockatrice', 2: 'royal_grouse' }, ace: 'cerberus' },
-    { cells: { 8: 'cerberus', 7: 'cream_hog', 5: 'emboar', 3: 'cockatrice', 2: 'solar_mane' }, ace: 'cerberus' },
-    { emboar: 4, cerberus: 4 }),
+  lord('Konga', 'cinder', 'Lord Cinder', '#ee7320', 1,
+    'Whatever he keeps, there is fire under it. One team comes straight out of the kiln, and the other is every hog he has.',
+    // Fire on both flanks, and clay in front, where it draws the first blows. Royal Grouse stands safe in the middle and arms them all, and the fox leads blows astray.
+    { name: 'The Kiln', cells: { 8: 'clay_pigeon', 4: 'solar_mane', 6: 'cerberus', 5: 'royal_grouse', 2: 'felightning' }, ace: 'cerberus' },
+    // One of each hog. Man Boar Pig has the front and throws whoever is behind it, Cream Hog looks after them all, and Watthog strikes from the back.
+    { name: 'The Hog Roast', cells: { 8: 'man_boar_pig', 4: 'emboar', 6: 'bone_boar', 5: 'cream_hog', 2: 'watthog' }, ace: 'man_boar_pig' },
+    { cells: { 8: 'man_boar_pig', 7: 'cerberus', 9: 'emboar', 5: 'cream_hog', 2: 'clay_pigeon' }, ace: 'man_boar_pig' },
+    { man_boar_pig: 3, cerberus: 3, emboar: 3, solar_mane: 2, royal_grouse: 2, bone_boar: 2, cream_hog: 2 }),
 
-  lord('Konga', 'fang', 'Lady Fang', '#f87171', 3,
+  lord('Konga', 'fang', 'Lady Fang', '#22b8a6', 2,
     'Breeds hounds, and can tell you the family tree of each of them. Her other team is a fox hunt, and the fox is in charge.',
-    // Balto and what was bred from it: one mane for thunder and one for the sun, with two older breeds to look after them.
-    { name: 'The Bloodline', cells: { 8: 'mosstiff', 7: 'scruffy', 6: 'balto', 4: 'thunder_lion', 2: 'solar_mane' }, ace: 'balto' },
-    // Three hounds after a fox and a hare. Enemies who fall for Foxy hit each other, and those who do not are bitten two at a time.
-    { name: 'The Fox and the Hounds', cells: { 8: 'cerberus', 7: 'terror_terrier', 6: 'balto', 4: 'jackalope', 2: 'foxy' }, ace: 'foxy' },
-    { cells: { 8: 'mosstiff', 7: 'cerberus', 6: 'balto', 4: 'thunder_lion', 2: 'foxy' }, ace: 'foxy' },
-    { balto: 4, foxy: 5, cerberus: 4 }),
+    // Five hounds of one family. Scruffy has the front, Mosstiff keeps to the middle where it reaches everyone, and Cerberus waits at the back, since it cannot take much.
+    { name: 'The Bloodline', cells: { 8: 'scruffy', 4: 'balto', 6: 'terror_terrier', 5: 'mosstiff', 2: 'cerberus' }, ace: 'balto' },
+    // Two foxes, and nobody can hit either of them. Those who try hit a friend, and the Badger has the rest.
+    { name: 'The Fox and the Hounds', cells: { 8: 'ironback_badger', 7: 'balto', 9: 'jackalope', 5: 'foxy', 2: 'felightning' }, ace: 'foxy' },
+    { cells: { 8: 'ironback_badger', 4: 'balto', 6: 'cerberus', 5: 'mosstiff', 2: 'foxy' }, ace: 'foxy' },
+    { foxy: 3, balto: 3, cerberus: 3, ironback_badger: 3, jackalope: 3 }),
 
-  lord('Konga', 'storme', 'Lord Storme', '#38bdf8', 3,
-    'Owns the sky and everything in it. One team is all birds, and the other follows a pig with wings.',
-    // Every bird in Konga. Royal Grouse arms the others, the Peacock charges them, Clay Pigeon draws fire, and Cockatrice and the Duck do the rest.
-    { name: 'The Royal Flight', cells: { 8: 'mega_chicken', 7: 'clay_pigeon', 5: 'royal_grouse', 3: 'cockatrice', 1: 'stellar_peacock' }, ace: 'royal_grouse' },
-    // Cupig flies ahead of the storm, and nobody can leave it alone or hit it hard. Behind it come thunder, sun and a hound that is always first, with the best armour there is.
-    { name: 'Cream Supreme', cells: { 9: 'balto', 8: 'cupig', 7: 'ironback_badger', 5: 'solar_mane', 4: 'thunder_lion' }, ace: 'cupig' },
-    { cells: { 8: 'cupig', 7: 'ironback_badger', 5: 'cockatrice', 4: 'thunder_lion', 2: 'royal_grouse' }, ace: 'cupig' },
-    { royal_grouse: 5, cupig: 5, cockatrice: 4, thunder_lion: 4 }),
+  lord('Konga', 'storme', 'Lord Storme', '#8f7df0', 2,
+    'Owns the sky and everything in it. One team is the storm, and the other is every bird that can fly through it.',
+    // The Badger is the lightning rod. Thunder on one side, a hound that always goes first on the other, and Watthog safe behind them.
+    { name: 'The Thunderhead', cells: { 8: 'ironback_badger', 4: 'thunder_lion', 6: 'balto', 5: 'watthog', 2: 'cream_hog' }, ace: 'watthog' },
+    // Every bird in Konga, in formation. Clay Pigeon covers the two beside it, Royal Grouse arms them all from behind, and the Peacock charges them.
+    { name: 'The Royal Flight', cells: { 5: 'clay_pigeon', 4: 'cockatrice', 6: 'mega_chicken', 1: 'stellar_peacock', 3: 'royal_grouse' }, ace: 'cockatrice' },
+    { cells: { 8: 'ironback_badger', 1: 'cockatrice', 3: 'thunder_lion', 5: 'watthog', 2: 'royal_grouse' }, ace: 'cockatrice' },
+    { cockatrice: 4, mega_chicken: 4, stellar_peacock: 4, watthog: 3, thunder_lion: 3, balto: 3, clay_pigeon: 3, royal_grouse: 3 }),
 
-  lord('Konga', 'graves', 'Lord Arshfec', '#facc15', 4,
-    'The champion. Hellberus leads one team, two Cerberus guard the other, and if it comes to a third game he brings all three.',
-    // Every knockout on either side feeds Hellberus, and the rest see to it that they come: stone, Bleeds and flames, and Balto always strikes first.
-    { name: 'The Toll', cells: { 9: 'emboar', 8: 'hellberus', 7: 'balto', 5: 'bone_boar', 2: 'cockatrice' }, ace: 'hellberus' },
-    // A Cerberus at either gate and a Badger to cover them. Royal Grouse makes them stronger, and the Peacock gets them to Twin Fang sooner.
-    { name: 'The Two Gates', cells: { 9: 'cerberus', 8: 'ironback_badger', 7: 'cerberus', 5: 'stellar_peacock', 2: 'royal_grouse' }, ace: 'cerberus' },
-    { cells: { 9: 'cerberus', 8: 'cerberus', 6: 'hellberus', 5: 'royal_grouse', 1: 'cockatrice' }, ace: 'hellberus' },
-    { hellberus: 5, cerberus: 5 }),
+  lord('Konga', 'graves', 'Lord Arshfec', '#d93a2b', 3,
+    'The champion. Two Cerberus guard the gates, Hellberus collects the toll, and if it comes to a third game he brings all three.',
+    // A Cerberus at either gate and a Badger to cover them both. Royal Grouse makes them stronger, and the Peacock gets them to Twin Fang sooner.
+    { name: 'The Two Gates', cells: { 8: 'ironback_badger', 7: 'cerberus', 9: 'cerberus', 5: 'royal_grouse', 2: 'stellar_peacock' }, ace: 'cerberus' },
+    // Every knockout on either side feeds Hellberus, and two boars see to it that they come. The quills make each of their many blows hurt more, and Cockatrice turns enemies to stone.
+    { name: 'The Toll', cells: { 8: 'quillbacabra', 7: 'bone_boar', 9: 'emboar', 5: 'hellberus', 2: 'cockatrice' }, ace: 'hellberus' },
+    { cells: { 7: 'cerberus', 9: 'cerberus', 5: 'hellberus', 4: 'royal_grouse', 6: 'cockatrice' }, ace: 'hellberus' },
+    { hellberus: 4, cerberus: 4, cockatrice: 4 }),
 ];
 
 /** The name without a title: Lord Arshfec is Arshfec. */
@@ -155,6 +163,9 @@ export const applyEdits = (edits) => {
 };
 
 export const lordOf = (id) => LORDS.find((l) => l.id === id);
+
+/** Who is on a lord's banner: the variant their second team is built round, or whoever leads that team. An edited lord can have it elsewhere. */
+export const faceOf = ({ teams: [first, second, decider] }) => [second, first, decider].map(({ ace }) => ace).find((id) => ENEMIES[id]?.variantOf) ?? second.ace ?? first.ace;
 
 /** All ten pets, first team first. */
 export const stableOf = ({ teams }) => [teams[0], teams[1]].flatMap((team) => Object.values(team.cells));

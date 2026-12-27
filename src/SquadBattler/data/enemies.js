@@ -12,9 +12,6 @@
  *
  * A variant is a rare version of a wild pet, named by `variantOf`. Its card is in newCards.js,
  * and only a lord's team can have one. It does everything that pet does, and has a legendary passive on top.
- *
- * A `draft` can be put in any team, but it is not finished: until the owner has decided what it does, it only does what the
- * pet it comes from does. It is not on the tier list, and nothing is measured with it. Take `draft` off when it is balanced.
  */
 
 import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
@@ -26,9 +23,9 @@ import { NEW_CARDS } from './newCards.js';
 const KITS = {
   /* ── The Hidden Hex ─────────────────────────────────────────────── */
   scruffy: {
-    about: 'Physical tank that is immune to every debuff and softens attacks that hit it together with its allies. Its special gives the whole team Block.',
+    about: 'Physical tank that is immune to every debuff and softens attacks that hit it together with its allies. Its special gives the whole team Block, and itself Strength.',
     reach: 'melee', passives: ['thick_coat', 'protector'], size: 1, look: { vfx: 'butt', tint: '#d6d3d1' },
-    special: { name: 'Defensive Howl', attack: 'support', shape: 'all', aim: 'self', give: [{ status: 'block' }], gain: [{ status: 'block', amount: [1, 2, 3, 4] }], vfx: 'howl' },
+    special: { name: 'Defensive Howl', attack: 'support', shape: 'all', aim: 'self', give: [{ status: 'block' }], gain: [{ status: 'block', amount: [1, 2, 3] }, { status: 'strength', amount: 2 }], vfx: 'howl' },
   },
   necrodoodle: {
     shelved: true,
@@ -141,7 +138,7 @@ const KITS = {
   ironback_badger: {
     about: 'Tank with extremely high physical defence that builds up Block every round and covers its neighbours completely. Its special hits the fullest enemy column, harder for every Block it has.',
     reach: 'melee', passives: ['ironback', 'hold_the_line'], size: 0.86, look: { vfx: 'rake', tint: '#94a3b8' },
-    special: { name: 'Steel Curtain', attack: 'hybrid', shape: 'column', power: 28, pick: 'widest', stacks: { status: 'block', power: 4 }, curtain: { status: 'block' }, vfx: 'curtain' },
+    special: { name: 'Steel Curtain', attack: 'hybrid', shape: 'column', power: 42, pick: 'widest', stacks: { status: 'block', power: 5 }, curtain: { status: 'block' }, vfx: 'curtain' },
   },
   solar_mane: {
     about: 'Melee fire attacker that blinds enemies next to its target and can take burns off its allies. Its special leaps in among the enemies and scorches everyone around it.',
@@ -229,37 +226,37 @@ const KITS = {
 
   /* The six of 2026-12-27. What the owner wants them to do is in DECISIONS.md, under "Six new variants". */
   punchadillo_creed: {
-    variantOf: 'punchadillo', draft: true,
+    variantOf: 'punchadillo',
     about: 'A champion in gloves and a belt that does everything Punchadillo does. Once an enemy is stunned, its next punch does massive damage and sends them flying.',
     reach: 'melee', passives: ['lights_out', 'punchy', 'curl_up'], size: 1.14, look: { vfx: 'glove', tint: '#ef4444' },
     special: { name: 'Punchdown', attack: 'hybrid', shape: 'all', power: 18, inflict: [{ status: 'counter', amount: [1, 1, 1, 2, 2, 3] }], vfx: 'gloves' },
   },
   honey_badger: {
-    variantOf: 'ironback_badger', draft: true,
-    about: 'A tank dripping with honey that does everything Ironback Badger does. The honey runs out between the squads: enemies who wade through it hit less hard, and allies come out of it with Block.',
+    variantOf: 'ironback_badger',
+    about: 'An Ironback Badger dripping with honey, which runs out between the squads. Enemies who wade through it hit less and less hard, and now and then an ally comes out of it with a Block.',
     reach: 'melee', passives: ['honey_trap', 'ironback', 'hold_the_line'], size: 0.96, look: { vfx: 'rake', tint: '#f5a623' },
-    special: { name: 'Honeycomb Curtain', attack: 'hybrid', shape: 'column', power: 32, pick: 'widest', stacks: { status: 'block', power: 5 }, curtain: { status: 'block' }, vfx: 'comb' },
+    special: { name: 'Honeycomb Curtain', attack: 'hybrid', shape: 'column', power: 42, pick: 'widest', stacks: { status: 'block', power: 5 }, curtain: { status: 'block' }, vfx: 'comb' },
   },
   man_boar_pig: {
-    variantOf: 'bone_boar', draft: true,
+    variantOf: 'bone_boar',
     about: 'Gore Boar on its hind legs, and strong enough to pick up anyone. Its special grabs an ally and throws it at an enemy, and with no ally left it throws enemies.',
     reach: 'melee', strikes: ELEMENT.SHADOW, defends: ELEMENT.EARTH, passives: ['gore', 'bone_thrust'], size: 1.2, look: { vfx: 'tusks', tint: '#e7e5e4' },
     special: { name: 'Fastball Special', attack: 'hybrid', shape: 'single', power: 200, hurl: { ally: 45, foe: 150, ground: 220 }, vfx: 'hurl' },
   },
   ice_mane: {
-    variantOf: 'thunder_lion', draft: true,
-    about: 'A Thunder Mane out of the snow. For now it does what Thunder Mane does: it slows enemies, cannot be stunned, and gets stronger when an ally is.',
-    reach: 'melee', passives: ['thunder_charged', 'electro_shock'], size: 1.16, look: { vfx: 'zapbite', tint: '#a5f3fc' },
-    special: { name: 'Lightning-Fang', attack: 'melee', shape: 'single', power: 140, gathers: { status: 'counter', power: 6 }, vfx: 'boltfang' },
+    variantOf: 'thunder_lion',
+    about: 'A Thunder Mane out of the snow that does everything the plain one does. It slows enemies with every bite, and whoever is Slowed already when it hits them freezes and loses a turn.',
+    reach: 'melee', passives: ['deep_freeze', 'thunder_charged', 'electro_shock'], size: 1.16, look: { vfx: 'frostbite', tint: '#a5f3fc' },
+    special: { name: 'Glacial Fang', attack: 'melee', shape: 'single', power: 150, gathers: { status: 'counter', power: 6 }, vfx: 'icefang' },
   },
   darkwing_duck: {
-    variantOf: 'mega_chicken', draft: true,
+    variantOf: 'mega_chicken',
     about: 'A Disaster Duck made of shadow: very frail, with very high damage. It attacks two enemies at random every turn, and with its special every enemy at once.',
     reach: 'hybrid', passives: ['dangerous', 'webbed_claws', 'go_for_the_eyes'], size: 0.94, look: { vfx: 'nightpeck', tint: '#a855f7' },
     special: { name: 'Terror That Flaps', attack: 'hybrid', shape: 'all', power: 40, vfx: 'flaps' },
   },
   cavacabra: {
-    variantOf: 'famine_wolf', draft: true,
+    variantOf: 'famine_wolf',
     about: 'A pale and blind Chupacabra that swings at any cell at all for massive damage, and now and then at a friend. Only its special knows who it is going for.',
     reach: 'melee', strikes: ELEMENT.EARTH, passives: ['blind_as_a_bat', 'crunch', 'night_of_the_chupacabra'], size: 1.1, look: { vfx: 'echo', tint: '#e9c8f5' },
     special: { name: 'Single Out', attack: 'hybrid', shape: 'single', power: 86, pick: 'lone', sureWhenAlone: true, vfx: 'spotlight' },
@@ -267,9 +264,7 @@ const KITS = {
 };
 
 export const ENEMIES = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(SPECIES[id] ?? NEW_CARDS[id], kit)]));
-export const VARIANT_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].variantOf && !ENEMIES[id].draft);
-/** Variants that are not finished. A team can have them already. */
-export const DRAFT_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].draft);
+export const VARIANT_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].variantOf);
 export const SHELVED_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].shelved);
 /** Those in play, without the variants. */
 export const WILD_IDS = Object.keys(ENEMIES).filter((id) => !ENEMIES[id].variantOf && !ENEMIES[id].shelved);

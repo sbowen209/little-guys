@@ -227,7 +227,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
                 const pose = poseOf(unit, beat);
                 const still = ['idle', 'gone', 'felled'].includes(pose);
                 const there = alive && !unit.away;
-                return <FightUnit key={uid} arena={arena} def={shownAs(unit)} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} />;
+                return <FightUnit key={uid} arena={arena} def={shownAs(unit)} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} />;
               })}
             </div>
             <Bond arena={arena} units={beat.units} heart />

@@ -24,6 +24,7 @@ export const STATUSES = {
   counter: { label: 'Stun Counter', icon: '✶', hex: '#8b5cf6', counted: true, text: `At ${T.STUN_COUNTERS} counters it is stunned. A turn lost to a stun clears them. On a pet that cannot be stunned they only add up.` },
   stun:    { label: 'Stun', icon: '✸', hex: '#e0a800', single: true, text: `Loses its next turn, charge included, and takes ${pct(T.STUN_BONUS)} more damage from attacks until then. That turn clears the stun and every Stun Counter.` },
   petrify: { label: 'Petrify', icon: '⬟', hex: '#78716c', single: true, text: `Turned to stone: it loses every turn, and gains no special charge, until an attack hits it. That attack does ${T.STONE_DAMAGE} times the damage and breaks the stone. Burn, Poison and Bleed do not.` },
+  frozen:  { label: 'Frozen', icon: '❄', hex: '#0ea5c6', single: true, text: 'Loses its next turn, charge included, and thaws. Nothing clears it before that.' },
   taunt:   { label: 'Taunt', icon: '‼', hex: '#e2571e', single: true, text: 'On its next turn it has to make a basic attack on whoever taunted it, in reach or not, even with a full special. That turn uses it up.' },
   curse:   { label: 'Cursed', icon: '☽',  hex: '#7e22ce', counted: true, shelved: true, text: `Deals ${pct(T.CURSE_DAMAGE)} damage. One stack falls off after each of its actions.` },
   cackled: { label: 'Cackling Curse', icon: '☹', hex: '#c026d3', lasting: true, text: `Deals ${pct(1 - T.CACKLED_DAMAGE)} less damage for the rest of the fight. Nothing clears it.` },
@@ -31,6 +32,8 @@ export const STATUSES = {
   marked:  { label: 'Marked', icon: '🐾', hex: '#dc2626', single: true, text: `Takes ${pct(T.MARKED)} more damage from every attack, whoever makes it. It goes when the pet that left it marks someone else or is knocked out.` },
   paralyzed: { label: 'Paralyze', icon: 'ϟ', hex: '#d9a90c', counted: true, text: `Each stack has a ${pct(T.PARALYZE_CHANCE)} chance to cost it its turn. When it does, one stack goes.` },
   weaken:  { label: 'Weaken', icon: '▼', hex: '#e0607a', counted: true, text: `Its next basic attack does ${pct(T.WEAKEN)} less damage. Each basic attack uses up one stack, and specials ignore it.` },
+  sticky:  { label: 'Sticky', icon: '🍯', hex: '#d98a00', counted: true, text: `Covered in honey: every attack it makes, specials too, does ${pct(T.STICKY)} less damage per stack, up to ${T.STICKY_MOST} stacks. Does not wear off.` },
+  honeycoat: { label: 'Honey Coat', icon: '⬡', hex: '#e0910b', single: true, text: 'Covered in honey. The next enemy who hits it with a basic attack licks it off, and gets some health, 1 Energized and a little more of every stat. Whoever threw the honey leaves it for the others.' },
   distracted: { label: 'Distracted', icon: '?', hex: '#d65fe8', counted: true, text: `Its next basic attack has a ${pct(T.DISTRACTED_STRAY)} chance to go astray: half of those hit an empty cell for sure, and the rest any other cell, in reach or not. The attack uses up one stack either way. Takes ${pct(T.DISTRACTED_BONUS)} more damage from attacks per stack.` },
   blind:   { label: 'Blind', icon: '🕶', hex: '#475569', counted: true, text: 'Its next basic attack misses, and nothing that comes with one happens. The attack uses up one stack.' },
   slow:    { label: 'Slow', icon: '🐌', hex: '#7c8a3c', counted: true, text: 'Takes its next turn after everyone who is not Slowed, on both sides. That turn uses up one stack.' },
@@ -51,6 +54,7 @@ export const STATUSES = {
   simian:  { label: 'Super Simian', icon: '✺', hex: '#f0a81c', good: true, kept: true, single: true, text: `Every stat is ${pct(T.SIMIAN)} higher for the rest of the fight. Nothing takes it off.` },
   swift:   { label: 'Accelerated', icon: '»', hex: '#0ea5e9', counted: true, good: true, kept: true, text: 'Makes 1 more basic attack every turn for each stack, for the rest of the fight. Nothing takes it off.' },
   knighted: { label: 'Knighted', icon: '⚜', hex: '#c8960c', counted: true, good: true, kept: true, text: `Every stat is ${pct(T.KNIGHTED)} higher for the rest of the fight, each time. Nothing takes it off.` },
+  sweet:   { label: 'Sweet Tooth', icon: '+', hex: '#a16207', counted: true, good: true, kept: true, text: `Every stat is ${pct(T.SWEET)} higher for the rest of the fight, each time. Nothing takes it off.` },
   soul:    { label: 'Soul', icon: '👻', hex: '#e11d48', counted: true, good: true, text: `Deals ${pct(T.SOUL_POWER)} more damage per stack. Does not wear off.` },
   heart:   { label: 'Heal Charge', icon: '♥', hex: '#4ade80', counted: true, good: true, kept: true, text: `At ${T.HEART_COUNTERS} charges it heals the most hurt teammate and itself.` },
 
@@ -65,7 +69,7 @@ export const STATUSES = {
 };
 
 /** What can cost a unit its turn, and what hurts it every round. The rest of the bad ones make it weaker. */
-const TURN = ['stun', 'petrify', 'taunt', 'shunt', 'distracted', 'blind', 'paralyzed', 'counter', 'stunt'];
+const TURN = ['stun', 'petrify', 'frozen', 'taunt', 'shunt', 'distracted', 'blind', 'paralyzed', 'counter', 'stunt'];
 const HARM = ['burn', 'poison', 'bleed'];
 /** What sort of thing a status is: 'good', 'turn', 'harm' or 'weak'. Its badge has a shape for each (ui/Badge.jsx). */
 export const kindOf = (key) => (STATUSES[key].good ? 'good' : TURN.includes(key) ? 'turn' : HARM.includes(key) ? 'harm' : 'weak');

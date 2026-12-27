@@ -5,6 +5,7 @@ import { unitDef } from '../rules/simulate.js';
 import { averageLevel } from '../rules/levels.js';
 import { aceCellOf } from '../rules/formation.js';
 import { ROLES } from '../data/roles.js';
+import { faceOf } from '../data/lords.js';
 import { assetUrl } from '../../utils/assets.js';
 import { artFor } from './art.js';
 import { ACE_TEXT, ATTACK_LABEL, ATTACK_TEXT, typeMeta } from './describe.js';
@@ -54,9 +55,10 @@ export function MiniGrid({ cells, ace, side, title, note, levelOf }) {
   );
 }
 
-/** A lord's shield, with the Ace of their first team on it. */
+/** A lord's banner, with their variant on it (faceOf in data/lords.js). */
 export function Crest({ lord, small = false }) {
-  return <span className={`sq-crest ${small ? 'sq-crest--small' : ''}`} style={{ '--crest': lord.colour }}><Sprite def={unitDef(lord.teams[0].ace)} side={1} /></span>;
+  const face = faceOf(lord);
+  return <span className={`sq-crest ${small ? 'sq-crest--small' : ''}`} style={{ '--crest': lord.colour }}>{face && <Sprite def={unitDef(face)} side={1} />}</span>;
 }
 
 /** How far along something is, as a row of studs. */

@@ -44,6 +44,7 @@
  *              'two' (a random ally, and then anyone else on its side) | 'owner' (whoever summoned it). With
  *              `healsOne` only the target is healed, and with `beside`, { heal, each }, the others for that
  *              much, and `each` more for every debuff it cleared off them
+ *     names    it goes by another of these every time
  *     knights  { heal, hurt }: raises every stat of whoever it picks, and heals it for `heal` in full health up to `hurt`
  *              near none. With nobody to pick, its user surrenders
  *     fills    fills the special charge of whoever it picks
@@ -88,8 +89,8 @@ const KITS = {
     art: '/images/pets/Lovey.webp', faces: 'right', size: 1.3, sink: 16,
     look: { vfx: 'bubbles', tint: '#38bdf8' },
     special: {
-      name: 'Bubble Bomb', attack: 'hybrid', shape: 'splash', gap: 'widest', power: 13, strips: true,
-      inflict: [{ status: 'weaken' }, { status: 'vulnerable' }], calls: 'loving_wife', vfx: 'bomb',
+      name: 'Bubble Bomb', attack: 'hybrid', shape: 'splash', gap: 'widest', power: 32, strips: true,
+      inflict: [{ status: 'weaken' }, { status: 'vulnerable', chance: 0.5 }], calls: 'loving_wife', vfx: 'bomb',
     },
   },
   dovey: {
@@ -98,8 +99,8 @@ const KITS = {
     role: ROLE.HEALER, reach: 'ranged', kind: 'affinity', strikes: ELEMENT.SPIRIT, passives: ['loving_wife', 'protecting_wife'],
     art: '/images/pets/Dovey.webp', faces: 'left', size: 1.3, sink: 16,
     look: { vfx: 'bubbles', tint: '#f472b6' },
-    hearts: 42,
-    special: { name: 'Loving Bubble', attack: 'support', shape: 'single', aim: 'two', shield: 12, cleanse: true, calls: 'loving_husband', vfx: 'bubble' },
+    hearts: 28,
+    special: { name: 'Loving Bubble', attack: 'support', shape: 'single', aim: 'two', shield: 8, cleanse: true, calls: 'loving_husband', vfx: 'bubble' },
   },
   fish_sticks: {
     level: 1,
@@ -135,6 +136,17 @@ const KITS = {
     reach: 'hybrid', passives: ['poison_spray', 'poison_barbs'], size: 1,
     look: { vfx: 'venom', tint: '#84cc16' },
     special: { name: 'Toxic Terrain', attack: 'hybrid', shape: 'all', power: 16, inflict: [{ status: 'poison', amount: [2, 3, 4] }], vfx: 'swamp' },
+  },
+  honey_buddy_bear: {
+    level: 1,
+    about: 'Sturdy ranged support that throws honey at enemies, and whoever hits them next gets health, charge and better stats. Sometimes it eats some itself, and its special covers the whole enemy squad.',
+    reach: 'ranged', passives: ['honeycoat', 'snack_time'], size: 1.16,
+    look: { vfx: 'honey', tint: '#f5a623' },
+    special: {
+      name: 'Honey Time', attack: 'hybrid', shape: 'all', power: 0, inflict: [{ status: 'honeycoat' }], vfx: 'hunny',
+      // It never spells it the same way twice.
+      names: ['Hunny', 'Huny', 'Honny', 'Hunnie', 'Hunee', 'Hony', 'Hunney', 'Huneigh', 'Hunni', 'Honee', 'Hunneh', 'Huhney'].map((honey) => `${honey} Time`),
+    },
   },
   birthday_phoenix: {
     level: 1,

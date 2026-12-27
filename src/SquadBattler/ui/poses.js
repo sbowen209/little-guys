@@ -32,7 +32,7 @@ export const shownAs = ({ id, status = {} }) => {
 };
 
 /** What a unit does in a beat that is about itself, by the name of the beat. */
-const OWN = { 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', Laughter: 'laugh', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle' };
+const OWN = { 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle' };
 /** And what is done to it, by the word on its hit. */
 const DONE = { banished: 'sink', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
 /** The cell a pose carries a unit to, or null when it stays where it is. */
@@ -82,7 +82,7 @@ export const poseOf = (unit, beat) => {
     if (beat.type === 'effect' && OWN[beat.name]) return OWN[beat.name];
     if (beat.type === 'impact') return !isHit(beat.move) ? 'cast' : beat.move.attack === 'melee' || beat.move.vfx === 'bite' ? 'lunge' : 'shoot';
     if (beat.type === 'assist' || beat.type === 'miss') return 'shoot';
-    if (beat.type === 'stunned') return beat.petrified ? 'idle' : 'dizzy';
+    if (beat.type === 'stunned') return beat.petrified || beat.frozen ? 'idle' : 'dizzy';
     if (beat.type === 'effect' || beat.type === 'hearts') return 'cast';
   }
   if (hit?.statuses.includes('dodged')) return 'dodge';
@@ -99,16 +99,16 @@ export const poseOf = (unit, beat) => {
  */
 const WORN = [
   ['stun', 'taunt', 'blind', 'distracted', 'disoriented', 'cackled', 'curse'],
-  ['slice', 'dice'],
+  ['slice', 'dice', 'honeycoat'],
   ['marked'],
   ['trap', 'block', 'zaptap', 'swift', 'slow'],
   ['mortal', 'paralyzed', 'vulnerable', 'torn', 'quills', 'rend', 'bleed'],
   ['burn', 'poison', 'lifebloom', 'damp'],
-  ['strength', 'weaken', 'soul'],
+  ['sticky', 'strength', 'weaken', 'soul'],
 ];
 const MOST = 4;
 /** Where each one goes up a level, for those that show how much there is. */
-const LEVELS = { burn: [2, 4], poison: [3, 6], bleed: [3, 7], quills: [10, 25], block: [2, 3], lifebloom: [2, 3], swift: [2, 3], soul: [2, 3], peeved_off: [16, 30] };
+const LEVELS = { burn: [2, 4], poison: [3, 6], bleed: [3, 7], quills: [10, 25], sticky: [2, 3], block: [2, 3], lifebloom: [2, 3], swift: [2, 3], soul: [2, 3], peeved_off: [16, 30] };
 const levelOf = (key, amount) => 1 + (LEVELS[key] ?? []).filter((from) => amount >= from).length;
 /** What a unit wears, as a list in one string like 'burn2 stun1', so it is only drawn again when that changes. */
 export const wornBy = ({ alive, status }) => (alive ? [...WORN.map((place) => place.find((key) => status[key])).filter(Boolean).slice(0, MOST), ...(status.tantrum ? ['tantrum'] : [])].map((key) => `${key}${levelOf(key, status[key])}`).join(' ') : '');

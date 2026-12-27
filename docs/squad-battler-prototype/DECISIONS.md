@@ -37,7 +37,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 ### The fourth notes, asked for by the owner on 2026-12-27
 `Types1.txt` once more, with new abilities for Squash, Fuzzy, Fluffy, Syrup and Sprinkles. The other pets in it are as they were. The owner sent six pictures.
 - **Squash** is the new name of Fruit Punch, and an Attacker now. **Fight Never Ends**: everyone knocked out on either side gets one last turn at once. **Peeved Off**: more damage for each debuff on it. **Super Simian**: when the first ally falls every
-  stat goes up, and it turns into the golden picture the owner sent. **Big Pawnch** sends its target flying back along its row, and stuns whoever is in the way. **It does that when the punch knocks the target out too** (the owner, 2026-12-27), and the target has its last turn where it lands. Decoys stay put, as before (not confirmed). The owner wants Squash strong, at about 9.5.
+  stat goes up, and it turns into the golden picture the owner sent. **Big Pawnch** sends its target flying back along its row, and stuns whoever is in the way. **It does that when the punch knocks the target out too** (the owner, 2026-12-27), and the target has its last turn where it lands. Decoys stay put, as before (not confirmed). The owner wants Squash strong: about 9.5 then, and 9.2 or 9.3 since the big balance sweep.
 - **Fuzzy** and **Fluffy** (B+) both have **Ruthless**: more damage the less health is left, and they pick the hurt more often. Fuzzy's **Leader** Marks one enemy, who takes 10% more from everyone, and **Rending Fangs** lowers both defences for good.
   Fluffy's **Flames of Hades** burns half the time and fills its charge when a burn knocks someone out, and **Dragged to Hades** takes an enemy off the board until the end of the round.
 - **Syrup** (B+) is no legendary any more. It poisons whoever it hits and whoever hits it, and not its own team. Toxic Terrain is its special now.
@@ -95,10 +95,10 @@ Not confirmed:
 - `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. The pets of the notes have targets from the tiers in the notes instead (A 7.9, B+ 6.6, B 5.8, B- 5.3, C+ 4.8, C 4.5, C- 4.2, D+ 3.6, D 3). Changed by the owner on 2026-12-27: see "The smart tier list". On 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
 - Tier cut-offs: S from 9, A from 7, B from 5, C from 4, D below.
 - A level is worth about the same to every pet (within 20%), except Squash and Sprinkles, who should "really scale nicely with levels" (the owner, 2026-12-27): they gain about half as much again. It was 15 to 25% more. Level 1 is the reference: levels never move the tier list.
-- Teams of weak pets are close to the farm pets' at an average level of about 3 (2.5 to 2.8 since the big patch). The bottom four lords are close matches.
+- Teams of weak pets are close to the farm pets' at an average level of about 3 (2.5 to 2.8 since the big patch, and about 2 since the big balance sweep, because the teams are better made). The bottom four lords are close matches.
 - The farm pets are stronger than wild ones at equal level. Lords become hard through higher levels.
-- Every lord's Aces but Crumb's are a level above what they would otherwise be.
-- The jump in difficulty at Lady Hollow stays: a careful player beats the lord before her 57% of the time, and her 24%.
+- Every lord's Aces are a level above what they would otherwise be.
+- The jump in difficulty at Lady Hollow stays: a careful player beat the lord before her 57% of the time, and her 24%, when the owner said so.
 - A lord's record is their season: every lord against every other lord twice, 18 matches each, worked out by simulation (`data/standings.js`). The league is ranked by it. Your own matches are not in it. It is not the same as how hard a lord is for you.
 - Balancing the pets matters more than balancing the lords for now (the owner, 2026-12-25). The new pets first went straight into the lords' old teams. The teams were then made anew: see "The lords' new teams".
 - **Until the owner says otherwise, do not redo the lords' season or other league-wide measuring** (2026-12-25; done once more for the big patch, when the owner asked for new teams): no `lords.mjs`, with or without `--season`, and no league retuning. After a change to a pet, the test that says the season is out of date will fail. Leave it failing, and say so.
@@ -106,10 +106,45 @@ Not confirmed:
 - Stagnation starts after round 10 (the owner, 2026-12-25). Fights average about 10.5 rounds with it. **It does no damage of its own** (the owner, 2026-12-27): it only weakens healing and shields and makes hits stronger. It used to take 5% more health from everyone each round. Without that, random teams at level 1 take 11.7 rounds on average and 26 at the longest, and two squads of healers and tanks about 24, up to 31.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
 
+### Honey Buddy Bear, the lords' new teams and the big balance sweep, asked for by the owner on 2026-12-27
+What the owner asked for, in one go: one more farm pet, a team builder that is easier to use, all the lords' teams made again, and "a very big balance update that makes units feel a lot better while keeping them in the power levels we want".
+
+**Honey Buddy Bear** is the eleventh farm pet (`Typesnewest.txt`): a Support from Supergrass, tier C, attacks as Spirit and defends as Earth.
+- **Honeycoat**: its basic attack leaves a Honey Coat, one at most, and a 25% chance of 1 Poison. The next ally who hits that enemy with a basic attack licks it off: some health, 1 Energized, and 2% on every stat for the rest of the fight. **Snack Time**: one turn in three it eats instead of attacking, for the same.
+  **Honey Time** gives every enemy a coat, and it has a snack. **The banner spells honey another way every time** (the owner: like Winnie the Pooh).
+- With eleven farm pets, a league match leaves one of them on the bench.
+- Not confirmed: the bear itself cannot lick its own honey, an attack that hits several coats licks all of them, a taunt keeps it from snacking, and the names **Honey Coat** and **Sweet Tooth** (the 2%).
+
+**The team builder** (`ui/TeamBuilder.jsx`, `ui/LordEditor.jsx`) felt "really counterintuitive". Now all three teams stand next to each other with the list of pets right below them. A click puts a pet where one like it belongs, and it can be dragged from there. Every change counts at once and Undo takes it back, so there is no Save. The row of banners goes from lord to lord.
+Under each team it says when a Tank covers nobody or somebody frail stands in the open (`adviceFor` in `rules/builder.js`). The free build has the same one.
+
+**The lords' teams** follow what the owner said:
+- **Everyone is a Lord or a Lady.** The screens say "lords" now, and no longer "rivals".
+- **The second team is built round the lord's variant.** The tiebreaker has the variant and the Ace of the first team, "the best of both worlds".
+- **Every banner shows the lord's variant**, in a colour it stands out on. Lord Storme has Cockatrice.
+- **Themes, but well-made teams too**: Tanks where they cover somebody, the frail ones protected, and a layout that looks nice. Every team is the same on both sides of the middle row, and pets that belong together face each other. Tests check all of that.
+- The owner will edit them. **Whoever edited the old teams is asked on the league page** whether to keep theirs; otherwise they move to "My teams" (`EDITION` in `data/lords.js`).
+
+Not confirmed: every theme and name; **Lord Fallow**, who was Trotter (his hogs are with Lord Cinder); **Punchadillo Creed is the variant without a lord**; that "a lord" can be a Lady; and that three teams have no Tank: The House of Cats, The Hog Roast (every hog there is) and the champion's tiebreaker.
+
+**The balance sweep.** Nothing about the tiers changed, but for **Squash, who is to be "around a 9.2 or a 9.3"**. The owner: "a lot of tanks do like no damage", "you can up the damage on these and maybe make them less tanky", and "I think you were too literal following my friend's notes".
+- **Tanks deal a third to twice as much damage and are less tough**: Scruffy 319 a fight (it was 200), Clay Pigeon 267 (134), Quillbacabra 299 (225), Ironback Badger 396 (228) and Lovey 359 (242). Attack went up for all of them, and three got the rest from what they do: Scruffy's howl gives it 2 Strength (and its Block is a d3, not a d4), Clay Pigeon hits back up to 150% harder instead of 100%, and Quillbacabra throws back a whole basic attack instead of half. Protector softens by 15%, it was 25%.
+- **Nobody waits half a fight for their special any more**: the slowest chargers (Cream Hog, Cupig, Punchadillo, Lovey, Dovey) and what they do were moved so that it comes more often. Healers, Hunting Fox and Foxy have enough Attack to matter.
+- **Honey Trap was worth seven points of power by itself** and is much milder: Sticky is 5% for each stack, up to 3, and an ally gains a Block 15% of the time, if it has none. It is still a debuff that stacks and that you can see. The Honey Badger was at 15.6 before that.
+- **Lovey and Dovey** are a D apart and a C together again: his bomb does more damage but opens up only half of whoever it hits, and what they do for each other is a little less.
+- **How strong everyone turned out** is on the tier list: every pet is within 0.4 of its target, and none is in another tier than it should be. Squash is at 9.4 (it was 9.1 in the measurement before, with 0.7% less). The variants: Hellberus 9.1, Cupig and Man Boar Pig 8.3, Mad Puss and Honey Badger 8.2, Punchadillo Creed and Ice Mane 8.0, Cavacabra 7.6, Foxy 7.4, Darkwing Duck 7.3.
+- **Fights last 10.9 rounds on average**, between random teams at level 1.
+- "Fill empty places" takes the strongest pets first, or Squash would always be the one left out.
+- What a level adds to each pet (`growth`) was measured again, because Tanks with real Attack gain more from one.
+- **How hard the lords are**, as the share of matches won with random farm squads that stand where they do best, give or take 3: Crumb 54%, Applewhite 40%, Fallow 42%, Bristle 36%, Weathervane 33%, Hollow 16%, Cinder 15%, Fang 5%, Storme 4%, Arshfec 0%. The jump is at Lady Hollow, as before. This was a quick test, not `lords.mjs`. Their average levels are lower than they were (1.5 to 3.4), because the teams are so much better made.
+- The season was played again, so nothing about it is out of date.
+- **A fight could stop with an error**, once in about 13,000: when Man Boar Pig threw its last friend at the last enemy on its own last turn, and both went down. Whoever took that turn has won. This was in the live version too. The tier list and the season were measured just before that fix, which changes no other fight, so only their fingerprints were renewed.
+- Fights run about three times as fast in the tools (`listOf` in `data/passives.js`, `bestCells` in `tests/seating.mjs`), with the same results.
+
 ### Six new variants and editable teams, asked for by the owner on 2026-12-27
 Every lord is to have a variant that their team is built around. The owner sent six pictures, and **works out the teams in the game**, so the league's teams can be edited there.
 - **Punchadillo Creed**, **Honey Badger**, **Man Boar Pig**, **Darkwing Duck**, **Cavacabra** (the pale, blind Chupacabra from a cave, with broken chains) and an ice lion the owner left us to name.
-- **Every variant is tier A, and Hellberus alone is S. Darkwing Duck is the lowest of the variants**, and still an A.
+- **Every variant is tier A, and Hellberus alone is S. Darkwing Duck is the lowest of the variants**, and still an A. They are, since the big balance sweep. What this section says about drafts, Honey Trap's numbers and how strong they are is from before it.
 - **Honey Badger**: its legendary passive is **Honey Trap**, much like the Rainbow Road. Enemies who cross it get a debuff to their attack, and allies who cross it gain Block "or something like that". Its curtain gets a honeycomb look, and its special may be slightly stronger.
 - **Darkwing Duck**: **two attacks every turn, each on a random enemy out of those that can be targeted. It ignores taunts.** Its special **attacks every enemy once**, and no longer has the three hits of the plain one (the owner's second word on it).
 - **Punchadillo Creed**: **Lights Out**. When it attacks an enemy that is stunned, it does massively more damage, and knocks it back if there is room.
@@ -126,12 +161,12 @@ Every lord is to have a variant that their team is built around. The owner sent 
   2. *Grabs*: it reaches over, and the one it grabs is lifted above its head, wriggles, and leaves its shadow on the sand. Against an enemy, both turn to each other first and a line flashes between their eyes, and then it runs across.
   3. *Throws*: the thrown one spins through the air in a high arc, with its shadow running along below it, and lands on the target with the biggest burst in the game. Its health bar stays behind in its own cell, so nothing covers the others.
   4. *Bounces back*: off the target, one hop on the sand between the squads, and a landing in its own cell with a puff of dust. An enemy that was thrown bounces back to its own cell too. Into the ground is a slam where it stands, with cracks and a shake.
-- **The legendary passive of the ice lion is open.** The owner wants to see ideas and decide.
+- **Ice Mane**: **Deep Freeze** (the owner chose it out of three). Hitting an enemy that is Slowed already freezes it, and it loses its next turn.
 - **One lord has Cockatrice as the Ace instead of a variant.** With ten variants, that leaves one variant without a lord.
 
 What is built (live since 2026-12-27):
 - **All six are in the game as a `draft`** (`data/enemies.js`): any team can have them, but they are not on the tier list and nothing is measured with them. Until their own abilities are in, they fight like the pet they come from, with its stats. The screen marks them New.
-- **Honey Trap**: honey lies between the squads as long as the Honey Badger stands. An enemy who crosses it for a melee attack gains 1 Weaken, and an ally who does gains 1 Block. **Honeycomb Curtain** has 32 power and 5 for every Block (Steel Curtain has 28 and 4).
+- **Honey Trap**: honey lies between the squads as long as the Honey Badger stands. An enemy who crosses it for a melee attack gains 1 **Sticky**: all its attacks are 10% weaker for each, up to 5, for the rest of the fight. An ally who does gains 1 Block, up to 3. **It has to be a debuff that stacks and that you can see on the pet** (the owner, 2026-12-27). It was Weaken at first, which the same attack used up before anyone saw it, and Block without an end, up to 26. **Honeycomb Curtain** has 32 power and 5 for every Block (Steel Curtain has 28 and 4).
 - **Editing the league** (`ui/LordEditor.jsx`, from "Edit teams" on the league page): name, colour, words, the three teams, levels and the Ace. A match that is open goes on against the teams it began with. "Original teams" takes an edit back.
 - **Free build**, a page of its own (`FreeBuild.jsx`): any pets on both sides at any level, the same one more than once, with teams to save and load. It counts for no record.
 - **Edits stay on the device** (`useWorkshop.js`), because the shared save holds only 4096 bytes. "Copy teams" gives them as text, for another device or to put into `data/lords.js` for everyone.
@@ -140,6 +175,7 @@ Built after that, and live since the same day:
 - **Darkwing Duck**: **Let's Get Dangerous**, two attacks a turn, each on any enemy at random, and no taunt sticks to it. Its special is **Terror That Flaps**, one attack on every enemy with 40 power.
 - **Cavacabra**: **Blind as a Bat**. The d10 is shown in the fight. On a 1 it hits an ally next to it for its usual damage, and otherwise one of the nine enemy cells for three times that, or nobody if the cell is empty. It cannot be made Blind, and a distraction or a taunt does not change where it swings. Its special, Single Out, still knows who it goes for.
 - **Punchadillo Creed**: **Lights Out**, three times the damage to whoever is stunned, with its special too, and they fly back along their row as far as there is room. Nobody behind them is hurt by that.
+- **Ice Mane**: Frozen is a status of its own, and not a stun: who cannot be stunned can be frozen, and nothing clears it before the turn it costs. It uses up every Slow on the enemy, or Ice Mane would hold one enemy in ice for the whole fight. It has teeth and crystals of ice instead of lightning, and its special is **Glacial Fang**.
 - **A first look at how strong they are**, level 1 in random teams, on the scale of the tier list (an A is 7 to 9). The balance pass has to bring them there: Honey Badger about 13.7 (wins 84%), Darkwing Duck 10.6, Cavacabra 6.8, Punchadillo Creed 5.6, because Lights Out only comes about once a fight.
 
 Not confirmed: those names, the numbers, that Punchadillo Creed goes for a stunned enemy first, the name **Ice Mane** (after Thunder Mane and Solar Mane, and it sounds like Iceman), that it comes from Thunder Mane, the numbers of Honey Trap and Honeycomb Curtain, levels up to 10, and that farm pets can be in a lord's team too.
@@ -416,9 +452,10 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 |---|---|
 | `node --test src/SquadBattler/tests/*.test.mjs` | the rules. In PowerShell list the files or run it in Git Bash. `--test-name-pattern="Hades"` runs only some |
 | `npx eslint src/SquadBattler` and `npm run build` | lint and build. The build finds broken CSS that lint does not |
-| `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. About 2 minutes, or 5 with `--save`. `--tune 5` suggests new stats, `--save` rewrites `data/measured.js` |
+| `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. `--field` is everyone but the variants and Sprinkles, about a minute and a half, and `--guests` is those, or `--guests=foxy,cupig` only some. `--tune 4` suggests new stats, `--save` measures everyone for longer and rewrites `data/measured.js` |
+| `node src/SquadBattler/tests/layouts.mjs crumb` | the best symmetric ways for a lord's three teams to stand, next to how they stand now |
 | `node src/SquadBattler/tests/learn.mjs` | where every pet does best, and how good the seating is. `--save` learns it again and rewrites `tests/seats.js`, about 5 minutes |
-| `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 8 minutes, or 1 with `--teams`. `--tune 4` suggests new growth |
+| `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 8 minutes, or 1 with `--teams`. `--tune 4` suggests new growth, `--pets` leaves out the teams, and `--fights 1300` makes it quicker |
 | `node src/SquadBattler/tests/lords.mjs` | how hard each lord is for you, about 9 minutes. `--season` plays the lords against each other and rewrites `data/standings.js` |
 | `node src/SquadBattler/tests/mvp.mjs` | whether the MVP of a match deserves it. Half a minute. Run it after changing `MVP`, or a lot of pets |
 | `node src/SquadBattler/tests/balance.mjs`, `roles.mjs` | five fixed teams and formations; whether roles feel right |
