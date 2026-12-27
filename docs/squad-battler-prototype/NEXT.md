@@ -1,5 +1,7 @@
 # Next
 
+**Done on 2026-12-27, not live yet: Home Field Advantage, the match MVP, and special names that fit a phone.** What was decided and what is not confirmed is in `DECISIONS.md` under "Home Field Advantage" and "The match MVP".
+
 **Done and live since 2026-12-27: the big patch and the new league.** Only farm pets (once Virgil's) and Kongan pets are in play, and five others wait in the unit guide under "In the works". Every pet
 was balanced again, Madcap is Caracalamity, and all ten lords have new teams of Kongan pets. What was decided and what is not confirmed is in `DECISIONS.md` under "The big patch and the new league".
 
@@ -33,7 +35,12 @@ can be seen. No rule or number changed: the same seeds give the same fights as c
 
 **Done and live since 2026-12-25: an emblem on every pet's bars for the type it attacks with.** See the end of Look in `DECISIONS.md`.
 
+**To do with the next balance patch: nerf Ironback Badger to C-, about 4.2** (the owner, 2026-12-27). It is at 5.4 now, and the owner finds that a lot too strong. The notes leave its tier empty. Not started: the owner wants no
+full round of measuring just for this. Keep it very hard to hurt, and take the strength out of Steel Curtain's damage first, then out of how completely Hold the Line covers its neighbours. A first idea, not measured: power 24 and 3 for
+every Block (now 32 and 4), and `draws` 1.5 (now 2). Six lords have it (Bristle, Weathervane, Hollow, Cinder, Storme and Graves), so check them after it, and the texts and the test that say its neighbours are never picked.
+
 Waiting for the owner:
+- **The eight home squares and their numbers**, and whether the lords should get a little stronger to make up for them.
 - **A tier for Celery.** The friend's notes rank Fish Sticks, Lovey and Dovey, and Peanut has a tier too, but nobody has said where Celery belongs. It is at 5.3, a B-.
 - **The five hidden pets**: Dragon Turtle, Milk Truck, Necrodoodle and the two wild Hellhounds. The friend's three empty templates may be for some of them.
 - **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`: above all Hold the Line, the numbers that differ from the third notes, the name Caracalamity with its Nine Lives, and who has what in the league.

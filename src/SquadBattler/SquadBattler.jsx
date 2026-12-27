@@ -21,6 +21,7 @@ import RulesScreen from './ui/RulesScreen.jsx';
 import UnitsScreen from './ui/UnitsScreen.jsx';
 import './ui/squad.css';
 import './ui/pages.css';
+import './ui/mvp.css';
 
 const SAVE_KEY = 'squad_battler_v2';
 
@@ -100,7 +101,7 @@ export default function SquadBattler({ onBack }) {
       <div className="sq-root" key={visit}>
         {page === 'home' && <HomeScreen saved={saved} open={league.open} entries={codex.entries} onGo={go} onChallenge={challenge} onLeave={onBack} cloudStatus={cloudStatus} />}
         {page === 'fights' && <SingleFights saved={saved} onChange={(patch) => change(() => patch)} onCount={countFight} onSave={codex.add} onRecap={openRecap} />}
-        {page === 'league' && <League store={league} results={saved.league} challenge={about} onSave={saveMatch} onReset={reset} onRecap={openRecap} shared={Boolean(cloudStatus)} />}
+        {page === 'league' && <League store={league} results={saved.league} entries={codex.entries} challenge={about} onSave={saveMatch} onReset={reset} onRecap={openRecap} shared={Boolean(cloudStatus)} />}
         {page === 'codex' && <CodexScreen codex={codex} first={about} />}
         {page === 'tiers' && <TierScreen onOpen={(id) => go('units', id)} />}
         {page === 'rules' && <RulesScreen onOpen={(id) => go('units', id)} />}

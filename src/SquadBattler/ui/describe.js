@@ -191,7 +191,7 @@ export const briefName = (name) => (name.length > 13 ? name.split(' ').at(-1) : 
 
 /** 'dud' is only in fights recorded when Birthday Beam still did damage. */
 export const EVENT_WORDS = {
-  dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Charged',
+  dud: 'No damage', shocked: 'Shocked', cleansed: 'Cleansed', immune: 'Immune', charged: 'Charged', drained: 'Charge lost',
   dodged: 'Dodged', crit: 'Double damage', guarded: 'Block', moved: 'Moved', summoned: 'Decoy',
   sharp: 'Sharp blade', reopened: 'Wound reopens', refocused: 'Focused',
   sheltered: 'Sheltered', doused: 'Burn put out', joined: 'Joins in', surrendered: 'Surrenders',

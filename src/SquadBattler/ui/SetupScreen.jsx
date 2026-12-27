@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { put, sizeOf, without } from '../rules/formation.js';
+import { offBadGround } from '../rules/home.js';
 import { averageLevel } from '../rules/levels.js';
 import { SUGGESTED } from '../data/pets.js';
 import { levelIn } from '../data/enemies.js';
@@ -70,7 +71,7 @@ function TeamReel({ team, record, onPick }) {
   );
 }
 
-export default function SetupScreen({ squad, setSquad, team, setTeamId, record, onFight }) {
+export default function SetupScreen({ squad, setSquad, team, home, setTeamId, record, onFight }) {
   /** A new key gives a fresh board, with nothing selected. */
   const [fresh, setFresh] = useState(0);
   const count = sizeOf(squad);
@@ -90,12 +91,13 @@ export default function SetupScreen({ squad, setSquad, team, setTeamId, record, 
         key={`${team.id}${fresh}`}
         cells={squad}
         team={team}
+        home={home}
         onPlace={place}
         onRemove={(id) => { setSquad(without(squad, id)); }}
         actions={(
           <>
             <button type="button" className="sq-btn sq-btn--go" disabled={!count} onClick={onFight}>Fight<span className="sq-wordy"> {team.name}</span></button>
-            <button type="button" className="sq-btn sq-btn--quiet" onClick={() => replace(SUGGESTED)}>Suggest</button>
+            <button type="button" className="sq-btn sq-btn--quiet" onClick={() => replace(offBadGround(SUGGESTED, home))}>Suggest</button>
             <button type="button" className="sq-btn sq-btn--quiet" disabled={!count} onClick={() => replace({})}>Clear</button>
           </>
         )}

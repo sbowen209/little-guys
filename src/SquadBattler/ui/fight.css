@@ -40,8 +40,15 @@
 .sq-tile polygon { fill: #f7ead0; fill-opacity: 0.62; stroke: var(--t); stroke-opacity: 0.6; stroke-width: 3; stroke-linejoin: round; }
 .sq-tile--own { --t: #2f7fc4; }
 .sq-tile--foe { --t: #c8432f; }
+/* Your special squares: green helps, red harms. */
+.sq-tile.is-good polygon { fill: #cfe3a4; fill-opacity: 0.66; stroke: #3c8f4a; stroke-opacity: 0.75; stroke-width: 4; }
+.sq-tile.is-bad polygon { fill: #f0b89a; fill-opacity: 0.66; stroke: #b0492e; stroke-opacity: 0.75; stroke-width: 4; }
+.sq-tile__ground { color: #1f6b34; opacity: 0.72; }
+.is-bad > .sq-tile__ground { color: #8f2c14; }
+.is-down > .sq-tile__ground { opacity: 0.35; }
 .sq-tile text { font: 700 30px Georgia, serif; text-anchor: middle; fill: #5b421f; opacity: 0.5; }
-.sq-tile.is-down polygon { fill: #8a6d43; fill-opacity: 0.3; stroke-opacity: 0.25; }
+.sq-tile.is-down:not(.is-good, .is-bad) polygon { fill: #8a6d43; fill-opacity: 0.3; stroke-opacity: 0.25; }
+.sq-tile.is-down:is(.is-good, .is-bad) polygon { fill-opacity: 0.35; stroke-opacity: 0.4; }
 /* A lit cell lies over its slab and fades in, which costs nothing to draw. */
 .sq-light { position: absolute; animation: sqLight calc(0.16s / var(--sp)) ease-out; }
 .sq-light polygon { stroke-linejoin: round; }
@@ -317,13 +324,14 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-cutin::before { content: ""; position: absolute; inset: 0; background: rgb(30 20 8 / 0.62); }
 .sq-cutin__band { position: absolute; left: -60px; right: -60px; top: 44cqh; height: 33cqmin; translate: 0 -50%; background: linear-gradient(color-mix(in srgb, var(--c) 78%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000)); border-block: clamp(3px, 0.8cqmin, 9px) solid #fff; rotate: -3deg; animation: sqBand calc(0.24s / var(--sp)) ease-out both; }
 .sq-cutin__art { position: absolute; top: calc(44cqh - 23.5cqmin); height: 47cqmin; max-width: 34cqw; object-fit: contain; filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.45)); }
+/* It has what the picture leaves, and a long name takes two lines: the band has room for them. */
 .sq-cutin__text { position: absolute; top: 44cqh; translate: 0 -50%; display: flex; flex-direction: column; font-family: Georgia, serif; font-weight: 700; color: #fff; }
 .sq-cutin__text span { font-size: clamp(18px, 4.4cqmin, 60px); line-height: 1.1; -webkit-text-stroke: 0.17em var(--peat); paint-order: stroke fill; }
-.sq-cutin__text strong { font-size: min(11.5cqmin, 6.4cqw); line-height: 1.05; white-space: nowrap; -webkit-text-stroke: 0.125em var(--peat); paint-order: stroke fill; }
+.sq-cutin__text strong { font-size: min(11.5cqmin, 6.4cqw); line-height: 1.05; text-wrap: balance; -webkit-text-stroke: 0.125em var(--peat); paint-order: stroke fill; }
 .sq-cutin--own .sq-cutin__art { left: 8cqw; animation: sqFromLeft calc(1.15s / var(--sp)) ease-out both; }
-.sq-cutin--own .sq-cutin__text { left: 40cqw; animation: sqFromRight calc(1.15s / var(--sp)) ease-out both; }
+.sq-cutin--own .sq-cutin__text { left: 40cqw; right: 4cqw; animation: sqFromRight calc(1.15s / var(--sp)) ease-out both; }
 .sq-cutin--foe .sq-cutin__art { right: 8cqw; animation: sqFromRight calc(1.15s / var(--sp)) ease-out both; }
-.sq-cutin--foe .sq-cutin__text { right: 40cqw; text-align: right; animation: sqFromLeft calc(1.15s / var(--sp)) ease-out both; }
+.sq-cutin--foe .sq-cutin__text { left: 4cqw; right: 40cqw; text-align: right; animation: sqFromLeft calc(1.15s / var(--sp)) ease-out both; }
 @keyframes sqCutin { 0% { opacity: 0; } 8%, 84% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sqBand { from { transform: scaleY(0); } }
 @keyframes sqFromLeft { 0% { transform: translateX(-32cqw); } 18% { transform: none; } 100% { transform: translateX(1.6cqw); } }

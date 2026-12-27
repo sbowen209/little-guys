@@ -76,6 +76,10 @@ export function AceTag() {
   return <span className="sq-ace" title={ACE_TEXT}><span aria-hidden="true">♛</span>Ace</span>;
 }
 
+export function MvpTag() {
+  return <span className="sq-mvptag" title="Most valuable pet of the match">MVP</span>;
+}
+
 /** The other pet, besides the Ace, that a league squad has to field. */
 export function DrawnTag() {
   return <span className="sq-drawn" title="Drawn for this squad: it has to play">Drawn</span>;

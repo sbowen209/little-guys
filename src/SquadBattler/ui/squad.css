@@ -152,6 +152,23 @@ html.sq-gutter { scrollbar-gutter: stable; }
 .sq-slab.is-selected { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); }
 .sq-slab.is-targeted { border-color: #c22f18; box-shadow: 0 0 0 3px #e8563c; background: linear-gradient(#ffe3d6, #f5b7a0); }
 
+/* Your special squares: green helps, red harms. Empty, they say what they do. Under a pet only the badge is left, beside its name. */
+.sq-slab.is-good { --ground: #2f8f45; --ground-ink: #1c5e2f; }
+.sq-slab.is-bad { --ground: #c0452a; --ground-ink: #8c2a13; }
+.sq-slab:is(.is-good, .is-bad):not(.is-targeted) { background: radial-gradient(ellipse 60% 46% at 50% 42%, rgb(255 250 240 / 0.75), transparent), linear-gradient(color-mix(in srgb, var(--ground) 22%, #fbf1da), color-mix(in srgb, var(--ground) 40%, #e8d4a8)); }
+.sq-slab:is(.is-good, .is-bad):not(.is-waiting, .is-selected, .is-ace, .is-targeted, .is-over) { border-color: var(--ground); }
+.sq-slab__ground { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 4px 0; line-height: 1.2; color: var(--ground-ink); }
+.sq-slab__ground strong { margin-top: 5px; font: 700 0.95rem/1.2 Georgia, "Times New Roman", serif; }
+.sq-slab__ground > span:last-child { font-size: 0.8rem; font-weight: 700; }
+.sq-slab__info > .sq-badge { position: absolute; left: 5px; top: -21px; width: 28px; height: 28px; font-size: 16px; }
+.sq-slab:is(.is-good, .is-bad) .sq-slab__info { box-shadow: 0 -3px 0 var(--ground); }
+/* The plus of a cell that waits for a pet makes way for the words. */
+.sq-slab.is-waiting:is(.is-good, .is-bad):not(.has-unit)::after { inset: 2px 8px auto auto; font-size: 1.5rem; }
+.sq-panel__ground { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; padding: 6px 10px; border-radius: 9px; background: rgb(255 248 230 / 0.08); }
+.sq-panel__ground .sq-badge { width: 28px; height: 28px; font-size: 16px; }
+.sq-panel__ground.is-good strong { color: var(--safe); }
+.sq-panel__ground.is-bad strong { color: var(--open); }
+
 .sq-lesson { margin: 8px 0 10px; font-size: 0.95rem; line-height: 1.4; }
 
 .sq-roster { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
@@ -294,6 +311,11 @@ html.sq-gutter { scrollbar-gutter: stable; }
   .sq-slab__tags .sq-ace { padding: 0 5px; font-size: 0; }
   .sq-slab__tags .sq-ace > span { font-size: 0.8rem; line-height: 17px; }
   .sq-reach-pair { right: 3px; top: 3px; gap: 2px; }
+  .sq-slab__ground { padding: 2px 3px 0; line-height: 1.1; text-align: center; }
+  .sq-slab__ground .sq-badge { width: 24px; height: 24px; font-size: 14px; }
+  .sq-slab__ground strong { display: none; }
+  .sq-slab__ground > span:last-child { margin-top: 3px; font-size: 0.68rem; }
+  .sq-slab__info > .sq-badge { left: 2px; top: 1px; width: 17px; height: 17px; font-size: 10px; }
 }
 @media (max-width: 760px) {
   .sq-side { font-size: 1rem; border-bottom-width: 3px; }

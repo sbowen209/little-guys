@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { COLUMNS, COLUMN_LABEL, columnOf, depthOf, reachableCells, rowOf } from '../rules/grid.js';
 import { PAGES } from '../routes.js';
 import { cellOf, sizeOf } from '../rules/formation.js';
+import { groundUnder } from '../rules/home.js';
 import { averageLevel, statsAt } from '../rules/levels.js';
 import { unitDef } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
@@ -24,6 +25,8 @@ import { SCREEN_ORDER } from './layout.js';
 import { NO_RAIL, useMedia } from './media.js';
 import { AceTag, AttackChip, AttackIcon, DrawnTag, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import Sheet from './Sheet.jsx';
+import Badge from './Badge.jsx';
+import './badge.css';
 
 const names = (cells) => Object.fromEntries(Object.entries(cells).map(([cell, id]) => [cell, unitDef(id).name]));
 
@@ -45,19 +48,25 @@ const hovering = (onHover, what) => ({
   onPointerLeave: (e) => { if (e.pointerType === 'mouse') onHover(null); },
 });
 
+/** The badge of a special square. */
+const GroundBadge = ({ ground }) => <Badge icon={ground.icon} hex={ground.hex} kind={ground.good ? 'good' : 'weak'} />;
+
 function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   const def = id ? unitDef(id) : null;
   const [over, setOver] = useState(false);
   const own = side === 0;
   const label = `${own ? 'a' : 'b'}${cell}`;
+  const { ground } = state;
+  const about = ground ? ` ${ground.name}: ${ground.text}` : '';
   const spoken = def
-    ? `${label}, ${def.name}${state.ace ? ', Ace' : ''}${state.fixed ? ', has to play' : ''}: ${ATTACK_LABEL[def.reach]} attack. Enemy melee ${info.melee ? 'can' : 'cannot'} reach it, ranged ${info.ranged ? 'can' : 'cannot'}.`
-    : `${label}, empty, ${COLUMN_LABEL[columnOf(cell)]}`;
+    ? `${label}, ${def.name}${state.ace ? ', Ace' : ''}${state.fixed ? ', has to play' : ''}: ${ATTACK_LABEL[def.reach]} attack. Enemy melee ${info.melee ? 'can' : 'cannot'} reach it, ranged ${info.ranged ? 'can' : 'cannot'}.${about}`
+    : `${label}, empty, ${COLUMN_LABEL[columnOf(cell)]}${ground ? '.' : ''}${about}`;
   return (
     <button
       type="button"
       aria-label={spoken}
-      className={`sq-slab sq-slab--${own ? 'own' : 'foe'} ${def ? 'has-unit' : ''} ${state.ace ? 'is-ace' : ''} ${state.selected ? 'is-selected' : ''} ${state.targeted ? 'is-targeted' : ''} ${state.waiting ? 'is-waiting' : ''} ${over ? 'is-over' : ''}`}
+      title={ground ? `${ground.name}: ${ground.text}` : undefined}
+      className={`sq-slab sq-slab--${own ? 'own' : 'foe'} ${ground ? (ground.good ? 'is-good' : 'is-bad') : ''} ${def ? 'has-unit' : ''} ${state.ace ? 'is-ace' : ''} ${state.selected ? 'is-selected' : ''} ${state.targeted ? 'is-targeted' : ''} ${state.waiting ? 'is-waiting' : ''} ${over ? 'is-over' : ''}`}
       style={{ '--row': rowOf(cell) + 1, '--depth': depthOf(cell) + 1 }}
       onClick={onClick}
       {...hovering(onHover, id ?? null)}
@@ -68,6 +77,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
       onDrop={own ? (e) => { e.preventDefault(); setOver(false); onDrop(e.dataTransfer.getData('text/plain')); } : undefined}
     >
       {!def && <span className="sq-slab__id">{label}</span>}
+      {!def && ground && <span className="sq-slab__ground"><GroundBadge ground={ground} /><strong>{ground.name}</strong><span>{ground.brief}</span></span>}
       {def && (
         <>
           <Sprite def={def} side={side} className="sq-slab__art" />
@@ -78,6 +88,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
           </span>
           <Exposure info={info} />
           <span className="sq-slab__info">
+            {ground && <GroundBadge ground={ground} />}
             <span className="sq-slab__name">{briefName(def.name)}</span>
             <span className="sq-slab__kind"><AttackIcon attack={def.reach} size={12} />{ATTACK_LABEL[def.reach]}<i style={{ '--type': typeMeta(def.attackType).hex }} />{typeMeta(def.attackType).label} {statsAt(def, state.level, state.ace).atk}</span>
           </span>
@@ -87,7 +98,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   );
 }
 
-function Grid({ side, cells, levelOf, ace, fixed = [], selected, targeted, waiting = null, onCell, onHover, onDrop }) {
+function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, targeted, waiting = null, onCell, onHover, onDrop }) {
   const named = names(cells);
   const columns = side === 0 ? COLUMNS : [...COLUMNS].reverse();
   return (
@@ -100,7 +111,7 @@ function Grid({ side, cells, levelOf, ace, fixed = [], selected, targeted, waiti
             cell={cell}
             id={cells[cell]}
             info={cells[cell] ? exposure(cell, named) : null}
-            state={{ selected: selected && cells[cell] === selected.id && (side === 0 || cell === selected.cell), targeted: targeted.includes(cell), waiting: waiting === 'all' || (waiting === 'swap' && Boolean(cells[cell])), level: cells[cell] && levelOf(cells[cell]), ace: Boolean(ace) && cells[cell] === ace, fixed: fixed.includes(cells[cell]) }}
+            state={{ ground: groundUnder(home, cell), selected: selected && cells[cell] === selected.id && (side === 0 || cell === selected.cell), targeted: targeted.includes(cell), waiting: waiting === 'all' || (waiting === 'swap' && Boolean(cells[cell])), level: cells[cell] && levelOf(cells[cell]), ace: Boolean(ace) && cells[cell] === ace, fixed: fixed.includes(cells[cell]) }}
             onClick={() => onCell(cell)}
             onHover={(id) => onHover(id ? { id, side, cell } : null)}
             onDrop={(id) => onDrop?.(id, cell)}
@@ -162,6 +173,7 @@ function HowItWorks() {
         <li><strong>Special charge fills a meter.</strong> A pet rolls for some every turn, and at 100 it uses its special.</li>
         <li><strong>Levels count.</strong> Each one adds Health and Attack, and makes heals, shields, burns and poison stronger.</li>
         <li><strong>Long fights stagnate.</strong> After round {TUNING.STAGNATION.AFTER}, healing and shields fade a little more every round, hits grow, and everyone loses health.</li>
+        <li><strong>Three of your squares are special.</strong> Two help whoever stands on them and one does harm. They change from fight to fight, and the enemy has none.</li>
         <li>Select any unit to light up what it can pick on the other side.</li>
         <li>Everything else is on the <a href={PAGES.rules}>rules page</a>.</li>
       </ol>
@@ -169,13 +181,14 @@ function HowItWorks() {
   );
 }
 
-function UnitCard({ focus, cells, ace, team, children }) {
+function UnitCard({ focus, cells, ace, team, home, children }) {
   const { id, side, cell } = focus;
   const def = unitDef(id);
   const isAce = (side === 0 ? ace : team.ace) === id;
   const level = side === 1 ? levelIn(team, id) : def.level;
   const stats = statsAt(def, level, isAce);
   const placed = cell !== null;
+  const ground = side === 0 && placed ? groundUnder(home, cell) : null;
   const stat = (label, value) => <div><dt>{label}</dt><dd>{value}</dd></div>;
   return (
     <aside className={`sq-panel sq-panel--${side === 0 ? 'own' : 'foe'}`}>
@@ -195,6 +208,7 @@ function UnitCard({ focus, cells, ace, team, children }) {
         {stat('Affinity defence', stats.affDef)}
       </dl>
       {placed && <ExposureText info={exposure(cell, names(side === 0 ? cells : team.cells))} />}
+      {ground && <p className={`sq-panel__ground ${ground.good ? 'is-good' : 'is-bad'}`}><GroundBadge ground={ground} /><span><strong>{ground.name}.</strong> {ground.text}</span></p>}
       <section>
         <h3>Special</h3>
         <SpecialText move={def.special} def={def} side={side} might={stats.might} />
@@ -243,13 +257,14 @@ function Peek({ focus, level, isAce, text, warning, onOpen, onRemove }) {
 /**
  *   cells, ace, fixed   your formation, its Ace, and the pets that cannot leave it
  *   team                { name, level, cells, ace } on the other side
+ *   home                the special squares on your side (rules/home.js)
  *   elsewhere           { petId: label } for pets another squad of yours is using
  *   onPlace(id, cell), onRemove(id)   return a notice when it is not allowed
  *   actions             the buttons above the unit card
  *   status              how far along your squad is, in a sentence or two
  *   children            a lesson about the other side
  */
-export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [], team, elsewhere = {}, onPlace, onRemove, actions, status, children }) {
+export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [], team, home, elsewhere = {}, onPlace, onRemove, actions, status, children }) {
   const inSheet = useMedia(NO_RAIL);
   /** Is the card, or how it works, open in its sheet? */
   const [open, setOpen] = useState(false);
@@ -280,6 +295,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
   const clickOwn = (cell) => {
     if (picked?.side === 0 && cells[cell] !== picked.id) place(picked.id, cell);
     else if (cells[cell]) setPicked(picked?.id === cells[cell] ? null : { id: cells[cell], side: 0 });
+    else if (groundUnder(home, cell)) setNotice({ text: `${groundUnder(home, cell).name}: ${groundUnder(home, cell).text}`, cells });
   };
   const clickFoe = (cell) => {
     if (!team.cells[cell]) setPicked(null);
@@ -308,7 +324,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
   const warning = notice?.cells === cells ? notice.text : '';
   const removable = focus?.side === 0 && focus.cell !== null && !fixed.includes(focus.id) ? () => { setOpen(false); remove(focus.id); } : null;
   const card = about
-    ? <UnitCard key={`${about.side}${about.id}`} focus={about} cells={cells} ace={ace} team={team}>{!inSheet && removable && <button type="button" className="sq-btn sq-btn--quiet" onClick={removable}>Take {unitDef(focus.id).name} off the grid</button>}</UnitCard>
+    ? <UnitCard key={`${about.side}${about.id}`} focus={about} cells={cells} ace={ace} team={team} home={home}>{!inSheet && removable && <button type="button" className="sq-btn sq-btn--quiet" onClick={removable}>Take {unitDef(focus.id).name} off the grid</button>}</UnitCard>
     : <HowItWorks />;
 
   return (
@@ -317,7 +333,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
         <div className="sq-field__sides">
           <div className="sq-field__own">
             <h2 className="sq-side sq-side--own">{title} <span>{count > 0 && <>Average level <b>{averageLevel(Object.values(cells), ownLevel)}</b><i /></>}{count} of {TUNING.MAX_SQUAD}</span></h2>
-            <Grid side={0} cells={cells} levelOf={ownLevel} ace={ace} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} waiting={waiting && (pickedCell || count < TUNING.MAX_SQUAD ? 'all' : 'swap')} onCell={clickOwn} onHover={hover} onDrop={place} />
+            <Grid side={0} cells={cells} levelOf={ownLevel} ace={ace} home={home} fixed={fixed} selected={picked?.side === 0 ? picked : null} targeted={aim(0)} waiting={waiting && (pickedCell || count < TUNING.MAX_SQUAD ? 'all' : 'swap')} onCell={clickOwn} onHover={hover} onDrop={place} />
           </div>
           <div>
             <h2 className="sq-side sq-side--foe">{team.name} <span>Average level <b>{averageLevel(Object.values(team.cells), foeLevel)}</b></span></h2>
@@ -361,7 +377,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
             focus={focus}
             level={focus && (focus.side === 1 ? levelIn(team, focus.id) : unitDef(focus.id).level)}
             isAce={focus && (focus.side === 0 ? ace : team.ace) === focus.id}
-            text={focus ? (hovered ? '' : focus.side === 0 ? (focus.cell ? 'Tap a cell to move it' : 'Tap a cell to place it') : '') : hint || status || 'Tap a pet to move it or to read about it.'}
+            text={focus ? (hovered ? '' : focus.side === 0 ? (focus.cell ? 'Tap a cell to move it' : 'Tap a cell to place it') : '') : warning || hint || status || 'Tap a pet to move it or to read about it.'}
             warning={warning}
             onOpen={() => setOpen(true)}
             onRemove={removable}

@@ -4,12 +4,14 @@
  */
 
 import { useState } from 'react';
-import { scoreOfEntry } from '../codex/entries.js';
+import { mvpAwards, scoreOfEntry } from '../codex/entries.js';
 import { gameTitle, recapLine, squadTitle } from './describe.js';
 import { RecapBoards, Timelines } from './Recap.jsx';
 import FightScreen from './FightScreen.jsx';
 import { ONE_COLUMN, useMedia } from './media.js';
-import { Crest, Faces, MiniGrid } from './Parts.jsx';
+import { Crest, Faces, MiniGrid, Sprite } from './Parts.jsx';
+import MvpCard, { MvpShelf } from './Mvp.jsx';
+import { unitDef } from '../rules/simulate.js';
 import { lordOf } from '../data/lords.js';
 import { PAGES } from '../routes.js';
 
@@ -18,9 +20,10 @@ const when = (at) => new Date(at).toLocaleString([], { dateStyle: 'medium', time
 function EntryRow({ entry, shown, onShow }) {
   const { own, lost, won } = scoreOfEntry(entry);
   const lord = lordOf(entry.lord);
+  const best = entry.mvp?.ranking[0];
   return (
     <button type="button" aria-pressed={shown} className={`sq-entry ${shown ? 'is-chosen' : ''}`} onClick={onShow}>
-      {lord ? <Crest lord={lord} small /> : <Faces cells={Object.fromEntries(Object.entries(entry.games[0].foe.cells).slice(0, 1))} side={1} />}
+      {lord ? <span className="sq-entry__crest"><Crest lord={lord} small />{best && <span className="sq-entry__mvp" title={`MVP: ${unitDef(best.id).name}`}><Sprite def={unitDef(best.id)} side={0} /></span>}</span> : <Faces cells={Object.fromEntries(Object.entries(entry.games[0].foe.cells).slice(0, 1))} side={1} />}
       <span className="sq-entry__text">
         <strong>{entry.name}</strong>
         <time>{when(entry.at)}</time>
@@ -30,7 +33,8 @@ function EntryRow({ entry, shown, onShow }) {
   );
 }
 
-function Entry({ entry, canWatch, onWatch }) {
+/** `times` is how many MVP awards the best pet of this match had, up to and with this one. */
+function Entry({ entry, times, canWatch, onWatch }) {
   const [index, setIndex] = useState(0);
   const [problem, setProblem] = useState(false);
   const game = entry.games[index];
@@ -56,6 +60,7 @@ function Entry({ entry, canWatch, onWatch }) {
         </div>
         {watchable && !problem && <div className="sq-verdict__actions"><button type="button" className={`sq-btn sq-btn--go ${opening ? 'is-busy' : ''}`} aria-busy={opening} onClick={watch}>{opening ? 'Opening…' : 'Watch this fight'}</button></div>}
       </header>
+      {entry.mvp && <MvpCard mvp={entry.mvp} foe={entry.name} times={times} />}
       {entry.games.length > 1 && (
         <div className="sq-tabs" role="radiogroup" aria-label="Games in this match">
           {entry.games.map((g, i) => (
@@ -66,7 +71,7 @@ function Entry({ entry, canWatch, onWatch }) {
         </div>
       )}
       {game.stats
-        ? <RecapBoards stats={game.stats} rounds={game.rounds} titles={[title, game.foe.name]} />
+        ? <RecapBoards mvp={entry.mvp?.ranking[0]} stats={game.stats} rounds={game.rounds} titles={[title, game.foe.name]} />
         : (
           <div className="sq-codex__lineups">
             <MiniGrid cells={game.squad.cells} ace={game.squad.ace} side={0} title={title} />
@@ -96,10 +101,13 @@ export default function CodexScreen({ codex, first }) {
   /** Says whether there was anything to show. */
   const play = async (saved, index, title) => {
     const beats = await watch(saved.id, index);
-    if (beats) setReplay({ beats, title, team: saved.games[index].foe });
+    if (beats) setReplay({ beats, title, team: saved.games[index].foe, home: saved.games[index].squad.home });
     return Boolean(beats);
   };
   const close = () => setReplay(null);
+  const awards = mvpAwards(entries);
+  /** Newest first, so everything from this one on had happened by then. */
+  const timesBy = ({ mvp }, at) => mvp && mvpAwards(entries.slice(at)).find(([pet]) => pet === mvp.ranking[0].id)?.[1];
 
   if (!entries.length) {
     return (
@@ -119,13 +127,14 @@ export default function CodexScreen({ codex, first }) {
         {!(onePage && entry) && (
           <nav className="sq-codex__list" aria-label="Saved fights">
             <h2>Codex <span>{entries.length} saved</span></h2>
+            <MvpShelf awards={awards} />
             {entries.map((e) => <EntryRow key={e.id} entry={e} shown={e === entry} onShow={() => show(e.id)} />)}
           </nav>
         )}
         {entry && (
           <div>
             {onePage && <button type="button" className="sq-back" onClick={() => show(null)}>‹ All saved fights</button>}
-            <Entry key={entry.id} entry={entry} canWatch={canWatch} onWatch={play} />
+            <Entry key={entry.id} entry={entry} times={timesBy(entry, entries.indexOf(entry))} canWatch={canWatch} onWatch={play} />
           </div>
         )}
       </div>

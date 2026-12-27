@@ -30,14 +30,14 @@ function Status({ id, icon = id, hex, kind = 'good', label, amount, children }) 
   );
 }
 
-/** `guards` are the badges its passives earn it where it stands (poses.js). */
-export function UnitInfo({ unit, guards = [] }) {
+/** `guards` are the badges its passives earn it where it stands (poses.js), and `ground` is the special square it stands on. */
+export function UnitInfo({ unit, guards = [], ground = null }) {
   const def = unitDef(unit.id);
   const level = def.decoy ? null : levelOf(def, unit);
   const { might } = statsAt(def, level ?? 1, unit.ace);
   const { special: move } = def;
   const statuses = STATUS_ORDER.filter((key) => key in unit.status);
-  const nothing = !statuses.length && !unit.shield && !guards.length && !unit.ready && !Object.keys(unit.tallies ?? {}).length;
+  const nothing = !statuses.length && !unit.shield && !guards.length && !unit.ready && !Object.keys(unit.tallies ?? {}).length && !ground;
   return (
     <div className={`sq-info sq-info--${unit.side === 0 ? 'own' : 'foe'}`}>
       <header>
@@ -55,6 +55,7 @@ export function UnitInfo({ unit, guards = [] }) {
           {!unit.alive ? <p>Knocked out.</p> : nothing ? <p>Nothing is affecting it.</p> : (
             <ul className="sq-info__statuses">
               {unit.ready && <Status id="special" hex="#d9940f" label="Special ready.">Its next action is {move.name}.</Status>}
+              {ground && <Status id={ground.icon} hex={ground.hex} kind={ground.good ? 'good' : 'weak'} label={`${ground.name}.`}>{ground.text}</Status>}
               {unit.shield > 0 && <Status id="shield" hex="#2f9fe0" label="Shield" amount={unit.shield}>Blocks that much damage.</Status>}
               {Object.entries(unit.tallies ?? {}).map(([key, count]) => {
                 const { icon, hex, label, most, say } = PASSIVES[key].tally;
@@ -97,7 +98,7 @@ const WIDEST = 610;
 const EDGE = 10;
 
 /** The same beside the unit, on the side with more room, for a mouse that rests on it. */
-export function UnitCard({ arena, unit, guards }) {
+export function UnitCard({ arena, unit, guards, ground }) {
   const wide = arena.width * arena.scale;
   const x = arena.unit(unit).x * arena.scale;
   const left = x < wide / 2;
@@ -106,7 +107,7 @@ export function UnitCard({ arena, unit, guards }) {
   const line = arena.tall ? 'center' : ['flex-start', 'center', 'flex-end'][rowOf(unit.cell)];
   return (
     <div className="sq-hovercard" style={{ justifyContent: line, width: Math.min(WIDEST, room), ...(left ? { left: x + reach } : { right: wide - x + reach }) }}>
-      <UnitInfo unit={unit} guards={guards} />
+      <UnitInfo unit={unit} guards={guards} ground={ground} />
     </div>
   );
 }

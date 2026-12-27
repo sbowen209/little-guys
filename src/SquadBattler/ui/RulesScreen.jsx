@@ -10,6 +10,7 @@ import { ELEMENT_META } from '../rules/types.js';
 import { TUNING as T } from '../rules/tuning.js';
 import { AFFINITY_CHART } from '../../Pets/data/constants.js';
 import { ENEMIES } from '../data/enemies.js';
+import { GROUND } from '../data/ground.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { PETS } from '../data/pets.js';
 import { REGIONS } from '../data/regions.js';
@@ -19,12 +20,13 @@ import { ATTACK_LABEL, STATUS_ORDER, isHit, moveEffects, percent, powerText, sha
 import { Die } from './Dice.jsx';
 import { SCREEN_ORDER } from './layout.js';
 import { AttackChip, AttackIcon, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
-import { StatusBadge } from './Badge.jsx';
+import Badge, { StatusBadge } from './Badge.jsx';
+import { MvpRules } from './Mvp.jsx';
 import './badge.css';
 import './rules.css';
 
 const SECTIONS = [
-  ['field', 'The field'], ['round', 'A round'], ['damage', 'Damage'], ['dice', 'Dice'], ['roles', 'Unit types'], ['keywords', 'Keywords'], ['special', 'Specials'], ['long', 'Long fights and levels'], ['pets', 'Pets'],
+  ['field', 'The field'], ['home', 'Home field'], ['round', 'A round'], ['damage', 'Damage'], ['dice', 'Dice'], ['roles', 'Unit types'], ['keywords', 'Keywords'], ['special', 'Specials'], ['long', 'Long fights and levels'], ['mvp', 'Match MVP'], ['pets', 'Pets'],
 ];
 
 function Section({ id, title, children }) {
@@ -121,6 +123,20 @@ export default function RulesScreen({ onOpen }) {
         </ul>
       </Section>
 
+      <Section id="home" title="Home field">
+        <p>You fight at home. In every fight three of your nine squares are special: two help and one does harm. You see them before you place your pets, and the enemy has none.</p>
+        <p>A square works for whichever pet of yours stands on it at that moment. A pet that is moved in a fight leaves it behind, and may land on another one. Decoys and minions gain nothing from them.</p>
+        <p>In the league every game has its own three squares. In a single fight they are always the same against the same team.</p>
+        {[[true, 'Good squares'], [false, 'Bad squares']].map(([good, title]) => (
+          <Fragment key={title}>
+            <h3>{title}</h3>
+            <dl className="sq-rule__words">{Object.entries(GROUND).filter(([, ground]) => ground.good === good).map(([key, { icon, hex, name, text }]) => (
+              <div key={key}><dt><Badge icon={icon} hex={hex} kind={good ? 'good' : 'weak'} />{name}</dt><dd>{text}</dd></div>
+            ))}</dl>
+          </Fragment>
+        ))}
+      </Section>
+
       <Section id="round" title="A round">
         <ol className="sq-rule__steps">
           <li><strong>The round starts.</strong> Passives that go off every round do so now, and then a storm strikes if there is one.</li>
@@ -210,6 +226,11 @@ export default function RulesScreen({ onOpen }) {
         <p><strong>Stagnation</strong> ends fights that will not end. It begins after round {T.STAGNATION.AFTER}. Every round from then on, healing and shields lose another {percent(T.STAGNATION.STEP)}, hits do another {percent(T.STAGNATION.STEP)} more, and everyone loses another {percent(T.STAGNATION.DRAIN)} of their full health at the end of the round.</p>
         <p><strong>Each level</strong> adds about {percent(T.LEVEL_HEALTH)} Health and {percent(T.LEVEL_ATTACK)} Attack, and makes heals, shields, Burn, Poison and Bleed about {percent(T.LEVEL_FLAT)} stronger. Some pets grow faster than others. Defences and Special charge stay the same.</p>
         <p><strong>An Ace</strong> has {percent(T.ACE.hp - 1)} more Health and {percent(T.ACE.atk - 1)} more Attack. In the league every team has one.</p>
+      </Section>
+
+      <Section id="mvp" title="Match MVP">
+        <p>When a league match is over, the pet with the most points is its most valuable pet. It can be from either side.</p>
+        <MvpRules />
       </Section>
 
       <Section id="pets" title="Pets">

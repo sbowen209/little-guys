@@ -5,7 +5,8 @@
  *
  *   simulate({ teamA, teamB, seed, record }) -> { winner, rounds, actions, stats, beats }
  *
- * A team is a list of { id, cell, level, ace }, where id is a pet or enemy. Without a level,
+ * A team is a list of { id, cell, level, ace, home }, where id is a pet or enemy. `home` is the special
+ * squares of its side (rules/home.js), the same for the whole team. Without a level,
  * The farm pets fight at their own (data/pets.js) and wild ones at 1. With record:false
  * nothing is saved but the outcome, which is what the balance tests use.
  *
@@ -67,13 +68,13 @@ export const unitDef = (id) => PETS[id] ?? ENEMIES[id] ?? DECOYS[id] ?? MINIONS[
 /** A leaping attack can only go on for so long. */
 const MOST_LEAPS = 12;
 
-const createUnit = ({ id, cell, level, ace = false, owner = null }, side) => {
+const createUnit = ({ id, cell, level, ace = false, owner = null, home = null }, side) => {
   const def = unitDef(id);
   if (!def) throw new Error(`Unknown unit "${id}"`);
   const stats = statsAt(def, level ?? def.level, ace);
   return {
     uid: `${side === 0 ? 'a' : 'b'}${cell}`,
-    id, side, cell, ace, def_: def, decoy: Boolean(def.decoy), minion: Boolean(def.minion),
+    id, side, cell, ace, home, def_: def, decoy: Boolean(def.decoy), minion: Boolean(def.minion),
     level: level ?? def.level, owner,
     name: def.name, passives: def.passives,
     attackType: def.attackType, defenceType: def.defenceType, kind: def.kind,

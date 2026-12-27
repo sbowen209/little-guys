@@ -85,8 +85,9 @@ function LordCard({ lord, rank, record, result, children }) {
         <summary>How a league match works</summary>
         <p>You bring two squads against the lord&apos;s two teams, and choose which team each one meets.</p>
         <p>Each squad is given two of your pets at random that have to play. One of them is its Ace. You pick the other three, and a pet can only be in one of the two squads.</p>
+        <p>In every game three of your squares are special, two good and one bad. You see them before you place your pets.</p>
         <p>At 1–1 there is a tiebreaker. Only its Ace is drawn. The other four places are free, for any of your ten pets.</p>
-        <p>When the match is over, you decide whether it counts.</p>
+        <p>When the match is over, its most valuable pet is named, and you decide whether the match counts.</p>
       </details>
     </section>
   );

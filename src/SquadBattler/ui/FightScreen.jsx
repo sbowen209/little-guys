@@ -5,6 +5,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { unitDef } from '../rules/simulate.js';
+import { groundUnder } from '../rules/home.js';
 import { ELEMENT_META } from '../rules/types.js';
 import { STATUSES } from '../data/statuses.js';
 import { arenaFor } from './layout.js';
@@ -183,6 +184,9 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
     setReading(null);
   };
 
+  /** The special square of yours a pet stands on. A decoy or a minion gains nothing from one. */
+  const groundOf = (unit) => (unit.side === 0 && !unit.decoy && !unit.minion ? groundUnder(fight.home, unit.cell) : null);
+
   const past = useMemo(() => pastOf(fight.beats), [fight]);
 
   const effects = [index - 1, index].filter((i) => i === index || fight.beats[i]?.quick);
@@ -202,7 +206,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             <Terrain arena={arena} units={beat.units} surge={past[index].swamp} />
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
             {beat.weather?.map(({ side, full }) => <Clouds key={side} arena={arena} side={side} full={full} />)}
-            <Floor arena={arena} beat={beat} byUid={byUid} />
+            <Floor arena={arena} beat={beat} byUid={byUid} home={fight.home} />
             <Bond arena={arena} units={beat.units} />
             {shown && <span className="sq-pointed" style={{ left: arena.unit(shown).x, top: arena.unit(shown).y + 44 }} />}
             {/* An effect goes when the next beat comes. Only if its beat was too short to show it, it stays for one more. */}
@@ -239,10 +243,10 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
           <Dock beat={beat} byUid={byUid} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} touch={phone} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: skip }} />
         </div>
       </div>
-      {shown && <UnitCard arena={arena} unit={shown} guards={guardsOf(shown, sides[shown.side])} />}
+      {shown && <UnitCard arena={arena} unit={shown} ground={groundOf(shown)} guards={guardsOf(shown, sides[shown.side])} />}
       {reading && (
         <Sheet label={unitDef(byUid.get(reading.uid).id).name} onClose={closeReading} turned={turned} className="sq-sheet--unit">
-          <UnitInfo unit={byUid.get(reading.uid)} guards={guardsOf(byUid.get(reading.uid), sides[byUid.get(reading.uid).side])} />
+          <UnitInfo unit={byUid.get(reading.uid)} ground={groundOf(byUid.get(reading.uid))} guards={guardsOf(byUid.get(reading.uid), sides[byUid.get(reading.uid).side])} />
         </Sheet>
       )}
       {undecided && <FullScreenPrompt onChoose={(on) => { chooseFullScreen(on); setPaused(false); }} />}

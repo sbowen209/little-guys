@@ -5,8 +5,11 @@ import { umbraOddsSoon } from '../rules/odds.js';
 import { recapLine } from './describe.js';
 import { RecapBoards, Timelines } from './Recap.jsx';
 
-/** `fight` is a finished simulation plus the two line-ups it was given, as `sides`. */
-export default function ResultScreen({ fight, team, title = 'Your squad', headline, children }) {
+/**
+ * `fight` is a finished simulation plus the two line-ups it was given, as `sides`. When it was the last of a league
+ * match, `award` is the card for its most valuable pet, and `mvp` marks that pet in the recap.
+ */
+export default function ResultScreen({ fight, team, title = 'Your squad', headline, mvp, award, children }) {
   const won = fight.winner === 0;
   const [odds, setOdds] = useState(null);
   useEffect(() => umbraOddsSoon(fight.sides, setOdds), [fight.sides]);
@@ -21,7 +24,8 @@ export default function ResultScreen({ fight, team, title = 'Your squad', headli
         </div>
         <div className="sq-verdict__actions">{children}</div>
       </header>
-      <RecapBoards stats={fight.stats} rounds={fight.rounds} titles={[title, team.name]} />
+      {award}
+      <RecapBoards mvp={mvp} stats={fight.stats} rounds={fight.rounds} titles={[title, team.name]} />
     </main>
   );
 }

@@ -80,6 +80,7 @@ export default function MatchScreen({ match, onChange, onFight, onDiscard, onBac
         ace={squad.ace}
         fixed={squad.fixed}
         team={opponentOf(match, shown)}
+        home={squad.home}
         elsewhere={elsewhere}
         onPlace={(id, cell) => attempt(placePet(match, shown, id, cell))}
         onRemove={(id) => attempt(benchPet(match, shown, id))}

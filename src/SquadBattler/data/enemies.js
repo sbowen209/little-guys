@@ -199,6 +199,6 @@ export const WILD_IDS = Object.keys(ENEMIES).filter((id) => !ENEMIES[id].variant
 /** A pet's level in a team: its own when the team has `raised` it, or else the team's. */
 export const levelIn = ({ level, raised }, id) => raised?.[id] ?? level;
 
-/** A team, or one of your own squads, in the form simulate() takes. Only league teams have an `ace`. */
+/** A team, or one of your own squads, in the form simulate() takes. Only league teams have an `ace`, and only your squads special squares (`home`). */
 export const teamSlots = (team) =>
-  Object.entries(team.cells).map(([cell, id]) => ({ id, cell: Number(cell), level: levelIn(team, id), ace: id === team.ace }));
+  Object.entries(team.cells).map(([cell, id]) => ({ id, cell: Number(cell), level: levelIn(team, id), ace: id === team.ace, ...(team.home && { home: team.home }) }));

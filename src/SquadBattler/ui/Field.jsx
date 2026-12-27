@@ -2,8 +2,10 @@
 
 import { memo } from 'react';
 import { CELLS, areAdjacent } from '../rules/grid.js';
+import { groundUnder } from '../rules/home.js';
 import { isHelp } from './describe.js';
 import { sideOf } from './layout.js';
+import StatusIcon from './StatusIcon.jsx';
 
 /** Help is green. Harm is the colour of the side it comes from. */
 const HELP = '#2fae6b';
@@ -15,17 +17,29 @@ const helps = (beat) => (beat.move ? isHelp(beat) : Boolean(beat.actor) && sideO
 const sideClass = (side) => (side === 0 ? 'sq-tile--own' : 'sq-tile--foe');
 const pointsOf = (corners) => corners.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
-/** The slabs themselves. `down` lists the cells of knocked-out units, the only thing that changes them. */
-const Slabs = memo(function Slabs({ arena, down }) {
+/** A special square's picture, painted on the sand in the near corner behind the pet: anywhere else the pet or its bars would hide it. */
+const PAINTED = 44;
+const paintAt = (corners) => {
+  const [near, far, farLow, nearLow] = corners;
+  const across = (a, b, u) => [0, 1].map((i) => a[i] + (b[i] - a[i]) * u);
+  return across(across(near, far, 0.84), across(nearLow, farLow, 0.84), 0.83);
+};
+
+/** The slabs themselves. `down` lists the cells of knocked-out units, the only thing that changes them. `home` are your special squares. */
+const Slabs = memo(function Slabs({ arena, down, home }) {
   const fallen = down.split(' ');
   return (
     <svg className="sq-layer sq-floor" viewBox={`0 0 ${arena.width} ${arena.height}`}>
       {[0, 1].map((side) => CELLS.map((cell) => {
         const key = `${side}${cell}`;
         const { x, y } = arena.centre(side, cell);
+        const corners = arena.corners(side, cell);
+        const ground = side === 0 ? groundUnder(home, cell) : null;
+        const [px, py] = paintAt(corners);
         return (
-          <g key={key} className={`sq-tile ${sideClass(side)} ${fallen.includes(key) ? 'is-down' : ''}`}>
-            <polygon points={pointsOf(arena.corners(side, cell))} />
+          <g key={key} className={`sq-tile ${sideClass(side)} ${fallen.includes(key) ? 'is-down' : ''} ${ground ? (ground.good ? 'is-good' : 'is-bad') : ''}`}>
+            <polygon points={pointsOf(corners)} />
+            {ground && <g className="sq-tile__ground" transform={`translate(${(px - PAINTED / 2).toFixed(1)} ${(py - PAINTED * 0.36).toFixed(1)}) scale(1 0.72)`}><StatusIcon of={ground.icon} size={PAINTED} /></g>}
             {fallen.includes(key) && <text x={x} y={y + 40}>KO</text>}
           </g>
         );
@@ -47,7 +61,7 @@ const Light = memo(function Light({ arena, side, cell, kind, colour }) {
   );
 });
 
-export function Floor({ arena, beat, byUid }) {
+export function Floor({ arena, beat, byUid, home }) {
   const down = beat.units.filter((u) => !u.alive).map((u) => `${u.side}${u.cell}`).sort().join(' ');
   const colour = helps(beat) ? HELP : SIDE[beat.actor ? sideOf(beat.actor) : 1];
   const target = beat.target ? byUid.get(beat.target).cell : null;
@@ -55,7 +69,7 @@ export function Floor({ arena, beat, byUid }) {
   const lit = beat.type === 'round' ? [] : beat.cells ?? [];
   return (
     <>
-      <Slabs arena={arena} down={down} />
+      <Slabs arena={arena} down={down} home={home} />
       {actor?.alive && !(actor.side === beat.cellSide && lit.includes(actor.cell)) && <Light arena={arena} side={actor.side} cell={actor.cell} kind="is-acting" />}
       {[...new Set(lit)].map((cell) => <Light key={`${beat.cellSide}${cell}`} arena={arena} side={beat.cellSide} cell={cell} kind={cell === target ? 'is-lit is-target' : 'is-lit'} colour={colour} />)}
     </>

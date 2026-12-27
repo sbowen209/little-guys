@@ -54,6 +54,7 @@
 import { CELLS, areAdjacent, cellAt, depthOf, rowOf } from '../rules/grid.js';
 import { flat } from '../rules/levels.js';
 import { TUNING as T } from '../rules/tuning.js';
+import { GROUND } from './ground.js';
 import { ROLE } from '../../Pets/data/constants.js';
 
 const percent = (n) => `${Math.round(n * 100)}%`;
@@ -742,7 +743,12 @@ export const textOf = (id, might = 1) => {
   return typeof text === 'function' ? text((n) => flat({ might }, n)) : text;
 };
 
-const listOf = (unit) => unit.passives.map((id) => PASSIVES[id]);
+/** Its passives, and the special square it stands on (ground.js), which works like one more. */
+const listOf = (unit) => {
+  const own = unit.passives.map((id) => PASSIVES[id]);
+  const ground = unit.home?.[unit.cell];
+  return ground ? [...own, GROUND[ground]] : own;
+};
 
 /** Run a hook on every passive that has it. */
 export const fire = (unit, hook, args) => {

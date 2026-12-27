@@ -2,12 +2,16 @@
 
 import { useCallback, useState } from 'react';
 import { simulate } from './rules/simulate.js';
+import { homeFor } from './rules/home.js';
 import { teamSlots } from './data/enemies.js';
 import { LORD_TEAMS } from './data/lords.js';
 import { singleEntry } from './codex/entries.js';
 import SetupScreen from './ui/SetupScreen.jsx';
 import FightScreen from './ui/FightScreen.jsx';
 import ResultScreen from './ui/ResultScreen.jsx';
+
+/** Against the same team your special squares are always the same, so you can try again and improve. */
+const homeAgainst = (team) => homeFor(team.id);
 
 const newSeed = () => (Math.random() * 0xffffffff) >>> 0;
 
@@ -20,8 +24,9 @@ export default function SingleFights({ saved, onChange, onCount, onSave, onRecap
 
   // A fight keeps its own squad and team, because a cloud save can change `saved` while it plays.
   const start = (cells, against) => {
-    const sides = { teamA: teamSlots({ cells }), teamB: teamSlots(against) };
-    setFight({ ...simulate({ ...sides, seed: newSeed() }), sides, cells, team: against, counted: false, entryId: null });
+    const home = homeAgainst(against);
+    const sides = { teamA: teamSlots({ cells, home }), teamB: teamSlots(against) };
+    setFight({ ...simulate({ ...sides, seed: newSeed() }), sides, cells, home, team: against, counted: false, entryId: null });
     setScreen('fight');
   };
 
@@ -61,6 +66,7 @@ export default function SingleFights({ saved, onChange, onCount, onSave, onRecap
       squad={saved.squad}
       setSquad={(squad) => onChange({ squad })}
       team={team}
+      home={homeAgainst(team)}
       setTeamId={(teamId) => onChange({ teamId })}
       record={saved.record}
       onFight={() => start(saved.squad, team)}

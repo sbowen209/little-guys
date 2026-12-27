@@ -7,11 +7,13 @@ import { useCallback, useState } from 'react';
 import { simulate } from './rules/simulate.js';
 import { isDecider, isOver, lineup, newMatch, nextGame, opponentOf, recordGame, scoreOf, wonMatch } from './rules/league.js';
 import { lordOf } from './data/lords.js';
-import { matchEntry } from './codex/entries.js';
+import { matchMvp } from './rules/mvp.js';
+import { matchEntry, mvpAwards } from './codex/entries.js';
 import LeagueScreen from './ui/LeagueScreen.jsx';
 import MatchScreen from './ui/MatchScreen.jsx';
 import FightScreen from './ui/FightScreen.jsx';
 import ResultScreen from './ui/ResultScreen.jsx';
+import MvpCard from './ui/Mvp.jsx';
 import { gameTitle, squadTitle } from './ui/describe.js';
 
 const newSeed = () => (Math.random() * 0xffffffff) >>> 0;
@@ -28,11 +30,12 @@ const headlineOf = ({ match, index }) => {
 /**
  *   store       the open matches (useLeagueStore.js)
  *   results     the shared count of matches against each lord
+ *   entries     what is in the Codex, to count MVP awards
  *   challenge   a lord to go straight to, from the home page
  *   onSave(entry, won)   writes a match to the Codex and counts it
  *   onRecap(id)          opens a page of the Codex
  */
-export default function League({ store, results, challenge, onSave, onReset, onRecap, shared }) {
+export default function League({ store, results, entries, challenge, onSave, onReset, onRecap, shared }) {
   const { open, keep, discard } = store;
   const [lordId, setLordId] = useState(challenge);
   const [screen, setScreen] = useState(() => (challenge && open[challenge] && !isOver(open[challenge]) ? 'match' : 'ladder'));
@@ -68,7 +71,7 @@ export default function League({ store, results, challenge, onSave, onReset, onR
     const seed = newSeed();
     const played = simulate({ ...sides, seed });
     const match = recordGame(before, { won: played.winner === 0, seed });
-    setFight({ ...played, sides, match, index, team: opponentOf(match, index) });
+    setFight({ ...played, sides, match, index, home: before.squads[index].home, team: opponentOf(match, index), mvp: isOver(match) ? matchMvp(match) : null });
     keep(match);
     setScreen('fight');
   };
@@ -80,8 +83,17 @@ export default function League({ store, results, challenge, onSave, onReset, onR
     return <FightScreen key={fight.seed} fight={fight} team={fight.team} title={squadTitle(fight.index)} startSpeed={speed} onDone={finish} onLeave={showResult} />;
   }
   if (screen === 'result') {
+    const { mvp } = fight;
+    const before = mvp && mvpAwards(entries).find(([id]) => id === mvp.ranking[0].id);
     return (
-      <ResultScreen fight={fight} team={fight.team} title={squadTitle(fight.index)} headline={headlineOf(fight)}>
+      <ResultScreen
+        fight={fight}
+        team={fight.team}
+        title={squadTitle(fight.index)}
+        headline={headlineOf(fight)}
+        mvp={mvp?.ranking[0]}
+        award={mvp && <MvpCard mvp={mvp} foe={lordOf(fight.match.lord).name} times={(before?.[1] ?? 0) + 1} celebrate />}
+      >
         {isOver(fight.match) ? (
           <>
             <button type="button" className="sq-btn sq-btn--go" onClick={() => settle(fight.match)}>Save to the Codex</button>

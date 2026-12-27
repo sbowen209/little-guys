@@ -35,6 +35,28 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
   - Celery (Supergrass, the Sea of Thieves, attacks and defends as Water): **Slice and Dice**: a random mark, then Slice wounds health and shield alike, leaves Bleed and becomes Dice, and Dice strips buffs, leaves a Mortal Wound and becomes Slice. **Sharpen**: each blade 50% a round; one gives 50% more damage to its mark, which it goes for first; both give two attacks on the same target; neither gives a fit and 1 Weaken. **X-Saber** hits the X of the board, or, with nobody there, Celery throws a fit: no more special charge, and 50% more damage dealt and taken for the rest of the fight.
 - Weasel Wheeler adds Shunt with every third basic attack (the owner, 2026-12-25), as long as it is not too strong.
 
+### Home Field Advantage, asked for by the owner on 2026-12-27
+Three of the nine squares on your side are special in every fight, two good and one bad. Only your side has them, and they are there to make placing pets more of a choice (the owner, who gave +15% damage as an example).
+- The squares are data in `data/ground.js`, and `rules/home.js` draws them. A square works like one more passive of whoever stands on it, with the same hooks, so the engine knows nothing about them. Fights without squares are exactly as they were, so the tier list and the lords' season still hold.
+
+Not confirmed:
+- **The eight squares**, a good and a bad one of four sorts: High Ground and Soft Sand (15% more or less damage), Hay Bales and Open Ground (15% less or more damage taken), Clover and Brambles (2% of full health a round), Spring and Dry Well (8 special charge a round).
+  The three of a fight are always of three different sorts. Under a random pet a good one is worth 2 to 3 more wins in 100 fights, and a bad one 2 to 5 fewer.
+- **A square counts for who stands on it at that moment.** A pet that is moved leaves it behind. Decoys and minions gain nothing.
+- **In the league** every game has its own three, seen before you place anyone. **Single fights** have them too, always the same against the same team. A match that was already open gets them for the games still to play.
+- Nobody is put on a bad square by Fill, Suggest or the draw.
+- **The lords are a little easier**: in games against the first six, someone who tries a few layouts first won about 44% instead of 40%, give or take 3. No lord was changed, and the shares under "How hard they are" are from before.
+
+### The match MVP, asked for by the owner on 2026-12-27
+At the end of every league match its most valuable pet is named, with what it did, its points and the two pets behind it. It is kept in the Codex, which also counts the awards of your own pets. `rules/mvp.js` works it out from the recording of each game, so it changes nothing about fights.
+- Everything a pet does is counted as damage: a turn it cost the enemy is worth what an average turn does. An average pet gets 100 points for a game. `tests/mvp.mjs` measures how well that fits: points go with a pet's power at 0.87, where 1 would be perfect.
+
+Not confirmed:
+- **It can be from either side.** The side that won the match gets 15 points each, and 90% of MVPs are from it. When none of the first three is yours, your own best pet is shown too.
+- **The weights** (`MVP`): healing and shields count half, damage taken 1.2, a knockout 2.5 average actions. They were chosen so that points follow power, and so that healers and tanks win it sometimes: 4% and 5% of matches, against 75% for the two kinds of attacker.
+- **A pet that played twice** gets its better game and a tenth of the other. In matches of three games the MVP played twice 92% of the time.
+- Matches saved before this have no MVP.
+
 ## Balance
 - **The words in the notes are a guide, not numbers** (the owner and the friend, 2026-12-26): "way too strict with the numbers", "you don't have to make things so uniform". Two pets that both say "medium"
   should not have the same stat, only stats that are somewhat close, and nobody's two defences should be equal. Play with every number, in stats, moves and passives, a chance the notes give included, until the pet feels right and is as strong as its
@@ -95,7 +117,7 @@ Not confirmed:
 - Thunder Mane's Lightning-Fang does more by itself and less for every Stun Counter, because it beat teams with Peanut far too often.
 
 Not confirmed:
-- **The Badger's second passive is called Hold the Line.** The notes call both that and its special Steel Curtain. Its tier is empty in the notes, and it is at 5.3, a B like Cream Hog.
+- **The Badger's second passive is called Hold the Line.** The notes call both that and its special Steel Curtain. Its tier is empty in the notes, and it is at 5.4, a B like Cream Hog. **The owner wants it down at C-, about 4.2** (2026-12-27): see `NEXT.md`.
 - **Numbers that differ from the notes**, because with those the pets were far too strong (Royal Grouse 12.7, Solar Mane 10.2, the pair 9.9): Sun Spot blinds half the time instead of always, and Loving Husband takes 15% off, or 25% side by side, instead of 25% and 50%.
   Lovey and Dovey have a low Special charge, because each special counts for two when they stand together. Goose Goons have less Attack than "medium", and Knighting adds 8% to every stat.
 - **Minions** (`data/minions.js`) are not pets: heals that pick someone and Big Softy pass them by, knocking one out feeds nobody, and they cannot hold a fight alone. Their damage counts for Royal Grouse. The Goons' special has no name in the notes and is called Royal Service.
@@ -207,6 +229,7 @@ Not confirmed:
 - **Badges** only take the room between two health bars. Upright they can stand in two columns.
 - **Curse** is a small moon over the back, without the purple haze. **Strength and Weaken** are two chevrons beside the pet.
 - **Watthog's lightning** has the colours of Peanut's, and lightning flickers twice instead of three times: no more than two flashes in a second anywhere new.
+- **The name of a special takes two lines when it is long** (the owner saw them run off the screen of a phone, 2026-12-27). Siphon Shunt Spectacle and Knighting Ceremony did.
 - Virgil's other pets, and the bites of Fuzzy and the Physical Hellhound, still have their old look.
 
 ### Making effects cover the pets less, approved by the owner on 2026-12-25
@@ -248,6 +271,7 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 | `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. About a minute, or 5 with `--save`. `--tune 6` suggests new stats, `--save` rewrites `data/measured.js` |
 | `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 8 minutes, or 1 with `--teams`. `--tune 4` suggests new growth |
 | `node src/SquadBattler/tests/lords.mjs` | how hard each lord is for you, about 9 minutes. `--season` plays the lords against each other and rewrites `data/standings.js` |
+| `node src/SquadBattler/tests/mvp.mjs` | whether the MVP of a match deserves it. Half a minute. Run it after changing `MVP`, or a lot of pets |
 | `node src/SquadBattler/tests/balance.mjs`, `roles.mjs` | five fixed teams and formations; whether roles feel right |
 | `node src/SquadBattler/tools/small-art.mjs` | run after adding or changing a sprite, or a test fails |
 
