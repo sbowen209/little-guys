@@ -4,13 +4,14 @@
  */
 
 const FROM = {
-  Supergrass: ['lovey', 'dovey', 'fish_sticks', 'celery', 'peanut', 'syrup'],
-  'Sky Islands': ['birthday_phoenix'],
+  Supergrass: ['lovey', 'dovey', 'fish_sticks', 'celery', 'peanut', 'syrup', 'birthday_phoenix'],
+  'parts unknown': ['fruit_punch'],
   Eldrazi: ['fluffy', 'fuzzy', 'hellhound_affinity', 'hellhound_physical', 'necrodoodle'],
   Konga: [
-    'fruit_punch', 'cerberus', 'emboar', 'thunder_lion', 'watthog', 'dragon_turtle', 'balto', 'felightning', 'mosstiff', 'terror_terrier',
+    'cerberus', 'emboar', 'thunder_lion', 'watthog', 'dragon_turtle', 'balto', 'felightning', 'mosstiff', 'terror_terrier',
     'mega_chicken', 'wild_cat', 'gnollbacabra', 'bone_boar', 'milk_truck', 'scruffy', 'quillbacabra', 'famine_wolf', 'punchadillo', 'bellybummer',
-    'cream_hog', 'ironback_badger', 'solar_mane', 'royal_grouse', 'hellberus', 'madcap',
+    'cream_hog', 'ironback_badger', 'solar_mane', 'royal_grouse', 'jackalope', 'clay_pigeon', 'cockatrice', 'stellar_peacock', 'hellberus', 'madcap', 'cupig', 'foxy',
+    'punchadillo_creed', 'honey_badger', 'man_boar_pig', 'ice_mane', 'darkwing_duck', 'cavacabra',
   ],
 };
 

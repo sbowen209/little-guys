@@ -16,7 +16,7 @@ import { Flash } from './Sky.jsx';
 import { LOOKS } from './looks.js';
 import Moments from './Moments.jsx';
 import { Passage, Strike } from './Strikes.jsx';
-import { LIGHT, lightning, range } from './shapes.js';
+import { HEART, KI, LIGHT, PARTY, SPARKLE, around, lightning, range, star } from './shapes.js';
 
 /** Fire on screen is orange. The colour of its type is closer to pink. */
 const flying = (move) => (move.type === 'FIRE' && !move.tint ? '#fb7a1e' : moveColour(move));
@@ -47,12 +47,32 @@ function Burst({ type = 'PHYSICAL', big }) {
   );
 }
 
-const PARTY = ['#f472b6', '#facc15', '#4ade80', '#38bdf8', '#a78bfa', '#fb923c'];
 
 const MARKS = {
   burst: Burst,
   slice: SliceCut,
   dice: DiceCut,
+  /** Cupig: whatever it was, it lands like a cushion. */
+  bonk: () => (
+    <>
+      <g className="fx-pow nw-bonk" strokeLinejoin="round">
+        {[['#8a1f57', 33], ['#ffd6ea', 26.5]].map(([tone, r]) => <g key={tone} fill={tone}>{range(8).map((i) => { const { x, y } = around(i, 8, 50, 0.2); return <circle key={i} cx={90 + x} cy={90 + y} r={r * 0.82} />; })}</g>)}
+        <circle cx="90" cy="90" r="37" fill="none" stroke="#ff9fd2" strokeWidth="6" strokeDasharray="17 12" strokeLinecap="round" />
+      </g>
+      <g transform="translate(90 90)">{range(6).map((i) => { const { x, y } = around(i, 6, 88, 0.5); return <path key={i} className="fx-bit" d={HEART} fill={i % 2 ? '#ff7fbf' : '#ffd6ea'} stroke="#8a1f57" strokeWidth="2.6" strokeLinejoin="round" style={{ '--x': `${x.toFixed(0)}px`, '--y': `${(y - 14).toFixed(0)}px`, '--spin': `${i % 2 ? 24 : -24}deg`, '--size': 1.1 }} />; })}</g>
+    </>
+  ),
+  /** Punchadillo Creed: everything goes dark, and there are stars. */
+  lightsout: () => (
+    <>
+      <g className="fx-pow nw-bonk" strokeLinejoin="round">
+        <path d={star(12, 100, 66, 0.1)} fill="#14101f" />
+        <path d={star(12, 86, 56, 0.1)} fill="#e0262c" />
+        <path d={star(12, 68, 46, 0.1)} fill="#fff27a" />
+      </g>
+      <g transform="translate(90 90)">{range(8).map((i) => { const { x, y } = around(i, 8, 104, 0.4); return <path key={i} className="fx-bit" d={SPARKLE} fill={['#fff27a', '#fff', '#3b6fe0'][i % 3]} stroke="#14101f" strokeWidth="2.6" strokeLinejoin="round" style={{ '--x': `${x.toFixed(0)}px`, '--y': `${(y - 10).toFixed(0)}px`, '--spin': '200deg', '--size': 1.7 }} />; })}</g>
+    </>
+  ),
   /** Birthday Beam: stars in every colour. */
   party: () => (
     <>
@@ -177,7 +197,7 @@ function Travel({ arena, kind, beat, colour, byUid }) {
 /* ── NUMBERS ─────────────────────────────────────────────────────── */
 
 /** These have a picture of their own (Moments.jsx, Behind.jsx), so the word can go when there is much to say. */
-const PICTURED = ['guarded', 'braced', 'softened', 'sheltered', 'doused', 'returned', 'sprung', 'relieved', 'stepped_in'];
+const PICTURED = ['guarded', 'braced', 'softened', 'sheltered', 'doused', 'returned', 'sprung', 'relieved', 'stepped_in', 'too_cute', 'shattered', 'sidestepped'];
 /** More than one thing to say with a number, and its statuses are badges side by side instead of words. */
 const LINES = 1;
 /** Everything stands on the health bar, this far below the middle of a unit. */
@@ -221,25 +241,33 @@ function Pop({ arena, hit, unit, tick, late = 0 }) {
 }
 
 /** Why someone does nothing, and a blow that hits nobody. */
-const LOST = { stun: 'Stunned', paralyzed: 'Paralyzed', shunt: 'Shunted' };
+const LOST = { petrify: 'Turned to stone', stun: 'Stunned', paralyzed: 'Paralyzed', shunt: 'Shunted' };
 function Said({ arena, beat, byUid }) {
-  const why = beat.type === 'miss' ? null : beat.shunted ? 'shunt' : beat.paralyzed ? 'paralyzed' : 'stun';
+  const why = beat.type === 'miss' ? null : beat.petrified ? 'petrify' : beat.shunted ? 'shunt' : beat.paralyzed ? 'paralyzed' : 'stun';
   const { x, y } = why ? arena.unit(byUid.get(beat.actor)) : arena.centre(beat.cellSide, beat.cells[0]);
   return <div className="sq-pop" style={{ left: x, top: y + ON_BAR }}><span className="sq-pop__said" style={why ? { '--s': STATUSES[why].hex } : undefined}>{why ? LOST[why] : 'Miss!'}</span></div>;
 }
 
 /* ── FLOURISHES, for a few passives by name ──────────────────────── */
 
-/** Paper confetti for Surprise! Spread by index, so it is the same every time. */
-function Confetti() {
-  const colours = ['#f472b6', '#facc15', '#38bdf8', '#4ade80', '#a78bfa', '#fb923c'];
-  return range(70).map((i) => (
-    <span
-      key={i}
-      className="sq-confetti"
-      style={{ left: `${((i * 229) % 1600) / 16}%`, background: colours[i % 6], '--late': `${((i * 37) % 60) / 100}s`, '--spin': `${360 + ((i * 97) % 540)}deg`, '--drift': `${((i * 53) % 160) - 80}px` }}
-    />
-  ));
+/** A Surprise Party: paper confetti, balloons that go up behind it, and what everyone shouts. Spread by index, so it is the same every time. */
+function Party({ arena }) {
+  const word = 'SURPRISE!';
+  return (
+    <>
+      {range(9).map((i) => (
+        <svg key={i} className="fm-balloon" viewBox="0 0 60 130" style={{ left: `${6 + i * 11}%`, top: arena.height, '--up': `${-arena.height - 200}px`, '--late': `${((i * 5) % 9) * 0.07}s`, '--sway': `${i % 2 ? 26 : -26}px` }} strokeLinejoin="round"><path d="M30 72Q38 92 28 128" fill="none" stroke="#2a1d0d" strokeWidth="3" /><path d="M30 4C48 4 56 18 54 34 52 50 40 62 34 66L38 74H22L26 66C20 62 8 50 6 34 4 18 12 4 30 4Z" fill={PARTY[i % 6]} stroke="#2a1d0d" strokeWidth="4" /><path d="M17 30C17 20 22 15 28 14" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.8" /></svg>
+      ))}
+      {range(70).map((i) => (
+        <span
+          key={i}
+          className="sq-confetti"
+          style={{ left: `${((i * 229) % 1600) / 16}%`, background: PARTY[i % 6], '--late': `${((i * 37) % 60) / 100}s`, '--spin': `${360 + ((i * 97) % 540)}deg`, '--drift': `${((i * 53) % 160) - 80}px` }}
+        />
+      ))}
+      <span className="fm-surprise" style={{ left: arena.width / 2, top: arena.ring.y - 40, '--wide': Math.min(1, arena.width / 900) }} aria-hidden="true">{[...word].map((letter, i) => <b key={i} style={{ '--n': i, color: PARTY[i % 6] }}>{letter}</b>)}</span>
+    </>
+  );
 }
 
 
@@ -250,7 +278,7 @@ function Soul({ arena, from, to }) {
 }
 
 /** Moments with a picture of their own do without the usual burst. */
-const PLAIN = new Set(['Soul Toll', 'Punch Drunk', 'Cake', 'Present', 'Last Bite', 'Septic Burst', 'Wear Down']);
+const PLAIN = new Set(['Soul Toll', 'Punch Drunk', 'Present', 'Last Bite', 'Septic Burst', 'Wear Down']);
 
 /** Everyone a beat says something about. */
 const spokenOf = (beat) => (beat.type === 'stunned' ? [beat.actor] : beat.type === 'windup' ? [] : beat.hits.map((h) => h.uid));
@@ -282,15 +310,15 @@ function Fx({ arena, beat, fallen, lives }) {
   const landing = type === 'impact' || type === 'assist';
   const look = landing ? LOOKS[move.vfx] : null;
   const helping = type === 'effect' ? beat.cellSide === sideOf(beat.actor) : landing && move.attack === 'wild' && isHelp(beat);
-  const colour = landing && !helping ? flying(move) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
+  const colour = landing && !helping ? (actor.status.simian ? KI.outer : flying(move)) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
   /** Whoever was saved by an ally that stepped in took nothing: only a blow that landed has a roll. */
   const saved = hits.some((h) => h.statuses.includes('stepped_in'));
-  const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide && (!saved || h.roll)) : [];
+  const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide && (!saved || h.roll) && (h.uid !== beat.thrown || beat.thrown === beat.target)) : [];
   /** Celery scraping its blades: its hit says how that went. */
   const honed = name === 'Sharpen' ? hits[0]?.look : null;
   return (
     <div className="sq-layer sq-fx">
-      {beat.shuffle && <Confetti />}
+      {beat.shuffle && <Party arena={arena} />}
 
       {name === 'Soul Toll' && byUid.has(fallen) && <Soul arena={arena} from={byUid.get(fallen)} to={actor} />}
       {look?.dust && (move.vfx === 'wave' ? beat.cells : [byUid.get(beat.target).cell]).map((cell, i) => <Dust key={cell} arena={arena} side={beat.cellSide} cell={cell} late={0.2 + i * 0.07} />)}

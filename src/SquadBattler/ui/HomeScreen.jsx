@@ -2,7 +2,7 @@
 
 import { unitDef } from '../rules/simulate.js';
 import { isOver, nextChallenge, scoreOf } from '../rules/league.js';
-import { VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
+import { DRAFT_IDS, VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
 import { PETS, SUGGESTED } from '../data/pets.js';
 import { LORDS, LORD_TEAMS, recordOf } from '../data/lords.js';
 import { scoreOfEntry } from '../codex/entries.js';
@@ -21,7 +21,7 @@ function Line({ cells, side }) {
   const ids = Object.entries(cells).sort(([a], [b]) => a - b).map(([, id]) => id);
   return (
     <div className={`sq-line sq-line--${side ? 'foe' : 'own'}`}>
-      {(side ? ids.reverse() : ids).map((id) => <Sprite key={id} shown={window.innerHeight * (window.innerWidth > 760 ? 0.2 : 0.13)} def={unitDef(id)} side={side} style={{ '--size': unitDef(id).size ?? 1 }} />)}
+      {(side ? ids.reverse() : ids).map((id, i) => <Sprite key={i} shown={window.innerHeight * (window.innerWidth > 760 ? 0.2 : 0.13)} def={unitDef(id)} side={side} style={{ '--size': unitDef(id).size ?? 1 }} />)}
     </div>
   );
 }
@@ -66,7 +66,7 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
             <span>{match ? 'Match in play' : beaten.length === LORDS.length ? 'Defend your title' : 'Next in the league'}</span>
             <h2>{lord.name}</h2>
             <p>{lord.style}</p>
-            <p className="sq-next__record"><b>{record.won}–{record.lost}</b> against the other lords</p>
+            <p className="sq-next__record"><b>{record.won}–{record.lost}</b> in this season</p>
           </div>
           <button type="button" className="sq-btn sq-btn--go" onClick={() => onChallenge(lord.id)}>
             {decided ? `${score.own > score.lord ? 'Won' : 'Lost'} ${score.own}–${score.lord}: save it?` : match ? `Continue at ${score.own}–${score.lord}` : 'Challenge'}
@@ -75,12 +75,12 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
 
         <Tile page="league" onGo={onGo} title="League">
           <span className="sq-shields">{LORDS.map((l) => <span key={l.id} className={beaten.includes(l) ? '' : 'is-off'} title={`${l.name}${beaten.includes(l) ? ', beaten' : ''}`}><Crest lord={l} small /></span>)}</span>
-          <span>{beaten.length} of {LORDS.length} lords beaten</span>
+          <span>{beaten.length} of {LORDS.length} rivals beaten</span>
         </Tile>
         <Tile page="fights" onGo={onGo} title="Single fights">
           <Faces cells={favourite.cells} ace={favourite.ace} side={1} />
           <span>Next up: {favourite.name}</span>
-          <span>{total(saved.record, 'fought') ? `Won ${total(saved.record, 'won')} of ${total(saved.record, 'fought')}` : `All ${LORD_TEAMS.length} of the lords' teams to practise on`}</span>
+          <span>{total(saved.record, 'fought') ? `Won ${total(saved.record, 'won')} of ${total(saved.record, 'fought')}` : `All ${LORD_TEAMS.length} of your rivals' teams to practise on`}</span>
         </Tile>
         <Tile page="codex" onGo={onGo} title="Codex">
           {entries.slice(0, 3).map((entry) => {
@@ -91,7 +91,7 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
         </Tile>
         <Tile page="units" onGo={onGo} title="Unit guide">
           <Faces cells={GUIDE} side={0} />
-          <span>{Object.keys(PETS).length} farm pets, {WILD_IDS.length} Kongan ones and {VARIANT_IDS.length} variant{VARIANT_IDS.length > 1 ? 's' : ''}</span>
+          <span>{Object.keys(PETS).length} farm pets, {WILD_IDS.length} Kongan ones and {VARIANT_IDS.length + DRAFT_IDS.length} variants</span>
         </Tile>
       </div>
     </main>

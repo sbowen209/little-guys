@@ -4,33 +4,89 @@
  */
 
 import { unitDef } from '../rules/simulate.js';
-import { tagsOf } from '../data/passives.js';
+import { PASSIVES, tagsOf } from '../data/passives.js';
 import { isHit } from './describe.js';
 import { LOOKS } from './looks.js';
 
 /** Poses that carry a unit to whoever it hits. */
-const GOING = ['lunge', 'ram', 'pounce', 'leap', 'swoop', 'slam', 'spin', 'brawl'];
+const GOING = ['lunge', 'ram', 'pounce', 'leap', 'swoop', 'slam', 'spin', 'brawl', 'haymaker'];
+/** What Man Boar Pig does while it throws someone. It walks over to an enemy it grabs, and an ally is beside it already. */
+const THROWING = ['seize', 'toss', 'homeward'];
+/** What whoever it throws does, by the word on its hit. */
+const THROWN = { grabbed: 'held', airborne: 'airborne', landed: 'rebound' };
+/** How far from its target a unit stops when it charges in, side on and from below or above. */
+export const REACH = { wide: 118, tall: 112 };
+/** How far above its own middle a unit holds someone up, and how close to its target someone thrown ends. */
+export const ARMS = 100;
+const CLOSE = 46;
+
+/** What a unit looks like right now, for a Sprite: its card, or the form a status has turned it into (`forms` in data/cards.js). */
+const FORMS = new Map();
+export const shownAs = ({ id, status = {} }) => {
+  const def = unitDef(id);
+  const form = def.forms && Object.keys(def.forms).find((key) => status[key]);
+  if (!form) return def;
+  const key = `${id} ${form}`;
+  if (!FORMS.has(key)) FORMS.set(key, { ...def, ...def.forms[form], name: def.name });
+  return FORMS.get(key);
+};
+
+/** What a unit does in a beat that is about itself, by the name of the beat. */
+const OWN = { 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', Laughter: 'laugh', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle' };
+/** And what is done to it, by the word on its hit. */
+const DONE = { banished: 'sink', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
 /** The cell a pose carries a unit to, or null when it stays where it is. */
-export const towardsOf = (pose, beat, byUid) => (pose === 'whirl' ? 5 : GOING.includes(pose) ? byUid.get(beat.target)?.cell ?? beat.cells[0] : null);
+const grabbedBy = (beat, byUid) => { const [held, thrower] = [byUid.get(beat.thrown ?? beat.hits[0]?.uid), byUid.get(beat.actor)]; return held && held.side !== thrower.side ? held.cell : null; };
+export const towardsOf = (pose, beat, byUid) => (pose === 'whirl' ? 5 : THROWING.includes(pose) ? grabbedBy(beat, byUid) : GOING.includes(pose) ? byUid.get(beat.target)?.cell ?? beat.cells[0] : null);
+
+/**
+ * Where someone who is thrown comes from and goes to in this beat, as 'x y x y' in arena units from its own place, or ''. It is
+ * one text, so that a unit is only drawn again when it changes.
+ */
+export const flightOf = (unit, pose, beat, byUid, arena) => {
+  if (![...Object.values(THROWN), 'crash', 'spent', 'slammed'].includes(pose)) return '';
+  const thrower = byUid.get(beat.actor);
+  const home = arena.unit(unit);
+  const ahead = arena.ahead(thrower.side);
+  const reach = arena.tall ? REACH.tall : REACH.wide;
+  const holder = thrower.side === unit.side ? arena.unit(thrower) : { x: home.x - ahead.x * reach, y: home.y - ahead.y * reach };
+  const target = beat.type === 'impact' ? arena.unit(byUid.get(beat.target)) : arena.centre(beat.cellSide, beat.cells[0]);
+  /** Into the ground is right where it stood. */
+  const slam = target.x === home.x && target.y === home.y;
+  const here = [0, 0];
+  const hands = [holder.x - home.x, holder.y - home.y - ARMS * home.scale];
+  const there = slam ? here : [target.x - home.x - ahead.x * CLOSE, target.y - home.y - ahead.y * CLOSE - 14];
+  const [from, to] = { held: [here, hands], airborne: [hands, there], rebound: [there, here] }[pose] ?? [there, there];
+  return [...from, ...to].map((n) => n.toFixed(1)).join(' ');
+};
 
 /** What a unit is doing in this beat. Its class name says how it moves (fight.css). */
 export const poseOf = (unit, beat) => {
   const hit = beat.hits.find((h) => h.uid === unit.uid);
+  const flying = Object.keys(THROWN).find((word) => hit?.statuses.includes(word));
+  if (flying) return THROWN[flying];
+  if (beat.type === 'impact' && beat.thrown === unit.uid) return !unit.alive && !unit.fading ? 'spent' : beat.target === unit.uid ? 'slammed' : 'crash';
   if (hit?.ko || hit?.statuses.includes('surrendered')) return 'fall';
-  if (!unit.alive) return 'gone';
+  const done = Object.keys(DONE).find((word) => hit?.statuses.includes(word));
+  if (done) return DONE[done];
+  if (unit.away) return 'gone';
+  // Before the next line: whoever was knocked out by the punch flies too.
+  if (beat.type === 'effect' && beat.name === 'Sent flying' && hit?.statuses.includes('moved')) return 'flung';
+  // Knocked out, with a last turn to come.
+  if (!unit.alive) return unit.fading ? 'felled' : 'gone';
   if (beat.actor === unit.uid) {
     if (beat.type === 'windup') return beat.special ? 'charge' : 'ready';
     if (beat.type === 'fit' || (beat.name === 'Sharpen' && hit?.look === 'blunt')) return 'fit';
     if (beat.type === 'storm') return 'cast';
     if (beat.type === 'impact' && LOOKS[beat.move.vfx]?.pose) return LOOKS[beat.move.vfx].pose;
-    if (beat.name === 'Laughter') return 'laugh';
-    if (beat.name === 'Disoriented') return 'dizzy';
+    if (beat.type === 'effect' && OWN[beat.name]) return OWN[beat.name];
     if (beat.type === 'impact') return !isHit(beat.move) ? 'cast' : beat.move.attack === 'melee' || beat.move.vfx === 'bite' ? 'lunge' : 'shoot';
     if (beat.type === 'assist' || beat.type === 'miss') return 'shoot';
-    if (beat.type === 'stunned') return 'dizzy';
+    if (beat.type === 'stunned') return beat.petrified ? 'idle' : 'dizzy';
     if (beat.type === 'effect' || beat.type === 'hearts') return 'cast';
   }
   if (hit?.statuses.includes('dodged')) return 'dodge';
+  if (beat.fooled === unit.uid) return 'dizzy';
   if (hit && (hit.damage || hit.blocked)) return 'hurt';
   if (hit && (hit.heal || hit.shield)) return 'cast';
   return 'idle';
@@ -42,21 +98,28 @@ export const poseOf = (unit, beat) => {
  * no more than MOST at once. The badges beside the unit have them all.
  */
 const WORN = [
-  ['stun', 'blind', 'distracted', 'disoriented', 'cackled', 'curse'],
+  ['stun', 'taunt', 'blind', 'distracted', 'disoriented', 'cackled', 'curse'],
   ['slice', 'dice'],
-  ['trap', 'block', 'zaptap', 'slow'],
-  ['mortal', 'paralyzed', 'vulnerable', 'quills', 'rend', 'bleed'],
+  ['marked'],
+  ['trap', 'block', 'zaptap', 'swift', 'slow'],
+  ['mortal', 'paralyzed', 'vulnerable', 'torn', 'quills', 'rend', 'bleed'],
   ['burn', 'poison', 'lifebloom', 'damp'],
   ['strength', 'weaken', 'soul'],
 ];
 const MOST = 4;
 /** Where each one goes up a level, for those that show how much there is. */
-const LEVELS = { burn: [2, 4], poison: [3, 6], bleed: [3, 7], quills: [10, 25], block: [2, 3], lifebloom: [2, 3], soul: [2, 3], spiked: [4, 8] };
+const LEVELS = { burn: [2, 4], poison: [3, 6], bleed: [3, 7], quills: [10, 25], block: [2, 3], lifebloom: [2, 3], swift: [2, 3], soul: [2, 3], peeved_off: [16, 30] };
 const levelOf = (key, amount) => 1 + (LEVELS[key] ?? []).filter((from) => amount >= from).length;
 /** What a unit wears, as a list in one string like 'burn2 stun1', so it is only drawn again when that changes. */
 export const wornBy = ({ alive, status }) => (alive ? [...WORN.map((place) => place.find((key) => status[key])).filter(Boolean).slice(0, MOST), ...(status.tantrum ? ['tantrum'] : [])].map((key) => `${key}${levelOf(key, status[key])}`).join(' ') : '');
-/** How far Fruit Punch's spikes have grown, 0 to 3. */
-export const spikesOf = ({ alive, tallies }) => (alive && tallies?.spiked ? levelOf('spiked', tallies.spiked) : 0);
+/** What a unit's passives count up, as [{ id, count, tally }]. An old recording can have some that no pet has any more. */
+export const countsOf = ({ tallies = {} }) => Object.entries(tallies).filter(([id]) => PASSIVES[id]?.tally).map(([id, count]) => ({ id, count, tally: PASSIVES[id].tally }));
+
+/** How angry Squash is about the debuffs on it, 0 to 3. */
+export const furyOf = ({ alive, tallies }) => (alive && tallies?.peeved_off ? levelOf('peeved_off', tallies.peeved_off) : 0);
+
+/** Whether the fight never ends right now: someone who sees to that is still in it. */
+export const isEndless = (units) => units.some((u) => (u.alive || u.fading) && !u.decoy && unitDef(u.id).passives.some((id) => PASSIVES[id].neverEnds));
 
 /** The badges a unit's passives earn it where it stands. */
 export const guardsOf = (unit, allies) => (unit.alive ? tagsOf({ ...unit, passives: unitDef(unit.id).passives }, allies) : []);

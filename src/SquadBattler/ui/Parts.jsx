@@ -3,6 +3,7 @@
 import { SHAPES, depthOf, rowOf, shapeCells } from '../rules/grid.js';
 import { unitDef } from '../rules/simulate.js';
 import { averageLevel } from '../rules/levels.js';
+import { aceCellOf } from '../rules/formation.js';
 import { ROLES } from '../data/roles.js';
 import { assetUrl } from '../../utils/assets.js';
 import { artFor } from './art.js';
@@ -30,8 +31,8 @@ export function Sprite({ def, side, shown = 96, className = '', style }) {
 export function Faces({ cells, ace, side }) {
   return (
     <span className="sq-faces">
-      {Object.values(cells).map((id) => (
-        <span key={id} className={id === ace ? 'is-ace' : ''} title={`${unitDef(id).name}${id === ace ? ', Ace' : ''}`}><Sprite def={unitDef(id)} side={side} /></span>
+      {Object.entries(cells).map(([cell, id]) => (
+        <span key={cell} className={Number(cell) === aceCellOf({ cells, ace }) ? 'is-ace' : ''} title={`${unitDef(id).name}${Number(cell) === aceCellOf({ cells, ace }) ? ', Ace' : ''}`}><Sprite def={unitDef(id)} side={side} /></span>
       ))}
     </span>
   );
@@ -39,13 +40,14 @@ export function Faces({ cells, ace, side }) {
 
 /** A formation at a glance, laid out the way it stands on the sand. With `levelOf(id)`, each pet shows its level, and the team its average. */
 export function MiniGrid({ cells, ace, side, title, note, levelOf }) {
+  const aceCell = aceCellOf({ cells, ace });
   return (
     <figure className={`sq-mini sq-mini--${side === 0 ? 'own' : 'foe'}`}>
       <figcaption><strong>{title}</strong>{note && <span>{note}</span>}{levelOf && <em>Average level {averageLevel(Object.values(cells), levelOf)}</em>}</figcaption>
       <div>
         {SCREEN_ORDER[side].map((cell) => {
           const id = cells[cell];
-          return <span key={cell} style={{ '--row': rowOf(cell) + 1, '--depth': depthOf(cell) + 1 }} className={id ? (id === ace ? 'is-ace' : 'is-filled') : ''} title={id && `${unitDef(id).name}${id === ace ? ', Ace' : ''}`}>{id && <Sprite def={unitDef(id)} side={side} />}{id && levelOf && <b>{levelOf(id)}</b>}</span>;
+          return <span key={cell} style={{ '--row': rowOf(cell) + 1, '--depth': depthOf(cell) + 1 }} className={id ? (cell === aceCell ? 'is-ace' : 'is-filled') : ''} title={id && `${unitDef(id).name}${cell === aceCell ? ', Ace' : ''}`}>{id && <Sprite def={unitDef(id)} side={side} />}{id && levelOf && <b>{levelOf(id)}</b>}</span>;
         })}
       </div>
     </figure>
@@ -117,7 +119,7 @@ export function AttackChip({ attack }) {
   );
 }
 
-const SHAPE_TARGET = { single: 5, splash: 5, row: 8, column: 8, pierce: 8, cross: 5, all: 5 };
+const SHAPE_TARGET = { single: 5, splash: 5, row: 8, column: 8, square: 8, pierce: 8, cross: 5, all: 5 };
 /** Shapes that depend on who is standing there are drawn from an example. */
 const SAMPLES = { chain: [8, 5, 4], fork: [8, 5], twin: [8, 7], leap: [8, 4, 3] };
 /** Left to right on screen: the enemy grid starts with its frontline, your own with its backline. */

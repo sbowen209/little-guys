@@ -39,8 +39,8 @@ function Metric({ label, value, most, usual }) {
   );
 }
 
-/** `tier` is { name, colour }. */
-export function PetPlace({ id, rank, tier }) {
+/** `tier` is { name, colour }, and `rank` its place among the `of` pets it is listed with. */
+export function PetPlace({ id, rank, of, tier }) {
   const def = unitDef(id);
   const measured = MEASURED.pets[id];
   const { up, down } = PLACEMENTS[id];
@@ -54,7 +54,7 @@ export function PetPlace({ id, rank, tier }) {
           <h3>{def.name}</h3>
           <p>{def.variantOf ? `Variant of ${unitDef(def.variantOf).name} from ${def.region}` : def.species === def.name ? `From ${def.region}` : `${def.species} from ${def.region}`} <RoleChip role={def.role} /></p>
         </div>
-        <p className="sq-tip__score"><strong>{measured.power.toFixed(1)}</strong><span>Tier {tier.name}, #{rank} of {ALL.length}</span></p>
+        <p className="sq-tip__score"><strong>{measured.power.toFixed(1)}</strong><span>Tier {tier.name}, #{rank} of {of}{def.variantOf ? ' variants' : ''}</span></p>
       </header>
       <p className="sq-tip__wins">Teams with {def.name} win <b>{Math.round(measured.wins)}%</b> of their fights{partner ? <>. Next to {partner.name}, its power is <b>{MEASURED.pair.toFixed(1)}</b></> : ''}.</p>
       <dl className="sq-tip__why">

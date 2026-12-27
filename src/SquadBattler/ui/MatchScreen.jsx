@@ -62,7 +62,7 @@ export default function MatchScreen({ match, onChange, onFight, onDiscard, onBac
           <div>
             <h1>{lord.name}</h1>
             <p className="sq-match__links">
-              <button type="button" className="sq-link" onClick={onBack}>All lords</button>
+              <button type="button" className="sq-link" onClick={onBack}>The whole league</button>
               <ConfirmButton className="sq-link" ask="Really discard it?" onConfirm={onDiscard}>Discard match</ConfirmButton>
             </p>
           </div>

@@ -5,11 +5,12 @@
 
 import { useCallback, useState } from 'react';
 import { simulate } from './rules/simulate.js';
-import { isDecider, isOver, lineup, newMatch, nextGame, opponentOf, recordGame, scoreOf, wonMatch } from './rules/league.js';
+import { isDecider, isOver, lineup, newMatch, nextGame, opponentOf, pinTeams, recordGame, scoreOf, wonMatch } from './rules/league.js';
 import { lordOf } from './data/lords.js';
-import { matchMvp } from './rules/mvp.js';
+import { matchMvp, mvpIn } from './rules/mvp.js';
 import { matchEntry, mvpAwards } from './codex/entries.js';
 import LeagueScreen from './ui/LeagueScreen.jsx';
+import LordEditor from './ui/LordEditor.jsx';
 import MatchScreen from './ui/MatchScreen.jsx';
 import FightScreen from './ui/FightScreen.jsx';
 import ResultScreen from './ui/ResultScreen.jsx';
@@ -29,13 +30,14 @@ const headlineOf = ({ match, index }) => {
 
 /**
  *   store       the open matches (useLeagueStore.js)
+ *   workshop    your own versions of the lords' teams (useWorkshop.js)
  *   results     the shared count of matches against each lord
  *   entries     what is in the Codex, to count MVP awards
  *   challenge   a lord to go straight to, from the home page
  *   onSave(entry, won)   writes a match to the Codex and counts it
  *   onRecap(id)          opens a page of the Codex
  */
-export default function League({ store, results, entries, challenge, onSave, onReset, onRecap, shared }) {
+export default function League({ store, workshop, results, entries, challenge, onSave, onReset, onRecap, shared }) {
   const { open, keep, discard } = store;
   const [lordId, setLordId] = useState(challenge);
   const [screen, setScreen] = useState(() => (challenge && open[challenge] && !isOver(open[challenge]) ? 'match' : 'ladder'));
@@ -49,6 +51,13 @@ export default function League({ store, results, entries, challenge, onSave, onR
     setSaved(null);
     setScreen('match');
   };
+
+  /** An open match goes on against the teams it began with, whatever becomes of them. */
+  const holdOn = (ids) => { for (const id of ids) if (open[id] && !open[id].teams) keep(pinTeams(open[id])); };
+  const edit = (id) => { setLordId(id); setSaved(null); setScreen('edit'); };
+  const saveLord = (lord) => { holdOn([lordId]); workshop.saveLord(lordId, lord); setScreen('ladder'); };
+  const revertLord = () => { holdOn([lordId]); workshop.revertLord(lordId); setScreen('ladder'); };
+  const takeTeams = (found) => { holdOn(Object.keys(found.lords)); workshop.take(found); };
 
   /** A finished match counts only when you say so. */
   const settle = (match) => {
@@ -91,7 +100,7 @@ export default function League({ store, results, entries, challenge, onSave, onR
         team={fight.team}
         title={squadTitle(fight.index)}
         headline={headlineOf(fight)}
-        mvp={mvp?.ranking[0]}
+        mvp={mvpIn(mvp, fight.index, fight.stats)}
         award={mvp && <MvpCard mvp={mvp} foe={lordOf(fight.match.lord).name} times={(before?.[1] ?? 0) + 1} celebrate />}
       >
         {isOver(fight.match) ? (
@@ -108,9 +117,10 @@ export default function League({ store, results, entries, challenge, onSave, onR
       </ResultScreen>
     );
   }
+  if (screen === 'edit') return <LordEditor key={lordId} lord={lordOf(lordId)} teams={workshop.teams} playing={Boolean(open[lordId])} onSave={saveLord} onRevert={revertLord} onClose={() => setScreen('ladder')} />;
   if (screen === 'match') {
     const match = open[lordId];
     return <MatchScreen key={`${lordId}${match.games.length}`} match={match} onChange={keep} onFight={play} onDiscard={() => drop(match)} onBack={() => setScreen('ladder')} />;
   }
-  return <LeagueScreen open={open} results={results} first={lordId} saved={saved} onEnter={enter} onSettle={settle} onDiscard={drop} onReset={onReset} onRecap={onRecap} shared={shared} />;
+  return <LeagueScreen open={open} results={results} first={lordId} saved={saved} onEnter={enter} onEdit={edit} workshop={workshop} onTake={takeTeams} onSettle={settle} onDiscard={drop} onReset={onReset} onRecap={onRecap} shared={shared} />;
 }

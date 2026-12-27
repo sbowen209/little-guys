@@ -3,7 +3,8 @@
  * @description How each status looks and reads. What it does is in rules/simulate.js.
  * `counted` shows its number; `good` ones are not blocked by immunity or washed off by a cleanse.
  * Not even a cleanse clears a `lasting` one, and nothing strips a `kept` one from a unit. A `single` one
- * does not stack. A `retired` one is only in old recordings.
+ * does not stack. A `plain` one is a change for good that is not a debuff, so nothing that counts or stops those
+ * sees it. A `shelved` one comes only from pets that are not in play for now, and a `retired` one is only in old recordings.
  */
 
 import { TUNING as T } from '../rules/tuning.js';
@@ -19,11 +20,15 @@ export const STATUSES = {
   dice:    { label: 'Dice', icon: '#', hex: '#ff5c8a', single: true, text: 'The next hit from the blades that left it first strips every buff, adds a Mortal Wound, and turns this into Slice.' },
   mortal:  { label: 'Mortal Wound', icon: '✖', hex: '#be123c', counted: true, text: `The next heal fails and does ${T.MORTAL_WOUND} damage instead, which uses up one stack. More from a stronger pet.` },
   quills:  { label: 'Quills', icon: '➶',  hex: '#a8814b', counted: true, text: 'Every attack on it does 1 more damage per stack. Does not wear off.' },
-  rend:    { label: 'Rend',   icon: '⛨',  hex: '#f43f5e', text: 'Both defences are halved until the end of next round.' },
+  rend:    { label: 'Rend',   icon: '⛨',  hex: '#f43f5e', shelved: true, text: 'Both defences are halved until the end of next round.' },
   counter: { label: 'Stun Counter', icon: '✶', hex: '#8b5cf6', counted: true, text: `At ${T.STUN_COUNTERS} counters it is stunned. A turn lost to a stun clears them. On a pet that cannot be stunned they only add up.` },
   stun:    { label: 'Stun', icon: '✸', hex: '#e0a800', single: true, text: `Loses its next turn, charge included, and takes ${pct(T.STUN_BONUS)} more damage from attacks until then. That turn clears the stun and every Stun Counter.` },
-  curse:   { label: 'Cursed', icon: '☽',  hex: '#7e22ce', counted: true, text: `Deals ${pct(T.CURSE_DAMAGE)} damage. One stack falls off after each of its actions.` },
+  petrify: { label: 'Petrify', icon: '⬟', hex: '#78716c', single: true, text: `Turned to stone: it loses every turn, and gains no special charge, until an attack hits it. That attack does ${T.STONE_DAMAGE} times the damage and breaks the stone. Burn, Poison and Bleed do not.` },
+  taunt:   { label: 'Taunt', icon: '‼', hex: '#e2571e', single: true, text: 'On its next turn it has to make a basic attack on whoever taunted it, in reach or not, even with a full special. That turn uses it up.' },
+  curse:   { label: 'Cursed', icon: '☽',  hex: '#7e22ce', counted: true, shelved: true, text: `Deals ${pct(T.CURSE_DAMAGE)} damage. One stack falls off after each of its actions.` },
   cackled: { label: 'Cackling Curse', icon: '☹', hex: '#c026d3', lasting: true, text: `Deals ${pct(1 - T.CACKLED_DAMAGE)} less damage for the rest of the fight. Nothing clears it.` },
+  torn:    { label: 'Torn', icon: '⛨', hex: '#b91c1c', counted: true, lasting: true, plain: true, text: 'Both defences are lower for the rest of the fight, more for each stack. It is not a debuff, so nothing keeps it off or clears it.' },
+  marked:  { label: 'Marked', icon: '🐾', hex: '#dc2626', single: true, text: `Takes ${pct(T.MARKED)} more damage from every attack, whoever makes it. It goes when the pet that left it marks someone else or is knocked out.` },
   paralyzed: { label: 'Paralyze', icon: 'ϟ', hex: '#d9a90c', counted: true, text: `Each stack has a ${pct(T.PARALYZE_CHANCE)} chance to cost it its turn. When it does, one stack goes.` },
   weaken:  { label: 'Weaken', icon: '▼', hex: '#e0607a', counted: true, text: `Its next basic attack does ${pct(T.WEAKEN)} less damage. Each basic attack uses up one stack, and specials ignore it.` },
   distracted: { label: 'Distracted', icon: '?', hex: '#d65fe8', counted: true, text: `Its next basic attack has a ${pct(T.DISTRACTED_STRAY)} chance to go astray: half of those hit an empty cell for sure, and the rest any other cell, in reach or not. The attack uses up one stack either way. Takes ${pct(T.DISTRACTED_BONUS)} more damage from attacks per stack.` },
@@ -32,7 +37,7 @@ export const STATUSES = {
   disoriented: { label: 'Disoriented', icon: '✥', hex: '#0d9488', counted: true, text: 'At the end of its turn it moves to a random free cell of its own grid, which uses up one stack. A lost turn does not count.' },
   vulnerable: { label: 'Vulnerable', icon: '◎', hex: '#dc2626', counted: true, text: `Takes ${pct(T.VULNERABLE)} more damage from the next basic attack that hits it, which uses up one stack.` },
   shunt:   { label: 'Shunt', icon: '⊘', hex: '#ea7317', counted: true, text: `When it would use its special it loses its turn instead, its charge drops to ${T.SHUNT_CHARGE}, and every Shunt goes.` },
-  damp:    { label: 'Damp',   icon: '💧', hex: '#60a5fa', counted: true, text: `Both defences are ${T.DAMP_DEFENCE} lower per stack. Does not wear off.` },
+  damp:    { label: 'Damp',   icon: '💧', hex: '#60a5fa', counted: true, shelved: true, text: `Both defences are ${T.DAMP_DEFENCE} lower per stack. Does not wear off.` },
   block:   { label: 'Block',  icon: '⛊',  hex: '#5b8fd0', counted: true, good: true, text: `The next attack on it does ${pct(T.BLOCK_DAMAGE)} damage. Each attack uses up one stack.` },
   strength: { label: 'Strength', icon: '▲', hex: '#16a34a', counted: true, good: true, text: `Its next basic attack does ${pct(T.STRENGTH)} more damage. Each basic attack uses up one stack, and specials ignore it.` },
   lifebloom: { label: 'Lifebloom', icon: '❀', hex: '#ec6aa8', counted: true, good: true, text: `Heals ${T.LIFEBLOOM} per stack at the start of its turn. Then each stack has a ${oneIn(T.LIFEBLOOM_ENDS)} chance to go. More from a stronger pet.` },
@@ -43,12 +48,14 @@ export const STATUSES = {
   keen_dice: { label: 'Sharp Dice', icon: '⌗', hex: '#ff5c8a', good: true, single: true, text: `Until the next round it does ${pct(T.SHARP)} more damage to enemies with Dice, and goes for them first.` },
   keen_both: { label: 'Both Blades Sharp', icon: '⚔', hex: '#facc15', good: true, single: true, text: 'Until the next round its basic attack strikes twice, on the same target.' },
   tantrum: { label: 'Tantrum', icon: '💢', hex: '#ff4d2e', good: true, kept: true, single: true, text: `Deals and takes ${pct(T.TANTRUM)} more damage from hits, and gains no special charge, for the rest of the fight. Nothing clears it.` },
-  punch_drunk: { label: 'Punch Drunk', icon: '🥊', hex: '#f43f5e', counted: true, good: true, kept: true, text: `Deals and takes ${pct(T.PUNCH_DRUNK)} more damage from hits per stack. Does not wear off.` },
+  simian:  { label: 'Super Simian', icon: '✺', hex: '#f0a81c', good: true, kept: true, single: true, text: `Every stat is ${pct(T.SIMIAN)} higher for the rest of the fight. Nothing takes it off.` },
+  swift:   { label: 'Accelerated', icon: '»', hex: '#0ea5e9', counted: true, good: true, kept: true, text: 'Makes 1 more basic attack every turn for each stack, for the rest of the fight. Nothing takes it off.' },
   knighted: { label: 'Knighted', icon: '⚜', hex: '#c8960c', counted: true, good: true, kept: true, text: `Every stat is ${pct(T.KNIGHTED)} higher for the rest of the fight, each time. Nothing takes it off.` },
   soul:    { label: 'Soul', icon: '👻', hex: '#e11d48', counted: true, good: true, text: `Deals ${pct(T.SOUL_POWER)} more damage per stack. Does not wear off.` },
   heart:   { label: 'Heal Charge', icon: '♥', hex: '#4ade80', counted: true, good: true, kept: true, text: `At ${T.HEART_COUNTERS} charges it heals the most hurt teammate and itself.` },
 
   /* No pet gives these any more. They are here for fights recorded when one did. */
+  punch_drunk: { label: 'Punch Drunk', icon: '🥊', hex: '#f43f5e', counted: true, good: true, kept: true, retired: true, text: 'Deals and takes more damage from hits.' },
   sliced:  { label: 'Sliced', icon: '✂', hex: '#22d3ee', counted: true, retired: true, text: 'Takes more damage from attacks.' },
   fade:    { label: 'Fade', icon: '≋', hex: '#d6d3d1', counted: true, good: true, retired: true, text: 'The next hit against it does half damage.' },
   advantage: { label: 'Advantage', icon: '▲', hex: '#4ade80', counted: true, good: true, retired: true, text: 'Its next attack does more damage.' },
@@ -58,13 +65,14 @@ export const STATUSES = {
 };
 
 /** What can cost a unit its turn, and what hurts it every round. The rest of the bad ones make it weaker. */
-const TURN = ['stun', 'shunt', 'distracted', 'blind', 'paralyzed', 'counter', 'stunt'];
+const TURN = ['stun', 'petrify', 'taunt', 'shunt', 'distracted', 'blind', 'paralyzed', 'counter', 'stunt'];
 const HARM = ['burn', 'poison', 'bleed'];
 /** What sort of thing a status is: 'good', 'turn', 'harm' or 'weak'. Its badge has a shape for each (ui/Badge.jsx). */
 export const kindOf = (key) => (STATUSES[key].good ? 'good' : TURN.includes(key) ? 'turn' : HARM.includes(key) ? 'harm' : 'weak');
+export const isDebuff = (key) => !STATUSES[key].good && !STATUSES[key].plain;
 
-/** What Sprinkles can hand out. Bone Shield is a shield, not a status. */
-export const RANDOM_BUFFS = ['block', 'zaptap', 'strength', 'lifebloom', 'energized', 'bone_shield'];
-export const RANDOM_DEBUFFS = ['burn', 'rend', 'curse', 'paralyzed', 'weaken', 'shunt', 'bleed', 'damp', 'mortal', 'poison', 'distracted', 'stun'];
+/** What Sprinkles can hand out: the keywords that do something on anyone, and none that would decide a fight by itself, like a stun. */
+export const RANDOM_BUFFS = ['block', 'zaptap', 'strength', 'lifebloom', 'energized'];
+export const RANDOM_DEBUFFS = ['burn', 'poison', 'bleed', 'weaken', 'paralyzed', 'distracted', 'shunt', 'slow', 'disoriented', 'vulnerable', 'blind'];
 /** Stacks when it is not simply 1: shock damage for Zaptap. */
 export const RANDOM_AMOUNT = { zaptap: 20 };

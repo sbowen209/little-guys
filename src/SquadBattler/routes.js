@@ -8,6 +8,7 @@ export const PAGES = {
   home: '#squad-battler',
   league: '#squad-battler-league',
   fights: '#squad-battler-fights',
+  build: '#squad-battler-build',
   codex: '#squad-battler-codex',
   tiers: '#squad-battler-tiers',
   units: '#squad-battler-units',

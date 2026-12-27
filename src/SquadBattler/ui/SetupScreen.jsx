@@ -10,8 +10,6 @@ import { LORDS, LORD_TEAMS } from '../data/lords.js';
 import SquadBoard from './SquadBoard.jsx';
 import { Crest, Faces, Pips } from './Parts.jsx';
 
-const GROUPS = LORDS.map((lord) => ({ lord, teams: LORD_TEAMS.filter((team) => team.lord === lord) }));
-
 const told = (result) => (!result ? '' : result.won ? `Won ${result.won} of ${result.fought}` : `Lost ${result.fought}`);
 
 /** Every lord's teams side by side, weakest lord first, and a row of crests to jump between them. */
@@ -25,14 +23,15 @@ function TeamReel({ team, record, onPick }) {
   const first = useRef(team.id);
   useLayoutEffect(() => show(first.current, 'instant'), []);
   const nudge = (way) => reel.current.scrollBy({ left: way * reel.current.clientWidth * 0.8, behavior: 'smooth' });
+  const groups = LORDS.map((lord) => ({ lord, teams: LORD_TEAMS.filter((t) => t.lord === lord) }));
   const beaten = (teams) => teams.filter(({ id }) => record[id]?.won).length;
 
   return (
     <section className="sq-choose" aria-label="Team to fight">
       <header>
         <h1>Single fights</h1>
-        <div className="sq-choose__lords" role="group" aria-label="Jump to a lord">
-          {GROUPS.map(({ lord, teams }) => (
+        <div className="sq-choose__lords" role="group" aria-label="Jump to a rival">
+          {groups.map(({ lord, teams }) => (
             <button
               key={lord.id}
               type="button"
@@ -48,9 +47,9 @@ function TeamReel({ team, record, onPick }) {
         <p>{beaten(LORD_TEAMS)} of {LORD_TEAMS.length} beaten</p>
       </header>
       <div className="sq-reel">
-        <button type="button" className="sq-reel__arrow" aria-label="Weaker lords" onClick={() => nudge(-1)}>‹</button>
-        <div ref={reel} className="sq-reel__track" role="radiogroup" aria-label="Lords' teams">
-          {GROUPS.map(({ lord, teams }) => (
+        <button type="button" className="sq-reel__arrow" aria-label="Weaker rivals" onClick={() => nudge(-1)}>‹</button>
+        <div ref={reel} className="sq-reel__track" role="radiogroup" aria-label="Your rivals' teams">
+          {groups.map(({ lord, teams }) => (
             <div key={lord.id} className="sq-reel__group" style={{ '--crest': lord.colour }}>
               <h2>{lord.name}</h2>
               <div>
@@ -65,7 +64,7 @@ function TeamReel({ team, record, onPick }) {
             </div>
           ))}
         </div>
-        <button type="button" className="sq-reel__arrow" aria-label="Stronger lords" onClick={() => nudge(1)}>›</button>
+        <button type="button" className="sq-reel__arrow" aria-label="Stronger rivals" onClick={() => nudge(1)}>›</button>
       </div>
     </section>
   );

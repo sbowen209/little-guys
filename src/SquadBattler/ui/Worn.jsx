@@ -15,7 +15,7 @@
 import { memo } from 'react';
 import { Carved, Rage } from './Blades.jsx';
 import StatusIcon from './StatusIcon.jsx';
-import { BRICK, FIRE, FLAME, FLAME_IN, INK, QUILL, range } from './shapes.js';
+import { BRICK, FIRE, FLAME, FLAME_IN, INK, KI, PAW, QUILL, range } from './shapes.js';
 
 /* ── OVER THE BACK ───────────────────────────────────────────────── */
 
@@ -38,6 +38,9 @@ const Swirl = () => <svg viewBox="0 0 24 24" className="sq-swirl" aria-hidden="t
 
 /** An eye with a line through it. It hangs over the back, so the pet's own eyes stay in sight. */
 const Shut = () => <svg viewBox="0 0 24 24" className="sq-shut" aria-hidden="true"><path className="is-edge" d="M2 12c2.800-4.700 6-7 10-7s7.200 2.300 10 7c-2.800 4.700-6 7-10 7s-7.200-2.300-10-7Z" /><circle cx="12" cy="12" r="3.200" /><path className="is-edge" d="M4 21.500 20 2.500" /><path className="is-line" d="M4 21.500 20 2.500" /></svg>;
+
+/** Somebody has got on its nerves. */
+const Vexed = () => <svg viewBox="0 0 40 40" className="nw-vexed" aria-hidden="true" fill="none" strokeLinecap="round">{[[INK, 10.5], ['#ff5a36', 5.5]].map(([tone, wide]) => <path key={tone} d="M15 5C16 13 13 16 5 15M25 5C24 13 27 16 35 15M15 35C16 27 13 24 5 25M25 35C24 27 27 24 35 25" stroke={tone} strokeWidth={wide} />)}</svg>;
 
 /* ── ON THE FLANK ────────────────────────────────────────────────── */
 
@@ -64,6 +67,8 @@ const Cracked = () => (
     <Line d="M58 6 50 28 64 40 46 58 60 72 48 104M50 28 26 24M64 40 92 34M46 58 18 66M60 72 88 82" />
   </svg>
 );
+/** A plate of armour in two halves. What it kept safe, it does not any more. */
+const Broken = () => <svg viewBox="0 0 80 84" className="fm-broken" aria-hidden="true" strokeLinejoin="round"><path d="M36 8 10 18V44C10 60 20 70 32 76L26 58 38 46 26 34Z" fill="#cbd5e1" stroke={INK} strokeWidth="5" /><path d="M46 8 72 20V46C70 62 60 72 46 78L40 60 52 46 40 34Z" fill="#94a3b8" stroke={INK} strokeWidth="5" transform="rotate(9 58 44) translate(3 2)" /></svg>;
 /** Hit here. */
 const Bullseye = () => <svg viewBox="-24 -24 48 48" className="sq-bullseye" aria-hidden="true"><circle r="21" fill="#e11d2e" stroke={INK} strokeWidth="4" /><circle r="13.500" fill="#fff6e6" /><circle r="7" fill="#e11d2e" /></svg>;
 const Gash = () => (
@@ -88,6 +93,8 @@ const Snail = () => (
     <path d="M46 18 43 6M51 18 55 7" fill="none" /><path d="M3 40C5 33 14 32 24 32H40C42 26 41 17 48 16 56 16 57 24 55 31 53 38 48 41 41 41H6C4 41 3 41 3 40Z" fill="#c9d36a" /><circle cx="24" cy="21" r="15" fill="#b8733a" /><path d="M24 21c2 0 3 3 0 4-4 1-7-3-6-7 2-5 9-6 12-1 2 4 1 9-3 12" fill="none" strokeWidth="3" />
   </svg>
 );
+/** The wind behind it, more of it for every time. */
+const Gusts = ({ level }) => <svg viewBox="0 0 90 70" className="nw-gusts" aria-hidden="true" fill="none" strokeLinecap="round">{range(level + 1).map((i) => <g key={i} style={{ '--n': i }}>{[['#0c4a6e', 9], ['#bff1ff', 4.500]].map(([tone, wide]) => <path key={tone} d={`M${8 + (i % 2) * 14} ${60 - i * 17}H${76 - (i % 2) * 10}`} stroke={tone} strokeWidth={wide} />)}</g>)}</svg>;
 const Spikes = () => (
   <svg viewBox="0 0 190 60" className="sq-trapped" aria-hidden="true">
     {range(9).map((i) => { const x = 12 + i * 20.500; const far = Math.abs(i - 4); return <path key={i} d={`M${x - 8} ${46 - far * 3}L${x + (i - 4) * 3} ${8 + far * 3}L${x + 8} ${46 - far * 3}Z`} />; })}
@@ -116,6 +123,9 @@ export const Flower = ({ tone = 'pink', style }) => (
 );
 const Flowers = ({ level }) => <span className="sq-flowers">{range(level).map((i) => <Flower key={i} tone={i % 2 ? 'white' : 'pink'} style={{ '--n': i }} />)}</span>;
 
+/** The hunt is on: a ring on the sand round it, with a paw at each side. */
+const Hunted = () => <svg viewBox="-120 -46 240 92" className="fm-hunted" aria-hidden="true"><ellipse rx="104" ry="34" fill="none" stroke="#4d0610" strokeWidth="13" /><ellipse rx="104" ry="34" fill="none" stroke="#ff4d5e" strokeWidth="6.500" strokeDasharray="34 15" />{[-104, 104].map((x) => <path key={x} transform={`translate(${x} 0) scale(1.350)`} d={PAW} fill="#ff4d5e" stroke="#4d0610" strokeWidth="2.600" paintOrder="stroke" />)}</svg>;
+
 /* ── BESIDE IT ───────────────────────────────────────────────────── */
 
 /** Two chevrons that climb for Strength and sink for Weaken, on the side away from the badges. */
@@ -124,27 +134,34 @@ const Chevrons = ({ way }) => (
 );
 const Wisps = ({ level }) => <span className="sq-wisps">{range(level).map((i) => <span key={i} style={{ '--n': i }}><StatusIcon of="soul" size={24} /></span>)}</span>;
 
-/** Behind the body: Fruit Punch's spikes, that grow with every hit it takes. */
-const FAN = [[-34, 1], [34, 1], [0, 1.12], [-58, 0.9], [58, 0.9], [-80, 0.76], [80, 0.76]];
-export const Spiked = memo(function Spiked({ level }) {
+/* ── WHAT A UNIT IS, NOT WHAT IS ON IT ───────────────────────────── */
+
+/** Behind the body of a Super Simian, for the rest of the fight: it burns gold, and never quite the same way twice. */
+const AURA = ['M100 6 118 46 140 18 142 62 172 44 162 88 192 84 172 122 198 134 172 160 186 186 150 200H50L14 186 28 160 2 134 28 122 8 84 38 88 28 44 58 62 60 18 82 46Z', 'M96 14 112 56 146 28 138 74 180 62 158 100 198 106 170 136 190 162 160 172 168 194 140 200H60L32 194 40 172 10 162 30 136 2 106 42 100 20 62 62 74 54 28 88 56Z'];
+export const Ascended = memo(function Ascended({ height }) {
   return (
-    <span className={`sq-spiked is-${level}`}>{FAN.slice(0, [2, 5, 7][level - 1]).map(([turn, size]) => (
-      <svg key={turn} viewBox="0 0 30 120" style={{ '--turn': `${turn}deg`, '--size': size }} aria-hidden="true"><path d="M15 0 28 104 15 120 2 104Z" fill="#ff6b3d" stroke="#5c1407" strokeWidth="3" strokeLinejoin="round" /><path d="M15 8 19 100 15 110Z" fill="#ffd0a8" /></svg>
-    ))}</span>
+    <span className="fm-ki" style={{ '--h': `${height}px` }} aria-hidden="true">
+      {AURA.map((d, i) => <svg key={d} viewBox="0 0 200 204" preserveAspectRatio="none"><path d={d} fill={i ? KI.inner : KI.outer} stroke={i ? 'none' : KI.edge} strokeWidth="4" strokeLinejoin="round" opacity={i ? 0.85 : 0.8} /></svg>)}
+      {range(3).map((i) => <i key={i} style={{ '--n': i }} />)}
+    </span>
   );
 });
 
+/** What Sprinkles leaves behind until the next round. */
+export const Egg = () => <svg viewBox="0 0 80 100" className="fm-egg" aria-hidden="true" stroke={INK} strokeWidth="4" strokeLinejoin="round"><path d="M40 4C60 4 74 38 74 62 74 84 60 96 40 96S6 84 6 62C6 38 20 4 40 4Z" fill="#fdf4ff" /><g stroke="none"><path d="M12 44 24 34 36 46 48 34 60 46 69 38C72 46 73 52 74 58L60 66 48 54 36 66 24 54 7 64C6 58 8 50 12 44Z" fill="#f472b6" /><path d="M8 68 24 60 36 72 48 60 60 72 73 65C72 72 70 78 66 83L48 74 36 86 24 74 12 80C10 77 8 73 8 68Z" fill="#38bdf8" /><circle cx="30" cy="24" r="5" fill="#facc15" /><circle cx="50" cy="22" r="5" fill="#4ade80" /></g></svg>;
+
 const PIECES = {
+  taunt: Vexed, swift: Gusts,
   stun: Stars, blind: Shut, distracted: Puzzled, disoriented: Swirl, vulnerable: Bullseye, slow: Snail, cackled: () => <span className="sq-masked"><Mask /></span>, curse: Hexed,
-  paralyzed: Crackle, bleed: Bleeding, quills: Stuck, rend: Cracked, mortal: Gash,
+  paralyzed: Crackle, bleed: Bleeding, quills: Stuck, rend: Cracked, torn: Broken, mortal: Gash, marked: Hunted,
   slice: () => <Carved kind="slice" />, dice: () => <Carved kind="dice" />,
   block: Wall, trap: Spikes, zaptap: Charged,
   burn: Flames, poison: Fumes, damp: Puddle, lifebloom: Flowers,
   strength: () => <Chevrons way="up" />, weaken: () => <Chevrons way="down" />, soul: Wisps,
 };
 
-/** `wears` is a list like 'burn2 stun1', made in poses.js. `room` is what is free above the unit, up to 16. */
-export const Worn = memo(function Worn({ wears, height, room }) {
+/** `wears` is a list like 'burn2 stun1', made in poses.js. `room` is what is free above the unit, up to 16. `fury` is how angry it is, 0 to 3. */
+export const Worn = memo(function Worn({ wears, height, room, fury = 0 }) {
   return (
     <span className="sq-worn" style={{ '--h': `${height}px`, '--room': `${room}px` }}>
       {wears.split(' ').filter(Boolean).map((token) => {
@@ -152,7 +169,7 @@ export const Worn = memo(function Worn({ wears, height, room }) {
         const Piece = PIECES[kind];
         return Piece && <Piece key={kind} level={level} />;
       })}
-      {wears.includes('tantrum') && <Rage height={height} />}
+      {(fury > 0 || wears.includes('tantrum')) && <Rage height={height} level={wears.includes('tantrum') ? 3 : fury} />}
     </span>
   );
 });

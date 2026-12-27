@@ -9,6 +9,7 @@ import { ELEMENT_META } from '../rules/types.js';
 import { TUNING } from '../rules/tuning.js';
 import { flat } from '../rules/levels.js';
 import { chargeEdge } from '../data/roles.js';
+import { DECOYS } from '../data/decoys.js';
 import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
 import { sideOf } from './layout.js';
 
@@ -19,7 +20,7 @@ export const ATTACK_TEXT = {
   hybrid: 'Picks any unit',
   support: 'Helps its own squad',
   curse: 'Picks the enemy with the most Attack, wherever it stands',
-  wild: 'Picks anyone in the arena at random, friend or foe',
+  wild: 'Picks anyone else in the arena at random, friend or foe',
   storm: 'Hangs over the enemy squad and strikes from above',
 };
 /** Who a move can pick, in words. */
@@ -42,11 +43,16 @@ const PICKS = {
   forward: 'Aims for enemies outside the backline',
   accompanied: 'Aims for enemies with an ally next to them',
   honed: 'Aims for whoever its one sharp blade hurts most',
+  grudge: 'Aims for whoever hurt it most this round',
+  anyone: 'Any enemy at random, and no Tank can cover them',
+  stunned: 'Goes for a stunned enemy first',
 };
+const LEANS = { hurt: `Goes for hurt enemies more often, up to ${1 + TUNING.LEAN_HURT} times` };
 const SHOVES = {
   swap: 'The target trades places with an ally next to it, the one behind it first',
   drag: 'Drags the target to a free cell next to it',
   back: 'Carries the target to a free cell in its backline',
+  launch: 'Sends the target flying back along its row, as far as there is room, even when it is knocked out',
 };
 export const percent = (n) => `${Math.round(n * 100)}%`;
 
@@ -80,10 +86,9 @@ const inflictText = ({ status, amount = 1, chance = 1 }) => {
   return chance < 1 ? `${percent(chance)} chance to ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)}s`;
 };
 
-const NOT_STATUSES = { bone_shield: 'Bone Shield' };
-/** "Fade, Zaptap or Bone Shield" */
+/** "Block, Zaptap or Strength" */
 const anyOf = (keys) => {
-  const labels = keys.map((key) => NOT_STATUSES[key] ?? STATUSES[key].label);
+  const labels = keys.map((key) => STATUSES[key].label);
   return `${labels.slice(0, -1).join(', ')} or ${labels.at(-1)}`;
 };
 
@@ -94,8 +99,8 @@ const anyOf = (keys) => {
 export const moveEffects = (move, might = 1) => {
   const out = [];
   const n = (amount) => flat({ might }, amount);
-  if (move.buffs) out.push(`An ally gains ${move.buffs} different random buffs: ${anyOf(RANDOM_BUFFS)}`);
-  if (move.debuffs) out.push(`An enemy gains ${move.debuffs} different random debuffs: ${anyOf(RANDOM_DEBUFFS)}`);
+  if (move.shields) out.push(`An ally gets a shield of ${n(move.shields[0])} to ${n(move.shields[1])} and ${move.buffs} different random buffs: ${anyOf(RANDOM_BUFFS)}`);
+  if (move.powers) out.push(`An enemy is hit and gains ${move.debuffs} different random debuffs: ${anyOf(RANDOM_DEBUFFS)}`);
   if (move.storm) {
     const { rounds, power, spare, inflict } = move.storm;
     out.push(`At the start of the next ${rounds} rounds, lightning strikes a random enemy, and for ${percent(spare / power)} of the damage one other cell, empty or not`);
@@ -113,8 +118,19 @@ export const moveEffects = (move, might = 1) => {
   if (move.gap) out.push(move.gap === 'widest' ? 'Lands where it hits the most enemies' : 'Which free cell it lands on is random');
   if (move.stacks) out.push(`Gains ${move.stacks.power} power for every ${STATUSES[move.stacks.status].label} it has`);
   if (move.strips) out.push('Takes one random buff off everyone it hits');
+  if (move.rends) out.push(`Adds 1 Torn: both defences are ${percent(move.rends)} lower for the rest of the fight`);
+  if (move.banish) out.push(`Sends the target to Perdition: off the board until the end of the round. Then it is back with ${move.banish.burn} Burn, and whoever stands next to it is hit with ${move.banish.power} power and gains 1`, 'The last one of its squad on the board stays, and gains the Burn at once');
+  if (move.hurl) {
+    out.push('Comes to the front, grabs the healthiest ally next to it and throws it at any enemy', `The ally is hit with ${move.hurl.ally} power, which can knock it out, and bounces back to its cell`);
+    out.push(`With no ally left it throws the closest enemy at another one, and hits both with ${move.hurl.foe} power. The last enemy goes into the ground, with ${move.hurl.ground}`);
+  }
   if (move.shove) out.push(SHOVES[move.shove]);
-  if (move.summon) out.push('Puts a decoy in a free cell of its own grid. It has 1 health, and every round it gives each enemy 1 Distracted. When it is knocked out, what is left of that goes, and whoever did it gains 1');
+  if (move.crash) out.push(`Whoever it ends up against is hit with ${move.crash} power and stunned`);
+  if (move.summon) out.push(`Puts a decoy in a free cell of its own grid. ${DECOYS[move.summon].does}`);
+  if (move.road) {
+    out.push(`Lies between the squads until the end of next round`, `Allies who cross it for a melee attack are healed for ${n(move.road.heal)} on the way there, and again on the way back`);
+    out.push(`Enemies who cross it gain ${move.road.inflict.map(({ status, amount = 1 }) => `${amount} ${STATUSES[status].label}`).join(' and ')}, once for each attack`);
+  }
   if (move.using === 'defence') out.push('Hits with its physical defence instead of its attack');
   if (move.heal) out.push(`Heals ${move.healsOne || move.beside ? 'the most hurt ally for ' : ''}${n(move.heal)}`);
   if (move.shield) out.push(`Shields for ${n(move.shield)}`);
@@ -123,6 +139,7 @@ export const moveEffects = (move, might = 1) => {
   if (move.cleanse) out.push('Clears debuffs');
   if (move.beside) out.push(`Heals the others for ${n(move.beside.heal)}, and ${n(move.beside.each)} more for every kind of debuff it clears off them`);
   for (const effect of move.inflict ?? []) out.push(inflictText(effect));
+  if (move.spares) out.push(`Gains ${move.spares} special charge for everyone it hits who does not turn to stone`);
   for (const { status, amount = 1 } of move.give ?? []) out.push(`${move.gain ? 'Every other ally gains' : 'All of them gain'} ${amountText(amount)} ${STATUSES[status].label}`);
   for (const { status, amount = 1 } of move.gain ?? []) {
     out.push(status === 'zaptap' ? `Until the end of next round, shocks anything that hits it for ${n(amount)}`
@@ -135,6 +152,7 @@ export const moveEffects = (move, might = 1) => {
   if (move.whiff) out.push(`If it hits nobody, it heals ${n(move.whiff.heal)} and gains ${move.whiff.gain.map(({ status, amount = 1 }) => `${amount} ${STATUSES[status].label}`).join(' and ')}`);
   if (move.calls) out.push(`${CALLED[move.calls]} at once if the two stand next to each other, without using up a turn or charge`);
   if (move.pick) out.push(PICKS[move.pick]);
+  if (move.lean) out.push(LEANS[move.lean]);
   if (move.aim === 'mostHurt') out.push('Waits until someone is hurt');
   return out;
 };
@@ -142,11 +160,12 @@ export const moveEffects = (move, might = 1) => {
 /** The die it rolls for special charge every turn, in words. `sides` is its Special charge stat, with any bond counted in. */
 export const chargeText = (role, sides) => (chargeEdge(role) > 0 ? `Rolls 1 to ${sides} charge twice every turn and keeps the higher` : `Rolls 1 to ${sides} charge every turn`);
 
-export const powerText = (move) => (move.attack === 'wild' ? 'No damage' : move.storm ? `${move.storm.power} power a strike` : move.power ? `${move.power} power${move.hits > 1 ? ' a hit' : ''}` : null);
+export const powerText = (move) => (move.attack === 'wild' ? (move.powers ? `${move.powers[0]} to ${move.powers[1]} power` : 'No damage') : move.storm ? `${move.storm.power} power a strike` : move.power ? `${move.power} power${move.hits > 1 ? ' a hit' : ''}` : null);
 
 export const shapeText = (move) => {
-  if (move.attack === 'wild') return 'One pet, which can be itself';
+  if (move.attack === 'wild') return 'One pet, never itself';
   if (move.summon) return 'A free cell of its own grid';
+  if (move.road) return 'The sand between the two squads';
   if (move.shapes) return 'The target\'s row, then its column';
   if (move.storm) return 'Cells of the enemy grid, at random';
   if (move.gap) return 'A free cell, and everyone next to it';
@@ -182,8 +201,8 @@ export const exposure = (cell, named) => {
 
 /** The most pressing status first. */
 export const STATUS_ORDER = [
-  'stun', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'burn', 'poison', 'bleed', 'quills', 'rend', 'sliced', 'damp', 'disadvantage', 'counter',
-  'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'soul', 'heart', 'punch_drunk',
+  'stun', 'petrify', 'taunt', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'burn', 'poison', 'bleed', 'quills', 'rend', 'torn', 'marked', 'sliced', 'damp', 'disadvantage', 'counter',
+  'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'soul', 'heart', 'punch_drunk',
 ];
 
 /** A name for a small space: one too long for it goes by its last word. The two hellhounds do not look alike. */
@@ -196,6 +215,10 @@ export const EVENT_WORDS = {
   sharp: 'Sharp blade', reopened: 'Wound reopens', refocused: 'Focused',
   sheltered: 'Sheltered', doused: 'Burn put out', joined: 'Joins in', surrendered: 'Surrenders',
   stepped_in: 'Steps in', relieved: 'Counters gone',
+  last_stand: 'One last turn', banished: 'Off to Perdition', returned_burning: 'Back again', egg: 'An egg', reborn: 'Reborn',
+  grabbed: 'Grabbed', airborne: 'Airborne', landed: 'Back again',
+  ruthless: 'Ruthless', lights_out: 'Lights out', barbed: 'Barbs', too_cute: 'Too cute',
+  sidestepped: 'Too quick', shattered: 'Stone breaks',
   braced: 'Impenetrable', softened: 'Protected', returned: 'Sent back', sprung: 'Trap!',
 };
 
@@ -205,10 +228,9 @@ export const matchupOf = (effect) => Math.sign(effect - 1) * (Math.abs(effect - 
 export const effectWord = (effect) => ({ 1: 'Super effective', '-1': 'Resisted' })[Math.sign(matchupOf(effect))] ?? null;
 
 /** What Stagnation does right now, as [what, how much]. In `brief` for the bars. */
-export const stagnationEffects = ({ fade, hits, drain }, brief) => [
+export const stagnationEffects = ({ fade, hits }, brief) => [
   [brief ? 'Healing, shields' : 'Healing and shields', `−${percent(fade)}`],
   ['Hits', `+${percent(hits - 1)}`],
-  brief ? ['Health', `−${percent(drain)}`] : ['Everyone loses', `${percent(drain)} health a round`],
 ];
 
 /** The games of a league match, and your squads in them. */

@@ -5,8 +5,8 @@
  *   matchMvp(match, fights) -> { ranking: [row, row, row], own }, or null when there is no game to go by
  *     ranking   the MVP and the two behind it
  *     own       your own best pet, when none of those three is yours
- *     row       { id, side, ace, games, points, parts, did, led }
- *       games    the games it played, as indexes
+ *     row       { id, side, ace, games, uids, points, parts, did, led }
+ *       games    the games it played, as indexes, and `uids` who it was in each: a lord can have several of one pet
  *       points   its score. An average pet gets AVERAGE for a game
  *       parts    where those points come from, by the keys of PARTS. They add up to `points`
  *       did      what it really did, over all its games: { damage, kos, helped, turns, taken }
@@ -45,9 +45,9 @@ export const MVP = {
   /* Everything below is in average actions. */
   KNOCKOUT: 2.5,
   /** A turn the enemy lost, by what cost it. */
-  LOST: { stun: 1.1, paralyzed: 1.1, shunt: 1.5, blind: 0.9, distracted: 0.7 },
+  LOST: { banished: 1.1, stun: 1.1, petrify: 1.1, paralyzed: 1.1, shunt: 1.5, blind: 0.9, distracted: 0.7 },
   /** Each stack of these on an enemy. What does damage, like Burn, is counted as damage already. */
-  HINDERS: { weaken: 0.4, vulnerable: 0.4, rend: 0.9, curse: 0.5, cackled: 2.2, mortal: 0.4, slow: 0.1, disoriented: 0.1, quills: 0.05, damp: 0.15, distracted: 0.05 },
+  HINDERS: { taunt: 0.4, marked: 0.2, torn: 0.9, weaken: 0.4, vulnerable: 0.4, rend: 0.9, curse: 0.5, cackled: 2.2, mortal: 0.4, slow: 0.1, disoriented: 0.1, quills: 0.05, damp: 0.15, distracted: 0.05 },
   /** Each stack of these on an ally. On itself they show in its own damage. */
   HELPS: { block: 0.8, strength: 0.7, energized: 0.5, zaptap: 0.35, knighted: 2 },
   /** Other things done for an ally. */
@@ -55,7 +55,7 @@ export const MVP = {
   /** What a Support's action charges its squad. */
   SUPPORT_ACTION: 0.3,
   /** Keeping harm away, from itself or from an ally. */
-  SAVES: { dodged: 0.7, stepped_in: 1.2, sheltered: 0.12, softened: 0.24, doused: 0.12 },
+  SAVES: { dodged: 0.7, sidestepped: 0.7, stepped_in: 1.2, sheltered: 0.12, too_cute: 0.3, softened: 0.24, doused: 0.12 },
   OWN_BLOCK: 0.36,
   /** More stacks than this at once are rarely all used. */
   MOST_STACKS: 5,
@@ -99,7 +99,7 @@ const deedsIn = (beats, uids) => {
 
     if (type === 'miss') lostTurn(actor, beat.blind ? 'blind' : 'distracted');
     if (type === 'stunned') {
-      const status = beat.shunted ? 'shunt' : beat.paralyzed ? 'paralyzed' : 'stun';
+      const status = beat.petrified ? 'petrify' : beat.shunted ? 'shunt' : beat.paralyzed ? 'paralyzed' : 'stun';
       lostTurn(actor, status);
       // A turn lost to a stun takes the Stun Counters along.
       if (status === 'stun') blameFor(actor).counter = [];
@@ -110,6 +110,8 @@ const deedsIn = (beats, uids) => {
     for (const { uid, statuses } of hits) {
       const stacks = (status) => Math.min(MVP.MOST_STACKS, Math.max(1, (now[uid].status[status] ?? 0) - (before[uid]?.status[status] ?? 0)));
       for (const word of statuses) {
+        // Sent off the board before it could act: that is a turn gone.
+        if (word === 'banished' && !before[uid].acted) { credit(actor, 'turns', 1); credit(actor, 'hindered', MVP.LOST.banished); }
         if (word in MVP.SAVES) credit(uid, 'held', MVP.SAVES[word]);
         if (!actor) continue;
         if (word in MVP.FAVOURS && sideOf(actor) === sideOf(uid)) credit(actor, 'helped', MVP.FAVOURS[word]);
@@ -127,10 +129,10 @@ const deedsIn = (beats, uids) => {
         if (MVP.HINDERS[word]) credit(giver, 'hindered', MVP.HINDERS[word] * stacks(word));
         const blamed = blameFor(uid);
         if (word === 'counter') blamed.counter.push(giver);
-        else if (word === 'stun') {
-          // Counters that filled up are gone, and everyone who gave one has a part in the stun.
+        else if (word === 'stun' || word === 'petrify') {
+          // Counters that filled up are gone, and everyone who gave one has a part in the stun, or the stone.
           const filled = blamed.counter.length > 0 && !now[uid].status.counter;
-          blamed.stun = filled ? [...blamed.counter, giver] : [giver];
+          blamed[word] = filled ? [...blamed.counter, giver] : [giver];
           if (filled) blamed.counter = [];
         } else if (word in MVP.LOST) blamed[word] = [giver];
       }
@@ -140,7 +142,7 @@ const deedsIn = (beats, uids) => {
   return deeds;
 };
 
-/** One row for every pet in a fight: { id, side, ace, points, parts, did }, all without WIN. A fight is what simulate() returns. */
+/** One row for every pet in a fight: { uid, id, side, ace, points, parts, did }, all without WIN. A fight is what simulate() returns. */
 export const gamePoints = ({ stats, beats, actions }) => {
   const deeds = deedsIn(beats, stats.map((s) => s.uid));
   const action = sum(stats, (s) => s.damage) / Math.max(1, actions);
@@ -149,7 +151,7 @@ export const gamePoints = ({ stats, beats, actions }) => {
     const charged = unitDef(s.id).role === ROLE.SUPPORT ? s.actions * MVP.SUPPORT_ACTION : 0;
     const [healed, taken] = [s.healing + s.shielding, s.taken + s.blocked];
     return {
-      id: s.id, side: s.side, ace: s.ace,
+      uid: s.uid, id: s.id, side: s.side, ace: s.ace,
       worth: {
         damage: s.damage,
         kos: s.kos * MVP.KNOCKOUT * action,
@@ -170,11 +172,13 @@ export const gamePoints = ({ stats, beats, actions }) => {
 /** For a match that is over. `fights` are its games, played again. */
 export const matchMvp = (match, fights = replay(match)) => {
   const winner = wonMatch(match) ? 0 : 1;
-  /** Every pet's games, by its side and id. */
+  /** Every pet's games. Several of one pet in a team are told apart: the Ace is the first, and then by where they started. */
   const played = new Map();
   fights.forEach((fight, game) => {
-    for (const row of fight ? gamePoints(fight) : []) {
-      const key = `${row.side}${row.id}`;
+    const rows = fight ? gamePoints(fight).sort((a, b) => b.ace - a.ace || (a.uid < b.uid ? -1 : 1)) : [];
+    for (const [i, row] of rows.entries()) {
+      const twins = rows.slice(0, i).filter(({ id, side }) => id === row.id && side === row.side).length;
+      const key = `${row.side}${row.id}${twins}`;
       played.set(key, [...(played.get(key) ?? []), { ...row, game }]);
     }
   });
@@ -186,7 +190,7 @@ export const matchMvp = (match, fights = replay(match)) => {
     const over = (key) => Math.round(best.parts[key] + sum(rest, (g) => g.parts[key]) * MVP.SECOND_GAME);
     const parts = Object.fromEntries(PARTS.map((key) => [key, key === 'won' ? (best.side === winner ? MVP.WIN : 0) : over(key)]));
     return {
-      id: best.id, side: best.side, ace: games.some((g) => g.ace), games: games.map((g) => g.game),
+      id: best.id, side: best.side, ace: games.some((g) => g.ace), games: games.map((g) => g.game), uids: games.map((g) => g.uid),
       points: sum(Object.values(parts), (n) => n), parts,
       did: Object.fromEntries(Object.keys(best.did).map((key) => [key, Math.round(sum(games, (g) => g.did[key]))])),
     };
@@ -198,4 +202,11 @@ export const matchMvp = (match, fights = replay(match)) => {
     .sort((a, b) => b.points - a.points || b.did.damage - a.did.damage);
   const ranking = ranked.slice(0, 3);
   return { ranking, own: ranking.some(({ side }) => side === 0) ? null : ranked.find(({ side }) => side === 0) };
+};
+
+/** Which unit of a game was the MVP of its match, by uid. Matches saved on the first day do not say, and have no twins. */
+export const mvpIn = (mvp, game, stats) => {
+  const { id, side, games, uids } = mvp?.ranking[0] ?? {};
+  if (!mvp || !stats || !games.includes(game)) return null;
+  return uids?.[games.indexOf(game)] ?? stats.find((row) => row.id === id && row.side === side)?.uid ?? null;
 };

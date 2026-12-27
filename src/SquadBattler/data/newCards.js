@@ -5,16 +5,19 @@
  *
  * Sprinkles, a Birthday Phoenix, is as authored: 5 HP, 35 / 35 / 35, Healer, defends as Spirit,
  * Surprise!, Cake, Birthday Beam and Present. The card gives no offensive type, so
- * Spirit is used for that too.
+ * Spirit is used for that too. In the Squad Battler it follows its designer's notes now (pets.js).
  *
- * Fruit Punch, a Sasquash, came with a name and a picture. Its role, types and stats are a first
- * draft, in the range of the other farm pets.
+ * Squash, a Sasquash, was called Fruit Punch first, so that is its id. It came with a picture, and with another of it as
+ * a Super Simian. What it does is from its designer's notes.
  *
  * Hellberus is a variant of Cerberus and came with a name and a picture too. It is from Konga, where
  * it was bred from a Cerberus and a Hellhound from Eldrazi.
  *
- * Cream Hog, Ironback Badger, Solar Mane and Royal Grouse are from their designer's notes. Caracalamity is a variant of Mad Cat, much slimmer. It came with a
- * picture, and its name and what it does are ours. It was called Madcap first, so that is its id.
+ * Cream Hog, Ironback Badger, Solar Mane, Royal Grouse, Jackalope, Clay Pigeon, Cockatrice and Stellar Peacock are from
+ * their designer's notes.
+ *
+ * Mad Puss is a variant of Mad Cat, much slimmer. It was called Madcap first, so that is its id. Cupig is a variant
+ * of Cream Hog and Foxy one of Hunting Fox. All three came with a picture. The owner named all three.
  */
 
 import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
@@ -34,16 +37,15 @@ export const NEW_CARDS = {
   },
   fruit_punch: {
     id: 'fruit_punch',
-    name: 'Fruit Punch',
+    name: 'Squash',
     species: 'Sasquash',
     family: 'gorilla',
-    role: ROLE.TANK,
+    role: ROLE.ATTACKER,
     typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.SHADOW },
-    base: { hp: 6, atk: 34, def: 40, spc: 28 },
+    base: { hp: 7, atk: 60, def: 38, spc: 28 },
     level: 1,
     art: '/images/pets/FruitPunch.webp',
     facing: 'Right',
-    flavor: 'Hits back harder. Every single time.',
   },
   hellberus: {
     id: 'hellberus',
@@ -100,15 +102,147 @@ export const NEW_CARDS = {
     art: '/images/pets/RoyalGrouse.webp',
     facing: 'Left',
   },
+  jackalope: {
+    id: 'jackalope',
+    name: 'Jackalope',
+    family: 'jackalope',
+    role: ROLE.STUNNER,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.EARTH },
+    base: { hp: 5, atk: 42, def: 24, spc: 32 },
+    level: 1,
+    art: '/images/pets/Jackalope.webp',
+    facing: 'Left',
+  },
+  clay_pigeon: {
+    id: 'clay_pigeon',
+    name: 'Clay Pigeon',
+    family: 'pigeon',
+    role: ROLE.TANK,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.EARTH },
+    base: { hp: 8, atk: 25, def: 55, spc: 22 },
+    level: 1,
+    art: '/images/pets/ClayPigeon.webp',
+    facing: 'Left',
+  },
+  cockatrice: {
+    id: 'cockatrice',
+    name: 'Cockatrice',
+    family: 'cockatrice',
+    role: ROLE.STUNNER,
+    typing: { offensive: ELEMENT.EARTH, defensive: ELEMENT.AIR },
+    base: { hp: 7, atk: 55, def: 44, spc: 30 },
+    level: 1,
+    art: '/images/pets/Cockatrice.webp',
+    facing: 'Left',
+  },
+  stellar_peacock: {
+    id: 'stellar_peacock',
+    name: 'Stellar Peacock',
+    family: 'peacock',
+    role: ROLE.HEALER,
+    typing: { offensive: ELEMENT.SPIRIT, defensive: ELEMENT.SPIRIT },
+    base: { hp: 5, atk: 40, def: 35, spc: 42 },
+    level: 1,
+    art: '/images/pets/StellarPeacock.webp',
+    facing: 'Left',
+  },
   madcap: {
     id: 'madcap',
-    name: 'Caracalamity',
+    name: 'Mad Puss',
     family: 'wildcat',
     role: ROLE.ATTACKER,
     typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.EARTH },
     base: { hp: 4, atk: 60, def: 20, spc: 25 },
     level: 1,
     art: '/images/pets/Madcap.webp',
+    facing: 'Left',
+  },
+  cupig: {
+    id: 'cupig',
+    name: 'Cupig',
+    family: 'creamhog',
+    role: ROLE.HEALER,
+    typing: { offensive: ELEMENT.SPIRIT, defensive: ELEMENT.SPIRIT },
+    base: { hp: 10, atk: 22, def: 46, spc: 22 },
+    level: 1,
+    art: '/images/pets/Cupig.webp',
+    facing: 'Right',
+  },
+  foxy: {
+    id: 'foxy',
+    name: 'Foxy',
+    family: 'fox',
+    role: ROLE.SUPPORT,
+    typing: { offensive: ELEMENT.SPIRIT, defensive: ELEMENT.SPIRIT },
+    base: { hp: 4, atk: 18, def: 30, spc: 48 },
+    level: 1,
+    art: '/images/pets/Foxy.webp',
+    facing: 'Right',
+  },
+  punchadillo_creed: {
+    id: 'punchadillo_creed',
+    name: 'Punchadillo Creed',
+    family: 'punchadillo',
+    role: ROLE.STUNNER,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.EARTH },
+    base: { hp: 7, atk: 45, def: 50, spc: 22 },
+    level: 1,
+    art: '/images/pets/PunchadilloCreed.webp',
+    facing: 'Left',
+  },
+  honey_badger: {
+    id: 'honey_badger',
+    name: 'Honey Badger',
+    family: 'badger',
+    role: ROLE.TANK,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.EARTH },
+    base: { hp: 8, atk: 25, def: 60, spc: 25 },
+    level: 1,
+    art: '/images/pets/HoneyBadger.webp',
+    facing: 'Left',
+  },
+  man_boar_pig: {
+    id: 'man_boar_pig',
+    name: 'Man Boar Pig',
+    family: 'boar',
+    role: ROLE.ATTACKER,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.EARTH },
+    base: { hp: 7, atk: 50, def: 40, spc: 28 },
+    level: 1,
+    art: '/images/pets/ManBoarPig.webp',
+    facing: 'Left',
+  },
+  ice_mane: {
+    id: 'ice_mane',
+    name: 'Ice Mane',
+    family: 'balto',
+    role: ROLE.AFF_ATTACKER,
+    typing: { offensive: ELEMENT.AIR, defensive: ELEMENT.AIR },
+    base: { hp: 7, atk: 48, def: 38, spc: 26 },
+    level: 1,
+    art: '/images/pets/IceMane.webp',
+    facing: 'Left',
+  },
+  darkwing_duck: {
+    id: 'darkwing_duck',
+    name: 'Darkwing Duck',
+    family: 'duck',
+    role: ROLE.ATTACKER,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.AIR },
+    base: { hp: 4, atk: 60, def: 24, spc: 32 },
+    level: 1,
+    art: '/images/pets/DarkwingDuck.webp',
+    facing: 'Left',
+  },
+  cavacabra: {
+    id: 'cavacabra',
+    name: 'Cavacabra',
+    family: 'chupacabra',
+    role: ROLE.ATTACKER,
+    typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.SHADOW },
+    base: { hp: 6, atk: 52, def: 34, spc: 30 },
+    level: 1,
+    art: '/images/pets/Cavacabra.webp',
     facing: 'Left',
   },
 };

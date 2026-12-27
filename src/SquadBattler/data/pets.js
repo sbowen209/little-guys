@@ -8,7 +8,7 @@
  *   passives  ids from passives.js
  *   special   what happens at 100 Special charge:
  *     attack   'melee' | 'ranged' | 'hybrid' | 'support', 'curse' for the enemy with the most Attack,
- *              'wild' for anyone in the arena at random, or 'storm' for one that strikes later
+ *              'wild' for anyone else in the arena at random, or 'storm' for one that strikes later
  *     storm    { rounds, power, spare, inflict }: at the start of that many rounds it hits a random enemy
  *              with `power` and one more cell with `spare`. Used again before it ends, all the other cells
  *     shape    a key of SHAPES in rules/grid.js. Support shapes land on its own squad. With nobody in a
@@ -31,7 +31,12 @@
  *     perStun  [{ status, amount }] placed on the user for every enemy it stunned
  *     split    everyone hit shares the damage evenly, and it grows by this much for each past the first
  *     spill    share of the damage dealt to everyone in the shape except the target (default 1)
- *     pick     who it prefers: a key of PICKS in rules/simulate.js. Otherwise random
+ *     pick     who it prefers: a key of PICKS in rules/simulate.js, or 'anyone' for a random enemy that no Tank can cover.
+ *              Otherwise random among those it can reach
+ *     lean     a key of LEANS in rules/simulate.js: who it picks more often, without ruling out the others
+ *     rends    lowers both defences of everyone it hits by this share, for the rest of the fight
+ *     banish   { burn, power }: whoever it hits is off the board until the end of the round, and then back with that much
+ *              Burn. Those next to it are hit with that power then, and gain 1 Burn
  *     inflict  [{ status, amount, chance, targetOnly }]. An amount can be a list to pick from
  *     gain     [{ status, amount }] placed on the user.   spoils   the same, for every knockout
  *     give     [{ status, amount }] for every ally a support special covers
@@ -46,8 +51,12 @@
  *     using    'defence' hits with physical defence
  *     drain    { power }: rolls the user's Special charge once, takes that much from everyone, and hits
  *              with this much power for each point it got
- *     shove    'swap' | 'drag' | 'back': moves the target afterwards
- *     buffs / debuffs   for wild specials: how many random ones an ally or an enemy gets. No damage
+ *     shove    'swap' | 'drag' | 'back' | 'launch': moves the target afterwards. One that is launched flies back along its
+ *              row, and whoever it ends up against is hit with `crash` power and stunned
+ *     hurl     { ally, foe, ground }: comes to the front and throws an ally at any enemy, for `power`, and the ally is hit with
+ *              `ally` power. Without allies it throws the closest enemy at another, both for `foe`, or the last one into the ground
+ *     buffs / debuffs   for wild specials: how many random ones an ally or an enemy gets
+ *     shields / powers  the same: [least, most] of the shield an ally gets, and of the power an enemy is hit with
  *   look      { vfx, tint }: which projectile or slash the screen draws, and its colour
  */
 
@@ -59,17 +68,17 @@ import { NEW_CARDS } from './newCards.js';
 const KITS = {
   fluffy: {
     level: 2,
-    about: 'Frail ranged fire attacker that burns with half its attacks, and its burns do double damage. Its special hits and burns a group.',
-    reach: 'ranged', passives: ['hellfire', 'hell_flames'], size: 1.08,
-    look: { vfx: 'orb' },
-    special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 52, spill: 0.4, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
+    about: 'Ranged fire attacker that goes for hurt enemies, burns them, and has its special ready whenever a burn knocks one out. Its special sends a random enemy off the board until the end of the round.',
+    reach: 'ranged', passives: ['ruthless', 'flames_of_hades'], size: 1.08,
+    look: { vfx: 'firebolt', tint: '#fb7a1e' },
+    special: { name: 'Dragged to Hades', attack: 'hybrid', shape: 'single', power: 96, pick: 'anyone', banish: { burn: 3, power: 18 }, vfx: 'hades' },
   },
   fuzzy: {
     level: 2,
-    about: 'Melee physical attacker that deals extra damage to enemies near full health or close to being knocked out. Its special is a heavy single hit that halves the target\'s defences.',
-    reach: 'melee', passives: ['intimidating', 'relentless'], size: 1.08,
-    look: { vfx: 'bite' },
-    special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 122, pick: 'healthiest', inflict: [{ status: 'rend' }] },
+    about: 'Melee physical attacker that goes for hurt enemies, and marks its target so that everyone does more damage to it. Its special is a heavy hit that lowers both defences for good.',
+    reach: 'melee', passives: ['ruthless', 'leader'], size: 1.08,
+    look: { vfx: 'maul', tint: '#a78bfa' },
+    special: { name: 'Rending Fangs', attack: 'melee', shape: 'single', power: 128, lean: 'hurt', rends: 0.2, vfx: 'rending' },
   },
   lovey: {
     level: 1,
@@ -122,24 +131,25 @@ const KITS = {
   },
   syrup: {
     level: 1,
-    about: 'Ranged support that poisons everyone else in the arena each round, including its own team. Its special poisons the whole enemy squad.',
-    reach: 'ranged', passives: ['toxic_terrain', 'venom_blood', 'septic_burst'], size: 1,
-    look: { vfx: 'orb', tint: '#84cc16' },
-    special: { name: 'Toxic Spray', attack: 'hybrid', shape: 'all', power: 36, inflict: [{ status: 'poison', amount: 3 }], vfx: 'rain' },
+    about: 'Support that can hit anyone, and poisons whoever it attacks and whoever attacks it. Its special comes often, and poisons the whole enemy squad.',
+    reach: 'hybrid', passives: ['poison_spray', 'poison_barbs'], size: 1,
+    look: { vfx: 'venom', tint: '#84cc16' },
+    special: { name: 'Toxic Terrain', attack: 'hybrid', shape: 'all', power: 16, inflict: [{ status: 'poison', amount: [2, 3, 4] }], vfx: 'swamp' },
   },
   birthday_phoenix: {
     level: 1,
-    about: 'Ranged healer that sends every pet to a random cell at the start, and gains two random buffs each time it heals. Its special gives a random pet several buffs if it is an ally, or debuffs if not.',
-    reach: 'ranged', passives: ['surprise', 'cake', 'present'], size: 1.15, hearts: 89,
-    look: { vfx: 'orb', tint: '#f0abfc' },
-    special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', buffs: 5, debuffs: 5, vfx: 'beam' },
+    about: 'Ranged healer full of chance: it mixes up both squads at the start, gives buffs when it heals, and comes back once. Its special shields and buffs a random ally, or hits and weakens a random enemy.',
+    reach: 'ranged', passives: ['surprise', 'cake', 'rainbow_reincarnation'], size: 1.15, hearts: 73,
+    look: { vfx: 'rainbow', tint: '#f0abfc' },
+    special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', shields: [20, 180], powers: [20, 160], buffs: 3, debuffs: 3, vfx: 'beam' },
   },
   fruit_punch: {
     level: 1,
-    about: 'Physical tank that gains Attack when hit, and makes everyone in the arena deal and take more damage each round. Its special hits a column, and weakens the next attack of everyone it hits.',
-    reach: 'melee', passives: ['punch_drunk', 'spiked', 'rough_and_tumble'], size: 1.2,
-    look: { vfx: 'fist', tint: '#f43f5e' },
-    special: { name: 'Ground Pound', attack: 'melee', shape: 'column', power: 50, spill: 0.8, pick: 'widest', inflict: [{ status: 'weaken' }], vfx: 'quake' },
+    about: 'Bulky melee attacker that hits harder for every debuff on it, and turns Super Simian when an ally falls. While it fights, everyone knocked out gets one last turn.',
+    reach: 'melee', passives: ['fight_never_ends', 'peeved_off', 'super_simian'], size: 1.2,
+    forms: { simian: { name: 'Super Simian', art: '/images/pets/SuperSquash.webp', faces: 'left', size: 1.3 } },
+    look: { vfx: 'fist', tint: '#8b5cf6' },
+    special: { name: 'Big Pawnch', attack: 'melee', shape: 'single', power: 114, pick: 'forward', shove: 'launch', crash: 40, vfx: 'pawnch' },
   },
 };
 

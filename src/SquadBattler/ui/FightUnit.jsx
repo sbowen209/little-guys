@@ -9,10 +9,10 @@ import { unitDef } from '../rules/simulate.js';
 import { STATUSES, kindOf } from '../data/statuses.js';
 import { TUNING } from '../rules/tuning.js';
 import { ACE_TEXT, STATUS_ORDER, briefName, typeMeta } from './describe.js';
-import { PASSIVES } from '../data/passives.js';
+import { ARMS, countsOf, REACH } from './poses.js';
 import Badge from './Badge.jsx';
 import { Sprite } from './Parts.jsx';
-import { Spiked, Worn } from './Worn.jsx';
+import { Ascended, Egg, Worn } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { TYPES } from './shapes.js';
 
@@ -50,18 +50,16 @@ const fitted = ({ name, ace, plate, maxHp }) => {
 };
 /** How tall a pet of size 1 is drawn, if there is room for it. */
 const HEIGHT = 158;
-/** How far from its target a unit stops when it charges in, side on and from below or above. */
-const REACH = { wide: 118, tall: 112 };
 /** Onto a free cell it goes all the way. */
 const reachOf = (pose, tall) => (pose === 'leap' ? 0 : tall ? REACH.tall : REACH.wide);
 
 /**
  * `pose` from poses.js. `turn` is a new number whenever it starts to move, so each movement plays
  * from the start. `towards` is the enemy cell it charges at. `worn` lists what it wears on its body
- * for its statuses, and `spikes` is how far Fruit Punch's have grown (both from poses.js).
+ * for its statuses, `flight` is the way it is thrown (flightOf in poses.js), and `fury` is how angry Squash is. `def` is its card, or what a status has made of it (all from
+ * poses.js). `stone` while it is Petrified. `fading` while it is on a last turn, or waiting for it, and `egg` when it left one.
  */
-function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielded, ready, worn, spikes }) {
-  const def = unitDef(id);
+function FightUnit({ arena, def, side, cell, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, fading, egg }) {
   const { x, y, scale, tallest } = arena.centre(side, cell);
   // Never so tall that its head is behind the bars of whoever stands above it.
   const sink = def.sink ?? 0;
@@ -75,20 +73,27 @@ function FightUnit({ arena, id, side, cell, pose, turn, towards, acting, shielde
     vars['--dx'] = `${(to.x - x - ahead.x * reach) / scale}px`;
     vars['--dy'] = `${(to.y - y - ahead.y * reach) / scale}px`;
   }
-  const front = Boolean(towards) || pose === 'charge';
+  if (flight) {
+    const way = flight.split(' ').map((n) => `${(Number(n) / scale).toFixed(1)}px`);
+    ['--ax', '--ay', '--bx', '--by'].forEach((key, i) => { vars[key] = way[i]; });
+    vars['--arms'] = `${ARMS}px`;
+  }
+  const front = Boolean(towards || flight) || pose === 'charge';
   const raging = worn.includes('tantrum');
 
   return (
-    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''}`} style={{ left: x, top: y, zIndex: front ? 40 : 10 + Math.round(y / 100), ...vars }}>
+    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${fading ? 'is-fading' : ''}`} style={{ left: x, top: y, zIndex: flight ? 45 : front ? 40 : 10 + Math.round(y / 100), ...vars }}>
       {pose !== 'gone' && <span className="sq-unit__shadow" />}
       {ready && <span className="sq-unit__glow" />}
       {acting && <span className="sq-unit__ring" />}
+      {egg && <Egg />}
       <div key={turn} className="sq-unit__body">
         {raging && <span className="sq-unit__fury" />}
-        {spikes > 0 && <Spiked level={spikes} />}
+        {ascended && <Ascended height={height} />}
+        {fading && <span className="fm-spite" />}
         <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink }} />
         {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.max(height - sink, Math.min(height + 6, 166))}px` }} />}
-        {worn && <Worn wears={worn} height={height - sink} room={Math.min(16, Math.round(tallest / scale + sink - height))} />}
+        {(worn || fury > 0) && <Worn wears={worn} fury={fury} height={height - sink} room={Math.min(16, Math.round(tallest / scale + sink - height))} />}
       </div>
     </div>
   );
@@ -108,7 +113,7 @@ const RINGS = { counter: TUNING.STUN_COUNTERS, heart: TUNING.HEART_COUNTERS };
 /** What a unit's badges say: ready for its special, what its passives count up, shielded, guarded, and every status. */
 const badgesOf = (unit, guards) => [
   unit.ready && { key: 'special', icon: 'special', look: 'sq-badge--special', title: 'Its next action is its special' },
-  ...Object.entries(unit.tallies ?? {}).map(([id, count]) => ({ id, count, tally: PASSIVES[id].tally })).filter(({ tally }) => !tally.quiet)
+  ...countsOf(unit).filter(({ tally }) => !tally.quiet)
     .map(({ id, count, tally: { icon, hex, label, most, ring } }) => ({ key: id, icon, hex, count: ring ? count : Math.max(count, 0), of: ring ? most : 0, always: true, title: `${label}: ${count}${most ? ` of ${most}` : ''}` })),
   ...guards.map(({ title, icon }) => ({ key: icon, icon, hex: '#c2410c', title })),
   unit.shield > 0 && { key: 'shield', icon: 'shield', hex: '#2f9fe0', count: unit.shield, title: `Shield. Blocks ${unit.shield} damage` },
@@ -139,7 +144,7 @@ const roomFor = (arena, side, { x, tallest }) => {
   return { high, rows, most: Math.min(4, rows * 2), out: Math.min(BESIDE_TWO, (side === 0 ? x : arena.width - x) - TWO_WIDE * grown) };
 };
 
-const SHOWN = ['cell', 'hp', 'shield', 'charge', 'ready', 'alive'];
+const SHOWN = ['cell', 'hp', 'shield', 'charge', 'ready', 'alive', 'away', 'fading'];
 const sameReadout = (a, b) => a.arena === b.arena && a.falling === b.falling && a.guards.length === b.guards.length
   && SHOWN.every((key) => a.unit[key] === b.unit[key]) && JSON.stringify([a.unit.status, a.unit.tallies]) === JSON.stringify([b.unit.status, b.unit.tallies]);
 
@@ -148,9 +153,9 @@ export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, gua
   const def = unitDef(unit.id);
   const place = arena.unit(unit);
   const { x, y, plate } = place;
-  if (!unit.alive && !falling) return null;
+  if (!unit.alive && !unit.fading && !falling) return null;
   const health = unit.hp / unit.maxHp;
-  const badges = unit.alive ? badgesOf(unit, guards) : [];
+  const badges = unit.alive && !unit.away ? badgesOf(unit, guards) : [];
   // Where they do not all fit, the last one says how many more there are. The card has them all.
   const { high, rows, most, out } = roomFor(arena, unit.side, place);
   const name = briefName(def.name);
@@ -161,7 +166,7 @@ export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, gua
   const charging = unit.status.tantrum ? 'is-spent' : unit.status.shunt ? 'is-locked' : unit.ready ? 'is-full' : unit.status.energized ? 'is-doubled' : '';
 
   return (
-    <div className={`sq-unit sq-unit--${unit.side === 0 ? 'own' : 'foe'}`} style={{ left: x, top: y }}>
+    <div className={`sq-unit sq-unit--${unit.side === 0 ? 'own' : 'foe'} ${unit.fading ? 'is-fading' : ''} ${unit.away ? 'is-away-for-now' : ''}`} style={{ left: x, top: y }}>
       <div className={`sq-plate ${unit.ace ? 'is-ace' : ''} ${type ? 'has-emblem' : ''}`} style={{ '--w': `${plate}px` }} title={unit.ace ? ACE_TEXT : undefined}>
         <span className={`sq-hp ${health < 0.35 ? 'is-low' : ''}`} style={{ '--tick': `${(TICK / unit.maxHp) * 100}%` }}>
           <span className="sq-hp__ghost" style={{ transform: `scaleX(${health})` }} />

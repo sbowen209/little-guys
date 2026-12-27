@@ -36,8 +36,8 @@ import { averageLevel } from '../rules/levels.js';
 import { LORDS, recordOf, stableOf } from '../data/lords.js';
 import { seasonFingerprint } from './fingerprint.mjs';
 
-/** Fights for each of the five games two lords can meet in. */
-const DUELS = 1200;
+/** Fights for each of the five games two lords can meet in. A number after --season asks for another, for a quick look. */
+const DUELS = (process.argv.includes('--season') && Number(process.argv[process.argv.indexOf('--season') + 1])) || 1200;
 /** A careful player compares this many layouts of a squad, over this many practice fights each. */
 const TRIES = 16;
 const PRACTICE = 10;
@@ -102,12 +102,12 @@ const JOBS = {
     return { lord, careful, matches, won, teams };
   },
   /** How many of their two matches the first of these lords wins, on average. */
-  pair({ one, two, from }) {
+  pair({ one, two, from, duels }) {
     const { wins } = tools(createRng(from));
     const chance = (i, k) => {
       let won = 0;
-      for (let n = 0; n < DUELS; n += 1) won += wins(teamSlots(LORDS[one].teams[i]), teamSlots(LORDS[two].teams[k]));
-      return won / DUELS;
+      for (let n = 0; n < duels; n += 1) won += wins(teamSlots(LORDS[one].teams[i]), teamSlots(LORDS[two].teams[k]));
+      return won / duels;
     };
     const decider = chance(2, 2);
     const match = (a, b) => a * b + (a * (1 - b) + b * (1 - a)) * decider;
@@ -158,7 +158,7 @@ const whole = (wins) => {
 };
 
 async function season() {
-  const jobs = LORDS.flatMap((_, one) => LORDS.slice(one + 1).map((__, k) => ({ job: 'pair', one, two: one + 1 + k, from: 9000 + one * 100 + k })));
+  const jobs = LORDS.flatMap((_, one) => LORDS.slice(one + 1).map((__, k) => ({ job: 'pair', one, two: one + 1 + k, from: 9000 + one * 100 + k, duels: DUELS })));
   const wins = seasonOf(await runJobs(jobs));
   const matches = (LORDS.length - 1) * 2;
   const won = whole(wins);

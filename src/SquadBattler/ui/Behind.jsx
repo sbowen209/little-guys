@@ -9,18 +9,43 @@ import { memo } from 'react';
 import { sideOf } from './layout.js';
 import { LOOKS } from './looks.js';
 import { Lightning, Uprush } from './Sky.jsx';
-import { FIRE, FLAME, FLAME_IN, INK, QUILL, around, lightning, range } from './shapes.js';
+import { FIRE, FLAME, FLAME_IN, HEX, HONEY, INK, KI, PARTY, QUILL, VENOM, around, lightning, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
 /** Rings of sound, or of something dropped in water: those lie `flat`. */
 const Rings = ({ at, tone, count = 3, flat }) => range(count).map((i) => <i key={i} className={`fx-sound ${flat ? 'fx-sound--flat' : ''}`} style={{ left: at.x, top: at.y + (flat ? 42 : -14), '--late': `${i * 0.13}s`, '--tone': tone }} />);
 /** A pillar of fire out of a cell. `tall` is 1 for one that stands as high as a unit. */
-const Pillar = ({ place: { x, y, scale }, tall, late = 0 }) => (
-  <svg className="fx-pillar" viewBox="0 0 160 300" preserveAspectRatio="none" width={172 * scale} height={190 * tall * scale} style={{ left: x - 86 * scale, top: y + 54 * scale - 190 * tall * scale, '--late': `${late}s` }}>
-    <path d="M84 2C98 44 90 78 112 116 120 100 128 92 130 70 148 108 156 160 150 214 148 250 142 276 134 294H26C16 270 6 242 8 204 10 172 24 152 24 116 36 128 42 136 48 152 58 108 48 60 84 2Z" fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="6" strokeLinejoin="round" /><path d="M82 82C94 122 92 142 108 176 116 168 120 160 122 150 132 180 130 220 122 292H38C30 254 26 222 34 192 42 198 48 204 52 212 62 174 60 126 82 82Z" fill={FIRE.inner} /><path d="M80 176C94 210 100 240 98 292H60C56 244 66 210 80 176Z" fill={FIRE.core} />
+const Pillar = ({ place: { x, y, scale }, tall, late = 0, tone = FIRE, slow = false }) => (
+  <svg className={`fx-pillar ${slow ? 'is-slow' : ''}`} viewBox="0 0 160 300" preserveAspectRatio="none" width={172 * scale} height={190 * tall * scale} style={{ left: x - 86 * scale, top: y + 54 * scale - 190 * tall * scale, '--late': `${late}s` }}>
+    <path d="M84 2C98 44 90 78 112 116 120 100 128 92 130 70 148 108 156 160 150 214 148 250 142 276 134 294H26C16 270 6 242 8 204 10 172 24 152 24 116 36 128 42 136 48 152 58 108 48 60 84 2Z" fill={tone.outer} stroke={tone.edge} strokeWidth="6" strokeLinejoin="round" /><path d="M82 82C94 122 92 142 108 176 116 168 120 160 122 150 132 180 130 220 122 292H38C30 254 26 222 34 192 42 198 48 204 52 212 62 174 60 126 82 82Z" fill={tone.inner} /><path d="M80 176C94 210 100 240 98 292H60C56 244 66 210 80 176Z" fill={tone.core} />
   </svg>
 );
+/** What someone burns with who should be down, and is not. */
+const SPITE = { edge: '#1c0509', outer: '#7f0d24', inner: '#e11d48', core: '#ffb3c1' };
+/** A hole in the sand with fire at the bottom. `small` once it is only smoking. */
+export const Pit = () => (
+  <svg viewBox="-120 -52 240 104" strokeLinejoin="round"><path d="M-112 4C-104-30-62-46-8-46 52-48 104-32 112 0 108 32 58 46 0 46-60 46-106 36-112 4Z" fill="#7a5228" stroke={INK} strokeWidth="6" /><path d="M-94 6C-86-20-48-32-4-32 46-34 88-22 94 2 88 26 48 36 0 36-50 36-88 28-94 6Z" fill={FIRE.edge} /><path d="M-78 12C-66-8-36-16-2-16 36-18 70-6 78 10 66 28 36 32 0 32-40 32-68 28-78 12Z" fill={FIRE.outer} /><path d="M-52 16C-40 4-20 0 0 0 24-2 44 6 52 16 40 28 22 28 0 28-24 28-42 26-52 16Z" fill={FIRE.inner} /></svg>
+);
+const Gate = ({ place: { x, y, scale }, className = '' }) => <span className={`fm-pit ${className}`} style={{ left: x, top: y + 44, '--k': scale }}><Pit /></span>;
+/** Flames in a ring on the sand. */
+const FireRing = ({ at, count = 11, wide = 104, late = 0 }) => range(count).map((i) => { const { x, y } = around(i, count, 1, 0.3); return <svg key={i} className="fx-ember fm-ringfire" viewBox="-13 -20 26 38" style={{ left: at.x + x * wide, top: at.y + 46 + y * wide * 0.36, zIndex: y > 0 ? 1 : 0, '--late': `${late + i * 0.025}s` }}><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="1.500" /><path d={FLAME_IN} fill={FIRE.inner} /></svg>; });
+/** Venom that boils over: a crown of it, with drops at the tips. */
+const Geyser = ({ place: { x, y, scale }, late = 0 }) => (
+  <svg className="fm-geyser" viewBox="-120 -190 240 200" width={250 * scale} height={208 * scale} style={{ left: x - 125 * scale, top: y + 54 * scale - 198 * scale, '--late': `${late}s` }} stroke={VENOM.edge} strokeWidth="6" strokeLinejoin="round">
+    <path d="M-92 4C-116-20-112-88-96-92-78-96-86-44-70-42-54-40-72-134-50-138-28-142-44-60-28-58-12-56-24-164 0-166 24-164 12-56 28-58 44-60 28-142 50-138 72-134 54-40 70-42 86-44 78-96 96-92 112-88 116-20 92 4Z" fill={VENOM.body} />
+    <path d="M-62 2C-76-12-66-30-50-26-40-52-26-46-22-30-12-50 12-50 22-30 26-46 40-52 50-26 66-30 76-12 62 2Z" fill={VENOM.light} stroke="none" />
+    <g fill={VENOM.light} strokeWidth="4.500">{[[-102, -118, 10], [-50, -164, 12], [2, -186, 8], [54, -160, 11], [102, -116, 9]].map(([cx, cy, r]) => <circle key={cx} cx={cx} cy={cy + 6} r={r} />)}</g>
+  </svg>
+);
+/** A rainbow behind someone, colour after colour. */
+const Arch = ({ place: { x, y, scale }, size = 1, late = 0 }) => (
+  <svg className="fm-arch" viewBox="-170 -166 340 170" width={340 * scale * size} height={170 * scale * size} style={{ left: x - 170 * scale * size, top: y + 50 * scale - 166 * scale * size }} fill="none">
+    {[{ hex: INK, r: 160, wide: 8 }, ...PARTY.map((hex, i) => ({ hex, r: 149 - i * 14, wide: 15 })), { hex: INK, r: 70, wide: 8 }].map(({ hex, r, wide }, i) => <path key={i} d={`M${-r} 0A${r} ${r} 0 0 1 ${r} 0`} pathLength="1" stroke={hex} strokeWidth={wide} style={{ '--late': `${late + i * 0.025}s` }} />)}
+  </svg>
+);
+/** Light from behind someone, in turning rays. */
+const Rays = ({ at, tones, late = 0 }) => <span className="fm-rays" style={{ left: at.x, top: at.y - 20, '--late': `${late}s` }}><svg viewBox="-260 -260 520 520">{range(12).map((i) => <path key={i} transform={`rotate(${i * 30})`} d="M0 0-34-252H34Z" fill={tones[i % tones.length]} />)}</svg></span>;
 const SPUR = 'M-9 0C-13-34-8-74 2-112 0-122 8-132 16-124 26-126 28-114 20-108 18-70 18-34 12 0Z';
 /** Quills on every side of someone. */
 const Quills = ({ at, burst }) => (
@@ -36,6 +61,8 @@ const PRINTS = {
   paws: { step: 48, side: 17, fill: '#6b4218', d: 'M-9 6C-9-2 9-2 9 6 9 14-9 14-9 6ZM-13-5a4.500 5.500 0 1 0 .1 0ZM-4.500-12a4.500 5.500 0 1 0 .1 0ZM5-12a4.500 5.500 0 1 0 .1 0ZM13.500-5a4.500 5.500 0 1 0 .1 0Z' },
   /** Dragged off by the scruff: two lines in the sand. */
   skid: { step: 26, side: 17, fill: '#7a5228', d: 'M-5-15H5V15H-5Z', pairs: true },
+  /** Man Boar Pig, on two feet. */
+  hooves: { step: 40, side: 20, fill: '#6b4218', d: 'M-2-14C-12-12-13 4-9 13L-2 8ZM2-14C12-12 13 4 9 13L2 8Z' },
   /** Thrown to where the other one stood. */
   scuff: { step: 34, side: 6, fill: '#e9cf9c', d: 'M-14 8C-20-2-10-12-2-9 4-17 17-11 14-2 20 6 10 13 4 9-2 14-11 14-14 8Z' },
 };
@@ -87,6 +114,28 @@ function Tremor({ arena, places, at }) {
 
 const GROUNDS = {
   tremor: Tremor,
+  /** Squash: the sand breaks open all round whoever it hits. */
+  shatter: ({ to, tone }) => {
+    const ground = { x: to.x, y: to.y + 42 };
+    const cracks = range(9).map((i) => { const [near, mid, far] = [30, 96, 150 + (i % 3) * 34].map((r, n) => around(i, 9, r, 0.2 + (n === 1 ? 0.16 : 0))); const at = (p) => `${(ground.x + p.x).toFixed(0)} ${(ground.y + p.y * 0.42).toFixed(0)}`; return `M${at(near)}L${at(mid)}L${at(far)}`; }).join('');
+    return (
+      <>
+        <svg className="fx-crack" fill="none" strokeLinejoin="round" strokeLinecap="round"><path d={cracks} stroke={INK} strokeWidth="20" /><path d={cracks} stroke={tone} strokeWidth="8" /></svg>
+        {[0, 1, 2].map((i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: ground.x, top: ground.y, borderColor: tone, '--late': `${i * 0.09}s` }} />)}
+      </>
+    );
+  },
+  /** Fluffy: the way down opens under whoever it is. */
+  hellgate: ({ to, away }) => <><Gate place={to} className={away ? 'is-left-open' : ''} /><FireRing at={to} late={0.1} /></>,
+  /** Syrup: a pool in every cell, and it boils over under everyone it hits. */
+  swamp: ({ places, struck }) => (
+    <>
+      {places.map(({ x, y, scale }, i) => <svg key={i} className="fx-pool" viewBox="0 0 360 150" style={{ left: x, top: y + 46, '--size': 0.56 * scale, '--late': `${(i % 4) * 0.05}s` }}><path d="M180 20C226 6 250 34 292 32 340 32 352 66 332 88 344 118 292 134 254 126 222 146 166 142 140 130 96 142 44 132 40 104 6 96 14 54 56 50 78 22 132 30 180 20Z" fill={VENOM.dark} stroke={VENOM.edge} strokeWidth="9" /><path d="M176 48C230 40 288 56 292 78S242 112 184 110 74 104 78 80 124 54 176 48Z" fill={VENOM.body} /></svg>)}
+      {struck.map(({ place }, i) => <Geyser key={i} place={place} late={0.14 + i * 0.06} />)}
+    </>
+  ),
+  /** Sprinkles: wherever its beam ends. */
+  arch: ({ to }) => <><Rays at={to} tones={['rgb(255 250 224 / 0.75)', 'rgb(255 214 234 / 0.6)', 'rgb(200 240 255 / 0.6)']} /><Arch place={to} late={0.12} /></>,
   /** Emboar: flames left along the way of its charge. */
   trail: ({ at, to }) => {
     const [dx, dy] = [to.x - at.x, to.y - at.y];
@@ -95,7 +144,7 @@ const GROUNDS = {
   },
   /** Thunder Mane: lightning on whoever it bites, and once, as Thunder Lion, on every enemy. */
   bolts: ({ arena, beat }) => <Lightning arena={arena} side={beat.cellSide} cells={beat.cells.filter((cell) => beat.units.some((u) => u.side === beat.cellSide && u.cell === cell))} />,
-  /** Fruit Punch: the ground splits all along the column. */
+  /** Squash, when it was Fruit Punch: the ground splits all along the column. */
   crack: ({ places }) => {
     const cells = [...places].sort((a, b) => a.y - b.y || a.x - b.x);
     const line = cells.flatMap(({ x, y }, i) => {
@@ -121,7 +170,7 @@ const GROUNDS = {
       </svg>
     );
   }),
-  /** Weasel Wheeler: everyone's special charge goes down the drain, a whirlpool flat on the sand under it. */
+  /** Weasler: everyone's special charge goes down the drain, a whirlpool flat on the sand under it. */
   vortex: ({ at }) => <svg className="fx-vortex" viewBox="0 0 160 160" style={{ left: at.x - 145, top: at.y - 103 }}><g stroke={INK} strokeWidth="3" strokeLinejoin="round">{range(6).map((i) => <path key={i} transform={`rotate(${i * 60} 80 80)`} d="M80 80C88 44 118 26 154 38 122 50 104 66 80 80Z" fill={i % 2 ? '#38bdf8' : '#7c3aed'} />)}</g></svg>,
   /** Chupacabra: a light on whoever stands alone. */
   light: ({ to }) => <svg className="fx-spot" viewBox="0 0 240 560" style={{ left: to.x - 120, top: to.y - 500 }}><path d="M96 0h48l92 520c-20 22-212 22-232 0Z" fill="#fffbe0" opacity="0.72" /><ellipse cx="120" cy="522" rx="116" ry="32" fill="#fffef2" stroke="#ffe27a" strokeWidth="5" /></svg>,
@@ -147,6 +196,23 @@ const GROUNDS = {
   splash: ({ places }) => <Rings at={places[0]} tone="#38bdf8" count={3} flat />,
   /** Solar Mane: a sun on the sand, round the cell it leaps into. */
   sun: ({ places: [{ x, y, scale }] }) => <span className="fx-sun" style={{ left: x, top: y + 30, scale: `${scale} ${scale * 0.62}` }}><svg viewBox="-230 -230 460 460" strokeLinejoin="round"><path d={`M${range(32).map((i) => { const { x: px, y: py } = around(i, 32, i % 2 ? 150 : i % 4 ? 200 : 226); return `${px.toFixed(0)} ${py.toFixed(0)}`; }).join('L')}Z`} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="8" /><circle r="138" fill={FIRE.inner} /><circle r="92" fill={FIRE.core} /></svg></span>,
+  /** Jackalope: the wind gets up round it, and does not lie down again. */
+  gale: ({ at }) => <svg className="nw-gale" viewBox="-170 -80 340 160" style={{ left: at.x - 170, top: at.y - 40 }} fill="none" strokeLinecap="round">{range(4).map((i) => <g key={i} style={{ '--n': i }}><path d={`M${-150 + i * 18} ${34 - i * 26}C-60 ${66 - i * 26} 60 ${66 - i * 26} ${150 - i * 18} ${30 - i * 26}`} stroke="#0c4a6e" strokeWidth="13" /><path d={`M${-150 + i * 18} ${34 - i * 26}C-60 ${66 - i * 26} 60 ${66 - i * 26} ${150 - i * 18} ${30 - i * 26}`} stroke={i % 2 ? '#e2fbff' : '#7dd3fc'} strokeWidth="6.500" /></g>)}</svg>,
+  /** Clay Pigeon: something heavy lands. */
+  thud: ({ places: [place] }) => <>{[0, 1].map((i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: place.x, top: place.y + 44, borderColor: '#d9b77a', '--late': `${i * 0.1}s` }} />)}</>,
+  /** Cockatrice: light from behind it, and a ring of dust under everyone it looks at. */
+  stare: ({ at, places }) => <><Rays at={at} tones={['rgb(250 204 21 / 0.75)', 'rgb(190 242 100 / 0.55)']} />{places.map((place, i) => <Rings key={i} at={place} tone="#d6d3d1" count={1} flat />)}</>,
+  /** Stellar Peacock: a rainbow, before it is laid down. */
+  road: ({ at }) => <Arch place={at} size={0.9} />,
+  /** Darkwing Duck: night falls behind it, and under everyone it comes for. */
+  wings: ({ at, struck }) => <><Rays at={at} tones={['rgb(59 26 99 / 0.85)', 'rgb(124 58 237 / 0.6)']} />{struck.filter(({ place }) => place !== at).map(({ place }, i) => <Rings key={i} at={place} tone="#7c3aed" count={1} flat />)}</>,
+  /** Honey Badger: the same curtain, of honeycomb. */
+  comb: ({ places }) => places.map(({ x, y, scale }, i) => (
+    <svg key={i} className="fx-steel" viewBox="0 0 200 190" width={210 * scale} height={200 * scale} style={{ left: x - 105 * scale, top: y + 52 * scale - 200 * scale, '--late': `${0.04 + i * 0.06}s` }} stroke={HONEY.edge} strokeWidth="5" strokeLinejoin="round">
+      {range(5).map((row) => range(row % 2 ? 5 : 4).map((n) => <path key={`${row}${n}`} transform={`translate(${(row % 2 ? 20 : 40) + n * 40} ${20 + row * 35})`} d={HEX} fill={[HONEY.body, HONEY.light, HONEY.dark][(n * 2 + row) % 3]} />))}
+      {[34, 92, 150].map((left, n) => <path key={left} d={`M${left} 176v${10 + n * 5}a7 7 0 0 0 14 0v-${10 + n * 5}Z`} fill={HONEY.body} />)}
+    </svg>
+  )),
   /** Ironback Badger: a curtain of steel scales comes down behind everyone in the column. */
   curtain: ({ places }) => places.map(({ x, y, scale }, i) => (
     <svg key={i} className="fx-steel" viewBox="0 0 200 190" width={210 * scale} height={200 * scale} style={{ left: x - 105 * scale, top: y + 52 * scale - 200 * scale, '--late': `${0.04 + i * 0.06}s` }} stroke="#334155" strokeWidth="5" strokeLinejoin="round">
@@ -158,7 +224,30 @@ const GROUNDS = {
 /* ── PASSIVES, BY NAME ───────────────────────────────────────────── */
 
 const MOMENTS = {
-  /** Fruit Punch: a shock wave over the sand. */
+  /** Clay Pigeon has somebody's attention. */
+  'Target Practice': ({ places: [place] }) => <Rings at={place} tone="#ff8a5c" count={2} flat />,
+  Crumbles: ({ places: [place] }) => <Rings at={place} tone="#d6d3d1" count={2} flat />,
+  /** Everyone, while Squash is in the fight: up once more, on nothing but spite. */
+  'Fight Never Ends': ({ at }) => <><Pillar place={at} tall={1.35} tone={SPITE} slow /><Rings at={at} tone="#ff4d6d" count={3} flat /></>,
+  /** Squash: the first of its friends is down. */
+  'Super Simian': ({ at }) => <><Rays at={at} tones={['rgb(255 226 89 / 0.85)', 'rgb(255 251 224 / 0.7)']} /><Pillar place={at} tall={1.75} tone={KI} slow />{range(4).map((i) => <i key={i} className="sq-shock fm-shock--gold" style={{ left: at.x, top: at.y + 44, '--late': `${i * 0.24}s` }} />)}</>,
+  /** Man Boar Pig: up to the front, and later whoever it threw hops once on the sand on the way back. */
+  'Comes forward': ({ at, moved }) => moved && <Tracks from={moved} to={at} kind="hooves" />,
+  'Bounces back': ({ places: [place], struck }) => <Rings at={{ x: place.x + (struck[0].place.x - place.x) * 0.52, y: place.y + (struck[0].place.y - place.y) * 0.52 }} tone="#e9cf9c" count={2} flat />,
+  'Sent flying': ({ places: [place], moved }) => <>{moved && <Tracks from={moved} to={place} kind="skid" />}<Rings at={place} tone="#f3e3c3" count={2} flat /></>,
+  'Knocked into': ({ places: [place] }) => [0, 1].map((i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: place.x, top: place.y + 44, borderColor: '#fff27a', '--late': `${i * 0.1}s` }} />),
+  /** Fluffy: whoever burned out feeds the fire. */
+  'Flames of Hades': ({ at }) => <FireRing at={at} wide={96} late={0.3} />,
+  /** Out of the ground again, and not alone. */
+  'Back from Perdition': ({ places: [place], struck }) => <><Gate place={place} />{struck.map(({ place: spot }, i) => <Pillar key={i} place={spot} tall={spot.x === place.x && spot.y === place.y ? 1.5 : 0.8} late={spot.x === place.x && spot.y === place.y ? 0.04 : 0.22} />)}</>,
+  /** Sprinkles: an egg first, and then everything at once. */
+  'Leaves an egg': ({ at }) => PARTY.slice(0, 3).map((hex, i) => <Rings key={hex} at={{ x: at.x, y: at.y - i * 3 }} tone={hex} count={1} flat />),
+  'Rainbow Reincarnation': ({ at }) => <><Rays at={at} tones={PARTY.map((hex) => `${hex}88`)} /><Arch place={at} size={1.25} /></>,
+  /** Foxy: they never see it coming. */
+  /** Cavacabra: it calls, and gets the wrong answer. */
+  'Friendly Fire': ({ at }) => <Rings at={at} tone="#e9c8f5" />,
+  Outfoxed: ({ places: [place] }) => <Rings at={place} tone="#ff4fa0" count={2} />,
+  /** Squash, when it was Fruit Punch: a shock wave over the sand. */
   'Punch Drunk': ({ at }) => [0, 1].map((i) => <i key={i} className="sq-shock" style={{ left: at.x, top: at.y + 44, '--late': `${i * 0.14}s` }} />),
   /** Emboar: fire out of one cell, whether anyone stood there or not. */
   'Flame Geyser': ({ places: [place] }) => <Pillar place={place} tall={1.6} late={0.04} />,
@@ -169,7 +258,7 @@ const MOMENTS = {
   Laughter: ({ at }) => <Rings at={at} tone="#f5c26b" count={2} />,
   /** The fish that nobody can ignore. */
   'Red Herring': ({ at }) => <Rings at={at} tone="#ff6fae" flat />,
-  /** Caracalamity: off it goes. */
+  /** Mad Puss: off it goes, for the eighth time or the first. */
   'Nine Lives': ({ places: [place], moved }) => <>{moved && <Tracks from={moved} to={place} kind="paws" />}<Rings at={moved ?? place} tone="#ffd9a3" count={2} flat /></>,
   /** Somewhere else, and not in a straight line. */
   Disoriented: ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="scuff" bend={46} />,
@@ -202,11 +291,12 @@ function Behind({ arena, beat, moved }) {
   const helping = type === 'effect' && beat.cellSide === sideOf(beat.actor);
   if (!Piece && !sprung.length && !bolts && !calls) return null;
   const struck = beat.hits.map(({ uid }) => ({ place: uid === beat.actor ? at : arena.unit(byUid.get(uid)) }));
+  const target = byUid.get(beat.target);
   return (
     <div className="sq-layer sq-behind">
       {bolts && <Lightning arena={arena} side={beat.cellSide} cells={bolts} warm={helping} main={type === 'storm'} blessed={actor.alive && helping ? [actor.cell] : []} />}
       {calls && <Uprush arena={arena} unit={actor} />}
-      {Piece && <Piece arena={arena} beat={beat} at={at} to={byUid.has(beat.target) ? arena.unit(byUid.get(beat.target)) : at} places={(beat.cells ?? []).map(centre)} struck={struck} tone={look?.tone} moved={moved && centre(moved)} />}
+      {Piece && <Piece arena={arena} beat={beat} at={at} to={target ? arena.unit(target) : at} places={(beat.cells ?? []).map(centre)} struck={struck} tone={look?.tone ?? (actor.status.simian ? KI.outer : beat.move?.tint)} away={target?.away} moved={moved && centre(moved)} />}
       {sprung.map((h) => <Quills key={h.uid} at={arena.unit(byUid.get(h.uid))} burst />)}
     </div>
   );

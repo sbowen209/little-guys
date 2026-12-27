@@ -4,7 +4,7 @@ What the owner has decided, up to 2026-12-27. `PROMPT.md` is the original brief;
 and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when you add it here.
 
 ## Design
-- Every pet has exactly 2 passives. The five legendaries (Fruit Punch, Sprinkles, Syrup, Hellberus, Caracalamity) have 3, one of them marked legendary.
+- Every pet has exactly 2 passives. The six legendaries (Squash, Sprinkles, Hellberus, Mad Puss, Cupig, Foxy) have 3, one of them marked legendary.
 - Every unit is one simple card: Role, Defensive affinity, Health, Attack (type), Melee, ranged or hybrid, Physical defence, Affinity defence, Special, Passives. No moves that change with position.
 - Only Pet Battler pets, enemies included. Stay close to the Pet Battler's roles and its special at 100 charge.
 - Dice are welcome (the owner, 2026-12-25). Damage and Special charge are rolled, with advantage and disadvantage as in the friend's notes. An earlier version of this file said "No dice", which the owner never asked for.
@@ -21,11 +21,10 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - Single fights are against the lords' own teams, at their league levels and with their Ace. You click one in a row you can scroll, and fight it with any five of your pets.
 
 ## Pets
-- Sprinkles is the Birthday Phoenix (id `birthday_phoenix`). Fruit Punch is a Sasquash. Hellberus is a variant of Cerberus, owned only by Lord Graves. It is from Conga, bred there from a Cerberus and a Hellhound from Eldrazi (the owner, 2026-12-25; the owner left open which Conga pet, and Cerberus is not confirmed).
+- Sprinkles is the Birthday Phoenix (id `birthday_phoenix`). Squash is a Sasquash, and was called Fruit Punch until 2026-12-27 (id `fruit_punch`). Hellberus is a variant of Cerberus, owned only by Lord Graves. It is from Conga, bred there from a Cerberus and a Hellhound from Eldrazi (the owner, 2026-12-25; the owner left open which Conga pet, and Cerberus is not confirmed).
 - Hellberus has everything Cerberus has, slightly better Health, Attack and defences, and Soul Toll (12% a knockout since the big patch). If it is too strong, weaken Soul Toll, not its stats.
-- Sprinkles' special (Birthday Beam) does no damage. It picks one random standing pet from the whole arena: several random buffs for an ally, several random debuffs for an enemy. An earlier brief gave this to Fruit Punch by mistake: Fruit Punch keeps Ground Pound.
-- Surprise! sends every pet on both sides to a random cell anywhere in its own 3x3 grid.
-- Punch Drunk is Fruit Punch's legendary passive and affects Fruit Punch too.
+- The farm pets' abilities are now the friend's: see "The fourth notes". What this file says elsewhere about Fruit Punch (Punch Drunk, Spiked, Ground Pound) and about the old Fluffy, Fuzzy, Syrup and Sprinkles is history.
+- The Surprise Party sends every pet on both sides to a random cell anywhere in its own 3x3 grid.
 - **Lovey is blue, the husband (he) and the Tank. Dovey is pink, the wife (she) and the Healer.** The notes mix up the names now and then ("Lovely", "Dovely"), so check who is meant. Apart they are D tier, side by side C.
 - Levels: the farm pets are level 1, Fluffy and Fuzzy level 2. Wherever a team's level is shown, it is the average of its pets, with one decimal.
 - Regions are in `data/regions.js`. Necrodoodle in Eldrazi is not confirmed.
@@ -34,6 +33,38 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
   - Peanut (Supergrass, attacks and defends as Air, B+): basic attacks hit a whole column with a Stun Counter each and share the damage, 10% more for each one past the first. **Storm Warning**: every round lightning strikes two random cells of its own grid; an ally gains 1 Energized, Peanut also 1 Strength, 1 Block and a little health. **T-Storm**: for three rounds a random enemy is struck, and one more cell for less, with 1 Paralyze and 1 Stun Counter. Cast again before it is over, it strikes all 8 other cells. That is rare, about one of its fights in 14, and should stay so.
   - Celery (Supergrass, the Sea of Thieves, attacks and defends as Water): **Slice and Dice**: a random mark, then Slice wounds health and shield alike, leaves Bleed and becomes Dice, and Dice strips buffs, leaves a Mortal Wound and becomes Slice. **Sharpen**: each blade 50% a round; one gives 50% more damage to its mark, which it goes for first; both give two attacks on the same target; neither gives a fit and 1 Weaken. **X-Saber** hits the X of the board, or, with nobody there, Celery throws a fit: no more special charge, and 50% more damage dealt and taken for the rest of the fight.
 - Weasel Wheeler adds Shunt with every third basic attack (the owner, 2026-12-25), as long as it is not too strong.
+
+### The fourth notes, asked for by the owner on 2026-12-27
+`Types1.txt` once more, with new abilities for Squash, Fuzzy, Fluffy, Syrup and Sprinkles. The other pets in it are as they were. The owner sent six pictures.
+- **Squash** is the new name of Fruit Punch, and an Attacker now. **Fight Never Ends**: everyone knocked out on either side gets one last turn at once. **Peeved Off**: more damage for each debuff on it. **Super Simian**: when the first ally falls every
+  stat goes up, and it turns into the golden picture the owner sent. **Big Pawnch** sends its target flying back along its row, and stuns whoever is in the way. **It does that when the punch knocks the target out too** (the owner, 2026-12-27), and the target has its last turn where it lands. Decoys stay put, as before (not confirmed). The owner wants Squash strong, at about 9.5.
+- **Fuzzy** and **Fluffy** (B+) both have **Ruthless**: more damage the less health is left, and they pick the hurt more often. Fuzzy's **Leader** Marks one enemy, who takes 10% more from everyone, and **Rending Fangs** lowers both defences for good.
+  Fluffy's **Flames of Hades** burns half the time and fills its charge when a burn knocks someone out, and **Dragged to Hades** takes an enemy off the board until the end of the round.
+- **Syrup** (B+) is no legendary any more. It poisons whoever it hits and whoever hits it, and not its own team. Toxic Terrain is its special now.
+- **Sprinkles** (A) gives its Cake to whoever it heals, comes back once after it is knocked out, and its beam does damage and gives shields now.
+- **Mad Puss** is the new name of Caracalamity (id `madcap`). It loses one life each time, and comes back with a ninth of its health.
+- **Cupig**, a variant of Cream Hog with wings and hearts, and **Foxy**, a pink variant of Hunting Fox. The owner named both. Whatever team has Cupig is called **Cream Supreme**, and it is not to be the lord with the pigs.
+- **Disaster Duck** was Malady Mallard and **Weasler** was Weasel Wheeler. New pictures for both, and for Hunting Fox.
+- **Chupacabra's special is hybrid**: it can pick anyone.
+- **Variants are not in the main tier list**, only on their own tab. Ranks are counted without them. The tier list can be filtered by role too, together with those tabs; both kinds of Attacker count as one there, and so do both kinds of Tank.
+- **Everyone in the league goes by one name**, and only four or five of the ten are lords. Magnus Graves is **Lord Arshfec** now. The code and this file still say "lords" for all ten, and "Graves" for him (his id); the screen does not.
+
+Not confirmed:
+- **What Cupig and Foxy can do.** Each does what the plain one does, and has a legendary passive on top. Cupig's was Overflowing Heart, and is Too Cute to Hurt now: see "Cupig's new passive". **Outfoxed**: an enemy whose attack goes astray hits one of its own friends, for half damage. Targets are 7.5 and 7.2.
+- **A last turn** is a whole turn: a stun can cost it, and passives for being knocked out wait until it is over. Goose Goons get one too, decoys do not. **It can win the fight**: when both squads have nobody left but last turns, whoever felled the last one wins and stays up with 1 health.
+- **Someone in Perdition** keeps its cell, and nothing reaches it. The last one of a squad on the board cannot be sent there, and burns where it stands. If all the others fall first, it is back at once.
+- **Sprinkles** only comes back if someone of its squad is still in the fight when the round ends. Until then there is an egg.
+- **What Sprinkles hands out** is only keywords from the notes, and Poison and Zaptap. No Stun: that would decide too much. Cursed, Rend and Damp come only from pets that are not in play, so the rules page leaves them out.
+- **Torn** is what Rending Fangs leaves. It is not a debuff: Scruffy is not immune, and Peeved Off does not count it.
+- **Numbers**: Ruthless up to 50% more, Super Simian 12% on every stat, Rending Fangs 20% off both defences, Birthday Beam 20 to 160 power or a shield of 20 to 180. With "very high" Attack from the notes Squash was at 13, so its Attack is 141.
+- **Squash comes from "parts unknown"**: the notes say "???".
+- **Who is a lord**: the strongest five, which are Lady Hollow, Lord Cinder, Lady Fang, Lord Storme and Lord Arshfec. Crumb, Applewhite, Bristle, Trotter and Weathervane have no title.
+
+**Balance.** Every pet was measured again and is within 0.3 of its target. Those that did not change moved by 1 to 6% on Health, Attack and defences, because everyone fights in a different field now. **Ironback Badger** went from B- to C-, all of it out of Steel Curtain's damage (22 power and 3 for every Block, it was 32
+and 4) and 2 to 8% off its stats. It still covers its neighbours completely, so The Sett works as it did. Fights last 11.5 rounds on average.
+
+**Their looks** follow the rules under Look. `ui/farm.css` has everything that moves. The big moments last a little longer than others (`LONG` in `timing.js`): Super Simian 2.1 seconds, Rainbow Reincarnation 1.7. A fight with everyone in the mix takes about 3 minutes 15 at 1x, and it was 2 minutes 45.
+With Squash in it the last turns add more.
 
 ### Home Field Advantage, asked for by the owner on 2026-12-27
 Three of the nine squares on your side are special in every fight, two good and one bad. Only your side has them, and they are there to make placing pets more of a choice (the owner, who gave +15% damage as an example).
@@ -52,18 +83,18 @@ At the end of every league match its most valuable pet is named, with what it di
 - Everything a pet does is counted as damage: a turn it cost the enemy is worth what an average turn does. An average pet gets 100 points for a game. `tests/mvp.mjs` measures how well that fits: points go with a pet's power at 0.87, where 1 would be perfect.
 
 Not confirmed:
-- **It can be from either side.** The side that won the match gets 15 points each, and 90% of MVPs are from it. When none of the first three is yours, your own best pet is shown too.
-- **The weights** (`MVP`): healing and shields count half, damage taken 1.2, a knockout 2.5 average actions. They were chosen so that points follow power, and so that healers and tanks win it sometimes: 4% and 5% of matches, against 75% for the two kinds of attacker.
-- **A pet that played twice** gets its better game and a tenth of the other. In matches of three games the MVP played twice 92% of the time.
+- **It can be from either side.** The side that won the match gets 15 points each, and 83% of MVPs are from it. When none of the first three is yours, your own best pet is shown too.
+- **The weights** (`MVP`): healing and shields count half, damage taken 1.2, a knockout 2.5 average actions. They were chosen so that points follow power, and so that healers and tanks win it sometimes: 5% and 7% of matches, against 63% for the two kinds of attacker.
+- **A pet that played twice** gets its better game and a tenth of the other. In matches of three games the MVP played twice 86% of the time.
 - Matches saved before this have no MVP.
 
 ## Balance
 - **The words in the notes are a guide, not numbers** (the owner and the friend, 2026-12-26): "way too strict with the numbers", "you don't have to make things so uniform". Two pets that both say "medium"
   should not have the same stat, only stats that are somewhat close, and nobody's two defences should be equal. Play with every number, in stats, moves and passives, a chance the notes give included, until the pet feels right and is as strong as its
   tier. Balance and how strong a pet is meant to feel come first. A test checks that the stats do not drift together again.
-- `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. The pets of the notes have targets from the tiers in the notes instead (A 7.9, B+ 6.6, B 5.8, B- 5.3, C+ 4.8, C 4.5, C- 4.2, D+ 3.6, D 3). Changed by the owner on 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
+- `power` in `data/stats.js` is the target: how strong a pet is when everyone is level 1. Only gaps matter; one point is about 4% more wins. The owner is happy with this order, so keep the targets. The pets of the notes have targets from the tiers in the notes instead (A 7.9, B+ 6.6, B 5.8, B- 5.3, C+ 4.8, C 4.5, C- 4.2, D+ 3.6, D 3). Changed by the owner on 2026-12-27: see "The smart tier list". On 2026-12-25: Scruffy, Milk Truck, Celery and Fish Sticks up; Hellberus, Cerberus, Fruit Punch and Mega Chicken down; and Sprinkles does a fifth less damage.
 - Tier cut-offs: S from 9, A from 7, B from 5, C from 4, D below.
-- A level is worth about the same to every pet (within 20%), except Sprinkles and Fruit Punch, who gain 15 to 25% more. Level 1 is the reference: levels never move the tier list.
+- A level is worth about the same to every pet (within 20%), except Squash and Sprinkles, who should "really scale nicely with levels" (the owner, 2026-12-27): they gain about half as much again. It was 15 to 25% more. Level 1 is the reference: levels never move the tier list.
 - Teams of weak pets are close to the farm pets' at an average level of about 3 (2.5 to 2.8 since the big patch). The bottom four lords are close matches.
 - The farm pets are stronger than wild ones at equal level. Lords become hard through higher levels.
 - Every lord's Aces but Crumb's are a level above what they would otherwise be.
@@ -72,10 +103,126 @@ Not confirmed:
 - Balancing the pets matters more than balancing the lords for now (the owner, 2026-12-25). The new pets first went straight into the lords' old teams. The teams were then made anew: see "The lords' new teams".
 - **Until the owner says otherwise, do not redo the lords' season or other league-wide measuring** (2026-12-25; done once more for the big patch, when the owner asked for new teams): no `lords.mjs`, with or without `--season`, and no league retuning. After a change to a pet, the test that says the season is out of date will fail. Leave it failing, and say so.
 - Lords climb steadily in difficulty. The top lord should beat Virgil fairly easily at his current levels.
-- Stagnation starts after round 10 (the owner, 2026-12-25). Fights average about 10.5 rounds with it. Its healing and shield loss were asked for; its extra damage and health drain are not confirmed.
+- Stagnation starts after round 10 (the owner, 2026-12-25). Fights average about 10.5 rounds with it. **It does no damage of its own** (the owner, 2026-12-27): it only weakens healing and shields and makes hits stronger. It used to take 5% more health from everyone each round. Without that, random teams at level 1 take 11.7 rounds on average and 26 at the longest, and two squads of healers and tanks about 24, up to 31.
 - The Ace is +15% Health and Attack (not confirmed). In the tiebreaker only the Ace is drawn.
 
+### Six new variants and editable teams, asked for by the owner on 2026-12-27
+Every lord is to have a variant that their team is built around. The owner sent six pictures, and **works out the teams in the game**, so the league's teams can be edited there.
+- **Punchadillo Creed**, **Honey Badger**, **Man Boar Pig**, **Darkwing Duck**, **Cavacabra** (the pale, blind Chupacabra from a cave, with broken chains) and an ice lion the owner left us to name.
+- **Every variant is tier A, and Hellberus alone is S. Darkwing Duck is the lowest of the variants**, and still an A.
+- **Honey Badger**: its legendary passive is **Honey Trap**, much like the Rainbow Road. Enemies who cross it get a debuff to their attack, and allies who cross it gain Block "or something like that". Its curtain gets a honeycomb look, and its special may be slightly stronger.
+- **Darkwing Duck**: **two attacks every turn, each on a random enemy out of those that can be targeted. It ignores taunts.** Its special **attacks every enemy once**, and no longer has the three hits of the plain one (the owner's second word on it).
+- **Punchadillo Creed**: **Lights Out**. When it attacks an enemy that is stunned, it does massively more damage, and knocks it back if there is room.
+- **Cavacabra**: a passive about being blind. It does not pick targets the usual way. It attacks **one random square of the enemy's nine, for massive damage**. It rolls a d10 first, and **on a 1 it hits an ally next to it instead**, if there is one.
+- **Man Boar Pig throws pets** (the owner: "this is hell of extra", and "we're going to want to think about this a little bit"). It is **its special**, in place of Bone Lance (the owner). On its other turns it attacks as usual. Built on the same day:
+  1. If it is not in the front line, it moves up to the front, next to an ally.
+  2. It grabs that ally and throws it at a random enemy: **massive damage to the enemy, some damage to the ally**. The ally bounces back to its own side.
+  3. **With no allies left**, it goes to the front if it can, locks eyes with the closest enemy, walks over to it, grabs it and throws it at another enemy. **Both take a ton of damage.**
+  4. **With one enemy left**, it throws that one into the ground.
+  - **A weak ally can be knocked out by being thrown** (the owner).
+  - Not confirmed: with a full front it trades places with the ally in front of it, it takes the healthiest ally beside it, or the nearest one with nobody beside it, and the numbers: 200 power for the enemy and 45 for the ally, 150 for both when it throws an enemy, 220 into the ground. Its name, **Fastball Special**, too.
+- **How the throw should look** (the owner wants to see it come up to the front, pick someone up, throw them, and have them bounce). One beat of the fight for each part, so each can be read at 1x (`THROWN` and `flightOf` in `ui/poses.js`, and the end of `newcomers.css`):
+  1. *Walks up*: Man Boar Pig moves to the front cell, with hoof tracks behind it, as others do when they change cells.
+  2. *Grabs*: it reaches over, and the one it grabs is lifted above its head, wriggles, and leaves its shadow on the sand. Against an enemy, both turn to each other first and a line flashes between their eyes, and then it runs across.
+  3. *Throws*: the thrown one spins through the air in a high arc, with its shadow running along below it, and lands on the target with the biggest burst in the game. Its health bar stays behind in its own cell, so nothing covers the others.
+  4. *Bounces back*: off the target, one hop on the sand between the squads, and a landing in its own cell with a puff of dust. An enemy that was thrown bounces back to its own cell too. Into the ground is a slam where it stands, with cracks and a shake.
+- **The legendary passive of the ice lion is open.** The owner wants to see ideas and decide.
+- **One lord has Cockatrice as the Ace instead of a variant.** With ten variants, that leaves one variant without a lord.
+
+What is built (live since 2026-12-27):
+- **All six are in the game as a `draft`** (`data/enemies.js`): any team can have them, but they are not on the tier list and nothing is measured with them. Until their own abilities are in, they fight like the pet they come from, with its stats. The screen marks them New.
+- **Honey Trap**: honey lies between the squads as long as the Honey Badger stands. An enemy who crosses it for a melee attack gains 1 Weaken, and an ally who does gains 1 Block. **Honeycomb Curtain** has 32 power and 5 for every Block (Steel Curtain has 28 and 4).
+- **Editing the league** (`ui/LordEditor.jsx`, from "Edit teams" on the league page): name, colour, words, the three teams, levels and the Ace. A match that is open goes on against the teams it began with. "Original teams" takes an edit back.
+- **Free build**, a page of its own (`FreeBuild.jsx`): any pets on both sides at any level, the same one more than once, with teams to save and load. It counts for no record.
+- **Edits stay on the device** (`useWorkshop.js`), because the shared save holds only 4096 bytes. "Copy teams" gives them as text, for another device or to put into `data/lords.js` for everyone.
+
+Built after that, and live since the same day:
+- **Darkwing Duck**: **Let's Get Dangerous**, two attacks a turn, each on any enemy at random, and no taunt sticks to it. Its special is **Terror That Flaps**, one attack on every enemy with 40 power.
+- **Cavacabra**: **Blind as a Bat**. The d10 is shown in the fight. On a 1 it hits an ally next to it for its usual damage, and otherwise one of the nine enemy cells for three times that, or nobody if the cell is empty. It cannot be made Blind, and a distraction or a taunt does not change where it swings. Its special, Single Out, still knows who it goes for.
+- **Punchadillo Creed**: **Lights Out**, three times the damage to whoever is stunned, with its special too, and they fly back along their row as far as there is room. Nobody behind them is hurt by that.
+- **A first look at how strong they are**, level 1 in random teams, on the scale of the tier list (an A is 7 to 9). The balance pass has to bring them there: Honey Badger about 13.7 (wins 84%), Darkwing Duck 10.6, Cavacabra 6.8, Punchadillo Creed 5.6, because Lights Out only comes about once a fight.
+
+Not confirmed: those names, the numbers, that Punchadillo Creed goes for a stunned enemy first, the name **Ice Mane** (after Thunder Mane and Solar Mane, and it sounds like Iceman), that it comes from Thunder Mane, the numbers of Honey Trap and Honeycomb Curtain, levels up to 10, and that farm pets can be in a lord's team too.
+- **No balance pass until all of this is in** (the owner). Squash is at 10.3 instead of 9.5 since Big Pawnch knocks back whoever it knocks out: leave that for the same pass.
+
+### Cupig's new passive, asked for by the owner on 2026-12-27
+- **Too Cute to Hurt** (legendary) takes the place of Overflowing Heart. An enemy whose attack has a single target picks Cupig twice as often as anyone else it could pick, and that attack does **50% less damage** to it (the owner's number). Attacks on an area do neither.
+- **Caring Heart, Big Softy and Cream Puff** are as Cream Hog has them. It draws attacks away from its team, so it stands in front.
+- Its target is 8.5, next to Mad Puss: the owner wanted it "really, really good".
+
+Not confirmed:
+- **No Tank covers Cupig** from an attack it draws, or the Tank would take half of that away again. Whoever goes for someone in particular, like Mad Cat for the backline, still does, and only then does Cupig draw it among those.
+- **An attack with a single target** is one whose shape is a single cell. The bites of Cerberus, Gore Boar's and Watthog's jumping lightning are not. A blow that Big Softy takes for an ally is not halved either.
+- **Its healing came down to Cream Hog's**, a little below it (44 for a heal, it was 62), because with the old one it was at 11. It has 624 Health, a little more than Cream Hog.
+- A softened blow lands in a pink cushion with hearts instead of the mark that attack usually leaves.
+
+### The league made anew, asked for by the owner on 2026-12-27
+A quick first guess, and **nothing about it is balanced yet** (the owner: "very quickly", no testing). It follows what the owner said about the teams before it:
+- **Strong themes, and doubles only where the owner likes them**: Crumb and Lady Hollow stay as they were, Bristle has the three badgers, and the champion his two Cerberus. Every other team is five different pets.
+- **Every Kongan pet is in some team**, and the four newest are in 18 places in the ten stables. The lower lords have the pets of tier C and D.
+- **The hogs are with Lord Cinder now**, one of each. **Each variant is with one higher lord, as the Ace**: Mad Puss Lady Hollow, Foxy Lady Fang, Cupig Lord Storme, Hellberus Lord Arshfec.
+- **Lord Arshfec's tiebreaker** is Hellberus, both Cerberus, Royal Grouse and Cockatrice, as "something that's really annoying".
+
+Not confirmed: every theme and name, who has what, and the levels, which are guesses next to what each lord had. Trotter and Bristle traded places, because Trotter has weaker pets without the hogs. The season is a quick one, with 150 fights for each game instead of 1,200 (`lords.mjs --season 150`).
+
+### The four new pets, asked for by the owner on 2026-12-27
+`TypesNewer.txt`, with two new keywords. The owner sent the four pictures. The pets are **Jackalope** (Stunner, D+), **Clay Pigeon** (Tank, D), **Cockatrice** (Stunner, A) and **Stellar Peacock** (Healer, C-).
+- **Taunt**: on its next turn a pet has to make a basic attack on whoever taunted it, in reach or not, and cannot use its special. **Petrify**: no turns and no special charge until an attack hits it, for double damage. Burn, Poison and Bleed do not break the stone.
+- Clay Pigeon's special is called **Useless Rock** (the owner), not Clay Birdy.
+- The owner wanted them fitted in quickly, **without a big round of balancing**. So only they and the Badger were fitted to their tiers, and nobody else was changed.
+- **Ironback Badger is a B- now, 5.3** (the owner), up from C-: Steel Curtain has 28 power and 4 for every Block (22 and 3), and 3% more Health and defences.
+
+Not confirmed:
+- **What differs from the notes, because with those they were far too strong** (Cockatrice won 89% of its fights): only the target of Stone Breath gains a Stun Counter, not everyone in the square; Gaze of Cockdusa petrifies 30% of the time instead of 50%;
+  Target Practice takes off 75% of the damage instead of 90%; and the Peacock's aura is 15%, its road heals 17 each way, and Bright heals 9.
+- **Lightning Reflexes** keeps off everything that comes with an attack on an area, not only the damage. An attack that jumps from pet to pet, like Watthog's, is not one on an area.
+- **A Taunt** is used up by that turn, also when the turn is lost. Without the taunter it does nothing.
+- **Petrify can be cleansed**, unlike a stun. A petrified pet does not dodge. Thunder Mane cannot be petrified by Stun Counters, but the Gaze works on it.
+- **Accelerate** is not a buff: nothing takes it off, and it goes on adding up. Every one of its attacks picks a target anew.
+- **The road** is crossed by melee attacks only, specials too. The Weaken lands before the blow, so it already counts for that one. It outlasts the Peacock.
+- **The Useless Rock has a picture we drew ourselves**, as a placeholder.
+- What a level adds to them (`growth`) is 1 for all four, and has not been measured.
+
+Their looks are in `ui/newcomers.css`, by the rules under Look. A petrified pet turns to grey stone where it stands, and the road is painted on the sand between the squads.
+
+### The smart tier list, asked for by the owner on 2026-12-27
+The owner wants the tier list to be smart in how it computes, and no support "randomly on an island". Everything about it is new, and everyone was balanced again with it.
+- **Every pet stands where it does best** (`tests/seating.mjs`). Nobody wrote down where that is: it is learned from 115,000 fights in all kinds of layouts (`learn.mjs`, saved in `tests/seats.js`). A team then takes the best of its 15,120 ways to stand, without a look at the enemy.
+  Before, melee pets stood in front, everyone else behind, and the row was random. That was hardly better than any cell at all: it won 51% against that. The new seating wins 58% against the old one, as much as a player who
+  tries 16 layouts in practice fights against the very team it is about to meet, and against that player it wins half.
+- What it learned: Tanks belong in the open, and Quillbacabra most of all. Fish Sticks, Celery, Disaster Duck, Weasler and Royal Grouse belong behind somebody, the melee ones too, since a pet attacks as well from any cell. Lovey stands next to Dovey.
+- **No Healer or Support is ever on an island**, open to melee attacks with nobody next to it. That costs no wins, so it is a rule.
+- **Targets the owner changed**: Celery down to the top of C (4.9), Syrup and Peanut a little weaker, in the middle (5.7 and 5.6), Fluffy and Fuzzy very high in B (6.8). Mad Cat and Terror Terrier went from 4.8 to 4.7, so that Celery is above them.
+- The owner: things in the friend's notes can be moved around, they do not have to be followed perfectly, above all to get the balance right.
+
+Not confirmed:
+- **Some healers and supports still stand in front, next to somebody**: Dovey, Mosstiff, Cream Hog, Syrup and Hunting Fox, because their team wins more that way. They are up for 8 to 10 rounds of 11. Always hiding them behind someone would cost 2 wins in 100. Weasler and Royal Grouse stay covered.
+- **Only teams that somebody would pick**: one Healer, two Supports and two Tanks at most, and two pets that fight, one of them an Attacker. That is 9 in 10 random teams. The friend's notes say "every possible team comp", but the odd ones only held Tanks and Healers down, by up to 0.7.
+- **Sprinkles and the variants are guests.** Each is measured in fights of its own, and nobody else's result counts there. She was in 3 of 10 fights and undid everyone's placing, and the variants pushed the others down though they are on a list of their own.
+- **Lovey and Dovey** apart are only measured in teams without the other one.
+- **Who had been misjudged**, before anything was changed: Fish Sticks 6.4 (it was 4.1), Quillbacabra 6.3 (4.4), Mad Puss 9.8 (8.7) and Fluffy 7.5 (6.3) were far better than they seemed, and Cerberus 6.8 (8.1), Punchadillo 3.3 (4.5), Ironback Badger 3.1 (4.0), Chupacabra 3.4 (4.4), Terror Terrier 3.8 (4.7) and Fuzzy 5.9 (6.8) worse.
+- **What changed to put them right**: mostly 1 to 9% on Health, Attack and defences. Rivalry gives 30% (was 25%), Rending Fangs has 128 power (118), Quills are 3 to 7 a hit (4 to 8) and 40 from a trap (46), and Loving Husband takes 13% off side by side (16%).
+- What a level adds to each pet (`growth`) was not measured again. Do that with the new pets.
+
+### The lords' teams with more personality, asked for by the owner on 2026-12-27
+**The owner does not like these teams either, and wants most of them remade**: too many doubles, and the wrong pets with the wrong lords. What to do is in `NEXT.md`.
+
+The owner did not like the teams of the big patch: not enough personality. **These replace them. Levels come later** (the owner).
+- **A lord can have the same pet several times.** Your own squads cannot. With several of the Ace's kind, the Ace is the one furthest in front, and then nearest the middle (`aceCellOf` in `rules/formation.js`).
+- Asked for by the owner: a team of nothing but pigs (Trotter), two of each lion (Weathervane), three badgers (Bristle), and for the champion one team with two Cerberus and another with Hellberus and no Cerberus. The first lords have the most pets of tier C and D. A test checks all of this.
+
+Not confirmed:
+- **Every other team**, each round one idea. Crumb: three ducks, and three Scruffies. Applewhite: three Mosstiffs in an overgrown orchard, and the thieves who came for the apples. Bristle: two foxes hidden among his badgers, and three Punchadillos. Trotter: scavengers next to his pigs.
+  Weathervane: a team that lets nobody move next to her lions. Hollow: Caracalamity and four Mad Cats, and foxfire with two boars in the dark. Cinder: all fire, and Bleeds that never stop. Fang: four Baltos who all go first, and five different hounds.
+  Storme: three Watthogs with two Thunder Manes, and all birds, whose Goose Goons fill the board. Graves: Hellberus with pets that make knockouts come fast, and the two Cerberus with a Badger between them.
+- **Bristle and Trotter traded places**, because the pigs are all tier B. The champion's tiebreaker team has Hellberus and both Cerberus.
+- **Levels are not tuned.** Every lord only has the average level they had before. In a quick look with farm pets placed at random, The Cuddle Pile and The Sett were far too easy (won 89% and 82%), and The House of Cats (5%) and The Pack (2%) much harder than the teams around them.
+- **The records in the league are from the old teams**, and so is the order of the ladder. The test that says the season is out of date fails, and should until the levels are done and the season is played again.
+- Since teams share their work out more evenly, 83% of MVPs are from the side that won, and it was 90%.
+
 ### The big patch and the new league, asked for by the owner on 2026-12-26
+The lords' teams described here were replaced on 2026-12-27: see above.
+
 The focus is on two groups for now, and everything below was built on 2026-12-27.
 - **Farm pets** is the name for what used to be Virgil's pets, and **Kongan pets** for the pets of Konga. The region is spelled Konga everywhere, as in the friend's notes (it was Conga here and there).
 - **Five pets are hidden**, because they are not in the notes: Dragon Turtle, Milk Truck, Necrodoodle and the two wild Hellhounds. They are `shelved` in `data/enemies.js`: only in the unit guide, under "In the works", in no lord's team, and
@@ -117,7 +264,7 @@ Not confirmed:
 - Thunder Mane's Lightning-Fang does more by itself and less for every Stun Counter, because it beat teams with Peanut far too often.
 
 Not confirmed:
-- **The Badger's second passive is called Hold the Line.** The notes call both that and its special Steel Curtain. Its tier is empty in the notes, and it is at 5.4, a B like Cream Hog. **The owner wants it down at C-, about 4.2** (2026-12-27): see `NEXT.md`.
+- **The Badger's second passive is called Hold the Line.** The notes call both that and its special Steel Curtain. Its tier is empty in the notes, and it is at 5.4, a B like Cream Hog. The owner wanted it down at C-, about 4.2 (2026-12-27), and since the fourth notes it is.
 - **Numbers that differ from the notes**, because with those the pets were far too strong (Royal Grouse 12.7, Solar Mane 10.2, the pair 9.9): Sun Spot blinds half the time instead of always, and Loving Husband takes 15% off, or 25% side by side, instead of 25% and 50%.
   Lovey and Dovey have a low Special charge, because each special counts for two when they stand together. Goose Goons have less Attack than "medium", and Knighting adds 8% to every stat.
 - **Minions** (`data/minions.js`) are not pets: heals that pick someone and Big Softy pass them by, knocking one out feeds nobody, and they cannot hold a fight alone. Their damage counts for Royal Grouse. The Goons' special has no name in the notes and is called Royal Service.
@@ -255,7 +402,8 @@ Only looks: the same seeds give the same fights, and they last as long as before
 - Not confirmed: on a narrow bar, on a phone on its side, a long name gets smaller letters and an Ace goes without its crown, but keeps its gold rim and gold name. Before, the end of the health number was cut off there. The padlock of Shunt moved in a little, clear of the neighbour's emblem.
 
 ### How a new picture gets in
-- Hunting Fox, Weasel Wheeler, Malady Mallard, Gore Boar, Mad Cat and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name. Red Herring is only in the Squad Battler, so its file was replaced.
+- A pet that turns into something else has a second picture under `forms` in its kit, by the status that does it. Only Squash has one.
+- Hunting Fox, Weasler, Disaster Duck, Gore Boar, Mad Cat and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name. Red Herring is only in the Squad Battler, so its file was replaced.
 - They were made in ChatGPT from a sheet of the four style pets. It can give a truly transparent PNG of 1254 x 1254. Trim it, make the body fully solid (it comes a few percent see-through) and save it as `.webp`. Then run `small-art.mjs`.
 - Gore Boar, Mad Cat, Madcap and Cream Hog came as cut-outs of up to 1568 wide. They are saved at 1254 at most. The cats and the boar are half as wide again as they are
   high, and a cell has room for 196, so their `size` is about 0.8: a larger one would only push what they wear for their statuses up into the air.
@@ -266,9 +414,10 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 
 | Command | What it is for |
 |---|---|
-| `node --test src/SquadBattler/tests/*.test.mjs` | the rules. In PowerShell list the files or run it in Git Bash |
+| `node --test src/SquadBattler/tests/*.test.mjs` | the rules. In PowerShell list the files or run it in Git Bash. `--test-name-pattern="Hades"` runs only some |
 | `npx eslint src/SquadBattler` and `npm run build` | lint and build. The build finds broken CSS that lint does not |
-| `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. About a minute, or 5 with `--save`. `--tune 6` suggests new stats, `--save` rewrites `data/measured.js` |
+| `node src/SquadBattler/tests/power.mjs` | power at level 1 against the targets. About 2 minutes, or 5 with `--save`. `--tune 5` suggests new stats, `--save` rewrites `data/measured.js` |
+| `node src/SquadBattler/tests/learn.mjs` | where every pet does best, and how good the seating is. `--save` learns it again and rewrites `tests/seats.js`, about 5 minutes |
 | `node src/SquadBattler/tests/levels.mjs` | what a level is worth to every pet, and lords' teams against Virgil's at levels 1 to 6. About 8 minutes, or 1 with `--teams`. `--tune 4` suggests new growth |
 | `node src/SquadBattler/tests/lords.mjs` | how hard each lord is for you, about 9 minutes. `--season` plays the lords against each other and rewrites `data/standings.js` |
 | `node src/SquadBattler/tests/mvp.mjs` | whether the MVP of a match deserves it. Half a minute. Run it after changing `MVP`, or a lot of pets |
@@ -276,6 +425,7 @@ All from the repo root, with Node 22.12 or newer. The measuring tools use every 
 | `node src/SquadBattler/tools/small-art.mjs` | run after adding or changing a sprite, or a test fails |
 
 The owner has put the lords' steps here on hold: see Balance. After any balance change: `power.mjs`, `levels.mjs`, then `lords.mjs`, then `power.mjs --save` and `lords.mjs --season` last, or a test says the tier list or the lords' season is out of date.
+After a new pet, or when what a pet does has changed a lot: `learn.mjs --save` first, because everyone is seated by it.
 When a pet's abilities change, also update its `about` line, `data/placements.js` and the card text.
 In the browser, test at http://test.localhost:5173/little-guys/ so the owner's own saved matches at localhost are not touched.
 

@@ -89,6 +89,17 @@ export const SHAPES = {
     text: 'everyone in the target\'s column: frontline, midline or backline',
     cells: (cell) => [cell, ...CELLS.filter((c) => c !== cell && depthOf(c) === depthOf(cell))],
   },
+  square: {
+    label: 'Square',
+    text: 'a block of four cells with the target in it, where it covers the most units',
+    cells: (cell, { occupied, rng }) => {
+      const blocks = [-1, 1].flatMap((dRow) => [-1, 1].map((dDepth) => [cell, offset(cell, dRow, 0), offset(cell, 0, dDepth), offset(cell, dRow, dDepth)])).filter((block) => !block.includes(null));
+      const count = (block) => block.filter((c) => occupied.has(c)).length;
+      const most = Math.max(...blocks.map(count));
+      const best = blocks.filter((block) => count(block) === most);
+      return rng ? rng.pick(best) : best[0];
+    },
+  },
   pierce: {
     label: 'Pierce',
     text: 'the target and the cell right behind it',

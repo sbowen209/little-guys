@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
 import { PETS } from '../data/pets.js';
-import { ENEMIES, SHELVED_IDS, VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
+import { DRAFT_IDS, ENEMIES, SHELVED_IDS, VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES, roleText } from '../data/roles.js';
 import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
@@ -23,7 +23,7 @@ import Sheet from './Sheet.jsx';
 const asEntry = (def, wild) => ({ ...def, def, wild });
 const OWN = Object.values(PETS).map((def) => asEntry(def, false));
 const WILD = WILD_IDS.map((id) => asEntry(ENEMIES[id], true));
-const VARIANTS = VARIANT_IDS.map((id) => asEntry(ENEMIES[id], true));
+const VARIANTS = [...VARIANT_IDS, ...DRAFT_IDS].map((id) => asEntry(ENEMIES[id], true));
 const SHELVED = SHELVED_IDS.map((id) => asEntry(ENEMIES[id], true));
 const ROSTERS = { own: OWN, wild: WILD, variant: VARIANTS, shelved: SHELVED };
 /** The tab a pet is on. */
@@ -70,7 +70,7 @@ const matchups = ({ attackType, defenceType, kind }) => {
 /** Status words this unit uses that its own text does not explain. */
 const EXPLAIN = {
   burn: /burn/i, poison: /poison/i, bleed: /bleed/i, mortal: /Mortal Wound/, quills: /\d Quills|Quills:|with Quills/, curse: /\bcurse/i, damp: /Damp/, stun: /\bstun(s|ned)?\b(?! counter)/i,
-  blind: /\d Blind/, slow: /\d Slow\b/, disoriented: /\d Disoriented/, vulnerable: /\d Vulnerable/, paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
+  blind: /\d Blind/, marked: /\bMarked\b/, torn: /\d Torn/, slow: /\d Slow\b/, disoriented: /\d Disoriented/, vulnerable: /\d Vulnerable/, paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
 };
 /** Whoever hands out random ones needs all of those explained. */
 const RANDOM = [...RANDOM_BUFFS, ...RANDOM_DEBUFFS].filter((key) => STATUSES[key]);
@@ -229,8 +229,12 @@ function Browser({ roster, unit, onSelect }) {
 
 function Showcase({ unit }) {
   const role = ROLES[unit.role];
+  /** Another picture of it, for a pet that can turn into something else in a fight. */
+  const [form] = Object.values(unit.forms ?? {});
+  const [turned, setTurned] = useState(false);
+  const shown = form && turned ? { ...unit.def, ...form } : unit.def;
   const attack = typeMeta(unit.attackType);
-  const eyebrow = unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
+  const eyebrow = unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, ${unit.draft ? 'not finished yet' : 'shown at level 1'}` : unit.wild
     ? 'Kongan pet, shown at level 1'
     : `Farm pet: ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
   const words = keywords(unit);
@@ -238,9 +242,14 @@ function Showcase({ unit }) {
     <main className="relative z-10 grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_36%]">
       <div className="relative order-first h-52 sm:h-72 lg:order-last lg:h-auto [@media(max-height:520px)]:h-40">
         <Aura unit={unit} />
-        <div key={unit.id} className="sq-portrait">
-          <Sprite def={unit.def} side={1} shown={500} className="h-full max-h-[600px] w-full object-contain object-bottom" />
+        <div key={`${unit.id}${shown === unit.def ? '' : '+'}`} className="sq-portrait">
+          <Sprite def={shown} side={1} shown={500} className="h-full max-h-[600px] w-full object-contain object-bottom" />
         </div>
+        {form && (
+          <button type="button" aria-pressed={turned} onClick={() => setTurned(!turned)} className={`absolute bottom-3 left-1/2 z-20 min-h-11 -translate-x-1/2 whitespace-nowrap rounded-lg border px-4 font-serif font-bold transition active:scale-95 max-lg:bottom-1 max-lg:left-auto max-lg:right-3 max-lg:translate-x-0 max-sm:px-3 max-sm:text-sm ${turned ? 'border-amber-300 bg-amber-400 text-stone-950' : 'border-amber-400/60 bg-stone-950/85 text-amber-300 hover:bg-stone-900'}`}>
+            {turned ? `Back to ${unit.name}` : form.name}
+          </button>
+        )}
       </div>
 
       <div className="sq-scroll sq-scroll--fade flex min-h-0 flex-col px-4 pb-6 sm:px-5 lg:pb-4 lg:overflow-y-auto lg:px-10">
@@ -435,7 +444,7 @@ export default function UnitsScreen({ first }) {
 
       {tab === 'compare' ? <CompareTable onOpen={open} /> : (
         <>
-          <Showcase unit={unit} />
+          <Showcase key={unit.id} unit={unit} />
           <Browser key={tab} roster={roster} unit={unit} onSelect={(entry) => setPicked((p) => ({ ...p, [tab]: entry }))} />
           <nav aria-label="Choose a unit" className="sq-scroll relative z-20 hidden shrink-0 gap-2 overflow-x-auto px-8 pb-5 pt-2 lg:flex">
             {roster.map((entry) => <PickerCard key={entry.id} unit={entry} selected={entry === unit} onSelect={() => setPicked((p) => ({ ...p, [tab]: entry }))} />)}

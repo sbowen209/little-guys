@@ -117,7 +117,7 @@ function PointsTable({ rows }) {
     <div className="sq-mvp__scroll">
       <table className="sq-mvp__table">
         <thead><tr><th scope="col">Points</th>{PARTS.map((key) => <th key={key} scope="col">{LOOK[key].label}</th>)}<th scope="col">Total</th></tr></thead>
-        <tbody>{rows.map((row) => <tr key={`${row.side}${row.id}`}><th scope="row">{unitDef(row.id).name}</th>{PARTS.map((key) => <td key={key}>{row.parts[key] || '–'}</td>)}<td><b>{row.points}</b></td></tr>)}</tbody>
+        <tbody>{rows.map((row, i) => <tr key={i}><th scope="row">{unitDef(row.id).name}</th>{PARTS.map((key) => <td key={key}>{row.parts[key] || '–'}</td>)}<td><b>{row.points}</b></td></tr>)}</tbody>
       </table>
     </div>
   );
@@ -155,7 +155,7 @@ export default function MvpCard({ mvp, foe, times, celebrate = false }) {
           ))}
         </ul>
         <ol className="sq-mvp__rows">
-          {ranking.map((row, i) => <PointsRow key={`${row.side}${row.id}`} row={row} place={i + 1} most={best.points} />)}
+          {ranking.map((row, i) => <PointsRow key={i} row={row} place={i + 1} most={best.points} />)}
           {own && <PointsRow row={own} place="Yours" most={best.points} />}
         </ol>
         <ul className="sq-mvp__key" aria-hidden="true">

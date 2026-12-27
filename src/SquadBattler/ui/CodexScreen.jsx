@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react';
+import { mvpIn } from '../rules/mvp.js';
 import { mvpAwards, scoreOfEntry } from '../codex/entries.js';
 import { gameTitle, recapLine, squadTitle } from './describe.js';
 import { RecapBoards, Timelines } from './Recap.jsx';
@@ -71,7 +72,7 @@ function Entry({ entry, times, canWatch, onWatch }) {
         </div>
       )}
       {game.stats
-        ? <RecapBoards mvp={entry.mvp?.ranking[0]} stats={game.stats} rounds={game.rounds} titles={[title, game.foe.name]} />
+        ? <RecapBoards mvp={mvpIn(entry.mvp, index, game.stats)} stats={game.stats} rounds={game.rounds} titles={[title, game.foe.name]} />
         : (
           <div className="sq-codex__lineups">
             <MiniGrid cells={game.squad.cells} ace={game.squad.ace} side={0} title={title} />

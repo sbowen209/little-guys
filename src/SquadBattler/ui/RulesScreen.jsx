@@ -53,7 +53,7 @@ const typeName = (type) => <span className="sq-rule__type" style={{ '--type': EL
 
 const { storm: STORM } = Object.values(PETS).map(({ special }) => special).find(({ storm }) => storm);
 
-const LIVE = STATUS_ORDER.filter((key) => !STATUSES[key].retired);
+const LIVE = STATUS_ORDER.filter((key) => !STATUSES[key].retired && !STATUSES[key].shelved);
 
 const Keywords = ({ keys }) => (
   <dl className="sq-rule__words">{keys.map((key) => (
@@ -146,12 +146,16 @@ export default function RulesScreen({ onOpen }) {
         <h3>What happens in a turn</h3>
         <ol className="sq-rule__steps">
           <li>Lifebloom heals.</li>
+          <li>A Petrified unit does nothing, turn after turn, until an attack breaks the stone.</li>
           <li>A stunned unit loses the turn here, before it charges. That clears the stun and all its Stun Counters.</li>
           <li>The unit rolls for special charge.</li>
           <li>Paralyze can cost it the turn.</li>
           <li>With {T.CHARGE_MAX} charge it uses its special, or loses the turn to Shunt. Otherwise it makes a basic attack, which misses if it is Blind, and can go for the wrong cell if it is Distracted.</li>
+          <li>A Taunted unit makes a basic attack on whoever taunted it instead, wherever that one stands, and keeps its special for later.</li>
           <li>If it is Disoriented, it ends the turn in another cell.</li>
         </ol>
+        <h3>When the fight never ends</h3>
+        <p>While Squash is in a fight, everyone who is knocked out gets up for one last turn, as soon as the turn that felled them is over. It is a turn like any other, so a stun can cost it. Until it is over they cannot be hurt or healed, and then they are down. A squad with only last turns left can still win: if one of those knocks out the last enemy, the fight is over at once, and whoever took it stays up with 1 health.</p>
       </Section>
 
       <Section id="damage" title="Damage">
@@ -217,13 +221,15 @@ export default function RulesScreen({ onOpen }) {
         <p>A <strong>storm</strong> does nothing when it is cast. It strikes at the start of the next {STORM.rounds} rounds, even if whoever called it has been knocked out by then. Cast again before its last round is over, it becomes a full storm and strikes every cell.</p>
         <p>An <strong>X</strong> always covers the same five cells of the enemy grid. It does not wait for a target: with nobody in the X, the special goes wrong for good.</p>
         <p>Some specials land on a <strong>free cell</strong> of the enemy grid and hit everyone next to it. They have no target, so nobody can cover anyone from them.</p>
+        <p>Fluffy's special sends its target to <strong>Perdition</strong>: it is off the board until the end of the round. It does not act, nothing reaches it, and its cell stays taken. If the rest of its squad falls before that, it is back at once.</p>
         <p>Lovey's and Dovey's specials call for the other one's. That one is free, and does not call back.</p>
+        <p>A <strong>rainbow road</strong> lies between the squads until the end of the next round. Whoever runs over to the enemy for a melee attack has to cross it. It heals its own side on the way there and on the way back, and weakens the other side once. The Honey Badger&apos;s <strong>honey</strong> lies there as long as it stands: it gives its own side Block, and weakens the other.</p>
         <p>A <strong>minion</strong>, like a Goose Goon, takes turns and can be hit, and keywords stick to it. But it is not a pet: heals that pick someone pass it by, knocking it out earns nothing, and a squad with only minions left has lost.</p>
-        <p>A <strong>decoy</strong> covers whoever stands in front of or behind it and can be hit, but it takes no turns and no keyword sticks to it. A squad with only decoys left has lost.</p>
+        <p>A <strong>decoy</strong> covers whoever stands in front of or behind it and can be hit, but it takes no turns and no keyword sticks to it. A squad with only decoys left has lost. The Useless Rock also covers those next to it as a Tank does.</p>
       </Section>
 
       <Section id="long" title="Long fights and levels">
-        <p><strong>Stagnation</strong> ends fights that will not end. It begins after round {T.STAGNATION.AFTER}. Every round from then on, healing and shields lose another {percent(T.STAGNATION.STEP)}, hits do another {percent(T.STAGNATION.STEP)} more, and everyone loses another {percent(T.STAGNATION.DRAIN)} of their full health at the end of the round.</p>
+        <p><strong>Stagnation</strong> ends fights that will not end. It begins after round {T.STAGNATION.AFTER}. Every round from then on, healing and shields lose another {percent(T.STAGNATION.STEP)}, and hits do another {percent(T.STAGNATION.STEP)} more.</p>
         <p><strong>Each level</strong> adds about {percent(T.LEVEL_HEALTH)} Health and {percent(T.LEVEL_ATTACK)} Attack, and makes heals, shields, Burn, Poison and Bleed about {percent(T.LEVEL_FLAT)} stronger. Some pets grow faster than others. Defences and Special charge stay the same.</p>
         <p><strong>An Ace</strong> has {percent(T.ACE.hp - 1)} more Health and {percent(T.ACE.atk - 1)} more Attack. In the league every team has one.</p>
       </Section>

@@ -4,18 +4,22 @@
  * pets.js for the fields. Stats are in stats.js, and the lords who keep them in lords.js. Art
  * comes from src/Pets, unless a kit names its own `art`.
  *
- * The 21 pets of Konga with notes follow those of their designer, so their names, types, moves and passives are
+ * The 25 pets of Konga with notes follow those of their designer, so their names, types, moves and passives are
  * not the Pet Battler's. An `id` is still the old name: saves, art and lords' teams use it.
  *
  * A `shelved` pet waits to be worked on. It is in the unit guide under "In the works", but not on the tier list, not in
  * the rules and in no lord's team, and nothing is measured with it. Take `shelved` off to bring it back.
  *
  * A variant is a rare version of a wild pet, named by `variantOf`. Its card is in newCards.js,
- * and only a lord's team has one.
+ * and only a lord's team can have one. It does everything that pet does, and has a legendary passive on top.
+ *
+ * A `draft` can be put in any team, but it is not finished: until the owner has decided what it does, it only does what the
+ * pet it comes from does. It is not on the tier list, and nothing is measured with it. Take `draft` off when it is balanced.
  */
 
 import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
 import { SPECIES } from '../../Pets/data/species.js';
+import { aceCellOf } from '../rules/formation.js';
 import { unitFromCard } from './cards.js';
 import { NEW_CARDS } from './newCards.js';
 
@@ -81,12 +85,12 @@ const KITS = {
   },
   famine_wolf: {
     name: 'Chupacabra', art: '/images/pets/Chupacabra.webp', faces: 'left',
-    about: 'Squishy melee attacker that sometimes does double damage and grows stronger with every knockout. Its special always does against an enemy standing alone.',
+    about: 'Squishy melee attacker that sometimes does double damage and grows stronger with every knockout. Its special can reach anyone, and always does double damage to an enemy standing alone.',
     reach: 'melee', strikes: ELEMENT.EARTH, defends: ELEMENT.SHADOW, passives: ['crunch', 'night_of_the_chupacabra'], size: 1, look: { vfx: 'fangs' },
-    special: { name: 'Single Out', attack: 'melee', shape: 'single', power: 86, pick: 'lone', sureWhenAlone: true, vfx: 'spotlight' },
+    special: { name: 'Single Out', attack: 'hybrid', shape: 'single', power: 86, pick: 'lone', sureWhenAlone: true, vfx: 'spotlight' },
   },
   bellybummer: {
-    name: 'Weasel Wheeler', art: '/images/pets/WeaselWheeler.webp', faces: 'left',
+    name: 'Weasler', art: '/images/pets/WeaselWheeler.webp', faces: 'left',
     about: 'Ranged support that halves the attacks of the strongest enemy and keeps enemies from using their specials. Its special drains charge from all of them.',
     reach: 'ranged', passives: ['handicap', 'shunting_swipe'], size: 1, look: { vfx: 'shade', tint: '#8b5cf6' },
     special: { name: 'Siphon Shunt Spectacle', attack: 'hybrid', shape: 'all', drain: { power: 0.25 }, vfx: 'siphon' },
@@ -121,9 +125,9 @@ const KITS = {
     special: { name: 'Cackling Curse', attack: 'curse', shape: 'single', inflict: [{ status: 'cackled' }], vfx: 'mask' },
   },
   mega_chicken: {
-    name: 'Malady Mallard', art: '/images/pets/MaladyMallard.webp', faces: 'left',
+    name: 'Disaster Duck', art: '/images/pets/MaladyMallard.webp', faces: 'left',
     about: 'Very frail attacker with very high damage that can hit anyone and makes them bleed. Its special attacks three times.',
-    reach: 'hybrid', passives: ['webbed_claws', 'go_for_the_eyes'], size: 1, look: { vfx: 'peck', tint: '#f87171' },
+    reach: 'hybrid', passives: ['webbed_claws', 'go_for_the_eyes'], size: 0.86, look: { vfx: 'peck', tint: '#f87171' },
     special: { name: 'Chaos Quack', attack: 'hybrid', shape: 'single', hits: 3, retarget: true, power: 40, vfx: 'quack' },
   },
 
@@ -137,7 +141,7 @@ const KITS = {
   ironback_badger: {
     about: 'Tank with extremely high physical defence that builds up Block every round and covers its neighbours completely. Its special hits the fullest enemy column, harder for every Block it has.',
     reach: 'melee', passives: ['ironback', 'hold_the_line'], size: 0.86, look: { vfx: 'rake', tint: '#94a3b8' },
-    special: { name: 'Steel Curtain', attack: 'hybrid', shape: 'column', power: 32, pick: 'widest', stacks: { status: 'block', power: 4 }, curtain: { status: 'block' }, vfx: 'curtain' },
+    special: { name: 'Steel Curtain', attack: 'hybrid', shape: 'column', power: 28, pick: 'widest', stacks: { status: 'block', power: 4 }, curtain: { status: 'block' }, vfx: 'curtain' },
   },
   solar_mane: {
     about: 'Melee fire attacker that blinds enemies next to its target and can take burns off its allies. Its special leaps in among the enemies and scorches everyone around it.',
@@ -150,6 +154,28 @@ const KITS = {
     special: { name: 'Knighting Ceremony', attack: 'support', shape: 'single', aim: 'mate', knights: { heal: 15, hurt: 75 }, vfx: 'knight' },
   },
 
+  /* From the notes of 2026-12-27. No lord has them yet. */
+  jackalope: {
+    about: 'Quick and fragile melee stunner that area attacks never touch, and whose first kick at an enemy counts double. Every special gives it one more basic attack a turn for the rest of the fight.',
+    reach: 'melee', strikes: ELEMENT.AIR, passives: ['lightning_reflexes', 'thumping'], size: 1.04, look: { vfx: 'kick', tint: '#e2fbff' },
+    special: { name: 'Accelerate', attack: 'support', shape: 'single', aim: 'self', gain: [{ status: 'swift' }], vfx: 'gale' },
+  },
+  clay_pigeon: {
+    about: 'Bulky tank that taunts a random enemy every round and hardly feels that one\'s attacks. It goes for whoever hurt it most, and its special puts a rock in the way.',
+    reach: 'hybrid', strikes: ELEMENT.AIR, passives: ['target_practice', 'clapback'], size: 0.98, look: { vfx: 'clay', tint: '#f08a3c' },
+    special: { name: 'Useless Rock', attack: 'support', shape: 'single', aim: 'self', summon: 'useless_rock', vfx: 'thud' },
+  },
+  cockatrice: {
+    about: 'Sturdy, high-damage stunner whose breath covers four cells, and whose third Stun Counter turns an enemy to stone. Its special can turn several enemies to stone at once.',
+    reach: 'hybrid', passives: ['stone_breath', 'turn_to_stone'], size: 1.12, look: { vfx: 'breath', tint: '#b9b48a' },
+    special: { name: 'Gaze of Cockdusa', attack: 'hybrid', shape: 'all', power: 18, inflict: [{ status: 'petrify', chance: 0.3 }], spares: 4, vfx: 'gaze' },
+  },
+  stellar_peacock: {
+    about: 'Ranged healer that makes its whole team charge faster, and heals and cleanses someone with every Heal Charge it gains. Its special lays a rainbow road that melee attackers have to cross.',
+    reach: 'ranged', passives: ['brilliance_aura', 'bright'], size: 1.16, hearts: 46, look: { vfx: 'starlight', tint: '#8be9ff' },
+    special: { name: 'Rainbow Road', attack: 'support', shape: 'single', aim: 'self', road: { rounds: 2, heal: 17, inflict: [{ status: 'weaken' }] }, vfx: 'road' },
+  },
+
   /* ── The Howling ────────────────────────────────────────────────── */
   thunder_lion: {
     name: 'Thunder Mane', role: ROLE.AFF_ATTACKER,
@@ -159,13 +185,13 @@ const KITS = {
   },
   hellhound_affinity: {
     shelved: true,
-    about: 'A weaker version of Fluffy: a ranged fire attacker that burns enemies. Its special hits and burns a group.',
+    about: 'Ranged fire attacker that burns enemies, and its burns hurt more than others. Its special hits and burns a group.',
     name: 'Affinity Hellhound', art: '/images/pets/BlueHellhound.webp', faces: 'right', reach: 'ranged', passives: ['wild_hellfire', 'wild_hell_flames'], size: 1.05, look: { vfx: 'orb' },
     special: { name: 'Hellfire Bolt', attack: 'hybrid', shape: 'splash', power: 52, spill: 0.4, pick: 'widest', inflict: [{ status: 'burn' }], vfx: 'bolt' },
   },
   hellhound_physical: {
     shelved: true,
-    about: 'A weaker version of Fuzzy: a melee attacker with bonus damage against very healthy or badly hurt enemies. Its special halves the target\'s defences.',
+    about: 'Melee attacker with bonus damage against very healthy or badly hurt enemies. Its special halves the target\'s defences for a while.',
     name: 'Physical Hellhound', art: '/images/pets/BlackHellhound.webp', faces: 'right', reach: 'melee', passives: ['wild_intimidating', 'wild_relentless'], size: 1.05, look: { vfx: 'bite' },
     special: { name: 'Rending Bite', attack: 'melee', shape: 'single', power: 90, pick: 'healthiest', inflict: [{ status: 'rend' }] },
   },
@@ -184,14 +210,66 @@ const KITS = {
   },
   madcap: {
     variantOf: 'wild_cat',
-    about: 'Slimmer and far more frail than Mad Cat, and just as keen on the enemy backline. It has nine lives, so it takes several tries to knock it out, and it comes back angrier.',
+    about: 'Slimmer and far more frail than Mad Cat, and just as keen on the enemy backline. It has nine lives, and each time it loses one it leaps away with a little health and more Strength.',
     reach: 'ranged', passives: ['nine_lives', 'ambush', 'moment_to_strike'], size: 0.87, look: { vfx: 'swat', tint: '#fb923c' },
     special: { name: 'Abduct', attack: 'hybrid', shape: 'single', power: 86, pick: 'forward', shove: 'back', vfx: 'grab' },
+  },
+  cupig: {
+    variantOf: 'cream_hog',
+    about: 'A crowned and winged Cream Hog that does everything the plain one does. Enemies cannot leave it alone, and none of them can bring themselves to hit it hard.',
+    reach: 'ranged', passives: ['too_cute', 'caring_heart', 'big_softy'], size: 1.18, hearts: 44, look: { vfx: 'heart', tint: '#ffb3d9' },
+    special: { name: 'Cream Puff', attack: 'support', shape: 'splash', aim: 'mostHurt', heal: 75, beside: { heal: 18, each: 8 }, cleanse: true, vfx: 'puff' },
+  },
+  foxy: {
+    variantOf: 'felightning',
+    about: 'Frail support that dodges attacks and distracts enemies like Hunting Fox does, but whoever\'s attack goes astray hits one of its own squad. Its special puts a decoy on the field.',
+    reach: 'hybrid', passives: ['outfoxed', 'nimble', 'distraction'], size: 1.05, look: { vfx: 'charm', tint: '#ff4fa0' },
+    special: { name: 'Red Herring', attack: 'support', shape: 'single', aim: 'self', summon: 'red_herring', vfx: 'plop' },
+  },
+
+  /* The six of 2026-12-27. What the owner wants them to do is in DECISIONS.md, under "Six new variants". */
+  punchadillo_creed: {
+    variantOf: 'punchadillo', draft: true,
+    about: 'A champion in gloves and a belt that does everything Punchadillo does. Once an enemy is stunned, its next punch does massive damage and sends them flying.',
+    reach: 'melee', passives: ['lights_out', 'punchy', 'curl_up'], size: 1.14, look: { vfx: 'glove', tint: '#ef4444' },
+    special: { name: 'Punchdown', attack: 'hybrid', shape: 'all', power: 18, inflict: [{ status: 'counter', amount: [1, 1, 1, 2, 2, 3] }], vfx: 'gloves' },
+  },
+  honey_badger: {
+    variantOf: 'ironback_badger', draft: true,
+    about: 'A tank dripping with honey that does everything Ironback Badger does. The honey runs out between the squads: enemies who wade through it hit less hard, and allies come out of it with Block.',
+    reach: 'melee', passives: ['honey_trap', 'ironback', 'hold_the_line'], size: 0.96, look: { vfx: 'rake', tint: '#f5a623' },
+    special: { name: 'Honeycomb Curtain', attack: 'hybrid', shape: 'column', power: 32, pick: 'widest', stacks: { status: 'block', power: 5 }, curtain: { status: 'block' }, vfx: 'comb' },
+  },
+  man_boar_pig: {
+    variantOf: 'bone_boar', draft: true,
+    about: 'Gore Boar on its hind legs, and strong enough to pick up anyone. Its special grabs an ally and throws it at an enemy, and with no ally left it throws enemies.',
+    reach: 'melee', strikes: ELEMENT.SHADOW, defends: ELEMENT.EARTH, passives: ['gore', 'bone_thrust'], size: 1.2, look: { vfx: 'tusks', tint: '#e7e5e4' },
+    special: { name: 'Fastball Special', attack: 'hybrid', shape: 'single', power: 200, hurl: { ally: 45, foe: 150, ground: 220 }, vfx: 'hurl' },
+  },
+  ice_mane: {
+    variantOf: 'thunder_lion', draft: true,
+    about: 'A Thunder Mane out of the snow. For now it does what Thunder Mane does: it slows enemies, cannot be stunned, and gets stronger when an ally is.',
+    reach: 'melee', passives: ['thunder_charged', 'electro_shock'], size: 1.16, look: { vfx: 'zapbite', tint: '#a5f3fc' },
+    special: { name: 'Lightning-Fang', attack: 'melee', shape: 'single', power: 140, gathers: { status: 'counter', power: 6 }, vfx: 'boltfang' },
+  },
+  darkwing_duck: {
+    variantOf: 'mega_chicken', draft: true,
+    about: 'A Disaster Duck made of shadow: very frail, with very high damage. It attacks two enemies at random every turn, and with its special every enemy at once.',
+    reach: 'hybrid', passives: ['dangerous', 'webbed_claws', 'go_for_the_eyes'], size: 0.94, look: { vfx: 'nightpeck', tint: '#a855f7' },
+    special: { name: 'Terror That Flaps', attack: 'hybrid', shape: 'all', power: 40, vfx: 'flaps' },
+  },
+  cavacabra: {
+    variantOf: 'famine_wolf', draft: true,
+    about: 'A pale and blind Chupacabra that swings at any cell at all for massive damage, and now and then at a friend. Only its special knows who it is going for.',
+    reach: 'melee', strikes: ELEMENT.EARTH, passives: ['blind_as_a_bat', 'crunch', 'night_of_the_chupacabra'], size: 1.1, look: { vfx: 'echo', tint: '#e9c8f5' },
+    special: { name: 'Single Out', attack: 'hybrid', shape: 'single', power: 86, pick: 'lone', sureWhenAlone: true, vfx: 'spotlight' },
   },
 };
 
 export const ENEMIES = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(SPECIES[id] ?? NEW_CARDS[id], kit)]));
-export const VARIANT_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].variantOf);
+export const VARIANT_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].variantOf && !ENEMIES[id].draft);
+/** Variants that are not finished. A team can have them already. */
+export const DRAFT_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].draft);
 export const SHELVED_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].shelved);
 /** Those in play, without the variants. */
 export const WILD_IDS = Object.keys(ENEMIES).filter((id) => !ENEMIES[id].variantOf && !ENEMIES[id].shelved);
@@ -201,4 +279,4 @@ export const levelIn = ({ level, raised }, id) => raised?.[id] ?? level;
 
 /** A team, or one of your own squads, in the form simulate() takes. Only league teams have an `ace`, and only your squads special squares (`home`). */
 export const teamSlots = (team) =>
-  Object.entries(team.cells).map(([cell, id]) => ({ id, cell: Number(cell), level: levelIn(team, id), ace: id === team.ace, ...(team.home && { home: team.home }) }));
+  Object.entries(team.cells).map(([cell, id]) => ({ id, cell: Number(cell), level: levelIn(team, id), ace: Number(cell) === aceCellOf(team), ...(team.home && { home: team.home }) }));

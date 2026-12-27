@@ -34,7 +34,6 @@ export const LOOKS = {
   rain: { travel: 'rain', mark: 'burst' },
   wave: { mark: 'burst', dust: true },
   bubble: { mark: 'bubble' },
-  beam: { travel: 'beam', mark: 'party' },
   thunder: { behind: 'tremor', mark: 'zap', dust: true, pose: 'stomp' },
   saber: { travel: 'saber', mark: 'slice', pose: 'whirl' },
   clouds: {},
@@ -45,9 +44,23 @@ export const LOOKS = {
   /** Lovey blows blue bubbles and Dovey pink ones. His special is one large one, that bursts between them. */
   bubbles: { passage: 'bubble', strike: 'pop', pose: 'shoot' },
   bomb: { passage: 'bomb', behind: 'splash', strike: 'pop', pose: 'shoot' },
+  /** Squash: one heavy blow, and then the one that sends them flying. */
+  fist: { strike: 'punch', dust: true },
+  pawnch: { behind: 'shatter', strike: 'pawnch', aimed: true, pose: 'haymaker', dust: true, word: 'PAWNCH!' },
+  /** Fuzzy: a bite out of the dark. For its special its shadow hunts along, twice. */
+  maul: { strike: 'maul' },
+  rending: { passage: 'pack', strike: 'rending', pose: 'pounce' },
+  /** Fluffy: a bolt of fire. For its special the ground opens. */
+  firebolt: { passage: 'comet', strike: 'scorch' },
+  hades: { behind: 'hellgate', strike: 'dragged', pose: 'howl' },
+  /** Syrup: a glob of venom, and a swamp that boils up under everyone. */
+  venom: { passage: 'glob', strike: 'venomous' },
+  swamp: { behind: 'swamp', pose: 'howl' },
+  /** Sprinkles: an orb with a rainbow behind it. Its beam ends in a rainbow, whoever it is for. */
+  rainbow: { passage: 'rainbow', strike: 'sparkled' },
+  beam: { travel: 'beam', mark: 'party', behind: 'arch' },
 
   /* Konga: basic attacks */
-  fist: { strike: 'punch', dust: true },
   hellbite: { strike: 'hellbite' },
   ram: { behind: 'trail', strike: 'flare', aimed: true, pose: 'ram' },
   zapbite: { strike: 'zapbite', pose: 'lunge' },
@@ -57,6 +70,11 @@ export const LOOKS = {
   moss: { passage: 'moss', strike: 'moss' },
   chomp: { strike: 'chomp' },
   peck: { strike: 'peck', pose: 'swoop' },
+  /** Darkwing Duck: the same pecks, at night. Its special is one beat of very large wings. */
+  nightpeck: { strike: 'nightpeck', pose: 'swoop' },
+  flaps: { behind: 'wings', strike: 'nightpeck', pose: 'howl', word: 'QUAAACK!' },
+  /** Cavacabra: it calls, listens for what comes back, and bites. */
+  echo: { behind: 'rings', tone: '#e9c8f5', strike: 'fangs', pose: 'pounce' },
   swat: { strike: 'swat', aimed: true, pose: 'pounce' },
   gnash: { strike: 'gnash' },
   tusks: { strike: 'tusks', aimed: true, pose: 'ram' },
@@ -67,14 +85,31 @@ export const LOOKS = {
   glove: { strike: 'jab' },
   shade: { passage: 'shade', strike: 'shadow' },
   heart: { passage: 'heart', strike: 'smitten' },
+  /** Foxy blows a diamond, like those in its fur. */
+  charm: { passage: 'charm', strike: 'charmed' },
   rake: { strike: 'steel', pose: 'lunge' },
   sunbite: { strike: 'sunburst', pose: 'lunge' },
   goose: { passage: 'goose', strike: 'speared', aimed: true, pose: 'cast' },
   /** A Goose Goon's own, the same leek. */
   leek: { strike: 'speared', aimed: true, pose: 'ram' },
 
-  /* Konga: specials */
+  /** Jackalope: both hind feet, and a cloud of sand. Its special is wind all round it. */
+  kick: { strike: 'thump', pose: 'pounce', dust: true },
+  gale: { behind: 'gale', pose: 'howl', word: 'ZOOM!' },
+  /** Clay Pigeon: like a clay disc that is shot out of the air. And then a rock comes down. */
+  clay: { strike: 'shard', pose: 'swoop' },
+  thud: { behind: 'thud', pose: 'howl' },
+  /** Cockatrice: a cloud of breath over four cells, and an eye that nobody should look into. */
+  breath: { passage: 'plume', strike: 'stoned' },
+  gaze: { behind: 'stare', strike: 'gazed', pose: 'howl', word: 'SKREEE!' },
+  /** Stellar Peacock: a ray of starlight, and a road made of it. */
+  starlight: { passage: 'starlight', strike: 'starlit' },
+  road: { behind: 'road' },
+
+  /** Squash's, when it was Fruit Punch. */
   quake: { behind: 'crack', strike: 'crater', pose: 'slam' },
+
+  /* Konga: specials */
   twinbite: { strike: 'twinbite' },
   lance: { passage: 'lance', behind: 'pillars' },
   boltfang: { behind: 'bolts', strike: 'boltfang', pose: 'pounce' },
@@ -84,6 +119,8 @@ export const LOOKS = {
   quack: { strike: 'peck', pose: 'swoop', word: 'QUACK!' },
   grab: { strike: 'grab', pose: 'pounce' },
   bones: { behind: 'bones', pose: 'howl' },
+  /** Man Boar Pig: whatever it threw comes down on whoever it threw it at. */
+  hurl: { behind: 'shatter', strike: 'bowled', pose: 'homeward', dust: true },
   spotlight: { behind: 'light', strike: 'fangs', pose: 'pounce' },
   gloves: { passage: 'gloves', pose: 'howl' },
   siphon: { passage: 'siphon', behind: 'vortex', pose: 'howl' },
@@ -96,6 +133,7 @@ export const LOOKS = {
   pour: { behind: 'puddle' },
   puff: { behind: 'cream' },
   curtain: { behind: 'curtain', strike: 'steel', pose: 'howl' },
+  comb: { behind: 'comb', strike: 'honeyed', pose: 'howl' },
   solar: { behind: 'sun', strike: 'sunburst', pose: 'leap' },
   knight: { behind: 'rings', tone: '#ffd23f' },
   salute: { behind: 'rings', tone: '#ffd23f', word: 'HONK!' },

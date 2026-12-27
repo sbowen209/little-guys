@@ -7,7 +7,7 @@ import { RecapBoards, Timelines } from './Recap.jsx';
 
 /**
  * `fight` is a finished simulation plus the two line-ups it was given, as `sides`. When it was the last of a league
- * match, `award` is the card for its most valuable pet, and `mvp` marks that pet in the recap.
+ * match, `award` is the card for its most valuable pet, and `mvp` is its uid, to mark it in the recap.
  */
 export default function ResultScreen({ fight, team, title = 'Your squad', headline, mvp, award, children }) {
   const won = fight.winner === 0;

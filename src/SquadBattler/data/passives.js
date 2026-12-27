@@ -13,27 +13,41 @@
  *   dodge          number           its chance to take nothing from an attack
  *   actsFirst      true             takes its turn before anyone else in the round
  *   draws          number           how much of an ally's chance to be picked this Tank takes over, next to the usual
+ *   lures          number           how many times as often as anyone else a move with a single target picks it, and no Tank covers it from those
+ *   outfoxes       true             an enemy whose basic attack goes astray hits one of its own squad instead
+ *   sidesteps      true             an attack that covers more than one cell does nothing to it
+ *   thumps         true             its basic attacks add 2 Stun Counters to an enemy without any
+ *   petrifies      true             whoever it gives a third Stun Counter turns to stone instead of being stunned
+ *   lifts          number           how much more every roll for special charge on its squad is worth, while it stands
+ *   neverEnds      true             while it is in the fight, everyone knocked out on either side gets one last turn
  *   takesOff       'status'         a debuff it takes off an ally the moment it lands, always or with a `takesOffChance`.
  *                                   onTakenOff  ({ self, ally, battle })
  *   dealt          ({ self, target, basic, move, battle })  -> multiplier on damage dealt
- *   taken          ({ self, attacker, battle })       -> multiplier on damage taken
+ *   taken          ({ self, attacker, move, battle }) -> multiplier on damage taken
  *   shelters       ({ self, ally, battle })           -> multiplier on damage an ally takes from an attack
  *   swings         ({ self })                          -> basic attacks in a turn, 1 unless it says so
+ *   scatters       true             every one of those picks its target anew
+ *   flails         { sides, slips, power }   it cannot see. Every basic attack rolls a die with this many sides: up to `slips` it
+ *                                   hits an ally beside it, if there is one, and otherwise any of the nine enemy cells, empty or not,
+ *                                   with this many times the power, which its `attack` has already
  *   onSwing        ({ self, target, basic, battle })  an attack of its lands, before it is worked out. Can return { shred: true }: all
  *                                                     of it lands on the health, and as much again on any shield
  *   onHit          ({ self, target, main, basic, battle })  after a hit that leaves an enemy standing; main = it was the target
  *   onFelled       ({ self, target, battle })         its attack knocked an enemy out
- *   onStruck       ({ self, attacker, move, battle }) after surviving a hit
+ *   onStruck       ({ self, attacker, move, amount, battle })  after surviving a hit of that much
+ *   onHeart        ({ self, battle })                 it gained a Heal Charge
  *   onDodge        ({ self, attacker, battle })       it dodged one
  *   onAllyFalling  ({ self, ally, battle })           an attack is about to knock out an ally. Can return { stepsIn: true }: the two trade
  *                                                     places, and it takes the blow instead
  *   onFalling      ({ self, battle })                 it is about to be knocked out, by anything. Can return { stays: health } to stay up
  *   onSaved        ({ self, battle })                 it stayed up, and that has been shown
+ *   onBurntOut     ({ self, fallen, battle })         a burn knocked out an enemy
+ *   onHatched      ({ self, battle })                 it is back on its feet after it laid an egg (battle.layEgg)
  *   onStun         ({ self, target, counted, basic, battle })  it stunned an enemy; counted = with a third Stun Counter
  *   onAllyStunned  ({ self, ally, battle })           an ally that was not stunned yet is now
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
  *   onAttacked     ({ self, basic, done, battle })    after the whole action, whatever became of the target. `done` is the damage it did
- *   shuffles       2                both squads move to random cells before anything else (Surprise!)
+ *   shuffles       2                both squads move to random cells before anything else (Surprise Party)
  *   onHearts       ({ self, patient, battle })        its Heal Charges just healed the patient, and itself
  *   onFightStart   ({ self, battle })
  *   onRoundStart   ({ self, round, battle })
@@ -55,12 +69,13 @@ import { CELLS, areAdjacent, cellAt, depthOf, rowOf } from '../rules/grid.js';
 import { flat } from '../rules/levels.js';
 import { TUNING as T } from '../rules/tuning.js';
 import { GROUND } from './ground.js';
+import { STATUSES, isDebuff } from './statuses.js';
 import { ROLE } from '../../Pets/data/constants.js';
 
 const percent = (n) => `${Math.round(n * 100)}%`;
 
 /** Lovey and Dovey: how much less Dovey takes, and the share of their damage that shields the other. Apart, and side by side. */
-const [SHELTER, SHELTER_BESIDE] = [0.1, 0.16];
+const [SHELTER, SHELTER_BESIDE] = [0.1, 0.13];
 const [SHARED, SHARED_BESIDE] = [0.08, 0.1];
 /** A target on its own takes this much more from Solar Mane. */
 const LONE = 0.15;
@@ -68,9 +83,6 @@ const LONE = 0.15;
 const DAZZLE = 0.5;
 /** Its chance to take a Burn off an ally. The notes have it every time, which left Fluffy and Emboar nothing to do. */
 const DOUSE = 0.5;
-const BURST_PER_STACK = 6;
-const SPIKED_STEP = 4;
-const SPIKED_MAX = 40;
 const STOMACH = 15;
 const FEAST = 32;
 const FEAST_HEAL = 55;
@@ -81,14 +93,33 @@ const RALLY = 20;
 const CUTS = 2;
 const SHARP = 1 + T.SHARP;
 const SHUNTS_EVERY = 3;
-const QUILLS = [4, 5, 6, 7, 8];
+const QUILLS = [3, 4, 5, 6, 7];
 const CARE = 8;
 const LIVES = 9;
-/** The die that says how many lives it takes to get away once. */
-const LIVES_DIE = 6;
-const TUMBLE_STEP = 0.06;
-const TUMBLE_MOST = 0.3;
+/** Fuzzy and Fluffy: how much more they do to an enemy with no health left, next to one that is unhurt. */
+const RUTHLESS = 0.5;
+/** Cupig: how much likelier it is to be picked, and what is left of the damage. The half is the owner's number. */
+const [LURE, DOTING] = [2, 0.5];
+/** Cavacabra: the die it rolls, up to what it hits a friend, and how much harder it hits an enemy. */
+const FLAIL = { sides: 10, slips: 1, power: 3 };
+/** Punchadillo Creed: how many times its usual damage it does to someone who is stunned. */
+const LIGHTS_OUT = 3;
+/** Clay Pigeon: what is left of the damage from whoever it taunted, and how much more it does to whoever hurt it, for each share of its health that took. */
+const DUCKED = 0.25;
+const [GRUDGE, GRUDGE_MOST] = [4, 1];
+/** Stellar Peacock: how much more its squad charges, and what a Heal Charge does for someone. */
+const AURA = 0.15;
+const GLOW = 9;
+/** Said over an enemy once the bonus is this high. */
+const RUTHLESS_SHOWN = 0.3;
+/** Syrup: how much more a basic attack does for each Poison on its target. */
+const VENOM = 0.06;
+const [SPRAY, BARBS] = [[1, 2, 3], [1, 2, 3]];
+/** Squash: what each kind of debuff on it adds to its damage. One that stacks adds less, for each of the first few stacks. */
+const [PEEVED, PEEVED_STACK, PEEVED_STACKS] = [0.08, 0.02, 5];
 
+
+const peeveOf = ({ status }) => Object.keys(status).filter(isDebuff).reduce((n, key) => n + (STATUSES[key].counted ? Math.min(PEEVED_STACKS, status[key].amount) * PEEVED_STACK : PEEVED), 0);
 const livesOf = (self) => self.memo.lives ?? LIVES;
 /** Lovey is the husband, blue, and the Tank. Dovey is the wife, pink, and the Healer. Each finds the other by the passive only that one has. */
 const loveyOf = (self, battle) => battle.petsOf(self).find((ally) => ally.passives.includes('loving_husband'));
@@ -103,7 +134,7 @@ const shieldsMate = (name, whose, mate, mateOf) => ({
   },
 });
 
-/* Fluffy and Fuzzy share these four with the wild hellhounds, who have weaker versions. */
+/* The two wild hellhounds. */
 const more = (times) => `${Math.round((times - 1) * 100)}% more damage`;
 const burnsOnHit = (chance, odds) => ({
   name: 'Hellfire', text: `Attacks have a ${odds} chance to burn.`, attack: { inflict: [{ status: 'burn', chance }] },
@@ -116,12 +147,43 @@ const versusHurt = (times) => ({
   name: 'Relentless', text: `${more(times)} to enemies below 35% health.`, dealt: ({ target }) => (target.hp / target.maxHp < 0.35 ? times : 1),
 });
 
+/** Takes a Leader's Mark off whoever has it. */
+const unmark = (self, battle) => battle.clearFrom(self, 'marked');
+const ascend = (self, battle) => {
+  if (self.status.simian) return;
+  battle.effect(self, 'Super Simian', () => battle.raise(self, T.SIMIAN, 'simian'), [self.cell], self.side);
+};
+
 export const PASSIVES = {
   /* ── The farm pets ──────────────────────────────────────────────── */
-  hellfire: burnsOnHit(1 / 2, '1 in 2'),
-  hell_flames: burnsHurt(2, 'twice as much as'),
-  intimidating: versusHealthy(1.5),
-  relentless: versusHurt(1.5),
+  ruthless: {
+    name: 'Ruthless',
+    text: `The less health its target has left, the more damage it does, up to ${percent(RUTHLESS)} more. It also goes for hurt enemies more often: up to ${1 + T.LEAN_HURT} times as often as for one in full health.`,
+    attack: { lean: 'hurt' },
+    dealt: ({ target, battle }) => {
+      const more_ = RUTHLESS * (1 - target.hp / target.maxHp);
+      if (more_ >= RUTHLESS_SHOWN) battle.mark(target, 'ruthless');
+      return 1 + more_;
+    },
+  },
+
+  leader: {
+    name: 'Leader',
+    text: `The enemy it damages with a basic attack is Marked, and takes ${percent(T.MARKED)} more damage from every attack, whoever makes it. The Mark moves on when Fuzzy attacks someone else, and goes when Fuzzy is knocked out.`,
+    onHit: ({ self, target, main, basic, battle }) => {
+      if (!basic || !main || target.status.marked?.source === self.uid) return;
+      unmark(self, battle);
+      battle.inflict(self, target, { status: 'marked' });
+    },
+    onKO: ({ self, battle }) => unmark(self, battle),
+  },
+
+  flames_of_hades: {
+    name: 'Flames of Hades',
+    text: 'Basic attacks have a 50% chance to add 1 Burn. When a burn knocks out an enemy, its special charge fills up.',
+    attack: { inflict: [{ status: 'burn', chance: 0.5 }] },
+    onBurntOut: ({ self, fallen, battle }) => battle.effect(self, 'Flames of Hades', () => battle.addCharge(self, T.CHARGE_MAX, { show: true }), [fallen.cell], fallen.side),
+  },
 
   /* Lovey's */
   loving_husband: {
@@ -220,74 +282,67 @@ export const PASSIVES = {
     },
   },
 
-  toxic_terrain: {
-    name: 'Toxic Terrain',
-    text: 'Every round starts with 1 Poison on everyone else, allies too.',
-    legendary: true,
-    onRoundStart: ({ self, battle }) => {
-      const others = [...battle.foesOf(self), ...battle.alliesOf(self).filter((ally) => ally !== self)];
-      battle.effect(self, 'Toxic Terrain', () => {
-        for (const unit of others) battle.inflict(self, unit, { status: 'poison', amount: 1 });
-      }, [], null, { quick: true });
-    },
+  poison_spray: {
+    name: 'Poison Spray',
+    text: `Basic attacks add ${Math.min(...SPRAY)} to ${Math.max(...SPRAY)} Poison, and do ${percent(VENOM)} more damage for each Poison already on the target.`,
+    attack: { inflict: [{ status: 'poison', amount: SPRAY }] },
+    dealt: ({ target, basic }) => (basic ? 1 + VENOM * (target.status.poison?.amount ?? 0) : 1),
   },
 
-  venom_blood: {
-    name: 'Venom Blood',
-    text: 'Immune to Poison. Whoever hits it has a 50% chance to be Poisoned.',
-    immuneTo: 'poison',
-    onStruck: ({ self, attacker, battle }) => battle.inflict(self, attacker, { status: 'poison', chance: 0.5 }),
-  },
-
-  septic_burst: {
-    name: 'Septic Burst',
-    text: (n) => `When knocked out, all Poison on the enemy squad bursts for ${n(BURST_PER_STACK)} damage a stack.`,
-    onKO: ({ self, battle }) => {
-      const poisoned = battle.foesOf(self).filter((foe) => foe.status.poison);
-      if (!poisoned.length) return;
-      battle.effect(self, 'Septic Burst', () => {
-        for (const foe of poisoned) {
-          const stacks = foe.status.poison.amount;
-          delete foe.status.poison;
-          battle.flatDamage(foe, flat(self, stacks * BURST_PER_STACK), self);
-        }
-      }, poisoned.map((f) => f.cell), 1 - self.side);
-    },
+  poison_barbs: {
+    name: 'Poison Barbs',
+    text: `Whoever hits it with an attack gains ${Math.min(...BARBS)} to ${Math.max(...BARBS)} Poison.`,
+    onStruck: ({ self, attacker, battle }) => { battle.mark(self, 'barbed'); battle.inflict(self, attacker, { status: 'poison', amount: BARBS }); },
   },
 
   surprise: {
-    name: 'Surprise!',
-    text: 'When the fight starts, every pet on both sides moves to a random cell, anywhere in its own side\'s 3x3 grid.',
+    name: 'Surprise Party',
+    text: 'When the fight starts, every pet on both sides moves to a random cell of its own side\'s 3x3 grid. That can be the one it was in.',
     legendary: true,
     shuffles: 2,
   },
 
   cake: {
     name: 'Cake',
-    text: 'When its Heal Charges heal someone, it also gains two random buffs: Block, Zaptap, Strength, Lifebloom, Energized or Bone Shield.',
-    onHearts: ({ self, battle }) => battle.effect(self, 'Cake', () => battle.randomBuffs(self, self, 2), [self.cell], self.side),
+    text: 'When its Heal Charges heal an ally, that ally also gains two random buffs: Block, Zaptap, Strength, Lifebloom or Energized.',
+    onHearts: ({ self, patient, battle }) => { if (patient !== self) battle.effect(self, 'Cake', () => battle.randomBuffs(self, patient, 2), [patient.cell], self.side); },
   },
 
-  present: {
-    name: 'Present',
-    text: 'When knocked out, gives a random ally one of Cake\'s buffs, and whoever did it a random debuff.',
-    onKO: ({ self, killer, battle }) => {
-      const ally = battle.rng.pick(battle.petsOf(self));
-      battle.effect(self, 'Present', () => {
-        battle.randomBuffs(self, ally, 1);
-        if (killer?.alive) battle.randomDebuffs(self, killer, 1);
-      }, [ally.cell], self.side);
+  rainbow_reincarnation: {
+    name: 'Rainbow Reincarnation',
+    text: 'The first time it is knocked out, it comes back when the next round starts, with 1 health, in a random free cell. Then every ally gains a random buff, and every enemy a random debuff.',
+    onKO: ({ self, battle }) => {
+      if (self.memo.reborn) return;
+      self.memo.reborn = true;
+      battle.effect(self, 'Leaves an egg', () => battle.layEgg(self), [self.cell], self.side);
     },
+    onHatched: ({ self, battle }) => battle.effect(self, 'Rainbow Reincarnation', () => {
+      battle.mark(self, 'reborn');
+      for (const ally of battle.alliesOf(self)) if (ally !== self) battle.randomBuffs(self, ally, 1);
+      for (const foe of battle.foesOf(self)) battle.randomDebuffs(self, foe, 1);
+    }, [self.cell], self.side),
   },
 
-  punch_drunk: {
-    name: 'Punch Drunk',
-    text: `Every round, everyone in the arena deals and takes ${percent(T.PUNCH_DRUNK)} more damage from hits, and it adds up. That includes Fruit Punch.`,
+  fight_never_ends: {
+    name: 'Fight Never Ends',
+    text: 'Everyone knocked out while Squash is in the fight, on either side and Squash too, takes one last turn right away, special and all. They cannot be healed or hurt any more, and go down when it is over. If that turn knocks out the last enemy, it wins the fight.',
     legendary: true,
-    onRoundStart: ({ self, battle }) => {
-      const everyone = [...battle.alliesOf(self), ...battle.foesOf(self)];
-      battle.effect(self, 'Punch Drunk', () => { for (const unit of everyone) battle.inflict(self, unit, { status: 'punch_drunk' }); }, [], null, { quick: true });
-    },
+    neverEnds: true,
+  },
+
+  peeved_off: {
+    name: 'Peeved Off',
+    tally: { icon: 'peeved', hex: '#dc2626', label: 'Peeved Off', quiet: true, count: (self) => Math.round(peeveOf(self) * 100), say: (n) => `Does ${n}% more damage, for the debuffs on it` },
+    text: `Does ${percent(PEEVED)} more damage for each debuff on it. Those that stack add ${percent(PEEVED_STACK)} for each stack instead, up to ${PEEVED_STACKS} of a kind.`,
+    dealt: ({ self }) => 1 + peeveOf(self),
+  },
+
+  super_simian: {
+    name: 'Super Simian',
+    text: `The first time an ally is knocked out, it becomes a Super Simian: every stat is ${percent(T.SIMIAN)} higher for the rest of the fight, and nothing takes that away.`,
+    onAnyKO: ({ self, fallen, battle }) => { if (fallen.side === self.side) ascend(self, battle); },
+    // One that fell while Squash was in Perdition counts when it is back.
+    onRoundStart: ({ self, battle }) => { if (battle.hasLost(self)) ascend(self, battle); },
   },
 
   soul_toll: {
@@ -296,25 +351,6 @@ export const PASSIVES = {
     legendary: true,
     dealt: ({ self }) => 1 + (self.status.soul?.amount ?? 0) * T.SOUL_POWER,
     onAnyKO: ({ self, battle }) => battle.effect(self, 'Soul Toll', () => battle.inflict(self, self, { status: 'soul' }), [self.cell], self.side, { quick: true }),
-  },
-
-  spiked: {
-    name: 'Spiked',
-    tally: { icon: 'spiked', hex: '#ff6b3d', label: 'Spiked', most: SPIKED_MAX / SPIKED_STEP, count: (self) => self.memo.spiked ?? 0, say: (n, amount) => `${amount(SPIKED_STEP) * n} more Attack from the hits it has taken` },
-    text: (n) => `Every hit it takes adds ${n(SPIKED_STEP)} Attack for the rest of the fight, up to ${n(SPIKED_STEP) * (SPIKED_MAX / SPIKED_STEP)}.`,
-    onStruck: ({ self }) => {
-      const hits = self.memo.spiked ?? 0;
-      if (hits >= SPIKED_MAX / SPIKED_STEP) return;
-      self.memo.spiked = hits + 1;
-      self.atk += flat(self, SPIKED_STEP);
-    },
-  },
-
-  rough_and_tumble: {
-    name: 'Rough and Tumble',
-    tally: { icon: 'tumble', hex: '#64748b', label: 'Rough and Tumble', quiet: true, most: Math.round(TUMBLE_MOST / TUMBLE_STEP), count: (self) => Math.min(TUMBLE_MOST / TUMBLE_STEP, Object.keys(self.status).length), say: (n) => `Takes ${percent(n * TUMBLE_STEP)} less damage from hits, for the ${n} different statuses on it` },
-    text: `Takes ${percent(TUMBLE_STEP)} less damage from hits for every different status on it, good or bad, up to ${percent(TUMBLE_MOST)}.`,
-    taken: ({ self }) => 1 - Math.min(TUMBLE_MOST, Object.keys(self.status).length * TUMBLE_STEP),
   },
 
   /* ── Wild pets ──────────────────────────────────────────────────── */
@@ -363,19 +399,86 @@ export const PASSIVES = {
     onStruck: ({ self, battle }) => battle.inflict(self, self, { status: 'energized' }),
   },
 
-  /* No notes: ours. */
+  /* ── What only variants have. The owner's numbers for Nine Lives, the rest is ours ── */
   nine_lives: {
     name: 'Nine Lives',
-    text: `Has nine lives. When it would be knocked out it loses 1 to ${LIVES_DIE} of them instead, a die roll. With any left it leaps to a random free cell, gets back a ninth of its health for every life it still has, and gains 1 Strength.`,
+    text: 'Has nine lives. When it would be knocked out it loses one instead, leaps to a random free cell, comes back with a ninth of its health and gains 1 Strength. Without any left it is knocked out.',
     legendary: true,
     tally: { icon: 'lives', hex: '#e07a12', label: 'Lives left', most: LIVES, count: livesOf, say: (n) => `${n} of its nine lives left` },
-    onFalling: ({ self, battle }) => {
-      self.memo.lives = Math.max(0, livesOf(self) - battle.rng.die(LIVES_DIE));
+    onFalling: ({ self }) => {
+      self.memo.lives = Math.max(0, livesOf(self) - 1);
       return self.memo.lives ? { stays: 1 } : {};
     },
     onSaved: ({ self, battle }) => {
       const to = battle.rng.pick(battle.freeCells(self.side)) ?? self.cell;
-      battle.effect(self, 'Nine Lives', () => { battle.move(self, to); battle.revive(self, livesOf(self) / LIVES); battle.inflict(self, self, { status: 'strength' }); }, [to], self.side);
+      battle.effect(self, 'Nine Lives', () => { battle.move(self, to); battle.revive(self, 1 / LIVES); battle.inflict(self, self, { status: 'strength' }); }, [to], self.side);
+    },
+  },
+
+  outfoxed: {
+    name: 'Outfoxed',
+    text: `When a Distracted enemy's basic attack goes astray, it hits one of its own squad instead, chosen at random, for ${percent(T.OUTFOXED)} of its usual damage. With nobody else there it goes astray as usual.`,
+    legendary: true,
+    outfoxes: true,
+  },
+
+  too_cute: {
+    name: 'Too Cute to Hurt',
+    text: `An enemy whose attack has a single target picks it ${LURE === 2 ? 'twice' : `${LURE} times`} as often as anyone else it could pick, Tanks or not. Then it cannot bring itself to hit hard: those attacks do ${percent(1 - DOTING)} less damage to it. Attacks on an area do neither.`,
+    legendary: true,
+    lures: LURE,
+    taken: ({ self, move, battle }) => {
+      if (move.shape !== 'single') return 1;
+      battle.mark(self, 'too_cute');
+      battle.look(self, 'bonk');
+      return DOTING;
+    },
+  },
+
+  honey_trap: {
+    name: 'Honey Trap',
+    text: `As long as it stands, honey lies between the squads. An enemy who crosses it for a melee attack gains 1 ${STATUSES.weaken.label}, and an ally who does gains 1 ${STATUSES.block.label}.`,
+    legendary: true,
+    onFightStart: ({ self, battle }) => battle.effect(self, 'Honey Trap', () => battle.layRoad(self, { name: 'Honey Trap', kind: 'honey', whileUp: true, give: [{ status: 'block' }], inflict: [{ status: 'weaken' }] }), [self.cell], self.side, { always: true }),
+  },
+
+  dangerous: {
+    name: 'Let\'s Get Dangerous',
+    text: 'Attacks twice every turn, and each time any enemy at random, whoever stands in front of it or covers it. It cannot be taunted.',
+    legendary: true,
+    immuneTo: 'taunt',
+    scatters: true,
+    swings: () => 2,
+    attack: { pick: 'anyone' },
+  },
+
+  blind_as_a_bat: {
+    name: 'Blind as a Bat',
+    text: `Cannot see who it attacks, and cannot be made any blinder. Every basic attack rolls a ${FLAIL.sides}-sided die. On a ${FLAIL.slips} it hits an ally next to it, if there is one. On anything else it swings at one of the nine enemy cells at random, empty or not, for ${FLAIL.power} times the damage.`,
+    legendary: true,
+    immuneTo: 'blind',
+    flails: FLAIL,
+    attack: { power: T.ATTACK_POWER * FLAIL.power },
+  },
+
+  lights_out: {
+    name: 'Lights Out',
+    text: `Its attacks do ${LIGHTS_OUT} times the damage to an enemy that is stunned, its special too, and send it flying back along its row, as far as there is room. A basic attack goes for a stunned enemy if it can reach one.`,
+    legendary: true,
+    attack: { pick: 'stunned' },
+    dealt: ({ self, target, battle }) => {
+      if (!target.status.stun) return 1;
+      (self.memo.dazed ??= new Set()).add(target.uid);
+      battle.mark(target, 'lights_out');
+      battle.look(target, 'lightsout');
+      return LIGHTS_OUT;
+    },
+    onHit: ({ self, target }) => { if (self.memo.dazed?.has(target.uid)) (self.memo.flung ??= []).push(target); },
+    onFelled: ({ self, target }) => { if (self.memo.dazed?.has(target.uid)) (self.memo.flung ??= []).push(target); },
+    onAttacked: ({ self, battle }) => {
+      const flung = self.memo.flung ?? [];
+      Object.assign(self.memo, { dazed: null, flung: null });
+      for (const target of flung) battle.knockBack(self, target);
     },
   },
 
@@ -517,9 +620,9 @@ export const PASSIVES = {
 
   rivalry: {
     name: 'Rivalry',
-    text: 'In the frontline, does 25% more damage to enemies in its own row. At the end of a round with none there, it moves to a free frontline cell that has one.',
-    tag: { icon: 'rivalry', title: 'Rivalry: does 25% more damage to enemies in its own row', when: ({ self }) => depthOf(self.cell) === 2 },
-    dealt: ({ self, target }) => (depthOf(self.cell) === 2 && rowOf(self.cell) === rowOf(target.cell) ? 1.25 : 1),
+    text: 'In the frontline, does 30% more damage to enemies in its own row. At the end of a round with none there, it moves to a free frontline cell that has one.',
+    tag: { icon: 'rivalry', title: 'Rivalry: does 30% more damage to enemies in its own row', when: ({ self }) => depthOf(self.cell) === 2 },
+    dealt: ({ self, target }) => (depthOf(self.cell) === 2 && rowOf(self.cell) === rowOf(target.cell) ? 1.3 : 1),
     onRoundOver: ({ self, battle }) => {
       const rows = new Set(battle.foesOf(self).map((foe) => rowOf(foe.cell)));
       if (depthOf(self.cell) !== 2 || rows.has(rowOf(self.cell))) return;
@@ -580,7 +683,7 @@ export const PASSIVES = {
 
   quills: {
     name: 'Quills',
-    text: 'All its damage leaves 4 to 8 Quills: every later attack on that enemy does 1 more damage for each.',
+    text: `All its damage leaves ${QUILLS[0]} to ${QUILLS.at(-1)} Quills: every later attack on that enemy does 1 more damage for each.`,
     onHit: ({ self, target, battle }) => battle.inflict(self, target, { status: 'quills', amount: QUILLS }),
   },
 
@@ -595,6 +698,7 @@ export const PASSIVES = {
     text: (n) => `When knocked out, a random ally moves to its cell and gets a Lifebloom Burst: heals ${n(BLOOM)}, and it and those next to it gain 1 Lifebloom.`,
     onKO: ({ self, battle }) => {
       const heir = battle.rng.pick(battle.petsOf(self));
+      if (!heir) return;
       battle.effect(self, 'Shedded Moss', () => {
         battle.move(heir, self.cell);
         battle.heal(heir, flat(self, BLOOM), self);
@@ -658,7 +762,7 @@ export const PASSIVES = {
 
   big_softy: {
     name: 'Big Softy',
-    text: 'The first time an attack would knock out an ally, Cream Hog trades places with it and takes the blow instead. Once a fight.',
+    text: 'The first time an attack would knock out an ally, the two trade places, and the hog takes the blow instead. Once a fight.',
     tally: { icon: 'softy', hex: '#ec6aa8', label: 'Big Softy', most: 1, count: (self) => (self.memo.softy ? 0 : 1), say: () => 'Will take the next blow that would knock out an ally' },
     onAllyFalling: ({ self }) => { if (self.memo.softy) return {}; self.memo.softy = true; return { stepsIn: true }; },
   },
@@ -721,6 +825,77 @@ export const PASSIVES = {
         battle.inflict(self, sword, { status: 'strength' });
         if (shield) battle.inflict(self, shield, { status: 'block' });
       }, [sword, shield].filter(Boolean).map((ally) => ally.cell), self.side, { quick: true });
+    },
+  },
+
+  lightning_reflexes: {
+    name: 'Lightning Reflexes',
+    text: 'Attacks that cover more than one cell never hurt it, and nothing that comes with them reaches it. They can still pick it as their target.',
+    sidesteps: true,
+  },
+
+  thumping: {
+    name: 'Thumping',
+    text: 'Its basic attacks add 2 Stun Counters instead of 1 to an enemy that has none.',
+    thumps: true,
+  },
+
+  target_practice: {
+    name: 'Target Practice',
+    text: `Every round starts with 1 Taunt on a random enemy: it has to attack the Pigeon with its next turn. Whoever has that Taunt does ${percent(1 - DUCKED)} less damage to it this round.`,
+    onRoundStart: ({ self, battle }) => {
+      const foe = battle.rng.pick(battle.foesOf(self));
+      self.memo.taunted = null;
+      if (!foe) return;
+      battle.effect(self, 'Target Practice', () => battle.inflict(self, foe, { status: 'taunt' }), [foe.cell], 1 - self.side);
+      if (foe.status.taunt?.source === self.uid) self.memo.taunted = foe.uid;
+    },
+    taken: ({ self, attacker }) => (self.memo.taunted === attacker.uid ? DUCKED : 1),
+  },
+
+  clapback: {
+    name: 'Clapback',
+    text: `Goes for whoever did the most damage to it this round. The more that was, the harder its basic attack hits them: ${GRUDGE}% more for every 1% of its health, up to ${percent(GRUDGE_MOST)} more.`,
+    attack: { pick: 'grudge' },
+    onRoundStart: ({ self }) => { self.memo.grudges = {}; },
+    onStruck: ({ self, attacker, amount }) => { self.memo.grudges[attacker.uid] = (self.memo.grudges[attacker.uid] ?? 0) + amount; },
+    dealt: ({ self, target, basic }) => (basic ? 1 + Math.min(GRUDGE_MOST, (GRUDGE * (self.memo.grudges?.[target.uid] ?? 0)) / self.maxHp) : 1),
+  },
+
+  crumbles: {
+    name: 'Crumbles',
+    text: 'It is gone at the end of the next round.',
+    onRoundOver: ({ self, battle }) => {
+      self.memo.rounds = (self.memo.rounds ?? 0) + 1;
+      if (self.memo.rounds > 1) battle.effect(self, 'Crumbles', () => battle.flatDamage(self, self.hp, null), [self.cell], self.side, { quick: true });
+    },
+  },
+
+  stone_breath: {
+    name: 'Stone Breath',
+    text: 'Basic attacks hit a block of four cells, where the most enemies stand. They share the damage, 12% more for each one past the first. Only the target gains a Stun Counter.',
+    attack: { shape: 'square', split: 0.12, pick: 'widest', counts: 'main' },
+  },
+
+  turn_to_stone: {
+    name: 'Petrify',
+    text: `When it gives an enemy its third Stun Counter, that enemy turns to stone instead of being stunned: it loses every turn until an attack hits it, for ${T.STONE_DAMAGE} times the damage.`,
+    petrifies: true,
+  },
+
+  brilliance_aura: {
+    name: 'Brilliance Aura',
+    text: `While it stands, every roll for special charge on its team is worth ${percent(AURA)} more, its own too.`,
+    lifts: AURA,
+  },
+
+  bright: {
+    name: 'Bright',
+    text: (n) => `Whenever it gains a Heal Charge, a random ally is healed for ${n(GLOW)} and loses one debuff, at random.`,
+    onHeart: ({ self, battle }) => {
+      const ally = battle.rng.pick(battle.petsOf(self).filter((other) => other !== self));
+      if (!ally) return;
+      battle.effect(self, 'Bright', () => { battle.washOne(ally); battle.heal(ally, flat(self, GLOW), self); }, [ally.cell], self.side, { quick: true });
     },
   },
 

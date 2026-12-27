@@ -6,7 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MVP, PARTS, gamePoints, matchMvp } from '../rules/mvp.js';
+import { MVP, PARTS, gamePoints, matchMvp, mvpIn } from '../rules/mvp.js';
 import { replay } from '../rules/replay.js';
 import { fillSquads, isOver, lineup, newMatch, recordGame, wonMatch } from '../rules/league.js';
 import { simulate } from '../rules/simulate.js';
@@ -59,21 +59,25 @@ test('an average pet gets 100 points for a game, whoever plays', () => {
 });
 
 test('most MVPs are from the side that won the match', () => {
-  const fromWinner = MATCHES.filter((match, i) => (MVPS[i].ranking[0].side === 0) === wonMatch(match)).length;
-  assert.ok(fromWinner / MATCHES.length >= 0.7, `${fromWinner} of ${MATCHES.length}`);
+  // About 85 in 100 are, so this takes more matches than the rest.
+  const more = [...MATCHES, ...LORDS.flatMap(({ id }, i) => [1, 2, 3, 4].map((n) => played(id, n * 5000 + i * 23)))];
+  const fromWinner = more.filter((match) => (matchMvp(match).ranking[0].side === 0) === wonMatch(match)).length;
+  assert.ok(fromWinner / more.length >= 0.7, `${fromWinner} of ${more.length}`);
 });
 
 test('every turn lost to a pet is credited once, to whoever cost it', () => {
   const { seed, shuffled, stand } = mixer(11);
-  let [lost, credited] = [0, 0];
+  let [lost, sent, credited] = [0, 0, 0];
   for (let i = 0; i < 80; i += 1) {
     const ids = shuffled(ALL).slice(0, 10);
     const game = simulate({ teamA: stand(ids.slice(0, 5)), teamB: stand(ids.slice(5)), seed: seed() });
     lost += game.beats.filter(({ type }) => type === 'stunned' || type === 'miss').length;
+    // Whoever is sent to Perdition before its turn loses that one too.
+    game.beats.forEach(({ hits }, k) => { sent += hits.filter(({ uid, statuses }) => statuses.includes('banished') && !game.beats[k - 1].units.find((u) => u.uid === uid).acted).length; });
     credited += total(gamePoints(game), (r) => r.did.turns);
   }
-  assert.ok(lost > 200);
-  assert.ok(Math.abs(credited - lost) < 0.01 * lost, `${credited} of ${lost}`);
+  assert.ok(lost > 200 && sent > 0);
+  assert.ok(Math.abs(credited - lost - sent) < 0.01 * lost, `${credited} of ${lost} and ${sent}`);
 });
 
 test('what a Red Herring and the Goose Goons do counts for whoever brought them', () => {
@@ -94,9 +98,31 @@ test('a pet that played twice gets its better game, and a little of the other', 
   const twice = MATCHES.flatMap((match, i) => MVPS[i].ranking.filter(({ games }) => games.length === 2).map((row) => ({ row, fights: replay(match) })));
   assert.ok(twice.length > 0);
   for (const { row, fights } of twice) {
-    const points = row.games.map((g) => gamePoints(fights[g]).find((r) => r.id === row.id && r.side === row.side).points).sort((a, b) => b - a);
+    const points = row.games.map((g, i) => gamePoints(fights[g]).find((r) => r.uid === row.uids[i]).points).sort((a, b) => b - a);
     assert.ok(Math.abs(row.points - row.parts.won - (points[0] + points[1] * MVP.SECOND_GAME)) <= PARTS.length / 2);
   }
+});
+
+test('several of one pet in a team are told apart, and the recap marks the right one', () => {
+  let twins = 0;
+  for (const [i, match] of MATCHES.entries()) {
+    const fights = replay(match);
+    const [best] = MVPS[i].ranking;
+    fights.forEach((fight, game) => {
+      const uid = mvpIn(MVPS[i], game, fight.stats);
+      assert.equal(Boolean(uid), best.games.includes(game));
+      if (!uid) return;
+      const row = fight.stats.find((s) => s.uid === uid);
+      assert.deepEqual([row.id, row.side], [best.id, best.side]);
+      twins += fight.stats.some((s) => s !== row && s.id === row.id && s.side === row.side);
+    });
+    for (const row of MVPS[i].ranking) assert.equal(new Set(row.games).size, row.games.length, 'nobody plays a game twice');
+    // One saved before there were twins has no uids.
+    const old = { ranking: [{ ...best, uids: undefined }] };
+    assert.equal(fights[best.games[0]].stats.find((s) => s.uid === mvpIn(old, best.games[0], fights[best.games[0]].stats)).id, best.id);
+  }
+  assert.ok(twins > 0, 'none of these matches was won by one of several');
+  assert.equal(mvpIn(undefined, 0, []), null);
 });
 
 test('a game that ends differently now is left out, and without any there is no MVP', () => {

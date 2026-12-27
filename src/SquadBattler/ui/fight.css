@@ -170,7 +170,7 @@
 
 /* ── 3. THINGS THAT FLY AND FLASH ────────────────────────────────── */
 
-/* Surprise! */
+/* A Surprise Party. */
 .sq-confetti { position: absolute; top: 60px; width: 14px; height: 22px; border-radius: 3px; opacity: 0; animation: sqConfetti calc(1.3s / var(--sp)) calc(var(--late) / var(--sp)) ease-in both; }
 @keyframes sqConfetti { 0% { opacity: 1; transform: translateY(-40px); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--drift), 640px) rotate(var(--spin)); } }
 
@@ -257,7 +257,7 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-swamp.is-dry { opacity: 0; }
 @keyframes sqSwamp { from { opacity: 0; } }
 /* It wells up: a green glow over the sand, and bubbles in the pools. */
-.sq-swamp__surge::before { content: ""; position: absolute; inset: var(--top) 0 0; opacity: 0; background: radial-gradient(ellipse 62% 74% at 50% 46%, rgb(163 230 53 / 0.5), rgb(132 204 22 / 0.34) 55%, rgb(77 124 15 / 0.5)); animation: sqSurge calc(1.9s / var(--sp)) ease-out both; }
+.sq-swamp__surge::before { content: ""; position: absolute; left: var(--left); top: var(--top); width: var(--wide); height: var(--high); opacity: 0; background: radial-gradient(closest-side, rgb(163 230 53 / 0.55), rgb(132 204 22 / 0.36) 60%, transparent); animation: sqSurge calc(1.9s / var(--sp)) ease-out both; }
 @keyframes sqSurge { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
 .sq-swamp__surge i { position: absolute; border-radius: 50%; border: 2px solid rgb(236 252 203 / 0.85); background: radial-gradient(circle at 34% 30%, #f7fee7 0 12%, rgb(163 230 53 / 0.65) 30%, rgb(101 163 13 / 0.55)); opacity: 0; animation: sqFizz calc(1.1s / var(--sp)) calc(var(--late) / var(--sp)) ease-out both; }
 @keyframes sqFizz { 0% { opacity: 0; transform: scale(0.2); } 20% { opacity: 1; } 85% { opacity: 1; transform: translateY(-46px) scale(1); } 100% { opacity: 0; transform: translateY(-52px) scale(1.5); } }
@@ -384,8 +384,8 @@ path.sq-spark--late { stroke: currentColor; }
 .sq-stagnation { width: max-content; max-width: 100%; display: flex; align-items: center; gap: 16px; padding: 5px 16px; border-radius: 99px; background: rgb(48 22 74 / 0.9); border: 2px solid #8f5cc4; color: #fff; font-size: 17px; white-space: nowrap; animation: sqSign 0.35s ease-out; }
 .sq-stagnation strong { font-weight: 700; color: #e9c8ff; }
 .sq-stagnation.is-on { border-color: #c084fc; }
-.sq-stagnation--drunk { background: rgb(96 20 34 / 0.9); border-color: #f43f5e; }
-.sq-stagnation--drunk strong, .sq-stagnation--drunk .sq-stagnates b { color: #ffc2cc; }
+.sq-stagnation--endless { background: rgb(96 20 34 / 0.9); border-color: #f43f5e; }
+.sq-stagnation--endless strong, .sq-stagnation--endless .sq-stagnates b { color: #ffc2cc; }
 .sq-fight.is-logged .sq-stagnation { display: none; }
 @keyframes sqSign { from { opacity: 0; transform: translateY(-10px); } }
 
@@ -583,7 +583,7 @@ path.sq-spark--late { stroke: currentColor; }
   .sq-face img { width: 23px; height: 23px; }
   .sq-medal { width: 58px; height: 58px; margin-top: 6px; margin-bottom: 0; }
   .sq-signs { top: calc(100% + 5px); }
-  .sq-stagnation.sq-stagnation--drunk { flex-direction: row; gap: 8px; }
+  .sq-stagnation.sq-stagnation--endless { flex-direction: row; gap: 8px; }
   .sq-stagnation { flex-direction: column; gap: 0; padding: 2px 14px 3px; font-size: 13px; line-height: 1.3; border-radius: 12px; }
 
   .sq-dock { padding: 0 6px 6px; gap: 6px; grid-template: "now now" 104px "play more" auto / 1fr auto; }

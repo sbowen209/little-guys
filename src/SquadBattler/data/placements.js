@@ -8,24 +8,24 @@
 export const PLACEMENTS = {
   /* ── The farm pets ──────────────────────────────────────────────── */
   fruit_punch: {
-    up: 'Draws attacks, gains Attack from each one, and gets harder to hurt with every status on it. Punch Drunk makes everyone hit harder.',
-    down: 'Punch Drunk makes Fruit Punch take more damage too, so it goes down faster the longer a fight lasts.',
+    up: 'The hardest puncher there is, and harder still with debuffs on it. When the first ally falls every one of its stats goes up.',
+    down: 'The last turns it gives count for the enemy too, and it fights in front, where everyone can reach it.',
   },
   birthday_phoenix: {
-    up: 'Heals the team and gains two random buffs with every heal. Its special can cripple an enemy or make an ally very strong.',
-    down: 'You never know who its special will pick, and Surprise! can leave your own team in any cell, soft pets in front included.',
+    up: 'Heals its team and buffs whoever it heals, and it has to be knocked out twice. Each comeback hands out buffs and debuffs.',
+    down: 'Nobody knows who its special will pick or how strong it will be, and its party can leave your own team in any cell.',
   },
   fuzzy: {
-    up: 'Hits much harder against enemies that are nearly healthy or nearly beaten, and its special halves defences.',
-    down: 'Fights at the front without a tank\'s toughness. High physical defence slows it down.',
+    up: 'Finishes off whoever is hurt, marks a target for the whole team, and its special tears down both defences for good.',
+    down: 'Fights at the front without a tank\'s toughness, and against an enemy in full health it is a plain attacker.',
   },
   fluffy: {
-    up: 'One of the highest damage dealers. Half its attacks burn, its burns do double damage, and its special burns a group.',
-    down: 'Frail. Pets that clear burns, like Dovey, take away much of its damage.',
+    up: 'Finishes off the hurt from the back row, burns them, and takes an enemy off the board for the rest of a round.',
+    down: 'Not very sturdy, and its special goes for anyone at random, also for someone who has already had a turn.',
   },
   syrup: {
-    up: 'Its poison hits every enemy every round and keeps adding up, so it deals a lot of damage without aiming at anyone.',
-    down: 'It poisons its own team too, and Dovey and Cream Hog can clear the poison off their allies.',
+    up: 'Its poison piles up on everyone it hits and everyone who hits it, and its special comes often and reaches the whole squad.',
+    down: 'Very little damage of its own, and pets that clear debuffs, like Dovey and Cream Hog, undo its work.',
   },
   peanut: {
     up: 'Builds stuns on a whole column at once, charges its team with lightning, and its storm goes on costing enemies turns for three rounds.',
@@ -70,8 +70,16 @@ export const PLACEMENTS = {
     down: 'It needs allies. Once the last of them is gone, its next special is to surrender.',
   },
   madcap: {
-    up: 'Gets away from being knocked out once or twice a fight, comes back with Strength each time, and goes on tearing into the backline.',
-    down: 'Very little health and defence, so its lives go fast. A bad roll or two leaves it with almost nothing to come back on.',
+    up: 'Gets away from being knocked out up to eight times, with Strength each time, and goes on tearing into the backline.',
+    down: 'Very little health, and even less after its first escape. Burns, Bleeds and attacks on an area take its lives quickly.',
+  },
+  cupig: {
+    up: 'Draws attacks away from its whole team and takes only half of them, while it goes on healing and clearing debuffs.',
+    down: 'Almost no damage and a very slow special. Attacks on an area, Burn, Poison and Bleed hurt it like anyone else.',
+  },
+  foxy: {
+    up: 'Every enemy its decoy distracts may hit a friend instead, so a strong squad does much of the work against itself.',
+    down: 'Frail, with hardly any Attack of its own. An enemy with nobody left beside it cannot be fooled.',
   },
   emboar: {
     up: 'No weak stats, and its flames reach anyone. Its special burns a whole row, and those burns stack.',
@@ -95,11 +103,11 @@ export const PLACEMENTS = {
   },
   hellhound_affinity: {
     up: 'High damage from the back row, with burns on single targets and groups.',
-    down: 'Burns less often and less strongly than Fluffy, and Dovey clears its burns.',
+    down: 'Much of its damage is burns, and pets that clear them, like Dovey, take that away.',
   },
   hellhound_physical: {
-    up: 'Bonus damage against enemies that are nearly healthy or nearly beaten, like Fuzzy.',
-    down: 'Its bonuses are smaller than Fuzzy\'s, and high physical defence slows it down.',
+    up: 'Bonus damage against enemies that are nearly healthy or nearly beaten.',
+    down: 'In between it is a plain attacker, and high physical defence slows it down.',
   },
   balto: {
     up: 'Goes first every round, and its special is the hardest single hit there is. It can also pull a protected enemy into the open.',
@@ -144,6 +152,22 @@ export const PLACEMENTS = {
   cream_hog: {
     up: 'Hard to bring down, heals and cleanses its team, and once a fight it saves an ally from a blow that would have knocked it out.',
     down: 'It does very little damage and charges very slowly. The blow it takes for an ally can be its own last.',
+  },
+  jackalope: {
+    up: 'Attacks on an area never touch it, its first kick at anyone counts double towards a stun, and the longer it lives the more often it attacks.',
+    down: 'Its defences are among the lowest there are, and it needs time: without a special or two it is an ordinary attacker.',
+  },
+  clay_pigeon: {
+    up: 'Wastes the turn of one enemy every round, special and all, and there is hardly a way through its physical defence.',
+    down: 'Low Attack, and affinity attacks from anyone it did not taunt go right through it. Its rock does nothing by itself.',
+  },
+  cockatrice: {
+    up: 'Counts towards a stun on up to four enemies at once, and whoever turns to stone loses turns and then takes a double blow. It is sturdy too.',
+    down: 'Against enemies who stand apart its breath hits only one or two, and any attack on a stone enemy sets it free again.',
+  },
+  stellar_peacock: {
+    up: 'Everyone on its team gets to their special sooner, and small heals and cleanses come with every attack. At its best with melee pets, who heal on its road.',
+    down: 'Frail for a healer, and its road does nothing for or against anyone who attacks from afar.',
   },
   milk_truck: {
     up: 'Takes more damage than any other pet before it falls, heals itself every round, and charges faster when attacked.',

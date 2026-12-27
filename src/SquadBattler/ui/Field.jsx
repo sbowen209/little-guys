@@ -5,6 +5,7 @@ import { CELLS, areAdjacent } from '../rules/grid.js';
 import { groundUnder } from '../rules/home.js';
 import { isHelp } from './describe.js';
 import { sideOf } from './layout.js';
+import { HEX, HONEY, INK, PARTY } from './shapes.js';
 import StatusIcon from './StatusIcon.jsx';
 
 /** Help is green. Harm is the colour of the side it comes from. */
@@ -75,6 +76,52 @@ export function Floor({ arena, beat, byUid, home }) {
     </>
   );
 }
+
+/** How much of the sand between the frontlines a road takes, across, and how far it runs on past them. */
+const [ROAD_WIDE, ROAD_LONG] = [0.62, 0.07];
+/** Where things lie on a road: `t` says where between the squads, 0 at yours and 1 at theirs, and `end` at which end. */
+const roadOf = (arena) => {
+  const [front, last] = arena.tall ? [[0, 1], [3, 2]] : [[0, 3], [0, 3]];
+  const ends = [[7, 0], [9, 1]].map(([cell, n]) => [arena.corners(0, cell)[front[n]], arena.corners(1, cell)[last[n]]]);
+  const at = (end, t) => [0, 1].map((i) => ends[end][0][i] + (ends[end][1][i] - ends[end][0][i]) * t);
+  const past = (end, t) => { const [a, b] = [at(end, t), at(1 - end, t)]; return [0, 1].map((i) => a[i] + (a[i] - b[i]) * ROAD_LONG); };
+  return {
+    /** One of its colours, along the whole of it. */
+    lane: (from, to) => pointsOf([past(0, from), past(0, to), past(1, to), past(1, from)]),
+    /** A spot on it, this far along. */
+    spot: (t, along) => { const [a, b] = [at(0, t), at(1, t)]; return [0, 1].map((i) => a[i] + (b[i] - a[i]) * along); },
+  };
+};
+/** The colours of each kind of road, from one side to the other. */
+const LANES = { rainbow: PARTY, honey: [HONEY.dark, HONEY.body, HONEY.light, HONEY.shine, HONEY.light, HONEY.body, HONEY.dark] };
+/** Bits of comb in the honey: how far along, how far across, and how large. */
+const COMB = [[0.08, 0.3, 0.8], [0.27, 0.72, 1], [0.46, 0.34, 0.9], [0.66, 0.7, 0.75], [0.86, 0.4, 1]];
+/**
+ * What lies on the sand between the squads: Stellar Peacock's rainbow and Honey Badger's honey. With more than one they share
+ * the room. `roads` are words like 'honey' or 'rainbow fading', in one text, so it is only drawn again when that changes.
+ */
+export const Roads = memo(function Roads({ arena, roads }) {
+  const kinds = roads.split(',').map((road) => road.split(' '));
+  const count = kinds.length;
+  const { lane, spot } = roadOf(arena);
+  return (
+    <svg className="sq-layer nw-road" viewBox={`0 0 ${arena.width} ${arena.height}`} aria-hidden="true">
+      {kinds.map(([kind, fading], k) => {
+        const lanes = LANES[kind];
+        const wide = ROAD_WIDE / count;
+        const start = (1 - ROAD_WIDE) / 2 + k * wide + (count > 1 ? (k - 0.5) * 0.08 : 0);
+        const step = (wide * (count > 1 ? 0.94 : 1)) / lanes.length;
+        return (
+          <g key={k} className={fading ? 'is-fading' : ''}>
+            <polygon points={lane(start - step * 0.35, start + step * (lanes.length + 0.35))} fill={kind === 'honey' ? HONEY.edge : INK} opacity="0.55" />
+            {lanes.map((hex, i) => <polygon key={i} points={lane(start + i * step, start + (i + 1) * step)} fill={hex} />)}
+            {kind === 'honey' && COMB.map(([along, across, size]) => { const [x, y] = spot(start + across * step * lanes.length, along); return <path key={along} d={HEX} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size} ${(size * 0.6).toFixed(2)})`} fill={HONEY.light} stroke={HONEY.dark} strokeWidth="5" strokeLinejoin="round" />; })}
+          </g>
+        );
+      })}
+    </svg>
+  );
+});
 
 /** What joins Lovey and Dovey while they stand together: a thread on the sand, or the `heart` on it, in front of the two. */
 export function Bond({ arena, units, heart = false }) {

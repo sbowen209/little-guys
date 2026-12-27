@@ -20,7 +20,7 @@ import { PASSIVES } from '../data/passives.js';
 import { STATUSES, kindOf } from '../data/statuses.js';
 import { STATUS_ORDER } from '../ui/describe.js';
 import { LOOKS } from '../ui/looks.js';
-import { spikesOf, wornBy } from '../ui/poses.js';
+import { countsOf, furyOf, isEndless, shownAs, wornBy } from '../ui/poses.js';
 
 const UNITS = { ...PETS, ...ENEMIES };
 const read = (file) => readFileSync(new URL(`../ui/${file}`, import.meta.url), 'utf8');
@@ -51,13 +51,21 @@ test('every move has a look, and everything a look names is drawn', () => {
 test('no two pets of Konga fight alike, and no special looks like a basic attack', () => {
   // A variant fights like the pet it comes from: Hellberus bites like Cerberus.
   const konga = Object.keys(UNITS).filter((id) => regionOf(id) === 'Konga' && !UNITS[id].variantOf);
-  assert.equal(konga.length, 24);
+  assert.equal(konga.length, 27);
   const basics = konga.map((id) => UNITS[id].attack.vfx);
   const specials = konga.map((id) => UNITS[id].special.vfx);
-  assert.equal(new Set(basics).size, 24, `basic attacks: ${basics}`);
-  assert.equal(new Set(specials).size, 24, `specials: ${specials}`);
+  assert.equal(new Set(basics).size, 27, `basic attacks: ${basics}`);
+  assert.equal(new Set(specials).size, 27, `specials: ${specials}`);
   // Watthog's special is its lightning again, only longer.
   assert.deepEqual(specials.filter((vfx) => basics.includes(vfx)), ['zap']);
+});
+
+test('no two farm pets fight alike either, but for Lovey and Dovey, who blow the same bubbles', () => {
+  const farm = Object.values(PETS);
+  const basics = farm.map(({ attack }) => attack.vfx);
+  assert.deepEqual(basics.filter((vfx, i) => basics.indexOf(vfx) !== i), ['bubbles']);
+  assert.equal(new Set(farm.map(({ special }) => special.vfx)).size, farm.length);
+  assert.ok(!farm.some(({ special }) => basics.includes(special.vfx)));
 });
 
 test('a special that hits nobody has a picture of its own', () => {
@@ -118,42 +126,39 @@ const follow = (id, count, visit) => {
   }
 };
 
-test('Spiked counts the hits Fruit Punch has taken, up to ten, and grows its spikes', () => {
-  const { most } = PASSIVES.spiked.tally;
-  let highest = 0;
-  follow('fruit_punch', 60, ({ beat, was, now, hit }) => {
-    if (!now.alive) { assert.equal(now.tallies, undefined); return; }
-    const [before, after] = [was.tallies.spiked ?? 0, now.tallies.spiked ?? 0];
-    assert.ok(after >= before && after <= most, `${before} to ${after}`);
-    if (after > before) assert.ok(hit, `it went up in a beat that did not touch it: ${beat.type} ${beat.name ?? ''}`);
-    // One blow of an attack at a time, unless it was already at its height. Only lightning can jump back to it.
-    if (beat.type === 'impact' && hit?.roll && beat.move.hits === undefined && !beat.move.leap) assert.equal(after, Math.min(most, before + 1));
-    assert.equal(spikesOf(now) > 0, after > 0);
-    highest = Math.max(highest, after);
+test('Squash looks as angry as the debuffs on it make it, and golden once it is a Super Simian', () => {
+  let [angry, golden] = [0, 0];
+  follow('fruit_punch', 40, ({ now }) => {
+    if (!now.alive) { assert.equal(furyOf(now), 0); return; }
+    const peeved = now.tallies.peeved_off ?? 0;
+    assert.equal(furyOf(now) > 0, peeved > 0);
+    if (peeved) angry += 1;
+    assert.equal(shownAs(now).art, now.status.simian ? PETS.fruit_punch.forms.simian.art : PETS.fruit_punch.art);
+    if (now.status.simian) { golden += 1; assert.equal(shownAs(now).name, 'Squash'); }
   });
-  assert.equal(highest, most, 'no fight took it all the way up');
-  assert.deepEqual([0, 1, 4, 8, 10].map((spiked) => spikesOf({ alive: true, tallies: { spiked } })), [0, 1, 2, 3, 3]);
+  assert.ok(angry > 100 && golden > 100, `${angry} and ${golden}`);
+  assert.deepEqual([0, 4, 16, 30, 60].map((n) => furyOf({ alive: true, tallies: { peeved_off: n } })), [0, 1, 2, 3, 3]);
+  const [squash, balto] = ['fruit_punch', 'balto'].map((id) => ({ id, alive: true }));
+  assert.deepEqual([isEndless([squash, balto]), isEndless([balto]), isEndless([{ ...squash, alive: false }]), isEndless([{ ...squash, alive: false, fading: true }])], [true, false, false, true]);
 });
 
-test('Night of the Chupacabra counts its own knockouts, and Rough and Tumble the statuses on Fruit Punch', () => {
+test('Night of the Chupacabra counts its own knockouts', () => {
   let feasts = 0;
   follow('famine_wolf', 60, ({ beat, was, now, uid }) => {
-    if (!now.alive) return;
+    // It shows nothing while it waits for a last turn.
+    if (!now.alive || !was.tallies) return;
     const gained = (now.tallies.night_of_the_chupacabra ?? 0) - (was.tallies?.night_of_the_chupacabra ?? 0);
-    const felled = beat.type === 'impact' && beat.actor === uid ? beat.hits.filter((h) => h.ko && h.uid[0] !== uid[0] && !['decoy', 'minion'].some((kind) => beat.units.find((u) => u.uid === h.uid)[kind])).length : 0;
+    const felled = beat.type === 'impact' && beat.actor === uid ? beat.hits.filter((h) => (h.ko || h.statuses.includes('last_stand')) && h.uid[0] !== uid[0] && !['decoy', 'minion'].some((kind) => beat.units.find((u) => u.uid === h.uid)[kind])).length : 0;
     assert.equal(gained, felled, beat.type);
     feasts += gained;
   });
   assert.ok(feasts > 10);
-  follow('fruit_punch', 30, ({ now }) => {
-    if (now.alive) assert.equal(now.tallies.rough_and_tumble ?? 0, Math.min(PASSIVES.rough_and_tumble.tally.most, Object.keys(now.status).length));
-  });
 });
 
 test('Shunting Swipe counts to its third basic attack, which adds Shunt', () => {
   let shunts = 0;
   follow('bellybummer', 60, ({ beat, was, now, uid }) => {
-    if (!now.alive) return;
+    if (!now.alive || !was.tallies) return;
     const [before, after] = [was.tallies?.shunting_swipe ?? 0, now.tallies.shunting_swipe ?? 0];
     if (after === before) return;
     assert.ok(beat.type === 'impact' && beat.actor === uid && !beat.special, `${beat.type} ${beat.name ?? ''}`);
@@ -166,14 +171,24 @@ test('Shunting Swipe counts to its third basic attack, which adds Shunt', () => 
   assert.ok(shunts > 20);
 });
 
+test('a fight recorded before a passive was changed can still be shown', () => {
+  // Squash was Fruit Punch, with Spiked and Punch Drunk.
+  const old = { id: 'fruit_punch', alive: true, status: { punch_drunk: 3 }, tallies: { spiked: 4, rough_and_tumble: 2 } };
+  assert.deepEqual(countsOf(old), []);
+  assert.deepEqual([wornBy(old), furyOf(old), shownAs(old).name], ['', 0, 'Squash']);
+  assert.deepEqual(countsOf({ tallies: { nine_lives: 5 } }).map(({ id, count }) => [id, count]), [['nine_lives', 5]]);
+  // What it did is still drawn.
+  for (const vfx of ['fist', 'quake', 'bolt', 'bite', 'orb', 'rain', 'beam']) assert.ok(LOOKS[vfx], vfx);
+  assert.ok(STATUSES.punch_drunk.retired);
+});
+
 test('what a count says is what the passive does', () => {
   const amount = (might) => (n) => flat({ might }, n);
   const said = (id, n, might = 1) => PASSIVES[id].tally.say(n, amount(might));
-  const self = { memo: {}, atk: 100, might: 1.3, status: {} };
-  for (let i = 0; i < 7; i++) PASSIVES.spiked.onStruck({ self });
-  assert.match(said('spiked', PASSIVES.spiked.tally.count(self), 1.3), new RegExp(`^${self.atk - 100} more Attack`));
+  const self = { memo: {}, might: 1.3, status: { stun: { amount: 1 }, poison: { amount: 3 } } };
+  const more = PASSIVES.peeved_off.tally.count(self);
+  assert.equal(PASSIVES.peeved_off.dealt({ self }).toFixed(2), (1 + more / 100).toFixed(2));
+  assert.match(said('peeved_off', more), new RegExp(`^Does ${more}% more`));
   assert.equal(said('shunting_swipe', 2), 'Its next basic attack adds Shunt');
-  assert.match(said('rough_and_tumble', 3), /^Takes 18% less/);
-  assert.equal(PASSIVES.rough_and_tumble.taken({ self: { status: { burn: 1, damp: 1, curse: 1 } } }).toFixed(2), '0.82');
   for (const id of Object.keys(UNITS)) for (const key of unitDef(id).passives) if (PASSIVES[key].tally) assert.ok(PASSIVES[key].tally.label);
 });

@@ -66,7 +66,9 @@ export const TUNING = {
   /** The share of those that go for an empty cell for sure. The rest go for any other cell, and may hit someone there. */
   DISTRACTED_EMPTY: 0.5,
   /** What sets off a Quill Trap gains this many Quills. */
-  TRAP_QUILLS: 46,
+  TRAP_QUILLS: 40,
+  /** What the attack that breaks a Petrified unit out of its stone does to it, next to the usual. */
+  STONE_DAMAGE: 2,
   /** What Shunt leaves of a full special meter. */
   SHUNT_CHARGE: 50,
   /** A unit under the Cackling Curse deals this share of its damage. */
@@ -87,8 +89,16 @@ export const TUNING = {
   /** A Cursed unit deals this share of its damage. */
   CURSE_DAMAGE: 0.5,
 
-  /** Extra damage dealt, and taken, per stack of Punch Drunk. Everyone gains one a round while Fruit Punch stands. */
-  PUNCH_DRUNK: 0.06,
+  /** What Squash gains on every stat as a Super Simian. */
+  SIMIAN: 0.12,
+
+  /** The share of its usual damage an enemy does to its own squad when Foxy fools it. */
+  OUTFOXED: 0.5,
+
+  /** How much more a Marked unit takes from every attack. */
+  MARKED: 0.1,
+  /** A move that leans towards the hurt picks someone with no health left this much more often, on top of the usual, than someone unhurt. */
+  LEAN_HURT: 2,
 
   /** Soul Toll: extra damage per Soul. */
   SOUL_POWER: 0.12,
@@ -100,19 +110,16 @@ export const TUNING = {
   /** The chance of each Paralyze stack to cost a unit its turn. */
   PARALYZE_CHANCE: 0.25,
 
-  /** Damage a single Bone Shield blocks. */
-  BONE_SHIELD: 30,
 
   /** Shields stack up to this share of max HP. */
   SHIELD_CAP: 0.6,
 
   /**
    * Stagnation, so no fight is endless (rules/stagnation.js). It begins after round AFTER.
-   * Every round from then on, healing and shields fade by another STEP, up to MOST_FADED;
-   * hits gain another STEP of damage; and the health everyone loses at the end of the round
-   * grows by another DRAIN of their full health.
+   * Every round from then on, healing and shields fade by another STEP, up to MOST_FADED,
+   * and hits gain another STEP of damage.
    */
-  STAGNATION: { AFTER: 10, STEP: 0.25, MOST_FADED: 0.9, DRAIN: 0.05 },
+  STAGNATION: { AFTER: 10, STEP: 0.25, MOST_FADED: 0.9 },
   /** Safety net only. The tests check that no fight gets near it. */
   ROUND_LIMIT: 60,
 

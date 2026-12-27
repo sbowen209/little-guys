@@ -361,6 +361,10 @@ button.sq-game:active { transform: scale(0.98); }
 .sq-tabs button:active { transform: scale(0.97); }
 .sq-tabs button[aria-checked="true"] { background: var(--peat); color: var(--text); border-color: var(--gold); }
 .sq-tabs--end { margin: 0 0 0 auto; }
+/* Which role to show on the tier list, smaller than which pets. */
+.sq-tabs--roles button { padding: 6px 14px; font-size: 0.95rem; }
+.sq-tabs--roles button[style]::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; background: var(--role); box-shadow: 0 0 0 1.5px rgb(42 29 15 / 0.5); }
+.sq-tiers__none { padding: 26px 8px; text-align: center; font-weight: 600; }
 .sq-codex__lineups { padding: 18px 20px; border-radius: 14px; background: var(--peat); color: var(--text); }
 .sq-codex__note { margin-top: 12px; font-weight: 600; }
 
@@ -452,6 +456,7 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-tabs button { flex: 1 1 auto; padding-inline: 8px; font-size: 0.88rem; }
   .sq-tabs button b { margin-left: 3px; }
   .sq-tabs--end { flex-basis: 100%; margin-left: 0; }
+  .sq-tabs--roles button { padding-inline: 7px; font-size: 0.86rem; }
 
   .sq-tiers__about { font-size: 0.92rem; }
   .sq-tiers section { grid-template-columns: 44px minmax(0, 1fr); }

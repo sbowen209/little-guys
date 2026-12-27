@@ -1,12 +1,33 @@
 # Next
 
-**Done on 2026-12-27, not live yet: Home Field Advantage, the match MVP, and special names that fit a phone.** What was decided and what is not confirmed is in `DECISIONS.md` under "Home Field Advantage" and "The match MVP".
+**Now (the owner, 2026-12-27): six new variants, and the league's teams edited in the game.** See "Six new variants and editable teams" in `DECISIONS.md` for what the owner decided and what is built. The editor, the free build, the six pets and Honey Trap are live since 2026-12-27.
+1. **The owner makes the teams** with the editor. Then put them into `data/lords.js` ("Copy teams" on the league page gives them as text), so everyone gets them.
+2. **Done and live since 2026-12-27: the abilities of Darkwing Duck, Cavacabra, Punchadillo Creed and Man Boar Pig.** Only Ice Mane still fights like the pet it comes from.
+3. **Decide on Ice Mane's legendary passive**, and on its name.
+4. **Only then the balance pass**, for everything at once: every variant tier A, Hellberus S, Darkwing Duck the lowest, and Squash back from 10.3 to 9.5. Take `draft` off each variant and give it a line in `data/placements.js`. The tests that say the tier list and the season are out of date fail until then.
+
+**Next (the owner, 2026-12-27).** All four are done. What is left of each is under it:
+1. **Done and live since 2026-12-27: the four new pets**, Jackalope, Clay Pigeon, Cockatrice and Stellar Peacock, and Ironback Badger as a B-. See "The four new pets" in `DECISIONS.md`. They were only fitted in roughly, as the owner asked.
+   - **A full round of balancing with them is still to do**, when the owner wants it: `learn.mjs --save`, `power.mjs --tune 5`, `levels.mjs --tune 4`, then `power.mjs --save`.
+   - **A real picture for the Useless Rock**, if the owner has one.
+2. **Done and live since 2026-12-27, but not balanced yet: the league's new teams.** See "The league made anew" in `DECISIONS.md`. Still to do:
+   - **What the owner thinks of them**, and then their levels (`lords.mjs`) and a full season (`lords.mjs --season`). This lifts the hold on `lords.mjs`.
+   - The owner asked to "give them a male name", right after saying to leave Lady Hollow as she is. Who that is about is still open, ask.
+3. **Done and live since 2026-12-27: the smart tier list**, and everyone balanced again with it, with the owner's new places for Celery, Syrup, Peanut, Fluffy and Fuzzy. See "The smart tier list" in `DECISIONS.md`. The owner wanted to hear about this first, before the rest.
+
+4. **Done and live since 2026-12-27: Cupig's new passive**, Too Cute to Hurt. See "Cupig's new passive" in `DECISIONS.md`.
+
+**Done and live since 2026-12-27: Big Pawnch knocks back whoever it knocks out, and Stagnation does no damage.** The lords' season was not played again, so the test that says it is out of date fails until `lords.mjs --season` is run.
+
+**Done and live since 2026-12-27: the fourth notes, and the new teams of the league with it.** New abilities and effects for Squash (once Fruit Punch), Fuzzy, Fluffy, Syrup and Sprinkles; the variants Cupig and Foxy; Mad Puss with a new Nine Lives; Disaster Duck and Weasler; a hybrid special for
+Chupacabra; and variants out of the main tier list. What was decided and what is not confirmed is in `DECISIONS.md` under "The fourth notes".
+
+**Done and live since 2026-12-27: Home Field Advantage, the match MVP, and special names that fit a phone.** What was decided and what is not confirmed is in `DECISIONS.md` under "Home Field Advantage" and "The match MVP".
 
 **Done and live since 2026-12-27: the big patch and the new league.** Only farm pets (once Virgil's) and Kongan pets are in play, and five others wait in the unit guide under "In the works". Every pet
 was balanced again, Madcap is Caracalamity, and all ten lords have new teams of Kongan pets. What was decided and what is not confirmed is in `DECISIONS.md` under "The big patch and the new league".
 
-**The owner is redesigning the ten farm pets.** Peanut and Celery are done (2026-12-25), and Fish Sticks, Lovey and Dovey (2026-12-26, from the friend's notes); the other five are still to come, one or two
-at a time. Measure a change with `power.mjs`, and keep fights at 10 to 12 rounds on average. No big rebalance of the other pets, and
+**All ten farm pets have their new abilities.** Peanut and Celery are the owner's own (2026-12-25); Fish Sticks, Lovey and Dovey (2026-12-26) and the other five (2026-12-27) are from the friend's notes. Measure a change with `power.mjs`, and keep fights at 10 to 12 rounds on average. No big rebalance of the other pets, and
 no testing of the lords, unless the owner asks.
 
 **Done and live since 2026-12-26: the friend's third notes.** Blind; Ironback Badger, Solar Mane and Royal Grouse with its Goose Goons; new abilities and very large new pictures for Lovey and Dovey; a new
@@ -28,20 +49,16 @@ passive has a picture of its own, all statuses have badges with a shape for thei
 can be seen. No rule or number changed: the same seeds give the same fights as commit `632aa77`, and every pet kept its place in the tier list.
 - `ui/looks.js` says what each move looks like. `Strikes.jsx` is what hits, `Behind.jsx` what lies on the sand behind the pets, `Moments.jsx` the
   passives, `Worn.jsx` what a pet wears for its statuses, `Badge.jsx` the badges, and `shapes.js` the shared shapes and colours.
-- Fish Sticks has effects of its own too since 2026-12-26. So have Lovey and Dovey. The other five farm pets still have their old ones. When the owner redesigns one, give it a look in the same way.
+- Fish Sticks, Lovey and Dovey have effects of their own too since 2026-12-26, and the other five farm pets since 2026-12-27 (`farm.css`).
 
 **Done and live since 2026-12-25: effects and statuses cover the pets less.** Looks only, and the owner approved it. What moved and why is in `DECISIONS.md`, under
 "Making effects cover the pets less". A new status or effect should follow the places listed there, and leave the face free.
 
 **Done and live since 2026-12-25: an emblem on every pet's bars for the type it attacks with.** See the end of Look in `DECISIONS.md`.
 
-**To do with the next balance patch: nerf Ironback Badger to C-, about 4.2** (the owner, 2026-12-27). It is at 5.4 now, and the owner finds that a lot too strong. The notes leave its tier empty. Not started: the owner wants no
-full round of measuring just for this. Keep it very hard to hurt, and take the strength out of Steel Curtain's damage first, then out of how completely Hold the Line covers its neighbours. A first idea, not measured: power 24 and 3 for
-every Block (now 32 and 4), and `draws` 1.5 (now 2). Six lords have it (Bristle, Weathervane, Hollow, Cinder, Storme and Graves), so check them after it, and the texts and the test that say its neighbours are never picked.
-
 Waiting for the owner:
+- **What Cupig and Foxy can do.** The owner gave their names and pictures, and the rest is ours. Does Foxy get a lord?
 - **The eight home squares and their numbers**, and whether the lords should get a little stronger to make up for them.
-- **A tier for Celery.** The friend's notes rank Fish Sticks, Lovey and Dovey, and Peanut has a tier too, but nobody has said where Celery belongs. It is at 5.3, a B-.
 - **The five hidden pets**: Dragon Turtle, Milk Truck, Necrodoodle and the two wild Hellhounds. The friend's three empty templates may be for some of them.
-- **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`: above all Hold the Line, the numbers that differ from the third notes, the name Caracalamity with its Nine Lives, and who has what in the league.
+- **Say yes or no to the choices marked "not confirmed"** in `DECISIONS.md`: above all what Cupig and Foxy can do, Hold the Line, the numbers that differ from the notes, and who has what in the league.
 - **New pictures for the two wild Hellhounds.** The ones in the game are placeholders the owner does not like. Wait for the owner's idea before making more.

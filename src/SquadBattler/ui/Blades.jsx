@@ -133,12 +133,12 @@ export function Saber({ arena, side, missed = false }) {
 const VEIN = 'M9 1c1 5 0 7-5 8M15 1c-1 5 0 7 5 8M9 23c1-5 0-7-5-8M15 23c-1-5 0-7 5-8';
 const SCRIBBLE = 'M20 52C4 30 34 8 52 26 66 40 30 58 26 40 22 18 70 4 82 24 94 46 52 60 54 40 56 16 108 6 116 28 122 50 82 58 88 38 94 16 138 14 142 34 146 54 112 58 116 42';
 
-/** Worn for the rest of the fight after a tantrum: it steams, and a vein stands out. */
-export const Rage = memo(function Rage({ height }) {
+/** Worn for the rest of the fight after a tantrum, and by Squash for the debuffs on it: a vein stands out, and the angrier it is the more it steams. */
+export const Rage = memo(function Rage({ height, level = 3 }) {
   return (
     <span className="sq-rage" style={{ '--h': `${height}px` }}>
-      <svg viewBox="0 0 24 24" className="sq-rage__vein"><path d={VEIN} /></svg>
-      <i /><i /><i /><i />
+      <svg viewBox="0 0 24 24" className="sq-rage__vein" style={{ scale: 0.7 + level * 0.1 }}><path d={VEIN} /></svg>
+      {range([0, 2, 4][level - 1]).map((i) => <i key={i} />)}
     </span>
   );
 });

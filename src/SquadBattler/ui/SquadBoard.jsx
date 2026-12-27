@@ -6,12 +6,15 @@
  * With room to spare the card and the buttons stand in a column beside the grids. Without, they
  * are a bar along the bottom that never leaves the screen, and the card opens in a sheet. On an
  * upright screen the grids stand one above the other, turned the way the fight is (layout.js).
+ *
+ * The team builder (TeamBuilder.jsx) borrows the grid and the card. Its grids are `free`: on either side anyone can be put
+ * anywhere, the same pet more than once, so there a cell counts and not a pet.
  */
 
 import { useState } from 'react';
-import { COLUMNS, COLUMN_LABEL, columnOf, depthOf, reachableCells, rowOf } from '../rules/grid.js';
+import { CELLS, COLUMNS, COLUMN_LABEL, columnOf, depthOf, reachableCells, rowOf } from '../rules/grid.js';
 import { PAGES } from '../routes.js';
-import { cellOf, sizeOf } from '../rules/formation.js';
+import { aceCellOf, cellOf, sizeOf } from '../rules/formation.js';
 import { groundUnder } from '../rules/home.js';
 import { averageLevel, statsAt } from '../rules/levels.js';
 import { unitDef } from '../rules/simulate.js';
@@ -30,8 +33,8 @@ import './badge.css';
 
 const names = (cells) => Object.fromEntries(Object.entries(cells).map(([cell, id]) => [cell, unitDef(id).name]));
 
-/** Cells on the other side this unit's attack could pick right now. */
-const targetsOf = (def, otherCells) => reachableCells(def.reach, new Set(Object.keys(otherCells).map(Number)));
+/** Cells on the other side this unit's attack could pick right now. One that cannot see can hit any of them. */
+const targetsOf = (def, otherCells) => (def.passives.some((key) => PASSIVES[key].flails) ? CELLS : reachableCells(def.reach, new Set(Object.keys(otherCells).map(Number))));
 
 function Exposure({ info }) {
   const line = (kind, open) => (
@@ -55,6 +58,8 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   const def = id ? unitDef(id) : null;
   const [over, setOver] = useState(false);
   const own = side === 0;
+  /** Can pets be put here? */
+  const open = own || state.free;
   const label = `${own ? 'a' : 'b'}${cell}`;
   const { ground } = state;
   const about = ground ? ` ${ground.name}: ${ground.text}` : '';
@@ -66,15 +71,15 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
       type="button"
       aria-label={spoken}
       title={ground ? `${ground.name}: ${ground.text}` : undefined}
-      className={`sq-slab sq-slab--${own ? 'own' : 'foe'} ${ground ? (ground.good ? 'is-good' : 'is-bad') : ''} ${def ? 'has-unit' : ''} ${state.ace ? 'is-ace' : ''} ${state.selected ? 'is-selected' : ''} ${state.targeted ? 'is-targeted' : ''} ${state.waiting ? 'is-waiting' : ''} ${over ? 'is-over' : ''}`}
+      className={`sq-slab sq-slab--${own ? 'own' : 'foe'} ${ground ? (ground.good ? 'is-good' : 'is-bad') : ''} ${def ? 'has-unit' : ''} ${state.ace ? 'is-ace' : ''} ${state.selected ? 'is-selected' : ''} ${state.targeted ? 'is-targeted' : ''} ${state.waiting ? 'is-waiting' : ''} ${over ? 'is-over' : ''} ${state.free ? 'is-free' : ''}`}
       style={{ '--row': rowOf(cell) + 1, '--depth': depthOf(cell) + 1 }}
       onClick={onClick}
       {...hovering(onHover, id ?? null)}
-      draggable={own && Boolean(def)}
-      onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }}
-      onDragOver={own ? (e) => { e.preventDefault(); setOver(true); } : undefined}
+      draggable={open && Boolean(def)}
+      onDragStart={(e) => { e.dataTransfer.setData('text/plain', state.free ? `${side}:${cell}` : id); e.dataTransfer.effectAllowed = 'move'; }}
+      onDragOver={open ? (e) => { e.preventDefault(); setOver(true); } : undefined}
       onDragLeave={() => setOver(false)}
-      onDrop={own ? (e) => { e.preventDefault(); setOver(false); onDrop(e.dataTransfer.getData('text/plain')); } : undefined}
+      onDrop={open ? (e) => { e.preventDefault(); setOver(false); onDrop(e.dataTransfer.getData('text/plain')); } : undefined}
     >
       {!def && <span className="sq-slab__id">{label}</span>}
       {!def && ground && <span className="sq-slab__ground"><GroundBadge ground={ground} /><strong>{ground.name}</strong><span>{ground.brief}</span></span>}
@@ -98,7 +103,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   );
 }
 
-function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, targeted, waiting = null, onCell, onHover, onDrop }) {
+export function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, targeted = [], waiting = null, free = false, onCell, onHover, onDrop }) {
   const named = names(cells);
   const columns = side === 0 ? COLUMNS : [...COLUMNS].reverse();
   return (
@@ -111,7 +116,7 @@ function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, targeted,
             cell={cell}
             id={cells[cell]}
             info={cells[cell] ? exposure(cell, named) : null}
-            state={{ ground: groundUnder(home, cell), selected: selected && cells[cell] === selected.id && (side === 0 || cell === selected.cell), targeted: targeted.includes(cell), waiting: waiting === 'all' || (waiting === 'swap' && Boolean(cells[cell])), level: cells[cell] && levelOf(cells[cell]), ace: Boolean(ace) && cells[cell] === ace, fixed: fixed.includes(cells[cell]) }}
+            state={{ ground: groundUnder(home, cell), free, selected: Boolean(selected) && cells[cell] === selected.id && ((side === 0 && !free) || cell === selected.cell), targeted: targeted.includes(cell), waiting: waiting === 'all' || (waiting === 'swap' && Boolean(cells[cell])), level: cells[cell] && levelOf(cells[cell]), ace: cell === aceCellOf({ cells, ace }), fixed: fixed.includes(cells[cell]) }}
             onClick={() => onCell(cell)}
             onHover={(id) => onHover(id ? { id, side, cell } : null)}
             onDrop={(id) => onDrop?.(id, cell)}
@@ -172,7 +177,7 @@ function HowItWorks() {
         <li><strong>Every hit rolls a die.</strong> It has {TUNING.DAMAGE_ROLL.SIDES} sides. {TUNING.DAMAGE_ROLL.EVEN} is normal damage, more is better.</li>
         <li><strong>Special charge fills a meter.</strong> A pet rolls for some every turn, and at 100 it uses its special.</li>
         <li><strong>Levels count.</strong> Each one adds Health and Attack, and makes heals, shields, burns and poison stronger.</li>
-        <li><strong>Long fights stagnate.</strong> After round {TUNING.STAGNATION.AFTER}, healing and shields fade a little more every round, hits grow, and everyone loses health.</li>
+        <li><strong>Long fights stagnate.</strong> After round {TUNING.STAGNATION.AFTER}, healing and shields fade a little more every round, and hits grow.</li>
         <li><strong>Three of your squares are special.</strong> Two help whoever stands on them and one does harm. They change from fight to fight, and the enemy has none.</li>
         <li>Select any unit to light up what it can pick on the other side.</li>
         <li>Everything else is on the <a href={PAGES.rules}>rules page</a>.</li>
@@ -181,13 +186,15 @@ function HowItWorks() {
   );
 }
 
-function UnitCard({ focus, cells, ace, team, home, children }) {
+export function UnitCard({ focus, cells, ace, team, home, free = false, children }) {
   const { id, side, cell } = focus;
   const def = unitDef(id);
-  const isAce = (side === 0 ? ace : team.ace) === id;
-  const level = side === 1 ? levelIn(team, id) : def.level;
-  const stats = statsAt(def, level, isAce);
+  /** Its level and Ace come from a team, and not from your farm. */
+  const inTeam = side === 1 || free;
   const placed = cell !== null;
+  const isAce = inTeam ? placed && cell === aceCellOf(team) : ace === id;
+  const level = inTeam ? levelIn(team, id) : def.level;
+  const stats = statsAt(def, level, isAce);
   const ground = side === 0 && placed ? groundUnder(home, cell) : null;
   const stat = (label, value) => <div><dt>{label}</dt><dd>{value}</dd></div>;
   return (
@@ -196,7 +203,7 @@ function UnitCard({ focus, cells, ace, team, home, children }) {
         <Sprite def={def} side={side} className="sq-panel__art" />
         <div>
           <h2>{def.name}</h2>
-          <p>{side === 0 ? `${def.species} from ` : def.variantOf ? `Variant of ${unitDef(def.variantOf).name} from ` : def.boss ? 'Boss from ' : 'From '}{def.region}, level {level}</p>
+          <p>{!inTeam ? `${def.species} from ` : def.variantOf ? `Variant of ${unitDef(def.variantOf).name} from ` : def.boss ? 'Boss from ' : 'From '}{def.region}, level {level}</p>
           {isAce && <p className="sq-panel__ace"><AceTag /> {ACE_TEXT}, counted in below</p>}
         </div>
       </header>
@@ -207,7 +214,7 @@ function UnitCard({ focus, cells, ace, team, home, children }) {
         {stat('Physical defence', stats.physDef)}
         {stat('Affinity defence', stats.affDef)}
       </dl>
-      {placed && <ExposureText info={exposure(cell, names(side === 0 ? cells : team.cells))} />}
+      {placed && <ExposureText info={exposure(cell, names(inTeam ? team.cells : cells))} />}
       {ground && <p className={`sq-panel__ground ${ground.good ? 'is-good' : 'is-bad'}`}><GroundBadge ground={ground} /><span><strong>{ground.name}.</strong> {ground.text}</span></p>}
       <section>
         <h3>Special</h3>
@@ -311,7 +318,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
   const hint = waiting
     ? pickedCell ? `Choose another cell to move ${PETS[picked.id].name}, or a pet to swap with.` : `Now choose a cell for ${PETS[picked.id].name}.`
     : Object.values(cells).some((id) => PETS[id].passives.some((key) => PASSIVES[key].shuffles))
-      ? 'Surprise! When the fight starts, Sprinkles sends every pet on both sides to a random cell anywhere in its own grid.'
+      ? 'Surprise Party: when the fight starts, Sprinkles sends every pet on both sides to a random cell anywhere in its own grid.'
       : count ? '' : 'Choose a pet to begin.';
 
   const standing = (id, cell) => {
@@ -376,7 +383,7 @@ export default function SquadBoard({ title = 'Your squad', cells, ace, fixed = [
           <Peek
             focus={focus}
             level={focus && (focus.side === 1 ? levelIn(team, focus.id) : unitDef(focus.id).level)}
-            isAce={focus && (focus.side === 0 ? ace : team.ace) === focus.id}
+            isAce={focus && (focus.side === 0 ? ace === focus.id : focus.cell === aceCellOf(team))}
             text={focus ? (hovered ? '' : focus.side === 0 ? (focus.cell ? 'Tap a cell to move it' : 'Tap a cell to place it') : '') : warning || hint || status || 'Tap a pet to move it or to read about it.'}
             warning={warning}
             onOpen={() => setOpen(true)}

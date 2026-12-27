@@ -12,6 +12,7 @@ import { ROLES, roleText } from '../data/roles.js';
 import { ATTACK_TEXT, STATUS_ORDER, isHit, moveEffects, percent, powerText, shapeText } from './describe.js';
 import { AceTag, AttackChip, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import Badge from './Badge.jsx';
+import { countsOf, shownAs } from './poses.js';
 
 const HIGHEST_LEVEL = 12;
 /** A fight's beats do not carry levels, but only one level gives this much health. A pet that was knighted
@@ -37,11 +38,11 @@ export function UnitInfo({ unit, guards = [], ground = null }) {
   const { might } = statsAt(def, level ?? 1, unit.ace);
   const { special: move } = def;
   const statuses = STATUS_ORDER.filter((key) => key in unit.status);
-  const nothing = !statuses.length && !unit.shield && !guards.length && !unit.ready && !Object.keys(unit.tallies ?? {}).length && !ground;
+  const nothing = !statuses.length && !unit.shield && !guards.length && !unit.ready && !countsOf(unit).length && !ground;
   return (
     <div className={`sq-info sq-info--${unit.side === 0 ? 'own' : 'foe'}`}>
       <header>
-        <Sprite def={def} side={unit.side} className="sq-panel__art" />
+        <Sprite def={shownAs(unit)} side={unit.side} className="sq-panel__art" />
         <div>
           <h2>{def.name}{level && <small>Level {level}</small>}</h2>
           <p className="sq-move__chips">{def.role && <RoleChip role={def.role} />}<TypeChip type={def.defenceType} />{unit.ace && <AceTag />}</p>
@@ -52,13 +53,12 @@ export function UnitInfo({ unit, guards = [], ground = null }) {
       <div className="sq-info__body">
         <section>
           <h3>Right now</h3>
-          {!unit.alive ? <p>Knocked out.</p> : nothing ? <p>Nothing is affecting it.</p> : (
+          {!unit.alive ? <p>{unit.fading ? 'Knocked out, with one last turn to come.' : 'Knocked out.'}</p> : unit.fading ? <p>On its last turn. It goes down when that is over.</p> : nothing ? <p>Nothing is affecting it.</p> : (
             <ul className="sq-info__statuses">
               {unit.ready && <Status id="special" hex="#d9940f" label="Special ready.">Its next action is {move.name}.</Status>}
               {ground && <Status id={ground.icon} hex={ground.hex} kind={ground.good ? 'good' : 'weak'} label={`${ground.name}.`}>{ground.text}</Status>}
               {unit.shield > 0 && <Status id="shield" hex="#2f9fe0" label="Shield" amount={unit.shield}>Blocks that much damage.</Status>}
-              {Object.entries(unit.tallies ?? {}).map(([key, count]) => {
-                const { icon, hex, label, most, say } = PASSIVES[key].tally;
+              {countsOf(unit).map(({ id: key, count, tally: { icon, hex, label, most, say } }) => {
                 return <Status key={key} id={key} icon={icon} hex={hex} label={label} amount={`${count}${most ? ` of ${most}` : ''}.`}>{say(count, (n) => flat({ might }, n))}.</Status>;
               })}
               {guards.map(({ title, icon }) => <Status key={title} id={icon} hex="#c2410c" label={`${title.split(':')[0]}.`}>{title.split(': ')[1]?.replace(/^./, (c) => c.toUpperCase())}.</Status>)}

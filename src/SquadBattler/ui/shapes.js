@@ -14,6 +14,12 @@ export const INK = '#2a1d0d';
 export const FIRE = { edge: '#7a1a03', outer: '#f4511e', inner: '#ffc93c', core: '#fff3c4' };
 /** One kind of lightning. What helps is gold, and what hurts is violet white. */
 export const LIGHT = { warm: { glow: '#facc15', body: '#fde047', core: '#fffbe6' }, cold: { glow: '#7c5cff', body: '#8fd8ff', core: '#ffffff' } };
+/** One kind of venom. */
+export const VENOM = { edge: '#23400c', dark: '#5b9a1d', body: '#8fd42f', light: '#dcf98a' };
+/** What a Super Simian burns with. */
+export const KI = { edge: '#8a4b00', outer: '#ffb300', inner: '#ffe259', core: '#fffbe0' };
+/** Every colour of a party. */
+export const PARTY = ['#f472b6', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa'];
 /** Bricks for Block. */
 export const BRICK = { edge: '#2b4a6d', dark: '#a9c8ea', light: '#c8def4' };
 /** Quills, and what they are outlined in. */
@@ -43,8 +49,13 @@ export const TUFT = 'M-12 6C-10-6-3-10 0-12 1-6 5-8 11-9 9-2 12 0 13 5 6 9-5 10-
 export const FEATHER = 'M-16 4C-10-8 6-12 17-7 12 5-2 12-16 4Z';
 /** A heart as in the cartoons. */
 export const HEART = 'M0 12C-14 2-15-3-13.500-7.500-12-12-5-13 0-6 5-13 12-12 13.500-7.500 15-3 14 2 0 12Z';
+/** The diamond in a fox's fur, open in the middle. */
+export const GEM = 'M0-15 9 0 0 15-9 0ZM0-6-3.500 0 0 6 3.500 0Z';
 /** A cat's paw. */
 export const PAW = 'M-7 6C-7-1 7-1 7 6 7 12-7 12-7 6ZM-10.500-3.500a3 4 0 1 0 .1 0ZM-3.700-9a3 4 0 1 0 .1 0ZM3.900-9a3 4 0 1 0 .1 0ZM10.700-3.500a3 4 0 1 0 .1 0Z';
+/** Honey, and one cell of the comb it comes from. */
+export const HONEY = { edge: '#5c3206', dark: '#c9780a', body: '#f5a623', light: '#ffd35c', shine: '#fff0b8' };
+export const HEX = 'M0-22 19-11V11L0 22-19 11V-11Z';
 export const PLATE = 'M0-13 11-6V6L0 13-11 6V-6Z';
 
 /**

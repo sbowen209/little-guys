@@ -1,0 +1,81 @@
+/*
+ * newcomers.css: what Jackalope, Clay Pigeon, Cockatrice and Stellar Peacock have of their own (Strikes.jsx, Behind.jsx,
+ * Moments.jsx, Worn.jsx, Field.jsx). In arena units and by the same rules as strikes.css: only places, turns, sizes
+ * and fades move, a blow lands 0.2 seconds in, and everything is over before the next beat (timing.js).
+ */
+
+/* Stone from head to foot. It stands as it was when it was caught. */
+.is-stone .sq-unit__art { filter: grayscale(1) sepia(0.14) contrast(0.88) brightness(0.98) drop-shadow(0 7px 7px rgb(84 58 24 / 0.4)); }
+.is-light .is-stone .sq-unit__art { filter: grayscale(1) contrast(0.88); }
+.is-stone.is-idle > .sq-unit__body, .is-stone.is-idle .sq-unit__art { animation: none; }
+
+/* Over the back, like everything that gets into its head. */
+.nw-vexed { left: calc(var(--back) - 17px); top: calc(-1px - var(--room)); width: 34px; height: 34px; overflow: visible; animation: nwVexed 0.7s ease-in-out infinite alternate; }
+@keyframes nwVexed { from { transform: scale(0.88) rotate(-6deg); } to { transform: scale(1.1) rotate(6deg); } }
+/* Behind its heels, streaming away from the enemy. */
+.sq-worn > .nw-gusts { z-index: -1; }
+.nw-gusts { left: calc(var(--dir) * -84px - 38px); bottom: 8px; width: 76px; height: 59px; overflow: visible; }
+.nw-gusts g { animation: nwGust 0.9s calc(var(--n) * -0.31s) linear infinite; }
+@keyframes nwGust { 0% { opacity: 0; transform: translateX(calc(var(--dir) * 22px)); } 30%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateX(calc(var(--dir) * -26px)); } }
+
+/* Stone dust, small at the beak and large where it lands. */
+.nw-puff { position: absolute; width: 74px; height: 74px; margin: -37px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffbe6 0 12%, var(--tone) 46%, transparent 71%); opacity: 0; animation: nwPuff calc(0.62s / var(--sp)) calc(var(--late) / var(--sp)) cubic-bezier(0.3, 0.5, 0.5, 1) both; }
+@keyframes nwPuff { 0% { opacity: 0.95; transform: scale(0.2); } 42% { opacity: 0.85; transform: translate(var(--tx), var(--ty)) scale(0.95); } 100% { opacity: 0; transform: translate(var(--tx), calc(var(--ty) - 16px)) scale(1.5); } }
+.nw-gale { position: absolute; width: 340px; height: 160px; overflow: visible; }
+.nw-gale g { opacity: 0; animation: nwGale calc(0.8s / var(--sp)) calc(var(--n) * 0.07s / var(--sp)) ease-out both; }
+@keyframes nwGale { 0% { opacity: 0; transform: translateX(-70px) scaleX(0.3); } 30%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(80px) scaleX(0.7); } }
+
+/* The road. It is laid at once, shimmers while it lies there, and is thin in its last round. */
+.nw-road { opacity: 0.82; }
+.nw-road g { animation: nwLaid calc(0.7s / var(--sp)) ease-out backwards; }
+.nw-road polygon { animation: nwShimmer 1.6s ease-in-out infinite alternate; }
+.nw-road polygon:nth-of-type(2n) { animation-delay: -0.8s; }
+.nw-road g.is-fading { opacity: 0.63; }
+@keyframes nwLaid { from { opacity: 0; } }
+@keyframes nwShimmer { from { filter: brightness(0.94); } to { filter: brightness(1.12); } }
+.is-light .nw-road polygon { animation: none; }
+.nw-roadsign { background: linear-gradient(90deg, #7a2d5c, #7a4a1c, #2f6b3a, #23507a, #4c3a86); border-color: #ffe9a8; }
+.nw-roadsign--honey { background: linear-gradient(90deg, #6b3d06, #a4640c, #6b3d06); }
+.sq-stagnation--storm.nw-roadsign strong { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) { .nw-vexed, .nw-gusts g, .nw-road g, .nw-road polygon { animation: none; } .nw-gale, .nw-puff { display: none; } }
+
+/* Cupig: a blow that turned soft. The mark is a cushion of its own, open in the middle, and has no outline from the attack. */
+.sq-mark--bonk, .sq-mark--lightsout { stroke: none; }
+.nw-bonk { opacity: 0; mask: radial-gradient(circle at 90px 90px, transparent 31px, #000 33px); -webkit-mask: radial-gradient(circle at 90px 90px, transparent 31px, #000 33px); }
+
+/*
+ * Man Boar Pig throws a pet. --ax and --ay are where whoever is thrown comes from in this beat, and --bx and --by where it goes, both
+ * from its own place. --dx and --dy lead the thrower to an enemy it grabs, and are 0 for an ally. The shadow stays on the sand.
+ */
+.is-held > .sq-unit__body, .is-airborne > .sq-unit__body, .is-crash > .sq-unit__body, .is-spent > .sq-unit__body, .is-slammed > .sq-unit__body, .is-rebound > .sq-unit__body { transform-origin: 50% 58%; }
+.is-stride > .sq-unit__body { animation: nwStride calc(0.74s / var(--sp)) both; }
+@keyframes nwStride { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-13px) rotate(-5deg); } 75% { transform: translateY(-13px) rotate(5deg); } }
+.is-seize > .sq-unit__body { animation: nwSeize calc(0.8s / var(--sp)) both; }
+@keyframes nwSeize { 0% { transform: none; } 30% { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(calc(var(--dir) * 9deg)) scale(1.08, 0.88); } 52% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.02, 1.13); } 72%, 100% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.05); } }
+.is-toss > .sq-unit__body { animation: nwToss calc(0.62s / var(--sp)) both; }
+@keyframes nwToss { 0% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.05); } 14% { transform: translate(calc(var(--dx, 0px) - var(--fx) * 24px), calc(var(--dy, 0px) - var(--fy) * 18px)) rotate(calc(var(--dir) * -17deg)) scale(1.05, 1.08); } 32% { transform: translate(calc(var(--dx, 0px) + var(--fx) * 34px), calc(var(--dy, 0px) + var(--fy) * 26px)) rotate(calc(var(--dir) * 19deg)) scale(1.14, 0.94); } 70%, 100% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.05); } }
+.is-homeward > .sq-unit__body { animation: nwHomeward calc(0.9s / var(--sp)) ease-in-out both; }
+@keyframes nwHomeward { 0%, 40% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.05); } 100% { transform: none; } }
+.is-held > .sq-unit__body { animation: nwHeld calc(0.8s / var(--sp)) both; }
+@keyframes nwHeld { 0%, 14% { transform: none; } 30% { transform: translate(calc(var(--bx) * 0.3), calc(var(--by) * 0.2 + 8px)) scale(1.08, 0.86); } 52% { transform: translate(var(--bx), calc(var(--by) - 16px)) rotate(calc(var(--dir) * -96deg)); } 66% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--dir) * -76deg)); } 80% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--dir) * -104deg)); } 100% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--dir) * -90deg)); } }
+.is-held > .sq-unit__shadow { animation: nwHeldShade calc(0.8s / var(--sp)) both; }
+@keyframes nwHeldShade { 0%, 14% { transform: none; } 52%, 100% { transform: translate(var(--bx), calc(var(--by) + var(--arms))) scale(1.1); } }
+.is-airborne > .sq-unit__body { animation: nwAirborne calc(0.62s / var(--sp)) both; }
+@keyframes nwAirborne { 0% { transform: translate(var(--ax), var(--ay)) rotate(calc(var(--dir) * -90deg)); animation-timing-function: ease-out; } 16% { transform: translate(calc(var(--ax) * 1.06), calc(var(--ay) + 12px)) rotate(calc(var(--dir) * -118deg)); animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1); } 58% { transform: translate(calc((var(--ax) + var(--bx)) / 2), calc((var(--ay) + var(--by)) / 2 - 170px)) rotate(calc(var(--dir) * 200deg)) scale(1.1); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); } 100% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--dir) * 450deg)); } }
+.is-airborne > .sq-unit__shadow { animation: nwAirborneShade calc(0.62s / var(--sp)) linear both; }
+@keyframes nwAirborneShade { 0%, 16% { transform: translate(var(--ax), calc(var(--ay) + var(--arms))); } 58% { transform: translate(calc((var(--ax) + var(--bx)) / 2), calc((var(--ay) + var(--by) + var(--arms)) / 2)) scale(0.6); } 100% { transform: translate(var(--bx), calc(var(--by) + 14px)); } }
+.is-crash > .sq-unit__body, .is-spent > .sq-unit__body { animation: nwCrash calc(0.8s / var(--sp)) both; }
+@keyframes nwCrash { 0% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--dir) * 450deg)) scale(0.72, 1.24); filter: brightness(2); } 16% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--dir) * 460deg)) scale(1.22, 0.8); filter: none; } 50% { transform: translate(var(--bx), calc(var(--by) - 44px)) rotate(calc(var(--dir) * 610deg)); } 100% { transform: translate(var(--bx), calc(var(--by) - 20px)) rotate(calc(var(--dir) * 720deg)); } }
+.is-spent > .sq-unit__body { animation-name: nwSpent; }
+@keyframes nwSpent { 0% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--dir) * 450deg)) scale(0.72, 1.24); filter: brightness(2.2); } 16% { transform: translate(var(--bx), var(--by)) rotate(calc(var(--dir) * 460deg)) scale(1.22, 0.8); filter: none; opacity: 1; } 100% { transform: translate(var(--bx), calc(var(--by) + 30px)) rotate(calc(var(--dir) * 430deg)) scale(0.8); filter: grayscale(1); opacity: 0; } }
+.is-crash > .sq-unit__shadow, .is-spent > .sq-unit__shadow { transform: translate(var(--bx), calc(var(--by) + 14px)); }
+.is-slammed > .sq-unit__body { animation: nwSlammed calc(0.95s / var(--sp)) both; }
+@keyframes nwSlammed { 0% { transform: translateY(-20px) rotate(calc(var(--dir) * 180deg)); filter: brightness(2); } 10% { transform: translateY(34px) rotate(calc(var(--dir) * 180deg)) scale(1.34, 0.56); filter: none; } 34%, 52% { transform: translateY(24px) rotate(calc(var(--dir) * 180deg)) scale(1.04, 0.92); } 78% { transform: translateY(-34px) rotate(calc(var(--dir) * 320deg)); } 100% { transform: rotate(calc(var(--dir) * 360deg)); } }
+.is-rebound > .sq-unit__body { animation: nwRebound calc(0.78s / var(--sp)) both; }
+@keyframes nwRebound { 0% { transform: translate(var(--ax), calc(var(--ay) - 20px)); animation-timing-function: ease-out; } 20% { transform: translate(calc(var(--ax) * 0.76), calc(var(--ay) * 0.76 - 96px)) rotate(calc(var(--dir) * -130deg)); animation-timing-function: ease-in; } 42% { transform: translate(calc(var(--ax) * 0.48), calc(var(--ay) * 0.48 + 10px)) rotate(calc(var(--dir) * -260deg)) scale(1.2, 0.76); animation-timing-function: ease-out; } 62% { transform: translate(calc(var(--ax) * 0.22), calc(var(--ay) * 0.22 - 78px)) rotate(calc(var(--dir) * -330deg)); animation-timing-function: ease-in; } 82% { transform: rotate(calc(var(--dir) * -360deg)) scale(1.2, 0.76); } 100% { transform: rotate(calc(var(--dir) * -360deg)); } }
+.is-rebound > .sq-unit__shadow { animation: nwReboundShade calc(0.78s / var(--sp)) linear both; }
+@keyframes nwReboundShade { 0% { transform: translate(var(--ax), calc(var(--ay) + 14px)); } 82%, 100% { transform: none; } }
+.nw-gaze { opacity: 0; animation: nwGaze calc(0.8s / var(--sp)) both; }
+@keyframes nwGaze { 14% { opacity: 1; } 24% { opacity: 0.35; } 34%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :is(.is-stride, .is-seize, .is-toss, .is-homeward, .is-held, .is-airborne, .is-crash, .is-slammed, .is-rebound) > :is(.sq-unit__body, .sq-unit__shadow) { animation: none; transform: none; } }

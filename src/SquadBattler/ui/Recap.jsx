@@ -20,7 +20,7 @@ function Board({ side, title, rows, rounds, most, mvp }) {
             <tr key={r.uid} className={r.alive ? '' : 'is-down'}>
               <th scope="row">
                 <Sprite def={unitDef(r.id)} side={side} />
-                <span>{unitDef(r.id).name} <small>{cellName(r)}</small>{mvp?.id === r.id && mvp.side === side && <MvpTag />}<i>{r.ace && <><AceTag /> </>}{r.alive ? `${r.hp} of ${r.maxHp}` : 'Knocked out'}<span>{r.alive ? ' health left' : ` on turn ${r.fellIn}`}</span></i></span>
+                <span>{unitDef(r.id).name} <small>{cellName(r)}</small>{mvp === r.uid && <MvpTag />}<i>{r.ace && <><AceTag /> </>}{r.alive ? `${r.hp} of ${r.maxHp}` : 'Knocked out'}<span>{r.alive ? ' health left' : ` on turn ${r.fellIn}`}</span></i></span>
               </th>
               <td className="sq-table__damage" data-label="Damage"><span style={{ '--share': r.damage / most }} /><b>{r.damage}</b></td>
               <td data-label="Healing">{r.healing || '–'}</td><td data-label="Shielded">{r.shielding || '–'}</td><td data-label="Taken">{r.taken}</td><td data-label="KOs">{r.kos || '–'}</td>
@@ -33,7 +33,7 @@ function Board({ side, title, rows, rounds, most, mvp }) {
   );
 }
 
-/** `titles` names your side, then theirs. `mvp` is the most valuable pet of the match, if it is over. */
+/** `titles` names your side, then theirs. `mvp` is the uid of the match's most valuable pet, if it was in this fight. */
 export function RecapBoards({ stats, rounds, titles, mvp }) {
   const most = Math.max(1, ...stats.map((s) => s.damage));
   return (

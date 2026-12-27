@@ -1,9 +1,11 @@
-/** The tier list: every pet by how strong they measured at level 1 (data/measured.js). */
+/** The tier list: every pet by how strong they measured at level 1 (data/measured.js). Variants have a tab of their own, and are in none of the others. */
 
 import { useEffect, useState } from 'react';
 import { unitDef } from '../rules/simulate.js';
 import { PETS } from '../data/pets.js';
 import { MEASURED } from '../data/measured.js';
+import { ROLES } from '../data/roles.js';
+import { ROLE } from '../../Pets/data/constants.js';
 import { useMedia } from './media.js';
 import { Sprite } from './Parts.jsx';
 import PetTip, { PetPlace } from './PetTip.jsx';
@@ -18,12 +20,21 @@ const TIERS = [
   { name: 'D', from: 0, colour: '#9a8766' },
 ];
 const FILTERS = [['all', 'All pets'], ['own', 'Farm pets'], ['wild', 'Kongan'], ['variant', 'Variants']];
+/** Both kinds of Attacker are one here, and so are both kinds of Tank: nobody looks for only half of them. */
+const JOBS = [
+  { key: 'attacker', label: 'Attackers', roles: [ROLE.ATTACKER, ROLE.AFF_ATTACKER] },
+  { key: 'tank', label: 'Tanks', roles: [ROLE.TANK, ROLE.AFF_TANK] },
+  { key: 'stunner', label: 'Stunners', roles: [ROLE.STUNNER] },
+  { key: 'healer', label: 'Healers', roles: [ROLE.HEALER] },
+  { key: 'support', label: 'Supports', roles: [ROLE.SUPPORT] },
+];
 const PAIR = { lovey: 'Dovey', dovey: 'Lovey' };
 
 const RANKED = Object.entries(MEASURED.pets)
   .map(([id, measured]) => ({ id, ...measured, def: unitDef(id), kind: Object.hasOwn(PETS, id) ? 'own' : unitDef(id).variantOf ? 'variant' : 'wild' }))
-  .sort((a, b) => b.wins - a.wins)
-  .map((pet, i) => ({ ...pet, rank: i + 1 }));
+  .sort((a, b) => b.wins - a.wins);
+/** Everyone is ranked among those they are listed with, so a variant takes nobody's place. */
+const LISTS = { main: RANKED.filter(({ kind }) => kind !== 'variant'), variant: RANKED.filter(({ kind }) => kind === 'variant') };
 const TIP = 'sq-pet-tip';
 /** Where there is nothing to hover with, or no room beside a pet, a tap opens its card in a sheet. */
 const NO_HOVER = '(hover: none), (max-width: 760px)';
@@ -56,14 +67,17 @@ function Pet({ pet, shown, onPoint, onPress }) {
 /** `onOpen(id)` shows a pet in the unit guide. */
 export default function TierScreen({ onOpen }) {
   const [filter, setFilter] = useState('all');
+  /** One of JOBS, or null for every role. */
+  const [job, setJob] = useState(null);
   /** The pet being pointed at: { id, rect }. */
   const [tip, setTip] = useState(null);
   const tapping = useMedia(NO_HOVER);
   /** The pet whose card is in the sheet. */
   const [tapped, setTapped] = useState(null);
   const placeOf = (id) => {
-    const { rank, power } = RANKED.find((pet) => pet.id === id);
-    return { id, rank, tier: TIERS.find(({ from }) => power >= from) };
+    const { kind, power } = RANKED.find((pet) => pet.id === id);
+    const list = LISTS[kind] ?? LISTS.main;
+    return { id, rank: list.findIndex((pet) => pet.id === id) + 1, of: list.length, tier: TIERS.find(({ from }) => power >= from) };
   };
 
   useEffect(() => {
@@ -73,7 +87,9 @@ export default function TierScreen({ onOpen }) {
     window.addEventListener('resize', hide);
     return () => { window.removeEventListener('scroll', hide); window.removeEventListener('resize', hide); };
   }, []);
-  const shown = RANKED.filter(({ kind }) => filter === 'all' || kind === filter);
+  const listed = LISTS[filter] ?? LISTS.main.filter(({ kind }) => filter === 'all' || kind === filter);
+  const having = ({ roles }) => listed.filter(({ def }) => roles.includes(def.role));
+  const shown = job ? having(job) : listed;
   return (
     <main className="sq-page">
       <header className="sq-pagehead">
@@ -82,7 +98,11 @@ export default function TierScreen({ onOpen }) {
           {FILTERS.map(([key, label]) => <button key={key} type="button" role="radio" aria-checked={filter === key} className={`is-${key}`} onClick={() => setFilter(key)}>{label}</button>)}
         </div>
       </header>
-      <p className="sq-tiers__about">How strong each pet is when everyone is level 1, out of 10. Measured in {MEASURED.fights.toLocaleString('en')} fights between mixed teams: each point is about 4% more wins for the team. {tapping ? 'Tap' : 'Point at'} a pet to see why it is there.</p>
+      <div className="sq-tabs sq-tabs--roles" role="radiogroup" aria-label="Which role to show">
+        <button type="button" role="radio" aria-checked={!job} onClick={() => setJob(null)}>All roles</button>
+        {JOBS.map((each) => <button key={each.key} type="button" role="radio" aria-checked={job === each} style={{ '--role': ROLES[each.roles[0]].hex }} onClick={() => setJob(job === each ? null : each)}>{each.label}<b>{having(each).length}</b></button>)}
+      </div>
+      <p className="sq-tiers__about">How strong each pet is when everyone is level 1, out of 10. Measured in {MEASURED.fights.toLocaleString('en')} fights between mixed teams, with every pet standing where it does best: each point is about 4% more wins for the team. {tapping ? 'Tap' : 'Point at'} a pet to see why it is there.</p>
       <div className="sq-tiers">
         {TIERS.map(({ name, from, colour }, i) => {
           const pets = inTier(shown, i);
@@ -94,6 +114,7 @@ export default function TierScreen({ onOpen }) {
           );
         })}
       </div>
+      {!shown.length && <p className="sq-tiers__none">There are no {job.label.toLowerCase()} among these.</p>}
       {tip && !tapping && <PetTip key={tip.id} tipId={TIP} rect={tip.rect} {...placeOf(tip.id)} />}
       {tapped && (
         <Sheet label={unitDef(tapped).name} onClose={() => setTapped(null)} footer={<button type="button" className="sq-btn sq-btn--go" onClick={() => onOpen(tapped)}>Open its card in the unit guide</button>}>

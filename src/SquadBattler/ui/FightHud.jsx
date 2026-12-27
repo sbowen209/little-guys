@@ -6,17 +6,19 @@ import { unitDef } from '../rules/simulate.js';
 import { ENEMIES } from '../data/enemies.js';
 import { PETS } from '../data/pets.js';
 import { STATUSES } from '../data/statuses.js';
-import { EDGE_WORD, EVENT_WORDS, effectWord, isHelp, isHit, percent, shapeText, stagnationEffects } from './describe.js';
+import { PASSIVES } from '../data/passives.js';
+import { EDGE_WORD, EVENT_WORDS, effectWord, isHelp, isHit, shapeText, stagnationEffects } from './describe.js';
 import Controls from './Controls.jsx';
 import Dice from './Dice.jsx';
 import FullScreenButton from './FullScreenButton.jsx';
 import { AttackChip, Pips, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import StatusIcon from './StatusIcon.jsx';
-import { TUNING } from '../rules/tuning.js';
+import { isEndless, shownAs } from './poses.js';
 
 const SIDE = ['own', 'foe'];
 /** The most rounds a storm can last. */
 const STORM_ROUNDS = Math.max(...Object.values({ ...PETS, ...ENEMIES }).map(({ special }) => special.storm?.rounds ?? 0));
+const ROAD_ROUNDS = Math.max(...Object.values(ENEMIES).map(({ special }) => special.road?.rounds ?? 0));
 const total = (units, key) => units.reduce((n, u) => n + u[key], 0);
 
 /* ── STAGNATION ──────────────────────────────────────────────────── */
@@ -47,13 +49,12 @@ function StagnationSign({ round, stagnation }) {
   );
 }
 
-/** Punch Drunk is the same for everyone, so it is said here and not on every pet. */
-function PunchDrunkSign({ units }) {
-  const stacks = Math.max(0, ...units.map((u) => (u.alive ? u.status.punch_drunk ?? 0 : 0)));
-  if (!stacks) return null;
+/** Squash's rule for the whole arena, so it is said here and not on every pet. */
+function EndlessSign({ units }) {
+  if (!isEndless(units)) return null;
   return (
-    <div className="sq-stagnation sq-stagnation--drunk" title={STATUSES.punch_drunk.text}>
-      <strong><StatusIcon of="punch_drunk" /> Punch Drunk</strong><span className="sq-stagnates"><span>All hits <b>+{percent((1 + stacks * TUNING.PUNCH_DRUNK) ** 2 - 1)}</b></span></span>
+    <div className="sq-stagnation sq-stagnation--endless" title={PASSIVES.fight_never_ends.text}>
+      <strong><StatusIcon of="simian" /> {PASSIVES.fight_never_ends.name}</strong><span className="sq-stagnates"><span>One last turn for everyone</span></span>
     </div>
   );
 }
@@ -69,17 +70,27 @@ function StormSign({ weather, names }) {
   ));
 }
 
+/** Whose road lies between the squads, and for how long. Honey stays as long as the Honey Badger does. */
+function RoadSign({ roads, names }) {
+  return roads.map(({ side, left, kind }, i) => (
+    <div key={i} className={`sq-stagnation sq-stagnation--storm nw-roadsign ${kind === 'honey' ? 'nw-roadsign--honey' : ''}`} role="status">
+      <strong>{kind === 'honey' ? PASSIVES.honey_trap.name : 'Rainbow Road'}</strong>
+      <span>{names[side]}</span>
+      {left && <Pips count={left} of={ROAD_ROUNDS} label="Rounds left:" />}
+    </div>
+  ));
+}
+
 /* ── TOP: WHO IS WINNING ─────────────────────────────────────────── */
 
-const Face = memo(function Face({ id, side, state }) {
-  const def = unitDef(id);
-  const said = { 'is-down': 'knocked out', 'is-acting': 'acting now', 'has-acted': 'has acted this round' }[state] ?? 'still to act this round';
+const Face = memo(function Face({ def, side, state }) {
+  const said = { 'is-down': 'knocked out', 'is-elsewhere': 'in Perdition until the end of the round', 'is-acting': 'acting now', 'has-acted': 'has acted this round' }[state] ?? 'still to act this round';
   return <span className={`sq-face sq-face--${SIDE[side]} ${state}`} title={`${def.name}: ${said}`}><Sprite def={def} side={side} /></span>;
 });
 
 const sameSide = (a, b) => a.name === b.name && a.units.every((unit, i) => {
   const other = b.units[i];
-  return unit.hp === other.hp && unit.alive === other.alive && unit.acted === other.acted && (unit.uid === a.actor) === (other.uid === b.actor);
+  return unit.hp === other.hp && unit.alive === other.alive && unit.away === other.away && unit.status.simian === other.status.simian && unit.acted === other.acted && (unit.uid === a.actor) === (other.uid === b.actor);
 });
 
 /** One side's name, its health added up, and who has yet to act this round. Drawn again only when one of those changes. */
@@ -95,7 +106,7 @@ const SidePanel = memo(function SidePanel({ side, name, units, actor }) {
         </div>
       </div>
       <div className="sq-side-panel__faces">
-        {units.map(({ uid, id, alive, acted }) => <Face key={uid} id={id} side={side} state={!alive ? 'is-down' : uid === actor ? 'is-acting' : acted ? 'has-acted' : ''} />)}
+        {units.map((unit) => <Face key={unit.uid} def={shownAs(unit)} side={side} state={!unit.alive ? 'is-down' : unit.away ? 'is-elsewhere' : unit.uid === actor ? 'is-acting' : unit.acted ? 'has-acted' : ''} />)}
       </div>
     </div>
   );
@@ -119,7 +130,8 @@ export function TopBar({ beat, sides, names }) {
       {beat.type !== 'round' && beat.type !== 'end' && (
         <div className="sq-signs">
           {beat.weather && <StormSign weather={beat.weather} names={names} />}
-          <PunchDrunkSign units={beat.units} />
+          {beat.roads && <RoadSign roads={beat.roads} names={names} />}
+          <EndlessSign units={beat.units} />
           {stagnation && <StagnationSign round={round} stagnation={stagnation} />}
         </div>
       )}
@@ -131,20 +143,31 @@ export function TopBar({ beat, sides, names }) {
 
 const LINES = {
   round: ({ round, stagnation }) => (stagnation?.level === 1 ? 'Stagnation begins' : stagnation?.level ? `Stagnation ${stagnation.level}` : `Round ${round}`),
-  stunned: (beat) => (beat.shunted ? 'Shunted: no special, and half its charge is gone' : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
+  stunned: (beat) => (beat.petrified ? 'Turned to stone, and loses its turn' : beat.shunted ? 'Shunted: no special, and half its charge is gone' : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
   fit: () => 'Nobody there! It throws a fit',
   surrender: () => 'Nobody left to knight. It surrenders',
   storm: ({ full }) => (full ? 'The storm strikes everywhere' : 'The storm strikes'),
-  roundEnd: ({ stagnation }) => (stagnation?.level ? `Stagnation takes ${percent(stagnation.drain)} health` : 'End of the round'),
+  roundEnd: () => 'End of the round',
   end: (beat) => (beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down'),
 };
 /** How many lives whoever just got away has left. */
 const livesOf = ({ name, actor, units }) => (name === 'Nine Lives' ? units.find((u) => u.uid === actor).tallies?.nine_lives : 0);
-const titleOf = (beat) => LINES[beat.type]?.(beat) ?? (livesOf(beat) ? `Nine Lives: ${livesOf(beat)} left` : null) ?? (beat.astray ? 'Goes astray' : beat.move?.name) ?? (beat.shuffle ? `${beat.name} Everyone moves to a random cell!` : beat.name);
+/** What a beat is called here, when its name alone would not say enough. */
+const TITLES = {
+  'Fight Never Ends': () => 'The fight never ends: one last turn',
+  'Friendly Fire': ({ units, hits }) => `That was a friend: ${unitDef(units.find((u) => u.uid === hits[0].uid).id).name}`,
+  Grabs: ({ units, hits }) => `Grabs ${unitDef(units.find((u) => u.uid === hits[0].uid).id).name}`,
+  Throws: ({ units, hits, cells, cellSide }) => {
+    const [thrown, target] = [units.find((u) => u.uid === hits[0].uid), units.find((u) => u.side === cellSide && u.cell === cells[0] && (u.alive || u.fading))];
+    return `Throws ${unitDef(thrown.id).name} ${target === thrown ? 'into the ground' : `at ${unitDef(target.id).name}`}`;
+  },
+  Outfoxed: ({ units, fooled }) => `Outfoxed: ${unitDef(units.find((u) => u.uid === fooled).id).name} hits a friend`,
+};
+const titleOf = (beat) => LINES[beat.type]?.(beat) ?? (livesOf(beat) ? `Nine Lives: ${livesOf(beat)} left` : null) ?? (beat.type === 'effect' ? TITLES[beat.name]?.(beat) : null) ?? (beat.astray ? 'Goes astray' : beat.feel && beat.move ? 'Swings in the dark' : beat.move?.name) ?? (beat.shuffle ? `${beat.name}: everyone moves to a random cell` : beat.name);
 
 /** What happened to one unit, as a face and a few words. `brief` leaves out what the field already shows. */
 function Outcome({ hit, unit, brief = false }) {
-  const def = unitDef(unit.id);
+  const def = shownAs(unit);
   const word = effectWord(hit.effect);
   const quiet = !hit.damage && !hit.blocked && !hit.heal && !hit.shield && !hit.ko;
   // In brief there is nothing to show of someone who was only moved.
@@ -179,7 +202,7 @@ const MOST_SAID = 4;
 /** Who is acting, with what, and to whom. The same place for every beat, so your eye can rest there. */
 function ActionBar({ beat, byUid }) {
   const actor = beat.actor ? byUid.get(beat.actor) : null;
-  const def = actor && unitDef(actor.id);
+  const def = actor && shownAs(actor);
   const { move, type } = beat;
   // Two fit side by side in full. More go in two short rows, and a whole field only as faces and numbers.
   const count = beat.hits.length;
@@ -190,14 +213,14 @@ function ActionBar({ beat, byUid }) {
   const stagnant = !actor && beat.stagnation?.level > 0;
   // With nothing to show beside it, the title may use the whole bar.
   /** Its roll for special charge, as its turn begins, and what a draining special rolled. */
-  const { charging, siphon } = beat;
+  const { charging, siphon, feel } = beat;
   const alone = !target && (type === 'windup' || !count) && !(stagnant && type === 'round');
   return (
     <div className={`sq-now ${actor ? `sq-now--${SIDE[actor.side]}` : ''} ${beat.special ? 'is-special' : ''} ${stagnant ? 'is-stagnant' : ''} ${actor || stagnant ? '' : 'is-plain'} ${alone ? 'is-alone' : ''} ${count > 6 ? 'is-crowded' : ''}`}>
       {def && <Sprite def={def} side={0} className="sq-now__art" />}
       {stagnant && <span className="sq-now__art sq-now__web" aria-hidden="true">{COBWEB}</span>}
       <div className="sq-now__what">
-        {def && <span className="sq-now__who">{def.name}{type === 'assist' || beat.called ? ' joins in' : ''}{beat.special && <i>Special</i>}{charging && !siphon && <Dice roll={charging} className="sq-now__charge">{charging.times > 1 ? `× ${charging.times} charge` : 'charge'}</Dice>}{siphon && <Dice roll={siphon} className="sq-now__charge">drained</Dice>}</span>}
+        {def && <span className="sq-now__who">{def.name}{type === 'assist' || beat.called ? ' joins in' : ''}{beat.special && <i>Special</i>}{charging && !siphon && <Dice roll={charging} className="sq-now__charge">{charging.times * (charging.lift ?? 1) > 1 ? `× ${Number((charging.times * (charging.lift ?? 1)).toFixed(2))} charge` : 'charge'}</Dice>}{siphon && <Dice roll={siphon} className="sq-now__charge">drained</Dice>}{feel && beat.type !== 'impact' && <Dice roll={feel} className="sq-now__charge">of {feel.sides}</Dice>}</span>}
         {stagnant && <span className="sq-now__who">Round {beat.round}</span>}
         <strong>{titleOf(beat)}</strong>
         {move && type !== 'assist' && (

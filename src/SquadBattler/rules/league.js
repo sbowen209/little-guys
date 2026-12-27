@@ -16,11 +16,13 @@
  *     team      which of the lord's teams it meets: 0, 1, or 2 for the tiebreaker
  *     home      its special squares. A squad that played before there were any has none
  *     games[i]  is the game squads[i] played. A third squad exists only at 1-1
+ *     teams     the lord's three teams, but only when they were edited after this match began: it is
+ *               played to the end against the teams it began with
  */
 
 import { createRng } from '../../Pets/engine/rng.js';
 import { PETS, PET_IDS } from '../data/pets.js';
-import { teamSlots } from '../data/enemies.js';
+import { ENEMIES, teamSlots } from '../data/enemies.js';
 import { LORDS, lordOf } from '../data/lords.js';
 import { CELLS } from './grid.js';
 import { TUNING } from './tuning.js';
@@ -66,7 +68,10 @@ export const shortSquads = ({ squads, games }) => squads
   .filter(({ index, short }) => index >= games.length && short > 0);
 
 /** The team of the lord's that a squad meets. */
-export const opponentOf = (match, index) => lordOf(match.lord).teams[match.squads[index].team];
+const teamsIn = ({ lord, teams }) => teams ?? lordOf(lord).teams;
+export const opponentOf = (match, index) => teamsIn(match)[match.squads[index].team];
+/** Keeps the lord's teams as they are now with an open match, before they are edited. */
+export const pinTeams = (match) => ({ ...match, teams: teamsIn(match) });
 
 /** Both sides of a game, in the form simulate() takes. */
 export const lineup = (match, index) => ({ teamA: teamSlots(match.squads[index]), teamB: teamSlots(opponentOf(match, index)) });
@@ -141,6 +146,8 @@ export const isMatch = (match) => {
   try {
     const { squads, games, lord } = match;
     const wentToDecider = games.length === 3 || (games.length === 2 && scoreOf(match).own === 1);
+    const known = ({ cells, ace }) => Object.values(cells).length > 0 && [ace, ...Object.values(cells)].every((id) => Object.hasOwn(PETS, id) || Object.hasOwn(ENEMIES, id));
+    if (match.teams && !(match.teams.length === 3 && match.teams.every(known))) return false;
     return Boolean(lordOf(lord)) && games.length <= 3 && squads.length === (wentToDecider ? 3 : 2) && squads.every(goodSquad) && squads[0].team !== squads[1].team;
   } catch {
     return false;

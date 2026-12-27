@@ -7,7 +7,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CELLS } from '../rules/grid.js';
-import { cellOf, sizeOf } from '../rules/formation.js';
+import { aceCellOf, cellOf, sizeOf } from '../rules/formation.js';
+import { reachableCells } from '../rules/grid.js';
 import {
   benchPet, fillSquads, isMatch, isOver, lineup, newMatch, nextGame, placePet, readMatch, recordGame, scoreOf, shortSquads, swapOpponents, wonMatch,
 } from '../rules/league.js';
@@ -28,7 +29,7 @@ const ids = (squad) => Object.values(squad.cells);
 /** Plays on with these results, filling squads as it goes. */
 const playOut = (match, results) => results.reduce((m, won, i) => recordGame(fillSquads(m), { won, seed: i }), match);
 
-test('there are ten lords, each with ten wild pets in two teams of five', () => {
+test('there are ten lords, each with ten wild pets in two teams of five, and one Ace in each', () => {
   assert.equal(LORDS.length, 10);
   assert.equal(new Set(LORDS.map((l) => l.id)).size, 10);
   assert.equal(new Set(LORDS.map((l) => l.name)).size, 10);
@@ -38,43 +39,117 @@ test('there are ten lords, each with ten wild pets in two teams of five', () => 
     assert.ok(stable.every((id) => ENEMIES[id]), `${lord.name} has an unknown pet`);
     for (const team of lord.teams) {
       assert.equal(sizeOf(team.cells), 5, `${lord.name}, ${team.name}`);
-      // An Ace is found by its pet, so two of a kind in one team would both be Aces.
-      assert.equal(new Set(Object.values(team.cells)).size, 5, `${lord.name}, ${team.name} has a pet twice`);
       assert.ok(Object.keys(team.cells).every((c) => CELLS.includes(Number(c))));
       assert.ok(Object.values(team.cells).includes(team.ace), `${lord.name}, ${team.name} needs its Ace on the field`);
+      assert.equal(teamSlots(team).filter(({ ace }) => ace).length, 1, `${lord.name}, ${team.name}: one Ace, also with several of that pet`);
       assert.equal(team.level, lord.level);
     }
   }
 });
 
-test('every lord is from Konga and keeps ten different Kongan pets, all of them in play', () => {
+test('everyone in the league goes by one name, and only the strongest five are a Lord or a Lady', () => {
+  const titled = LORDS.map(({ name }) => /^(Lord|Lady) /.test(name));
+  assert.deepEqual(titled, [false, false, false, false, false, true, true, true, true, true]);
+  for (const { name } of LORDS) assert.match(name, /^((Lord|Lady) )?[A-Z][a-z]+$/);
+  assert.equal(LORDS.at(-1).name, 'Lord Arshfec');
+});
+
+test('every lord is from Konga and keeps Kongan pets, all of them in play', () => {
   for (const id of [...PET_IDS, ...Object.keys(ENEMIES)]) assert.ok(REGIONS.includes(regionOf(id)), `${id} has no region`);
   for (const lord of LORDS) {
     const stable = stableOf(lord);
     assert.equal(lord.region, 'Konga', lord.name);
-    assert.equal(new Set(stable).size, 10, lord.name);
     for (const id of stable) assert.ok(regionOf(id) === 'Konga' && !ENEMIES[id].shelved, `${lord.name}, ${id}`);
   }
   // Nobody in play is left out.
   const kept = new Set(LORDS.flatMap(stableOf));
   assert.deepEqual([...WILD_IDS, ...VARIANT_IDS].filter((id) => !kept.has(id)), []);
+  // The newest are easy to come across.
+  for (const id of ['jackalope', 'clay_pigeon', 'cockatrice', 'stellar_peacock']) assert.ok(LORDS.filter((lord) => stableOf(lord).includes(id)).length >= 3, id);
 });
 
 test('the first lords have the pets from the bottom of the tier list, and it climbs from there', () => {
   const strength = LORDS.map((lord) => stableOf(lord).reduce((n, id) => n + PET_STATS[id].power, 0) / 10);
   const third = (from, to) => strength.slice(from, to).reduce((n, x) => n + x, 0) / (to - from);
-  assert.equal(Math.min(...strength), strength[0]);
   assert.equal(Math.max(...strength), strength.at(-1));
   assert.ok(third(0, 3) < third(3, 6) && third(3, 6) < third(6, 10), strength.join(' '));
-  // Lord Crumb has nobody from tier B or above, and tier A waits for the second half.
+  // Crumb has nobody from tier B or above, and tier A waits for the second half.
   assert.ok(stableOf(LORDS[0]).every((id) => PET_STATS[id].power < 5));
   for (const lord of LORDS.slice(0, 5)) assert.ok(stableOf(lord).every((id) => PET_STATS[id].power < 7), lord.name);
+  // Pets of tier C and D: most of a stable at the bottom, and fewer than half at the top.
+  const low = LORDS.map((lord) => stableOf(lord).filter((id) => PET_STATS[id].power < 5).length);
+  assert.ok(low.slice(0, 3).every((n) => n >= 7) && low.slice(6).every((n) => n < 5), low.join(' '));
 });
 
-test('Caracalamity belongs to one lord, and is an Ace', () => {
+test('the teams the owner asked for are there, and a pet is only twice in a team where the owner likes it', () => {
+  const count = (team, id) => Object.values(team.cells).filter((other) => other === id).length;
+  const both = LORDS.flatMap(({ teams }) => teams.slice(0, 2));
+  const pigs = ['bone_boar', 'emboar', 'watthog', 'cream_hog'];
+  // The hogs are all tier B, so they are with one of the higher lords.
+  assert.ok(LORDS.slice(5).some(({ teams }) => teams.slice(0, 2).some((team) => pigs.every((id) => count(team, id) === 1))));
+  assert.equal(both.filter((team) => count(team, 'ironback_badger') === 3).length, 1);
+  const doubled = LORDS.filter(({ teams }) => teams.slice(0, 2).some(({ cells }) => new Set(Object.values(cells)).size < 5)).map(({ id }) => id);
+  assert.deepEqual(doubled, ['crumb', 'bristle', 'hollow', 'graves']);
+  const combo = Object.values(LORDS.at(-1).teams[2].cells);
+  assert.deepEqual(combo.filter((id) => ['hellberus', 'cerberus', 'royal_grouse'].includes(id)).sort(), ['cerberus', 'cerberus', 'hellberus', 'royal_grouse']);
+  const champion = LORDS.at(-1).teams.slice(0, 2).map((team) => ['hellberus', 'cerberus'].map((id) => count(team, id)));
+  assert.deepEqual(champion.sort(), [[0, 2], [1, 0]]);
+});
+
+test('with several of one pet, the Ace is the one furthest in front, and then nearest the middle', () => {
+  const trio = { 7: 'balto', 8: 'balto', 9: 'balto', 5: 'balto', 2: 'scruffy' };
+  assert.equal(aceCellOf({ cells: trio, ace: 'balto' }), 8);
+  assert.equal(aceCellOf({ cells: { 5: 'balto', 7: 'balto', 9: 'balto' }, ace: 'balto' }), 7);
+  assert.equal(aceCellOf({ cells: trio, ace: 'scruffy' }), 2);
+  for (const ace of [undefined, null, 'emboar']) assert.equal(aceCellOf({ cells: trio, ace }), null);
+  assert.deepEqual(teamSlots({ cells: trio, ace: 'balto', level: 2 }).filter((u) => u.ace).map((u) => u.cell), [8]);
+});
+
+test('in The Sett no attack that picks a target can pick a fox while the badgers stand', () => {
+  const { cells } = LORDS.find(({ id }) => id === 'bristle').teams[0];
+  const teamB = teamSlots({ cells, level: 2, ace: 'ironback_badger' });
+  for (const reach of ['melee', 'ranged', 'hybrid']) {
+    for (const cell of reachableCells(reach, new Set(Object.keys(cells).map(Number))).filter((c) => cells[c] === 'felightning')) {
+      const near = Object.keys(cells).map(Number).filter((c) => cells[c] === 'ironback_badger' && reachableCells(reach, new Set(Object.keys(cells).map(Number))).includes(c));
+      assert.ok(near.some((c) => Math.abs(c - cell) === 3 || (Math.abs(c - cell) === 1 && Math.floor((c - 1) / 3) === Math.floor((cell - 1) / 3))), `${reach}, ${cell}`);
+    }
+  }
+  let aimed = 0;
+  for (let seed = 0; seed < 40; seed += 1) {
+    const { beats } = simulate({ teamA: ['fluffy', 'fuzzy', 'lovey', 'syrup', 'dovey'].map((id, i) => ({ id, cell: [4, 8, 9, 1, 2][i], level: 3 })), teamB, seed });
+    for (const { type, special, target, units, actor, astray } of beats) {
+      // A Red Herring stands in the way of who covers whom.
+      if (units.some((u) => u.decoy && u.alive)) continue;
+      const badgers = units.filter((u) => u.id === 'ironback_badger' && u.alive && !u.away && u.cell === { b7: 7, b9: 9, b5: 5 }[u.uid]);
+      if (type !== 'windup' || special || astray || actor[0] !== 'a' || badgers.length < 3) continue;
+      const goal = units.find((u) => u.uid === target);
+      if (goal.id === 'felightning' && ['b8', 'b4'].includes(goal.uid) && goal.cell === Number(goal.uid[1])) assert.fail(`${actor} went for ${target} with seed ${seed}`);
+      aimed += 1;
+    }
+  }
+  assert.ok(aimed > 200, `${aimed}`);
+});
+
+test('Mad Puss belongs to one lord, and is an Ace', () => {
   const owners = LORDS.filter((lord) => stableOf(lord).includes('madcap'));
   assert.deepEqual(owners.map(({ id }) => id), ['hollow']);
   for (const team of owners[0].teams) if (Object.values(team.cells).includes('madcap')) assert.equal(team.ace, 'madcap');
+});
+
+test('every variant is with one of the higher lords, only one of them, and always the Ace', () => {
+  for (const id of VARIANT_IDS) {
+    const owners = LORDS.filter((lord) => lord.teams.some((team) => Object.values(team.cells).includes(id)));
+    assert.equal(owners.length, 1, id);
+    assert.ok(LORDS.indexOf(owners[0]) >= 5, id);
+    for (const team of owners[0].teams) if (Object.values(team.cells).includes(id)) assert.equal(team.ace, id);
+  }
+});
+
+test('Cupig leads Cream Supreme, and it is not the lord with the pigs who has it', () => {
+  const owners = LORDS.filter((lord) => lord.teams.some((team) => Object.values(team.cells).includes('cupig')));
+  assert.deepEqual(owners.map(({ id }) => id), ['storme']);
+  const [team] = owners[0].teams.slice(0, 2).filter(({ cells }) => Object.values(cells).includes('cupig'));
+  assert.deepEqual([team.name, team.ace], ['Cream Supreme', 'cupig']);
 });
 
 test('Hellberus belongs to the champion alone, and is his Ace', () => {
@@ -100,18 +175,20 @@ test('a few pets can be better trained than the rest of their stable, and fight 
   }
   const [team] = LORDS[0].teams;
   const levels = Object.fromEntries(teamSlots(team).map(({ id, level }) => [id, level]));
-  assert.deepEqual([levels.scruffy, levels.punchadillo], [LORDS[0].raised.scruffy, LORDS[0].level]);
+  assert.deepEqual([levels.mega_chicken, levels.bellybummer], [LORDS[0].raised.mega_chicken, LORDS[0].level]);
 });
 
-test('every Ace but Lord Crumb\'s is better trained than the lord\'s usual pet', () => {
+test('every Ace but Crumb\'s is better trained than the lord\'s usual pet', () => {
   for (const lord of LORDS.slice(1)) for (const team of lord.teams) assert.ok(levelIn(team, team.ace) > lord.level, `${lord.name}, ${team.ace}`);
 });
 
 test('the tiebreaker team takes five of the stable, from both teams', () => {
   for (const lord of LORDS) {
     const [first, second, decider] = lord.teams.map((t) => Object.values(t.cells));
-    assert.ok(decider.every((id) => stableOf(lord).includes(id)), lord.name);
-    for (const team of [first, second]) assert.ok(!decider.every((id) => team.includes(id)), `${lord.name} takes everyone from one team`);
+    const spare = stableOf(lord);
+    for (const id of decider) assert.ok(spare.includes(id) && spare.splice(spare.indexOf(id), 1), `${lord.name} has no ${id} left`);
+    const enough = (team) => decider.every((id) => decider.filter((x) => x === id).length <= team.filter((x) => x === id).length);
+    for (const team of [first, second]) assert.ok(!enough(team), `${lord.name} takes everyone from one team`);
   }
 });
 

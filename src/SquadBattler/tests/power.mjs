@@ -1,12 +1,12 @@
 /**
  * @file tests/power.mjs
- * @description Is every pet as strong as data/stats.js says it should be? Plays mixed teams of
- * every pet, everyone at level 1, melee in front and ranged behind.
+ * @description Is every pet as strong as data/stats.js says it should be? Plays random teams that somebody would pick
+ * (`sensible` in mixed.mjs), everyone at level 1, and each team seated where its pets do best (seating.mjs).
  *
  *   node src/SquadBattler/tests/power.mjs            measure, about a minute
  *   node src/SquadBattler/tests/power.mjs --tune 5   also nudge Health, Attack and both
  *                                                    defences 5 times, and print new rows
- *   node src/SquadBattler/tests/power.mjs --save     measure for 5 minutes, and save the result
+ *   node src/SquadBattler/tests/power.mjs --save     measure for 4 minutes, and save the result
  *                                                    for the tier list in data/measured.js
  *
  *   power   what its results are worth out of 10, next to the target
@@ -14,18 +14,25 @@
  *   dealt / soaked / helped   damage, damage taken or blocked, and healing plus shields, per fight
  *   turns   how long it lasts
  *
- * Lovey and Dovey are measured apart, as they usually are in mixed teams, and then as a pair.
+ * Sprinkles and the variants are guests (GUESTS in mixed.mjs): each is measured among the others in fights of its
+ * own, and nobody else's result counts there. So no pet is judged by fights in which everyone stood anyhow,
+ * and no variant pushes the others down.
+ *
+ * Lovey and Dovey are measured apart, so not when they are in the same team, and then as a pair.
  */
 
 import { writeFileSync } from 'node:fs';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { simulate, unitDef } from '../rules/simulate.js';
 import { PET_STATS } from '../data/stats.js';
-import { fingerprint } from './fingerprint.mjs';
-import { ALL, POINT, THREADS, mixer, runJobs } from './mixed.mjs';
+import { tierFingerprint } from './fingerprint.mjs';
+import { VARIANT_IDS } from '../data/enemies.js';
+import { SEATS } from './seats.js';
+import { pairKey } from './seating.mjs';
+import { ALL, FIELD, GUESTS, POINT, THREADS, mixer, runJobs } from './mixed.mjs';
 
-/** The pet that scores this wins half its fights: the average of all targets. */
-const AVERAGE = ALL.reduce((n, id) => n + PET_STATS[id].power, 0) / ALL.length;
+/** The pet that scores this wins half its fights: the average of the targets of the field. */
+const AVERAGE = FIELD.reduce((n, id) => n + PET_STATS[id].power, 0) / FIELD.length;
 const powerOf = (wins) => AVERAGE + (wins - 0.5) / POINT;
 /** A variant keeps this step above the pet it comes from in all four. Hellberus's own dial is Soul Toll. */
 const FOLLOWS = { hellberus: { of: 'cerberus', step: 1.015 } };
@@ -35,6 +42,8 @@ const TOUGH = { hp: 1.2, atk: 0.5, physDef: 1.1, affDef: 1.1 };
 const EVEN = { hp: 1, atk: 1, physDef: 1, affDef: 1 };
 const NUDGE = { ATTACKER: DAMAGE, AFF_ATTACKER: DAMAGE, TANK: TOUGH, AFF_TANK: TOUGH };
 const COUNTS = ['fought', 'won', 'dealt', 'soaked', 'helped', 'turns'];
+/** Each of them does half its work for the other, so a team with both says little about one. */
+const MATE = { lovey: 'dovey', dovey: 'lovey' };
 
 /* ── WORK DONE IN A WORKER ───────────────────────────────────────── */
 
@@ -42,25 +51,30 @@ const SIZE = ALL.length;
 const indexOf = Object.fromEntries(ALL.map((id, i) => [id, i]));
 
 const JOBS = {
-  mixed({ fights, from, stats }) {
+  /** Random teams from the field. With a `guest` that one is always in the first team, and only its own results count. */
+  mixed({ fights, from, stats, guest }) {
     for (const [id, numbers] of Object.entries(stats)) Object.assign(unitDef(id), numbers);
-    const { seed, shuffled, stand } = mixer(from);
+    const { seed, drawTeams, stand } = mixer(from);
     const totals = Object.fromEntries(ALL.map((id) => [id, Object.fromEntries(COUNTS.map((k) => [k, 0]))]));
     /** For every two pets, side by side in a table: fights together and won, then fights against each other and won. */
     const pairs = Object.fromEntries(['allied', 'alliedWon', 'faced', 'facedWon'].map((k) => [k, new Float64Array(SIZE * SIZE)]));
     for (let i = 0; i < fights; i += 1) {
-      const ids = shuffled(ALL).slice(0, 10);
-      const fight = simulate({ teamA: stand(ids.slice(0, 5)), teamB: stand(ids.slice(5)), seed: seed(), record: false });
+      const [teamA, teamB] = drawTeams(FIELD, guest ? [guest] : []).map((ids) => stand(ids));
+      const fight = simulate({ teamA, teamB, seed: seed(), record: false });
       for (const s of fight.stats) {
-        const t = totals[s.id];
-        t.fought += 1;
-        t.won += fight.winner === s.side;
-        t.dealt += s.damage;
-        t.soaked += s.taken + s.blocked;
-        t.helped += s.healing + s.shielding;
-        t.turns += s.alive ? fight.rounds : s.fellIn;
+        const alone = !fight.stats.some((other) => other.side === s.side && other.id === MATE[s.id]);
+        if (alone && (!guest || s.id === guest)) {
+          const t = totals[s.id];
+          t.fought += 1;
+          t.won += fight.winner === s.side;
+          t.dealt += s.damage;
+          t.soaked += s.taken + s.blocked;
+          t.helped += s.healing + s.shielding;
+          t.turns += s.alive ? fight.rounds : s.fellIn;
+        }
         for (const other of fight.stats) {
-          if (other === s) continue;
+          // In a guest's fights only what it does next to others and against them is new.
+          if (other === s || (guest && s.id !== guest && other.id !== guest)) continue;
           const at = indexOf[s.id] * SIZE + indexOf[other.id];
           const kind = other.side === s.side ? 'allied' : 'faced';
           pairs[kind][at] += 1;
@@ -70,17 +84,15 @@ const JOBS = {
     }
     return { totals, pairs };
   },
-  /** Lovey in front of Dovey, with three others at random. */
+  /** Lovey and Dovey in one team, side by side, with three others at random. */
   pair({ fights, from, stats }) {
     for (const [id, numbers] of Object.entries(stats)) Object.assign(unitDef(id), numbers);
-    const { seed, shuffled, stand } = mixer(from);
-    const others = ALL.filter((id) => id !== 'lovey' && id !== 'dovey');
+    const { seed, drawTeams, stand } = mixer(from);
+    const close = { ...SEATS, pairs: { ...SEATS.pairs, [pairKey('lovey', 'dovey')]: 1 } };
     let won = 0;
     for (let i = 0; i < fights; i += 1) {
-      const ids = shuffled(others);
-      const row = i % 3;
-      const teamA = stand(['lovey', 'dovey', ...ids.slice(0, 3)], { lovey: 7 + row, dovey: 4 + row });
-      won += simulate({ teamA, teamB: stand(ids.slice(3, 8)), seed: seed(), record: false }).winner === 0;
+      const [first, second] = drawTeams(FIELD, ['lovey', 'dovey']);
+      won += simulate({ teamA: stand(first, close), teamB: stand(second), seed: seed(), record: false }).winner === 0;
     }
     return won / fights;
   },
@@ -88,11 +100,12 @@ const JOBS = {
 
 /* ── REPORT ──────────────────────────────────────────────────────── */
 
-const inWorkers = (job, fights, from, stats) =>
-  runJobs(import.meta.url, 'power', Array.from({ length: THREADS }, (_, i) => ({ job, fights: Math.ceil(fights / THREADS), from: from + i * 7919, stats })));
+const split = (job, fights, from, more) => Array.from({ length: THREADS }, (_, i) => ({ job, fights: Math.ceil(fights / THREADS), from: from + i * 7919, ...more }));
+const inWorkers = (jobs) => runJobs(import.meta.url, 'power', jobs);
 
-const measure = async (stats, fights, seed) => {
-  const parts = await inWorkers('mixed', fights, seed, stats);
+/** `each` is how many fights every guest gets. They are noisier than the rest: one result a fight. */
+const measure = async (stats, fights, each, seed) => {
+  const parts = await inWorkers([...split('mixed', fights, seed, { stats }), ...(each ? GUESTS.flatMap((guest, i) => split('mixed', each, seed + 1000 + i * 61, { stats, guest })) : [])]);
   const now = Object.fromEntries(ALL.map((id) => {
     const sum = Object.fromEntries(COUNTS.map((k) => [k, parts.reduce((n, p) => n + p.totals[id][k], 0)]));
     return [id, { wins: sum.won / sum.fought, ...Object.fromEntries(['dealt', 'soaked', 'helped', 'turns'].map((k) => [k, sum[k] / sum.fought])) }];
@@ -104,7 +117,8 @@ const measure = async (stats, fights, seed) => {
    * strengths explain. That leaves only what is special about the two of them.
    */
   const beyond = (id, won, count, expected) => {
-    const extra = ALL.filter((other) => other !== id).map((other) => {
+    // Variants are only compared with the others, not the others with them.
+    const extra = ALL.filter((other) => other !== id && !VARIANT_IDS.includes(other) && !(GUESTS.includes(other) && GUESTS.includes(id))).map((other) => {
       const at = indexOf[id] * SIZE + indexOf[other];
       return { other, by: won[at] / count[at] - expected(now[id].wins, now[other].wins) };
     });
@@ -121,7 +135,7 @@ const measure = async (stats, fights, seed) => {
 
 /** A partner or matchup is only worth telling when it is this far beyond chance. */
 const NOTABLE = 0.02;
-const SAVED_FIGHTS = 250_000;
+const [SAVED_FIGHTS, SAVED_EACH] = [95_000, 15_000];
 
 /** The numbers behind the tier list, strongest first. */
 const save = (now, pair) => {
@@ -147,8 +161,8 @@ const save = (now, pair) => {
  */
 
 export const MEASURED = {
-  fingerprint: '${fingerprint()}',
-  fights: ${SAVED_FIGHTS},
+  fingerprint: '${tierFingerprint()}',
+  fights: ${SAVED_FIGHTS + GUESTS.length * SAVED_EACH},
   pair: ${pair.toFixed(1)},
   pets: {
 ${rows.join('\n')}
@@ -164,9 +178,10 @@ async function report() {
   const stats = Object.fromEntries(ALL.map((id) => [id, { ...PET_STATS[id].stats }]));
 
   for (let round = 0; round < rounds; round += 1) {
-    const now = await measure(stats, 26_000, 100 + round);
+    // The guests change nobody else, so they wait until the field has nearly settled.
+    const now = await measure(stats, 30_000, round >= rounds - 2 ? 6000 : 0, 100 + round);
     for (const id of ALL) {
-      if (FOLLOWS[id]) continue;
+      if (FOLLOWS[id] || Number.isNaN(now[id].wins)) continue;
       const off = PET_STATS[id].power - powerOf(now[id].wins);
       // About 1% on all four is worth 1% more wins. Careful steps, so neighbours can settle too.
       const step = Math.max(-0.09, Math.min(0.09, off * POINT * 0.75));
@@ -176,7 +191,8 @@ async function report() {
   }
   for (const id of ALL) for (const key of Object.keys(EVEN)) stats[id][key] = Math.round(stats[id][key]);
 
-  const [now, pairs] = [await measure(stats, saving ? SAVED_FIGHTS : 60_000, 9000), await inWorkers('pair', saving ? 24_000 : 9000, 500, stats)];
+  const now = await (saving ? measure(stats, SAVED_FIGHTS, SAVED_EACH, 9000) : measure(stats, 40_000, 6000, 9000));
+  const pairs = await inWorkers(split('pair', saving ? 12_000 : 8000, 500, { stats }));
   console.log(`\nPOWER  average ${AVERAGE.toFixed(1)}, one point is ${POINT * 100}% more wins`);
   console.log(`  ${''.padEnd(20)}target  power   wins    dealt  soaked  helped  turns`);
   for (const id of ALL) {

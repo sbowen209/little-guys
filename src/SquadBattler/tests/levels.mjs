@@ -9,7 +9,7 @@
  *   1. PETS   one pet raised to level 2, 3 and 4 while the other nine stay at level 1, in the same
  *             fights each time. `a level` is what one is worth in points of power (4% more wins)
  *   2. TEAMS  a lord's first two teams, everyone in them at one level and no Ace, against five
- *             random farm pets at their own levels, seated sensibly. The lord's share of fights won
+ *             random farm pets at their own levels, seated where they do best (seating.mjs). The lord's share of fights won
  */
 
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -18,12 +18,12 @@ import { PET_IDS } from '../data/pets.js';
 import { teamSlots } from '../data/enemies.js';
 import { LORDS } from '../data/lords.js';
 import { PET_STATS } from '../data/stats.js';
-import { ALL, POINT, mixer, runJobs } from './mixed.mjs';
+import { ALL, FIELD, POINT, mixer, runJobs } from './mixed.mjs';
 
 const LEVELS = [1, 2, 3, 4];
 const TEAM_LEVELS = [1, 2, 3, 4, 5, 6];
-/** These two are meant to gain more than the rest, by 15 to 25%. Everyone else, within 20% of the average. */
-const FAST = { birthday_phoenix: 1.2, fruit_punch: 1.2 };
+/** These two are meant to gain about half as much again as the rest (the owner). Everyone else, within 20% of the average. */
+const FAST = { birthday_phoenix: 1.5, fruit_punch: 1.5 };
 const SPREAD = 0.2;
 /** The four lords whose teams should be close to the farm pets' at level 3. */
 const LOWEST = 4;
@@ -34,12 +34,11 @@ const JOBS = {
   /** How many fights this pet's team wins with it at each level. */
   raise({ id, fights, from, growth }) {
     for (const [pet, by] of Object.entries(growth)) unitDef(pet).growth = by;
-    const { seed, shuffled, stand } = mixer(from);
-    const others = ALL.filter((other) => other !== id);
+    const { seed, drawTeams, stand } = mixer(from);
     const won = LEVELS.map(() => 0);
     for (let i = 0; i < fights; i += 1) {
-      const ids = shuffled(others);
-      const [teamA, teamB, fightSeed] = [stand([id, ...ids.slice(0, 4)]), stand(ids.slice(4, 9)), seed()];
+      const [first, second] = drawTeams(FIELD, [id]);
+      const [teamA, teamB, fightSeed] = [stand(first), stand(second), seed()];
       LEVELS.forEach((level, k) => {
         teamA[0].level = level;
         won[k] += simulate({ teamA, teamB, seed: fightSeed, record: false }).winner === 0;
@@ -98,7 +97,7 @@ async function reportPets() {
   for (const id of [...ALL].sort((a, b) => now[b].gain - now[a].gain)) {
     const { wins, gain } = now[id];
     const share = gain / usual;
-    const [low, high] = FAST[id] ? [1.15, 1.25] : [1 - SPREAD, 1 + SPREAD];
+    const [low, high] = FAST[id] ? [1.35, 1.65] : [1 - SPREAD, 1 + SPREAD];
     const verdict = share < low ? 'too little' : share > high ? 'too much' : FAST[id] ? 'meant to gain more' : '';
     console.log(`  ${unitDef(id).name.padEnd(20)}${gain.toFixed(2).padStart(6)}   ${`${share >= 1 ? '+' : '−'}${Math.abs((share - 1) * 100).toFixed(0)}%`.padStart(9)}          ${growth[id].toFixed(2).padStart(5)}   ${wins.map(pct).join(' ')}   ${verdict}`);
   }

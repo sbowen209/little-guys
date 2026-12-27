@@ -1,5 +1,5 @@
 /**
- * How the pets of Konga fight: a mark for what each attack does to whoever it hits, and a passage for
+ * How the pets of Konga fight, and the farm pets since they got moves of their own: a mark for what each attack does to whoever it hits, and a passage for
  * what crosses the sand. looks.js says which move has which, and Fx.jsx draws them over the units.
  * What comes out of the ground is in Behind.jsx, behind the units.
  *
@@ -9,8 +9,9 @@
  */
 
 import { MINIONS } from '../data/minions.js';
+import { unitDef } from '../rules/simulate.js';
 import { Sprite } from './Parts.jsx';
-import { CHUNK, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, HEART, INK, LEAF, PLATE, QUILL, SPARKLE, TUFT, around, hexagon, range, star } from './shapes.js';
+import { CHUNK, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, INK, LEAF, PARTY, PLATE, QUILL, SPARKLE, TUFT, VENOM, around, hexagon, range, star } from './shapes.js';
 
 /* ── SHARED PIECES ───────────────────────────────────────────────── */
 
@@ -78,11 +79,47 @@ const Hooks = () => [false, true].map((far) => (
   </g>
 ));
 
+const SPLAT = 'M90 30C97 50 107 38 114 48 117 60 137 50 136 65 132 79 152 82 142 95 130 104 140 122 125 124 112 120 108 142 95 137 85 130 73 147 65 134 63 120 40 129 41 112 46 100 26 94 38 82 51 77 40 57 55 55 70 59 66 39 78 42 85 45 86 38 90 30ZM90 66C76 64 66 76 68 90 66 104 80 112 92 110 106 112 114 100 111 88 114 74 102 64 90 66Z';
+/** A wisp of the dark. */
+const WISP = 'M-9 9C-13-6-1-16 11-12 3-8-1-1 3 8-1 13-7 13-9 9Z';
+/** Something that comes up out of the ground on both sides, takes hold and pulls. */
+const Talons = () => [false, true].map((far) => (
+  <g key={far} transform={far ? 'matrix(-1 0 0 1 180 0)' : undefined}>
+    <g className="fm-talons" stroke={FIRE.edge} strokeWidth="6" strokeLinejoin="round">
+      <path d="M-4 188C-14 148-10 116 10 92L30 104C18 128 18 156 28 188Z" fill="#4a1206" />
+      {[[8, 96, -8, 1], [20, 104, 16, 1.08], [26, 122, 42, 0.92]].map(([x, y, turn, size]) => <path key={y} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`} d="M-9 8C-10-14 2-38 30-46 20-30 18-12 14 8Z" fill={FIRE.outer} />)}
+      <path d="M4 176C-2 150 2 126 14 110" fill="none" stroke={FIRE.inner} strokeWidth="5" strokeLinecap="round" />
+    </g>
+  </g>
+));
+
 /* ── MARKS ───────────────────────────────────────────────────────── */
 
 const MARKS = {
-  /** Fruit Punch: one heavy blow. */
-  punch: () => <Pow points={8} near={46} fill="#f43f5e" />,
+  /** Squash: one heavy blow, in shadow, or in gold once it is a Super Simian. */
+  punch: () => <><Pow points={8} near={46} fill="currentColor" /><Scatter shape={WISP} count={6} far={90} size={1.2} fill={['currentColor', '#2b1746']} /></>,
+  /** Its special: everything it has, straight through. */
+  pawnch: () => (
+    <>
+      <g className="fm-streaks" fill="#fffaf0" stroke={INK} strokeWidth="4" strokeLinejoin="round">{[[34, 118], [62, 150], [92, 172], [122, 146], [150, 112]].map(([y, far], i) => <path key={y} d={`M${-96 + i * 6} ${y}L${far} ${y - 5}L${far + 16} ${y}L${far} ${y + 5}Z`} style={{ '--n': i }} />)}</g>
+      <Pow points={13} far={108} near={76} open={64} fill="currentColor" />
+      <Scatter shape={CHUNK} count={9} far={112} size={1.4} fill={['#c79a5c', '#8f6a39', 'currentColor']} />
+    </>
+  ),
+  /** Fuzzy: teeth out of the dark. */
+  maul: () => <><Jaws gum="#2b1746" tooth="#f3ecff" mouth="canine" size={0.88} /><Scatter shape={WISP} count={6} far={88} size={1.15} fill={['#6d3fe0', '#2b1746']} /></>,
+  /** Its special: the bite, three claws, and what was their armour. */
+  rending: () => <><Jaws gum="#2b1746" tooth="#f3ecff" mouth="canine" size={0.98} turn={-14} /><g style={{ '--at': '0.3s' }} className="fm-late"><Rakes count={3} colour="#fff" edge="#7c3aed" /></g><Scatter shape={PLATE} count={7} far={104} size={1.25} fill={['#e2e8f0', '#94a3b8', '#64748b']} stroke="#1e293b" spin={320} /></>,
+  /** Fluffy: fire on every side. */
+  scorch: () => <><g className="fx-pow">{range(8).map((i) => <g key={i} transform={`rotate(${i * 45 + 12} 90 90) translate(90 ${i % 2 ? 34 : 24}) scale(${i % 2 ? 1.3 : 1.75})`} stroke={FIRE.edge} strokeWidth="2.800" strokeLinejoin="round"><path d={FLAME} fill={FIRE.outer} /><path d={FLAME_IN} fill={FIRE.inner} stroke="none" /></g>)}</g><Scatter shape={SPARKLE} count={5} far={92} size={0.9} fill={[FIRE.core, FIRE.inner]} stroke={FIRE.edge} /></>,
+  /** Its special: something has hold of it. */
+  dragged: Talons,
+  /** Syrup: it sticks, and it fizzes. */
+  venomous: () => <><path className="fx-splat" d={SPLAT} fill={VENOM.body} fillRule="evenodd" stroke={VENOM.edge} strokeWidth="6" strokeLinejoin="round" /><g className="fx-splat" fill={VENOM.light} stroke={VENOM.edge} strokeWidth="3.500">{[[56, 70, 8], [122, 68, 6], [118, 116, 9], [66, 118, 6], [50, 96, 5]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g><Scatter shape={DROPLET} count={7} far={94} size={1.2} fill={[VENOM.body, VENOM.light]} stroke={VENOM.edge} /></>,
+  /** Sprinkles: a ring of every colour. */
+  sparkled: () => <><g className="fx-pow" fill="none"><circle cx="90" cy="90" r="62" stroke={INK} strokeWidth="37" />{PARTY.map((hex, i) => <circle key={hex} cx="90" cy="90" r={76 - i * 5.400} stroke={hex} strokeWidth="5.800" />)}</g><Scatter shape={SPARKLE} count={8} far={96} size={1.15} fill={PARTY} /></>,
+  /** Foxy: a diamond, and hearts for whoever falls for it. */
+  charmed: () => <><path className="fx-pow" d="M90 8 142 90 90 172 38 90ZM90 50 64 90 90 130 116 90Z" fill="#ff4fa0" fillRule="evenodd" stroke="#6b0f45" strokeWidth="6" strokeLinejoin="round" /><Scatter shape={HEART} count={6} far={90} size={0.9} fill={['#ff9fd2', '#c084fc', '#ffd6ea']} stroke="#6b0f45" spin={40} /></>,
   /** Punchadillo: a quick one, all sparks. */
   jab: () => <><Pow points={13} far={72} near={52} open={42} fill="#ffb020" /><Scatter shape={SPARKLE} count={5} far={86} fill="#fff27a" /></>,
   /** Cerberus: a mouth on fire. */
@@ -101,10 +138,24 @@ const MARKS = {
   pop: () => <><g className="fx-pow" fill="none" strokeLinecap="round"><circle cx="90" cy="90" r="66" stroke="#12324a" strokeWidth="13" strokeDasharray="46 23" /><circle cx="90" cy="90" r="66" stroke="currentColor" strokeWidth="6.500" strokeDasharray="46 23" /><path d="M52 62Q64 44 84 40" stroke="#fff" strokeWidth="7" /></g><Scatter shape={DROPLET} count={7} far={90} size={1.15} fill={['currentColor', '#fff']} stroke="#12324a" /></>,
   /** Ironback Badger: claws like steel, and plates that ring. */
   steel: () => <><g transform="rotate(-24 90 90)"><Rakes count={4} colour="#eef4fa" edge="#475569" /></g><Scatter shape={PLATE} count={5} far={88} size={1.1} fill={['#cbd5e1', '#94a3b8']} stroke="#334155" /></>,
+  /** Man Boar Pig: a whole pet, at full speed. The largest burst there is. */
+  bowled: () => <><Pow points={15} far={128} near={88} open={66} fill="#fff7e8" /><Pow points={15} far={108} near={78} open={62} fill="#ff8a3c" /><Scatter shape={CHUNK} count={11} far={128} size={1.6} fill={['#c79a5c', '#8f6a39', '#fff7e8']} spin={320} /></>,
+  /** Honey Badger: a cell of comb that bursts, and honey everywhere. */
+  honeyed: () => <><path className="fx-pow" d="M90 8 161 49V131L90 172 19 131V49ZM90 46 52 68V112L90 134 128 112V68Z" fill={HONEY.body} fillRule="evenodd" stroke={HONEY.edge} strokeWidth="6" strokeLinejoin="round" /><Scatter shape={DROPLET} count={8} far={94} size={1.35} fill={[HONEY.body, HONEY.light, HONEY.dark]} stroke={HONEY.edge} /></>,
   /** Solar Mane: a small sun, open in the middle. */
   sunburst: () => <><g className="fx-pow" strokeLinejoin="round"><path d={`${star(14, 88, 60, 0.1)}M90 48a42 42 0 1 0 .1 0Z`} fill={FIRE.inner} fillRule="evenodd" stroke={FIRE.edge} strokeWidth="6" /><circle cx="90" cy="90" r="49" fill="none" stroke={FIRE.core} strokeWidth="6" /></g><Scatter shape={SPARKLE} count={5} far={92} size={1.1} fill={[FIRE.core, FIRE.outer]} stroke={FIRE.edge} /></>,
   /** Royal Grouse and its Goons: the point of a leek, and bits of green. */
   speared: () => <><g className="fx-tusks" stroke="#1f4a17" strokeWidth="6" strokeLinejoin="round"><path d="M0 72C52 70 108 76 176 90 108 104 52 110 0 108 18 96 18 84 0 72Z" fill="#7ed957" /><path d="M12 82C60 82 104 86 146 90 104 94 60 98 12 98Z" fill="#f4fbe6" stroke="none" /></g><Scatter shape={LEAF} count={6} far={90} size={1.15} fill={['#4d9b3a', '#b6ef8a', '#f4fbe6']} stroke="#1f4a17" /></>,
+  /** Jackalope: two feet at once, and off again. */
+  thump: () => <><Pow points={10} far={78} near={52} open={42} fill="#e2fbff" /><Scatter shape={TUFT} count={6} far={92} size={1.35} fill={['#fffaf0', '#e9cf9c', '#bfeaf5']} spin={120} /></>,
+  /** Clay Pigeon: a clay disc, in pieces. */
+  shard: () => <><g className="fx-pow" fill="none"><circle cx="90" cy="90" r="60" stroke={INK} strokeWidth="33" strokeDasharray="50 12.800" /><circle cx="90" cy="90" r="60" stroke="#f08a3c" strokeWidth="21" strokeDasharray="44 18.800" strokeDashoffset="-3" /><circle cx="90" cy="90" r="60" stroke="#ffc08a" strokeWidth="5" strokeDasharray="44 18.800" strokeDashoffset="-3" /></g><Scatter shape={CHUNK} count={7} far={94} size={1.35} fill={['#f08a3c', '#c75f1c', '#ffc08a']} spin={280} /></>,
+  /** Cockatrice: a crust of stone that cracks as it sets. */
+  stoned: () => <><path className="fx-pow" d={`${star(9, 86, 62, 0.3)}${star(9, 52, 40, 0.1)}`} fill="#a8a29e" fillRule="evenodd" stroke={INK} strokeWidth="6" strokeLinejoin="round" /><Scatter shape={CHUNK} count={6} far={90} size={1.2} fill={['#d6d3d1', '#8a837c', '#b9b48a']} /></>,
+  /** Its special: the last thing they see. */
+  gazed: () => <><g className="fx-pow" strokeLinejoin="round"><path d="M4 90C34 40 62 24 90 24S146 40 176 90C146 140 118 156 90 156S34 140 4 90ZM26 90C46 124 68 138 90 138S134 124 154 90C134 56 112 42 90 42S46 56 26 90Z" fill="#facc15" fillRule="evenodd" stroke={INK} strokeWidth="6" /><path d="M90 52C100 74 100 106 90 128 80 106 80 74 90 52Z" fill={INK} /></g><Scatter shape={CHUNK} count={6} far={96} size={1.25} fill={['#d6d3d1', '#8a837c']} /></>,
+  /** Stellar Peacock: a star that opens. */
+  starlit: () => <><path className="fx-pow" d="M90 4 108 72 176 90 108 108 90 176 72 108 4 90 72 72ZM90 56 82 82 56 90 82 98 90 124 98 98 124 90 98 82Z" fill="#8be9ff" fillRule="evenodd" stroke="#12476b" strokeWidth="6" strokeLinejoin="round" /><Scatter shape={SPARKLE} count={7} far={92} size={1.1} fill={['#fff', '#f0abfc', '#8be9ff']} stroke="#12476b" /></>,
   /** Terror Terrier: it bites and does not let go. */
   chomp: () => <g className="fx-shake"><Jaws gum="#7c3aed" mouth="canine" size={0.84} /></g>,
   /** Gnollbacabra: crooked yellow teeth. */
@@ -119,7 +170,9 @@ const MARKS = {
   grab: Hooks,
   /** Gore Boar: two gashes, all the way through. */
   tusks: () => <g className="fx-tusks" fill="#fffaf0" stroke="#a3142b" strokeWidth="7" strokeLinejoin="round"><path d="M2 74C54 80 112 70 172 42 122 80 62 96 2 86Z" /><path d="M2 118C54 112 112 118 172 142 118 136 58 136 2 130Z" /></g>,
-  /** Malady Mallard: three quick pecks, and a few feathers. */
+  /** Disaster Duck: three quick pecks, and a few feathers. */
+  /** Darkwing Duck: pecks out of the dark, and feathers with a violet edge. */
+  nightpeck: () => <>{[[58, 60], [124, 82], [76, 124]].map(([x, y], i) => <g key={y} transform={`translate(${x} ${y})`}><path className="fx-tap" d={SPARKLE} fill="#c084fc" stroke="#1e0b36" strokeWidth="2.400" strokeLinejoin="round" style={{ '--n': i }} /></g>)}<Scatter shape={FEATHER} count={7} far={92} size={1.4} fill={['#3b1a63', '#7c3aed', '#1e0b36']} stroke="#c084fc" spin={260} /></>,
   peck: () => <>{[[60, 62], [122, 84], [74, 122]].map(([x, y], i) => <g key={y} transform={`translate(${x} ${y})`}><path className="fx-tap" d={SPARKLE} fill="#ffc02e" stroke={INK} strokeWidth="2.200" strokeLinejoin="round" style={{ '--n': i }} /></g>)}<Scatter shape={FEATHER} count={4} far={84} size={1.3} fill={['#fff', '#f1d9d9']} spin={260} /></>,
   /** Emboar: it goes straight through, and the fire comes out on the other side. */
   flare: () => <g className="fx-flare">{[[14, 1.4], [166, 1.4], [46, 1.8], [134, 1.8], [90, 2.4]].map(([turn, size]) => <g key={turn} transform={`rotate(${turn} 74 92) translate(74 ${66 - size * 10}) scale(${size * 0.82} ${size})`} stroke={FIRE.edge} strokeWidth={5 / size} strokeLinejoin="round"><path d={FLAME} fill={FIRE.outer} /><path d={FLAME_IN} fill={FIRE.inner} stroke="none" /></g>)}</g>,
@@ -134,8 +187,8 @@ const MARKS = {
   /** Mosstiff: a ball of moss, that sticks in clumps. */
   moss: () => <><g className="fx-splat">{[[54, 74, 0.86, -20], [126, 62, 0.78, 30], [100, 126, 1.05, 8]].map(([x, y, size, turn]) => <g key={x} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}><path d="M0-32C12-34 18-24 28-22 38-14 30-4 36 6 34 20 22 20 14 30 2 36-6 26-18 28-32 26-28 12-36 4-38-10-26-12-24-24-14-34-8-28 0-32Z" fill="#4d9b3a" stroke="#1f4a17" strokeWidth="6" strokeLinejoin="round" /><path d="M-18-6c2-10 14-12 18-4M4 12c4-8 16-6 16 2M-14 14c2-5 8-5 11-1" fill="none" stroke="#a5e07c" strokeWidth="5" strokeLinecap="round" /></g>)}</g><Scatter shape={LEAF} count={6} far={90} size={1.2} fill={['#7ed957', '#b6ef8a']} stroke="#1f4a17" /></>,
   /** Milk Truck: a splash. */
-  milk: () => <><path className="fx-splat" d="M90 30C97 50 107 38 114 48 117 60 137 50 136 65 132 79 152 82 142 95 130 104 140 122 125 124 112 120 108 142 95 137 85 130 73 147 65 134 63 120 40 129 41 112 46 100 26 94 38 82 51 77 40 57 55 55 70 59 66 39 78 42 85 45 86 38 90 30ZM90 66C76 64 66 76 68 90 66 104 80 112 92 110 106 112 114 100 111 88 114 74 102 64 90 66Z" fill="#fff" fillRule="evenodd" stroke="#7f8fb8" strokeWidth="6" strokeLinejoin="round" /><Scatter shape={DROPLET} count={7} far={94} size={1.25} fill="#fff" stroke="#7f8fb8" /></>,
-  /** Weasel Wheeler: the dark curls in. */
+  milk: () => <><path className="fx-splat" d={SPLAT} fill="#fff" fillRule="evenodd" stroke="#7f8fb8" strokeWidth="6" strokeLinejoin="round" /><Scatter shape={DROPLET} count={7} far={94} size={1.25} fill="#fff" stroke="#7f8fb8" /></>,
+  /** Weasler: the dark curls in. */
   shadow: () => <g className="fx-swirl" fill="#4c1d95" stroke={INK} strokeWidth="5" strokeLinejoin="round">{range(5).map((i) => <path key={i} transform={`rotate(${i * 72} 90 90)`} d="M88 92C90 54 124 34 158 46 126 54 112 74 98 96Z" />)}<circle cx="90" cy="90" r="13" fill="#c4b5fd" /></g>,
   /** Quillbacabra: they stay in. */
   quilled: () => range(5).map((i) => <g key={i} transform={`translate(${66 + (i % 3) * 26} ${66 + Math.floor(i / 3) * 40}) scale(1.150)`}><path className="fx-stick" d="M0 0-58-7-70 0-58 7Z" fill={QUILL.light} stroke={QUILL.edge} strokeWidth="4" strokeLinejoin="round" style={{ '--n': i }} /></g>),
@@ -153,6 +206,7 @@ export const Strike = ({ kind }) => MARKS[kind]();
 const LOBBED = {
   rock: <path d="M6 26 2 12 14 2 30 4 38 16 34 30 20 36Z" fill="#a08d78" stroke={INK} strokeWidth="4" strokeLinejoin="round" />,
   moss: <><circle cx="20" cy="20" r="16" fill="#4d9b3a" stroke="#1f4a17" strokeWidth="4" /><path d="M8 14c6 4 10 0 12-6M22 32c0-6 6-10 12-9M10 26c4-2 8 0 10 4" fill="none" stroke="#a5e07c" strokeWidth="4" strokeLinecap="round" /></>,
+  glob: <g stroke={VENOM.edge} strokeWidth="4" strokeLinejoin="round"><path d="M20 1C28 8 40 12 38 24 36 38 22 40 13 36 2 32 1 20 7 12 11 7 16 8 20 1Z" fill={VENOM.body} /><circle cx="15" cy="17" r="5" fill={VENOM.light} strokeWidth="2.500" /><circle cx="27" cy="27" r="3.500" fill={VENOM.light} strokeWidth="2.500" /></g>,
   milk: <><path d="M20 2C30 14 36 20 36 26A16 14 0 0 1 4 26C4 20 10 14 20 2Z" fill="#fff" stroke="#7f8fb8" strokeWidth="4" /><path d="M12 26c0 5 4 7 8 7" fill="none" stroke="#c9d3ea" strokeWidth="4" strokeLinecap="round" /></>,
 };
 /** Something thrown, in a curve. */
@@ -172,6 +226,36 @@ function Hearts({ from, to }) {
 const Bubble = ({ colour }) => <><circle r="15" fill={colour} fillOpacity="0.4" stroke="#12324a" strokeWidth="2.600" /><circle r="12.500" fill="none" stroke={colour} strokeWidth="2.600" /><path d="M-7.500-4C-6-8-3-9.500 0-9.500" fill="none" stroke="#fff" strokeWidth="2.800" strokeLinecap="round" /></>;
 function Bubbles({ beat, from, to }) {
   return <span className="fx-shade" style={{ left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px` }}><svg className="is-floating" viewBox="-18 -16 36 32"><Bubble colour={beat.move.tint} /></svg></span>;
+}
+/** Something that flies straight, with its tail behind it. Drawn pointing right, its head at 0 0. */
+const Straight = ({ from, to, children }) => (
+  <svg className="fm-comet" viewBox="-150 -40 190 80" style={{ left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px`, '--turn': `${Math.atan2(to.y - from.y, to.x - from.x)}rad` }} strokeLinejoin="round">{children}</svg>
+);
+/** Fluffy: a bolt of fire. */
+const Comet = (props) => <Straight {...props}><path d="M34 0C34 20 14 30-8 28-34 30-44 16-70 22-58 10-88 8-118 10-92 0-100-4-124-14-92-10-72-16-62-26-46-16-30-30-6-28 16-30 34-20 34 0Z" fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="5" /><path d="M26 0C26 14 10 20-8 18-28 18-40 8-68 8-54 0-64-4-78-8-48-10-30-20-8-18 10-20 26-14 26 0Z" fill={FIRE.inner} /><circle cx="6" r="11" fill={FIRE.core} /></Straight>;
+/** Sprinkles: a star that pulls a rainbow along. */
+const Rainbow = (props) => <Straight {...props}><path d="M0-23H-142L-122 0-142 23H0Z" fill={INK} />{PARTY.map((hex, i) => <path key={hex} d={`M0 ${-18 + i * 6}H${-128 + Math.abs(i - 2.5) * -3}V${-12 + i * 6}H0Z`} fill={hex} />)}<circle r="27" fill="#fffaf0" stroke={INK} strokeWidth="5" /><path d="M0-19 5-6 18-6 8 3 12 16 0 8-12 16-8 3-18-6-5-6Z" fill="#ffd23f" stroke={INK} strokeWidth="3" /></Straight>;
+/** Stellar Peacock: a ray that thins out behind its star. */
+const Starlight = (props) => <Straight {...props}><path d="M4-15-146-3V3L4 15Z" fill="#8be9ff" stroke="#12476b" strokeWidth="4" /><path d="M4-7-120-1V1L4 7Z" fill="#fff" /><path d="M8-32 16-8 38 0 16 8 8 32 0 8-22 0 0-8Z" fill="#fff" stroke="#12476b" strokeWidth="4.500" /></Straight>;
+/** Cockatrice: puffs of stone dust that swell on their way to every cell it breathes on. */
+function Plume({ arena, beat, from }) {
+  const cells = beat.cells.map((cell) => arena.centre(beat.cellSide, cell));
+  return range(12).map((i) => {
+    const to = cells[i % cells.length];
+    const [dx, dy] = [((i * 37) % 64) - 32, ((i * 23) % 44) - 22];
+    return <i key={i} className="nw-puff" style={{ left: from.x, top: from.y - 34, '--tx': `${to.x + dx - from.x}px`, '--ty': `${to.y + dy + 20 - from.y}px`, '--late': `${(i * 0.017).toFixed(3)}s`, '--tone': ['#b9b48a', '#8d8a78', '#d6d2b4'][i % 3] }} />;
+  });
+}
+/** Foxy: it floats across, and turns as it goes. */
+function Charm({ from, to }) {
+  return <span className="fx-shade" style={{ left: from.x, top: from.y - 20, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px` }}><svg className="is-floating" viewBox="-18 -18 36 36"><path d={GEM} fill="#ff4fa0" fillRule="evenodd" stroke="#6b0f45" strokeWidth="2.600" strokeLinejoin="round" /></svg></span>;
+}
+/** Fuzzy's own shadow, twice, one on each side of it. They are there first. */
+function Pack({ beat, byUid, from, to }) {
+  const { id, side } = byUid.get(beat.actor);
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const long = Math.hypot(dx, dy) || 1;
+  return [-1, 1].map((way) => <span key={way} className="fm-shadow" style={{ left: from.x, top: from.y, '--ox': `${((-dy / long) * way * 92).toFixed(0)}px`, '--oy': `${((dx / long) * way * 62).toFixed(0)}px`, '--tx': `${(dx * (1 - 60 / long)).toFixed(0)}px`, '--ty': `${(dy * (1 - 60 / long)).toFixed(0)}px`, '--late': `${way > 0 ? 0.06 : 0}s` }}><Sprite def={unitDef(id)} side={side} /></span>);
 }
 /** Lovey's special: a large one, that comes down on the free cell. */
 function Bomb({ beat, from, to }) {
@@ -262,6 +346,9 @@ const PASSAGES = {
   rock: ({ from, to }) => <Lob from={from} to={to} kind="rock" />,
   moss: ({ from, to }) => <Lob from={from} to={to} kind="moss" />,
   milk: ({ from, to }) => <Lob from={from} to={to} kind="milk" />,
+  glob: ({ from, to }) => <Lob from={from} to={to} kind="glob" />,
+  plume: Plume, starlight: Starlight,
+  comet: Comet, rainbow: Rainbow, charm: Charm, pack: Pack,
   volley: Volley, shade: Shade, heart: Hearts, bubble: Bubbles, bomb: Bomb, goose: Goose, lance: Lance, sonar: Sonar, shell: Shell, gloves: Gloves, siphon: Siphon,
 };
 export function Passage({ kind, arena, beat, byUid }) {

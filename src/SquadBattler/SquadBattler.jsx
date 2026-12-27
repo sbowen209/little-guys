@@ -10,8 +10,10 @@ import { cleanSave } from './cloud/saveData.js';
 import { useCloudSave } from './cloud/useCloudSave.js';
 import { useCodex } from './codex/useCodex.js';
 import { useLeagueStore } from './useLeagueStore.js';
+import { useWorkshop } from './useWorkshop.js';
 import { PAGES, pageOf } from './routes.js';
 import SingleFights from './SingleFights.jsx';
+import FreeBuild from './FreeBuild.jsx';
 import League from './League.jsx';
 import NavBar from './ui/NavBar.jsx';
 import HomeScreen from './ui/HomeScreen.jsx';
@@ -22,6 +24,7 @@ import UnitsScreen from './ui/UnitsScreen.jsx';
 import './ui/squad.css';
 import './ui/pages.css';
 import './ui/mvp.css';
+import './ui/build.css';
 
 const SAVE_KEY = 'squad_battler_v2';
 
@@ -44,6 +47,8 @@ const addFight = (tally, id, won) => {
 };
 
 export default function SquadBattler({ onBack }) {
+  // First of all, because it puts your own versions of the lords in the league that everything else reads.
+  const workshop = useWorkshop();
   const [saved, setSaved] = useState(load);
   const league = useLeagueStore();
   const codex = useCodex();
@@ -101,7 +106,8 @@ export default function SquadBattler({ onBack }) {
       <div className="sq-root" key={visit}>
         {page === 'home' && <HomeScreen saved={saved} open={league.open} entries={codex.entries} onGo={go} onChallenge={challenge} onLeave={onBack} cloudStatus={cloudStatus} />}
         {page === 'fights' && <SingleFights saved={saved} onChange={(patch) => change(() => patch)} onCount={countFight} onSave={codex.add} onRecap={openRecap} />}
-        {page === 'league' && <League store={league} results={saved.league} entries={codex.entries} challenge={about} onSave={saveMatch} onReset={reset} onRecap={openRecap} shared={Boolean(cloudStatus)} />}
+        {page === 'build' && <FreeBuild workshop={workshop} />}
+        {page === 'league' && <League store={league} workshop={workshop} results={saved.league} entries={codex.entries} challenge={about} onSave={saveMatch} onReset={reset} onRecap={openRecap} shared={Boolean(cloudStatus)} />}
         {page === 'codex' && <CodexScreen codex={codex} first={about} />}
         {page === 'tiers' && <TierScreen onOpen={(id) => go('units', id)} />}
         {page === 'rules' && <RulesScreen onOpen={(id) => go('units', id)} />}

@@ -4,7 +4,13 @@
  * free of React so the balance report can say how long fights last.
  */
 
+/** Moments that need longer than others of their kind to be seen. */
+const LONG = { 'Super Simian': 2100, 'Rainbow Reincarnation': 1700, 'Back from Perdition': 1150, 'Fight Never Ends': 950, 'Down for good': 700, 'Sent flying': 620, 'Knocked into': 800, Outfoxed: 1050, 'Friendly Fire': 1050, 'Comes forward': 760, 'Locks eyes': 850, Grabs: 820, Throws: 640, 'Bounces back': 800, 'Target Practice': 800 };
+const LONG_SPECIAL = { hades: 1500, pawnch: 1050, swamp: 1250, beam: 1250, gaze: 1250, road: 1250, flaps: 1150, hurl: 1100 };
+
 export const holdFor = (beat) => {
+  if (beat.type === 'effect' && LONG[beat.name]) return LONG[beat.name];
+  if (beat.type === 'impact' && beat.special && LONG_SPECIAL[beat.move.vfx]) return LONG_SPECIAL[beat.move.vfx];
   switch (beat.type) {
     // Stagnation takes a moment to read, above all the first time.
     case 'round': return !beat.stagnation?.level ? 650 : beat.stagnation.level === 1 ? 2400 : 1250;
