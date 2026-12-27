@@ -10,7 +10,10 @@
  *     mounts: [{ pose, journey, step, statuses, slowed, charged, strides }]   for both
  *       journey   { from, to, time, ease } in steps (course.js), or null
  *       What is on a mount changes once the dice have landed, not while they roll, or it would tell the result
- *     throwing    { key, beat, landed, leaving, racers }, what the bubble shows, or null
+ *     trails      [[trail]]   for both, the way to its next goal, and for a moment the one it has just finished (trail.js)
+ *       trail     { key, goal, from, at, step, journey, wait, done, hit }: laid from the space `from`, `wait` milliseconds
+ *                 from now, and the mount is on `at`. `done` once it is over, and `hit` when the mount got there
+ *     throwing    { key, beat, landed, leaving, racers, trails }, what the bubble shows, or null
  *     since       the roll that a move, a leap or a fall comes from
  *     dice        a key for the dice in the bar: the same for as long as they are the same throw
  *     lasting     [{ key, beat }]   dust and words that may still be in the air
@@ -18,6 +21,7 @@
  */
 
 import { stepOf } from './course.js';
+import { goalOf } from '../rules/track.js';
 import { statusesOf } from './describe.js';
 import { travelTime } from './timing.js';
 
@@ -30,8 +34,27 @@ const EASE = { start: 'cubic-bezier(0.42, 0, 0.5, 1)', on: 'cubic-bezier(0.25, 0
 const LASTS = new Set(['over', 'fall', 'corner']);
 /** So many beats later nothing of it is left to see. */
 const LINGER = 3;
+const NONE = [];
 
 const signOf = ({ slowed, charged, resilient, strides }) => `${slowed} ${charged} ${resilient} ${strides}`;
+
+/** The trails of one mount in a scene. `was` is what it had, `now` and `before` the mount itself. */
+const trailsOf = (i, beat, side, was, now, before) => {
+  const { at, over } = beat.racers[side];
+  // Nobody sees where to go before the start, or after the finish.
+  const goal = beat.type === 'start' || beat.type === 'finish' ? null : goalOf({ at, over });
+  const journey = now.journey !== before?.journey ? now.journey : null;
+  const live = was.find((trail) => !trail.done);
+  const old = was.filter((trail) => trail.done && i - trail.done < LINGER);
+  if (live && goal?.at === live.goal.at) {
+    if (at === live.at) return old.length === was.length - 1 ? was : [...old, live];
+    return [...old, { ...live, at, step: now.step, journey, wait: 0 }];
+  }
+  const hit = at >= (live?.goal.at ?? Infinity);
+  const next = goal && { key: `${side}-${goal.at}`, goal, from: at, at, step: now.step, journey: null, wait: journey?.time ?? 0, done: 0, hit: false };
+  const list = [...old, ...(live ? [{ ...live, journey: journey ?? live.journey, done: i, hit }] : []), ...(next ? [next] : [])];
+  return list.length || was.length ? list : was;
+};
 
 export const scenesOf = (beats) => {
   const scenes = [];
@@ -65,15 +88,16 @@ export const scenesOf = (beats) => {
       return { pose, journey, step, sign, statuses: was?.sign === sign ? was.statuses : statusesOf(worn), slowed, charged, strides };
     });
 
+    const trails = [0, 1].map((side) => trailsOf(i, beat, side, last?.trails[side] ?? NONE, mounts[side], last?.mounts[side]));
     const afterRoll = type === 'move' && before.type === 'roll';
     const afterJump = before.type === 'jump' && (type === 'over' || type === 'fall');
     let throwing = null;
-    if (type === 'ready' || type === 'roll') throwing = { key: ready, beat, landed: type === 'roll', leaving: false, racers: beat.racers };
-    else if (type === 'jump') throwing = { key: i, beat, landed: true, leaving: false, racers: beat.racers };
+    if (type === 'ready' || type === 'roll') throwing = { key: ready, beat, landed: type === 'roll', leaving: false, racers: beat.racers, trails };
+    else if (type === 'jump') throwing = { key: i, beat, landed: true, leaving: false, racers: beat.racers, trails };
     else if (afterRoll || afterJump) throwing = { ...last.throwing, leaving: true };
 
     scenes.push({
-      mounts, throwing,
+      mounts, trails, throwing,
       since: type === 'move' ? roll : afterJump ? beats[jump] : type === 'roll' ? beat : undefined,
       dice: type === 'ready' ? `ready${i}` : type === 'jump' || afterJump ? `jump${jump}` : `roll${ready}`,
       lasting: beats.slice(Math.max(0, i - LINGER), i + 1).map((b, n, list) => ({ key: i - list.length + 1 + n, beat: b })).filter(({ beat: b }) => LASTS.has(b.type)),

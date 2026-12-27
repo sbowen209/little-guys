@@ -58,6 +58,18 @@ fixes for choosing heats.
   out. Only New rivals draws others, and it keeps your mounts and bets. The plan is kept on the device (`racing_plan_v1`), so a refresh does not lose it.
 - A circuit that is over closes when you go to another page. It is in the Codex.
 
+### How far to go, on the track
+Asked for on 2026-12-27: "a little more on track overlay", a measure from each mount to its next goal "with a number showing how many spaces they need to hit the
+breakpoint", "as well designed as possible". How it was done is not confirmed:
+- **A trail of studs lies in each mount's lane, one for every space** up to its next jump, turn, end of a turn or the finish. Yours is blue, the rival's red. Studs grow
+  towards the goal, and every fifth one from it is larger, so it reads like a tape measure.
+- **A sign at the goal has a picture of it and the number of spaces left.** As the mount runs, the studs go out under its hooves and the number counts down with them.
+  When it gets there the sign bursts, and a new trail runs out to the next goal.
+- The mount whose turn it is has the brighter trail. A sign that its mount would hide moves on past the goal, and a roll's bubble keeps clear of it.
+- A trail never tells a roll: it changes when the mount is off. The trails of a race are worked out in `scenes.js`, lie where `trail.js` says and are drawn in `Trail.jsx`.
+- On an upright phone the number in the top bar is gone, because the sign says it.
+- This is not the red and blue boxes from before: those showed what a roll could reach, and covered the sand.
+
 ## The best of two versions
 This is the version from `claude/mount-racing-d993e1`, for its race screen, its map, the plan of a circuit on one page and its pages.
 From `claude/mount-racing-1fbfeb` came: a record you type in is kept apart from races run, watching a race again, a colour for every number
@@ -151,6 +163,7 @@ All in Git Bash, from the repo root.
 | `save.test.mjs`, `circuit.test.mjs` | merging, lost connections, bad data, moving over from the old storage, odds and bets |
 | `codex.test.mjs` | adding up, the archive, and the Umbra chance of a heat |
 | `course.test.mjs`, `words.test.mjs` | the map on nine screens, and everything a race says |
+| `trail.test.mjs` | the trails: the right number, no hint of a roll, and in sight on every screen |
 | `scenes.test.mjs` | the pace, that turns overlap without a mount being put somewhere else, and that nothing tells a roll early |
 | `node src/Racing/tools/small-art.mjs` | run after adding or changing a mount's picture, or `art.test.mjs` fails |
 

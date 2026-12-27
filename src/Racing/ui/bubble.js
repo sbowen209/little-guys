@@ -12,12 +12,13 @@ const largest = 1.5;
 export const bubbleScale = (readouts) => Math.min(readouts, largest);
 
 const box = (x, y, wide, high) => ({ left: x - wide, right: x + wide, top: y - high, bottom: y + high });
-const bodyOf = ({ x, y, size }) => ({ left: x - 58 * size, right: x + 58 * size, top: y - TALL_AS * 1.08 * size, bottom: y + 14 * size });
-const shared = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+export const bodyOf = ({ x, y, size }) => ({ left: x - 58 * size, right: x + 58 * size, top: y - TALL_AS * 1.08 * size, bottom: y + 14 * size });
+/** How much of two boxes is the same. */
+export const shared = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 const outside = (a, course) => Math.max(0, 4 - a.left) + Math.max(0, a.right - course.width + 4) + Math.max(0, course.roof + 4 - a.top) + Math.max(0, a.bottom - course.floor + 4);
 
-/** The middle of the bubble. `me` and `other` are spots on the course (course.js). */
-export const bubbleSpot = (course, me, other) => {
+/** The middle of the bubble. `me` and `other` are spots on the course (course.js), and `signs` the boxes of what should stay in sight too. */
+export const bubbleSpot = (course, me, other, signs = []) => {
   const k = bubbleScale(course.readouts);
   const [wide, high] = [BUBBLE.wide * k, BUBBLE.high * k];
   const [body, theirs] = [me, other].map(bodyOf);
@@ -30,7 +31,7 @@ export const bubbleSpot = (course, me, other) => {
     ...[1, -1].flatMap((way) => [[me.x + way * side, body.top - high * 0.4], [me.x + way * side, body.bottom + high * 0.4]]),
   ].map(([x, y], order) => {
     const here = box(x, y, wide, high);
-    return { x, y, cost: shared(here, theirs) + shared(here, body) * 0.6 + outside(here, course) * 700 + order * 40 };
+    return { x, y, cost: shared(here, theirs) + shared(here, body) * 0.6 + signs.reduce((n, sign) => n + shared(here, sign), 0) * 1.4 + outside(here, course) * 700 + order * 40 };
   });
   return places.reduce((best, place) => (place.cost < best.cost ? place : best));
 };
