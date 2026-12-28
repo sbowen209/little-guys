@@ -14,5 +14,7 @@ export const DIFFICULTY = {
 };
 export const steps = (difficulty) => Object.entries(DIFFICULTY).filter(([at]) => difficulty >= Number(at)).map(([, step]) => step);
 export const extraPower = (difficulty) => steps(difficulty).reduce((sum, { power = 0 }) => sum + power, 0);
+/** What a step adds to those before it, in words. */
+export const saysAt = (step) => DIFFICULTY[step]?.says ?? (step ? 'Nothing new at this step.' : 'The Swamp as it is.');
 export const needsAFight = (difficulty) => difficulty >= 1;
 export const isTwice = (difficulty, level) => difficulty >= 2 && level >= 4;

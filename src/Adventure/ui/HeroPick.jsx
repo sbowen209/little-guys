@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { HEROES, PASSIVES, expFor } from '../data/heroes.js';
 import { HERO_IDS, standing } from '../rules/book.js';
+import Difficulty from './Difficulty.jsx';
 import { Carved, Medal, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
 import { HERO_ICONS, HERO_LOOKS } from './looks.js';
@@ -26,7 +27,7 @@ function Passives({ hero, size }) {
 }
 
 /** The front page: his clearing, with the five of them in it. The stage draws them, and these are the places you can press. */
-export default function HeroPick({ book, picked, setPicked, onPick, onCycle, onBack }) {
+export default function HeroPick({ book, picked, setPicked, onPick, onDifficulty, onShow, onBack }) {
   const { width, height, isNarrow, isLow } = useScreen();
   const places = useMemo(() => Object.entries(pickSpots(width, height)).map(([id, at]) => {
     const isPicked = id === picked;
@@ -43,7 +44,7 @@ export default function HeroPick({ book, picked, setPicked, onPick, onCycle, onB
       <header>
         <Round icon="back" label="Menu" onClick={onBack} />
         <Carved as="h1" size={isNarrow ? 58 : isLow ? 34 : 92}>The Swamp</Carved>
-        <div className="pk-cycle"><Round icon="book" label="This cycle, and everything brought home" onClick={onCycle} /><span>Cycle {book.cycle}<small>{left} left to climb</small></span></div>
+        <div className="pk-cycle"><Round icon="book" label="The record book" onClick={() => onShow('records')} /><Round icon="bag" label="This cycle, and everything brought home" onClick={() => onShow('cycle')} /><span>Cycle {book.cycle}<small>{left} left to climb</small></span></div>
       </header>
       <div role="radiogroup" aria-label="Who climbs?">
         {places.map(({ id, isPicked, style }) => <button key={id} type="button" role="radio" aria-checked={isPicked} aria-label={`${HEROES[id].name}, level ${book.heroes[id].level}, ${book.heroes[id].power} Power${WHY_NOT[standing(book, id)] ? `, ${WHY_NOT[standing(book, id)]}` : ''}`} className="pk-hero" style={style} onClick={() => setPicked(id)} />)}
@@ -59,6 +60,7 @@ export default function HeroPick({ book, picked, setPicked, onPick, onCycle, onB
         </div>
         <Passives key={picked} hero={picked} size={isLow ? 46 : isNarrow ? 50 : 64} />
         <nav className="cl-actions">
+          <Difficulty open={book.difficulty} chosen={book.chosen} onChoose={onDifficulty} size={isLow ? 54 : isNarrow ? 58 : 78} small={isLow || isNarrow} />
           {how === 'ready' ? <Plaque color="red" size={isNarrow || isLow ? 24 : 30} className="is-main" onClick={() => onPick(picked)}>Climb</Plaque> : <p className="pk-not">{name} {WHY_NOT[how]}.</p>}
         </nav>
       </footer>

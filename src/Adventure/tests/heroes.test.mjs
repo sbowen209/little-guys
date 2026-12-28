@@ -7,10 +7,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DIFFICULTY, extraPower } from '../data/difficulty.js';
+import { DIFFICULTY, MOST, extraPower, saysAt } from '../data/difficulty.js';
 import { HEROES, expFor, powerAt, topLevel } from '../data/heroes.js';
 import { FIGHTS } from '../data/swamp.js';
-import { HERO_IDS, isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
+import { HERO_IDS, chooseDifficulty, isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { fightRound, heroPower, startFight } from '../rules/fight.js';
 import { act, choices, mayAdvance, newRun } from '../rules/run.js';
@@ -204,6 +204,14 @@ test('the record book counts, and the temple opens the next step', () => {
   ({ book } = record({ ...book, difficulty: 6 }, end({ hero: 'marinska', difficulty: 6 }), () => 1));
   assert.equal(book.difficulty, 6);
   assert.equal(newRun('gil', 9, keptFor({ ...book, chosen: 4 }, 'gil')).difficulty, 4);
+});
+
+test('you choose a difficulty among those that are open', () => {
+  const book = { ...newBook(), difficulty: 2, chosen: 2 };
+  assert.deepEqual([0, 1, 2, 3, -1, 1.5].map((step) => chooseDifficulty(book, step).chosen), [0, 1, 2, 2, 2, 2]);
+  assert.equal(chooseDifficulty(book, 1).difficulty, 2);
+  // Every step says something, also those the sheet leaves empty.
+  for (let step = 0; step <= MOST; step += 1) assert.ok(saysAt(step).length > 10, step);
 });
 
 test('thousands of runs with every hero end, and never break a rule', () => {

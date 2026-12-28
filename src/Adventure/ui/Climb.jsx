@@ -6,14 +6,14 @@
 import { useRef, useState } from 'react';
 import { HEROES } from '../data/heroes.js';
 import { LEVELS, ZONE_NAMES } from '../data/swamp.js';
-import { choices, levelAbove, mayAdvance } from '../rules/run.js';
+import { choices, levelAbove } from '../rules/run.js';
 import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
 import { isBlow, placeOf } from './moments.js';
 import { Hearts, Loot, Power, State, Vulnerable } from './Parts.jsx';
 import { onScreen, tableIn } from './stage/layout.js';
 import { Clash } from './War.jsx';
-import { aloud, question, story, victory } from './words.js';
+import { aloud, question, story, victory, whyNotUp } from './words.js';
 
 const labelOf = (choice, run) => ({
   roll: run.done.length ? 'Roll again' : 'Roll',
@@ -61,8 +61,8 @@ function clashAt(run, width, height) {
 }
 
 /** The name of a zone, when you come in. */
-const Arrival = ({ title, lines, big }) => (
-  <div className="cl-arrival"><Carved as="h2" size={big ? 46 : 32}>{title}</Carved>{lines.map((line) => <p key={line}>{line}</p>)}</div>
+const Arrival = ({ title, lines, note, big }) => (
+  <div className="cl-arrival"><Carved as="h2" size={big ? 46 : 32}>{title}</Carved>{lines.map((line) => <p key={line}>{line}</p>)}{note && <p className="is-note">{note}</p>}</div>
 );
 
 /** Over the board while you look around: drag to move. */
@@ -83,6 +83,7 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   /** You come back here from a fight you won. */
   const won = isBlow(last?.choice);
   const { ask } = run;
+  const isBusy = Boolean(moment);
   const told = ask ? question(run, last) : won ? victory(last) : last ? story(last) : run.level === 0 ? { title: 'The clearing', place: true, lines: ['Three paths lead into the Swamp. You never know which one you will end up on.'], loot: [] } : null;
   const tale = moment || looking ? null : told;
 
@@ -92,12 +93,12 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const aside = open.filter((choice) => ASIDE[choice] && !(ask && choice === 'trader'));
   const moves = open.filter((choice) => !answers.includes(choice) && !aside.includes(choice));
   const main = moves.includes('advance') ? 'advance' : moves[0];
-  /** Shiva wants a fight first. Say so, or it looks broken. */
-  const isProud = Boolean(run.clear) && !mayAdvance(run);
+  /** Shiva wants a fight first, and so does the temple. On a phone CLEAR lies where this would stand, so there it goes with the words above. */
+  const shut = !isBusy && !looking ? whyNotUp(run) : null;
+  const note = isNarrow ? shut : null;
   const rest = moves.filter((choice) => choice !== main);
   const haul = Object.entries(run.haul);
   const hero = HEROES[run.hero];
-  const isBusy = Boolean(moment);
   const now = moment?.now ?? run;
   const clash = moment?.kind === 'event' && moment.beat.type === 'clash' ? moment.beat : null;
   const isSmall = isNarrow || isLow;
@@ -107,9 +108,9 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
 
   return (
     <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}`}>
-      {isProud && !isBusy && !looking && <p className="cl-proud">{hero.name} does not go up without winning a fight on this level.</p>}
+      {shut && !(note && tale) && <p className="cl-shut">{shut}</p>}
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
-      {tale && (tale.place ? <Arrival key={tale.title} {...tale} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'}>{ask && <div className="cl-answers">{answers.map((choice, i) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice] ?? (i ? 'brown' : 'red')} onClick={() => choose(choice)}>{tale.labelOf(choice)}</Plaque>)}</div>}</Tale>)}
+      {tale && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'}>{ask && <div className="cl-answers">{answers.map((choice, i) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice] ?? (i ? 'brown' : 'red')} onClick={() => choose(choice)}>{tale.labelOf(choice)}</Plaque>)}</div>}</Tale>)}
       {clash && <div className="cl-clash" key={clash.i} style={clashAt(run, width, height)}><Clash {...clash} size={isNarrow || isLow ? 74 : 104} /><p>{clash.i + 1} of {clash.count}</p></div>}
       {!looking && told?.loot.length > 0 && (tale || ['throw', 'paths', 'flight'].includes(moment?.kind)) && <Found run={run} loot={told.loot} isGoing={isBusy} />}
       <p className="ad-hide" aria-live="polite">{tale ? aloud(tale) : ''}</p>

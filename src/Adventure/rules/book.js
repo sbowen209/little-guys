@@ -45,6 +45,9 @@ export const isCycleOver = (book) => HERO_IDS.every((id) => standing(book, id) !
 /** What a new run needs from the book, for newRun. */
 export const keptFor = ({ heroes, taming, tamed, stash, bonus, chosen }, id) => ({ power: heroes[id].power, taming, tamed, stash, bonus, badges: true, difficulty: chosen });
 
+/** Which difficulty the next runs have. Every one that is open can be chosen again. */
+export const chooseDifficulty = (book, step) => (Number.isInteger(step) && step >= 0 && step <= book.difficulty ? { ...book, chosen: step } : book);
+
 const add = (into, haul) => { const sum = { ...into }; for (const [item, n] of Object.entries(haul)) sum[item] = (sum[item] ?? 0) + n; return sum; };
 
 /** While a run goes on: what it does not have to bring home to keep. */

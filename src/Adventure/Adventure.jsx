@@ -13,6 +13,7 @@ import Cycle from './ui/Cycle.jsx';
 import Ending from './ui/Ending.jsx';
 import Fight from './ui/Fight.jsx';
 import HeroPick from './ui/HeroPick.jsx';
+import Records from './ui/Records.jsx';
 import Stage from './ui/Stage.jsx';
 import './ui/kit/kit.css';
 import './ui/base.css';
@@ -22,7 +23,8 @@ import './ui/fight.css';
 export default function Adventure({ onBack }) {
   const climb = useClimb();
   const { run, moment, last, pace, book } = climb;
-  const [showsCycle, setShowsCycle] = useState(false);
+  /** What lies open over the clearing: 'cycle', 'records' or nothing. */
+  const [shows, setShows] = useState(null);
   const [picked, setPicked] = useState('gil');
   const [looking, setLooking] = useState(false);
   const stage = useRef(null);
@@ -35,8 +37,9 @@ export default function Adventure({ onBack }) {
   return (
     <main className="ad-root" data-page={page} data-moment={moment?.kind}>
       <Stage told={told} onReady={onReady} />
-      {page === 'pick' && <HeroPick book={book} picked={picked} setPicked={setPicked} onPick={climb.begin} onCycle={() => setShowsCycle(true)} onBack={onBack} />}
-      {page === 'pick' && (showsCycle || isCycleOver(book)) && <Cycle book={book} onNext={() => { climb.turnOver(); setShowsCycle(false); }} onClose={() => setShowsCycle(false)} />}
+      {page === 'pick' && <HeroPick book={book} picked={picked} setPicked={setPicked} onPick={climb.begin} onDifficulty={climb.setDifficulty} onShow={setShows} onBack={onBack} />}
+      {page === 'pick' && shows === 'records' && <Records book={book} onClose={() => setShows(null)} />}
+      {page === 'pick' && shows !== 'records' && (shows === 'cycle' || isCycleOver(book)) && <Cycle book={book} onNext={() => { climb.turnOver(); setShows(null); }} onClose={() => setShows(null)} />}
       {page === 'end' && <Ending run={run} last={last} moment={moment} onAgain={climb.leave} onBack={onBack} />}
       {/* Another enemy starts a fight of its own, so it comes in like the first one did. */}
       {page === 'fight' && <Fight key={run.wins} {...climb} onBack={onBack} />}

@@ -304,7 +304,9 @@ export function makeStage(canvas) {
       const near = here === 'goal' ? { x: centreOf('goal').x - 14, y: centreOf('goal').y + 66 } : { x: hero.x, y: hero.y - 58 };
       const come = kind === 'chest' ? ease(0, 700, t) : moment ? 0 : here === 'goal' ? 1 : ease(0, 900, performance.now() - endBegan);
       const scale = rest.scale * (here === 'goal' ? 1.5 : 1.28);
-      camera = { x: mix(rest.x, near.x, come), y: mix(rest.y, near.y + (height * 0.15) / scale, come), scale: mix(rest.scale, scale, come) };
+      // On a phone lying down the words stand beside it instead of below.
+      const aside = height < 480 ? { x: width * 0.29, y: height * 0.02 } : { x: 0, y: height * 0.15 };
+      camera = { x: mix(rest.x, near.x + aside.x / scale, come), y: mix(rest.y, near.y + aside.y / scale, come), scale: mix(rest.scale, scale, come) };
       if (here === 'goal') light = { x: centreOf('goal').x, y: centreOf('goal').y + 54, size: 260, color: [1.1, 0.72, 0.26], much: kind === 'chest' ? ease(500, 1100, t) : 0.8 };
     }
 

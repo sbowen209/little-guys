@@ -7,7 +7,7 @@ import { Carved, Medal } from './kit/Kit.jsx';
 /** His crystal hearts. One that is lost leaves a dark socket. `lost` of them were lost just now, and shatter. */
 export function Hearts({ now, full, whose, lost = 0 }) {
   return (
-    <span className="ad-hearts" role="img" aria-label={`${whose}: ${now} of ${full} Hearts`} style={{ '--n': full }}>
+    <span className="ad-hearts" role="img" aria-label={`${whose}: ${now} of ${full} Hearts`} style={{ '--n': Math.max(full, now) }}>
       {Array.from({ length: Math.max(full, now) }, (_, i) => <i key={i} className={i < now ? '' : i < now + lost ? 'is-gone is-breaking' : 'is-gone'} />)}
     </span>
   );

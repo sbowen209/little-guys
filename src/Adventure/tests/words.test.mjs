@@ -13,7 +13,7 @@ import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
 import { isBlow } from '../ui/moments.js';
-import { blows, defeat, question, story, victory } from '../ui/words.js';
+import { blows, defeat, question, story, victory, whyNotUp } from '../ui/words.js';
 
 const plain = (line) => {
   assert.equal(typeof line, 'string');
@@ -73,4 +73,18 @@ test('every enemy and every item has a picture that exists', () => {
   for (const [id, { art: picture }] of Object.entries(ITEMS)) assert.ok(file(`items/${picture}`), id);
   for (const level of [1, 2, 3, 4, 5]) for (const zone of 'ABC') assert.ok(file(`zones/small/${level}${zone}`));
   for (const other of ['zones/small/start', 'zones/small/goal', 'items/heart', 'badges/fight', 'badges/explore', 'badges/treasure', 'badges/clear', 'badges/full']) assert.ok(file(other), other);
+});
+
+test('a level that does not let you go up says why, and one that does says nothing', () => {
+  const run = (hero, more) => ({ ...newRun(hero, 4), level: 5, zone: 'A', seen: ['5A'], clear: 'clear', ...more });
+  assert.equal(whyNotUp(run('gil')), null);
+  assert.match(whyNotUp(run('gil', { difficulty: 1 })), /^The temple is shut.*level 4 or 5\.$/);
+  assert.match(whyNotUp(run('gil', { difficulty: 1, seen: ['5A', '5B', '5C'] })), /no other zone here\.$/);
+  assert.equal(whyNotUp(run('gil', { difficulty: 1, won: [4] })), null);
+  assert.equal(whyNotUp(run('gil', { difficulty: 1, clear: null })), null);
+  assert.equal(whyNotUp(run('gil', { difficulty: 1, level: 3, zone: 'A', seen: ['3A'] })), null);
+  // Shiva's reason goes first: a fight won on level 5 opens the temple as well.
+  assert.match(whyNotUp(run('shiva', { difficulty: 1 })), /^Shiva does not go up/);
+  assert.match(whyNotUp(run('shiva', { level: 2, zone: 'A', seen: ['2A'], won: [1] })), /on this level\.$/);
+  assert.equal(whyNotUp(run('shiva', { won: [5], difficulty: 1 })), null);
 });

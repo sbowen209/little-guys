@@ -1,3 +1,4 @@
+import { saysAt } from '../data/difficulty.js';
 import { HEROES } from '../data/heroes.js';
 import { Carved, Panel, Plaque } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
@@ -28,6 +29,7 @@ export default function Ending({ run, last, moment, onAgain, onBack }) {
         {how && <p className="is-note">{how}</p>}
         {haul.length > 0 && <Loot entries={haul} words crossed={run.end === 'lost'} />}
         {run.news?.levels.map(({ level, power }) => <p key={level} className="en-level">Level {level}, and {power} more Power!</p>)}
+        {run.news?.difficulty && <p className="en-harder"><b>Difficulty {run.news.difficulty} is open.</b> {saysAt(run.news.difficulty)}</p>}
         <p><b>{zones}</b> {zones === 1 ? 'zone' : 'zones'} cleared, <b>{run.wins}</b> {run.wins === 1 ? 'fight' : 'fights'} won.</p>
       </Panel>
       <nav className="cl-actions"><Plaque size={20} onClick={onBack}>Menu</Plaque><Plaque color="red" size={26} className="is-main" autoFocus onClick={onAgain}>Who is next?</Plaque></nav>

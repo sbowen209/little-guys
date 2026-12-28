@@ -11,7 +11,8 @@ import { BADGES } from '../data/badges.js';
 import { FINDS, PASSIVES } from '../data/finds.js';
 import { amount } from '../data/items.js';
 import { ZONE_NAMES } from '../data/swamp.js';
-import { TEMPLE } from '../rules/run.js';
+import { HEROES, has } from '../data/heroes.js';
+import { TEMPLE, levelAbove, mayAdvance, unseen } from '../rules/run.js';
 
 const WHAT = { fight: 'Fight', explore: 'Explore', treasure: 'Treasure' };
 const OUT = 'You are knocked out.';
@@ -105,6 +106,14 @@ export function defeat(last) {
   const { attack, lines } = blows(last);
   const name = shortName(last.before.fight.enemy.name);
   return [...(attack ? [`${name} rolled ${attack.theirs.value} against your ${attack.mine.value}.`] : []), ...lines.filter((line) => line !== OUT && !line.startsWith(name))].join(' ');
+}
+
+/** Why a zone that is clear does not let you go up, or null if it does. Without it the missing button looks broken. */
+export function whyNotUp(run) {
+  if (!run.clear || run.end || mayAdvance(run)) return null;
+  const isLast = !unseen(run).length;
+  if (has(run.hero, 'proud') && !run.won.includes(run.level)) return `${HEROES[run.hero].name} does not go up without winning a fight on this level.${isLast ? ' And there is no other zone here.' : ''}`;
+  return levelAbove(run) === TEMPLE ? `The temple is shut. It opens after a fight won on level 4 or 5${isLast ? ', and there is no other zone here.' : '.'}` : null;
 }
 
 /** For people who listen instead of look. */
