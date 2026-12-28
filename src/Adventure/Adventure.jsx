@@ -2,42 +2,41 @@
  * The Adventure: one hero climbs the Swamp, on dice. Rules are in rules/, numbers from the sheet in data/, the run
  * in progress is kept by save/, and everything visible is in ui/. The plan and what is decided: docs/swamp/PLAN.md.
  *
- * The land you are in fills the screen on every page, and the pages lie over it. So a fight begins where you stand.
+ * The friend's map fills the screen from beginning to end, and one camera moves over it (ui/stage/). The pages lie on top.
  */
 
-import { HEROES } from './data/heroes.js';
-import { LEVELS } from './data/swamp.js';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useClimb } from './ui/useClimb.js';
 import Climb from './ui/Climb.jsx';
 import Ending from './ui/Ending.jsx';
 import Fight from './ui/Fight.jsx';
 import HeroPick from './ui/HeroPick.jsx';
-import Scene from './ui/Scene.jsx';
+import Stage from './ui/Stage.jsx';
+import './ui/kit/kit.css';
 import './ui/base.css';
-import './ui/scene.css';
 import './ui/climb.css';
 import './ui/fight.css';
 
-const placeOf = (run) => {
-  if (!run || run.level === 0 || run.end === 'home') return 'start';
-  return run.level > LEVELS ? 'goal' : `${run.level}${run.zone}`;
-};
-
 export default function Adventure({ onBack }) {
   const climb = useClimb();
-  const { run } = climb;
-  const place = placeOf(run);
-  /** A fight has an audience: the four who are not climbing. */
-  const bench = run?.fight ? Object.keys(HEROES).filter((id) => id !== run.hero) : [];
+  const { run, moment, last } = climb;
+  const [picked, setPicked] = useState('gil');
+  const [looking, setLooking] = useState(false);
+  const stage = useRef(null);
+  const onReady = useCallback((made) => { stage.current = made; }, []);
+  const pan = useCallback((dx, dy) => stage.current?.pan(dx, dy), []);
+
+  const page = !run ? 'pick' : run.fight ? 'fight' : run.end ? 'end' : 'climb';
+  const told = useMemo(() => ({ page, run, moment, last, picked, looking }), [page, run, moment, last, picked, looking]);
 
   return (
-    <main className="ad-root">
-      <Scene key={place} place={place} bench={bench} faded={run?.end === 'lost'} />
-      {!run && <HeroPick onPick={climb.begin} onBack={onBack} />}
-      {run?.end && <Ending run={run} last={climb.last} onAgain={climb.leave} onBack={onBack} />}
+    <main className="ad-root" data-page={page} data-moment={moment?.kind}>
+      <Stage told={told} onReady={onReady} />
+      {page === 'pick' && <HeroPick picked={picked} setPicked={setPicked} onPick={climb.begin} onBack={onBack} />}
+      {page === 'end' && <Ending run={run} last={last} moment={moment} onAgain={climb.leave} onBack={onBack} />}
       {/* Another enemy starts a fight of its own, so it comes in like the first one did. */}
-      {run?.fight && <Fight key={run.wins} {...climb} onBack={onBack} />}
-      {run && !run.end && !run.fight && <Climb {...climb} onBack={onBack} />}
+      {page === 'fight' && <Fight key={run.wins} {...climb} onBack={onBack} />}
+      {page === 'climb' && <Climb {...climb} looking={looking} setLooking={setLooking} pan={pan} onBack={onBack} />}
     </main>
   );
 }

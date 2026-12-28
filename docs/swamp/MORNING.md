@@ -4,19 +4,25 @@
 
 ## Where I am now
 
-Part 1, phase 1: the pieces.
+Part 1, phase 5: the fight in the cave. Until that is in, a fight on this branch plays itself out in a second.
 
 ## What to look at first
 
-Nothing yet.
+`npm run dev`, then http://localhost:5173/little-guys/#adventure. Choose somebody, press Climb, and press Roll a few times. Then the map button.
 
 ## What is done
 
-- Nothing yet.
+- **Phase 1, the kit.** Every button, panel and medallion is made from your friend's own badges: their letters taken out, their rim rolled out so it can run round any shape, their gems and leather. Letters are carved in the browser in the same style. `tools/kit_art.py` makes it.
+- **Phase 2, living zones.** All 17 maps are drawn live from the separate pieces: water moves under the holes in the grass, plants bend, smoke curls, the waterfall falls, the great fish glides.
+- **Phase 3, one board and one camera.** The whole game is one map with forest between the zones. Moving on is a flight over it. The map button pulls out to the whole board. Unseen zones lie in mist. Whoever you beat lies on the map with a red X.
+- **Phase 4, the throw.** The badges gather into one thick bronze coin that tumbles, slows, and slams into the grass. Which zone, which enemy and which find are chosen by a light that jumps and stays.
 
 ## Choices I made for you
 
-- Nothing yet.
+- **The map is drawn by the graphics card (WebGL)**, not as separate web page elements. That is what makes the water, the light and the coin possible, and it stays smooth. If a phone cannot do it, the flat maps show instead. If a phone is slow, it draws fewer pixels.
+- **The kit is made from the real badges**, instead of drawn after them. It looks more like his than anything drawn could.
+- **Letters**: Modern Antiqua, narrowed, for titles and numbers. Alegreya Sans for longer text. Both are free to use, and their licences are in `public/fonts/adventure`.
+- **A run now remembers who you beat in each zone** (`fallen` in `rules/run.js`), so they can lie there. No rule changed.
 
 ## What did not work
 

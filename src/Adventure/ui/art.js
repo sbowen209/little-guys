@@ -7,8 +7,8 @@ const at = (path) => assetUrl(`images/adventure/${path}.webp`);
 export const badgeArt = (id) => at(`badges/${id}`);
 export const itemArt = (id) => at(`items/${id}`);
 export const heroArt = (id) => at(`heroes/${id}`);
+export const kitArt = (id) => at(`kit/${id}`);
 export const smallZoneArt = (id) => at(`zones/small/${id}`);
-export const propArt = (id) => at(`props/${id}`);
 
 /** Heroes look to the right, and enemies to the left. These pictures do not. */
 export const TURNED = ['crocagator'];
@@ -16,8 +16,12 @@ export const TURNED = ['crocagator'];
 const WIDE = { marinska: 1.32, crocagator: 1.24 };
 export const wideOf = (hero) => WIDE[hero];
 
+/** The measure of each picture, so that nothing has to wait for it to load. */
+const SIZE = {
+  bog_bug: [545, 575], bramble_hound: [560, 640], bramble_terrorhound: [625, 640], bramble_thrasher: [517, 453], chaos_entropy: [720, 489], corpse_flower: [431, 352], corpsepile_flower: [549, 456], devastation_strand: [284, 332], entropy_elemental: [703, 640], hydra: [498, 640], kalvadi_raider: [395, 640], mantis: [514, 535], minor_entropy: [720, 438], mire_man: [566, 640], plaguespreader: [592, 473], poacher: [550, 640], sars_strand: [372, 442], scourge_strand: [273, 260], veggiesaur: [349, 282], viralmander: [704, 640],
+};
 /** `tall` is a share of the height of the view, in %. */
-const enemy = (art, tall, turned = false) => ({ src: at(`enemies/${art}`), tall, turned });
+const enemy = (art, tall, turned = false) => ({ src: at(`enemies/${art}`), token: art, wide: SIZE[art][0], high: SIZE[art][1], tall, turned });
 const ENEMIES = {
   'Bog Bug': enemy('bog_bug', 48),
   'Bramble Hound': enemy('bramble_hound', 50, true),

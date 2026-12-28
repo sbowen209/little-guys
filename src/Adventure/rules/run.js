@@ -12,11 +12,12 @@
  *            'advance'  the next level. After level 5 that is the temple
  *            'home'     go home with everything you found
  *
- *   run = { hero, power, hearts, vulnerable, level, zone, done, clear, cleared, seen, fight, haul, wins, end }
+ *   run = { hero, power, hearts, vulnerable, level, zone, done, clear, cleared, fallen, seen, fight, haul, wins, end }
  *     level   0 is the clearing at the start, 1 to 5 the Swamp, 6 the temple
  *     done    what this zone has had: 'fight', 'explore', 'treasure'
  *     clear   null, 'clear' or 'full'
  *     cleared the same for every zone so far, such as { '1A': 'full' }
+ *     fallen  who you beat in each zone, such as { '1A': 'Bog Bug' }. They lie on the map with a red X
  *     end     null, 'temple', 'home' or 'lost'. A lost run has lost its haul
  *
  *   beats are those of rules/fight.js, and { type, ...what happened }:
@@ -49,6 +50,7 @@ export const newRun = (hero, level = 1) => ({
   done: [],
   clear: null,
   cleared: {},
+  fallen: {},
   seen: [],
   fight: null,
   haul: {},
@@ -145,6 +147,7 @@ export function act(before, choice, roll) {
     if (fight.result === 'lost') { finish('lost'); return; }
 
     run.wins += 1;
+    run.fallen = { ...run.fallen, [`${run.level}${run.zone}`]: fight.enemy.name };
     const { item, n } = rollDrop(fight.enemy.drop, roll);
     gather(item, n);
 

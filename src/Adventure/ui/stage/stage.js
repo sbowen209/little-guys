@@ -1,0 +1,476 @@
+/**
+ * @file ui/stage/stage.js
+ * @description One canvas, one clock, and the show on it. React tells it how things are and what moment it is, and it draws that
+ * moment at the time that has passed. It keeps nothing about the game itself.
+ *
+ *   stage.tell({ page, run, moment, picked, looking })
+ *     page      'pick', 'climb', 'fight' or 'end'
+ *     moment    see moments.js, or null
+ *     looking   true while the whole board is in view
+ *   stage.pan(dx, dy)     moves over the board while looking, in pixels
+ *   stage.hold(ms)        stops the clock of a moment there, to look at one instant. hold(null) lets go
+ */
+
+import { badgeArt, enemyArt, heroArt, kitArt } from '../art.js';
+import { KINDS } from '../../rules/run.js';
+import { placeOf } from '../moments.js';
+import { makeCave } from './cave.js';
+import { bind, buffer, clamp, ease, mix, openGL, program, texture } from './gl.js';
+import { PLACES, TOKEN, besideOf, buildGlows, cellNumber, centreOf, feetIn, pickSpots, restIn, tableIn, wholeBoard } from './layout.js';
+import { makeMetal, turned } from './metal.js';
+import { DEBRIS, DEBRIS_AT, GLOW, GLOWS, SPOT, SPOT_AT } from './shaders.js';
+import { LANDS_AT, THROW, THROW_MS, coinAt, faceAt, lightAt } from './throw.js';
+import { makeWorld } from './world.js';
+
+const COLOR = { fight: [1, 0.16, 0.08], explore: [0.22, 0.48, 1], treasure: [0.25, 0.95, 0.22], clear: [0.6, 0.68, 0.8], full: [1, 0.78, 0.18] };
+const TALL = { hero: 122 };
+const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function makeStage(canvas) {
+  const gl = openGL(canvas);
+  if (!gl) return null;
+  const world = makeWorld(gl);
+  const metal = makeMetal(gl);
+  const cave = makeCave(gl, world);
+  const spots = program(gl, SPOT_AT, SPOT);
+  const debris = program(gl, DEBRIS_AT, DEBRIS);
+  const glows = program(gl, GLOWS, GLOW);
+  const unit = buffer(gl, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), [[0, 2]]);
+  const glowing = buildGlows();
+  const glowBuffer = buffer(gl, glowing, [[1, 4], [2, 4]], { each: 1 });
+  const badges = Object.fromEntries([...KINDS, 'clear', 'full'].map((kind) => [kind, world.picture(badgeArt(kind))]));
+  const rim = texture(gl, kitArt('rim'), { repeat: true });
+  const gems = Object.fromEntries(['red', 'blue', 'green'].map((color) => [color, kitArt(`gem-${color}`)]));
+  const strokes = [kitArt('stroke-1'), kitArt('stroke-2')];
+  world.picture(kitArt('crack'));
+
+  let told = { page: 'pick', run: null, moment: null, picked: null, looking: false };
+  let began = performance.now();
+  let looked = -1e6;
+  let held = null;
+  let ambient = null;
+  let panned = { x: 0, y: 0 };
+  let slidBegan = -1e6;
+  const steps = {};
+  let last = performance.now();
+  let slow = 0;
+  let quality = 2;
+  let raf = 0;
+  let alive = true;
+  let from = null;            // the view that this frame is drawn with
+
+  const elapsed = () => held ?? performance.now() - began;
+
+  // Small tools, all in the measure of the map.
+  const spot = ({ x, y, w, h = w, color, turn = 0, soft = 1, shape = 0, add = false }) => {
+    gl.useProgram(spots.made);
+    for (let i = 1; i < 6; i += 1) gl.disableVertexAttribArray(i);
+    unit.point();
+    gl.blendFunc(gl.ONE, add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform4fv(spots.at.u_view, from);
+    gl.uniform4f(spots.at.u_place, x, y, w, h);
+    gl.uniform4fv(spots.at.u_color, add ? [...color, 0] : color);
+    gl.uniform1f(spots.at.u_turn, turn);
+    gl.uniform1f(spots.at.u_soft, soft);
+    gl.uniform1f(spots.at.u_shape, shape);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  const veil = (much) => { if (much > 0.002) spot({ x: from[0], y: from[1], w: from[2] * 9, h: from[3] * 9, color: [0, 0, 0, much], shape: 1, soft: 0.1 }); };
+  const things = (list) => world.drawThings(list);
+  const flat = (src, x, y, w, more = {}) => ({ src, x, y, w, flat: true, ...more });
+  const dust = (x, y, radius, age, { much = 1, ink = [1, 1, 1], count = 1 } = {}) => {
+    if (age <= 0 || age > 1.6) return;
+    gl.useProgram(debris.made);
+    for (let i = 1; i < 6; i += 1) gl.disableVertexAttribArray(i);
+    unit.point();
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform4fv(debris.at.u_view, from);
+    gl.uniform4f(debris.at.u_from, x, y, radius, much);
+    gl.uniform1f(debris.at.u_age, age);
+    gl.uniform3fv(debris.at.u_ink, ink);
+    for (const [kind, n] of [[1, 30], [0, 90]]) { gl.uniform1f(debris.at.u_kind, kind); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(n * count)); }
+  };
+  const shine = (known) => {
+    gl.useProgram(glows.made);
+    gl.uniform1fv(glows.at.u_known, known);
+    for (let i = 3; i < 6; i += 1) gl.disableVertexAttribArray(i);
+    unit.point();
+    glowBuffer.point();
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.uniform4fv(glows.at.u_view, from);
+    gl.uniform1f(glows.at.u_time, ambient);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, glowing.length / 8);
+  };
+
+  /** The flight from one rest to another: out, across, and in again. */
+  const flight = (a, b, t, pull = 0.5) => {
+    const at = ease(0, 1, t);
+    const far = Math.hypot(a.x - b.x, a.y - b.y);
+    const out = Math.exp(mix(Math.log(a.scale), Math.log(b.scale), at) - Math.sin(Math.PI * t) * pull * Math.min(1.4, far / 560));
+    return { x: mix(a.x, b.x, at), y: mix(a.y, b.y, at), scale: out };
+  };
+
+  /** Far enough out to see where you are and everywhere you could go. */
+  const widePose = ({ from: here, options }, rest, width, height) => {
+    const all = [here, ...options].map(centreOf);
+    const [x, y] = [all.map((c) => c.x), all.map((c) => c.y)];
+    const [left, right, top, bottom] = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)];
+    return { x: (left + right) / 2, y: (top + bottom) / 2, scale: Math.min(width / (right - left + 760), height / (bottom - top + 560), rest.scale) };
+  };
+
+  const coinTexture = (kind) => badges[kind] ?? badges.fight;
+
+  function throwCoin(view, table, t, { what }) {
+    const { land, radius } = table;
+    const start = { x: (table.slot(0, false).x + table.slot(2, false).x) / 2, y: table.slot(0, false).y + table.badge * 0.7 };
+    const pose = coinAt(t);
+    if (!pose) return null;
+    const x = mix(start.x, land.x, pose.way);
+    // High up it is large, and stays clear of the edge of the screen.
+    const y = mix(start.y, land.y, pose.way) + Math.sin(pose.way * Math.PI) * radius * 0.7;
+    const lift = pose.high * radius * 0.5;
+    const size = radius * (1 + pose.high * 0.72);
+    // Its shadow is far from it while it is high, and pale.
+    const thin = Math.abs(Math.cos(pose.turn * Math.PI)) * 0.8 + 0.2;
+    spot({ x: x + pose.high * radius * 1.05 + radius * 0.06, y: y + pose.high * radius * 0.72 + radius * 0.08, w: radius * (1.03 + pose.high * 0.2), h: radius * (1.03 + pose.high * 0.2) * thin, color: [0, 0, 0, mix(0.72, 0.34, clamp(pose.high))], shape: 1, soft: 0.05 + pose.high * 0.35, turn: pose.lean });
+    const looks = Math.max(1, Math.min(6, Math.round(1 + pose.blur * 5)));
+    const drawAt = (when, share) => {
+      const p = coinAt(when) ?? pose;
+      const up = Math.round(p.turn);
+      const [front, back] = up % 2 ? [faceAt(up + (p.turn > up ? 1 : -1), what, KINDS), faceAt(up, what, KINDS)] : [faceAt(up, what, KINDS), faceAt(up + (p.turn > up ? 1 : -1), what, KINDS)];
+      metal.coin({ view: from, x, y: y - lift, radius: size, turn: turned(p), front: coinTexture(front), back: coinTexture(back), rim, share, shine: 1, hot: share < 1 ? 0 : 0.6 * ease(0, 200, pose.after) * (0.7 + 0.3 * Math.sin(ambient * 3.4)), hotColor: COLOR[what] });
+    };
+    if (looks === 1) { gl.disable(gl.BLEND); drawAt(t, 1); gl.enable(gl.BLEND); } else {
+      const [w, h] = [canvas.width, canvas.height];
+      if (!smear.made || smear.w !== w || smear.h !== h) smear.make(w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, smear.frame);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      for (let i = 0; i < looks; i += 1) drawAt(t - i * (14 / looks) - 2, 1 / looks);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      smear.show();
+    }
+    return pose;
+  }
+  /** For a coin that turns too fast to see: several looks at it, laid over each other. */
+  const smear = {
+    made: null,
+    make(w, h) {
+      if (smear.made) { gl.deleteTexture(smear.made); gl.deleteFramebuffer(smear.frame); }
+      Object.assign(smear, { w, h, made: gl.createTexture(), frame: gl.createFramebuffer() });
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, smear.made);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, smear.frame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, smear.made, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    },
+    show() {
+      gl.useProgram(lay.made);
+      unit.point();
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      bind(gl, 0, smear, lay.at.u_sheet);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+  };
+  const lay = program(gl, 'layout(location=0) in vec2 a_at; out vec2 uv; void main() { uv = a_at; gl_Position = vec4(a_at * 2. - 1., 0., 1.); }', 'in vec2 uv; uniform sampler2D u_sheet; out vec4 color; void main() { color = texture(u_sheet, uv); }');
+
+  const redX = (x, y, size, first, second, alpha = 0.92) => {
+    const list = [];
+    for (const [i, much, turn] of [[0, first, 0.72], [1, second, -0.72]]) if (much > 0) list.push(flat(strokes[i], x, y, size * 1.28, { h: size * 0.2, turn, reveal: much, tone: [1, 1, 1, alpha] }));
+    if (list.length) things(list);
+  };
+
+  function drawClimb(width, height, t) {
+    const { run, moment, looking } = told;
+    const kind = moment?.kind;
+    const here = placeOf(run);
+    const rest = restIn(here, width, height);
+    const table = tableIn(here, width, height);
+    const known = new Float32Array(21);
+    for (const id of ['start', ...run.seen, ...(run.level > 5 ? ['goal'] : [])]) known[cellNumber(id)] = 1;
+    const view = { time: ambient, width, height, known, corner: 0.72, among: [], over: [] };
+    const hero = { src: heroArt(run.hero), h: TALL.hero, ...table.feet, shade: 0.62, turned: false, tone: [1, 1, 1, 1], sway: 0.9, lift: 0 };
+    let camera = { ...rest };
+    let shake = 0;
+    let dark = 0;
+    let tear = null;
+    let light = { x: table.feet.x, y: table.feet.y - 40, size: 190, color: [0.30, 0.26, 0.14], much: run.level > 1 && run.level < 6 ? 0.3 + run.level * 0.12 : 0 };
+
+    // Where the light stands while it chooses.
+    let lit = null;
+    if (kind === 'paths') {
+      const go = lightAt(t, moment.ms, moment.options.length, moment.pick);
+      const middle = moment.options.map(centreOf);
+      const wide = widePose(moment, rest, width, height);
+      const out = ease(0, 420, t);
+      camera = { x: mix(rest.x, wide.x, out), y: mix(rest.y, wide.y, out), scale: Math.exp(mix(Math.log(rest.scale), Math.log(wide.scale), out)) };
+      lit = { ...middle[go.on], since: go.since, still: go.still };
+      view.dawn = out;
+      light = { x: lit.x, y: lit.y, size: 330, color: [0.85, 0.72, 0.38], much: (go.still ? 1.35 : 0.9) * ease(120, 320, t) };
+    }
+    if (kind === 'flight') {
+      const p = clamp(t / moment.ms);
+      const to = restIn(moment.to, width, height);
+      const target = feetIn(moment.to);
+      // If the choice was shown first, the camera is already far out.
+      const isOut = moment.options.length > 1;
+      camera = flight(isOut ? widePose(moment, rest, width, height) : rest, to, p, isOut ? 0.12 : 0.62);
+      const hop = ease(0.10, 0.66, p);
+      const far = Math.hypot(target.x - hero.x, target.y - hero.y);
+      Object.assign(hero, { x: mix(hero.x, target.x, hop), y: mix(hero.y, target.y, hop), lift: Math.sin(Math.PI * hop) * Math.min(230, far * 0.36), turned: target.x < hero.x - 40 });
+      const open = ease(0.36, 0.95, p);
+      const c = centreOf(moment.to);
+      tear = [c.x, c.y, Math.max(0.001, open), 0];
+      if (p >= 0.66) shake = Math.max(0, 1 - (p - 0.66) * 14) * 2.4;
+      light = { ...light, x: hero.x, y: hero.y - 40, much: 0.7 };
+      view.dawn = 1 - ease(0.5, 1, p);
+      view.landing = { ...target, age: ((p - 0.66) * moment.ms) / 1000 };
+    }
+    if (kind === 'stalk') {
+      const go = lightAt(t, moment.ms * 0.62, 3, moment.pick, 2);
+      lit = { ...go, at: besideOf(moment.place, go.on) };
+      const reach = ease(0, 260, t);
+      // On a phone they stand outside the picture, so the camera leans over to them.
+      const side = besideOf(moment.place, 1);
+      const half = width / 2 / rest.scale;
+      const need = Math.max(0, Math.abs(side.x - rest.x) + 70 - half) * Math.sign(side.x - rest.x);
+      camera.x += need * reach * (1 - ease(moment.ms * 0.62, moment.ms, t));
+      light = { x: lit.at.x, y: lit.at.y - 30, size: 78, color: [1.9, 0.62, 0.34], much: reach * (go.still ? 1.2 : 0.95) };
+    }
+    if (kind === 'plunge') {
+      const p = clamp(t / moment.ms);
+      const down = p * p;
+      camera = { x: mix(rest.x, table.land.x, ease(0, 0.6, p)), y: mix(rest.y, table.land.y, ease(0, 0.6, p)), scale: rest.scale * Math.exp(down * 2.3) };
+      dark = ease(0.42, 0.98, p);
+      shake = (1 - p) * 4.5;
+    }
+    if (kind === 'surface') {
+      const p = clamp(t / moment.ms);
+      camera.scale = rest.scale * mix(1.9, 1, 1 - (1 - p) ** 3);
+      camera.x = mix(hero.x, rest.x, ease(0, 1, p));
+      camera.y = mix(hero.y - 60, rest.y, ease(0, 1, p));
+      dark = 1 - ease(0, 0.6, p);
+    }
+
+    const quick = kind === 'throw' ? (moment.ms / THROW_MS) : 1;
+    const thrown = kind === 'throw' ? t / quick : null;
+    const landed = thrown !== null ? thrown - LANDS_AT : ['stalk', 'plunge', 'seek'].includes(kind) ? 9999 : -1;
+    const what = moment?.what ?? (kind === 'stalk' || kind === 'plunge' ? 'fight' : null);
+    if (landed >= 0 && landed < 900) {
+      shake = Math.max(shake, 9 * Math.exp(-landed / 90));
+      view.ring = [table.land.x, table.land.y, table.radius + landed * 0.62, Math.max(0, 1 - landed / 620)];
+      light = { x: table.land.x, y: table.land.y, size: 330, color: COLOR[what].map((c) => c * 1.5), much: 0.9 * Math.exp(-landed / 330) };
+      view.flash = 0.42 * Math.exp(-landed / 260);
+    }
+    if (kind === 'slam') { const since = t - 210; if (since > 0) { shake = 8 * Math.exp(-since / 80); view.ring = [table.clear.x, table.clear.y, table.big * 0.5 + since * 0.6, Math.max(0, 1 - since / 420)]; } }
+
+    // The board from far away, for who wants to look around.
+    const look = ease(0, 460, performance.now() - looked);
+    const seen = looking ? look : 1 - look;
+    if (seen > 0.001 && !moment) {
+      const wide = wholeBoard(width, height, { x: rest.x + panned.x, y: rest.y + panned.y });
+      const e = seen;
+      camera = { x: mix(rest.x, wide.x, e), y: mix(rest.y, wide.y, e), scale: Math.exp(mix(Math.log(rest.scale), Math.log(wide.scale), e)) };
+      view.mist = 1 - 0.25 * e;
+      view.corner = 0.72 - 0.3 * e;
+      view.dawn = e;
+    } else if (!moment) {
+      // At rest it is never quite still, as if somebody holds it.
+      camera.x += Math.sin(ambient * 0.23) * 3.2;
+      camera.y += Math.cos(ambient * 0.19) * 2.2;
+    }
+    if (shake) { const s = performance.now(); camera.x += (Math.sin(s * 0.11) * shake) / camera.scale; camera.y += (Math.cos(s * 0.137) * shake) / camera.scale; }
+
+    // Who lives beside each zone you know, and who lies beaten on it.
+    for (const id of PLACES) {
+      if (id.length > 2 || (!run.seen.includes(id) && id !== moment?.to)) continue;
+      const beaten = run.fallen?.[id];
+      world.names(id).forEach((name, i) => {
+        const at = besideOf(id, i);
+        const out = kind === 'stalk' && moment.place === id && lit.still && i === moment.pick;
+        const hot = kind === 'stalk' && moment.place === id && lit.on === i;
+        const step = out ? ease(0, 330, lit.since) : 0;
+        const goal = { x: mix(at.x, table.land.x - Math.sign(table.land.x - at.x) * 40, 0.5), y: mix(at.y, table.land.y + 66, 0.6) };
+        const place = { x: mix(at.x, goal.x, step), y: mix(at.y, goal.y, step), w: TOKEN * (1 + step * 1.5 + (hot && !out ? 0.08 : 0)) };
+        view.among.push({ token: enemyArt(name).token, ...place, turned: enemyArt(name).turned !== (id[1] === 'A'), shade: 0.6, sway: 0.7, wait: i / 3, tone: hot || out ? [1.5, 1.3, 1.2, 1] : beaten === name ? [0.5, 0.5, 0.55, 1] : [1.12, 1.12, 1.15, 1] });
+      });
+    }
+    if (run.end === 'lost') { hero.tone = [0.62, 0.62, 0.66, 1]; hero.sway = 0; }
+    // On the way he is above the mist.
+    if (hero.lift > 4) view.over.push(hero); else view.among.push(hero);
+    view.camera = camera;
+    view.tear = tear;
+    view.glow = { at: [light.x, light.y, light.size, light.much], color: light.color };
+    from = [camera.x, camera.y, width / 2 / camera.scale, height / 2 / camera.scale];
+    if (kind === 'plunge') view.crack = { ...table.land, much: ease(0, 0.35, t / moment.ms) };
+    world.draw(view);
+    shine(known);
+    if (view.flash) spot({ ...table.land, w: 420, color: COLOR[what].map((c) => c * view.flash), add: true });
+    if (kind === 'stalk') spot({ x: lit.at.x, y: lit.at.y - 34, w: 92, color: [0.75, 0.16, 0.06].map((c) => c * ease(0, 200, t) * (1 - ease(0, 260, lit.still ? lit.since : 0))), add: true });
+    if (view.landing) dust(view.landing.x, view.landing.y, 16, view.landing.age, { much: 0.7, count: 0.5 });
+
+    // Whoever you beat lies on the map, large, with a red X. In zones further away too.
+    const lying = [];
+    for (const [id, name] of Object.entries(run.fallen ?? {})) {
+      const isHere = id === here;
+      const at = isHere ? table.fallen : tableIn(id, 1440, 900).fallen;
+      if (kind === 'surface' && isHere && moment.lost) continue;
+      const crossing = isHere && kind === 'cross';
+      const waits = isHere && kind === 'surface';
+      const art = enemyArt(name);
+      const w = Math.min(at.w, (at.w * art.wide) / art.high);
+      lying.push({ src: art.src, x: at.x, y: at.y, w, turned: art.turned, shade: 0.55, tone: [0.92, 0.92, 0.95, 1], cross: [waits ? 0 : crossing ? ease(0.10, 0.42, t / moment.ms) : 1, waits ? 0 : crossing ? ease(0.48, 0.82, t / moment.ms) : 1], high: (w * art.high) / art.wide });
+    }
+    for (const it of lying) { things([it]); redX(it.x, it.y - it.high / 2, Math.min(it.w, it.high) * 1.12 + 12, ...it.cross); }
+
+    // His badges.
+    const slide = kind === 'throw' ? 0 : ease(0, 420, performance.now() - slidBegan);
+    const drawBadge = (src, x, y, size, lift = 0, tone = [1, 1, 1, 1]) => {
+      spot({ x: x + 3 + lift * 0.6, y: y + 4 + lift * 0.4, w: size * 0.51, color: [0, 0, 0, 0.62 * tone[3] * (1 - Math.min(0.5, lift / 160))], shape: 1, soft: 0.10 + lift * 0.006 });
+      things([flat(src, x, y - lift, size * (1 + lift * 0.004), { tone })]);
+    };
+    if (run.level > 0 && run.level < 6 && !['flight', 'paths'].includes(kind)) {
+      const gather = thrown !== null ? ease(0, THROW.gather, thrown) : 0;
+      const center = { x: (table.slot(0, false).x + table.slot(2, false).x) / 2, y: table.slot(0, false).y + table.badge * 0.7 };
+      const flying = thrown !== null && thrown >= THROW.gather && landed < 0;
+      const lies = landed >= 0;
+      if (!flying) {
+        KINDS.forEach((name, i) => {
+          if (lies && name === what) return;
+          const done = run.done.includes(name);
+          const at = table.slot(i, done);
+          const wasThrown = name === steps.lying?.what && steps.lying.place === here;
+          const pose = { x: at.x, y: at.y, size: table.badge, lift: 0 };
+          if (gather && thrown < THROW.gather) Object.assign(pose, { x: mix(at.x, center.x, gather * gather), y: mix(at.y, center.y, gather * gather), lift: 34 * gather, size: table.badge * (1 + gather * 0.25) });
+          if (lies && landed < 1500) { const back = ease(120, 520, landed); Object.assign(pose, { x: mix(table.land.x, at.x, back), y: mix(table.land.y, at.y, back), lift: Math.sin(back * Math.PI) * 26, size: table.badge * mix(0.6, 1, back) }); }
+          // The one that was rolled goes to the corner it belongs in now.
+          if (!moment && wasThrown && slide < 1) Object.assign(pose, { x: mix(table.land.x, at.x, slide), y: mix(table.land.y, at.y, slide), size: mix(table.radius * 2, table.badge, slide), lift: Math.sin(slide * Math.PI) * 30 });
+          drawBadge(badgeArt(name), pose.x, pose.y, pose.size, pose.lift, done && !lies ? [0.86, 0.86, 0.86, 1] : [1, 1, 1, 1]);
+        });
+      }
+      if (thrown !== null) {
+        throwCoin(view, table, thrown, moment);
+        if (landed >= 0) dust(table.land.x, table.land.y, table.radius, landed / 1000);
+      } else if (lies) {
+        const cracked = kind === 'plunge' ? t / moment.ms : 0;
+        if (cracked) things([flat(kitArt('crack'), table.land.x, table.land.y, table.radius * mix(2, 6.4, ease(0, 0.4, cracked)), { tone: [0, 0, 0, 0.94] })]);
+        spot({ x: table.land.x, y: table.land.y, w: table.radius * 1.5, color: COLOR[what].map((c) => c * 0.35 * (0.8 + 0.2 * Math.sin(ambient * 3))), add: true });
+        drawBadge(badgeArt(what), table.land.x, table.land.y + cracked * cracked * 60, table.radius * 2 * (1 - cracked * 0.5), 0, [1, 1, 1, 1 - ease(0.4, 0.8, cracked)]);
+      }
+      if (kind === 'seek') {
+        const go = lightAt(t, moment.ms, 6, moment.pick, 2);
+        const color = what === 'explore' ? 'blue' : 'green';
+        const come = ease(0, 200, t);
+        for (let i = 0; i < 6; i += 1) {
+          const angle = (i / 6) * Math.PI * 2 - Math.PI / 2;
+          const far = table.radius * mix(0.8, 1.36, come);
+          const at = { x: table.land.x + Math.cos(angle) * far, y: table.land.y + Math.sin(angle) * far };
+          const on = go.on === i;
+          const grown = on && go.still ? 1 + 0.5 * ease(0, 160, go.since) : 1;
+          things([flat(gems[color], at.x, at.y, table.radius * 0.6 * grown, { tone: on ? [1.5, 1.5, 1.5, come] : [0.42, 0.42, 0.42, come] })]);
+          if (on) spot({ ...at, w: table.radius * 0.62 * grown, color: COLOR[what].map((c) => c * (go.still ? 1.1 : 0.8)), add: true });
+        }
+      }
+      const special = run.special;
+      if (special) drawBadge(badgeArt(special), table.special.x, table.special.y, table.big);
+      if (run.clear) {
+        const fall = kind === 'slam' ? clamp(t / 210) : 1;
+        const since = kind === 'slam' ? t - 210 : 9999;
+        const high = 1 - fall * fall;
+        if (kind !== 'surface' && kind !== 'cross') {
+          drawBadge(badgeArt(run.clear), table.clear.x, table.clear.y - high * 60, table.big * (1 + high * 1.1 - (since < 90 ? 0.03 * (1 - since / 90) : 0)), high * 110, [1, 1, 1, ease(0, 0.4, fall)]);
+          dust(table.clear.x, table.clear.y, table.big * 0.48, since / 1000, { much: 1.1 });
+          if (since > 0 && since < 700) spot({ x: table.clear.x, y: table.clear.y, w: table.big, color: COLOR[run.clear].map((c) => c * 0.5 * (1 - since / 700)), add: true });
+        }
+      }
+    }
+    // What the zones you left came to, for the board from far away.
+    for (const [id, how] of Object.entries(run.cleared)) {
+      if (id === here) continue;
+      const at = tableIn(id, 1440, 900);
+      things([flat(badgeArt(how), at.clear.x, at.clear.y, at.big)]);
+    }
+    if (run.end === 'lost') {
+      const cross = kind === 'surface' ? 0 : performance.now() - endBegan;
+      redX(hero.x, hero.y - 56, 128, ease(500, 780, cross), ease(900, 1180, cross));
+    }
+    veil(dark);
+  }
+  let endBegan = 0;
+
+  function drawPick(width, height) {
+    const rest = restIn('start', width, height);
+    const known = new Float32Array(21);
+    known[cellNumber('start')] = 1;
+    const places = pickSpots(width, height);
+    const list = Object.entries(places).map(([id, at]) => {
+      const goal = id === told.picked ? 1 : 0;
+      steps[id] ??= goal;
+      steps[id] += (goal - steps[id]) * (isStill() ? 1 : 0.11);
+      const s = steps[id];
+      return { src: heroArt(id), x: mix(at.x, at.front.x, s), y: mix(at.y, at.front.y, s), h: at.h * (1 + 0.24 * s), turned: false, shade: 0.62, sway: 0.9, wait: at.x / 700, tone: [mix(0.60, 1.08, s), mix(0.62, 1.06, s), mix(0.70, 1.02, s), 1], id };
+    });
+    const chosen = list.find(({ id }) => id === told.picked) ?? list[0];
+    const camera = { ...rest, x: rest.x + Math.sin(ambient * 0.23) * 3, y: rest.y + Math.cos(ambient * 0.19) * 2 };
+    from = [camera.x, camera.y, width / 2 / camera.scale, height / 2 / camera.scale];
+    world.draw({ time: ambient, width, height, known, camera, among: list, corner: 0.95, glow: { at: [chosen.x, chosen.y - 40, 170, 1], color: [0.85, 0.68, 0.36] } });
+    shine(known);
+  }
+
+  const frame = () => {
+    if (!alive) return;
+    raf = requestAnimationFrame(frame);
+    const now = performance.now();
+    // A phone that cannot keep up gets fewer pixels, not fewer pictures.
+    const took = now - last;
+    last = now;
+    if (took < 120) slow = slow * 0.95 + (took > 27 ? 1 : 0) * 0.05;
+    if (slow > 0.55 && quality > 1) { quality = Math.max(1, quality - 0.25); slow = 0; }
+    ambient = held !== null ? 40 + held / 1000 : isStill() ? 40 : now / 1000;
+    const [width, height] = [canvas.clientWidth, canvas.clientHeight];
+    if (!width || !height || gl.isContextLost()) return;
+    const sharp = Math.min(devicePixelRatio || 1, quality);
+    const [w, h] = [Math.round(width * sharp), Math.round(height * sharp)];
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+    const t = elapsed();
+    const { page, run, moment } = told;
+    if (page === 'pick' || !run) drawPick(width, height);
+    else if (page === 'fight') cave.draw({ width, height, time: ambient, told, t, since: now - enteredAt, held });
+    else drawClimb(width, height, t, moment);
+  };
+  let enteredAt = 0;
+
+  frame();
+  return {
+    tell(next) {
+      const now = performance.now();
+      if (next.moment !== told.moment) {
+        // The badge that was rolled lies there until its moment is over.
+        if (told.moment && ['throw', 'seek', 'slam'].includes(told.moment.kind) && told.moment.what) steps.lying = { what: told.moment.what, place: placeOf(told.run) };
+        if (told.moment?.kind === 'surface' || told.moment?.kind === 'cross') steps.lying = { what: 'fight', place: placeOf(next.run) };
+        if (!next.moment) slidBegan = now;
+        began = now;
+      }
+      if (next.looking !== told.looking) { looked = now; if (next.looking) panned = { x: 0, y: 0 }; }
+      if (next.page !== told.page) { enteredAt = now; if (next.page === 'end') endBegan = now; }
+      if (next.run?.zone && next.run.zone !== told.run?.zone) for (const name of world.names(placeOf(next.run))) world.picture(enemyArt(name).src);
+      told = next;
+    },
+    pan(dx, dy) {
+      const { scale } = wholeBoard(canvas.clientWidth, canvas.clientHeight, { x: 0, y: 0 });
+      const rest = restIn(placeOf(told.run), canvas.clientWidth, canvas.clientHeight);
+      const at = { x: rest.x + panned.x - dx / scale, y: rest.y + panned.y - dy / scale };
+      const kept = wholeBoard(canvas.clientWidth, canvas.clientHeight, at);
+      panned = { x: kept.x - rest.x, y: kept.y - rest.y };
+    },
+    hold(ms) { held = ms; },
+    told: () => told,
+    fetch(...paths) { for (const path of paths) world.picture(path); },
+    loaded: world.loaded,
+    stop() { alive = false; cancelAnimationFrame(raf); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
+  };
+}

@@ -1,0 +1,28 @@
+/* Bronze, leather and carved letters. Every surface is a picture made from the friend's badges, see tools/kit_art.py. */
+.kt-carved { display: inline-flex; position: relative; line-height: 1; justify-content: center; align-items: center; margin: 0; }
+.kt-carved > canvas { display: block; pointer-events: none; }
+
+.kt-plaque, .kt-panel { position: relative; border: 0 solid transparent; color: #edcc9d; background-color: #3a2618; background-image: url(/images/adventure/kit/leather.webp); background-size: 240px; background-blend-mode: hard-light; }
+.kt-plaque { border-width: 15px 17px; border-image: url(/images/adventure/kit/plaque.webp) 34 / 17px stretch; border-radius: 14px; padding: 2px 14px; min-height: 58px; min-width: 116px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: 4px 7px 9px rgba(0, 0, 0, .62), inset 0 0 26px 4px rgba(0, 0, 0, .62); transition: filter .16s, transform .12s; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+.kt-plaque.is-red { background-color: #a5120d; }
+.kt-plaque.is-blue { background-color: #0e449b; }
+.kt-plaque.is-green { background-color: #2b6a18; }
+.kt-plaque.is-violet { background-color: #5d2673; }
+.kt-plaque.is-slate { background-color: #434a55; }
+.kt-plaque.is-gold { background-color: #c98c0a; }
+.kt-plaque.is-brown { background-color: #4a2f1c; }
+@media (hover: hover) { .kt-plaque:hover:not([aria-disabled=true], :disabled) { filter: brightness(1.22); } }
+.kt-plaque:active:not([aria-disabled=true], :disabled) { transform: translate(1px, 3px); filter: brightness(.92); box-shadow: 2px 3px 4px rgba(0, 0, 0, .7), inset 0 0 26px 4px rgba(0, 0, 0, .7); }
+.kt-plaque[aria-disabled=true], .kt-plaque:disabled { filter: saturate(.25) brightness(.6); cursor: default; }
+.kt-plaque:focus-visible, .kt-round:focus-visible, .pk-hero:focus-visible { outline: 3px solid #ffe9b8; outline-offset: 3px; }
+
+.kt-panel { border-width: 11px; border-image: url(/images/adventure/kit/frame.webp) 20 / 11px stretch; border-radius: 9px; padding: 10px 14px; box-shadow: 5px 8px 14px rgba(0, 0, 0, .66), inset 0 0 40px 6px rgba(0, 0, 0, .6); }
+
+.kt-medal { display: inline-flex; flex: none; align-items: center; justify-content: center; background-size: 100% 100%; position: relative; filter: drop-shadow(3px 5px 4px rgba(0, 0, 0, .6)); }
+
+.kt-round { width: 48px; height: 48px; flex: none; border: 0; padding: 0; display: grid; place-items: center; color: #f0d3a4; cursor: pointer; background: url(/images/adventure/kit/medal-slate.webp) center / 100% 100% no-repeat; filter: drop-shadow(2px 4px 3px rgba(0, 0, 0, .65)); transition: filter .16s; -webkit-tap-highlight-color: transparent; }
+.kt-round > svg { width: 44%; height: 44%; filter: drop-shadow(0 1.500px 0 #1a0a03) drop-shadow(0 0 1px #1a0a03); }
+.kt-round.is-on { background-image: url(/images/adventure/kit/medal-red.webp); }
+@media (hover: hover) { .kt-round:hover { filter: drop-shadow(2px 4px 3px rgba(0, 0, 0, .65)) brightness(1.25); } }
+.kt-round:active { transform: translateY(2px); }

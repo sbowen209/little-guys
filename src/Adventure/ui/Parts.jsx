@@ -1,53 +1,46 @@
 /** Pieces that more than one page uses. */
 
 import { ITEMS, amount } from '../data/items.js';
-import { TURNED, heroArt, itemArt } from './art.js';
+import { itemArt } from './art.js';
+import { Carved, Medal } from './kit/Kit.jsx';
 
-const SEED = { red_seed: '#e2463a', blue_seed: '#4f86f0', yellow_seed: '#f0c63e' };
+const SEED = { red_seed: ['#e8402c', '#6d0f08'], blue_seed: ['#3f86ff', '#0a2570'], yellow_seed: ['#ffd23c', '#7a4c02'] };
 
-/** `lost` of them were lost just now, and break. */
+/** His crystal hearts. One that is lost leaves a dark socket. `lost` of them were lost just now, and shatter. */
 export function Hearts({ now, full, whose, lost = 0 }) {
   return (
-    <span className="ad-hearts" role="img" aria-label={`${whose}: ${now} of ${full} Hearts`}>
-      {Array.from({ length: full }, (_, i) => <i key={i} className={i < now ? '' : i < now + lost ? 'is-gone is-breaking' : 'is-gone'} />)}
+    <span className="ad-hearts" role="img" aria-label={`${whose}: ${now} of ${full} Hearts`} style={{ '--n': full }}>
+      {Array.from({ length: Math.max(full, now) }, (_, i) => <i key={i} className={i < now ? '' : i < now + lost ? 'is-gone is-breaking' : 'is-gone'} />)}
     </span>
   );
 }
 
-export const HeroImage = ({ id, className = '' }) => <img className={`${className}${TURNED.includes(id) ? ' is-turned' : ''}`} src={heroArt(id)} alt="" draggable="false" />;
-
-/** Hearts, name and Power, on the ground under whoever they belong to. No box around them. Phones show the `short` name. */
-export function Plate({ name, short, hearts, full, power, lost, children }) {
-  return (
-    <div className="ad-plate">
-      <Hearts now={hearts} full={full} lost={lost} whose={name} />
-      <h2 className={`ad-ink${short && short !== name ? ' has-short' : ''}`} data-short={short}><span>{name}</span></h2>
-      <p><b key={power}>{power}</b> Power{children}</p>
-    </div>
-  );
-}
-export const Toxic = () => <span className="ad-state is-toxic" title="After each round, 1 time in 4 you lose a Heart">Toxic</span>;
-export const Vulnerable = () => <span className="ad-state is-vulnerable" title="The next harm outside a fight costs 1 more Heart">Vulnerable</span>;
-
-/** Somebody standing on the ground, with a plate under the feet. */
-export const Stand = ({ who, wide, tall, className = '', children, plate }) => (
-  <div className={`ad-stand is-${who} ${className}`} style={{ '--wide': wide, '--tall': tall }}>
-    <div className="ad-figure">{children}</div>
-    {plate}
-  </div>
+/** Power, in a medallion. */
+export const Power = ({ value, size = 68, color = 'blue' }) => (
+  <Medal color={color} size={size} className="ad-power"><Carved key={value} size={size * 0.36}>{value}</Carved><small>Power</small></Medal>
 );
+
+export const State = ({ kind, title, children }) => <span className={`ad-state is-${kind}`} title={title}>{children}</span>;
+export const Toxic = () => <State kind="toxic" title="After each round, 1 time in 4 you lose a Heart">Toxic</State>;
+export const Vulnerable = () => <State kind="vulnerable" title="The next harm outside a fight costs 1 more Heart">Vulnerable</State>;
 
 export function ItemIcon({ id }) {
   if (ITEMS[id].art) return <img src={itemArt(ITEMS[id].art)} alt="" draggable="false" />;
-  return <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4c9 7 12 14 11 20-1 7-6 12-11 12S10 31 9 24C8 18 11 11 20 4z" fill={SEED[id]} stroke="#1a120a" strokeWidth="2.500" /><path d="M20 9c-5 6-7 11-6 17" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="2.500" strokeLinecap="round" /></svg>;
+  const [light, dark] = SEED[id];
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <defs><radialGradient id={`seed-${id}`} cx=".36" cy=".30" r=".85"><stop offset="0" stopColor="#fff6d8" /><stop offset=".22" stopColor={light} /><stop offset="1" stopColor={dark} /></radialGradient></defs>
+      <path d="M21 3c8 6 12 14 11 21-1 8-6 13-12 13S9 32 8 25C7 18 12 8 21 3z" fill={`url(#seed-${id})`} stroke="#140803" strokeWidth="1.600" /><path d="M20 7c-4 7-5 15-2 26" fill="none" stroke={dark} strokeWidth="1.400" />
+    </svg>
+  );
 }
 
-/** Things you found, as pictures with a number. `entries` are [item, n]. */
-export function Loot({ entries, words = false }) {
+/** Things you found, in rows as he lays them out. `entries` are [item, n]. `crossed` draws a red X over each, one after the other. */
+export function Loot({ entries, words = false, crossed = false, className = '' }) {
   return (
-    <ul className={`ad-loot${words ? ' has-words' : ''}`}>
-      {entries.map(([id, n]) => (
-        <li key={id} title={amount(id, n)}>
+    <ul className={`ad-loot${words ? ' has-words' : ''}${crossed ? ' is-crossed' : ''} ${className}`}>
+      {entries.map(([id, n], i) => (
+        <li key={id} title={amount(id, n)} style={{ '--i': i }}>
           <ItemIcon id={id} />
           {words ? <span>{amount(id, n)}</span> : <><b aria-hidden="true">{n.toLocaleString('en')}</b><span className="ad-hide">{amount(id, n)}</span></>}
         </li>
@@ -55,13 +48,3 @@ export function Loot({ entries, words = false }) {
     </ul>
   );
 }
-
-export const MenuButton = ({ onBack }) => (
-  <button type="button" className="ad-pill" onClick={onBack}>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-    Menu
-  </button>
-);
-
-/** A round gold medal with a word and a number. */
-export const Medal = ({ word, n }) => <div className="ad-medal"><span>{word}</span><b key={n}>{n}</b></div>;

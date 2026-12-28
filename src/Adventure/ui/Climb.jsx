@@ -1,104 +1,98 @@
-/** The page of a run: the board, your hero in the land they are in, and what you can do. A fight has Fight.jsx instead. */
+/**
+ * The page of a run. You are on the map, and the stage draws it: this is only the bar at the bottom, and a few words on the map.
+ * A fight has Fight.jsx instead.
+ */
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { HEROES } from '../data/heroes.js';
-import { LEVELS, ZONES, ZONE_NAMES } from '../data/swamp.js';
-import { KINDS, choices } from '../rules/run.js';
-import { badgeArt, smallZoneArt, wideOf } from './art.js';
-import Board from './Board.jsx';
-import { HeroImage, Loot, Medal, MenuButton, Plate, Stand, Vulnerable } from './Parts.jsx';
+import { LEVELS, ZONE_NAMES } from '../data/swamp.js';
+import { choices } from '../rules/run.js';
+import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
+import { useScreen } from './kit/screen.js';
+import { Hearts, Loot, Power, Vulnerable } from './Parts.jsx';
 import { aloud, story, victory } from './words.js';
 
-const WAITING = {
-  start: { title: 'The clearing', lines: ['Three paths lead into the Swamp. You never know which one you will end up on.'], loot: [] },
-  zone: { title: 'What is here?', lines: ['Roll for Fight, Explore or Treasure.'], loot: [] },
-  clear: { title: 'Zone clear', lines: ['Where to now?'], loot: [] },
-};
-
 const labelOf = (choice, run) => ({
-  roll: 'Roll',
-  across: 'Another zone here',
+  roll: run.done.length ? 'Roll again' : 'Roll',
+  across: 'Stay on this level',
   home: 'Go home',
-  advance: run.level === 0 ? 'Enter the Swamp' : run.level === LEVELS ? 'Go to the temple' : `Climb to level ${run.level + 1}`,
+  advance: run.level === 0 ? 'Enter the Swamp' : run.level === LEVELS ? 'To the temple' : `Climb to level ${run.level + 1}`,
 }[choice]);
+const COLOR = { roll: 'red', across: 'slate', home: 'slate', advance: 'green' };
 
-/** The roll for a zone: the three badges flash by until one lands. */
-function Spinner({ landed }) {
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    if (landed) return undefined;
-    const timer = setInterval(() => setAt((now) => (now + 1) % KINDS.length), 85);
-    return () => clearInterval(timer);
-  }, [landed]);
-  return <div className={`cl-spin${landed ? ' has-landed' : ''}`}><img src={badgeArt(landed ?? KINDS[at])} alt="" /></div>;
-}
-
-/** The three badges of a zone. One that is done moves over to the right. */
-const Badges = ({ done }) => KINDS.map((kind, i) => {
-  const isDone = done.includes(kind);
-  const place = KINDS.slice(0, i).filter((other) => done.includes(other) === isDone).length;
-  return <img key={kind} className={`cl-badge${isDone ? ' is-done' : ''}`} style={{ '--place': place }} src={badgeArt(kind)} alt={`${kind}${isDone ? ', done' : ''}`} />;
-});
-
-const Tale = ({ badge, title, lines, loot, note }) => (
-  <div className={`cl-tale${badge ? ' has-badge' : ''}`}>
-    {badge && <img src={badgeArt(badge)} alt="" />}
-    <h2>{title}</h2>
+/** What just happened, on a piece of leather. Things you found lie on top of it, large. */
+const Tale = ({ title, lines, loot, note, big }) => (
+  <Panel className={`cl-tale${loot.length ? ' has-loot' : ''}`}>
+    {loot.length > 0 && <Loot entries={loot.map(({ item, n }) => [item, n])} words className="cl-found" />}
+    <Carved as="h2" size={big ? 30 : 24}>{title}</Carved>
     {lines.map((line) => <p key={line}>{line}</p>)}
-    {loot.length > 0 && <Loot entries={loot.map(({ item, n }) => [item, n])} words />}
     {note && <p className="is-note">{note}</p>}
-  </div>
+  </Panel>
 );
 
-export default function Climb({ run, last, moment, choose, onBack }) {
-  const map = useRef(null);
+/** The name of a zone, when you come in. */
+const Arrival = ({ title, lines, big }) => (
+  <div className="cl-arrival"><Carved as="h2" size={big ? 46 : 32}>{title}</Carved>{lines.map((line) => <p key={line}>{line}</p>)}</div>
+);
+
+/** Over the board while you look around: drag to move. */
+function Looking({ pan, onClose }) {
+  const at = useRef(null);
+  return (
+    <div className="cl-looking" onPointerDown={(e) => { at.current = [e.clientX, e.clientY]; e.currentTarget.setPointerCapture(e.pointerId); }}
+      onPointerMove={(e) => { if (!at.current) return; pan(e.clientX - at.current[0], e.clientY - at.current[1]); at.current = [e.clientX, e.clientY]; }}
+      onPointerUp={() => { at.current = null; }} onPointerCancel={() => { at.current = null; }} onWheel={(e) => pan(0, -e.deltaY)}>
+      <Plaque color="slate" size={22} onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>Back to the climb</Plaque>
+    </div>
+  );
+}
+
+export default function Climb({ run, last, moment, choose, hurry, looking, setLooking, pan, onBack }) {
+  const { isNarrow, isLow, width } = useScreen();
+  const [isOpen, setOpen] = useState(false);
   /** You come back here from a fight you won. */
   const won = last?.choice === 'attack';
-  const tale = won ? { badge: run.clear, ...victory(last) } : (last && story(last)) ?? WAITING[run.level === 0 ? 'start' : run.clear ? 'clear' : 'zone'];
+  const told = won ? victory(last) : last ? story(last) : run.level === 0 ? { title: 'The clearing', place: true, lines: ['Three paths lead into the Swamp. You never know which one you will end up on.'], loot: [] } : null;
+  const tale = moment || looking ? null : told;
 
   const open = choices(run);
   const main = open.includes('advance') ? 'advance' : open[0];
   const rest = open.filter((choice) => choice !== main);
   const haul = Object.entries(run.haul);
-  const row = run.level ? ZONES.map((zone) => `${run.level}${zone}`) : ['start'];
-  const rolling = moment?.kind === 'rolling' || moment?.kind === 'landed';
+  const hero = HEROES[run.hero];
+  const isBusy = Boolean(moment);
+  const letters = isNarrow ? (width < 380 ? 18 : 20) : isLow ? 19 : 24;
 
   return (
-    <div className="cl-page">
-      <aside><h1 className="ad-ink">The Swamp</h1><Board run={run} /></aside>
+    <div className={`cl-page${isBusy ? ' is-busy' : ''}`}>
+      {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
+      {tale && (tale.place ? <Arrival key={tale.title} {...tale} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} big={!isNarrow && !isLow} />)}
+      <p className="ad-hide" aria-live="polite">{tale ? aloud(tale) : ''}</p>
 
-      <header>
-        {run.level > 0 && <Medal word="Level" n={run.level} />}
-        <span className="cl-where ad-ink">{run.level ? ZONE_NAMES[run.zone] : 'The clearing'}</span>
-        <MenuButton onBack={onBack} />
-      </header>
-
-      <section className="cl-stage">
-        {run.level > 0 && <Badges done={run.done} />}
-        <Stand who="hero" wide={wideOf(run.hero)} className={moment?.kind === 'walking' ? 'is-walking' : 'is-arriving'} key={`${run.level}${run.zone}`} plate={
-          <Plate name={HEROES[run.hero].name} hearts={run.hearts} full={HEROES[run.hero].hearts} power={run.power}>{run.vulnerable && <Vulnerable />}</Plate>
-        }><HeroImage id={run.hero} className="does-breathe" /></Stand>
-        {rolling && <Spinner landed={moment.what} />}
-        {!moment && <Tale key={tale.title + tale.lines.join()} {...tale} />}
-        {run.clear && !moment && <img className="cl-cleared" src={badgeArt(run.clear)} alt={run.clear === 'full' ? 'Full clear' : 'Clear'} />}
-      </section>
-
-      <p className="ad-hide" aria-live="polite">{moment ? '' : aloud(tale)}</p>
-
-      <div className="cl-bag"><h2>Haul</h2>{haul.length ? <Loot entries={haul} /> : <p>Nothing yet</p>}</div>
-      <nav className="ad-actions" aria-label="What to do">
-        {rest.map((choice) => <button key={choice} type="button" className="ad-btn is-quiet" aria-disabled={Boolean(moment)} onClick={() => choose(choice)}>{labelOf(choice, run)}</button>)}
-        <button key="main" type="button" className="ad-btn is-large" autoFocus={won} aria-disabled={Boolean(moment)} onClick={() => choose(main)}>{labelOf(main, run)}</button>
-      </nav>
-
-      <button type="button" className="cl-strip" onClick={() => map.current.showModal()}>
-        {row.map((id) => <i key={id} className={id === `${run.level}${run.zone}` || id === 'start' ? 'is-here' : run.seen.includes(id) ? 'is-seen' : ''} style={{ backgroundImage: `url(${smallZoneArt(id)})` }} />)}
-        <b>Map</b>
-      </button>
-      <dialog ref={map} className="cl-map" aria-label="Map" onClick={() => map.current.close()}>
-        <Board run={run} />
-        <button type="button" className="ad-btn">Back to the climb</button>
-      </dialog>
+      {looking ? <Looking pan={pan} onClose={() => setLooking(false)} /> : (
+        <footer className="cl-bar">
+          <div className="cl-tools">
+            <Round icon="back" label="Menu" onClick={onBack} />
+            <Round icon="map" label="Look at the whole map" aria-disabled={isBusy} onClick={() => !isBusy && setLooking(true)} />
+          </div>
+          <div className="cl-hero">
+            <Power value={run.power} size={isLow ? 54 : isNarrow ? 62 : 78} />
+            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}</span><Hearts now={run.hearts} full={hero.hearts} whose={hero.name} />{run.vulnerable && <Vulnerable />}</div>
+          </div>
+          <nav className="cl-actions" aria-label="What to do">
+            {rest.map((choice) => <Plaque key={choice} color={COLOR[choice]} size={letters * 0.86} aria-disabled={isBusy} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}
+            <Plaque key="main" color={COLOR[main]} size={letters * 1.12} className="is-main" autoFocus aria-disabled={isBusy} onClick={() => choose(main)}>{labelOf(main, run)}</Plaque>
+          </nav>
+          <button type="button" className="cl-haul" onClick={() => haul.length && setOpen(true)} aria-label={`Your haul: ${haul.length} kinds of things`}>
+            {haul.length ? <Loot entries={haul} /> : <span className="cl-none">Nothing found yet</span>}
+          </button>
+        </footer>
+      )}
+      {isOpen && (
+        <div className="cl-over" role="dialog" aria-label="Your haul" onClick={() => setOpen(false)}>
+          <Panel><Carved as="h2" size={30}>Your haul</Carved><Loot entries={haul} words /><Plaque color="slate" size={20}>Close</Plaque></Panel>
+        </div>
+      )}
     </div>
   );
 }

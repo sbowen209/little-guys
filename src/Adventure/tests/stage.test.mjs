@@ -1,0 +1,141 @@
+/**
+ * @file tests/stage.test.mjs
+ * @description The show between a choice and its result: that it only ever plays towards what the rules said, and that
+ * everything lies where it can be seen, on a desk and on a phone.
+ *   node --test src/Adventure/tests/stage.test.mjs
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { KINDS_OF_PIECE, MAPS, PIECES_SHEET, TOKENS_SHEET } from '../data/maps.js';
+import { FIGHTS } from '../data/swamp.js';
+import { diceFrom, seeded } from '../rules/dice.js';
+import { KINDS, act, choices, newRun } from '../rules/run.js';
+import { momentsFor, placeOf } from '../ui/moments.js';
+import { PLACES, ZONE, buildBoard, centreOf, feetIn, onScreen, pickSpots, restIn, tableIn, windowIn } from '../ui/stage/layout.js';
+import { LANDS_AT, THROW_MS, TURNS, coinAt, faceAt, lightAt } from '../ui/stage/throw.js';
+
+const SCREENS = [[1440, 900], [1280, 720], [1920, 1080], [390, 844], [360, 640], [844, 390], [768, 1024]];
+
+test('the coin lies still with what was rolled on top, and shows the other two just before', () => {
+  for (const what of KINDS) {
+    assert.equal(faceAt(TURNS, what, KINDS), what);
+    assert.equal(new Set([0, 1, 2].map((back) => faceAt(TURNS - back, what, KINDS))).size, 3);
+    for (let t = LANDS_AT; t <= THROW_MS; t += 10) {
+      const { turn } = coinAt(t);
+      assert.equal(turn, TURNS);
+    }
+  }
+});
+
+test('the coin slows down, and never turns back', () => {
+  let before = coinAt(301);
+  const pace = [];
+  for (let t = 320; t <= LANDS_AT; t += 20) {
+    const now = coinAt(t);
+    assert.ok(now.turn >= before.turn);
+    pace.push(now.turn - before.turn);
+    before = now;
+  }
+  assert.ok(pace[2] > pace.at(-6) * 3, 'fast first');
+  // The last three sides can be read: each is up for a tenth of a second or more.
+  const since = (half) => { let t = LANDS_AT; while (coinAt(t).turn > TURNS - half) t -= 1; return LANDS_AT - t; };
+  assert.ok(since(1.5) - since(0.5) > 100 && since(2.5) - since(1.5) > 90, `${since(0.5)} ${since(1.5)} ${since(2.5)}`);
+});
+
+test('a light that chooses ends on what was chosen, and stays there', () => {
+  for (const count of [2, 3, 6]) {
+    for (let pick = 0; pick < count; pick += 1) {
+      const { on, still } = lightAt(1000, 1000, count, pick);
+      assert.deepEqual([on, still], [pick, true]);
+      assert.equal(lightAt(0, 1000, count, pick).on, 0);
+    }
+  }
+});
+
+test('thousands of choices, and every show says the same as the rules', () => {
+  const random = seeded(8);
+  const roll = diceFrom(random);
+  const seen = new Set();
+  for (let i = 0; i < 1500; i += 1) {
+    let run = { ...newRun('gil', 9), ...(i % 2 ? { power: 420 } : {}) };
+    while (!run.end) {
+      const open = choices(run);
+      const choice = open[Math.floor(random() * open.length)];
+      const { run: next, beats } = act(run, choice, roll);
+      const list = momentsFor(choice, beats, run, next);
+      for (const moment of list) {
+        seen.add(moment.kind);
+        assert.ok(moment.ms > 0 && moment.ms < 4000, `${moment.kind} ${moment.ms}`);
+        if (moment.kind === 'throw') assert.equal(moment.what, beats.find(({ type }) => type === 'land').what);
+        if (moment.kind === 'stalk') assert.equal(moment.enemies[moment.pick], next.fight.enemy.name);
+        if (moment.kind === 'seek') assert.equal(moment.pick + 1, beats.find(({ type }) => type === 'find').pick);
+        if (moment.kind === 'paths') assert.equal(moment.options[moment.pick], placeOf(next));
+        if (moment.kind === 'flight') assert.deepEqual([moment.from, moment.to], [placeOf(run), placeOf(next)]);
+        if (moment.kind === 'slam') assert.equal(moment.how, next.clear);
+        if (moment.kind === 'cross') assert.equal(next.fallen[moment.place], run.fight.enemy.name);
+      }
+      const total = list.filter(({ kind }) => kind !== 'scene').reduce((sum, { ms }) => sum + ms, 0);
+      assert.ok(total < 5200, `${choice} takes ${total} ms`);
+      assert.equal(list.some(({ kind }) => kind === 'slam'), Boolean(next.clear && !run.clear));
+      run = next;
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['cross', 'flight', 'paths', 'plunge', 'scene', 'seek', 'slam', 'stalk', 'surface', 'throw']);
+});
+
+test('all 17 maps are there, and every piece of them is on the sheet', () => {
+  assert.equal(PLACES.length, 17);
+  for (const id of [...Object.keys(FIGHTS), 'start', 'goal']) assert.ok(MAPS[id].pieces.length > 20, id);
+  for (const kind of KINDS_OF_PIECE) assert.ok(PIECES_SHEET.at[kind], kind);
+  const { data, count, rows } = buildBoard();
+  assert.ok(data.every(Number.isFinite));
+  assert.equal(rows.at(-1).to, count);
+});
+
+test('hero, badges, coin and CLEAR lie inside what you see, and the coin does not land on the hero', () => {
+  for (const [width, height] of SCREENS) {
+    for (const id of PLACES) {
+      const w = windowIn(id, width, height);
+      const c = centreOf(id);
+      const [x0, x1, y0, y1] = [c.x - ZONE.w / 2 + w.x0, c.x - ZONE.w / 2 + w.x1, c.y - ZONE.h / 2 + w.y0, c.y - ZONE.h / 2 + w.y1];
+      const inside = (x, y, r, what) => assert.ok(x - r >= x0 - 2 && x + r <= x1 + 2 && y - r >= y0 - 2 && y + r <= y1 + 2, `${what} in ${id} at ${width}x${height}: ${x} ${y} ${r} not in ${x0} ${x1} ${y0} ${y1}`);
+      const table = tableIn(id, width, height);
+      const feet = feetIn(id);
+      assert.ok(feet.x > x0 + 30 && feet.x < x1 - 30 && feet.y < y1 && feet.y - 110 > y0, `hero in ${id} at ${width}x${height}`);
+      for (let i = 0; i < 3; i += 1) for (const done of [false, true]) { const at = table.slot(i, done); inside(at.x, at.y, table.badge / 2, 'badge'); }
+      inside(table.clear.x, table.clear.y, table.big / 2, 'clear');
+      inside(table.special.x, table.special.y, table.big / 2, 'special');
+      inside(table.land.x, table.land.y, table.radius * 0.9, 'coin');
+      const covers = Math.abs(table.land.x - feet.x) < table.radius + 20 && table.land.y + table.radius > feet.y - 100 && table.land.y - table.radius < feet.y;
+      assert.ok(!covers, `coin on the hero in ${id} at ${width}x${height}`);
+    }
+  }
+});
+
+test('all five heroes stand on the screen when you choose', () => {
+  for (const [width, height] of SCREENS) {
+    for (const [id, at] of Object.entries(pickSpots(width, height))) {
+      for (const spot of [at, at.front]) {
+        const { x, y } = onScreen('start', spot, width, height);
+        assert.ok(x > 10 && x < width - 10 && y > 60 && y < height, `${id} at ${width}x${height}: ${x} ${y}`);
+      }
+    }
+  }
+  assert.ok(restIn('start', 1440, 900).scale > 1);
+});
+
+test('pictures of the board, the kit and all badges are there, and nobody waits for more than 2 MB', () => {
+  const at = (path) => new URL(`../../../public/${path}`, import.meta.url);
+  const size = (path) => readFileSync(at(path)).length;
+  const first = ['pieces.webp', 'tokens.webp', 'grass.webp', 'water.webp', 'shores.png'].map((name) => `images/adventure/world/${name}`)
+    .concat(['plaque', 'frame', 'leather', 'medal-blue', 'medal-slate'].map((name) => `images/adventure/kit/${name}.webp`))
+    .concat(readdirSync(at('images/adventure/heroes')).map((name) => `images/adventure/heroes/${name}`))
+    .concat(readdirSync(at('fonts/adventure')).filter((name) => name.endsWith('woff2')).map((name) => `fonts/adventure/${name}`));
+  const total = first.reduce((sum, path) => sum + size(path), 0);
+  assert.ok(total < 2e6, `${Math.round(total / 1000)} KB`);
+  for (const name of ['fight', 'explore', 'treasure', 'clear', 'full']) assert.ok(existsSync(at(`images/adventure/badges/${name}.webp`)));
+  for (const kind of Object.values(FIGHTS).flat()) assert.ok(kind.name);
+  assert.equal(Object.keys(TOKENS_SHEET.at).length, 20);
+});

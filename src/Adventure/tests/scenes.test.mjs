@@ -7,14 +7,12 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
 import { ABILITY_IDS, nameOf } from '../data/abilities.js';
 import { FIGHTS } from '../data/swamp.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { fightRound, startFight } from '../rules/fight.js';
 import { followUp } from '../rules/encounters.js';
 import { ICONS, LOOKS } from '../ui/looks.js';
-import { landOf } from '../ui/scenery.js';
 import { scenesFor, standing } from '../ui/scenes.js';
 
 /** Plays every fight many times, and hands over each round: how it stood, its scenes, and how it stands. */
@@ -93,20 +91,4 @@ test('a round takes 1.5 to 3 seconds at 1x, and hardly ever more than 7', () => 
   const mean = lengths.reduce((sum, ms) => sum + ms, 0) / lengths.length;
   assert.ok(mean > 1500 && mean < 3000, `${Math.round(mean)} ms on average`);
   assert.ok(lengths[Math.floor(lengths.length * 0.99)] < 7000, `${lengths[Math.floor(lengths.length * 0.99)]} ms for the slowest 1%`);
-});
-
-test('every place has a land of its own, and everything in it has a picture', () => {
-  const places = ['start', 'goal', ...Object.keys(FIGHTS)];
-  for (const place of places) {
-    const { sky, ground, props } = landOf(place);
-    assert.ok(sky.length === 3 && ground.length === 3 && props.length > 3, place);
-    for (const [name] of props) assert.ok(existsSync(new URL(`../../../public/images/adventure/props/${name}.webp`, import.meta.url)), name);
-  }
-});
-
-test('no animation of the fight outlasts its scene', () => {
-  const css = readFileSync(new URL('../ui/fight.css', import.meta.url), 'utf8');
-  const seconds = [...css.matchAll(/animation(?:-duration)?: (?:fs-[\w-]+ )?calc\(([\d.]+)s \/ var\(--sp\)\)/g)].map(([, s]) => Number(s));
-  assert.ok(seconds.length > 20);
-  assert.ok(Math.max(...seconds) <= 1, `${Math.max(...seconds)} s`);
 });

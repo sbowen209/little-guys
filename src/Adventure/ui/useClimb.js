@@ -1,10 +1,9 @@
 /**
  * @file ui/useClimb.js
- * @description The run on screen. The rules decide what happens at once, and it is stored at once, so a refresh cannot
- * undo a bad roll. What you see waits for the dice: until `moment` is null again, `run` is still the run from before.
+ * @description The run on screen. The rules decide what happens at once, and it is stored at once, so a refresh cannot undo a bad
+ * roll. What you see waits for the show: until a moment says `commit`, or all of them are over, `run` is still the run from before.
  *
- *   moment = null, or { kind: 'rolling' } then { kind: 'landed', what }, or { kind: 'scene', scene }, or { kind: 'walking' }
- *            A round of a fight is a list of scenes, see scenes.js
+ *   moment = null, or one of moments.js
  *   last   = { choice, beats, before }     what the last choice did
  *   log    = every round of this fight so far, as `last`, the newest first
  *   pace   = { speed, byHand }             how fast fights go, and whether you start each round yourself
@@ -12,24 +11,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { topLevel } from '../data/heroes.js';
-import { ZONES } from '../data/swamp.js';
 import { diceFrom } from '../rules/dice.js';
 import { act, choices, newRun } from '../rules/run.js';
 import { loadPace, loadRun, storePace, storeRun } from '../save/device.js';
-import { enemyArt, fetchArt } from './art.js';
-import { FIGHTS } from '../data/swamp.js';
-import { scenesFor } from './scenes.js';
+import { momentsFor } from './moments.js';
 
 const roll = diceFrom(Math.random);
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** What to show before the result, and for how long. */
-const momentsFor = (choice, beats, run) => {
-  if (choice === 'roll') return [[{ kind: 'rolling' }, 800], [{ kind: 'landed', what: beats[0].what }, 620]];
-  if (choice === 'attack') return scenesFor(beats, run.fight).map((scene) => [{ kind: 'scene', scene }, scene.ms]);
-  if (choice === 'home') return [];
-  return [[{ kind: 'walking' }, 380]];
-};
 
 export function useClimb() {
   const [run, setRun] = useState(loadRun);
@@ -39,7 +27,7 @@ export function useClimb() {
   const [pace, setPaceState] = useState(loadPace);
   const speed = useRef(pace.speed);
   const timer = useRef(null);
-  /** What is being shown and what comes after it: { next, last }, or null when nothing is. */
+  /** What is being shown and what comes after it: { next, now, step }, or null when nothing is. */
   const ahead = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -49,19 +37,29 @@ export function useClimb() {
     setPaceState(next);
   }, []);
 
-  /** The enemies of the next level, as soon as you can go there. */
-  const { clear, level } = run ?? {};
-  useEffect(() => {
-    if ((clear || level === 0) && level < 5) fetchArt(...ZONES.flatMap((zone) => FIGHTS[`${level + 1}${zone}`].map(({ name }) => enemyArt(name).src)));
-  }, [clear, level]);
-
-  const show = useCallback((next, now, rounds) => {
-    ahead.current = null;
-    setMoment(null);
+  const commit = useCallback((next, now, rounds) => {
     setLast(now);
     setLog((before) => (now.choice === 'attack' ? [...rounds, ...before] : []));
     setRun(next);
   }, []);
+
+  /** Plays the moments one after the other. The new run shows from the first that says so, or at the end. */
+  const play = useCallback((queue, next, now, rounds, isFight) => {
+    const still = isStill() ? 0.45 : 1;
+    let shown = false;
+    const show = () => { if (!shown) commit(next, now, rounds); shown = true; };
+    const step = () => {
+      clearTimeout(timer.current);
+      const here = queue.shift();
+      if (!here) { ahead.current = null; show(); setMoment(null); return; }
+      if (here.commit) show();
+      const ms = (here.ms * still) / (isFight && here.kind === 'scene' ? speed.current : 1);
+      setMoment({ ...here, ms });
+      timer.current = setTimeout(step, ms);
+    };
+    ahead.current = { next, now, step };
+    step();
+  }, [commit]);
 
   const begin = useCallback((hero) => {
     const fresh = newRun(hero, topLevel(hero));
@@ -83,17 +81,11 @@ export function useClimb() {
     const { run: next, beats } = act(run, choice, roll);
     storeRun(next);
     const now = { choice, beats, before: run };
-    ahead.current = { next, now };
-    const queue = momentsFor(choice, beats, run);
-    const still = isStill() ? 0.45 : 1;
-    const step = () => {
-      const [shown, ms] = queue.shift() ?? [];
-      if (!shown) { show(next, now, [now]); return; }
-      setMoment(shown);
-      timer.current = setTimeout(step, (ms * still) / (choice === 'attack' ? speed.current : 1));
-    };
-    step();
-  }, [run, show]);
+    play(momentsFor(choice, beats, run, next), next, now, [now], choice === 'attack');
+  }, [run, play]);
+
+  /** On to the next moment at once. */
+  const hurry = useCallback(() => ahead.current?.step(), []);
 
   /** Straight to the end of the fight, and of whatever comes after it. */
   const rush = useCallback(() => {
@@ -108,8 +100,8 @@ export function useClimb() {
     }
     if (!now) return;
     storeRun(next);
-    show(next, now, rounds);
-  }, [run, show]);
+    play(momentsFor('attack', now.beats, now.before, next).filter(({ kind }) => kind !== 'scene'), next, now, rounds, true);
+  }, [run, play]);
 
-  return { run, last, log, moment, pace, setPace, choose, rush, begin, leave };
+  return { run, last, log, moment, pace, setPace, choose, hurry, rush, begin, leave };
 }

@@ -1,6 +1,6 @@
 /**
  * @file ui/words.js
- * @description Turns what happened into words. `story(last)` is { badge, title, lines, loot, note, cry } for a roll or a step, and
+ * @description Turns what happened into words. `story(last)` is { badge, title, lines, loot, note, cry, place } for a roll or a step, and
  * `blows(last)` is { attack, lines, loot } for a round of a fight. `last` is { choice, beats, before }, from useClimb.js.
  * `cry` is for a few words over a fight instead of a card.
  */
@@ -127,7 +127,7 @@ export function story({ beats, before }) {
   const entered = beats.find(({ type }) => type === 'enter');
   if (entered) {
     if (entered.level === TEMPLE) return { title: 'The temple', lines: [], loot: beats.filter(({ type }) => type === 'loot') };
-    return { title: `The ${ZONE_NAMES[entered.zone]}, level ${entered.level}`, lines: [PASSIVES[entered.zone].says], loot: [] };
+    return { place: true, title: `${ZONE_NAMES[entered.zone]}, level ${entered.level}`, lines: [PASSIVES[entered.zone].says], loot: [] };
   }
   const land = beats.find(({ type }) => type === 'land');
   if (!land) return null;

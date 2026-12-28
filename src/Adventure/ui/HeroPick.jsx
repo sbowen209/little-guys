@@ -1,28 +1,34 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { HEROES, powerAt, topLevel } from '../data/heroes.js';
-import { wideOf } from './art.js';
-import { HeroImage, MenuButton } from './Parts.jsx';
+import { Carved, Plaque, Round } from './kit/Kit.jsx';
+import { useScreen } from './kit/screen.js';
+import { Hearts, Power } from './Parts.jsx';
+import { onScreen, pickSpots } from './stage/layout.js';
 
-/** The front page: the title, and the five of them in the clearing. */
-export default function HeroPick({ onPick, onBack }) {
-  const [hero, setHero] = useState('gil');
+/** The front page: his clearing, with the five of them in it. The stage draws them, and these are the places you can press. */
+export default function HeroPick({ picked, setPicked, onPick, onBack }) {
+  const { width, height, isNarrow, isLow } = useScreen();
+  const [isGoing, setGoing] = useState(false);
+  const places = useMemo(() => Object.entries(pickSpots(width, height)).map(([id, at]) => {
+    const isPicked = id === picked;
+    const { x, y, scale } = onScreen('start', isPicked ? at.front : at, width, height);
+    const tall = at.h * (isPicked ? 1.24 : 1) * scale;
+    return { id, isPicked, style: { left: x, top: y - tall, width: tall * 0.72, height: tall } };
+  }), [picked, width, height]);
+  const { name, hearts } = HEROES[picked];
   return (
     <div className="pk-page">
-      <header>
-        <MenuButton onBack={onBack} />
-        <h1 className="ad-title">The Swamp</h1>
-      </header>
-      <div className="pk-heroes" role="radiogroup" aria-label="Who climbs?">
-        {Object.entries(HEROES).map(([id, { name }]) => (
-          <button key={id} type="button" role="radio" aria-checked={id === hero} className={id === hero ? 'is-chosen' : ''} style={{ '--wide': wideOf(id) }} onClick={() => setHero(id)}>
-            <HeroImage id={id} />
-            <span><b>{name}</b><small>Level {topLevel(id)}</small><em>{powerAt(id, topLevel(id))}<small> Power</small></em></span>
-          </button>
-        ))}
+      <header><Round icon="back" label="Menu" onClick={onBack} /><Carved as="h1" size={isNarrow ? 58 : isLow ? 44 : 92}>The Swamp</Carved></header>
+      <div role="radiogroup" aria-label="Who climbs?">
+        {places.map(({ id, isPicked, style }) => <button key={id} type="button" role="radio" aria-checked={isPicked} aria-label={`${HEROES[id].name}, level ${topLevel(id)}, ${powerAt(id, topLevel(id))} Power`} className="pk-hero" style={style} onClick={() => setPicked(id)} />)}
       </div>
-      <footer>
-        <p>Five levels, three zones on each, and a temple at the top. Go home whenever a zone is clear, or lose your last Heart and your haul with it.</p>
-        <button type="button" className="ad-btn is-large" onClick={() => onPick(hero)}>Climb with {HEROES[hero].name}</button>
+      <footer className="cl-bar pk-bar">
+        <div className="cl-hero">
+          <Power value={powerAt(picked, topLevel(picked))} size={isLow ? 54 : isNarrow ? 66 : 78} />
+          <div><Carved as="h2" size={isNarrow || isLow ? 24 : 32}>{name}</Carved><span className="pk-level">Level {topLevel(picked)}</span><Hearts now={hearts} full={hearts} whose={name} /></div>
+        </div>
+        {!isNarrow && <p>Five levels, three zones on each, and a temple at the top. Go home whenever a zone is clear, or lose your last Heart and your haul with it.</p>}
+        <nav className="cl-actions"><Plaque color="red" size={isNarrow || isLow ? 24 : 30} className="is-main" disabled={isGoing} onClick={() => { setGoing(true); onPick(picked); }}>Climb</Plaque></nav>
       </footer>
     </div>
   );
