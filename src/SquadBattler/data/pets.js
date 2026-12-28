@@ -76,7 +76,8 @@ const KITS = {
   fluffy: {
     level: 2,
     about: 'Ranged fire attacker that goes for hurt enemies, burns them, and has its special ready whenever a burn knocks one out. Its special sends a random enemy off the board until the end of the round.',
-    reach: 'ranged', passives: ['ruthless', 'flames_of_hades'], size: 1.08,
+    reach: 'ranged', passives: ['ruthless', 'flames_of_hades'],
+    art: '/images/pets/Fluffy.webp', faces: 'left', size: 1.08,
     treats: { buffs: ['sweet', 'strength', 'block'], debuffs: ['poison', 'slow'] },
     look: { vfx: 'firebolt', tint: '#fb7a1e' },
     special: { name: 'Dragged to Hades', attack: 'hybrid', shape: 'single', power: 96, pick: 'anyone', banish: { burn: 3, power: 18 }, vfx: 'hades' },
@@ -84,7 +85,8 @@ const KITS = {
   fuzzy: {
     level: 2,
     about: 'Melee physical attacker that goes for hurt enemies, and marks its target so that everyone does more damage to it. Its special is a heavy hit that lowers both defences for good.',
-    reach: 'melee', passives: ['ruthless', 'leader'], size: 1.08,
+    reach: 'melee', passives: ['ruthless', 'leader'],
+    art: '/images/pets/Fuzzy.webp', faces: 'left', size: 1.08,
     treats: { buffs: ['sweet', 'block', 'zaptap'], debuffs: ['slow', 'disoriented', 'poison'] },
     look: { vfx: 'maul', tint: '#a78bfa' },
     special: { name: 'Rending Fangs', attack: 'melee', shape: 'single', power: 128, lean: 'hurt', rends: 0.2, vfx: 'rending' },
@@ -135,7 +137,8 @@ const KITS = {
   peanut: {
     level: 1,
     about: 'Sturdy melee stunner that hits a whole column at a time, and charges allies with lightning. Its special is a storm that strikes the enemy squad at the start of the next three rounds.',
-    reach: 'melee', passives: ['rolling_thunder', 'storm_warning'], size: 1.14,
+    reach: 'melee', passives: ['rolling_thunder', 'storm_warning'],
+    art: '/images/pets/Peanut.webp', faces: 'left', size: 1.14,
     treats: { buffs: ['energized', 'block', 'sweet'], debuffs: ['slow', 'disoriented', 'bleed'] },
     look: { vfx: 'thunder', tint: '#fde047' },
     special: {

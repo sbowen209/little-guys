@@ -23,6 +23,6 @@ export default function NavBar({ page, onGo, onLeave, cloudStatus, openMatches }
     page: to, href: PAGES[to], label, short, icon: ICONS[to],
     ...(to === 'league' && { badge: openMatches, hint: `${openMatches} league ${openMatches > 1 ? 'matches' : 'match'} in play` }),
   }));
-  const game = { name: 'Squad Battler', picture: assetUrl(smallArt('/images/pets/HellHound_Fluffy.webp')), href: PAGES.home };
+  const game = { name: 'Squad Battler', picture: assetUrl(smallArt('/images/pets/Fluffy.webp')), href: PAGES.home };
   return <TopNav game={game} tabs={tabs} page={page} onGo={onGo} onLeave={onLeave} cloudStatus={cloudStatus} />;
 }
