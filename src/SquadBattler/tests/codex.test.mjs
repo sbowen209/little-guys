@@ -74,6 +74,21 @@ test('a single fight can be saved too', () => {
   assert.equal(beats[0], fight.beats);
 });
 
+test('the Umbra timelines leave out what Sprinkles likes to give the farm pets', () => {
+  const sides = {
+    teamA: teamSlots({ cells: { 2: 'birthday_phoenix', 8: 'peanut', 1: 'fluffy', 7: 'fruit_punch', 9: 'celery' }, level: 1 }),
+    teamB: teamSlots(TEAMS[0]),
+  };
+  const share = (treats) => {
+    let wins = 0;
+    for (let i = 0; i < 300; i += 1) wins += simulate({ ...sides, seed: 7000 + i, record: false, treats }).winner === 0;
+    return Math.round(wins / 3);
+  };
+  const [plain, liked] = [share(false), share(true)];
+  assert.notEqual(plain, liked, 'they matter to this squad, or this proves nothing');
+  assert.equal(umbraOdds(sides), plain);
+});
+
 test('matches from before the Codex are kept, and damaged entries are not', () => {
   const old = { at: 5, lord: 'crumb', name: 'Lord Barnaby Crumb', games: [{ won: true, squad: { cells: SUGGESTED, ace: 'fuzzy' }, foe: { name: 'x', level: 1, cells: LORDS[0].teams[0].cells, ace: 'scruffy' } }] };
   const kept = cleanEntries(fromOldLog([old]));

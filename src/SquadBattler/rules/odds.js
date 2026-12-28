@@ -2,6 +2,8 @@
  * @file rules/odds.js
  * @description One fight is partly luck. This says how good the line-up itself is: the
  * same two teams fight it out in many Umbra timelines, and it is the share you win.
+ * Those fights leave out what Sprinkles likes to give the farm pets (`treats` in data/pets.js),
+ * like the tier list (the owner, 2026-12-28). The fight you watch does count it.
  */
 
 import { simulate } from './simulate.js';
@@ -13,7 +15,7 @@ const SLICE = 8;
 /** The last few answers, so saving a fight does not count again what its result just showed. */
 const known = new Map();
 const keyOf = ({ teamA, teamB }) => JSON.stringify([teamA, teamB]);
-const winsIn = (sides, timeline) => (simulate({ ...sides, seed: 7000 + timeline, record: false }).winner === 0 ? 1 : 0);
+const winsIn = (sides, timeline) => (simulate({ ...sides, seed: 7000 + timeline, record: false, treats: false }).winner === 0 ? 1 : 0);
 const settle = (sides, wins) => {
   const odds = Math.round((wins / TIMELINES) * 100);
   known.set(keyOf(sides), odds);

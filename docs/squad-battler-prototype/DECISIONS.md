@@ -149,6 +149,7 @@ Live since 2026-12-28 (the owner). The two secrets, Honey's passive and Sprinkle
 - **The owner does not want secret synergies.** Passives that only work between farm pets were built the same day and taken out again.
 - **Sprinkles knows what every farm pet likes**, and that is the only secret one: 2 or 3 buffs that do it the most good, and 2 or 3 debuffs it minds the least. **Only its Surprise Party** picks from those, for a farm pet on its own side. Its heals, its special and its comeback give any buff, as before (the owner, later the same day, to tone it down).
   **The tier list is measured without that** (the owner): there it hands out anything, as before (`treats: false` in `simulate`).
+  **So are the Umbra timelines**, the share of wins on the result screen and in the Codex (`rules/odds.js`; the owner, later the same day). The fights themselves do count it. Fights saved in the Codex before that keep the number they were saved with.
 - **Honey has a stealth passive** against the Honey Badger and any other honey. When an ally has an enemy's honey on it, Honey goes to the nearest one at the start of its turn, trading places if it must, eats all of it, and gets a buff for each bit. "We don't want to make it anything crazy."
 
 Not confirmed:
