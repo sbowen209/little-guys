@@ -23,8 +23,8 @@ Everything about it is in `PLAN.md`, "Going live". Do not do it without a yes: w
 ## Good to know
 - **Commit and push** with `roll20-art.local/_tools/ship.sh "message"` in Git Bash. It lints, tests, builds, checks that the other games are untouched, commits, pushes as the owner of the repo and switches the account back.
   It adds only `src/Adventure`, its pictures and fonts, and `docs/swamp`: add `src/App.jsx` and removed files yourself.
-- **The other games' tests**: `node roll20-art.local/_tools/others.mjs` runs all of racing and the Squad Battler, three processes at a time, with the long file cut in five.
-  Run nothing heavy beside it: this computer has 8 GB, and seven at once used it all up.
+- **The other games' tests**: `node roll20-art.local/_tools/others.mjs` runs all of racing and the Squad Battler, 4 to 5 minutes, so in the background. Run nothing heavy beside it:
+  the long file takes over 2 GB, and this computer has 8. Cutting it in pieces makes that worse, because every piece builds its own fights.
   Six of the Squad Battler's fail, and did before: see `START-HERE.md` section 7.
 - **To look at one instant**: on the dev page, `await import('/little-guys/roll20-art.local/_mockups/look.js?1')` (another number after every reload), then `scene(...)`, `ability('poison')`, `herofight(...)`,
   `happen('1A', 6, [0.6])`, `still(ms)`. `states.js` in the same folder has whole screens (`U.trader()`, `U.ally()`, `U.swept()` and more) and `mom(run, choice, [dice from 0 to 1], 'event:cast', 500)`, which stops any moment of a real choice. `window.stage`, `window.climb` exist only in the dev version.
