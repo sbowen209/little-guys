@@ -1,6 +1,6 @@
 # The new Swamp: plan
 
-Written 28 December 2026. **Steps 1 and 2 are built, on branch `feat/swamp`: the Swamp can be played from the clearing to the temple.** Nothing marked "my guess" is confirmed.
+Written 28 December 2026. **Steps 1 to 3 are built, on branch `feat/swamp`: the Swamp can be played from the clearing to the temple, with its full fight screen.** Nothing marked "my guess" is confirmed.
 
 The owner's brief: scrap the current Adventure draft and redo it. Follow the mechanics of Little Guys 4.0. Stay close to what
 the owner's friend built on Roll20, keep its feel, and improve on it a lot.
@@ -26,16 +26,28 @@ One hero climbs the Swamp: 5 levels with 3 zones each (Swamp, Woods, Poison), fr
 
 ## How it looks
 
-Mock-ups: `roll20-art.local/_mockups/` (`desktop-fight.png`, `desktop-explore.png`, `phone.png`).
+**What the owner said (2026-12-28): their friend did not like the original Little Guys app, and does like the Pet Battler. So take a lot from the Pet
+Battler and make this look much better.** The first mock-ups, dark and with giants standing on a map seen from above, are out. How it was done is not confirmed:
 
-- **His board stays, and is always in view**: the same 15 zones in the same places, start at the bottom, temple at the top. They are rebuilt from
-  the exact position of every tree, bush and pond on Roll20, with the full-size art, so they are his maps but sharp.
-- **The zone you are in opens up large** next to the board. That is where fights, finds and choices happen.
-- **His badges are the game's own pieces**: Fight, Explore and Treasure are what the roll lands on, and they slide across when done.
-- **Zones you have not reached are dim.** The special badge on each level still shows, so you can hope for it or dread it.
-- **What we add**: real dice that shake and land, hits you can feel, mist and water that move, loot that flies into the bag, and a line that says in
-  plain words what just happened and why.
-- **Phones**: the zone on top, one big button under your thumb, the board as a strip at the bottom.
+- **You stand in the land, seen from the side, in daylight**, like in the coliseum: sky, a line of trees, water and the ground. It fills the screen on every
+  page and the pages lie over it, so a fight begins where you stand. Drawn flat with dark outlines, and dressed with the friend's own plants
+  (`ui/scenery.js` says what stands where, `ui/Scene.jsx` draws it). Swamp is green, Woods has brambles, Poison is purple, 3B is his lake. The sky gets
+  later as you climb: morning on level 1, dusk on level 5.
+- **His board stays**, in a wooden frame next to the land, with mist over what you have not reached. On a phone it is behind the Map button.
+- **From the battlers**: brown boards, yellow buttons, white pills, cream cards, a gold medal for the round, and letters with a dark edge.
+  Hearts and names stand on the ground under whoever they belong to, with no box around them. Nothing is taken from their files.
+- **His badges are the game's pieces**, and slide across when they are done.
+
+### The fight
+- **It plays by itself**, with pause, 1x, 2x, 4x and skip to the end, like the battlers. Paused, you start each round with Attack, for who likes to roll
+  themselves. The choice is kept on the device (`adventure_pace_v1`).
+- **Both rolls race up as tubes on one scale**, and the higher one wins. A tube is as tall as that side can roll. Stripes show where a roll does more:
+  from where a Mantis crushes, and up to where the Thrasher's thorns reach you. Nothing tells a roll before it lands.
+- **A round is cut into scenes** (`ui/scenes.js`, with all times): the roll, the blow, then every ability on its own, with its dice. About 2 seconds at 1x.
+- **Every ability has a name, an icon, a colour and pieces of its own** (`ui/looks.js`), and lights up in the dock when it happens. Crushing Blow, Rage, Last
+  Breath and Rise Again cross the screen. The names are ours: the sheet has none.
+- **Nothing covers a face**: hits lie on the body, numbers stand by the Hearts.
+- **The other four heroes watch** from the far bank.
 
 ## Building it, in steps
 
@@ -45,7 +57,7 @@ Each step ends with something the owner can open and try. The next one waits for
    against `RULES.md`. Result: a short table of how often each hero wins each fight, to compare with how it feels at your table.
 2. **Done: the board and the climb.** The 17 maps, the badges, the dice, moving through the levels, going home, the temple. Fight, Explore and Treasure
    work in their plainest form. *First version you can play.*
-3. **The fight.** The full fight screen, all 20 enemies, every ability shown and explained.
+3. **Done: the fight.** The full fight screen, all 20 enemies, every ability shown and explained.
 4. **Explore and Treasure.** All 90 results of each kind, the zone passives, poison and toxic, traders, taming, seeds, the Final Treasure.
 5. **The five heroes and cycles.** Their 4.0 passives, levels and Power, who is knocked out, and the haul of a whole cycle.
 6. **The special badges**, once we know what they do (question 1).
@@ -74,7 +86,6 @@ Run `npm run dev` and open http://localhost:5173/little-guys/#adventure. It is o
 - **Works**: choosing a hero, the board, rolling, all 45 fights, every zone's own danger, 85 of the 90 Treasures, going on, across or home, the temple with its chest.
 - **Says what it is and does nothing yet**: 74 of the 90 Explore results and 5 Treasures. They need choices or things that come in step 4, and are marked `later` in `src/Adventure/data/finds.js`.
 - **Heroes** have the level and Power of the sheet, and no passives until step 5.
-- **The fight** is plain: rolls, Hearts and what happened, in words. Step 3 makes it a real fight screen.
 - **A run is kept on the device** (`adventure_run_v1`), and stored the moment you roll, so a refresh does not undo a bad roll.
 - **Chosen, not confirmed**: which picture stands for which loot (bone, shell and skull for small, medium and large Monster Parts, the black chest for Delc, the
   rune stone for Sigil Dust); EXP is part of the haul and lost with it; "Rest and Relaxation" for the sheet's "R and R".

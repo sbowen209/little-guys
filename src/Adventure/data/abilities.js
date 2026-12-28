@@ -1,8 +1,14 @@
 /**
  * @file data/abilities.js
- * @description What each enemy's ability does, in words for the player. What it does in a fight is in
- * rules/fight.js. The numbers come from data/swamp.js.
+ * @description What each enemy's ability is called and does, in words for the player. What it does in a fight is in
+ * rules/fight.js. The numbers come from data/swamp.js. The sheet has no names for abilities: these are ours, not confirmed.
  */
+
+const NAMES = {
+  poison: 'Poison', first_strike: 'First Strike', wither: 'Wither', vulnerable: 'Expose', rage: 'Rage', ambush: 'Not Alone', toxic: 'Toxic', regrow: 'Regrowth',
+  heavy: 'Crushing Blow', thorns: 'Thorns', acid: 'Burning Blood', backlash: 'Burst', brambles: 'Brambles', sap: 'Power Drain', last_breath: 'Last Breath',
+  rise: 'Rise Again', plague: 'Plague', chaos: 'Chaos', overgrowth: 'Overgrowth',
+};
 
 const SAYS = {
   poison: () => 'When it hits you, half the time you lose another Heart.',
@@ -30,3 +36,4 @@ const SAYS = {
 
 export const ABILITY_IDS = Object.keys(SAYS);
 export const says = (ability) => SAYS[ability.id](ability);
+export const nameOf = (id) => NAMES[id];

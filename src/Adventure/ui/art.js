@@ -7,14 +7,14 @@ const at = (path) => assetUrl(`images/adventure/${path}.webp`);
 export const badgeArt = (id) => at(`badges/${id}`);
 export const itemArt = (id) => at(`items/${id}`);
 export const heroArt = (id) => at(`heroes/${id}`);
-export const zoneArt = (id) => at(`zones/${id}`);
 export const smallZoneArt = (id) => at(`zones/small/${id}`);
-export const NIGHT = at('night');
+export const propArt = (id) => at(`props/${id}`);
 
 /** Heroes look to the right, and enemies to the left. These pictures do not. */
 export const TURNED = ['crocagator'];
 /** Wings and tails need more room, so that everyone is about as tall. */
-export const WIDE = { marinska: 1.32, crocagator: 1.24 };
+const WIDE = { marinska: 1.32, crocagator: 1.24 };
+export const wideOf = (hero) => WIDE[hero];
 
 /** `tall` is a share of the height of the view, in %. */
 const enemy = (art, tall, turned = false) => ({ src: at(`enemies/${art}`), tall, turned });
@@ -43,6 +43,9 @@ const ENEMIES = {
   'Veggiesaur Female': enemy('veggiesaur', 52),
 };
 export const enemyArt = (name) => ENEMIES[name];
+/** These hang in the air. Everyone else stands and breathes. */
+const FLOATS = ['bog_bug', 'mantis', 'sars_strand', 'scourge_strand', 'devastation_strand', 'plaguespreader'];
+export const floats = (name) => FLOATS.some((art) => ENEMIES[name].src.includes(`/${art}.`));
 export const ENEMY_NAMES = Object.keys(ENEMIES);
 
 /** Asks for pictures before they are needed. */

@@ -1,28 +1,29 @@
 import { useState } from 'react';
 import { HEROES, powerAt, topLevel } from '../data/heroes.js';
-import { WIDE, zoneArt } from './art.js';
-import { BackButton, HeroImage } from './Parts.jsx';
+import { wideOf } from './art.js';
+import { HeroImage, MenuButton } from './Parts.jsx';
 
+/** The front page: the title, and the five of them in the clearing. */
 export default function HeroPick({ onPick, onBack }) {
   const [hero, setHero] = useState('gil');
   return (
-    <main className="ad-root ad-pick" style={{ '--ground': `url(${zoneArt('start')})` }}>
+    <div className="pk-page">
       <header>
-        <BackButton onBack={onBack} />
-        <h1>Who climbs the Swamp?</h1>
+        <MenuButton onBack={onBack} />
+        <h1 className="ad-title">The Swamp</h1>
       </header>
-      <div className="ad-heroes" role="radiogroup" aria-label="Heroes">
+      <div className="pk-heroes" role="radiogroup" aria-label="Who climbs?">
         {Object.entries(HEROES).map(([id, { name }]) => (
-          <button key={id} type="button" role="radio" aria-checked={id === hero} className={id === hero ? 'is-chosen' : ''} style={{ '--wide': WIDE[id] }} onClick={() => setHero(id)}>
+          <button key={id} type="button" role="radio" aria-checked={id === hero} className={id === hero ? 'is-chosen' : ''} style={{ '--wide': wideOf(id) }} onClick={() => setHero(id)}>
             <HeroImage id={id} />
-            <span><b>{name}</b><small>Level {topLevel(id)}, {powerAt(id, topLevel(id))} Power</small></span>
+            <span><b>{name}</b><small>Level {topLevel(id)}</small><em>{powerAt(id, topLevel(id))}<small> Power</small></em></span>
           </button>
         ))}
       </div>
       <footer>
         <p>Five levels, three zones on each, and a temple at the top. Go home whenever a zone is clear, or lose your last Heart and your haul with it.</p>
-        <button type="button" className="ad-btn" onClick={() => onPick(hero)}>Climb with {HEROES[hero].name}</button>
+        <button type="button" className="ad-btn is-large" onClick={() => onPick(hero)}>Climb with {HEROES[hero].name}</button>
       </footer>
-    </main>
+    </div>
   );
 }

@@ -34,7 +34,8 @@ const helpsIt = {
   overgrowth: (n, name) => `${name} gets ${hearts(n)} back.`,
 };
 
-function blow(beat, name) {
+/** What a beat of a fight says, or null. `name` is the enemy's. */
+export function blow(beat, name) {
   switch (beat.type) {
     case 'attack': return beat.winner ? null : `Both rolled ${beat.mine.value}, so you roll again.`;
     case 'lose': return beat.who === 'enemy' ? `${name} loses ${hearts(beat.n)}.` : costsYou[beat.why](beat.n);
@@ -42,17 +43,38 @@ function blow(beat, name) {
     case 'brambles': return beat.count === 1 ? 'A bramble lashes out.' : `${beat.count} brambles lash out.`;
     case 'weaken': return `You lose ${beat.power} Power ${beat.why === 'wither' ? 'for the rest of the cycle' : 'for this fight'}.`;
     case 'afflict': return beat.why === 'toxic' ? 'You are Toxic now.' : 'You are Vulnerable now.';
+    case 'clash': {
+      const [mine, theirs] = [beat.mine.value, beat.theirs.value];
+      if (beat.why === 'rise') return beat.lost ? `${theirs} beats your ${mine}: a Heart comes back.` : `Your ${mine} holds against ${theirs}: that Heart stays down.`;
+      return beat.lost ? `The bramble's ${theirs} beats your ${mine}.` : `Your ${mine} cuts down a bramble with ${theirs}.`;
+    }
     case 'fall': return beat.who === 'enemy' ? `${name} falls.` : OUT;
-    case 'meet': return beat.enemy === 'Poacher' || !beat.follows ? null : `But something else comes: ${shortName(beat.enemy)}!`;
+    case 'meet': return beat.enemy === 'Poacher' ? 'But another Poacher comes!' : `But something else comes: ${shortName(beat.enemy)}!`;
     case 'clear': return 'Fight, Explore and Treasure are all done here: a full clear.';
     default: return null;
   }
 }
 
+const MISSES = {
+  poison: 'The poison does not take hold.',
+  acid: 'You dodge its burning blood.',
+  backlash: 'It swells, but does not burst.',
+  last_breath: 'Its last breath misses you.',
+  rise: 'It stays down.',
+  ambush: 'Nothing else comes.',
+  regrow: 'It does not grow back this time.',
+  chaos: 'Chaos passes you by.',
+  overgrowth_heal: 'Its wounds stay open.',
+  overgrowth: 'Its vines miss you.',
+  toxic: 'You hold out against the toxin.',
+};
+/** What a chance says when it did not come up. When it did, the harm speaks for itself. */
+export const missed = (why) => MISSES[why];
+
 /** One round of a fight. `attack` is the roll that counted. */
 export function blows({ beats, before }) {
   const name = shortName(before.fight.enemy.name);
-  const lines = beats.map((beat) => (beat.type === 'meet' && beat.enemy === 'Poacher' ? 'But another Poacher comes!' : blow(beat, name))).filter(Boolean);
+  const lines = beats.filter(({ type }) => type !== 'clash').map((beat) => blow(beat, name)).filter(Boolean);
   return { attack: beats.findLast(({ type }) => type === 'attack'), lines, loot: beats.filter(({ type }) => type === 'loot') };
 }
 

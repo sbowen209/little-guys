@@ -65,6 +65,6 @@ test('every enemy and every item has a picture that exists', () => {
     assert.ok(found && file(`enemies/${found[1]}`), name);
   }
   for (const [id, { art: picture }] of Object.entries(ITEMS)) assert.ok(picture ? file(`items/${picture}`) : id.endsWith('_seed'), id);
-  for (const level of [1, 2, 3, 4, 5]) for (const zone of 'ABC') assert.ok(file(`zones/${level}${zone}`) && file(`zones/small/${level}${zone}`));
-  for (const other of ['zones/start', 'zones/goal', 'night', 'items/heart', 'badges/fight', 'badges/explore', 'badges/treasure', 'badges/clear', 'badges/full']) assert.ok(file(other), other);
+  for (const level of [1, 2, 3, 4, 5]) for (const zone of 'ABC') assert.ok(file(`zones/small/${level}${zone}`));
+  for (const other of ['zones/small/start', 'zones/small/goal', 'items/heart', 'badges/fight', 'badges/explore', 'badges/treasure', 'badges/clear', 'badges/full']) assert.ok(file(other), other);
 });

@@ -1,0 +1,97 @@
+/*
+ * base.css: what every page of the Adventure shares. The look is that of the Pet Battler and the Squad Battler: a bright
+ * place, dark outlines, flat colours, brown boards and yellow buttons. Nothing is taken from their files.
+ */
+
+.ad-root {
+  --peat: #2e2013; --peat-2: #45321d; --ink: #1f150b; --cream: #fff7e2; --paper: #fbeecb; --gold: #ffc53d; --gold-2: #e39a1b; --mute: #cdbb98; --blue: #3f8ff0; --red: #e4503a;
+  --serif: Georgia, "Palatino Linotype", "Times New Roman", serif; --sp: 1;
+  color-scheme: dark; position: relative; isolation: isolate; height: 100vh; height: 100dvh; overflow: hidden; background: #8fcf7b; color: var(--cream);
+  font: 1rem/1.4 "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+}
+.ad-root h1, .ad-root h2, .ad-root h3, .ad-btn { font-family: var(--serif); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.ad-root img { max-width: none; user-select: none; }
+.ad-root :focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px var(--ink); }
+.ad-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.is-turned { transform: scaleX(-1); }
+
+/* Letters with a dark edge, which can be read on any ground. */
+.ad-ink { color: var(--cream); -webkit-text-stroke: 0.2em var(--ink); paint-order: stroke fill; }
+.ad-title { color: var(--gold); font-size: clamp(2.6rem, 8vw, 6.500rem) !important; line-height: 1; letter-spacing: -0.01em; -webkit-text-stroke: 0.17em var(--ink); paint-order: stroke fill; filter: drop-shadow(0 6px 0 rgb(31 21 11 / 0.35)); text-align: center; animation: ad-pop 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+
+/* ── BUTTONS ─────────────────────────────────────────────────────── */
+
+.ad-btn { min-height: 52px; padding: 5px 24px 7px; border-radius: 13px; border: 3px solid var(--ink); background: linear-gradient(var(--gold) 0 52%, #f7b22c 52%); color: var(--ink); box-shadow: inset 0 3px rgb(255 255 255 / 0.5), 0 5px 0 var(--ink); font-size: 1.15rem; line-height: 1.12; cursor: pointer; transition: translate 0.08s, box-shadow 0.08s, filter 0.15s; }
+.ad-btn.is-large { min-width: 190px; min-height: 62px; padding-inline: 30px; font-size: 1.45rem; }
+.ad-btn.is-quiet { background: linear-gradient(#fff7e2 0 52%, #f1e2bd 52%); }
+.ad-btn:active { translate: 0 4px; box-shadow: inset 0 3px rgb(255 255 255 / 0.5), 0 1px 0 var(--ink); }
+.ad-btn[aria-disabled="true"] { filter: saturate(0.4) brightness(0.86); cursor: default; }
+@media (hover: hover) { .ad-btn:not([aria-disabled="true"]):hover { filter: brightness(1.07); } }
+.ad-pill { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-height: 44px; padding: 0 18px 2px 12px; border-radius: 99px; background: #fffaf0; color: var(--ink); box-shadow: 0 0 0 3px var(--ink), 0 5px 0 2px rgb(31 21 11 / 0.4); font-weight: 700; cursor: pointer; }
+.ad-pill svg { width: 20px; height: 20px; }
+@media (hover: hover) { .ad-pill:hover { background: #ffe9ad; } }
+.ad-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+
+/* ── HEARTS, PLATES, LOOT, MEDALS ────────────────────────────────── */
+
+.ad-hearts { display: inline-flex; justify-content: center; gap: 2px; }
+.ad-hearts i { width: var(--heart, clamp(24px, 2.500vw, 36px)); aspect-ratio: 1.08; background: url("/images/adventure/items/heart.webp") center / contain no-repeat; filter: drop-shadow(0 0 1.500px var(--ink)) drop-shadow(0 2px 0 rgb(31 21 11 / 0.65)); transition: filter 0.3s; }
+.ad-hearts .is-gone { filter: grayscale(1) brightness(0.34) opacity(0.62); }
+.ad-hearts .is-breaking { animation: ad-break calc(0.55s / var(--sp)) ease-out; }
+
+.ad-stand { position: absolute; bottom: 0; display: flex; flex-direction: column; align-items: center; }
+.ad-figure { position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.ad-figure::before { content: ""; position: absolute; z-index: -1; left: 4%; right: 4%; bottom: -5%; height: 15%; border-radius: 50%; background: radial-gradient(rgb(20 34 14 / 0.62), transparent 68%); }
+.ad-figure img { height: 100%; max-width: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 0 1px var(--ink)); }
+.ad-plate { position: relative; z-index: 2; display: grid; justify-items: center; margin-top: 5px; white-space: nowrap; }
+.ad-plate h2 { margin-top: 1px; font-size: clamp(1.25rem, 2.100vw, 1.8rem); line-height: 1.1; }
+.ad-plate p { display: flex; align-items: center; gap: 5px; margin-top: 3px; padding: 1px 12px 2px; border-radius: 99px; background: rgb(46 32 19 / 0.88); color: var(--mute); font-size: 0.95rem; }
+.ad-plate p b { color: var(--gold); font: 700 1.22rem/1.25 var(--serif); font-variant-numeric: lining-nums; animation: ad-pop calc(0.3s / var(--sp)) ease-out; }
+.ad-state { margin: 1px -7px 1px 5px; padding: 0 10px 2px; border-radius: 99px; color: #fff; font-weight: 700; font-size: 0.88rem; animation: ad-pop 0.35s ease-out; }
+.ad-state.is-toxic { background: #8a3fd6; }
+.ad-state.is-vulnerable { background: #c94f22; }
+.does-breathe { transform-origin: bottom; animation: ad-breathe 3.4s ease-in-out infinite; }
+.does-float { animation: ad-float 3.8s ease-in-out infinite; }
+
+.ad-loot { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.ad-loot li { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 1.08rem; line-height: 1.15; }
+.ad-loot img, .ad-loot svg { flex: none; width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 0 1px var(--ink)); }
+
+.ad-medal { position: relative; display: grid; align-content: center; justify-items: center; width: 82px; height: 82px; border-radius: 50%; border: 5px solid var(--ink); background: radial-gradient(circle at 36% 28%, #ffe39a, var(--gold) 46%, var(--gold-2)); box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.4), 0 5px 0 rgb(31 21 11 / 0.45); color: var(--ink); }
+.ad-medal span { font-weight: 700; font-size: 0.8rem; line-height: 1; }
+.ad-medal b { font: 700 2.1rem/1 var(--serif); font-variant-numeric: lining-nums; animation: ad-pop 0.3s ease-out; }
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .ad-hearts { --heart: clamp(18px, 5.200vw, 36px); gap: 1px; }
+  .ad-plate h2 { font-size: clamp(1.05rem, 4.600vw, 1.7rem); }
+  .ad-plate .has-short span { display: none; }
+  .ad-plate .has-short::before { content: attr(data-short); }
+  .ad-plate p { font-size: 0.86rem; padding-inline: 9px; }
+  .ad-plate p b { font-size: 1.08rem; }
+  .ad-state { font-size: 0.78rem; padding-inline: 7px; }
+  .ad-medal { width: 66px; height: 66px; border-width: 4px; }
+  .ad-medal span { font-size: 0.68rem; }
+  .ad-medal b { font-size: 1.6rem; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .ad-hearts { --heart: 20px; }
+  .ad-plate { margin-top: 1px; }
+  .ad-plate h2 { font-size: 1.05rem; }
+  .ad-plate p { margin-top: 0; padding: 0 9px 1px; font-size: 0.8rem; }
+  .ad-plate p b { font-size: 1rem; }
+  .ad-btn { min-height: 44px; font-size: 1rem; padding-inline: 14px; }
+  .ad-btn.is-large { min-width: 128px; min-height: 54px; font-size: 1.15rem; padding-inline: 16px; }
+  .ad-medal { width: 56px; height: 56px; border-width: 4px; }
+  .ad-medal span { font-size: 0.62rem; }
+  .ad-medal b { font-size: 1.35rem; }
+  .ad-pill { min-height: 40px; font-size: 0.92rem; }
+}
+
+@keyframes ad-pop { from { scale: 0.7; opacity: 0; } }
+@keyframes ad-break { 0% { filter: none; scale: 1; } 25% { filter: brightness(2.4); scale: 1.7; rotate: -9deg; } 60% { scale: 0.75; rotate: 7deg; } }
+@keyframes ad-breathe { 50% { scale: 1.012 0.985; } }
+@keyframes ad-float { 50% { translate: 0 -3.5%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-root *, .ad-root *::before, .ad-root *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

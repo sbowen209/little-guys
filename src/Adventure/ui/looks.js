@@ -1,0 +1,58 @@
+/**
+ * @file ui/looks.js
+ * @description How each ability looks when it happens. A test checks that every one has a look and an icon of its own.
+ *
+ *   look = { color, shape, move }
+ *     shape   drop, bubble, shard, petal, leaf, flame, spark, smoke
+ *     move    burst    out from whoever it happens to
+ *             throw    from the enemy to you
+ *             drain    from you to the enemy
+ *             rise     up around the enemy
+ */
+
+const look = (color, shape, move) => ({ color, shape, move });
+
+export const LOOKS = {
+  poison: look('#9be84f', 'drop', 'burst'),
+  first_strike: look('#ffd36b', 'spark', 'throw'),
+  wither: look('#e7a15c', 'petal', 'throw'),
+  vulnerable: look('#ff9a4a', 'shard', 'burst'),
+  rage: look('#ff5a3c', 'flame', 'rise'),
+  ambush: look('#ffd36b', 'leaf', 'rise'),
+  toxic: look('#c07bff', 'bubble', 'burst'),
+  regrow: look('#7fe07a', 'leaf', 'rise'),
+  heavy: look('#fff0c2', 'shard', 'burst'),
+  thorns: look('#b58cff', 'shard', 'throw'),
+  acid: look('#ff6fb5', 'drop', 'throw'),
+  backlash: look('#55d6e8', 'spark', 'throw'),
+  brambles: look('#8f6bd8', 'shard', 'throw'),
+  sap: look('#d9a8ff', 'spark', 'drain'),
+  last_breath: look('#97a4ff', 'smoke', 'throw'),
+  rise: look('#b6f55a', 'spark', 'rise'),
+  plague: look('#c86bff', 'bubble', 'throw'),
+  chaos: look('#d4ff3c', 'spark', 'burst'),
+  overgrowth: look('#5fc94e', 'leaf', 'throw'),
+};
+
+/** Drawn on 24 by 24, as lines. */
+export const ICONS = {
+  poison: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9.300 14.300a2.800 2.800 0 0 0 2.700 2.700',
+  first_strike: 'M4 15L14 5M8.500 5H14v5.500M10 20.500l10-10M14.500 10.500H20V16',
+  wither: 'M8 21c-.5-7 1-11 6-12.500M16.800 11.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18.500 15.500l1 2.500M14.500 14.500v2.500M8 15c-2-.3-3.500-1.500-4-3.500',
+  vulnerable: 'M12 3l7 2.700V11c0 5-3 8-7 10-4-2-7-5-7-10V5.700zM12 3.500L10 9l4 3-3 4 1 4.500',
+  rage: 'M12.500 2.500c.5 4 5 6 5 11a5.500 5.500 0 0 1-11 0c0-2.500 1.300-4 2.500-5 0 2 .8 3 2 3.300C11.800 8.500 10.500 6 12.500 2.500z',
+  ambush: 'M2.500 12c2.500-4 6-4 8.500 0-2.500 4-6 4-8.500 0zM13 12c2.500-4 6-4 8.500 0-2.500 4-6 4-8.500 0zM6.700 12h.1M17.200 12h.1M4 5.500l5 2M20 5.500l-5 2',
+  toxic: 'M9 16.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM17.500 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 8.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6.800 10.500c.3-.8 1-1.300 1.800-1.500',
+  regrow: 'M12 21v-9M12 12c0-4.500-3-6.500-8-6.500C4 10 7 12 12 12zM12 15c0-3.500 2.500-5.500 8-5.500 0 4-3 5.500-8 5.500z',
+  heavy: 'M12.500 4L20 11.500 16.500 15 9 7.500zM12 11.500L4 19.500l1.500 1.500 8-8',
+  thorns: 'M4 20.500C8 14 14 8 20.500 4M9 14.300l-4.500-2M9 14.300l1.300 5M14 9.200L11.500 5M14 9.200l5 1.300',
+  acid: 'M12 5.500c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8zM3 9l2.300 1.200M21 9l-2.300 1.200M4.500 19.500l2-1.700M19.500 19.500l-2-1.700M12 2v.5',
+  backlash: 'M12 2.500l2 5.500 5.500-2.500L17 11l5 2.500-5.500 1.200 1 6-5-3.700L8 21l-.3-5.800L2 14l4.500-3L4 5.500l5.700 2z',
+  brambles: 'M5 21c0-7 4.500-8 4.500-12.500a3.200 3.200 0 1 0-3.200 3.200M13 21c0-6 5.500-7 5.500-12.500A3.200 3.200 0 1 0 14 11.500M9 15.500l3 1.200M17 14.500l3 1.500M6 17l-2.500-1',
+  sap: 'M12 3v12M7 11l5 5 5-5M5 20.500h14M6 5.500v3M18 5.500v3',
+  last_breath: 'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h6.500a2.300 2.300 0 1 1-2.300 2.300',
+  rise: 'M12 20.500C7 16.500 3.700 13.500 3.700 9.700A4.200 4.200 0 0 1 12 8a4.200 4.200 0 0 1 8.300 1.700c0 3.800-3.300 6.800-8.300 10.800zM12 17v-5.500M9.500 13.500L12 11l2.500 2.500',
+  plague: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 7V3M12 21v-4M7 12H3M21 12h-4M8.500 8.500l-3-3M18.500 18.500l-3-3M15.500 8.500l3-3M5.500 18.500l3-3',
+  chaos: 'M12 2.500v19M2.500 12h19M5.300 5.300l13.400 13.400M18.700 5.300L5.300 18.700M10 4.500l2-2 2 2M10 19.500l2 2 2-2M4.500 10l-2 2 2 2M19.500 10l2 2-2 2',
+  overgrowth: 'M6 21.500c0-6 2.500-7.500 6-9.500s5-4.500 5-9.500M12 12c-4.500 0-7-2-7-5.500 4.500 0 7 2 7 5.500zM9.500 15c1.500 3.500 5 4.800 9 3.500-.5-3.500-4.500-5.500-9-3.500z',
+};

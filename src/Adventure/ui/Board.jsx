@@ -11,16 +11,16 @@ function Zone({ id, label, run, here, away }) {
   const cleared = run.cleared[id];
   const state = [here && 'you are here', cleared && STATE[cleared], !here && !cleared && 'not seen yet'].filter(Boolean).join(', ');
   return (
-    <li className={`ad-zone${here ? ' is-here' : ''}${away ? ' is-away' : ''}${id.length > 2 ? ' is-middle' : ''}`} style={{ backgroundImage: `url(${smallZoneArt(id)})` }} aria-label={`${label}: ${state}`} aria-current={here ? 'location' : undefined}>
-      {here && <HeroImage id={run.hero} className="ad-token" />}
-      {cleared && <img className="ad-stamp" src={badgeArt(cleared)} alt="" />}
+    <li className={`bd-zone${here ? ' is-here' : ''}${away ? ' is-away' : ''}${id.length > 2 ? ' is-middle' : ''}`} style={{ backgroundImage: `url(${smallZoneArt(id)})` }} aria-label={`${label}: ${state}`} aria-current={here ? 'location' : undefined}>
+      {here && <HeroImage id={run.hero} className="bd-token" />}
+      {cleared && <img className="bd-stamp" src={badgeArt(cleared)} alt="" />}
     </li>
   );
 }
 
 export default function Board({ run }) {
   return (
-    <ol className="ad-board" aria-label="The Swamp">
+    <ol className="bd-board" aria-label="The Swamp">
       <Zone id="goal" label="The temple" run={run} here={run.level > LEVELS} away={run.level <= LEVELS} />
       {LEVELS_DOWN.map((level) => ZONES.map((zone) => {
         const id = `${level}${zone}`;

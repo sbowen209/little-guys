@@ -29,6 +29,11 @@ ITEMS = {
     'yellow_flower': 66, 'black_flower': 101, 'bramble_bush': 155, 'poison_sludge': 267, 'toxic_sludge': 266, 'mount_food': 269,
     'pet_food': 268, 'sigil_dust': 270, 'sigil': 252, 'exp': 261, 'prize': 305, 'heart': 51,
 }
+# What the scenery is dressed with: scenery.js says where.
+PROPS = {
+    'bog_tree': 47, 'bramble': 155, 'fern_green': 146, 'fern_purple': 145, 'aloe': 144, 'crystal_bud': 147, 'petal_beast': 150, 'bush': 55, 'thistle': 324,
+    'lotus': 326, 'dark_rose': 327, 'pool_purple': 266, 'pool_green': 267, 'altar': 22,
+}
 HEROES = {'gil': 'Gil', 'marinska': 'Marinska', 'tornado_werewolf': 'Tornadowerewolf', 'crocagator': 'Crocagator', 'shiva': 'shiva'}
 ZONES = ['start', 'goal'] + [f'{level}{zone}' for level in range(1, 6) for zone in 'ABC']
 
@@ -49,7 +54,7 @@ def cut(file, size, name, quality=84):
 
 def zone(name):
     image = Image.open(f'{FROM}/_zones/{name}.webp').convert('RGB')
-    return save(image, f'zones/{name}', 72) + save(image.resize((400, 280), Image.LANCZOS), f'zones/small/{name}', 76)
+    return save(image.resize((400, 280), Image.LANCZOS), f'zones/small/{name}', 76)
 
 
 def main():
@@ -57,13 +62,12 @@ def main():
         sys.exit(f'{FROM} is not on this computer. The pictures in {TO} are made already.')
     with open(f'{FROM}/index.csv', encoding='utf-8') as sheet:
         files = {int(row['number']): f"{FROM}/{row['file']}" for row in csv.DictReader(sheet)}
-    night = Image.open(files[271]).convert('RGB')
     jobs = [(cut, files[n], (720, 640), f'enemies/{i}') for i, n in ENEMIES.items()]
     jobs += [(cut, f'public/images/characters/{n}.webp', (760, 680), f'heroes/{i}') for i, n in HEROES.items()]
     jobs += [(cut, files[n], (260, 260), f'badges/{i}', 88) for i, n in BADGES.items()]
     jobs += [(cut, files[n], (112, 112), f'items/{i}', 86) for i, n in ITEMS.items()]
+    jobs += [(cut, files[n], (460, 460), f'props/{i}', 82) for i, n in PROPS.items()]
     jobs += [(zone, name) for name in ZONES]
-    jobs += [(save, night.resize((1400, round(night.height * 1400 / night.width)), Image.LANCZOS), 'night', 60)]
     only = sys.argv[1:]
     if only:
         jobs = [job for job in jobs if any(str(part).split('/')[-1] in only for part in job[1:])]
