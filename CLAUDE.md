@@ -6,6 +6,7 @@ on branch `proto/squad-battler`. It is not merged into `main`.
 - Before changing the Squad Battler, read `docs/squad-battler-prototype/DECISIONS.md`: what Virgil's owner has decided, and how to test and publish.
 - The next piece of work is in `docs/squad-battler-prototype/NEXT.md`.
 - Mount racing is in `src/Racing`. Before changing it, read `docs/mount-racing/DECISIONS.md` and `Racing.md`, its rules. It shares code with the Squad Battler: a change there can touch both.
+- **The next piece of work is the Swamp: start with `START-HERE.md`.** Its look goes before the look described in `docs/swamp/PLAN.md`.
 - The new Swamp (Adventure) is in `src/Adventure` on branch `feat/swamp`. Before changing it, read `docs/swamp/PLAN.md` and `docs/swamp/RULES.md`. It shares no code with the pets, the Squad Battler or racing: keep it that way.
 - Leave the original Pet Battler (`src/Pets`) playing as it does now. The Squad Battler reuses its art and cards.
 - Run with `npm run dev` and open http://localhost:5173/little-guys/#squad-battler (the base path matters).

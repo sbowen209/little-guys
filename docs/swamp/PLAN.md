@@ -26,6 +26,8 @@ One hero climbs the Swamp: 5 levels with 3 zones each (Swamp, Woods, Poison), fr
 
 ## How it looks
 
+**Being replaced (the owner, 2026-12-29):** this look is not close enough to the friend's maps, too cute in places, and the fight, the rolls and the Fight, Explore or Treasure roll do not look good. The new direction is in `START-HERE.md`. What follows describes what is there until then.
+
 **What the owner said (2026-12-28): their friend did not like the original Little Guys app, and does like the Pet Battler. So take a lot from the Pet
 Battler and make this look much better.** The first mock-ups, dark and with giants standing on a map seen from above, are out. How it was done is not confirmed:
 
