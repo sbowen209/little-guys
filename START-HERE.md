@@ -1,6 +1,6 @@
 # START HERE: the Swamp, big pass
 
-> **Most of this is done.** Where it stands and what is left: `docs/swamp/HANDOVER.md`. Read that first. The limits in section 1 below still hold.
+> **All of this is done, except going live.** Where it stands and what comes next: `docs/swamp/HANDOVER.md`. Read that first. The limits in section 1 below still hold.
 
 Written 29 December 2026 for a Claude session that knows nothing about this project yet. Everything you need is in this folder.
 
@@ -39,7 +39,7 @@ If a session stops halfway, open this folder again and paste the same prompt. `d
 - `npm run dev`, then http://localhost:5173/little-guys/#adventure (the `/little-guys/` part matters).
 - Tests, one second: `node --test src/Adventure/tests/*.test.mjs`. Lint: `npx eslint src/Adventure`. Build: `npx vite build`.
 - **Look at every screen you change**, at 1440x900, 390x844 and 844x390, in the built-in browser. Never call something good without having seen it.
-- Runs are kept in `localStorage` (`adventure_run_v1`), so you can put yourself in any zone or fight by writing one there and reloading. `roll20-art.local/_mockups/sweep.js` shows many states next to each other and freezes fight scenes. Read its first lines. It looks for the class names of today, so change it along with the screens.
+- Runs are kept in `localStorage` (`adventure_run_v2`), so you can put yourself in any zone or fight by writing one there and reloading. `roll20-art.local/_mockups/sweep.js` shows many states next to each other and freezes fight scenes. Read its first lines. It looks for the class names of today, so change it along with the screens.
 
 ---
 

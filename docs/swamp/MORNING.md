@@ -4,11 +4,11 @@
 
 ## Where I am now
 
-Step 8. The rules for difficulty and the record book are in and tested, but not on the screen yet. After that: the menu, the old draft, a last look, going live. A new chat goes on from `HANDOVER.md`.
+Everything in the brief is built, except going live. That waits for you: see "Not live yet" below. After this comes a bug hunt in a chat of its own, from `HANDOVER.md`.
 
 ## What to look at first
 
-`npm run dev`, then http://localhost:5173/little-guys/#adventure. Choose somebody, press Climb, and press Roll a few times. Then the map button.
+`npm run dev`, then http://localhost:5173/little-guys/ and the Adventure card. Choose somebody, press Climb, and press Roll a few times. Then the map button. On the front page, the medallion beside Climb is the difficulty, and the book at the top right is the record book.
 
 ## What is done
 
@@ -21,11 +21,28 @@ Step 8. The rules for difficulty and the record book are in and tested, but not 
 - **Phase 6, the rolls.** Two war medallions. The ring fills with light (a full circle is all the Power), the number turns like wheels, then they ram each other and the lower one cracks. Dice for abilities are real 3D dice.
 - **Phase 7, blows and abilities.** All 19 have their own effect, made of the friend's sludge, brambles, smoke and plants.
 - **Phase 8, the other pages.** The five stand in the clearing and the one you choose comes forward. The black chest in the temple opens and throws out what it kept. Going home is a flight back to the clearing. Knocked out: a red X over the hero, and one after the other over the haul.
-- **Phase 9.** Two rounds of looking at every screen at three sizes. A third comes at the end.
-- **Step 4, Explore and Treasure.** All 90 results of each now do what the sheet says: traders, taming, forks, seeds, the deep swamps, hiding a haul, double or nothing. Where the sheet has a choice, you get one. Only the fishing hole waits for step 7. Every rule has a test.
+- **Phase 9.** Three rounds of looking at every screen at three sizes. What the third one changed:
+  - Pick Opponent, Pick Treasure and the trader show pictures to choose from. On a phone you could not see who you were choosing before.
+  - On a phone, questions and results no longer lie over your hero, what you found or the big badges. Lying down, an ending stands beside the hero instead of over them.
+  - Dice have all their numbers now, and a coin shows what each side means. The poison is one wet splash that runs down, not rows of puddles. The mist has no straight edges any more.
+  - The Previous Level badge comes down before it leads you back. Before, you were sent back without a word.
+  - **One real bug: after going home, refreshing the page left it blank.** Fixed, with a test.
+- **Step 4, Explore and Treasure.** All 90 results of each now do what the sheet says: traders, taming, forks, seeds, the deep swamps, hiding a haul, double or nothing. Where the sheet has a choice, you get one. Every rule has a test.
 - **Step 5, heroes and cycles.** Everybody has their passives from the sheet, each with its own effect in a fight. Levels, EXP and Power stay. All five get one run in a cycle, then a page shows the haul in rows, with a red X over what was lost. Whoever was knocked out sits out the next cycle. The odds are measured again in `ODDS.md`.
 - **Step 6, the special badges.** All 27. One lies on every level, and you see where when you get there. It comes down huge, and goes to its corner. The Mimic is an enemy now, and the Sphinx asks riddles.
 - **Step 7, allies and fishing.** Three of the friend's animals wait in the clearing, and one goes with you, on the map and in the cave. The fishing hole has the eight fish from his table, and the great one itself if there is wax on the line.
+- **Step 8, difficulty and the record book.** Reaching the temple at the highest difficulty that is open opens the next one, up to 6, and you can always go back to an easier one. When the temple is shut, the game says why. The record book counts climbs, temples, fights, and every enemy, fish, flower and creature. What nobody has beaten or found yet is a dark shape.
+- **The menu.** The Adventure card opens the new Swamp. The old draft is out, in one commit of its own, so it can be brought back.
+- **The other games** were tested again: all 82 tests of racing pass. In the Squad Battler the same six fail as before this work began, and nothing new. I opened all of them once after the old draft went.
+
+## Not live yet
+
+The build for the live page is tested and works. I did not put it online, because these are yours to decide:
+1. **Is your friend fine with their art on a public page?** The question at the top. This is the main one.
+2. **What should the page have in it?** The build has all five games in it. A second Squad Battler online would write to the same shared save as the one you already have there. My advice: leave the others out, or link to the live one.
+3. **Before or after the bug hunt?** My advice: after. The blank page above only came up today.
+
+How to do it is in `PLAN.md`, "Going live".
 
 ## Choices I made for you
 
@@ -54,6 +71,7 @@ Step 8. The rules for difficulty and the record book are in and tested, but not 
   - The Sphinx: a right answer gives a Treasure and a reroll, a wrong one costs a Heart. The riddles are mine.
   - The names of the fish and what it takes to catch them: `data/fish.js`. The lake monster too.
   - What the eight allies do: `data/allies.js`. Your friend may know better.
+- **The old draft's 15 pictures are still there** (three swamp maps, its enemies, and five of its heroes, two of them Gil for the Coast and the Plains). Nothing uses them. I left them because you never mentioned them: say so if they can go.
 - **Everything is kept on the device**, behind `save/device.js`. A shared save can take its place there.
 
 ## What did not work
