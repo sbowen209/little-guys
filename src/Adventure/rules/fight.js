@@ -1,0 +1,161 @@
+/**
+ * @file rules/fight.js
+ * @description One fight, a round at a time. No React, no timing. The numbers are in data/swamp.js.
+ *
+ * In a round both sides roll from 1 to their Power, and the higher roll takes a Heart. A tie is rolled
+ * again. Then come abilities that answer the hit, then those that work after each round, then Toxic.
+ *   - The fight ends the moment you have no Hearts, and no more dice are rolled.
+ *   - An enemy with no Hearts still answers the hit, and may do something as it falls. Nothing comes after that round.
+ *   - If both fall at once, you are knocked out.
+ *
+ *   fight = { hero, enemy, round, withered, vulnerable, calls, result }
+ *     hero        { power, hearts, toxic, weakened }    weakened: Power lost for this fight only
+ *     withered    Power lost for the rest of the cycle
+ *     vulnerable  the next harm outside a fight costs 1 more Heart
+ *     calls       'level1' or 'viralphage': another fight follows a win. rules/encounters.js finds it
+ *     result      null, 'won' or 'lost'
+ *
+ *   beat = { type, round, hearts: [yours, the enemy's], ...what happened }
+ *     attack   { mine: {power, rolls, value}, theirs: {...}, winner: 'hero' | 'enemy' | null, heavy }   null is a tie
+ *     check    { why, sides, rolls, hits }     dice that decide a chance. Each 1 is a hit
+ *     clash    { why, mine: {power, value}, theirs: {power, value}, lost }     brambles, and Hearts that try to come back
+ *     lose     { who, why, n }
+ *     gain     { who, why, n }
+ *     weaken   { why, power }                  you lose Power
+ *     afflict  { why }                         'toxic' or 'vulnerable'
+ *     fall     { who }
+ */
+
+/** 1 in 4 for all of these, as a die with 4 sides. */
+const QUARTER = 4;
+const HALF = 2;
+const CHAOS = 8;
+
+export const heroPower = ({ hero, withered }) => Math.max(1, hero.power - hero.weakened - withered);
+export const enemyPower = ({ enemy }) => enemy.power + (enemy.ability.id === 'rage' && enemy.hearts === 1 ? enemy.ability.power : 0);
+
+/** `hero` is { power, hearts, toxic? }, `enemy` a fight from data/swamp.js. */
+export function startFight(hero, enemy) {
+  return {
+    hero: { power: hero.power, hearts: hero.hearts, toxic: Boolean(hero.toxic), weakened: 0 },
+    enemy: { ...enemy, full: enemy.hearts, rose: false },
+    round: 0,
+    withered: 0,
+    vulnerable: false,
+    calls: null,
+    result: null,
+  };
+}
+
+/** Plays one round and changes `fight`. `roll(sides)` rolls one die, and `tell(beat)` hears what happens. */
+export function fightRound(fight, roll, tell) {
+  if (fight.result) throw new Error('This fight is over.');
+  const { hero, enemy } = fight;
+  const { ability } = enemy;
+  fight.round += 1;
+
+  const beat = tell ? (type, more) => tell({ type, round: fight.round, hearts: [hero.hearts, enemy.hearts], ...more }) : () => {};
+  const lose = (who, why, n = 1) => {
+    const side = who === 'hero' ? hero : enemy;
+    const gone = Math.min(n, side.hearts);
+    if (!gone) return;
+    side.hearts -= gone;
+    beat('lose', { who, why, n: gone });
+  };
+  const gain = (why, n) => {
+    const back = Math.min(n, enemy.full - enemy.hearts);
+    if (!back) return;
+    enemy.hearts += back;
+    beat('gain', { who: 'enemy', why, n: back });
+  };
+  /** Rolls a die `times` times and counts the ones. */
+  const check = (why, sides, times = 1) => {
+    const rolls = Array.from({ length: times }, () => roll(sides));
+    const hits = rolls.filter((value) => value === 1).length;
+    beat('check', { why, sides, rolls, hits });
+    return hits;
+  };
+  /** Your Power against something that is not the enemy itself. True if you lose. A tie does nothing. */
+  const clash = (why, power) => {
+    const mine = { power: heroPower(fight), value: roll(heroPower(fight)) };
+    const theirs = { power, value: roll(power) };
+    const lost = theirs.value > mine.value;
+    beat('clash', { why, mine, theirs, lost });
+    return lost;
+  };
+
+  const attack = () => {
+    const [power, against] = [heroPower(fight), enemyPower(fight)];
+    const mine = { power, rolls: [roll(power)] };
+    const theirs = { power: against, rolls: [roll(against)] };
+    if (ability.id === 'first_strike' && fight.round === 1) theirs.rolls.push(roll(against));
+    mine.value = mine.rolls[0];
+    theirs.value = Math.max(...theirs.rolls);
+    const isHeavy = ability.id === 'heavy' && theirs.value >= ability.from;
+    const winner = isHeavy || theirs.value > mine.value ? 'enemy' : mine.value > theirs.value ? 'hero' : null;
+    beat('attack', { mine, theirs, winner, heavy: isHeavy });
+    return { winner, value: mine.value, heavy: isHeavy };
+  };
+
+  const enemyHits = (isHeavy) => {
+    lose('hero', isHeavy ? 'heavy' : 'attack', isHeavy ? 2 : 1);
+    if (!hero.hearts) return;
+    if (ability.id === 'poison' && check('poison', HALF)) lose('hero', 'poison');
+    if (ability.id === 'wither') { fight.withered += ability.power; beat('weaken', { why: 'wither', power: ability.power }); }
+    if (ability.id === 'vulnerable' && !fight.vulnerable) { fight.vulnerable = true; beat('afflict', { why: 'vulnerable' }); }
+    if (ability.id === 'toxic' && !hero.toxic) { hero.toxic = true; beat('afflict', { why: 'toxic' }); }
+  };
+
+  const heroHits = (value) => {
+    lose('enemy', 'attack');
+    if (ability.id === 'thorns' && value <= ability.upTo) lose('hero', 'thorns');
+    if (ability.id === 'acid' && check('acid', QUARTER)) lose('hero', 'acid');
+    if (ability.id === 'backlash' && check('backlash', QUARTER, enemy.full - enemy.hearts)) lose('hero', 'backlash');
+    if (ability.id === 'sap') { hero.weakened += ability.power; beat('weaken', { why: 'sap', power: ability.power }); }
+    if (ability.id === 'brambles') {
+      const count = roll(ability.upTo);
+      beat('brambles', { count, sides: ability.upTo });
+      for (let i = 0; i < count && hero.hearts; i += 1) if (clash('brambles', ability.power)) lose('hero', 'brambles');
+    }
+  };
+
+  /** The enemy has no Hearts left. It may still take some of yours, or get up again. */
+  const enemyFalls = () => {
+    beat('fall', { who: 'enemy' });
+    if (ability.id === 'last_breath') lose('hero', 'last_breath', check('last_breath', HALF, hero.hearts));
+    if (ability.id === 'rise' && !enemy.rose) {
+      enemy.rose = true;
+      const back = ability.power
+        ? Array.from({ length: enemy.full }, () => clash('rise', ability.power)).filter(Boolean).length
+        : check('rise', QUARTER, enemy.full);
+      gain('rise', back);
+    }
+    if (ability.id === 'plague') {
+      if (!hero.toxic) { hero.toxic = true; beat('afflict', { why: 'toxic' }); }
+      fight.calls = 'viralphage';
+    }
+    if (ability.id === 'ambush' && check('ambush', QUARTER)) fight.calls = 'level1';
+  };
+
+  const afterRound = () => {
+    if (ability.id === 'regrow' && enemy.hearts < enemy.full && check('regrow', QUARTER)) gain('regrow', ability.hearts);
+    if (ability.id === 'chaos') lose('hero', 'chaos', check('chaos', CHAOS, hero.hearts));
+    if (ability.id === 'overgrowth') {
+      if (enemy.hearts < enemy.full && check('overgrowth_heal', QUARTER)) gain('overgrowth', 1);
+      if (check('overgrowth', QUARTER)) lose('hero', 'overgrowth');
+    }
+    if (hero.toxic && hero.hearts && check('toxic', QUARTER)) lose('hero', 'toxic');
+  };
+
+  let hit = attack();
+  while (!hit.winner) hit = attack();
+  if (hit.winner === 'enemy') enemyHits(hit.heavy);
+  else heroHits(hit.value);
+
+  if (hero.hearts && !enemy.hearts) enemyFalls();
+  if (hero.hearts && enemy.hearts) afterRound();
+
+  if (!hero.hearts) { fight.result = 'lost'; fight.calls = null; beat('fall', { who: 'hero' }); }
+  else if (!enemy.hearts) fight.result = 'won';
+  return fight;
+}
