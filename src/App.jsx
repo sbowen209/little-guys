@@ -1,12 +1,7 @@
 // src/App.jsx
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { useMetaProgress } from './hooks/useMetaProgress';
 
 // Each game is loaded when you open it, so a phone does not wait for the other four.
-const MainMenu = lazy(() => import('./views/MainMenu'));
-const RunSetup = lazy(() => import('./views/RunSetup'));
-const ActiveRun = lazy(() => import('./views/ActiveRun'));
-const StatsView = lazy(() => import('./views/StatsView'));
 const CharacterSheet = lazy(() => import('./views/CharacterSheet'));
 const PetBattler = lazy(() => import('./Pets').then((game) => ({ default: game.PetBattler })));
 const Racing = lazy(() => import('./Racing').then((game) => ({ default: game.Racing })));
@@ -25,16 +20,12 @@ const LINKED = { '#squad-battler': 'squadbattler', '#racing': 'racing', '#advent
 const linkedGame = () => LINKED[Object.keys(LINKED).find((start) => window.location.hash.startsWith(start))];
 
 function Games() {
-  const [appMode, setAppMode] = useState(() => linkedGame() ?? 'gateway'); // gateway | adventure | racing | petbattler | squadbattler | gil
+  const [appMode, setAppMode] = useState(() => linkedGame() ?? 'gateway'); // gateway | swamp | racing | petbattler | squadbattler | gil
   useEffect(() => {
     const follow = () => setAppMode((mode) => linkedGame() ?? (Object.values(LINKED).includes(mode) ? 'gateway' : mode));
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, []);
-  const [currentView, setCurrentView] = useState('menu'); // menu | setup | run | stats
-  const [runConfig, setRunConfig] = useState(null);
-
-  const metaApi = useMetaProgress();
 
   if (appMode === 'gateway') {
     return (
@@ -79,10 +70,7 @@ function Games() {
 
           {/* NEW PET BATTLER ENTRY POINT */}
           <button
-            onClick={() => {
-              setAppMode('petbattler');
-              setCurrentView('setup');
-            }}
+            onClick={() => setAppMode('petbattler')}
             className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-sky-500 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(56,189,248,0.3)]"
           >
             <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
@@ -180,44 +168,5 @@ function Games() {
     return <Adventure onBack={() => { window.location.hash = ''; }} />;
   }
 
-  // ---------------------------------------------------------------------------
-  // ORIGINAL ADVENTURE ROUTING LOOP
-  // ---------------------------------------------------------------------------
-  return (
-    <div className="min-h-screen bg-stone-900 font-sans text-stone-100">
-      {currentView === 'menu' && (
-        <MainMenu
-          onStartRun={() => setCurrentView('setup')}
-          onOpenStats={() => setCurrentView('stats')}
-        />
-      )}
-
-      {currentView === 'stats' && (
-        <StatsView
-          meta={metaApi.meta}
-          onReset={metaApi.reset}
-          onBack={() => setCurrentView('menu')}
-        />
-      )}
-
-      {currentView === 'setup' && (
-        <div className="p-4 md:p-8">
-          <RunSetup
-            onBack={() => setCurrentView('menu')}
-            onBegin={(config) => { setRunConfig(config); setCurrentView('run'); }}
-          />
-        </div>
-      )}
-
-      {currentView === 'run' && runConfig && (
-        <ActiveRun
-          key={`${runConfig.character.id}-${Date.now()}`}
-          config={runConfig}
-          meta={metaApi.meta}
-          metaApi={metaApi}
-          onExit={() => setCurrentView('menu')}
-        />
-      )}
-    </div>
-  );
+  return null;
 }
