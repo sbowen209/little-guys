@@ -38,8 +38,8 @@ export const isBlow = (choice) => choice === 'attack' || choice === 'bloom';
 
 /** Where the camera is. A run that has gone home is back in the clearing. */
 export const placeOf = (run) => (!run || run.level === 0 || run.end === 'home' ? 'start' : run.level >= TEMPLE ? 'goal' : `${run.level}${run.zone}`);
-/** The zone whose enemies stand beside this one: another one's, if something is wrong here. */
-export const enemiesAt = (run, id) => FIGHTS[run.as && id === `${run.level}${run.zone}` ? run.as : id];
+/** The zone whose enemies stand beside this one: another one's, if something is wrong here. Nobody lives in the clearing or at the temple. */
+export const enemiesAt = (run, id) => FIGHTS[run.as && id === `${run.level}${run.zone}` ? run.as : id] ?? [];
 
 const placeFrom = ({ level, zone }) => (level >= TEMPLE ? 'goal' : `${level}${zone}`);
 

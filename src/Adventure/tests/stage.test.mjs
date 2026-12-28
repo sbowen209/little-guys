@@ -13,7 +13,7 @@ import { FIGHTS } from '../data/swamp.js';
 import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
-import { momentsFor, placeOf } from '../ui/moments.js';
+import { enemiesAt, momentsFor, placeOf } from '../ui/moments.js';
 import { PLACES, ZONE, buildBoard, centreOf, feetIn, onScreen, pickSpots, restIn, restToPick, tableIn, windowIn } from '../ui/stage/layout.js';
 import { LANDS_AT, THROW_MS, TURNS, coinAt, faceAt, lightAt } from '../ui/stage/throw.js';
 
@@ -86,6 +86,11 @@ test('thousands of choices, and every show says the same as the rules', () => {
     }
   }
   assert.deepEqual([...seen].sort(), ['chest', 'cross', 'event', 'flight', 'paths', 'plunge', 'reveal', 'scene', 'seek', 'slam', 'stalk', 'stamp', 'surface', 'throw']);
+});
+
+test('every place can say who lives beside it, also where nobody does', () => {
+  // Whoever went home stands in the clearing, and still knows the zone they came from. A refresh there broke the page once.
+  for (const id of PLACES) assert.equal(enemiesAt({ ...newRun('gil'), level: 3, zone: 'A', end: 'home' }, id).length, id.length === 2 ? 3 : 0, id);
 });
 
 test('all 17 maps are there, and every piece of them is on the sheet', () => {

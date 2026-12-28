@@ -36,7 +36,7 @@ const MOST = 10;
 const TASTES = 3;
 const POACHER = { ...FIGHTS['1B'].find(({ name }) => name === 'Poacher'), level: 1 };
 const ELEMENTAL = { ...FIGHTS['4B'].find(({ name }) => name === 'Entropy Elemental'), level: 4 };
-const SWAPS = { red_to_blue: ['red_flower', 'blue_flower'], blue_to_red: ['blue_flower', 'red_flower'], mount_to_pet: ['mount_food', 'pet_food'], pet_to_mount: ['pet_food', 'mount_food'] };
+export const SWAPS = { red_to_blue: ['red_flower', 'blue_flower'], blue_to_red: ['blue_flower', 'red_flower'], mount_to_pet: ['mount_food', 'pet_food'], pet_to_mount: ['pet_food', 'mount_food'] };
 
 export function answers({ ask, haul, level, seen, hero, won }) {
   const { kind } = ask;

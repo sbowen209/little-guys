@@ -7,9 +7,11 @@ import { useRef, useState } from 'react';
 import { HEROES } from '../data/heroes.js';
 import { LEVELS, ZONE_NAMES } from '../data/swamp.js';
 import { choices, levelAbove } from '../rules/run.js';
+import { enemyArt, folkArt, itemArt } from './art.js';
 import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
 import { isBlow, placeOf } from './moments.js';
+import { cardOf } from './props.js';
 import { Hearts, Loot, Power, State, Vulnerable } from './Parts.jsx';
 import { onScreen, tableIn } from './stage/layout.js';
 import { Clash } from './War.jsx';
@@ -31,6 +33,22 @@ const ASIDE = { reroll: 'luck', sacrifice: 'blood', trader: 'bag', whirl: 'wind'
 const SHORT = { roll: 'Roll', across: 'Stay', home: 'Home', advance: 'Climb' };
 const COLOR = { roll: 'red', across: 'slate', home: 'slate', advance: 'green', trader: 'brown', reroll: 'gold', sacrifice: 'red', whirl: 'blue', leave: 'slate', keep: 'slate', take: 'green', buy: 'green', rest: 'green', hide: 'green', retire: 'green', fork_across: 'slate', fork_advance: 'green' };
 
+const PICTURES = { item: itemArt, folk: folkArt, enemy: (name) => enemyArt(name).src };
+/** Among these no answer is the first one, so none is red. */
+const EQUAL = ['ally', 'opponent', 'pick_treasure', 'riddle', 'trader'];
+
+/** One answer: words on a plaque, or a card with what it is about. */
+function Answer({ label, card, color, size, onClick }) {
+  if (!card) return <Plaque size={size} color={color} onClick={onClick}>{label}</Plaque>;
+  const { pictures, becomes, count, note, isHarm } = card;
+  return (
+    <button type="button" className="kt-plaque is-brown cl-card" onClick={onClick}>
+      <span className={`cl-pics${isHarm ? ' is-harm' : ''}`}>{pictures.map(([kind, id], i) => <span key={kind + id}>{becomes && i > 0 && <i aria-hidden="true" />}<img src={PICTURES[kind](id)} alt="" draggable="false" />{count > 0 && <em aria-hidden="true">{count}</em>}</span>)}</span>
+      <b>{label}</b>{note && <small>{note}</small>}
+    </button>
+  );
+}
+
 /** What you found, large, on the spot where the badge came down. With `isGoing` it goes to your haul. */
 function Found({ run, loot, isGoing }) {
   const { width, height } = useScreen();
@@ -38,13 +56,15 @@ function Found({ run, loot, isGoing }) {
   const { land, radius, clear, big, isNarrow } = tableIn(place, width, height);
   // CLEAR lies large in the corner, so what you found makes room for it.
   const at = !run.clear ? land : isNarrow ? { x: clear.x - big / 2 - radius * 1.1, y: clear.y } : { x: land.x, y: Math.min(land.y, clear.y - big / 2 - radius * 0.95) };
-  const { x, y, scale } = onScreen(place, at, width, height);
-  return <div className={`cl-found${isGoing ? ' is-going' : ''}`} style={{ left: x, top: y, '--thing': `${Math.round(radius * scale * (loot.length > 1 ? 0.85 : 1.15))}px`, '--gox': `${width * 0.86 - x}px`, '--goy': `${height - 50 - y}px` }}><Loot entries={loot.map(({ item, n }) => [item, n])} words /></div>;
+  // Whoever or whatever asks something stands on that spot, so it lies beside them.
+  const beside = run.ask ? { x: at.x + radius * (isNarrow ? 1.35 : 1.25), y: at.y + radius * 0.3 } : at;
+  const { x, y, scale } = onScreen(place, beside, width, height);
+  return <div className={`cl-found${isGoing ? ' is-going' : ''}`} style={{ left: x, top: y, '--thing': `${Math.round(radius * scale * (run.ask ? 0.72 : loot.length > 1 ? 0.85 : 1.15))}px`, '--gox': `${width * 0.86 - x}px`, '--goy': `${height - 50 - y}px` }}><Loot entries={loot.map(({ item, n }) => [item, n])} words /></div>;
 }
 
 /** What just happened, on a piece of leather. */
-const Tale = ({ title, lines, note, big, atTop, children }) => (
-  <Panel className={`cl-tale${children ? ' has-answers' : ''}${atTop ? ' at-top' : ''}`}>
+const Tale = ({ title, lines, note, big, atTop, hasCards, children }) => (
+  <Panel className={`cl-tale${children ? ' has-answers' : ''}${hasCards ? ' has-cards' : ''}${atTop ? ' at-top' : ''}`}>
     <Carved as="h2" size={big ? 30 : 24}>{title}</Carved>
     {lines.map((line) => <p key={line}>{line}</p>)}
     {note && <p className="is-note">{note}</p>}
@@ -89,9 +109,12 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
 
   const open = choices(run);
   /** Answers are on the leather with the question. Luck and a trader wait at the side. */
+  const isAsking = Boolean(ask) && !moment && !looking;
   const answers = ask ? open.filter((choice) => !ASIDE[choice]) : [];
-  const aside = open.filter((choice) => ASIDE[choice] && !(ask && choice === 'trader'));
-  const moves = open.filter((choice) => !answers.includes(choice) && !aside.includes(choice));
+  const waiting = open.filter((choice) => ASIDE[choice] && !(ask && choice === 'trader'));
+  // On a phone there is no side: with a question luck is one more answer.
+  const aside = isNarrow && ask ? [] : waiting;
+  const moves = open.filter((choice) => !answers.includes(choice) && !waiting.includes(choice));
   const main = moves.includes('advance') ? 'advance' : moves[0];
   /** Shiva wants a fight first, and so does the temple. On a phone CLEAR lies where this would stand, so there it goes with the words above. */
   const shut = !isBusy && !looking ? whyNotUp(run) : null;
@@ -104,13 +127,14 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const isSmall = isNarrow || isLow;
   const isTight = isSmall && rest.length > 0;
   const button = (choice) => ({ color: COLOR[choice], 'aria-disabled': isBusy, 'aria-label': labelOf(choice, run), onClick: () => choose(choice), children: isTight ? SHORT[choice] : labelOf(choice, run) });
-  const letters = isNarrow ? (width < 380 ? 20 : 22) : isLow ? 20 : 24;
+  const letters = isNarrow ? (width < 380 ? 20 : 22) * (rest.length > 1 && aside.length ? 0.86 : 1) : isLow ? 20 : 24;
+  const signs = aside.map((choice) => <Round key={choice} icon={ASIDE[choice]} isOn={choice === 'sacrifice'} label={labelOf(choice, run)} aria-disabled={isBusy} onClick={() => choose(choice)} />);
 
   return (
-    <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}`}>
+    <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}${isAsking ? ' is-asking' : ''}`}>
       {shut && !(note && tale) && <p className="cl-shut">{shut}</p>}
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
-      {tale && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'}>{ask && <div className="cl-answers">{answers.map((choice, i) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice] ?? (i ? 'brown' : 'red')} onClick={() => choose(choice)}>{tale.labelOf(choice)}</Plaque>)}</div>}</Tale>)}
+      {tale && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'} hasCards={answers.some((choice) => cardOf(choice, run))}>{ask && <div className="cl-answers">{answers.map((choice, i) => <Answer key={choice} label={tale.labelOf(choice)} card={cardOf(choice, run)} size={letters * 0.8} color={COLOR[choice] ?? (i || EQUAL.includes(ask.kind) ? 'brown' : 'red')} onClick={() => choose(choice)} />)}{isNarrow && waiting.map((choice) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}</div>}</Tale>)}
       {clash && <div className="cl-clash" key={clash.i} style={clashAt(run, width, height)}><Clash {...clash} size={isNarrow || isLow ? 74 : 104} /><p>{clash.i + 1} of {clash.count}</p></div>}
       {!looking && told?.loot.length > 0 && (tale || ['throw', 'paths', 'flight'].includes(moment?.kind)) && <Found run={run} loot={told.loot} isGoing={isBusy} />}
       <p className="ad-hide" aria-live="polite">{tale ? aloud(tale) : ''}</p>
@@ -120,13 +144,14 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
           <div className="cl-tools">
             <Round icon="back" label="Menu" onClick={onBack} />
             <Round icon="map" label="Look at the whole map" aria-disabled={isBusy} onClick={() => !isBusy && setLooking(true)} />
-            {isSmall && aside.map((choice) => <Round key={choice} icon={ASIDE[choice]} isOn={choice === 'sacrifice'} label={labelOf(choice, run)} aria-disabled={isBusy} onClick={() => choose(choice)} />)}
+            {isLow && signs}
           </div>
           <div className="cl-hero">
             <Power value={now.power} size={isLow ? 54 : isNarrow ? 62 : 78} />
-            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{run.vulnerable && <Vulnerable />}{run.shell && <State kind="shell" title="Takes the first blow of a fight for you">Shell</State>}</span><Hearts now={now.hearts} full={run.full} lost={moment?.beat?.type === 'hurt' ? moment.beat.n : 0} whose={hero.name} /></div>
+            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{(run.vulnerable || run.shell) && <span className="cl-states">{run.vulnerable && <Vulnerable />}{run.shell && <State kind="shell" title="Takes the first blow of a fight for you">Shell</State>}</span>}</span><Hearts now={now.hearts} full={run.full} lost={moment?.beat?.type === 'hurt' ? moment.beat.n : 0} whose={hero.name} /></div>
           </div>
           <nav className="cl-actions" aria-label="What to do">
+            {isNarrow && signs}
             {!isSmall && aside.map((choice) => <Plaque key={choice} size={letters * 0.8} {...button(choice)} />)}
             {rest.map((choice) => <Plaque key={choice} size={letters * 0.86} {...button(choice)} />)}
             {main && <Plaque key="main" size={letters * 1.12} className="is-main" autoFocus {...button(main)} />}

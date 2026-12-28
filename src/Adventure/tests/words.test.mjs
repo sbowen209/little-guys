@@ -7,12 +7,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { FINDS } from '../data/finds.js';
 import { ITEMS } from '../data/items.js';
 import { FIGHTS } from '../data/swamp.js';
 import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
 import { isBlow } from '../ui/moments.js';
+import { cardOf } from '../ui/props.js';
 import { blows, defeat, question, story, victory, whyNotUp } from '../ui/words.js';
 
 const plain = (line) => {
@@ -73,6 +75,16 @@ test('every enemy and every item has a picture that exists', () => {
   for (const [id, { art: picture }] of Object.entries(ITEMS)) assert.ok(file(`items/${picture}`), id);
   for (const level of [1, 2, 3, 4, 5]) for (const zone of 'ABC') assert.ok(file(`zones/small/${level}${zone}`));
   for (const other of ['zones/small/start', 'zones/small/goal', 'items/heart', 'badges/fight', 'badges/explore', 'badges/treasure', 'badges/clear', 'badges/full']) assert.ok(file(other), other);
+});
+
+test('an answer you can see has pictures that exist, and says how many', () => {
+  const file = (path) => existsSync(new URL(`../../../public/images/adventure/${path}.webp`, import.meta.url));
+  const run = { ...newRun('gil'), haul: { delc: 60, red_flower: 7, pet_food: 2 } };
+  for (const place of Object.keys(FINDS.treasure)) for (let i = 1; i <= 6; i += 1) for (const [kind, id] of cardOf(`pick_${i}`, { ...run, ask: { kind: 'pick_treasure', place } }).pictures) assert.ok(file(`${kind}s/${id}`), `${place} ${id}`);
+  for (const id of Object.keys(FIGHTS)) for (const at of [0, 1, 2]) assert.match(cardOf(`enemy_${at}`, { ...run, difficulty: 3, ask: { kind: 'opponent', level: id[0], zone: id[1] } }).note, /^\d+ Power\n\d Hearts?$/);
+  const trade = (choice) => cardOf(choice, { ...run, ask: { kind: 'trader', zone: '2A' } });
+  assert.deepEqual(trade('red_to_blue'), { pictures: [['item', 'red_flower'], ['item', 'blue_flower']], becomes: true, count: 7 });
+  assert.equal(trade('leave'), null);
 });
 
 test('a level that does not let you go up says why, and one that does says nothing', () => {

@@ -325,6 +325,9 @@ export function makeStage(canvas) {
       camera.x += Math.sin(ambient * 0.23) * 3.2;
       camera.y += Math.cos(ambient * 0.19) * 2.2;
     }
+    // On a phone lying down the question about who comes along stands beside the three, and not over them.
+    steps.beside = (steps.beside ?? 0) + ((height < 480 && run.ask?.kind === 'ally' && !moment ? 1 : 0) - (steps.beside ?? 0)) * 0.12;
+    camera.x += (steps.beside * width * 0.2) / camera.scale;
     if (shake) { const s = performance.now(); camera.x += (Math.sin(s * 0.11) * shake) / camera.scale; camera.y += (Math.cos(s * 0.137) * shake) / camera.scale; }
 
     // Who lives beside each zone you know, and who lies beaten on it.

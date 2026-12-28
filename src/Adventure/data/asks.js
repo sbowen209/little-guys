@@ -97,7 +97,7 @@ export const ASKS = {
   },
   detour: {
     title: 'A detour home',
-    says: (_, run) => `Go home now with everything you found. Next cycle, somebody starts with ${run.hearts} more ${run.hearts === 1 ? 'Heart' : 'Hearts'}.`,
+    says: (_, run) => `Go home now with everything you found. Whoever climbs next starts with ${run.hearts} more ${run.hearts === 1 ? 'Heart' : 'Hearts'}.`,
     options: { retire: 'Take it home', leave: 'Go on' },
   },
   stash: {

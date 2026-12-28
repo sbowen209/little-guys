@@ -5,7 +5,11 @@
  */
 
 import { TAMES } from '../data/asks.js';
+import { extraPower } from '../data/difficulty.js';
 import { FINDS } from '../data/finds.js';
+import { ITEMS } from '../data/items.js';
+import { FIGHTS } from '../data/swamp.js';
+import { SWAPS } from '../rules/events.js';
 
 const badge = (id) => ({ art: ['badge', id], size: 128 });
 const thing = (id, size = 104) => ({ art: ['item', id], size });
@@ -14,7 +18,7 @@ const enemy = (id, size = 150) => ({ art: ['enemy', id], size, stands: true });
 
 export const ASK_PICTURES = {
   bandits: enemy('poacher', 132), mote_city: thing('motes', 118), plants: thing('purple_death', 122), poison_swamp: thing('poison_sludge', 128), toxic_swamp: thing('toxic_sludge', 128),
-  seed: thing('red_seed', 92), trader: folk('trader', 142), fork: badge('explore'), entropy: enemy('entropy_elemental', 176), prepare: thing('heart', 116), detour: badge('previous_level'),
+  seed: thing('red_seed', 92), trader: folk('trader', 142), fork: badge('explore'), entropy: enemy('entropy_elemental', 176), prepare: thing('heart', 116), detour: thing('heart', 116),
   stash: folk('chest', 128), final_battle: folk('figure', 158), season: badge('double_treasure'), dare_drop: thing('motes', 112),
   riddle: folk('sphinx', 176), pick_treasure: folk('chest', 128), opponent: null, ally: null,
 };
@@ -48,8 +52,31 @@ export const hasPicture = (find) => Boolean(findPicture(find));
 
 /** What stands on the map while nothing moves: what is asked, or what was found last if there is no loot to show. */
 export function standingPicture(run, last) {
+  if (run.ask?.kind === 'season') return thing(ITEMS[run.ask.stacks[run.ask.at]].art, 124);
   if (run.ask) return ASK_PICTURES[run.ask.kind];
   const find = last?.beats.findLast(({ type }) => type === 'find');
   if (!find || last.beats.some(({ type }) => type === 'loot' || type === 'enter')) return null;
   return findPicture(find);
+}
+
+const itemPicture = (id) => ['item', ITEMS[id].art];
+/**
+ * An answer that is better seen than read: { pictures: [['item', id], ...], count, becomes, note }, or null for words alone. An enemy goes by its name. `becomes` puts an arrow between two
+ * pictures, `isHarm` makes a dark Heart of it.
+ */
+export function cardOf(choice, { ask, haul, difficulty }) {
+  const at = Number(choice.at(-1));
+  if (ask.kind === 'opponent') {
+    const { name, power, hearts } = FIGHTS[`${ask.level}${ask.zone}`][at];
+    return { pictures: [['enemy', name]], note: `${power + extraPower(difficulty ?? 0)} Power\n${hearts} ${hearts === 1 ? 'Heart' : 'Hearts'}` };
+  }
+  if (ask.kind === 'pick_treasure') {
+    const { does } = FINDS.treasure[ask.place][at - 1];
+    if (does[0]?.hurt) return { pictures: [['item', 'heart']], isHarm: true };
+    if (does[0]?.toxicNext) return { pictures: [itemPicture('toxic_sludge')] };
+    return { pictures: does.flatMap(({ loot, oneOf }) => (oneOf ?? [loot]).map(itemPicture)) };
+  }
+  if (ask.kind === 'trader' && choice === 'buy') return { pictures: [['folk', 'chest']] };
+  if (ask.kind === 'trader' && SWAPS[choice]) return { pictures: SWAPS[choice].map(itemPicture), becomes: true, count: haul[SWAPS[choice][0]] };
+  return null;
 }
