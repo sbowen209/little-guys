@@ -126,23 +126,58 @@ export function makeStage(canvas) {
     return { x: (left + right) / 2, y: (top + bottom) / 2, scale: Math.min(width / (right - left + 760), height / (bottom - top + 560), rest.scale) };
   };
 
-  /** What is cut into a die. */
-  const glyphs = new Map();
-  const glyphOf = (text) => {
-    if (!glyphs.has(text)) {
+  /** The numbers that are cut into a die, all of them on one sheet: 5 in a row, see metal.js. */
+  const numbers = new Map();
+  const numbersOf = (sides) => {
+    if (!numbers.has(sides)) {
       const sheet = document.createElement('canvas');
-      sheet.width = 128;
-      sheet.height = 128;
+      sheet.width = 5 * 128;
+      sheet.height = 4 * 128;
       const c = sheet.getContext('2d');
-      c.font = `${text.length > 1 ? 74 : 92}px ${LETTERS}`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.lineWidth = 5;
-      c.strokeText(text, 64, 70);
-      c.fillText(text, 64, 70);
-      glyphs.set(text, texture(gl, sheet));
+      for (let i = 0; i < sides; i += 1) {
+        const text = String(i + 1);
+        const [x, y] = [(i % 5) * 128 + 64, Math.floor(i / 5) * 128 + 70];
+        c.font = `${text.length > 1 ? 74 : 92}px ${LETTERS}`;
+        c.strokeText(text, x, y);
+        c.fillText(text, x, y);
+      }
+      numbers.set(sides, texture(gl, sheet));
     }
-    return glyphs.get(text);
+    return numbers.get(sides);
+  };
+  /** One side of a coin: a medallion with a sign on it, or with a crystal heart. Until it is drawn, the medallion alone. */
+  const sidesMade = new Map();
+  const sideOf = ({ badge, medal, icon, heart }) => {
+    if (badge) return world.picture(badgeArt(badge));
+    const plain = world.picture(kitArt(`medal-${medal}`));
+    const key = `${medal}|${icon}|${heart}`;
+    if (!sidesMade.has(key)) {
+      const made = texture(gl, null);
+      sidesMade.set(key, made);
+      const load = (src) => new Promise((done) => { const image = new Image(); image.onload = () => done(image); image.onerror = () => done(null); image.src = src; });
+      Promise.all([load(kitArt(`medal-${medal}`)), heart ? load(itemArt('heart')) : null]).then(([under, over]) => {
+        if (!under || !alive) return;
+        const sheet = document.createElement('canvas');
+        sheet.width = 256;
+        sheet.height = 256;
+        const c = sheet.getContext('2d');
+        c.drawImage(under, 0, 0, 256, 256);
+        if (over) { c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 10; c.shadowOffsetY = 5; c.drawImage(over, 72, 74, 112, 112); }
+        if (icon) {
+          c.translate(64, 64);
+          c.scale(128 / 24, 128 / 24);
+          c.lineCap = 'round';
+          c.lineJoin = 'round';
+          for (const [ink, wide] of [['#1a0a03', 4.6], ['#f0d3a4', 2.1]]) { c.strokeStyle = ink; c.lineWidth = wide; c.stroke(new Path2D(icon)); }
+        }
+        made.fill(sheet);
+      });
+    }
+    const made = sidesMade.get(key);
+    return made.ready ? made : plain;
   };
 
   const coinTexture = (kind) => badges[kind] ?? badges.fight;
@@ -436,7 +471,8 @@ export function makeStage(canvas) {
         const crossed = events.draw({ beat: moment.beat, t, ms: moment.ms, hero, land: table.land, radius: table.radius, zone: run.zone, time: ambient, before: run });
         if (crossed) redX(...crossed);
       }
-      const special = run.badges?.[here];
+      // On the way through, the page does not know the badge yet that lies here.
+      const special = kind === 'stamp' ? moment.id : run.badges?.[here];
       if (special) {
         const fall = kind === 'stamp' ? clamp((t - 160) / 230) : 1;
         const since = kind === 'stamp' ? t - 390 : 9999;
@@ -497,9 +533,9 @@ export function makeStage(canvas) {
     }
     veil(dark);
   }
-  const events = makeEvents({ spot, things, metal, glyph: (text) => glyphOf(text), rim: () => rim, picture: world.picture, view: () => from });
+  const events = makeEvents({ spot, things, metal, numbers: numbersOf, side: sideOf, rim: () => rim, picture: world.picture, view: () => from });
   let endBegan = 0;
-  const cave = makeCave(gl, world, metal, { glyph: (text) => glyphOf(text), spot, things, veil, rim: () => rim, view: (view) => { from = view; } });
+  const cave = makeCave(gl, world, metal, { numbers: numbersOf, side: sideOf, spot, things, veil, rim: () => rim, view: (view) => { from = view; } });
 
   function drawPick(width, height) {
     const rest = restToPick(width, height);

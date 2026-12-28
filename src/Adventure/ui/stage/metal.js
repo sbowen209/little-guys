@@ -75,17 +75,26 @@ export const turned = ({ turn = 0, lean = 0, rock = 0, round = 0 }) => times(tim
 
 const BONE = `
 in vec3 out_; in vec3 uv; in vec3 at;
-uniform sampler2D u_front; uniform vec3 u_ink, u_body; uniform float u_share, u_hot; uniform mat3 u_turn;
+uniform sampler2D u_front; uniform vec3 u_ink, u_body; uniform vec2 u_rolled; uniform float u_share, u_hot; uniform mat3 u_turn;
 out vec4 color;
 const vec3 LIGHT = normalize(vec3(-.45, .62, .78));
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.54); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
+/** uv.z is how far the edge is, and 10 more for every side. The first side has the number that was rolled, and the others the rest, mixed. */
+vec4 cut(vec2 p, float one) {
+  float sides = u_rolled.x, value = u_rolled.y - 1.;
+  float other = mod((one - 1.) * 3., sides - 1.);
+  float number = one < .5 || sides < 4.5 ? value : other < value ? other : other + 1.;
+  vec2 cell = vec2(5., 4.);
+  return textureGrad(u_front, (vec2(mod(number, 5.), floor(number / 5.)) + clamp(p, .01, .99)) / cell, dFdx(uv.xy) / cell, dFdy(uv.xy) / cell);
+}
 void main() {
   vec3 n = normalize(out_); float lit = max(dot(n, LIGHT), 0.);
+  float one = floor(uv.z / 10.);
   float grain = noise(uv.xy * vec2(26., 5.)) * .5 + noise(uv.xy * vec2(60., 14.)) * .3 + noise(uv.xy * 7.) * .4;
   vec3 c = u_body * (.70 + .36 * grain);
-  float edge = uv.z; c = mix(c, u_body * 1.35, smoothstep(.09, .02, edge) * .8); c *= .78 + .22 * smoothstep(.0, .22, edge);
-  vec4 t = texture(u_front, clamp(uv.xy, 0., 1.)); vec4 up = texture(u_front, clamp(uv.xy + vec2(.012, .016), 0., 1.));
+  float edge = uv.z - one * 10.; c = mix(c, u_body * 1.35, smoothstep(.09, .02, edge) * .8); c *= .78 + .22 * smoothstep(.0, .22, edge);
+  vec4 t = cut(uv.xy, one), up = cut(uv.xy + vec2(.012, .016), one);
   c = mix(c, u_ink * (.8 + .4 * grain), t.a); c += vec3(.5) * max(0., up.a - t.a) * .35;
   float gleam = pow(max(dot(n, normalize(LIGHT + vec3(0., 0., 1.))), 0.), 40.);
   c = c * (.24 + .92 * lit) + vec3(1., .93, .8) * gleam * .35 + u_ink * u_hot * .5;
@@ -124,7 +133,7 @@ function dieShape(sides) {
     const far = Math.max(...corners.map((v) => Math.hypot(...minus(v, middle))));
     const inner = Math.hypot(...minus(corners[0].map((x, k) => (x + corners[1][k]) / 2), middle));
     if (i === 0) home = sides === 4 ? null : [...right, ...up, ...n];
-    const vertex = (v, edge) => { const d = minus(v, middle); const s = sides === 6 ? far * 0.95 : far * 1.06; return [...v, ...n, 0.5 + dot(d, right) / s / 1.2, 0.5 - (dot(d, up) - (sides === 6 ? 0 : 0.06)) / s / 1.2, edge]; };
+    const vertex = (v, edge) => { const d = minus(v, middle); const s = sides === 6 ? far * 0.95 : far * 1.06; return [...v, ...n, 0.5 + dot(d, right) / s / 1.2, 0.5 - (dot(d, up) - (sides === 6 ? 0 : 0.06)) / s / 1.2, edge + i * 10]; };
     for (let k = 0; k < corners.length; k += 1) out.push(...vertex(middle, inner), ...vertex(corners[k], 0), ...vertex(corners[(k + 1) % corners.length], 0));
   });
   // The rows of the turned frame are the columns of the way back.
@@ -164,14 +173,15 @@ export function makeMetal(gl) {
       gl.uniform3fv(coin.at.u_hotColor, hotColor);
       solid(shape.length / 9);
     },
-    /** `number` is a picture of what is rolled. It is on every side, so nothing else is ever up. `turn` is what is left to tumble. */
-    die({ view, x, y, radius, sides, turn, number, ink = [0.16, 0.07, 0.03], body = [0.86, 0.78, 0.62], share = 1, hot = 0 }) {
+    /** `numbers` is the sheet with all numbers of such a die. What was rolled is on the side that ends up in front. `turn` is what is left to tumble. */
+    die({ view, x, y, radius, sides, value, turn, numbers, ink = [0.16, 0.07, 0.03], body = [0.86, 0.78, 0.62], share = 1, hot = 0 }) {
       dice[sides] ??= (() => { const made = dieShape(sides); return { ...made, buffer: buffer(gl, made.data, PARTS) }; })();
       const it = dice[sides];
       const rest = it.back ?? times(aboutX(-0.62), aboutZ(0));
       begin(bone, view, [x, y, radius, 0], times(turn, it.back ? times(aboutX(-0.16), times(aboutY(0.14), rest)) : rest), share);
       it.buffer.point();
-      bind(gl, 0, number, bone.at.u_front);
+      bind(gl, 0, numbers, bone.at.u_front);
+      gl.uniform2f(bone.at.u_rolled, sides, Math.min(sides, value));
       gl.uniform3fv(bone.at.u_ink, ink);
       gl.uniform3fv(bone.at.u_body, body);
       gl.uniform1f(bone.at.u_share, share);

@@ -172,12 +172,12 @@ float knownAt(vec2 c) { if (abs(c.x) > 1. || c.y < 0. || c.y > 6.) return -1.; r
 void main() {
   float n1 = texture(u_water, p / 420. + u_time * .0035).r, n2 = texture(u_water, p / 150. - u_time * .006).r;
   float n = (n1 * .7 + n2 * .3 - .30) * 2.2;
-  vec2 g = p / STEP + (vec2(n1, n2) - .5) * .17; vec2 c = floor(g + .5), f = g - c; vec2 k = sign(f); vec2 t = smoothstep(.42, .58, abs(f));
+  vec2 g = p / STEP + (vec2(n1, n2) - .38) * .26; vec2 c = floor(g + .5), f = g - c; vec2 k = sign(f); vec2 t = smoothstep(.38, .62, abs(f));
   // Beyond the zones the forest is as dark as the zone it lies next to.
   vec2 near = vec2(clamp(c.x, -1., 1.), clamp(c.y, 0., 6.)); vec2 nx = vec2(clamp(c.x + k.x, -1., 1.), near.y), ny = vec2(near.x, clamp(c.y + k.y, 0., 6.)), nn = vec2(nx.x, ny.y);
   float known = mix(mix(knownAt(near), knownAt(nx), t.x), mix(knownAt(ny), knownAt(nn), t.x), t.y);
-  // What you know reaches a little into what you do not.
-  known = sqrt(clamp(known, 0., 1.));
+  // What you know reaches a little into what you do not, and fades out without a line.
+  known = smoothstep(0., .62, known);
   if (u_tear.z > 0.) { float far = length((p - u_tear.xy) * vec2(.8, 1.)) / 460.; known = max(known, smoothstep(0., .22, u_tear.z * 1.5 - far - n * .22)); }
   float level = clamp(6. - p.y / STEP.y, 0., 6.);
   vec3 day = vec3(1.02, 1.02, .96);
@@ -202,9 +202,9 @@ float knownAt(vec2 c) { return u_known[int(clamp(c.y, 0., 6.)) * 3 + int(clamp(c
 void main() {
   float a = texture(u_water, p / 760. + u_time * vec2(.0062, .0015)).r, b = texture(u_water, p / 390. + vec2(-u_time * .0081, .3)).r, c_ = texture(u_water, p / 1500. - u_time * .0021).r;
   float n = a * .5 + b * .3 + c_ * .4;
-  vec2 g = p / STEP; vec2 c = floor(g + .5), f = g - c; vec2 k = sign(f), t = smoothstep(.36, .64, abs(f) + (b - .3) * .3);
+  vec2 g = p / STEP + (vec2(b, a) - .38) * .30; vec2 c = floor(g + .5), f = g - c; vec2 k = sign(f), t = smoothstep(.36, .66, abs(f));
   float known = mix(mix(knownAt(c), knownAt(c + vec2(k.x, 0.)), t.x), mix(knownAt(c + vec2(0., k.y)), knownAt(c + k), t.x), t.y);
-  known = pow(clamp(known, 0., 1.), .4);
+  known = smoothstep(0., .55, known);
   float edge = 0.;
   if (u_tear.z > 0.) { float far = length((p - u_tear.xy) * vec2(.8, 1.)) / 460.; float open = u_tear.z * 1.5 - far - (n - .4) * .9; known = max(known, smoothstep(0., .3, open)); edge = smoothstep(.3, 0., abs(open - .05)) * (1. - u_tear.z); }
   known = clamp(known, 0., 1.);

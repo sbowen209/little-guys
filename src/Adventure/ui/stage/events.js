@@ -7,18 +7,26 @@
 import { TAMES } from '../../data/asks.js';
 import { ITEMS } from '../../data/items.js';
 import { badgeArt, enemyArt, folkArt, itemArt, kitArt, tokenArt } from '../art.js';
-import { EFFECTS } from './effects.js';
+import { HERO_ICONS, ICONS } from '../looks.js';
+import { EFFECTS, HERO_EFFECTS } from './effects.js';
 import { clamp, ease, mix } from './gl.js';
 import { turned } from './metal.js';
 
 const SOURCES = { badge: badgeArt, item: itemArt, folk: folkArt, enemy: tokenArt };
 export const pictureOf = ({ art: [where, id] }) => SOURCES[where](id);
 const COLORS = { passive: { A: [0.45, 1, 0.12], B: [0.6, 1, 0.45], C: [0.66, 0.28, 1] }, find: [0.45, 1, 0.12], plants: [0.6, 1, 0.3], dare: [0.5, 1, 0.2], seed: [1, 0.4, 0.2], poacher: [1, 0.35, 0.15], elemental: [0.6, 1, 0.2], season: [1, 0.8, 0.3], nose: [1, 0.8, 0.3], coin: [1, 0.8, 0.3], cultivate: [1, 0.35, 0.45], whirl: [0.5, 0.75, 1], shell: [0.5, 1, 0.5] };
-/** For these a one is good news. */
-const GOOD = ['plants', 'nose', 'coin', 'cultivate', 'whirl', 'shell'];
 const GIFT = { luck: 'luck', toxicNext: null, immune: null, vaccine: null, shuffle: 'random_zone', abnormal: 'more_difficult', wax: 'fishing', fish: 'fishing', mustFight: 'fight', prize: 'chest', nextTreasure: null };
 
-export function makeEvents({ spot, things, metal, glyph, rim, picture, view }) {
+const SAFE = { medal: 'slate', heart: true };
+/** What the two sides of a coin say: if it comes up, and if it does not. */
+const sidesOf = ({ why, what }) => ({
+  whirl: [{ badge: what }, { medal: 'slate', icon: HERO_ICONS.whirl }],
+  coin: [{ badge: 'auto_victory' }, { badge: 'less_hearts' }],
+  season: [{ badge: 'lose_random' }, { badge: 'double_treasure' }],
+  plants: [{ medal: 'red', icon: ICONS.poison }, { medal: 'green', heart: true }],
+}[why] ?? [{ medal: 'red', icon: ICONS.poison }, SAFE]);
+
+export function makeEvents({ spot, things, metal, numbers, side, rim, picture, view }) {
   const flat = (src, x, y, w, more = {}) => ({ src, x, y, w, flat: true, ...more });
   const tools = { spot, things, item: itemArt, kit: kitArt };
   const boxOf = (hero, wide = 0.8) => ({ x: hero.x, y: hero.y, w: hero.h * wide, h: hero.h });
@@ -40,12 +48,12 @@ export function makeEvents({ spot, things, metal, glyph, rim, picture, view }) {
   }
 
   /** A die that falls beside you. It lies still at two thirds, and burns if it hits. */
-  function die({ sides, value, need = 1, why }, land, radius, t, ms, zone, time) {
+  function die({ sides, value, need = 1, why, what }, land, radius, t, ms, zone, time) {
     const falls = ms * 0.50;
     const e = clamp(t / falls);
     const air = 1 - e;
     const isHit = value <= need;
-    const isGood = GOOD.includes(why) && why !== 'plants';
+    const [up, down] = sides === 2 ? sidesOf({ why, what }) : [];
     const color = why === 'passive' ? COLORS.passive[zone] : COLORS[why] ?? [1, 0.7, 0.3];
     const size = radius * 0.62;
     const high = Math.abs(Math.sin(e * Math.PI * 2)) * air * size * 2.4 + air * air * size * 3;
@@ -54,8 +62,8 @@ export function makeEvents({ spot, things, metal, glyph, rim, picture, view }) {
     spot({ x: x + high * 0.5 + size * 0.22, y: y + high * 0.3 + size * 0.58, w: size * (1.1 + air * 0.4), h: size * 0.72, color: [0, 0, 0, 0.62], shape: 1, soft: 0.55 });
     if (isHit && glow) spot({ x, y, w: size * 2.6, color: color.map((c) => c * 0.8 * glow * (0.88 + 0.12 * Math.sin(time * 5))), add: true });
     const spin = air * air * 6 + air * 2;
-    if (sides === 2) metal.coin({ view: view(), x, y: y - high, radius: size, turn: turned({ turn: spin, lean: 0.5 * air, rock: e >= 1 ? 0.18 * Math.exp(-(t - falls) / 120) : 0, round: t / 40 }), front: picture(kitArt(isHit ? (isGood ? 'medal-green' : 'medal-red') : isGood ? 'medal-slate' : 'medal-green')), back: picture(kitArt(isHit ? 'medal-slate' : 'medal-red')), rim: rim(), hot: isHit ? glow : 0, hotColor: color });
-    else metal.die({ view: view(), x, y: y - high, radius: size, sides, turn: turned({ turn: spin, lean: 0.8 }), number: glyph(String(value)), ink: [0.15, 0.06, 0.02], body: isHit ? [0.92, 0.84, 0.68].map((c, k) => mix(c, color[k], 0.6 * glow)) : [0.80, 0.73, 0.58] });
+    if (sides === 2) metal.coin({ view: view(), x, y: y - high, radius: size, turn: turned({ turn: spin, lean: 0.5 * air, rock: e >= 1 ? 0.18 * Math.exp(-(t - falls) / 120) : 0, round: t / 40 }), front: side(isHit ? up : down), back: side(isHit ? down : up), rim: rim(), hot: isHit ? glow : 0, hotColor: color });
+    else metal.die({ view: view(), x, y: y - high, radius: size, sides, turn: turned({ turn: spin, lean: 0.8 }), value, numbers: numbers(sides), ink: [0.15, 0.06, 0.02], body: isHit ? [0.92, 0.84, 0.68].map((c, k) => mix(c, color[k], 0.6 * glow)) : [0.80, 0.73, 0.58] });
   }
 
   /** What has to be drawn over the map in this moment. */
@@ -64,6 +72,7 @@ export function makeEvents({ spot, things, metal, glyph, rim, picture, view }) {
     const { type, why } = beat;
     const you = boxOf(hero);
     if (type === 'chance') die(beat, land, radius, t, ms, zone, time);
+    if (type === 'chance' && why === 'whirl') HERO_EFFECTS.gale(tools, { p: 0.12 + p * 0.7, from: you, to: you, time });
     if (type === 'hurt') {
       const id = why === 'bush' ? 'thorns' : why === 'passive' && zone === 'C' ? 'toxic' : why === 'dare' && beat.n > 1 ? 'toxic' : 'poison';
       EFFECTS[id](tools, { p, from: { x: land.x, y: land.y + 40, w: 80, h: 100 }, to: you, time });

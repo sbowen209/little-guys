@@ -7,7 +7,7 @@
 import { ITEMS } from '../../data/items.js';
 import { assetUrl } from '../../../utils/assets.js';
 import { ALLIES_RIGHT, enemyArt, floats, folkArt, heroArt, itemArt, kitArt, TURNED } from '../art.js';
-import { HERO_LOOKS, LOOKS } from '../looks.js';
+import { HERO_ICONS, HERO_LOOKS, ICONS, LOOKS } from '../looks.js';
 import { placeOf } from '../moments.js';
 import { EFFECTS, HERO_EFFECTS } from './effects.js';
 import { bind, buffer, clamp, ease, mix, program, texture } from './gl.js';
@@ -16,6 +16,8 @@ import { turned } from './metal.js';
 import { gloomOf, posesOf } from './poses.js';
 import { CAVE, CAVE_AT, FIGHTER, FIGHTER_AT, MOTE, SPORES, VEIL } from './shaders.js';
 
+/** The side of a coin that means nothing happens. */
+const SAFE = { medal: 'slate', heart: true };
 const at = (path) => assetUrl(`images/adventure/${path}`);
 /** How long a new enemy has the cave to itself, in milliseconds at 1x. Fight.jsx waits as long. */
 export const OPENING = 1700;
@@ -324,7 +326,9 @@ export function makeCave(gl, world, metal, tools) {
 
   /** Real dice, thrown one after the other. A one is what it hopes for, and burns in its colour. */
   function dice({ scene, now, view, ring, spot, hot, time, width }) {
-    const { sides, rolls } = scene;
+    const { sides, rolls, why } = scene;
+    /** A coin has the sign of the ability on one side, and a whole Heart on the other. */
+    const sign = { medal: LOOKS[why]?.medal ?? HERO_LOOKS[why]?.medal ?? 'red', icon: ICONS[why] ?? HERO_ICONS[why] };
     const n = rolls.length;
     const size = Math.min(ring.medal * 0.31, ring.wide / (n * 2.35));
     rolls.forEach((value, i) => {
@@ -341,8 +345,8 @@ export function makeCave(gl, world, metal, tools) {
       spot({ x: x + high * 0.34 + size * 0.16, y: home.y + high * 0.1 + size * 0.82, w: size * (1.12 + inAir * 0.4), h: size * 0.44, color: [0, 0, 0, 0.72 * (1 - inAir * 0.5)], shape: 1, soft: 0.8 });
       if (glow && isHit) spot({ ...home, w: size * 2.5, color: hot.map((c) => c * 0.75 * glow * (0.85 + 0.15 * Math.sin(time * 5))), add: true });
       const spin = inAir * inAir * 5 + (i % 3) * inAir;
-      if (sides === 2) metal.coin({ view, x, y: home.y - high, radius: size * 1.02, turn: turned({ turn: spin * 2, lean: 0.4 * inAir, rock: still ? 0.16 * Math.exp(-(now - start - 430) / 120) : 0, round: now / 40 }), front: world.picture(kitArt(isHit ? 'medal-red' : 'medal-slate')), back: world.picture(kitArt(isHit ? 'medal-slate' : 'medal-red')), rim: tools.rim(), hot: isHit ? glow : 0, hotColor: hot });
-      else metal.die({ view, x, y: home.y - high, radius: size, sides, turn: turned({ turn: spin, lean: 0.7 + i, rock: 0, round: 0 }), number: tools.glyph(String(value)), ink: [0.15, 0.06, 0.02], body: isHit ? [0.92, 0.84, 0.68].map((c, k) => mix(c, hot[k] * 1.05, 0.62 * glow)) : [0.62, 0.55, 0.43], hot: 0 });
+      if (sides === 2) metal.coin({ view, x, y: home.y - high, radius: size * 1.02, turn: turned({ turn: spin * 2, lean: 0.4 * inAir, rock: still ? 0.16 * Math.exp(-(now - start - 430) / 120) : 0, round: now / 40 }), front: tools.side(isHit ? sign : SAFE), back: tools.side(isHit ? SAFE : sign), rim: tools.rim(), hot: isHit ? glow : 0, hotColor: hot });
+      else metal.die({ view, x, y: home.y - high, radius: size, sides, turn: turned({ turn: spin, lean: 0.7 + i, rock: 0, round: 0 }), value, numbers: tools.numbers(sides), ink: [0.15, 0.06, 0.02], body: isHit ? [0.92, 0.84, 0.68].map((c, k) => mix(c, hot[k] * 1.05, 0.62 * glow)) : [0.62, 0.55, 0.43], hot: 0 });
     });
   }
 

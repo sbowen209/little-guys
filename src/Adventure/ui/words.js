@@ -227,7 +227,8 @@ export function story({ choice, beats: all, before: was }) {
   const why = entered && beats.slice(0, beats.indexOf(entered)).find(({ type, how }) => type === 'find' && !how);
   if (entered) {
     if (entered.level === TEMPLE) return { title: 'The temple', lines: [], loot: sum(beats) };
-    const carried = why ? [FINDS[why.what][why.place][why.pick - 1].says] : [];
+    const led = beats.slice(0, beats.indexOf(entered)).find(({ type, away }) => type === 'badge' && !away);
+    const carried = [...(why ? [FINDS[why.what][why.place][why.pick - 1].says] : []), ...(led ? [`${BADGES[led.id].name}: the path led back down.`] : [])];
     const odd = entered.as ? ['Something is wrong here. This is no place for this level.'] : entered.slots?.some((what, i) => what !== ['fight', 'explore', 'treasure'][i]) ? [`Three rolls here: ${and(entered.slots.map((what) => WHAT[what]))}.`] : [];
     const met = beats.find(({ type }) => type === 'meet');
     if (met) return { cry: true, title: `${shortName(met.enemy)} attacks!`, lines: [], loot: [] };
