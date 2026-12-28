@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 FROM = 'roll20-art.local'
 TO = 'public/images/adventure'
@@ -29,6 +29,15 @@ ITEMS = {
     'part_small': 223, 'part_medium': 225, 'part_large': 224, 'motes': 72, 'delc': 22, 'red_flower': 63, 'blue_flower': 64, 'green_flower': 65,
     'yellow_flower': 66, 'black_flower': 101, 'bramble_bush': 155, 'poison_sludge': 267, 'toxic_sludge': 266, 'mount_food': 269,
     'pet_food': 268, 'sigil_dust': 270, 'sigil': 317, 'exp': 261, 'prize': 305, 'heart': 51,
+    # The flower of each kind of zone, as he has them beside his maps.
+    'poison_poppy': 9, 'tox_spewer': 147, 'poison_thistlevine': 326, 'toxic_thistlevine': 325, 'pink_iris': 327, 'face_melter': 328, 'purple_death': 324,
+}
+# Who and what you can find.
+FOLK = {'trader': 138, 'chest': 311, 'figure': 304}
+# He has no pictures of seeds. These are drawn: light side, dark side.
+SEEDS = {
+    'red_seed': ((255, 96, 66), (84, 8, 4)), 'blue_seed': ((96, 158, 255), (6, 18, 92)), 'yellow_seed': ((255, 222, 92), (112, 58, 0)),
+    'mount_food_seed': ((214, 168, 98), (62, 32, 8)), 'pet_food_seed': ((240, 138, 74), (86, 26, 6)),
 }
 HEROES = {'gil': 'Gil', 'marinska': 'Marinska', 'tornado_werewolf': 'Tornadowerewolf', 'crocagator': 'Crocagator', 'shiva': 'shiva'}
 ZONES = ['start', 'goal'] + [f'{level}{zone}' for level in range(1, 6) for zone in 'ABC']
@@ -62,6 +71,52 @@ def cut(file, size, name, quality=84):
     return save(image, name, quality)
 
 
+def seed(name, light, dark, n=208):
+    """A seed with a ridge, lit from the upper left like everything else."""
+    y, x = np.mgrid[0:n * 2, 0:n * 2].astype(np.float32) / (n * 2)
+    turn = .5
+    u, v = (x - .5) * np.cos(turn) + (y - .5) * np.sin(turn), -(x - .5) * np.sin(turn) + (y - .5) * np.cos(turn)
+    half = .265 * np.clip(1 - ((v + .06) / .46) ** 2, 0, 1) ** .62 * (1 + .38 * np.clip(v, -.5, .5) * 2)
+    inside = np.clip((half - np.abs(u)) / .012, 0, 1) * (np.abs(v + .06) < .455)
+    across = np.clip(u / np.maximum(half, 1e-3), -1, 1)
+    round_ = np.sqrt(np.clip(1 - across ** 2 * .96 - (v / .5) ** 2 * .35, 0, 1))
+    ridge = np.exp(-((across - .10) / .07) ** 2) - np.exp(-((across - .22) / .07) ** 2)
+    rng = np.random.default_rng(len(name))
+    grain = cv2.resize(rng.random((26, 9)).astype(np.float32), (n * 2, n * 2), interpolation=cv2.INTER_CUBIC) - .5
+    lit = np.clip(.18 + .75 * round_ * (.72 - .55 * across - .30 * v) + ridge * .13 + grain * .16, 0, 1)[..., None]
+    shine = np.exp(-(((across + .42) / .16) ** 2 + ((v + .17) / .13) ** 2))[..., None]
+    rgb = np.array(dark, np.float32) * (1 - lit) + np.array(light, np.float32) * lit + 235 * .62 * shine
+    edge = np.clip((half - np.abs(u)) / .035, 0, 1)[..., None]
+    out = Image.fromarray(np.clip(np.dstack([rgb * (.25 + .75 * edge), inside * 255]), 0, 255).astype(np.uint8), 'RGBA')
+    return save(out.resize((n, n), Image.LANCZOS), f'items/{name}', 84)
+
+
+def lure(n=208):
+    """An old fishing lure: a painted fish of brass with a feather, and a hook."""
+    big = Image.new('RGBA', (n * 4, n * 4), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    s = n * 4 / 100
+    at = lambda *p: [(x * s, y * s) for x, y in p]
+    for i, c in enumerate([(150, 18, 12), (206, 52, 26), (240, 142, 40), (250, 206, 96)]):
+        d.polygon(at((60, 38), (90 - i * 4, 34 + i * 4), (97 - i * 6, 58 - i), (78, 56 - i * 3)), fill=(*c, 255), outline=(40, 8, 4, 255))
+    d.line(at((56, 48), (56, 70)), fill=(60, 60, 68, 255), width=int(4.4 * s))
+    d.line(at((56, 48), (56, 70)), fill=(206, 210, 218, 255), width=int(1.8 * s))
+    d.arc([32 * s, 56 * s, 58 * s, 86 * s], 0, 185, fill=(60, 60, 68, 255), width=int(4.4 * s))
+    d.arc([33.300 * s, 57 * s, 56.700 * s, 84.700 * s], 0, 185, fill=(206, 210, 218, 255), width=int(1.8 * s))
+    d.polygon(at((28, 74), (35, 62), (38, 75)), fill=(190, 194, 204, 255), outline=(40, 40, 46, 255))
+    for i in range(24):
+        t = i / 24
+        c = tuple(int(a + (b - a) * t) for a, b in zip((86, 44, 10), (255, 226, 140)))
+        r = 1 - t * .82
+        d.ellipse([(40 - 27 * r - t * 5) * s, (38 - 15 * r - t * 4) * s, (40 + 27 * r - t * 5) * s, (38 + 15 * r - t * 4) * s], fill=(*c, 255))
+    for i in range(6):
+        d.arc([(30 + i * 5) * s, 28 * s, (42 + i * 5) * s, 48 * s], 280, 80, fill=(112, 58, 14, 200), width=int(1.1 * s))
+    d.ellipse([17 * s, 31 * s, 25 * s, 39 * s], fill=(250, 244, 226, 255), outline=(40, 18, 4, 255), width=int(.9 * s))
+    d.ellipse([19.500 * s, 33.500 * s, 23 * s, 37 * s], fill=(12, 8, 6, 255))
+    d.ellipse([8 * s, 33 * s, 15 * s, 40 * s], outline=(190, 194, 204, 255), width=int(1.5 * s))
+    return save(big.resize((n, n), Image.LANCZOS), 'items/fishing_lure', 86)
+
+
 def zone(name):
     image = Image.open(f'{FROM}/_zones/{name}.webp').convert('RGB')
     return save(image.resize((400, 280), Image.LANCZOS), f'zones/small/{name}', 76)
@@ -75,6 +130,8 @@ def main():
     jobs = [(cut, files[n], (720, 640), f'enemies/{i}') for i, n in ENEMIES.items()]
     jobs += [(cut, f'public/images/characters/{n}.webp', (760, 680), f'heroes/{i}') for i, n in HEROES.items()]
     jobs += [(cut, files[n], (208, 208), f'items/{i}', 84) for i, n in ITEMS.items()]
+    jobs += [(cut, files[n], (560, 560), f'folk/{i}') for i, n in FOLK.items()]
+    jobs += [(seed, i, *colors) for i, colors in SEEDS.items()] + [(lure, 208)]
     jobs += [(zone, name) for name in ZONES]
     only = sys.argv[1:]
     if only:

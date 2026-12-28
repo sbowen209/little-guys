@@ -82,7 +82,7 @@ for (const row of rows) {
   });
 }
 
-/** The effects a line of the sheet stands for, or null if it needs more than step 2 can do. */
+/** The effects a line of the sheet stands for, or null if the sheet only names it. Those are tested one by one in events.test.mjs. */
 const effectsFrom = (text) => {
   if (text === 'Nothing') return [];
   if (/^Poisoned \(50% chance to lose 1 Heart\)$/.test(text)) return [{ hurt: 1, chance: 2 }];
@@ -118,8 +118,7 @@ test('all 90 results of Explore and of Treasure are those of the sheet', () => {
       const effects = effectsFrom(row[what]);
       const place = `${row.zone} ${what} ${row.pick}: ${row[what]}`;
       if (effects) assert.deepEqual(find.does, effects, place);
-      else assert.deepEqual([find.later, find.sheet], [true, row[what]], place);
-      if (find.later) assert.match(find.says, /^[A-Z].+\.$/, place);
+      else { assert.equal(find.sheet, row[what], place); assert.ok(find.does.length, place); assert.match(find.says, /^[A-Z].+\.$/, place); }
     }
     for (const table of Object.values(FINDS[what])) assert.equal(table.length, 6);
   }

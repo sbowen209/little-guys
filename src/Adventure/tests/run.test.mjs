@@ -27,7 +27,7 @@ test('a run begins in the clearing, and the first zone is random', () => {
   assert.deepEqual(choices(start), ['advance']);
   const { run, beats } = step(start, 'advance', [3, 3]);
   assert.deepEqual([run.level, run.zone], [1, 'C']);
-  assert.deepEqual(beats, [{ type: 'enter', level: 1, zone: 'C' }]);
+  assert.deepEqual(beats, [{ type: 'enter', level: 1, zone: 'C', slots: KINDS, as: null }]);
 });
 
 test('acting leaves the old run as it was', () => {
@@ -39,10 +39,10 @@ test('acting leaves the old run as it was', () => {
 
 test('something you already had makes the zone clear', () => {
   let { run } = step(inZone(), 'roll', [3, 2], [2, 2], [6, 4]);
-  assert.deepEqual([run.done, run.clear], [['explore'], null]);
+  assert.deepEqual([run.done, run.clear], [[1], null]);
   assert.deepEqual(choices(run), ['roll']);
   ({ run } = step(run, 'roll', [3, 2]));
-  assert.deepEqual([run.done, run.clear], [['explore'], 'clear']);
+  assert.deepEqual([run.done, run.clear], [[1], 'clear']);
   assert.deepEqual(choices(run), ['across', 'advance', 'home']);
 });
 
@@ -54,7 +54,7 @@ test('all three make it a full clear, without another roll', () => {
   assert.deepEqual(choices(run), ['attack']);
   ({ run } = step(run, 'attack', [200, 90], [130, 1]));
   ({ run } = step(run, 'attack', [200, 90], [130, 1]));
-  assert.deepEqual([run.clear, run.wins, run.haul, run.fight], ['full', 1, { mount_food: 8, part_small: 1 }, null]);
+  assert.deepEqual([run.clear, run.wins, run.haul, run.fight], ['full', 1, { mount_food: 16, part_small: 1 }, null]);
 });
 
 test('Hearts and Power lost in a fight stay lost, and a drop goes in the haul', () => {
@@ -62,7 +62,7 @@ test('Hearts and Power lost in a fight stay lost, and a drop goes in the haul', 
   ({ run } = step(run, 'attack', [200, 1], [120, 90]));
   for (let i = 0; i < 2; i += 1) ({ run } = step(run, 'attack', [190, 90], [120, 1]));
   ({ run } = step(run, 'attack', [190, 90], [120, 1], [10, 7]));
-  assert.deepEqual([run.hearts, run.power, run.haul, run.done], [4, 190, { blue_flower: 7 }, ['fight']]);
+  assert.deepEqual([run.hearts, run.power, run.haul, run.done], [4, 190, { blue_flower: 7 }, [0]]);
 });
 
 test('a fight that calls another goes straight on, and only then is the zone\'s Fight done', () => {
@@ -79,7 +79,7 @@ test('knocked out: the run is over and the haul is gone', () => {
   let run = { ...inZone(), hearts: 1, haul: { motes: 50 } };
   ({ run } = step(run, 'roll', [3, 1], [3, 1]));
   ({ run } = step(run, 'attack', [200, 1], [130, 90]));
-  assert.deepEqual([run.end, run.haul, run.hearts, choices(run)], ['lost', {}, 0, []]);
+  assert.deepEqual([run.end, run.haul, run.lost, run.hearts, choices(run)], ['lost', {}, { motes: 50 }, 0, []]);
 });
 
 test('going home keeps the haul', () => {
@@ -118,7 +118,7 @@ test('the swamp itself can knock you out', () => {
 });
 
 test('what a zone came to is kept for the board', () => {
-  let { run } = step({ ...inZone(), done: ['treasure'] }, 'roll', [3, 3]);
+  let { run } = step({ ...inZone(), done: [2] }, 'roll', [3, 3]);
   assert.deepEqual(run.cleared, { '1A': 'clear' });
   ({ run } = step(run, 'advance', [3, 1]));
   assert.deepEqual([run.clear, run.cleared], [null, { '1A': 'clear' }]);
@@ -148,14 +148,16 @@ test('3,000 runs with random choices all end, and never break a rule', () => {
       const pool = open.length > 1 && random() < 0.85 ? open.filter((choice) => choice !== 'home') : open;
       const before = run.hearts;
       ({ run } = act(run, pool[Math.floor(random() * pool.length)], roll));
-      assert.ok(run.hearts >= 0 && run.hearts <= Math.min(5, before + 3) && run.power >= 1);
+      assert.ok(run.hearts >= 0 && run.hearts <= Math.max(5, before + 1) && run.power >= 1);
       assert.equal(new Set(run.seen).size, run.seen.length);
       assert.equal(new Set(run.done).size, run.done.length);
+      assert.ok(run.done.every((slot) => slot >= 0 && slot < 3) && run.slots.length === 3);
       assert.equal(run.clear === 'full', run.done.length === KINDS.length);
       for (const [item, n] of Object.entries(run.haul)) assert.ok(ITEMS[item] && n > 0);
     }
     assert.equal(run.end === 'lost', run.hearts === 0);
     assert.deepEqual(JSON.parse(JSON.stringify(run)), run);
+    assert.equal(run.ask ?? run.fight, null);
     ends[run.end] = (ends[run.end] ?? 0) + 1;
   }
   assert.ok(ends.home && ends.lost && ends.temple, JSON.stringify(ends));

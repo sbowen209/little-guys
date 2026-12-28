@@ -13,10 +13,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { topLevel } from '../data/heroes.js';
 import { diceFrom } from '../rules/dice.js';
 import { act, choices, newRun } from '../rules/run.js';
-import { loadPace, loadRun, storePace, storeRun } from '../save/device.js';
+import { loadKept, loadPace, loadRun, storePace, storeRun } from '../save/device.js';
 import { momentsFor } from './moments.js';
 
-const roll = diceFrom(Math.random);
+const roll = diceFrom(() => Math.random());
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function useClimb() {
@@ -64,7 +64,7 @@ export function useClimb() {
   }, [commit]);
 
   const begin = useCallback((hero) => {
-    const fresh = newRun(hero, topLevel(hero));
+    const fresh = newRun(hero, topLevel(hero), loadKept());
     storeRun(fresh);
     setLast(null);
     setLog([]);

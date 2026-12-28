@@ -19,13 +19,10 @@ import { LANDS_AT, THROW_MS, TURNS, coinAt, faceAt, lightAt } from '../ui/stage/
 const SCREENS = [[1440, 900], [1280, 720], [1920, 1080], [390, 844], [360, 640], [844, 390], [768, 1024]];
 
 test('the coin lies still with what was rolled on top, and shows the other two just before', () => {
-  for (const what of KINDS) {
-    assert.equal(faceAt(TURNS, what, KINDS), what);
-    assert.equal(new Set([0, 1, 2].map((back) => faceAt(TURNS - back, what, KINDS))).size, 3);
-    for (let t = LANDS_AT; t <= THROW_MS; t += 10) {
-      const { turn } = coinAt(t);
-      assert.equal(turn, TURNS);
-    }
+  for (const slot of [0, 1, 2]) {
+    assert.equal(faceAt(TURNS, slot), slot);
+    assert.equal(new Set([0, 1, 2].map((back) => faceAt(TURNS - back, slot))).size, 3);
+    for (let t = LANDS_AT; t <= THROW_MS; t += 10) assert.equal(coinAt(t).turn, TURNS);
   }
 });
 
@@ -59,7 +56,7 @@ test('thousands of choices, and every show says the same as the rules', () => {
   const roll = diceFrom(random);
   const seen = new Set();
   for (let i = 0; i < 1500; i += 1) {
-    let run = { ...newRun('gil', 9), ...(i % 2 ? { power: 420 } : {}) };
+    let run = { ...newRun('gil', 9), ...(i % 2 ? { power: 420, luck: 2 } : {}) };
     while (!run.end) {
       const open = choices(run);
       const choice = open[Math.floor(random() * open.length)];
@@ -68,21 +65,24 @@ test('thousands of choices, and every show says the same as the rules', () => {
       for (const moment of list) {
         seen.add(moment.kind);
         assert.ok(moment.ms > 0 && moment.ms < 4000, `${moment.kind} ${moment.ms}`);
-        if (moment.kind === 'throw') assert.equal(moment.what, beats.find(({ type }) => type === 'land').what);
+        if (moment.kind === 'throw') { const land = beats.find(({ type }) => type === 'land'); assert.deepEqual([moment.what, moment.slots[moment.slot]], [land.what, land.what]); }
         if (moment.kind === 'stalk') assert.equal(moment.enemies[moment.pick], next.fight.enemy.name);
         if (moment.kind === 'seek') assert.equal(moment.pick + 1, beats.find(({ type }) => type === 'find').pick);
-        if (moment.kind === 'paths') assert.equal(moment.options[moment.pick], placeOf(next));
-        if (moment.kind === 'flight') assert.deepEqual([moment.from, moment.to], [placeOf(run), placeOf(next)]);
+        if (moment.kind === 'paths') assert.equal(moment.options[moment.pick], placeOf({ ...next, end: null }));
+        if (moment.kind === 'event') assert.ok(moment.now.hearts >= 0 && moment.now.power >= 0, moment.beat.type);
         if (moment.kind === 'slam') assert.equal(moment.how, next.clear);
         if (moment.kind === 'cross') assert.equal(next.fallen[moment.place], run.fight.enemy.name);
       }
-      const total = list.filter(({ kind }) => kind !== 'scene').reduce((sum, { ms }) => sum + ms, 0);
-      assert.ok(total < (next.end === 'temple' ? 6000 : 5200), `${choice} takes ${total} ms`);
-      assert.equal(list.some(({ kind }) => kind === 'slam'), Boolean(next.clear && !run.clear));
+      const flights = list.filter(({ kind }) => kind === 'flight');
+      if (flights.length) assert.deepEqual([flights[0].from, flights.at(-1).to], [placeOf(choice === 'reroll' ? run.undo.run : run), placeOf(next)]);
+      const last = list.findLast(({ now }) => now);
+      if (last && !next.end) assert.deepEqual([last.now.hearts, last.now.power], [next.hearts, next.power], `${choice} ${JSON.stringify(beats)}`);
+      if (!list.some(({ kind }) => kind === 'event' || kind === 'scene')) { const total = list.reduce((sum, { ms }) => sum + ms, 0); assert.ok(total < 7000, `${choice} takes ${total} ms`); }
+      assert.equal(list.some(({ kind }) => kind === 'slam'), beats.some(({ type }) => type === 'clear'));
       run = next;
     }
   }
-  assert.deepEqual([...seen].sort(), ['chest', 'cross', 'flight', 'paths', 'plunge', 'scene', 'seek', 'slam', 'stalk', 'surface', 'throw']);
+  assert.deepEqual([...seen].sort(), ['chest', 'cross', 'event', 'flight', 'paths', 'plunge', 'reveal', 'scene', 'seek', 'slam', 'stalk', 'surface', 'throw']);
 });
 
 test('all 17 maps are there, and every piece of them is on the sheet', () => {

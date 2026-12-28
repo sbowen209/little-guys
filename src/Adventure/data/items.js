@@ -1,6 +1,6 @@
 /** What can be in a haul: [one, more than one], and its picture in public/images/adventure/items. Which picture is which is a guess for parts, Delc and Sigil Dust. */
 
-const item = (one, many, art = null) => ({ one, many, art });
+const item = (one, many, art) => ({ one, many, art });
 
 export const ITEMS = {
   part_small: item('small Monster Part', 'small Monster Parts', 'part_small'),
@@ -14,9 +14,9 @@ export const ITEMS = {
   yellow_flower: item('Yellow Flower', 'Yellow Flowers', 'yellow_flower'),
   green_flower: item('Green Flower', 'Green Flowers', 'green_flower'),
   black_flower: item('Black Flower', 'Black Flowers', 'black_flower'),
-  red_seed: item('Red Seed', 'Red Seeds'),
-  blue_seed: item('Blue Seed', 'Blue Seeds'),
-  yellow_seed: item('Yellow Seed', 'Yellow Seeds'),
+  red_seed: item('Red Seed', 'Red Seeds', 'red_seed'),
+  blue_seed: item('Blue Seed', 'Blue Seeds', 'blue_seed'),
+  yellow_seed: item('Yellow Seed', 'Yellow Seeds', 'yellow_seed'),
   bramble_bush: item('Bramble Bush', 'Bramble Bushes', 'bramble_bush'),
   poison_sludge: item('Poison Sludge', 'Poison Sludge', 'poison_sludge'),
   toxic_sludge: item('Toxic Sludge', 'Toxic Sludge', 'toxic_sludge'),
@@ -25,6 +25,16 @@ export const ITEMS = {
   sigil_dust: item('Sigil Dust', 'Sigil Dust', 'sigil_dust'),
   sigil: item('Sigil', 'Sigils', 'sigil'),
   exp: item('EXP', 'EXP', 'exp'),
+  poison_poppy: item('Poison Poppy', 'Poison Poppies', 'poison_poppy'),
+  tox_spewer: item('Tox Spewer', 'Tox Spewers', 'tox_spewer'),
+  poison_thistlevine: item('Poison Thistlevine', 'Poison Thistlevines', 'poison_thistlevine'),
+  toxic_thistlevine: item('Toxic Thistlevine', 'Toxic Thistlevines', 'toxic_thistlevine'),
+  pink_iris: item('Pink Iris', 'Pink Irises', 'pink_iris'),
+  face_melter: item('Face Melter', 'Face Melters', 'face_melter'),
+  purple_death: item('Purple Death', 'Purple Deaths', 'purple_death'),
+  mount_food_seed: item('Mount Food Seed', 'Mount Food Seeds', 'mount_food_seed'),
+  pet_food_seed: item('Pet Food Seed', 'Pet Food Seeds', 'pet_food_seed'),
+  fishing_lure: item('Fishing Lure', 'Fishing Lures', 'fishing_lure'),
   toxic_tauros: item('Toxic Tauros', 'Toxic Tauros', 'prize'),
   swamp_eevee: item('Swamp Eevee', 'Swamp Eevees', 'prize'),
   potion_plant: item('Potion Plant', 'Potion Plants', 'prize'),

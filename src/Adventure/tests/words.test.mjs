@@ -11,7 +11,7 @@ import { ITEMS } from '../data/items.js';
 import { FIGHTS } from '../data/swamp.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun } from '../rules/run.js';
-import { blows, defeat, story, victory } from '../ui/words.js';
+import { blows, defeat, question, story, victory } from '../ui/words.js';
 
 const plain = (line) => {
   assert.equal(typeof line, 'string');
@@ -25,7 +25,7 @@ test('thousands of rolls and rounds, and words for every one', () => {
   const said = new Set();
   for (let i = 0; i < 2500; i += 1) {
     // Some start high up, so the rare enemies of level 5 get their turn.
-    let run = i % 2 ? newRun('gil', 9) : { ...newRun('shiva', 7), level: 4, zone: 'B', clear: 'clear', power: 400 };
+    let run = i % 2 ? newRun('gil', 9) : { ...newRun('shiva', 7), level: 4, zone: 'B', seen: ['4B'], clear: 'clear', power: 400, luck: 1, haul: { motes: 50, delc: 70, red_flower: 4 } };
     while (!run.end) {
       const open = choices(run).filter((choice) => choice !== 'home');
       const choice = open[Math.floor(random() * open.length)];
@@ -46,7 +46,8 @@ test('thousands of rolls and rounds, and words for every one', () => {
         const { title, lines, loot, cry } = story(last);
         assert.ok(title);
         lines.forEach(plain);
-        if (!cry && next.level < 6) assert.ok(lines.length + loot.length > 0, `${run.level}${run.zone} ${JSON.stringify(beats)}`);
+        if (next.ask) question(next, last).lines.forEach(plain);
+        if (!cry && next.level < 6 && !next.ask && choice !== 'leave' && choice !== 'keep') assert.ok(lines.length + loot.length > 0, `${run.level}${run.zone} ${JSON.stringify(beats)}`);
       }
       if (next.end === 'lost') { plain(defeat(last)); assert.doesNotMatch(defeat(last), /knocked out/); }
       run = next;
@@ -64,7 +65,7 @@ test('every enemy and every item has a picture that exists', () => {
     const found = art.match(new RegExp(`(?:'${name}'|\\b${name}): enemy\\('(\\w+)'`));
     assert.ok(found && file(`enemies/${found[1]}`), name);
   }
-  for (const [id, { art: picture }] of Object.entries(ITEMS)) assert.ok(picture ? file(`items/${picture}`) : id.endsWith('_seed'), id);
+  for (const [id, { art: picture }] of Object.entries(ITEMS)) assert.ok(file(`items/${picture}`), id);
   for (const level of [1, 2, 3, 4, 5]) for (const zone of 'ABC') assert.ok(file(`zones/small/${level}${zone}`));
   for (const other of ['zones/small/start', 'zones/small/goal', 'items/heart', 'badges/fight', 'badges/explore', 'badges/treasure', 'badges/clear', 'badges/full']) assert.ok(file(other), other);
 });

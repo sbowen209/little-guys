@@ -4,7 +4,7 @@
 
 ## Where I am now
 
-Part 1, phase 9: looking at every screen again.
+Part 2, step 5: the heroes' own powers, and cycles.
 
 ## What to look at first
 
@@ -21,6 +21,8 @@ Part 1, phase 9: looking at every screen again.
 - **Phase 6, the rolls.** Two war medallions. The ring fills with light (a full circle is all the Power), the number turns like wheels, then they ram each other and the lower one cracks. Dice for abilities are real 3D dice.
 - **Phase 7, blows and abilities.** All 19 have their own effect, made of the friend's sludge, brambles, smoke and plants.
 - **Phase 8, the other pages.** The five stand in the clearing and the one you choose comes forward. The black chest in the temple opens and throws out what it kept. Going home is a flight back to the clearing. Knocked out: a red X over the hero, and one after the other over the haul.
+- **Phase 9.** Two rounds of looking at every screen at three sizes. A third comes at the end.
+- **Step 4, Explore and Treasure.** All 90 results of each now do what the sheet says: traders, taming, forks, seeds, the deep swamps, hiding a haul, double or nothing. Where the sheet has a choice, you get one. Only the fishing hole waits for step 7. Every rule has a test.
 
 ## Choices I made for you
 
@@ -28,6 +30,16 @@ Part 1, phase 9: looking at every screen again.
 - **The kit is made from the real badges**, instead of drawn after them. It looks more like his than anything drawn could.
 - **Letters**: Modern Antiqua, narrowed, for titles and numbers. Alegreya Sans for longer text. Both are free to use, and their licences are in `public/fonts/adventure`.
 - **A run now remembers who you beat in each zone** (`fallen` in `rules/run.js`), so they can lie there. No rule changed.
+- **Questions the sheet leaves open** (each is one line to change, in `rules/events.js` or `data/finds.js`):
+  - Six Bramble Bushes roll 1d80 each against your Power, one after another, a Heart for each you lose.
+  - The Bandit Outpost and Mote City: the first look is safe, then 20%, 40%, 60% and so on that something comes.
+  - A trader swaps whole stacks, one for one. You can go back to him as long as you are on his level.
+  - "Next Treasure" counts for the next Treasure of a zone, not for one you buy.
+  - A reroll takes back your last roll outside a fight and rolls it again. It never undoes a fight.
+  - The spring in 2A also protects from the Bog Bug's poison.
+  - Reaching into poison stops after 10 times, or somebody who cannot be hurt would never stop.
+  - Points for taming, and a haul hidden at the lake, stay between runs, also when you are knocked out.
+  - Which picture stands for which zone flower follows the plants your friend put beside each map.
 
 ## What did not work
 

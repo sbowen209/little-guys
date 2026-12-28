@@ -6,6 +6,9 @@ const at = (path) => assetUrl(`images/adventure/${path}.webp`);
 
 export const badgeArt = (id) => at(`badges/${id}`);
 export const itemArt = (id) => at(`items/${id}`);
+export const folkArt = (id) => at(`folk/${id}`);
+/** An enemy by the name of its picture. */
+export const tokenArt = (id) => at(`enemies/${id}`);
 export const heroArt = (id) => at(`heroes/${id}`);
 export const kitArt = (id) => at(`kit/${id}`);
 export const smallZoneArt = (id) => at(`zones/small/${id}`);

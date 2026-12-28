@@ -4,8 +4,6 @@ import { ITEMS, amount } from '../data/items.js';
 import { itemArt } from './art.js';
 import { Carved, Medal } from './kit/Kit.jsx';
 
-const SEED = { red_seed: ['#e8402c', '#6d0f08'], blue_seed: ['#3f86ff', '#0a2570'], yellow_seed: ['#ffd23c', '#7a4c02'] };
-
 /** His crystal hearts. One that is lost leaves a dark socket. `lost` of them were lost just now, and shatter. */
 export function Hearts({ now, full, whose, lost = 0 }) {
   return (
@@ -24,16 +22,7 @@ export const State = ({ kind, title, children }) => <span className={`ad-state i
 export const Toxic = () => <State kind="toxic" title="After each round, 1 time in 4 you lose a Heart">Toxic</State>;
 export const Vulnerable = () => <State kind="vulnerable" title="The next harm outside a fight costs 1 more Heart">Vulnerable</State>;
 
-export function ItemIcon({ id }) {
-  if (ITEMS[id].art) return <img src={itemArt(ITEMS[id].art)} alt="" draggable="false" />;
-  const [light, dark] = SEED[id];
-  return (
-    <svg viewBox="0 0 40 40" aria-hidden="true">
-      <defs><radialGradient id={`seed-${id}`} cx=".36" cy=".30" r=".85"><stop offset="0" stopColor="#fff6d8" /><stop offset=".22" stopColor={light} /><stop offset="1" stopColor={dark} /></radialGradient></defs>
-      <path d="M21 3c8 6 12 14 11 21-1 8-6 13-12 13S9 32 8 25C7 18 12 8 21 3z" fill={`url(#seed-${id})`} stroke="#140803" strokeWidth="1.600" /><path d="M20 7c-4 7-5 15-2 26" fill="none" stroke={dark} strokeWidth="1.400" />
-    </svg>
-  );
-}
+export const ItemIcon = ({ id }) => <img src={itemArt(ITEMS[id].art)} alt="" draggable="false" />;
 
 /** Things you found, in rows as he lays them out. `entries` are [item, n]. `crossed` draws a red X over each, one after the other. */
 export function Loot({ entries, words = false, crossed = false, className = '' }) {

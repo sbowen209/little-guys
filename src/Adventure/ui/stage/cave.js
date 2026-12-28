@@ -8,7 +8,6 @@ import { ITEMS } from '../../data/items.js';
 import { assetUrl } from '../../../utils/assets.js';
 import { enemyArt, floats, heroArt, itemArt, kitArt, TURNED } from '../art.js';
 import { LOOKS } from '../looks.js';
-import { LETTERS } from '../kit/carve.js';
 import { placeOf } from '../moments.js';
 import { EFFECTS } from './effects.js';
 import { bind, buffer, clamp, ease, mix, program, texture } from './gl.js';
@@ -56,25 +55,6 @@ export function makeCave(gl, world, metal, tools) {
   for (let j = 0; j < steps; j += 1) { const [a, b] = [j / steps, (j + 1) / steps]; strip.push(0, a, 1, a, 0, b, 1, a, 1, b, 0, b); }
   const body = buffer(gl, new Float32Array(strip), [[0, 2]]);
   const bare = () => { for (let i = 1; i < 6; i += 1) gl.disableVertexAttribArray(i); };
-
-  /** What is cut into a die. */
-  const glyphs = new Map();
-  const glyph = (text) => {
-    if (!glyphs.has(text)) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 128;
-      const c = canvas.getContext('2d');
-      c.font = `92px ${LETTERS}`;
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.lineWidth = 5;
-      c.strokeText(text, 64, 70);
-      c.fillText(text, 64, 70);
-      glyphs.set(text, texture(gl, canvas));
-    }
-    return glyphs.get(text);
-  };
 
   const load = () => {
     painting ??= texture(gl, at('world/cave.webp'));
@@ -321,7 +301,7 @@ export function makeCave(gl, world, metal, tools) {
       const e = ease(0, 0.5, p);
       const y = enemy.y - enemy.h * mix(0.05, 0.42, e);
       spot({ x: enemy.x, y, w: ring.medal * 0.95, color: [0.9 * e, 0.66 * e, 0.25 * e], add: true });
-      things([{ src: itemArt(ITEMS[scene.item].art ?? 'motes'), flat: true, x: enemy.x, y, w: ring.medal * 0.72 * mix(0.5, 1, e), tone: [1, 1, 1, e] }]);
+      things([{ src: itemArt(ITEMS[scene.item].art), flat: true, x: enemy.x, y, w: ring.medal * 0.72 * mix(0.5, 1, e), tone: [1, 1, 1, e] }]);
     }
     if (type === 'dice') dice({ scene, now, view, ring, spot, hot, time, width });
   }
@@ -346,7 +326,7 @@ export function makeCave(gl, world, metal, tools) {
       if (glow && isHit) spot({ ...home, w: size * 2.5, color: hot.map((c) => c * 0.75 * glow * (0.85 + 0.15 * Math.sin(time * 5))), add: true });
       const spin = inAir * inAir * 5 + (i % 3) * inAir;
       if (sides === 2) metal.coin({ view, x, y: home.y - high, radius: size * 1.02, turn: turned({ turn: spin * 2, lean: 0.4 * inAir, rock: still ? 0.16 * Math.exp(-(now - start - 430) / 120) : 0, round: now / 40 }), front: world.picture(kitArt(isHit ? 'medal-red' : 'medal-slate')), back: world.picture(kitArt(isHit ? 'medal-slate' : 'medal-red')), rim: tools.rim(), hot: isHit ? glow : 0, hotColor: hot });
-      else metal.die({ view, x, y: home.y - high, radius: size, sides, turn: turned({ turn: spin, lean: 0.7 + i, rock: 0, round: 0 }), number: glyph(String(value)), ink: [0.15, 0.06, 0.02], body: isHit ? [0.92, 0.84, 0.68].map((c, k) => mix(c, hot[k] * 1.05, 0.62 * glow)) : [0.62, 0.55, 0.43], hot: 0 });
+      else metal.die({ view, x, y: home.y - high, radius: size, sides, turn: turned({ turn: spin, lean: 0.7 + i, rock: 0, round: 0 }), number: tools.glyph(String(value)), ink: [0.15, 0.06, 0.02], body: isHit ? [0.92, 0.84, 0.68].map((c, k) => mix(c, hot[k] * 1.05, 0.62 * glow)) : [0.62, 0.55, 0.43], hot: 0 });
     });
   }
 

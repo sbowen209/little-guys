@@ -12,17 +12,20 @@ import { useScreen } from './kit/screen.js';
 import { placeOf } from './moments.js';
 import { Hearts, Loot, Power, Vulnerable } from './Parts.jsx';
 import { onScreen, tableIn } from './stage/layout.js';
-import { aloud, story, victory } from './words.js';
+import { Clash } from './War.jsx';
+import { aloud, question, story, victory } from './words.js';
 
 const labelOf = (choice, run) => ({
   roll: run.done.length ? 'Roll again' : 'Roll',
   across: 'Stay on this level',
   home: 'Go home',
+  trader: 'Back to the trader',
+  reroll: run.luck > 1 ? `Roll it again (${run.luck})` : 'Roll it again',
   advance: run.level === 0 ? 'Enter the Swamp' : run.level === LEVELS ? 'To the temple' : `Climb to level ${run.level + 1}`,
 }[choice]);
 /** On a phone there is room for one word each. */
 const SHORT = { roll: 'Roll', across: 'Stay', home: 'Home', advance: 'Climb' };
-const COLOR = { roll: 'red', across: 'slate', home: 'slate', advance: 'green' };
+const COLOR = { roll: 'red', across: 'slate', home: 'slate', advance: 'green', trader: 'brown', reroll: 'gold', leave: 'slate', keep: 'slate', take: 'green', buy: 'green', rest: 'green', hide: 'green', retire: 'green', fork_across: 'slate', fork_advance: 'green' };
 
 /** What you found, large, on the spot where the badge came down. With `isGoing` it goes to your haul. */
 function Found({ run, loot, isGoing }) {
@@ -36,13 +39,22 @@ function Found({ run, loot, isGoing }) {
 }
 
 /** What just happened, on a piece of leather. */
-const Tale = ({ title, lines, note, big }) => (
-  <Panel className="cl-tale">
+const Tale = ({ title, lines, note, big, children }) => (
+  <Panel className={`cl-tale${children ? ' has-answers' : ''}`}>
     <Carved as="h2" size={big ? 30 : 24}>{title}</Carved>
     {lines.map((line) => <p key={line}>{line}</p>)}
     {note && <p className="is-note">{note}</p>}
+    {children}
   </Panel>
 );
+
+/** Where the badge came down, in pixels. */
+function clashAt(run, width, height) {
+  const place = placeOf(run);
+  const { land, radius } = tableIn(place, width, height);
+  const { x, y } = onScreen(place, { x: land.x, y: land.y - radius * 0.5 }, width, height);
+  return { left: x, top: y };
+}
 
 /** The name of a zone, when you come in. */
 const Arrival = ({ title, lines, big }) => (
@@ -62,27 +74,36 @@ function Looking({ pan, onClose }) {
 }
 
 export default function Climb({ run, last, moment, choose, hurry, looking, setLooking, pan, onBack }) {
-  const { isNarrow, isLow, width } = useScreen();
+  const { isNarrow, isLow, width, height } = useScreen();
   const [isOpen, setOpen] = useState(false);
   /** You come back here from a fight you won. */
   const won = last?.choice === 'attack';
-  const told = won ? victory(last) : last ? story(last) : run.level === 0 ? { title: 'The clearing', place: true, lines: ['Three paths lead into the Swamp. You never know which one you will end up on.'], loot: [] } : null;
+  const { ask } = run;
+  const told = ask ? question(run, last) : won ? victory(last) : last ? story(last) : run.level === 0 ? { title: 'The clearing', place: true, lines: ['Three paths lead into the Swamp. You never know which one you will end up on.'], loot: [] } : null;
   const tale = moment || looking ? null : told;
 
   const open = choices(run);
-  const main = open.includes('advance') ? 'advance' : open[0];
-  const rest = open.filter((choice) => choice !== main);
+  /** Answers are on the leather with the question. Luck and a trader wait at the side. */
+  const answers = ask ? open.filter((choice) => choice !== 'reroll') : [];
+  const aside = open.filter((choice) => choice === 'reroll' || (choice === 'trader' && !ask));
+  const moves = open.filter((choice) => !answers.includes(choice) && !aside.includes(choice));
+  const main = moves.includes('advance') ? 'advance' : moves[0];
+  const rest = moves.filter((choice) => choice !== main);
   const haul = Object.entries(run.haul);
   const hero = HEROES[run.hero];
   const isBusy = Boolean(moment);
-  const isTight = (isNarrow || isLow) && rest.length > 0;
+  const now = moment?.now ?? run;
+  const clash = moment?.kind === 'event' && moment.beat.type === 'clash' ? moment.beat : null;
+  const isSmall = isNarrow || isLow;
+  const isTight = isSmall && rest.length > 0;
   const button = (choice) => ({ color: COLOR[choice], 'aria-disabled': isBusy, 'aria-label': labelOf(choice, run), onClick: () => choose(choice), children: isTight ? SHORT[choice] : labelOf(choice, run) });
   const letters = isNarrow ? (width < 380 ? 20 : 22) : isLow ? 20 : 24;
 
   return (
     <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}`}>
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
-      {tale && (tale.place ? <Arrival key={tale.title} {...tale} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} big={!isNarrow && !isLow} />)}
+      {tale && (tale.place ? <Arrival key={tale.title} {...tale} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} big={!isNarrow && !isLow}>{ask && <div className="cl-answers">{answers.map((choice, i) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice] ?? (i ? 'brown' : 'red')} onClick={() => choose(choice)}>{tale.labelOf(choice)}</Plaque>)}</div>}</Tale>)}
+      {clash && <div className="cl-clash" key={clash.i} style={clashAt(run, width, height)}><Clash {...clash} size={isNarrow || isLow ? 74 : 104} /><p>{clash.i + 1} of {clash.count}</p></div>}
       {!looking && told?.loot.length > 0 && (tale || ['throw', 'paths', 'flight'].includes(moment?.kind)) && <Found run={run} loot={told.loot} isGoing={isBusy} />}
       <p className="ad-hide" aria-live="polite">{tale ? aloud(tale) : ''}</p>
 
@@ -91,14 +112,16 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
           <div className="cl-tools">
             <Round icon="back" label="Menu" onClick={onBack} />
             <Round icon="map" label="Look at the whole map" aria-disabled={isBusy} onClick={() => !isBusy && setLooking(true)} />
+            {isSmall && aside.map((choice) => <Round key={choice} icon={choice === 'reroll' ? 'luck' : 'bag'} isOn={choice === 'reroll'} label={labelOf(choice, run)} aria-disabled={isBusy} onClick={() => choose(choice)} />)}
           </div>
           <div className="cl-hero">
-            <Power value={run.power} size={isLow ? 54 : isNarrow ? 62 : 78} />
-            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{run.vulnerable && <Vulnerable />}</span><Hearts now={run.hearts} full={hero.hearts} whose={hero.name} /></div>
+            <Power value={now.power} size={isLow ? 54 : isNarrow ? 62 : 78} />
+            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{run.vulnerable && <Vulnerable />}</span><Hearts now={now.hearts} full={run.full} lost={moment?.beat?.type === 'hurt' ? moment.beat.n : 0} whose={hero.name} /></div>
           </div>
           <nav className="cl-actions" aria-label="What to do">
+            {!isSmall && aside.map((choice) => <Plaque key={choice} size={letters * 0.8} {...button(choice)} />)}
             {rest.map((choice) => <Plaque key={choice} size={letters * 0.86} {...button(choice)} />)}
-            <Plaque key="main" size={letters * 1.12} className="is-main" autoFocus {...button(main)} />
+            {main && <Plaque key="main" size={letters * 1.12} className="is-main" autoFocus {...button(main)} />}
           </nav>
           <button type="button" className="cl-haul" onClick={() => haul.length && setOpen(true)} aria-label={`Your haul: ${haul.length} kinds of things`}>
             {haul.length ? <Loot entries={haul} /> : <span className="cl-none">Nothing found yet</span>}

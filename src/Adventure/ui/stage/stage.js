@@ -14,8 +14,11 @@
 import { ITEMS } from '../../data/items.js';
 import { badgeArt, enemyArt, heroArt, itemArt, kitArt } from '../art.js';
 import { KINDS } from '../../rules/run.js';
-import { placeOf } from '../moments.js';
+import { LETTERS } from '../kit/carve.js';
+import { enemiesAt, placeOf } from '../moments.js';
+import { findPicture, standingPicture } from '../props.js';
 import { makeCave } from './cave.js';
+import { makeEvents } from './events.js';
 import { bind, buffer, clamp, ease, mix, openGL, program, texture } from './gl.js';
 import { PLACES, TOKEN, besideOf, buildGlows, cellNumber, centreOf, feetIn, pickSpots, restIn, restToPick, tableIn, tokenAt, wholeBoard } from './layout.js';
 import { makeMetal, turned } from './metal.js';
@@ -25,7 +28,7 @@ import { makeWorld } from './world.js';
 
 const COLOR = { fight: [1, 0.16, 0.08], explore: [0.22, 0.48, 1], treasure: [0.25, 0.95, 0.22], clear: [0.6, 0.68, 0.8], full: [1, 0.78, 0.18] };
 const TALL = { hero: 122 };
-const itemPicture = (id) => itemArt(ITEMS[id].art ?? 'motes');
+const itemPicture = (id) => itemArt(ITEMS[id].art);
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function makeStage(canvas) {
@@ -121,9 +124,29 @@ export function makeStage(canvas) {
     return { x: (left + right) / 2, y: (top + bottom) / 2, scale: Math.min(width / (right - left + 760), height / (bottom - top + 560), rest.scale) };
   };
 
+  /** What is cut into a die. */
+  const glyphs = new Map();
+  const glyphOf = (text) => {
+    if (!glyphs.has(text)) {
+      const sheet = document.createElement('canvas');
+      sheet.width = 128;
+      sheet.height = 128;
+      const c = sheet.getContext('2d');
+      c.font = `${text.length > 1 ? 74 : 92}px ${LETTERS}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineWidth = 5;
+      c.strokeText(text, 64, 70);
+      c.fillText(text, 64, 70);
+      glyphs.set(text, texture(gl, sheet));
+    }
+    return glyphs.get(text);
+  };
+
   const coinTexture = (kind) => badges[kind] ?? badges.fight;
 
-  function throwCoin(view, table, t, { what }) {
+  function throwCoin(view, table, t, { what, slot, slots }) {
+    const sideAt = (turn) => coinTexture(slots[faceAt(turn, slot)]);
     const { land, radius } = table;
     const start = { x: (table.slot(0, false).x + table.slot(2, false).x) / 2, y: table.slot(0, false).y + table.badge * 0.7 };
     const pose = coinAt(t);
@@ -140,8 +163,9 @@ export function makeStage(canvas) {
     const drawAt = (when, share) => {
       const p = coinAt(when) ?? pose;
       const up = Math.round(p.turn);
-      const [front, back] = up % 2 ? [faceAt(up + (p.turn > up ? 1 : -1), what, KINDS), faceAt(up, what, KINDS)] : [faceAt(up, what, KINDS), faceAt(up + (p.turn > up ? 1 : -1), what, KINDS)];
-      metal.coin({ view: from, x, y: y - lift, radius: size, turn: turned(p), front: coinTexture(front), back: coinTexture(back), rim, share, shine: 1, hot: share < 1 ? 0 : 0.6 * ease(0, 200, pose.after) * (0.7 + 0.3 * Math.sin(ambient * 3.4)), hotColor: COLOR[what] });
+      const other = up + (p.turn > up ? 1 : -1);
+      const [front, back] = up % 2 ? [sideAt(other), sideAt(up)] : [sideAt(up), sideAt(other)];
+      metal.coin({ view: from, x, y: y - lift, radius: size, turn: turned(p), front, back, rim, share, shine: 1, hot: share < 1 ? 0 : 0.6 * ease(0, 200, pose.after) * (0.7 + 0.3 * Math.sin(ambient * 3.4)), hotColor: COLOR[what] });
     };
     if (looks === 1) { gl.disable(gl.BLEND); drawAt(t, 1); gl.enable(gl.BLEND); } else {
       const [w, h] = [canvas.width, canvas.height];
@@ -250,7 +274,7 @@ export function makeStage(canvas) {
       dark = ease(0.42, 0.98, p);
       shake = (1 - p) * 4.5;
     }
-    if (kind === 'surface') {
+    if (kind === 'surface' && !moment.onMap) {
       const p = clamp(t / moment.ms);
       camera.scale = rest.scale * mix(1.9, 1, 1 - (1 - p) ** 3);
       camera.x = mix(hero.x, rest.x, ease(0, 1, p));
@@ -260,7 +284,7 @@ export function makeStage(canvas) {
 
     const quick = kind === 'throw' ? (moment.ms / THROW_MS) : 1;
     const thrown = kind === 'throw' ? t / quick : null;
-    const landed = thrown !== null ? thrown - LANDS_AT : ['stalk', 'plunge', 'seek'].includes(kind) ? 9999 : -1;
+    const landed = thrown !== null ? thrown - LANDS_AT : ['stalk', 'seek'].includes(kind) || (kind === 'plunge' && !moment.bare) ? 9999 : -1;
     const what = moment?.what ?? (kind === 'stalk' || kind === 'plunge' ? 'fight' : null);
     if (landed >= 0 && landed < 900) {
       shake = Math.max(shake, 9 * Math.exp(-landed / 90));
@@ -300,7 +324,7 @@ export function makeStage(canvas) {
     for (const id of PLACES) {
       if (id.length > 2 || (!run.seen.includes(id) && id !== moment?.to)) continue;
       const beaten = run.fallen?.[id];
-      world.names(id).forEach((name, i) => {
+      enemiesAt(run, id).map(({ name }) => name).forEach((name, i) => {
         const at = besideOf(id, i);
         const out = kind === 'stalk' && moment.place === id && lit.still && i === moment.pick;
         const hot = kind === 'stalk' && moment.place === id && lit.on === i;
@@ -351,11 +375,11 @@ export function makeStage(canvas) {
       const flying = thrown !== null && thrown >= THROW.gather && landed < 0;
       const lies = landed >= 0;
       if (!flying) {
-        KINDS.forEach((name, i) => {
-          if (lies && name === what) return;
-          const done = run.done.includes(name);
+        run.slots.forEach((name, i) => {
+          if (lies && i === (moment.slot ?? steps.lying?.slot)) return;
+          const done = run.done.includes(i);
           const at = table.slot(i, done);
-          const wasThrown = name === steps.lying?.what && steps.lying.place === here;
+          const wasThrown = i === steps.lying?.slot && steps.lying.place === here;
           const pose = { x: at.x, y: at.y, size: table.badge, lift: 0 };
           if (gather && thrown < THROW.gather) Object.assign(pose, { x: mix(at.x, center.x, gather * gather), y: mix(at.y, center.y, gather * gather), lift: 34 * gather, size: table.badge * (1 + gather * 0.25) });
           if (lies && landed < 1500) { const back = ease(120, 520, landed); Object.assign(pose, { x: mix(table.land.x, at.x, back), y: mix(table.land.y, at.y, back), lift: Math.sin(back * Math.PI) * 26, size: table.badge * mix(0.6, 1, back) }); }
@@ -386,6 +410,14 @@ export function makeStage(canvas) {
           things([flat(gems[color], at.x, at.y, table.radius * 0.6 * grown, { tone: on ? [1.5, 1.5, 1.5, come] : [0.42, 0.42, 0.42, come] })]);
           if (on) spot({ ...at, w: table.radius * 0.62 * grown, color: COLOR[what].map((c) => c * (go.still ? 1.1 : 0.8)), add: true });
         }
+      }
+      // What was found stands where the badge came down, and what it does happens around it.
+      const picture = kind === 'reveal' ? findPicture(moment.find) : !moment || kind === 'event' ? (kind === 'event' ? steps.shown : standingPicture(run, told.last)) : null;
+      steps.shown = kind === 'reveal' || (!moment && picture) ? picture : kind === 'event' ? steps.shown : null;
+      if (picture && !(kind === 'event' && ['chance', 'tame', 'lose', 'double', 'void', 'swap', 'foresee', 'gift', 'clash'].includes(moment.beat.type))) events.show(picture, table.land, kind === 'reveal' ? ease(0, 0.7, t / moment.ms) : 1, ambient, table.radius / 90);
+      if (kind === 'event') {
+        const crossed = events.draw({ beat: moment.beat, t, ms: moment.ms, hero, land: table.land, radius: table.radius, zone: run.zone, time: ambient, before: run });
+        if (crossed) redX(...crossed);
       }
       const special = run.special;
       if (special) drawBadge(badgeArt(special), table.special.x, table.special.y, table.big);
@@ -426,13 +458,14 @@ export function makeStage(canvas) {
       });
     }
     if (run.end === 'lost') {
-      const cross = kind === 'surface' ? 0 : performance.now() - endBegan;
+      const cross = kind === 'surface' && !moment.onMap ? 0 : performance.now() - endBegan;
       redX(hero.x, hero.y - 56, 128, ease(500, 780, cross), ease(900, 1180, cross));
     }
     veil(dark);
   }
+  const events = makeEvents({ spot, things, metal, glyph: (text) => glyphOf(text), rim: () => rim, picture: world.picture, view: () => from });
   let endBegan = 0;
-  const cave = makeCave(gl, world, metal, { spot, things, veil, rim: () => rim, view: (view) => { from = view; } });
+  const cave = makeCave(gl, world, metal, { glyph: (text) => glyphOf(text), spot, things, veil, rim: () => rim, view: (view) => { from = view; } });
 
   function drawPick(width, height) {
     const rest = restToPick(width, height);
@@ -485,8 +518,7 @@ export function makeStage(canvas) {
       const now = performance.now();
       if (next.moment !== told.moment) {
         // The badge that was rolled lies there until its moment is over.
-        if (told.moment && ['throw', 'seek', 'slam'].includes(told.moment.kind) && told.moment.what) steps.lying = { what: told.moment.what, place: placeOf(told.run) };
-        if (told.moment?.kind === 'surface' || told.moment?.kind === 'cross') steps.lying = { what: 'fight', place: placeOf(next.run) };
+        if (next.moment?.kind === 'throw') steps.lying = { slot: next.moment.slot, what: next.moment.what, place: placeOf(told.run) };
         if (!next.moment) slidBegan = now;
         began = now;
       }
@@ -494,7 +526,7 @@ export function makeStage(canvas) {
       if (next.page === 'climb') cave.load();
       if (next.page === 'fight' && next.run.wins !== told.run?.wins) enteredAt = now;
       if (next.page !== told.page) { enteredAt = now; if (next.page === 'end') endBegan = now; }
-      if (next.run?.zone && next.run.zone !== told.run?.zone) for (const name of world.names(placeOf(next.run))) world.picture(enemyArt(name).src);
+      if (next.run?.zone && next.run.zone !== told.run?.zone) for (const { name } of enemiesAt(next.run, placeOf(next.run))) world.picture(enemyArt(name).src);
       told = next;
     },
     pan(dx, dy) {

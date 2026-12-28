@@ -12,11 +12,10 @@ export const THROW_MS = LANDS_AT + THROW.land + THROW.settle;
 /** Half turns until it lies. Every half turn another side is up. */
 export const TURNS = 13;
 
-/** What is up after that many half turns: the other two go by before the one that stays. */
-export function faceAt(turn, what, kinds) {
-  const others = kinds.filter((kind) => kind !== what);
+/** Which of the three is up after that many half turns: the other two go by before the one that stays. */
+export function faceAt(turn, slot) {
   const back = (((TURNS - turn) % 3) + 3) % 3;
-  return back === 0 ? what : others[back - 1];
+  return (slot + back) % 3;
 }
 
 /** How far it has turned, 0 to 1. Fast, and then so slow that the last turns can be read. */

@@ -139,8 +139,10 @@ export function makeMetal(gl) {
   const shape = coinShape();
   const coinBuffer = buffer(gl, shape, PARTS);
   const dice = {};
-  const begin = (it, view, place, turn) => {
+  const begin = (it, view, place, turn, share) => {
     gl.useProgram(it.made);
+    // Solid, whatever was drawn before it. Only looks that are laid over each other add up.
+    if (share === 1) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (let i = 3; i < 6; i += 1) gl.disableVertexAttribArray(i);
     gl.uniform4fv(it.at.u_view, view);
     gl.uniform4fv(it.at.u_place, place);
@@ -151,7 +153,7 @@ export function makeMetal(gl) {
   return {
     /** `front` and `back` are pictures of badges, `radius` in the measure of the view. */
     coin({ view, x, y, radius, turn, front, back, rim, share = 1, shine = 1, hot = 0, hotColor = [1, 0.7, 0.3] }) {
-      begin(coin, view, [x, y, radius, 0], turn);
+      begin(coin, view, [x, y, radius, 0], turn, share);
       coinBuffer.point();
       bind(gl, 0, front, coin.at.u_front);
       bind(gl, 1, back, coin.at.u_back);
@@ -167,7 +169,7 @@ export function makeMetal(gl) {
       dice[sides] ??= (() => { const made = dieShape(sides); return { ...made, buffer: buffer(gl, made.data, PARTS) }; })();
       const it = dice[sides];
       const rest = it.back ?? times(aboutX(-0.62), aboutZ(0));
-      begin(bone, view, [x, y, radius, 0], times(turn, it.back ? times(aboutX(-0.16), times(aboutY(0.14), rest)) : rest));
+      begin(bone, view, [x, y, radius, 0], times(turn, it.back ? times(aboutX(-0.16), times(aboutY(0.14), rest)) : rest), share);
       it.buffer.point();
       bind(gl, 0, number, bone.at.u_front);
       gl.uniform3fv(bone.at.u_ink, ink);

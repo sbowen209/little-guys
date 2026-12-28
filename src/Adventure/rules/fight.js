@@ -34,10 +34,10 @@ const CHAOS = 8;
 export const heroPower = ({ hero, withered }) => Math.max(1, hero.power - hero.weakened - withered);
 export const enemyPower = ({ enemy }) => enemy.power + (enemy.ability.id === 'rage' && enemy.hearts === 1 ? enemy.ability.power : 0);
 
-/** `hero` is { power, hearts, toxic? }, `enemy` a fight from data/swamp.js. */
+/** `hero` is { power, hearts, full?, toxic?, immune? }, `enemy` a fight from data/swamp.js. Immune is to poison and toxic. */
 export function startFight(hero, enemy) {
   return {
-    hero: { power: hero.power, hearts: hero.hearts, toxic: Boolean(hero.toxic), weakened: 0 },
+    hero: { id: hero.id ?? null, power: hero.power, hearts: hero.hearts, full: hero.full ?? hero.hearts, toxic: Boolean(hero.toxic), immune: Boolean(hero.immune), weakened: 0 },
     enemy: { ...enemy, full: enemy.hearts, rose: false },
     round: 0,
     withered: 0,
@@ -100,10 +100,10 @@ export function fightRound(fight, roll, tell) {
   const enemyHits = (isHeavy) => {
     lose('hero', isHeavy ? 'heavy' : 'attack', isHeavy ? 2 : 1);
     if (!hero.hearts) return;
-    if (ability.id === 'poison' && check('poison', HALF)) lose('hero', 'poison');
+    if (ability.id === 'poison' && !hero.immune && check('poison', HALF)) lose('hero', 'poison');
     if (ability.id === 'wither') { fight.withered += ability.power; beat('weaken', { why: 'wither', power: ability.power }); }
     if (ability.id === 'vulnerable' && !fight.vulnerable) { fight.vulnerable = true; beat('afflict', { why: 'vulnerable' }); }
-    if (ability.id === 'toxic' && !hero.toxic) { hero.toxic = true; beat('afflict', { why: 'toxic' }); }
+    if (ability.id === 'toxic' && !hero.toxic && !hero.immune) { hero.toxic = true; beat('afflict', { why: 'toxic' }); }
   };
 
   const heroHits = (value) => {
@@ -131,7 +131,7 @@ export function fightRound(fight, roll, tell) {
       gain('rise', back);
     }
     if (ability.id === 'plague') {
-      if (!hero.toxic) { hero.toxic = true; beat('afflict', { why: 'toxic' }); }
+      if (!hero.toxic && !hero.immune) { hero.toxic = true; beat('afflict', { why: 'toxic' }); }
       fight.calls = 'viralphage';
     }
     if (ability.id === 'ambush' && check('ambush', QUARTER)) fight.calls = 'level1';

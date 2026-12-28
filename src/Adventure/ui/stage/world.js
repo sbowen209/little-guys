@@ -12,7 +12,6 @@
 
 import { assetUrl } from '../../../utils/assets.js';
 import { MAPS, PIECES_SHEET, TOKENS_SHEET } from '../../data/maps.js';
-import { FIGHTS } from '../../data/swamp.js';
 import { bind, buffer, program, texture } from './gl.js';
 import { KIND, NUMBERS, PLACES, buildBoard, cellNumber, cellOf, copy, footOf } from './layout.js';
 import { COPIES, GROUND, LIGHT, MIST, MOTE, MOTES, PICTURE, SCREEN } from './shaders.js';
@@ -188,11 +187,8 @@ export function makeWorld(gl) {
     if (view.over?.length) { beginPictures(); for (const thing of view.over) drawThing(thing); }
   };
 
-  /** The three you can meet in a zone. */
-  const names = (id) => FIGHTS[id].map(({ name }) => name);
-
   return {
-    draw, art, picture, names,
+    draw, art, picture,
     /** For drawing things somewhere else than on the board. */
     look: (view) => { now = view; },
     drawThings: (things) => { beginPictures(); for (const thing of things) drawThing(thing); }, loaded: Promise.all(Object.values(art).map(({ loaded }) => loaded)),
