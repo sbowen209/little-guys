@@ -8,7 +8,7 @@
 
 export const DECOYS = {
   red_herring: {
-    id: 'red_herring', name: 'Red Herring', species: 'Decoy', decoy: true, level: 1, size: 0.72,
+    id: 'red_herring', name: 'Red Herring', species: 'Decoy', decoy: true, level: 1, size: 0.7,
     about: 'A bright red fish that distracts every enemy each round, until someone gets rid of it.',
     art: '/images/pets/RedHerring.webp', faces: 'right',
     role: null, defenceType: 'EARTH', attackType: 'EARTH', kind: 'physical', reach: 'melee',
@@ -17,7 +17,7 @@ export const DECOYS = {
     passives: ['red_herring'],
   },
   useless_rock: {
-    id: 'useless_rock', name: 'Useless Rock', species: 'Decoy', decoy: true, level: 1, size: 0.78,
+    id: 'useless_rock', name: 'Useless Rock', species: 'Decoy', decoy: true, level: 1, size: 0.7,
     about: 'A rock. It covers those next to it like a Tank, and does nothing else until it crumbles.',
     art: '/images/pets/UselessRock.webp', faces: 'right',
     role: 'TANK', defenceType: 'EARTH', attackType: 'EARTH', kind: 'physical', reach: 'melee',

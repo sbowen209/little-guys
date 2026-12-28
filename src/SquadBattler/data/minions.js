@@ -12,7 +12,7 @@ const TYPE = { type: 'AIR', kind: 'physical' };
 export const MINIONS = {
   /** Medium Attack and very little of everything else, from the notes on Royal Grouse. The notes do not name its special. */
   goose_goon: {
-    id: 'goose_goon', name: 'Goose Goon', species: 'Minion', minion: true, level: 1, size: 0.84,
+    id: 'goose_goon', name: 'Goose Goon', species: 'Minion', minion: true, level: 1, size: 0.74,
     about: 'A frail goose with a leek for a spear, at the service of Royal Grouse.',
     art: '/images/pets/GooseGoon.webp', faces: 'left',
     role: null, defenceType: 'AIR', attackType: 'AIR', kind: 'physical', reach: 'melee',

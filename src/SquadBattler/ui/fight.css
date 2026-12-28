@@ -71,7 +71,7 @@
 .sq-unit--own { --side: #2f8fe0; }
 .sq-unit--foe { --side: #e0523c; }
 .sq-unit__body { position: absolute; z-index: 0; left: -110px; bottom: -50px; width: 220px; display: flex; justify-content: center; align-items: flex-end; transform-origin: 50% 90%; }
-.sq-unit__art { max-width: 196px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 7px 7px rgb(84 58 24 / 0.4)); }
+.sq-unit__art { flex: none; max-width: 236px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 7px 7px rgb(84 58 24 / 0.4)); }
 /* Its special is ready. */
 .sq-unit__glow { position: absolute; left: -92px; top: 14px; width: 184px; height: 68px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 224 122 / 0.95), rgb(242 182 50 / 0.55) 55%, transparent); animation: sqGlow 1.3s ease-in-out infinite alternate; }
 @keyframes sqGlow { from { opacity: 0.45; transform: scale(0.86); } }

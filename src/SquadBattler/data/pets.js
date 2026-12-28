@@ -117,7 +117,7 @@ const KITS = {
   fish_sticks: {
     level: 1,
     about: 'Fragile stunner that can hit anyone, and whose sound waves send enemies to other cells. Its special runs down a whole row, and it stuns whoever knocks it out.',
-    reach: 'hybrid', kind: 'affinity', passives: ['sonic_boom', 'sonic_swan_song'], size: 1,
+    reach: 'hybrid', kind: 'affinity', passives: ['sonic_boom', 'sonic_swan_song'], size: 0.95,
     treats: { buffs: ['block', 'sweet', 'zaptap'], debuffs: ['poison', 'slow', 'bleed'] },
     look: { vfx: 'ring', tint: '#38bdf8' },
     special: {
@@ -129,7 +129,7 @@ const KITS = {
     level: 1,
     about: 'Very frail, high-damage melee attacker with two blades that take turns: one tears through shields and leaves Bleed, the other cuts away buffs and healing. Its special hits everyone in an X.',
     // The picture looks left. The Pet Battler's card says right, and stays as it is.
-    faces: 'left', reach: 'melee', passives: ['slice_and_dice', 'sharpen'], size: 1.1,
+    faces: 'left', reach: 'melee', passives: ['slice_and_dice', 'sharpen'], size: 1.02,
     treats: { buffs: ['block', 'sweet', 'strength'], debuffs: ['slow', 'poison'] },
     look: { vfx: 'slash', tint: '#2dd4bf' },
     special: { name: 'X-Saber', attack: 'hybrid', shape: 'saber', power: 78, vfx: 'saber' },
@@ -138,7 +138,7 @@ const KITS = {
     level: 1,
     about: 'Sturdy melee stunner that hits a whole column at a time, and charges allies with lightning. Its special is a storm that strikes the enemy squad at the start of the next three rounds.',
     reach: 'melee', passives: ['rolling_thunder', 'storm_warning'],
-    art: '/images/pets/Peanut.webp', faces: 'left', size: 1.14,
+    art: '/images/pets/Peanut.webp', faces: 'left', size: 1.3, sink: 14,
     treats: { buffs: ['energized', 'block', 'sweet'], debuffs: ['slow', 'disoriented', 'bleed'] },
     look: { vfx: 'thunder', tint: '#fde047' },
     special: {
@@ -149,7 +149,7 @@ const KITS = {
   syrup: {
     level: 1,
     about: 'Support that can hit anyone, and poisons whoever it attacks and whoever attacks it. Its special comes often, and poisons the whole enemy squad.',
-    reach: 'hybrid', passives: ['poison_spray', 'poison_barbs'], size: 1,
+    reach: 'hybrid', passives: ['poison_spray', 'poison_barbs'], size: 0.9,
     treats: { buffs: ['zaptap', 'block', 'sweet'], debuffs: ['slow', 'disoriented', 'poison'] },
     look: { vfx: 'venom', tint: '#84cc16' },
     special: { name: 'Toxic Terrain', attack: 'hybrid', shape: 'all', power: 16, inflict: [{ status: 'poison', amount: [2, 3, 4] }], vfx: 'swamp' },
@@ -157,7 +157,7 @@ const KITS = {
   honey_buddy_bear: {
     level: 1,
     about: 'Sturdy ranged support that throws honey: bees sting that enemy, and whoever hits it next gets health, charge and better stats. Its special covers them all, and brings more bees the more it has eaten.',
-    reach: 'ranged', passives: ['honeycoat', 'snack_time'], secrets: ['sticky_paws'], size: 1.16,
+    reach: 'ranged', passives: ['honeycoat', 'snack_time'], secrets: ['sticky_paws'], size: 1.03,
     treats: { buffs: ['zaptap', 'block', 'sweet'], debuffs: ['slow', 'weaken', 'poison'] },
     look: { vfx: 'honey', tint: '#f5a623' },
     special: {
@@ -169,7 +169,7 @@ const KITS = {
   birthday_phoenix: {
     level: 1,
     about: 'Ranged healer: everyone starts with a random buff and debuff, its heals add buffs, and it comes back once. Its special shields and buffs an ally, or hits and weakens an enemy, at random.',
-    reach: 'ranged', passives: ['surprise', 'cake', 'rainbow_reincarnation'], size: 1.15, hearts: 73,
+    reach: 'ranged', passives: ['surprise', 'cake', 'rainbow_reincarnation'], size: 1.05, hearts: 73,
     treats: { buffs: ['zaptap', 'block'], debuffs: ['slow', 'poison'] },
     look: { vfx: 'rainbow', tint: '#f0abfc' },
     special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', shields: [20, 180], powers: [20, 160], buffs: 3, debuffs: 3, vfx: 'beam' },
@@ -177,8 +177,8 @@ const KITS = {
   fruit_punch: {
     level: 1,
     about: 'Bulky melee attacker that hits harder for every debuff on it, and turns Super Simian when an ally falls. While it fights, everyone knocked out gets one last turn.',
-    reach: 'melee', passives: ['fight_never_ends', 'peeved_off', 'super_simian'], size: 1.2,
-    forms: { simian: { name: 'Super Simian', art: '/images/pets/SuperSquash.webp', faces: 'left', size: 1.3 } },
+    reach: 'melee', passives: ['fight_never_ends', 'peeved_off', 'super_simian'], size: 1.04,
+    forms: { simian: { name: 'Super Simian', art: '/images/pets/SuperSquash.webp', faces: 'left', size: 1.18 } },
     treats: { buffs: ['sweet', 'zaptap', 'block'], debuffs: ['poison', 'slow', 'bleed'] },
     look: { vfx: 'fist', tint: '#8b5cf6' },
     special: { name: 'Big Pawnch', attack: 'melee', shape: 'single', power: 114, pick: 'forward', shove: 'launch', crash: 40, vfx: 'pawnch' },

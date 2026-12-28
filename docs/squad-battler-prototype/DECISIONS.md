@@ -498,6 +498,14 @@ Only looks: the same seeds give the same fights, and they last as long as before
 - It shows the type a pet attacks with. Six pets defend as another one, such as Cerberus: Fire, and Earth against attacks. Their cards say so.
 - Not confirmed: on a narrow bar, on a phone on its side, a long name gets smaller letters and an Ace goes without its crown, but keeps its gold rim and gold name. Before, the end of the health number was cut off there. The padlock of Shunt moved in a little, clear of the neighbour's emblem.
 
+### Sizes that make sense next to each other, asked for by the owner on 2026-12-28
+- **Every pet's `size` was set again, by what it is**: Peanut, the elephant, is the biggest, then Hellberus, Cerberus and the lions, and birds and badgers no longer look as heavy as those. Nothing so small or large that it is hard to read. The owner approved it from a mock-up. Looks only.
+- **Lovey and Dovey stay as large as they were** (the owner), also next to Peanut.
+- **The Cockatrice is as large as it can be** (the owner): 234 wide, so its wingtips can just touch a wide neighbour.
+- Rows leave room for about 170 to 185 of height on a computer and 145 on a phone, so a pet only looks big if the others leave it that. Peanut's feet are behind its own bar (`sink`) for a little more.
+- A picture can be 236 wide (`.sq-unit__art` in `fight.css`), it was 196. That limit made eleven pets smaller than their `size` said. Choose a `size` that stays under it.
+- Not confirmed: Super Simian went from 1.3 to 1.18, to go with the smaller Squash. It was not in the mock-up.
+
 ### How a new picture gets in
 - A pet that turns into something else has a second picture under `forms` in its kit, by the status that does it. Only Squash has one.
 - Hunting Fox, Weasler, Disaster Duck, Gore Boar, Mad Cat and the wild Hellhounds name a picture of their own with `art` and `faces` in `data/enemies.js`. The Pet Battler keeps the old files, so never overwrite those: save a new picture under a new name. Red Herring is only in the Squad Battler, so its file was replaced.
@@ -505,7 +513,7 @@ Only looks: the same seeds give the same fights, and they last as long as before
   Fuzzy's came in two halves that did not quite meet across the chest. A thin band of Fluffy's picture, the same drawing, in Fuzzy's colours covers that.
 - They were made in ChatGPT from a sheet of the four style pets. It can give a truly transparent PNG of 1254 x 1254. Trim it, make the body fully solid (it comes a few percent see-through) and save it as `.webp`. Then run `small-art.mjs`.
 - Gore Boar, Mad Cat, Madcap and Cream Hog came as cut-outs of up to 1568 wide. They are saved at 1254 at most. The cats and the boar are half as wide again as they are
-  high, and a cell has room for 196, so their `size` is about 0.8: a larger one would only push what they wear for their statuses up into the air.
+  high, and a cell has room for about 200, so their `size` is about 0.8.
 - There is a tiny round mark by Malady Mallard's tail. It came with the picture and may be ChatGPT's own, so it was left in.
 
 ## Testing
