@@ -13,6 +13,7 @@
 
 import { ITEMS } from '../../data/items.js';
 import { badgeArt, enemyArt, heroArt, itemArt, kitArt } from '../art.js';
+import { standing } from '../../rules/book.js';
 import { KINDS } from '../../rules/run.js';
 import { LETTERS } from '../kit/carve.js';
 import { enemiesAt, placeOf } from '../moments.js';
@@ -477,13 +478,19 @@ export function makeStage(canvas) {
       steps[id] ??= goal;
       steps[id] += (goal - steps[id]) * (isStill() ? 1 : 0.11);
       const s = steps[id];
-      return { src: heroArt(id), x: mix(at.x, at.front.x, s), y: mix(at.y, at.front.y, s), h: at.h * (1 + 0.24 * s), turned: false, shade: 0.62, sway: 0.9, wait: at.x / 700, tone: [mix(0.60, 1.08, s), mix(0.62, 1.06, s), mix(0.70, 1.02, s), 1], id };
+      const how = told.book ? standing(told.book, id) : 'ready';
+      return { src: heroArt(id), x: mix(at.x, at.front.x, s), y: mix(at.y, at.front.y, s), h: at.h * (1 + 0.24 * s), turned: false, shade: 0.62, sway: 0.9, wait: at.x / 700, tone: how === 'ready' ? [mix(0.60, 1.08, s), mix(0.62, 1.06, s), mix(0.70, 1.02, s), 1] : [mix(0.30, 0.6, s), mix(0.32, 0.6, s), mix(0.38, 0.66, s), 1], id, how };
     });
     const chosen = list.find(({ id }) => id === told.picked) ?? list[0];
     const camera = { ...rest, x: rest.x + Math.sin(ambient * 0.23) * 3, y: rest.y + Math.cos(ambient * 0.19) * 2 };
     from = [camera.x, camera.y, width / 2 / camera.scale, height / 2 / camera.scale];
     world.draw({ time: ambient, width, height, known, camera, among: list, corner: 0.95, glow: { at: [chosen.x, chosen.y - 40, 170, 1], color: [0.85, 0.68, 0.36] } });
     shine(known);
+    // Who had their turn has a badge at their feet. Who was knocked out has a red X, as on his page.
+    for (const { x, y, h, how, id } of list) {
+      if (how === 'out' || told.book?.went[id] === 'lost') redX(x, y - h * 0.5, h * 0.9, 1, 1);
+      else if (how === 'went') things([flat(badgeArt(told.book.went[id] === 'temple' ? 'full' : 'clear'), x + h * 0.34, y - h * 0.12, h * 0.42)]);
+    }
   }
 
   const frame = () => {

@@ -32,6 +32,9 @@ const PATIENCE = 2;
 /** What gets a moment of its own on the map. Loot does not: it lies there when everything is over. */
 export const EVENTS = { chance: 1150, hurt: 760, heal: 760, power: 820, clash: 720, lose: 900, double: 860, void: 1000, tame: 1150, gift: 860, safe: 700, unclear: 760, stuck: 600, foresee: 1500, stash: 900, recover: 900, swap: 620, reroll: 760 };
 
+/** What you do in a fight. Everything else is on the map. */
+export const isBlow = (choice) => choice === 'attack' || choice === 'bloom';
+
 /** Where the camera is. A run that has gone home is back in the clearing. */
 export const placeOf = (run) => (!run || run.level === 0 || run.end === 'home' ? 'start' : run.level >= TEMPLE ? 'goal' : `${run.level}${run.zone}`);
 /** The zone whose enemies stand beside this one: another one's, if something is wrong here. */
@@ -40,9 +43,9 @@ export const enemiesAt = (run, id) => FIGHTS[run.as && id === `${run.level}${run
 const placeFrom = ({ level, zone }) => (level >= TEMPLE ? 'goal' : `${level}${zone}`);
 
 export function momentsFor(choice, beats, before, next) {
-  if (choice === 'reroll') {
+  if (choice === 'reroll' || choice === 'sacrifice') {
     const [first, ...rest] = beats;
-    const { run } = before.undo;
+    const run = { ...before.undo.run, hearts: before.undo.run.hearts - (first.cost === 'heart' ? 1 : 0) };
     return [{ kind: 'event', ms: EVENTS.reroll, beat: first, now: { hearts: run.hearts, power: run.power } }, ...momentsFor(first.choice, rest, run, next)];
   }
   const now = { hearts: before.hearts, power: before.power };
@@ -52,7 +55,8 @@ export function momentsFor(choice, beats, before, next) {
   let seen = before.seen;
   const home = () => add('flight', { from, to: 'start', options: ['start'] }, TIMES.flight * 1.25);
 
-  if (choice === 'attack') {
+  const isFight = isBlow(choice);
+  if (isFight) {
     for (const scene of scenesFor(beats, before.fight)) list.push({ kind: 'scene', ms: scene.ms, scene });
     if (next.fight) return list;
     Object.assign(now, { hearts: next.hearts, power: next.power });
@@ -62,7 +66,7 @@ export function momentsFor(choice, beats, before, next) {
   if (choice === 'home') { home(); return list; }
 
   /** After a fight only what it was good for is left to show. */
-  const after = choice === 'attack' ? beats.slice(beats.findLastIndex(({ type }) => type === 'fall') + 1).filter(({ type }) => ['double', 'gift', 'clear'].includes(type)) : beats;
+  const after = isFight ? beats.slice(beats.findLastIndex(({ type }) => type === 'fall') + 1).filter(({ type }) => ['double', 'gift', 'clear', 'chance'].includes(type)) : beats;
   let isFirst = true;
   for (const beat of after) {
     const { type } = beat;
@@ -82,12 +86,13 @@ export function momentsFor(choice, beats, before, next) {
       const options = to === 'goal' ? ['goal'] : ZONES.map((zone) => `${beat.level}${zone}`).filter((id) => !seen.includes(id));
       if (options.length > 1) add('paths', { from, options, pick: options.indexOf(to) });
       add('flight', { from, to, options });
+      Object.assign(now, { place: to });
       if (to === 'goal') add('chest', { items: after.slice(after.indexOf(beat)).filter((other) => other.type === 'loot').map(({ item }) => item), commit: true });
       from = to;
       seen = [...seen, to];
     } else if (type === 'clear') add('slam', { how: beat.how, commit: true });
     else if (type === 'end' && beat.why) home();
-    else if (type === 'end' && beat.how === 'lost' && choice !== 'attack') add('surface', { commit: true, lost: true, onMap: true });
+    else if (type === 'end' && beat.how === 'lost' && !isFight) add('surface', { commit: true, lost: true, onMap: true });
     else if (EVENTS[type]) {
       if (type === 'hurt') now.hearts -= beat.n;
       if (type === 'heal') now.hearts += beat.n;

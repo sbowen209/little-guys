@@ -27,9 +27,10 @@ export default function Ending({ run, last, moment, onAgain, onBack }) {
         <p>{text(HEROES[run.hero].name, run)}</p>
         {how && <p className="is-note">{how}</p>}
         {haul.length > 0 && <Loot entries={haul} words crossed={run.end === 'lost'} />}
+        {run.news?.levels.map(({ level, power }) => <p key={level} className="en-level">Level {level}, and {power} more Power!</p>)}
         <p><b>{zones}</b> {zones === 1 ? 'zone' : 'zones'} cleared, <b>{run.wins}</b> {run.wins === 1 ? 'fight' : 'fights'} won.</p>
       </Panel>
-      <nav className="cl-actions"><Plaque size={20} onClick={onBack}>Menu</Plaque><Plaque color="red" size={26} className="is-main" autoFocus onClick={onAgain}>New climb</Plaque></nav>
+      <nav className="cl-actions"><Plaque size={20} onClick={onBack}>Menu</Plaque><Plaque color="red" size={26} className="is-main" autoFocus onClick={onAgain}>Who is next?</Plaque></nav>
     </div>
   );
 }

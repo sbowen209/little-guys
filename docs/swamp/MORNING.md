@@ -4,7 +4,7 @@
 
 ## Where I am now
 
-Part 2, step 5: the heroes' own powers, and cycles.
+Part 2, step 6: the special badges.
 
 ## What to look at first
 
@@ -23,6 +23,7 @@ Part 2, step 5: the heroes' own powers, and cycles.
 - **Phase 8, the other pages.** The five stand in the clearing and the one you choose comes forward. The black chest in the temple opens and throws out what it kept. Going home is a flight back to the clearing. Knocked out: a red X over the hero, and one after the other over the haul.
 - **Phase 9.** Two rounds of looking at every screen at three sizes. A third comes at the end.
 - **Step 4, Explore and Treasure.** All 90 results of each now do what the sheet says: traders, taming, forks, seeds, the deep swamps, hiding a haul, double or nothing. Where the sheet has a choice, you get one. Only the fishing hole waits for step 7. Every rule has a test.
+- **Step 5, heroes and cycles.** Everybody has their passives from the sheet, each with its own effect in a fight. Levels, EXP and Power stay. All five get one run in a cycle, then a page shows the haul in rows, with a red X over what was lost. Whoever was knocked out sits out the next cycle. The odds are measured again in `ODDS.md`.
 
 ## Choices I made for you
 
@@ -40,7 +41,15 @@ Part 2, step 5: the heroes' own powers, and cycles.
   - Reaching into poison stops after 10 times, or somebody who cannot be hurt would never stop.
   - Points for taming, and a haul hidden at the lake, stay between runs, also when you are knocked out.
   - Which picture stands for which zone flower follows the plants your friend put beside each map.
+- **Heroes** (all in `data/heroes.js` or `rules/`):
+  - They start at the level and Power of the sheet, not fresh.
+  - **What a level costs is a guess** from the bars on Roll20: 10 EXP up to level 8, then 20, then 25. A new level brings 1d10 Power, once the sheet has no number for it.
+  - Gil's Cultivation Roll works 1 time in 4. The sheet does not say how likely it is.
+  - Shiva's second life works once a run. She cannot go up without a fight won on that level, so sometimes she can only go home.
+  - Marinska can pay a Heart to roll again, as often as she likes, but never her last one.
+- **Everything is kept on the device**, behind `save/device.js`. A shared save can take its place there.
 
 ## What did not work
 
-- Nothing yet.
+- **White Lightning** (Tornado Werewolf) does nothing yet. The sheet explains it only for the Plains, so I did not guess.
+

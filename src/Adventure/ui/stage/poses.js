@@ -55,7 +55,10 @@ export function posesOf(scene, at) {
     Object.assign(side === 'enemy' ? hero : enemy, returns(at, ms));
     Object.assign(side === 'enemy' ? enemy : hero, thrown(at, heavy ? 1.7 : 1));
   }
-  if (type === 'hurt') {
+  if (type === 'hurt' && side === 'enemy') {
+    const lands = ms * 0.3;
+    if (at > lands) Object.assign(enemy, thrown(at - lands, 0.9));
+  } else if (type === 'hurt') {
     const lands = ms * 0.34;
     if (at > lands) Object.assign(hero, thrown(at - lands, 0.62));
     if (why !== 'toxic') enemy.lean = 0.10 * Math.sin(Math.PI * clamp(p * 1.5));
@@ -65,6 +68,11 @@ export function posesOf(scene, at) {
     if (why === 'rise') { enemy.gone = 1 - ease(0.12, 0.62, p); enemy.under = Math.sin(Math.PI * clamp(p * 1.05)); enemy.lean = 0; } else enemy.lean = -0.03 * Math.sin(Math.PI * p);
   }
   if (type === 'rage') { enemy.under = ease(0, 0.2, p) * (1 - ease(0.8, 1, p)); enemy.lean = 0.09 * ease(0.2, 0.5, p) * (1 - ease(0.8, 1, p)); enemy.shake = 0.35 * ease(0.2, 0.4, p) * (1 - p); }
+  if (type === 'leech') { hero.lean = 0.06 * Math.sin(Math.PI * p); enemy.lean = -0.05 * Math.sin(Math.PI * p); }
+  if (type === 'shell') { enemy.lean = 0.12 * Math.sin(Math.PI * clamp(p * 1.6)); hero.lean = -0.08 * Math.sin(Math.PI * clamp(p * 1.4)); hero.shake = 0.6 * Math.exp(-(((p - 0.28) / 0.08) ** 2)); }
+  if (type === 'bloom') { hero.lean = 0.14 * Math.sin(Math.PI * p); if (scene.hits && p > 0.5) enemy.lean = -0.06; }
+  if (type === 'stand') { hero.under = ease(0, 0.2, p) * (1 - ease(0.8, 1, p)) * 0.8; hero.lean = 0.05 * ease(0.2, 0.5, p) * (1 - ease(0.8, 1, p)); }
+  if (type === 'revive') { hero.roll = -(0.4 * (1 - ease(0.16, 0.56, p))); hero.under = Math.sin(Math.PI * clamp(p * 1.04)) * 0.8; hero.dark = 0.6 * (1 - ease(0.1, 0.5, p)); }
   if (type === 'clash' && why === 'brambles') { if (scene.lost) { if (p > 0.5) Object.assign(hero, thrown((p - 0.5) * ms, 0.4)); } else hero.lean = 0.10 * Math.sin(Math.PI * p); }
   if (type === 'fall') {
     if (side === 'enemy') {

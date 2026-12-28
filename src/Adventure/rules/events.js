@@ -2,11 +2,11 @@
  * @file rules/events.js
  * @description What Explore and Treasure do, and what your answers do. It works on a run that rules/run.js is changing.
  *
- *   eventsFor({ run, roll, beat, enter, meet, finish }) gives { apply, explore, treasure, answer, visit, won, gather, prize }
+ *   eventsFor({ run, roll, beat, enter, meet, finish }) gives { apply, chance, explore, treasure, answer, visit, won, gather, prize, loseStacks }
  *   answers(run)      what you can answer now
  *
  *   beats: { type, ...what happened }
- *     find   { what, pick, place, how }      which of the six in data/finds.js. `how` is null, 'trader', 'windfall' or 'encounter'
+ *     find   { what, pick, place, how }      which of the six in data/finds.js. `how` is null, 'trader', 'windfall', 'encounter' or 'bloom'
  *     chance { why, sides, value, need }     a die for something that may happen. It does on `need` or less
  *     loot   { item, n, twice }              hurt { n, why, vulnerable }    heal { n, why, over }   power { n }
  *     clash  { why: 'bush', mine, theirs, lost }                            a bramble bush against you
@@ -18,6 +18,7 @@
  */
 
 import { TAMES } from '../data/asks.js';
+import { has } from '../data/heroes.js';
 import { FINDS, PASSIVES, PRIZES } from '../data/finds.js';
 import { FIGHTS, LEVELS, ZONES } from '../data/swamp.js';
 
@@ -30,10 +31,13 @@ const POACHER = { ...FIGHTS['1B'].find(({ name }) => name === 'Poacher'), level:
 const ELEMENTAL = { ...FIGHTS['4B'].find(({ name }) => name === 'Entropy Elemental'), level: 4 };
 const SWAPS = { red_to_blue: ['red_flower', 'blue_flower'], blue_to_red: ['blue_flower', 'red_flower'], mount_to_pet: ['mount_food', 'pet_food'], pet_to_mount: ['pet_food', 'mount_food'] };
 
-export function answers({ ask, haul, level, seen }) {
+export function answers({ ask, haul, level, seen, hero, won }) {
   const { kind } = ask;
   if (kind === 'trader') return [...((haul.delc ?? 0) >= PRICE ? ['buy'] : []), ...Object.keys(SWAPS).filter((id) => haul[SWAPS[id][0]]), 'leave'];
-  if (kind === 'fork') return [...(ZONES.some((zone) => !seen.includes(`${level}${zone}`)) ? ['fork_across'] : []), 'fork_advance'];
+  if (kind === 'fork') {
+    const ways = [...(ZONES.some((zone) => !seen.includes(`${level}${zone}`)) ? ['fork_across'] : []), ...(!has(hero, 'proud') || won?.includes(level) ? ['fork_advance'] : [])];
+    return ways.length ? ways : ['leave'];
+  }
   return { bandits: ['search', 'leave'], mote_city: ['search', 'leave'], plants: ['taste', 'leave'], poison_swamp: ['dare', 'leave'], toxic_swamp: ['dare', 'leave'], seed: ['dare', 'leave'],
     entropy: ['challenge', 'leave'], final_battle: ['challenge', 'leave'], prepare: ['rest', 'leave'], detour: ['retire', 'leave'], stash: ['hide', 'leave'], season: ['risk', 'keep', 'leave'], dare_drop: ['take', 'dare'] }[kind];
 }
@@ -51,6 +55,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish }) {
   };
   /** Harm outside a fight. Being Vulnerable makes it 1 Heart worse, once. */
   const hurt = (n, why) => {
+    if (has(run.hero, 'thick_skin')) { beat('safe', { why: 'skin' }); return; }
     const { vulnerable } = run;
     const lost = Math.min(run.hearts, n + (vulnerable ? 1 : 0));
     run.vulnerable = false;
@@ -63,9 +68,9 @@ export function eventsFor({ run, roll, beat, enter, meet, finish }) {
     run.hearts += back;
     beat('heal', { n: back, why, ...(over ? { over } : {}) });
   };
-  const chance = (sides, why, need = 1) => {
+  const chance = (sides, why, need = 1, more = {}) => {
     const value = roll(sides);
-    beat('chance', { why, sides, value, need });
+    beat('chance', { why, sides, value, need, ...more });
     return value <= need;
   };
   const gift = (what, more = {}) => beat('gift', { what, ...more });
@@ -174,12 +179,17 @@ export function eventsFor({ run, roll, beat, enter, meet, finish }) {
     }
   }
 
+  /** What a second life costs. */
+  function loseStacks(count) {
+    for (let i = 0; i < count && stacks().length; i += 1) { const item = pick(stacks()); const n = run.haul[item]; drop(item, n); beat('lose', { item, n }); }
+  }
+
   function treasure(place, how = null) {
     const table = FINDS.treasure[place];
     const at = roll(table.length);
     beat('find', { what: 'treasure', pick: at, place, ...(how ? { how } : {}) });
     // A sign from before counts for the next Treasure of a zone, not for one you buy.
-    const sign = how === 'trader' ? null : run.nextTreasure;
+    const sign = how === 'trader' || how === 'bloom' ? null : run.nextTreasure;
     if (sign) run.nextTreasure = null;
     for (const effect of table[at - 1].does) apply(effect, 'find', { twice: sign === 'double', lost: sign === 'lost' });
   }
@@ -187,6 +197,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish }) {
   const explore = (place) => {
     passive();
     if (run.end) return;
+    if (run.level === 3 && run.zone === 'B' && has(run.hero, 'home_water')) heal(run.full, 'home_water');
     if (run.stash && place === '3B') { const haul = run.stash; run.stash = null; for (const [item, n] of Object.entries(haul)) run.haul[item] = (run.haul[item] ?? 0) + n; beat('recover', { haul }); }
     const table = FINDS.explore[place];
     const at = roll(table.length);
@@ -282,5 +293,5 @@ export function eventsFor({ run, roll, beat, enter, meet, finish }) {
   };
   const prize = () => gather(pick(PRIZES), 1);
 
-  return { apply, explore, treasure, answer, visit, won, gather, prize };
+  return { apply, chance, explore, treasure, answer, visit, won, gather, prize, loseStacks };
 }

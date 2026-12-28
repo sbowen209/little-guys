@@ -9,11 +9,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ABILITY_IDS, nameOf } from '../data/abilities.js';
 import { FIGHTS } from '../data/swamp.js';
+import { HERO_IDS } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { fightRound, startFight } from '../rules/fight.js';
 import { followUp } from '../rules/encounters.js';
-import { ICONS, LOOKS } from '../ui/looks.js';
-import { EFFECTS, EFFECT_IDS } from '../ui/stage/effects.js';
+import { PASSIVES } from '../data/heroes.js';
+import { HERO_ICONS, HERO_LOOKS, ICONS, LOOKS } from '../ui/looks.js';
+import { EFFECTS, EFFECT_IDS, HERO_EFFECTS } from '../ui/stage/effects.js';
 import { gloomOf, posesOf } from '../ui/stage/poses.js';
 import { scenesFor, standing } from '../ui/scenes.js';
 
@@ -23,7 +25,8 @@ function everyRound(times, see) {
   for (const [zone, fights] of Object.entries(FIGHTS)) {
     for (const enemy of fights) {
       for (let i = 0; i < times; i += 1) {
-        const fight = startFight({ power: 230, hearts: 5 }, { ...enemy, level: Number(zone[0]) });
+        const id = HERO_IDS[i % HERO_IDS.length];
+        const fight = startFight({ id, power: 230, hearts: 5, full: 5, shell: id === 'crocagator' }, { ...enemy, level: Number(zone[0]) });
         while (!fight.result) {
           const before = structuredClone(fight);
           const beats = [];
@@ -52,6 +55,7 @@ test('Hearts only change in a scene that shows it', () => {
     for (const { type, side, n, now } of scenes) {
       const change = [now.mine - mine, now.theirs - theirs];
       if (type === 'hit' || type === 'hurt') assert.deepEqual(change, side === 'hero' ? [-n, 0] : [0, -n]);
+      else if (type === 'leech' || type === 'revive') assert.deepEqual(change, [n, 0]);
       else if (type === 'gain') assert.deepEqual(change, [0, n]);
       else assert.deepEqual(change, [0, 0], type);
       [mine, theirs] = [now.mine, now.theirs];
@@ -95,13 +99,22 @@ test('a round takes 1.5 to 3 seconds at 1x, and hardly ever more than 7', () => 
   assert.ok(lengths[Math.floor(lengths.length * 0.99)] < 7000, `${lengths[Math.floor(lengths.length * 0.99)]} ms for the slowest 1%`);
 });
 
+test('what only a hero can do is seen too, and has a sign of its own', () => {
+  const seen = new Set();
+  everyRound(30, (_, scenes) => { for (const { type, why } of scenes) seen.add(type === 'dice' || type === 'hurt' ? why : type); });
+  for (const type of ['leech', 'gale', 'shell', 'revive', 'stand']) assert.ok(seen.has(type), type);
+  const all = Object.values(PASSIVES).flat().map(({ does }) => does).filter(Boolean);
+  for (const id of all) assert.ok(HERO_ICONS[id] && HERO_LOOKS[id], id);
+  assert.equal(new Set(all.map((id) => HERO_ICONS[id])).size, all.length);
+});
+
 test('effects and poses can be stopped at any instant, and are sums that make sense', () => {
   const [from, to] = [{ x: 1000, y: 700, w: 300, h: 480 }, { x: 360, y: 700, w: 340, h: 520 }];
-  for (const id of EFFECT_IDS) {
+  for (const id of [...EFFECT_IDS, ...Object.keys(HERO_EFFECTS)]) {
     let drawn = 0;
     const check = (thing) => { for (const [key, value] of Object.entries(thing)) if (typeof value === 'number') assert.ok(Number.isFinite(value), `${id} ${key}`); };
     const tools = { spot: (it) => { drawn += 1; check(it); assert.ok(it.color.every(Number.isFinite), id); }, things: (list) => list.forEach((it) => { drawn += 1; check(it); assert.ok((it.tone ?? []).every(Number.isFinite), id); }), item: String, kit: String };
-    for (let p = 0; p <= 1; p += 0.05) EFFECTS[id](tools, { p, at: p, from, to, time: p * 7 });
+    for (let p = 0; p <= 1; p += 0.05) (EFFECTS[id] ?? HERO_EFFECTS[id])(tools, { p, from, to, time: p * 7, hits: true });
     assert.ok(drawn > 20, id);
   }
   everyRound(2, (_, scenes) => {

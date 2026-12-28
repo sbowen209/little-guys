@@ -11,6 +11,8 @@ import { diceFrom, seeded } from '../rules/dice.js';
 import { KINDS, TEMPLE, act, choices, newRun } from '../rules/run.js';
 import { script } from './script.mjs';
 
+/** Somebody with Gil's Power and nobody's passives, so that only the climb itself rolls dice. The heroes' own are in heroes.test.mjs. */
+const nobody = (level = 1) => ({ ...newRun('gil', level), hero: 'nobody' });
 /** Does one thing with these dice, and fails if other dice are rolled. */
 const step = (run, choice, ...dice) => {
   const roll = script(...dice);
@@ -19,10 +21,10 @@ const step = (run, choice, ...dice) => {
   return next;
 };
 /** In zone 1A, with nothing done yet. */
-const inZone = () => step(newRun('gil'), 'advance', [3, 1]).run;
+const inZone = () => step(nobody(), 'advance', [3, 1]).run;
 
 test('a run begins in the clearing, and the first zone is random', () => {
-  const start = newRun('gil', 9);
+  const start = nobody(9);
   assert.deepEqual([start.level, start.power, start.hearts], [0, 244, 5]);
   assert.deepEqual(choices(start), ['advance']);
   const { run, beats } = step(start, 'advance', [3, 3]);
@@ -66,7 +68,7 @@ test('Hearts and Power lost in a fight stay lost, and a drop goes in the haul', 
 });
 
 test('a fight that calls another goes straight on, and only then is the zone\'s Fight done', () => {
-  let { run } = step(newRun('gil'), 'advance', [3, 2]);
+  let { run } = step(nobody(), 'advance', [3, 2]);
   ({ run } = step(run, 'roll', [3, 1], [3, 3]));
   for (let i = 0; i < 2; i += 1) ({ run } = step(run, 'attack', [200, 90], [130, 1]));
   let beats;
@@ -131,7 +133,7 @@ test('after level 5 comes the temple', () => {
 });
 
 test('you can only choose what is on offer', () => {
-  assert.throws(() => act(newRun('gil'), 'home', () => 1), /cannot choose/);
+  assert.throws(() => act(nobody(), 'home', () => 1), /cannot choose/);
   assert.throws(() => act(inZone(), 'advance', () => 1), /cannot choose/);
 });
 
@@ -148,7 +150,7 @@ test('3,000 runs with random choices all end, and never break a rule', () => {
       const pool = open.length > 1 && random() < 0.85 ? open.filter((choice) => choice !== 'home') : open;
       const before = run.hearts;
       ({ run } = act(run, pool[Math.floor(random() * pool.length)], roll));
-      assert.ok(run.hearts >= 0 && run.hearts <= Math.max(5, before + 1) && run.power >= 1);
+      assert.ok(run.hearts >= 0 && run.hearts <= Math.max(5, before + 1) && run.power >= 1, `${before} ${run.hearts}`);
       assert.equal(new Set(run.seen).size, run.seen.length);
       assert.equal(new Set(run.done).size, run.done.length);
       assert.ok(run.done.every((slot) => slot >= 0 && slot < 3) && run.slots.length === 3);

@@ -6,11 +6,11 @@
 import { useRef, useState } from 'react';
 import { HEROES } from '../data/heroes.js';
 import { LEVELS, ZONE_NAMES } from '../data/swamp.js';
-import { choices } from '../rules/run.js';
+import { choices, mayAdvance } from '../rules/run.js';
 import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
-import { placeOf } from './moments.js';
-import { Hearts, Loot, Power, Vulnerable } from './Parts.jsx';
+import { isBlow, placeOf } from './moments.js';
+import { Hearts, Loot, Power, State, Vulnerable } from './Parts.jsx';
 import { onScreen, tableIn } from './stage/layout.js';
 import { Clash } from './War.jsx';
 import { aloud, question, story, victory } from './words.js';
@@ -20,12 +20,16 @@ const labelOf = (choice, run) => ({
   across: 'Stay on this level',
   home: 'Go home',
   trader: 'Back to the trader',
+  whirl: 'Whirlwind',
+  sacrifice: 'Roll again for a Heart',
   reroll: run.luck > 1 ? `Roll it again (${run.luck})` : 'Roll it again',
   advance: run.level === 0 ? 'Enter the Swamp' : run.level === LEVELS ? 'To the temple' : `Climb to level ${run.level + 1}`,
 }[choice]);
+/** These wait at the side, on a phone as a sign. */
+const ASIDE = { reroll: 'luck', sacrifice: 'blood', trader: 'bag', whirl: 'wind' };
 /** On a phone there is room for one word each. */
 const SHORT = { roll: 'Roll', across: 'Stay', home: 'Home', advance: 'Climb' };
-const COLOR = { roll: 'red', across: 'slate', home: 'slate', advance: 'green', trader: 'brown', reroll: 'gold', leave: 'slate', keep: 'slate', take: 'green', buy: 'green', rest: 'green', hide: 'green', retire: 'green', fork_across: 'slate', fork_advance: 'green' };
+const COLOR = { roll: 'red', across: 'slate', home: 'slate', advance: 'green', trader: 'brown', reroll: 'gold', sacrifice: 'red', whirl: 'blue', leave: 'slate', keep: 'slate', take: 'green', buy: 'green', rest: 'green', hide: 'green', retire: 'green', fork_across: 'slate', fork_advance: 'green' };
 
 /** What you found, large, on the spot where the badge came down. With `isGoing` it goes to your haul. */
 function Found({ run, loot, isGoing }) {
@@ -77,17 +81,19 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const { isNarrow, isLow, width, height } = useScreen();
   const [isOpen, setOpen] = useState(false);
   /** You come back here from a fight you won. */
-  const won = last?.choice === 'attack';
+  const won = isBlow(last?.choice);
   const { ask } = run;
   const told = ask ? question(run, last) : won ? victory(last) : last ? story(last) : run.level === 0 ? { title: 'The clearing', place: true, lines: ['Three paths lead into the Swamp. You never know which one you will end up on.'], loot: [] } : null;
   const tale = moment || looking ? null : told;
 
   const open = choices(run);
   /** Answers are on the leather with the question. Luck and a trader wait at the side. */
-  const answers = ask ? open.filter((choice) => choice !== 'reroll') : [];
-  const aside = open.filter((choice) => choice === 'reroll' || (choice === 'trader' && !ask));
+  const answers = ask ? open.filter((choice) => !ASIDE[choice]) : [];
+  const aside = open.filter((choice) => ASIDE[choice] && !(ask && choice === 'trader'));
   const moves = open.filter((choice) => !answers.includes(choice) && !aside.includes(choice));
   const main = moves.includes('advance') ? 'advance' : moves[0];
+  /** Shiva wants a fight first. Say so, or it looks broken. */
+  const isProud = Boolean(run.clear) && !mayAdvance(run);
   const rest = moves.filter((choice) => choice !== main);
   const haul = Object.entries(run.haul);
   const hero = HEROES[run.hero];
@@ -101,6 +107,7 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
 
   return (
     <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}`}>
+      {isProud && !isBusy && !looking && <p className="cl-proud">{hero.name} does not go up without winning a fight on this level.</p>}
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
       {tale && (tale.place ? <Arrival key={tale.title} {...tale} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} big={!isNarrow && !isLow}>{ask && <div className="cl-answers">{answers.map((choice, i) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice] ?? (i ? 'brown' : 'red')} onClick={() => choose(choice)}>{tale.labelOf(choice)}</Plaque>)}</div>}</Tale>)}
       {clash && <div className="cl-clash" key={clash.i} style={clashAt(run, width, height)}><Clash {...clash} size={isNarrow || isLow ? 74 : 104} /><p>{clash.i + 1} of {clash.count}</p></div>}
@@ -112,11 +119,11 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
           <div className="cl-tools">
             <Round icon="back" label="Menu" onClick={onBack} />
             <Round icon="map" label="Look at the whole map" aria-disabled={isBusy} onClick={() => !isBusy && setLooking(true)} />
-            {isSmall && aside.map((choice) => <Round key={choice} icon={choice === 'reroll' ? 'luck' : 'bag'} isOn={choice === 'reroll'} label={labelOf(choice, run)} aria-disabled={isBusy} onClick={() => choose(choice)} />)}
+            {isSmall && aside.map((choice) => <Round key={choice} icon={ASIDE[choice]} isOn={choice === 'sacrifice'} label={labelOf(choice, run)} aria-disabled={isBusy} onClick={() => choose(choice)} />)}
           </div>
           <div className="cl-hero">
             <Power value={now.power} size={isLow ? 54 : isNarrow ? 62 : 78} />
-            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{run.vulnerable && <Vulnerable />}</span><Hearts now={now.hearts} full={run.full} lost={moment?.beat?.type === 'hurt' ? moment.beat.n : 0} whose={hero.name} /></div>
+            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{run.vulnerable && <Vulnerable />}{run.shell && <State kind="shell" title="Takes the first blow of a fight for you">Shell</State>}</span><Hearts now={now.hearts} full={run.full} lost={moment?.beat?.type === 'hurt' ? moment.beat.n : 0} whose={hero.name} /></div>
           </div>
           <nav className="cl-actions" aria-label="What to do">
             {!isSmall && aside.map((choice) => <Plaque key={choice} size={letters * 0.8} {...button(choice)} />)}

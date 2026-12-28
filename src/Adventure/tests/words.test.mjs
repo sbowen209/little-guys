@@ -9,8 +9,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ITEMS } from '../data/items.js';
 import { FIGHTS } from '../data/swamp.js';
+import { HERO_IDS } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun } from '../rules/run.js';
+import { isBlow } from '../ui/moments.js';
 import { blows, defeat, question, story, victory } from '../ui/words.js';
 
 const plain = (line) => {
@@ -25,15 +27,17 @@ test('thousands of rolls and rounds, and words for every one', () => {
   const said = new Set();
   for (let i = 0; i < 2500; i += 1) {
     // Some start high up, so the rare enemies of level 5 get their turn.
-    let run = i % 2 ? newRun('gil', 9) : { ...newRun('shiva', 7), level: 4, zone: 'B', seen: ['4B'], clear: 'clear', power: 400, luck: 1, haul: { motes: 50, delc: 70, red_flower: 4 } };
+    let run = i % 2 ? newRun(HERO_IDS[i % 5], 4) : { ...newRun('shiva', 7), level: 4, zone: 'B', seen: ['4B'], clear: 'clear', power: 400, luck: 1, haul: { motes: 50, delc: 70, red_flower: 4 } };
     while (!run.end) {
-      const open = choices(run).filter((choice) => choice !== 'home');
+      const all = choices(run);
+      // Home now and then, or somebody who may not go up would talk to a trader for ever.
+      const open = all.length > 1 && random() < 0.95 ? all.filter((choice) => choice !== 'home') : all;
       const choice = open[Math.floor(random() * open.length)];
       const { run: next, beats } = act(run, choice, roll);
       const last = { choice, beats, before: run };
-      if (choice === 'attack') {
+      if (isBlow(choice)) {
         const { attack, lines } = blows(last);
-        assert.ok(attack.winner);
+        if (attack) assert.ok(attack.winner);
         assert.ok(lines.length > 0);
         lines.forEach((line) => { plain(line); said.add(line.replace(/\d+/g, '#')); });
         if (!next.fight && !next.end) {
@@ -47,13 +51,13 @@ test('thousands of rolls and rounds, and words for every one', () => {
         assert.ok(title);
         lines.forEach(plain);
         if (next.ask) question(next, last).lines.forEach(plain);
-        if (!cry && next.level < 6 && !next.ask && choice !== 'leave' && choice !== 'keep') assert.ok(lines.length + loot.length > 0, `${run.level}${run.zone} ${JSON.stringify(beats)}`);
+        if (!cry && next.level < 6 && !next.ask && !['leave', 'keep', 'home'].includes(choice)) assert.ok(lines.length + loot.length > 0, `${run.level}${run.zone} ${JSON.stringify(beats)}`);
       }
       if (next.end === 'lost') { plain(defeat(last)); assert.doesNotMatch(defeat(last), /knocked out/); }
       run = next;
     }
   }
-  for (const part of ['heavy blow', 'thorns', 'blood burns', 'bursts', 'bramble strikes', 'last breath', 'Chaos costs', 'vines', 'Toxic, and', 'grows back', 'gets up again', 'for this fight', 'rest of the cycle', 'Vulnerable now', 'something else comes', 'another Poacher']) {
+  for (const part of ['heavy blow', 'thorns', 'blood burns', 'bursts', 'bramble strikes', 'last breath', 'Chaos costs', 'vines', 'Toxic, and', 'grows back', 'gets up again', 'for this fight', 'rest of the cycle', 'Vulnerable now', 'something else comes', 'another Poacher', 'drink it in', 'gale costs', 'thorns cost', 'shell takes', 'get up again']) {
     assert.ok([...said].some((line) => line.includes(part)), `never said: ${part}`);
   }
 });

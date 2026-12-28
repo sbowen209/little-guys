@@ -6,21 +6,23 @@
  *   moment = null, or one of moments.js
  *   last   = { choice, beats, before }     what the last choice did
  *   log    = every round of this fight so far, as `last`, the newest first
+ *   book   = levels, hauls and cycles, see rules/book.js
  *   pace   = { speed, byHand }             how fast fights go, and whether you start each round yourself
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { topLevel } from '../data/heroes.js';
+import { during, keptFor, nextCycle, record } from '../rules/book.js';
 import { diceFrom } from '../rules/dice.js';
 import { act, choices, newRun } from '../rules/run.js';
-import { loadKept, loadPace, loadRun, storePace, storeRun } from '../save/device.js';
-import { momentsFor } from './moments.js';
+import { loadBook, loadPace, loadRun, storeBook, storePace, storeRun } from '../save/device.js';
+import { isBlow, momentsFor } from './moments.js';
 
 const roll = diceFrom(() => Math.random());
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function useClimb() {
   const [run, setRun] = useState(loadRun);
+  const [book, setBook] = useState(loadBook);
   const [last, setLast] = useState(null);
   const [log, setLog] = useState([]);
   const [moment, setMoment] = useState(null);
@@ -31,7 +33,7 @@ export function useClimb() {
   const ahead = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   // While building: puts the page in any moment, to look at it.
-  useEffect(() => { if (import.meta.env?.DEV) Object.assign(window, { climb: { setRun, setMoment, setLast } }); }, []);
+  useEffect(() => { if (import.meta.env?.DEV) Object.assign(window, { climb: { setRun, setMoment, setLast, setBook } }); }, []);
 
   const setPace = useCallback((next) => {
     speed.current = next.speed;
@@ -41,7 +43,7 @@ export function useClimb() {
 
   const commit = useCallback((next, now, rounds) => {
     setLast(now);
-    setLog((before) => (now.choice === 'attack' ? [...rounds, ...before] : []));
+    setLog((before) => (isBlow(now.choice) ? [...rounds, ...before] : []));
     setRun(next);
   }, []);
 
@@ -63,13 +65,28 @@ export function useClimb() {
     step();
   }, [commit]);
 
+  /** Stores a run the moment the dice have fallen. One that is over goes in the book in the same breath, so it cannot count twice. */
+  const keep = useCallback((next) => {
+    let after = during(book, next);
+    if (next.end) { const done = record(book, next, roll); after = done.book; next.news = done.news; }
+    storeRun(next);
+    storeBook(after);
+    setBook(after);
+  }, [book]);
+
   const begin = useCallback((hero) => {
-    const fresh = newRun(hero, topLevel(hero), loadKept());
-    storeRun(fresh);
+    const fresh = newRun(hero, book.heroes[hero].level, keptFor(book, hero));
+    keep(fresh);
     setLast(null);
     setLog([]);
     setRun(fresh);
-  }, []);
+  }, [book, keep]);
+
+  const turnOver = useCallback(() => {
+    const after = nextCycle(book);
+    storeBook(after);
+    setBook(after);
+  }, [book]);
 
   const leave = useCallback(() => {
     storeRun(null);
@@ -81,10 +98,10 @@ export function useClimb() {
   const choose = useCallback((choice) => {
     if (ahead.current || !choices(run).includes(choice)) return;
     const { run: next, beats } = act(run, choice, roll);
-    storeRun(next);
+    keep(next);
     const now = { choice, beats, before: run };
-    play(momentsFor(choice, beats, run, next), next, now, [now], choice === 'attack');
-  }, [run, play]);
+    play(momentsFor(choice, beats, run, next), next, now, [now], isBlow(choice));
+  }, [run, play, keep]);
 
   /** On to the next moment at once. */
   const hurry = useCallback(() => ahead.current?.step(), []);
@@ -101,9 +118,10 @@ export function useClimb() {
       next = after;
     }
     if (!now) return;
-    storeRun(next);
+    // One that is over already went in the book when its last round was rolled.
+    if (!next.news) keep(next);
     play(momentsFor('attack', now.beats, now.before, next).filter(({ kind }) => kind !== 'scene'), next, now, rounds, true);
-  }, [run, play]);
+  }, [run, play, keep]);
 
-  return { run, last, log, moment, pace, setPace, choose, hurry, rush, begin, leave };
+  return { run, book, turnOver, last, log, moment, pace, setPace, choose, hurry, rush, begin, leave };
 }

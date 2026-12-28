@@ -24,20 +24,30 @@
  *     weaken   { why, power }                  you lose Power
  *     afflict  { why }                         'toxic' or 'vulnerable'
  *     fall     { who }
+ *     bloom    { value, bloomed, hits }       Gil's blade, before the first round
+ *     shell    { why, n }                     Crocagator's shell takes this one
+ *     revive   { n, power }                   Shiva gets up again
  */
+
+import { has } from '../data/heroes.js';
 
 /** 1 in 4 for all of these, as a die with 4 sides. */
 const QUARTER = 4;
 const HALF = 2;
 const CHAOS = 8;
 
-export const heroPower = ({ hero, withered }) => Math.max(1, hero.power - hero.weakened - withered);
+/** What Gil has more at his last Heart, what his blade needs, and what a second life brings. */
+export const LAST_STAND = 50;
+const THORNS = 4;
+const SECOND_LIFE = { hearts: 3, power: 30 };
+
+export const heroPower = ({ hero, withered }) => Math.max(1, hero.power - hero.weakened - withered + (hero.hearts === 1 && has(hero.id, 'last_stand') ? LAST_STAND : 0));
 export const enemyPower = ({ enemy }) => enemy.power + (enemy.ability.id === 'rage' && enemy.hearts === 1 ? enemy.ability.power : 0);
 
 /** `hero` is { power, hearts, full?, toxic?, immune? }, `enemy` a fight from data/swamp.js. Immune is to poison and toxic. */
 export function startFight(hero, enemy) {
   return {
-    hero: { id: hero.id ?? null, power: hero.power, hearts: hero.hearts, full: hero.full ?? hero.hearts, toxic: Boolean(hero.toxic), immune: Boolean(hero.immune), weakened: 0 },
+    hero: { id: hero.id ?? null, power: hero.power, hearts: hero.hearts, full: hero.full ?? hero.hearts, toxic: Boolean(hero.toxic), immune: Boolean(hero.immune), shell: Boolean(hero.shell), risen: Boolean(hero.risen), weakened: 0 },
     enemy: { ...enemy, full: enemy.hearts, rose: false },
     round: 0,
     withered: 0,
@@ -48,17 +58,22 @@ export function startFight(hero, enemy) {
 }
 
 /** Plays one round and changes `fight`. `roll(sides)` rolls one die, and `tell(beat)` hears what happens. */
-export function fightRound(fight, roll, tell) {
+export const fightRound = (fight, roll, tell) => play(fight, roll, tell);
+/** Gil's blade, instead of waiting for the first blow. `bloomed` is how many flowers opened in this run. */
+export const drawBlade = (fight, bloomed, roll, tell) => play(fight, roll, tell, bloomed);
+
+function play(fight, roll, tell, blade = null) {
   if (fight.result) throw new Error('This fight is over.');
   const { hero, enemy } = fight;
   const { ability } = enemy;
-  fight.round += 1;
+  if (blade === null) fight.round += 1;
 
   const beat = tell ? (type, more) => tell({ type, round: fight.round, hearts: [hero.hearts, enemy.hearts], ...more }) : () => {};
   const lose = (who, why, n = 1) => {
     const side = who === 'hero' ? hero : enemy;
     const gone = Math.min(n, side.hearts);
     if (!gone) return;
+    if (who === 'hero' && hero.shell) { hero.shell = false; beat('shell', { why, n: gone }); return; }
     side.hearts -= gone;
     beat('lose', { who, why, n: gone });
   };
@@ -108,6 +123,7 @@ export function fightRound(fight, roll, tell) {
 
   const heroHits = (value) => {
     lose('enemy', 'attack');
+    if (has(hero.id, 'leech') && hero.hearts < hero.full && check('leech', QUARTER)) { hero.hearts += 1; beat('gain', { who: 'hero', why: 'leech', n: 1 }); }
     if (ability.id === 'thorns' && value <= ability.upTo) lose('hero', 'thorns');
     if (ability.id === 'acid' && check('acid', QUARTER)) lose('hero', 'acid');
     if (ability.id === 'backlash' && check('backlash', QUARTER, enemy.full - enemy.hearts)) lose('hero', 'backlash');
@@ -147,6 +163,36 @@ export function fightRound(fight, roll, tell) {
     if (hero.toxic && hero.hearts && check('toxic', QUARTER)) lose('hero', 'toxic');
   };
 
+  /** Over, one way or the other. True if it is. */
+  const isOver = () => {
+    if (!hero.hearts && has(hero.id, 'second_life') && !hero.risen) {
+      hero.risen = true;
+      hero.hearts = SECOND_LIFE.hearts;
+      hero.power += SECOND_LIFE.power;
+      fight.revived = SECOND_LIFE.power;
+      beat('revive', { n: SECOND_LIFE.hearts, power: SECOND_LIFE.power });
+      // It fell in the same moment. Now somebody stands there to see it.
+      if (!enemy.hearts) enemyFalls();
+      if (!hero.hearts) return isOver();
+    }
+    if (!hero.hearts) { fight.result = 'lost'; fight.calls = null; beat('fall', { who: 'hero' }); } else if (!enemy.hearts) fight.result = 'won';
+    return Boolean(fight.result);
+  };
+
+  if (blade !== null) {
+    const value = roll(QUARTER);
+    const hits = value + blade >= THORNS;
+    beat('bloom', { value, bloomed: blade, hits });
+    if (hits) lose('enemy', 'bloom', 2);
+    if (!enemy.hearts) enemyFalls();
+    isOver();
+    return fight;
+  }
+  if (fight.round === 1 && has(hero.id, 'gale') && check('gale', QUARTER)) {
+    lose('enemy', 'gale', 2);
+    if (!enemy.hearts) { enemyFalls(); if (isOver()) return fight; }
+  }
+
   let hit = attack();
   while (!hit.winner) hit = attack();
   if (hit.winner === 'enemy') enemyHits(hit.heavy);
@@ -154,8 +200,6 @@ export function fightRound(fight, roll, tell) {
 
   if (hero.hearts && !enemy.hearts) enemyFalls();
   if (hero.hearts && enemy.hearts) afterRound();
-
-  if (!hero.hearts) { fight.result = 'lost'; fight.calls = null; beat('fall', { who: 'hero' }); }
-  else if (!enemy.hearts) fight.result = 'won';
+  isOver();
   return fight;
 }

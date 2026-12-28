@@ -7,9 +7,9 @@
 import { ITEMS } from '../../data/items.js';
 import { assetUrl } from '../../../utils/assets.js';
 import { enemyArt, floats, heroArt, itemArt, kitArt, TURNED } from '../art.js';
-import { LOOKS } from '../looks.js';
+import { HERO_LOOKS, LOOKS } from '../looks.js';
 import { placeOf } from '../moments.js';
-import { EFFECTS } from './effects.js';
+import { EFFECTS, HERO_EFFECTS } from './effects.js';
 import { bind, buffer, clamp, ease, mix, program, texture } from './gl.js';
 import { ringIn } from './layout.js';
 import { turned } from './metal.js';
@@ -150,7 +150,8 @@ export function makeCave(gl, world, metal, tools) {
     const toxic = scene ? scene.now.toxic : fight.hero.toxic;
 
     // The camera leans towards whoever strikes, and comes closer for the great moments.
-    const lean = poses.hero.go * 0.4 - poses.enemy.go * 0.4 + (scene?.cut && scene.type !== 'hit' ? 0.5 * gloom : 0);
+    const isHeros = ['stand', 'revive'].includes(scene?.type);
+    const lean = poses.hero.go * 0.4 - poses.enemy.go * 0.4 + (scene?.cut && scene.type !== 'hit' ? (isHeros ? -0.5 : 0.5) * gloom : 0);
     const zoom = style.zoom * (1 + 0.22 * (1 - ease(0, 0.6, open)) + 0.05 * gloomOf(scene, now)) * (isTall ? 1 : 1);
     const scale = Math.max(width / 1600, height / 900) * zoom;
     const half = [width / 1600 / scale / 2, height / 900 / scale / 2];
@@ -189,7 +190,7 @@ export function makeCave(gl, world, metal, tools) {
     const small = { spot, things, item: itemArt, kit: kitArt };
 
     const day = mix(0.55, 1, night);
-    const look = LOOKS[why_(scene?.why)] ?? LOOKS[scene?.cut];
+    const look = LOOKS[why_(scene?.why)] ?? LOOKS[scene?.cut] ?? HERO_LOOKS[scene?.why];
     const hot = hex(look?.color ?? '#ffb060');
     const shared = { time, light: crystal, tint: style.tint.map((c) => c * mix(0.78, 1, night)), hot };
     const rimHero = style.light.map((c, i) => c * [0.95, 0.86, 0.66][i] * (0.55 + 0.35 * day));
@@ -258,6 +259,12 @@ export function makeCave(gl, world, metal, tools) {
     const from = { ...enemy, y: enemy.y - enemy.up };
     const effect = (id, more = {}) => EFFECTS[id]?.(small, { p, from, to: hero, time, ...more });
 
+    // What the hero does goes the other way.
+    const own = (id, more = {}) => HERO_EFFECTS[id]?.(small, { p, from: hero, to: from, time, ...more });
+    if (type === 'leech' || type === 'shell' || type === 'bloom') own(type, { hits: scene.hits });
+    if (type === 'stand') own('last_stand');
+    if (type === 'revive') own('second_life');
+    if (type === 'dice' && why === 'gale' && scene.hits) own('gale', { p: clamp((now - 520) / (scene.ms - 520)) });
     if (type === 'verdict' && why === 'first_strike') effect('first_strike');
     if (type === 'hit') {
       const one = side === 'enemy' ? enemy : hero;
@@ -278,7 +285,8 @@ export function makeCave(gl, world, metal, tools) {
         spot({ x: x + Math.cos(turn) * far, y: y + Math.sin(turn) * far + fly * fly * 40, w: one.h * (0.05 + 0.05 * r), h: 4, turn, color: [1, 0.80, 0.45].map((c) => c * 1.5 * (1 - ease(0.35, 1, fly))), shape: 3, add: true });
       }
     }
-    if (type === 'hurt' || type === 'weaken') effect(why_(why));
+    if (type === 'hurt' && side === 'enemy') own(why === 'gale' ? 'gale' : 'none');
+    else if (type === 'hurt' || type === 'weaken') effect(why_(why));
     if (type === 'afflict') effect(why);
     if (type === 'rage') effect('rage');
     if (type === 'gain') effect(why === 'rise' ? 'rise' : 'regrow');

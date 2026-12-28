@@ -21,15 +21,16 @@ export function followUp(fight, roll) {
 /** { item, n }. The higher die for risking the Toxic Bog comes with Explore. */
 export const rollDrop = ({ item, n, d }, roll) => ({ item, n: n ?? roll(d) });
 
-/** A whole fight with everything that follows it, for tests and for measuring. Returns the Hearts left, 0 if you lost. */
+/** A whole fight with everything that follows it, for tests and for measuring. `hero` is that of startFight. Returns the Hearts left, 0 if you lost. */
 export function playFight(hero, enemy, roll, tell) {
-  let { power, hearts, toxic } = hero;
+  let { power, hearts, toxic, shell, risen } = hero;
   for (let next = enemy; next;) {
-    const fight = startFight({ power, hearts, toxic }, next);
+    const fight = startFight({ ...hero, power, hearts, toxic, shell, risen }, next);
     while (!fight.result) fightRound(fight, roll, tell);
     if (fight.result === 'lost') return 0;
     hearts = fight.hero.hearts;
-    power -= fight.withered;
+    ({ shell, risen } = fight.hero);
+    power += (fight.revived ?? 0) - fight.withered;
     next = followUp(fight, roll);
     toxic = Boolean(next) && fight.hero.toxic;
   }

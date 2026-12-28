@@ -11,7 +11,9 @@ import { SPEEDS } from '../save/device.js';
 import { Carved, Medal, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
 import { ICONS, LOOKS } from './looks.js';
-import { Hearts, Power, Toxic, Vulnerable } from './Parts.jsx';
+import { choices } from '../rules/run.js';
+import { isBlow } from './moments.js';
+import { Hearts, Power, State, Toxic, Vulnerable } from './Parts.jsx';
 import { lying, standing } from './scenes.js';
 import { OPENING } from './stage/cave.js';
 import { ringIn } from './stage/layout.js';
@@ -20,6 +22,7 @@ import { aloud, blows, shortName } from './words.js';
 
 /** The breath between two rounds. */
 const BREATH = 340;
+const HERO_CUTS = { last_stand: 'Last Stand', second_life: 'Second Life' };
 /** An ability has one name, whichever of its dice is rolling. */
 const abilityOf = (why) => (why === 'overgrowth_heal' ? 'overgrowth' : why);
 
@@ -51,7 +54,7 @@ const Log = ({ log, onClose }) => (
       {log.map((entry) => {
         const { attack, lines } = blows(entry);
         const { fight } = entry.before;
-        return <li key={`${entry.before.wins}-${fight.round}`}><b>{shortName(fight.enemy.name)}, round {fight.round + 1}</b><span className={attack.winner === 'hero' ? 'is-won' : 'is-lost'}>{attack.mine.value} : {attack.theirs.value}</span><p>{lines.join(' ')}</p></li>;
+        return <li key={`${entry.before.wins}-${fight.round}-${entry.choice}`}><b>{shortName(fight.enemy.name)}, round {fight.round + 1}</b>{attack && <span className={attack.winner === 'hero' ? 'is-won' : 'is-lost'}>{attack.mine.value} : {attack.theirs.value}</span>}<p>{lines.join(' ')}</p></li>;
       })}
     </ol>
   </Panel>
@@ -69,16 +72,19 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, r
   const fresh = fight.round === 0 && !scene;
 
   /** The last round of this fight. After an ambush the last round was somebody else's. */
-  const round = last?.choice === 'attack' && fight.round > 0 ? blows(last) : null;
-  const came = last?.choice === 'attack' && fight.round === 0;
-  const roll = scene ? scene.roll : round && lying(round.attack);
+  const isMine = isBlow(last?.choice) && last.before.wins === run.wins;
+  const round = isMine && (fight.round > 0 || last.choice === 'bloom') ? blows(last) : null;
+  const came = isBlow(last?.choice) && !isMine;
+  const roll = scene ? scene.roll : round?.attack && lying(round.attack);
   const say = scene?.say || (scene ? '' : round ? round.lines.slice(-2).join(' ') : came ? blows(last).lines.at(-1) : `${name} attacks!`);
 
+  /** Gil may draw his blade first. That is a choice, so the fight waits for it. */
+  const canDraw = choices(run).includes('bloom');
   useEffect(() => {
-    if (pace.byHand || moment) return undefined;
+    if (pace.byHand || moment || canDraw) return undefined;
     const timer = setTimeout(() => choose('attack'), (fight.round ? BREATH : OPENING) / pace.speed);
     return () => clearTimeout(timer);
-  }, [pace, moment, choose, fight.round]);
+  }, [pace, moment, choose, fight.round, canDraw]);
 
   const why = scene?.why && abilityOf(scene.why);
   const loses = (side) => (scene && ['hit', 'hurt'].includes(scene.type) && scene.side === side ? scene.n : 0);
@@ -92,7 +98,7 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, r
     <div className="fi-page" data-scene={scene?.type} data-why={scene?.why} style={{ '--ms': `${moment?.ms ?? 0}ms`, '--x': `${ring.medals.x}px`, '--y': `${ring.medals.y}px`, '--heart': `${heart}px` }}>
       <header>
         <Plate who="mine" name={HEROES[run.hero].name} hearts={now.mine} full={HEROES[run.hero].hearts} power={now.power} lost={loses('hero')} size={letters}>
-          {(now.toxic || now.vulnerable || run.vulnerable) && <>{now.toxic && <Toxic />}{(now.vulnerable || run.vulnerable) && <Vulnerable />}</>}
+          {(now.toxic || now.vulnerable || run.vulnerable || fight.hero.shell) && <>{fight.hero.shell && scene?.type !== 'shell' && <State kind="shell" title="Takes the first blow of a fight for you">Shell</State>}{now.toxic && <Toxic />}{(now.vulnerable || run.vulnerable) && <Vulnerable />}</>}
         </Plate>
         <Plate who="theirs" name={isNarrow || isLow ? name : enemy.name} hearts={now.theirs} full={enemy.full} power={now.against} lost={loses('enemy')} gained={scene?.type === 'gain' ? scene.n : 0} size={letters} />
       </header>
@@ -113,11 +119,14 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, r
           <div><Carved as="h3" size={isNarrow || isLow ? 19 : 25}>{nameOf(ability.id)}</Carved><p>{says(ability)}</p></div>
           <p className="fi-say" key={say}>{say}</p>
         </Panel>
-        <Plaque color="red" size={isNarrow || isLow ? 22 : 28} className={`is-main${pace.byHand ? '' : ' is-away'}`} aria-hidden={!pace.byHand} tabIndex={pace.byHand ? 0 : -1} aria-disabled={Boolean(moment)} onClick={() => choose('attack')}>Attack</Plaque>
+        <div className={`fi-hand${pace.byHand || canDraw ? '' : ' is-away'}`} aria-hidden={!pace.byHand && !canDraw}>
+          {canDraw && <Plaque color="green" size={isNarrow || isLow ? 18 : 22} aria-disabled={Boolean(moment)} onClick={() => choose('bloom')}>Draw the blade</Plaque>}
+          <Plaque color="red" size={isNarrow || isLow ? 22 : 28} className="is-main" tabIndex={pace.byHand || canDraw ? 0 : -1} aria-disabled={Boolean(moment)} onClick={() => choose('attack')}>Attack</Plaque>
+        </div>
       </footer>
-      <p className="ad-hide" aria-live="polite">{moment ? '' : round ? aloud({ title: `${round.attack.mine.value} against ${round.attack.theirs.value}`, lines: round.lines }) : `${say} ${nameOf(ability.id)}.`}</p>
+      <p className="ad-hide" aria-live="polite">{moment ? '' : round ? aloud({ title: round.attack ? `${round.attack.mine.value} against ${round.attack.theirs.value}` : name, lines: round.lines }) : `${say} ${nameOf(ability.id)}.`}</p>
 
-      {scene?.cut && <div className="fi-cut" key={`c${scene.i}`} aria-hidden="true"><Carved size={isNarrow ? 50 : isLow ? 54 : 104}>{nameOf(scene.cut)}</Carved></div>}
+      {scene?.cut && <div className="fi-cut" key={`c${scene.i}`} aria-hidden="true"><Carved size={isNarrow ? 50 : isLow ? 54 : 104}>{nameOf(scene.cut) ?? HERO_CUTS[scene.cut]}</Carved></div>}
       {fresh && <div className="fi-cut is-arrival" aria-hidden="true" style={{ '--ms': `${OPENING / pace.speed}ms` }}><Carved size={isNarrow ? 40 : isLow ? 44 : 84}>{name}</Carved></div>}
       {showLog && <Log log={log} onClose={() => setShowLog(false)} />}
     </div>

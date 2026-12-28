@@ -19,7 +19,8 @@ const step = (run, choice, ...dice) => {
   roll.done();
   return next;
 };
-const inZone = (id, more = {}) => ({ ...newRun('gil'), level: Number(id[0]), zone: id[1], seen: [id], ...more });
+/** Nobody's passives, so that only the find itself rolls dice. */
+const inZone = (id, more = {}) => ({ ...newRun('gil'), hero: 'nobody', level: Number(id[0]), zone: id[1], seen: [id], ...more });
 /** Rolls Explore, with a passive that does nothing, and then this one of the six. */
 const PASSIVE = { A: [2, 2], B: [4, 4], C: [4, 4] };
 const explore = (id, pick, dice = [], more = {}) => step(inZone(id, more), 'roll', [3, 2], PASSIVE[id[1]], [6, pick], ...dice);
@@ -54,7 +55,7 @@ test('a reroll takes back a roll, but never one that led to a fight', () => {
   let beats;
   ({ run, beats } = step(run, 'reroll', [3, 3], [6, 5], [100, 80]));
   assert.deepEqual([run.haul, run.luck, choices(run)], [{ motes: 80 }, 0, ['roll']]);
-  assert.deepEqual(beats[0], { type: 'reroll', choice: 'roll', left: 0 });
+  assert.deepEqual(beats[0], { type: 'reroll', choice: 'roll', cost: 'luck' });
   const { run: met } = step(inZone('1A', { luck: 1 }), 'roll', [3, 1], [3, 1]);
   assert.deepEqual([met.undo, choices(met)], [null, ['attack']]);
 });

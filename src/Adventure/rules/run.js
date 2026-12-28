@@ -12,7 +12,8 @@
  *            'advance'  the next level. After level 5 that is the temple
  *            'home'     go home with everything you found
  *            'trader'   back to a trader you met on this level
- *            'reroll'   once more, what you just rolled. Never a fight
+ *            'reroll'   once more, what you just rolled. Never a fight. 'sacrifice' is the same, for a Heart instead of luck
+ *            'bloom'    Gil's blade, before a fight. 'whirl'    Tornado Werewolf's wind, over what is left of a zone
  *            an answer  while something is asked: see data/asks.js
  *
  *   run = { hero, power, hearts, full, vulnerable, level, zone, slots, done, clear, cleared, fallen, seen, fight, ask, haul, wins, end, ... }
@@ -27,6 +28,7 @@
  *     ask     a question that waits for an answer: { kind, ... }
  *     end     null, 'temple', 'home' or 'lost', and `why` if you did not choose it: 'detour' or 'catastrophe'. A lost run has lost its haul, and keeps it in `lost` to show it
  *     undo    { choice, run }, how it was before the last roll, if you can roll it again
+ *     used    what you can only do once: { bloom, whirl, rise }. `bloomed` flowers of Gil's, `shell` whether the armor is on, `won` levels you won a fight on
  *     luck, nextTreasure, toxicNext, immune, vaccine, mustFight, mustStay, shuffle, abnormal, foresight, traders, prizes, wax, taming, tamed, stash, bonus
  *             what lasts: see rules/events.js, which sets most of them
  *
@@ -36,19 +38,19 @@
  */
 
 import { TEMPLE_CHEST } from '../data/finds.js';
-import { HEROES, powerAt } from '../data/heroes.js';
+import { HEROES, has, powerAt } from '../data/heroes.js';
 import { LEVELS, ZONES } from '../data/swamp.js';
 import { followUp, rollDrop, rollEnemy } from './encounters.js';
 import { answers, eventsFor } from './events.js';
-import { fightRound, startFight } from './fight.js';
+import { drawBlade, fightRound, startFight } from './fight.js';
 
 export const KINDS = ['fight', 'explore', 'treasure'];
 export const TEMPLE = LEVELS + 1;
 
-/** `kept` is what stays between runs: { taming, tamed, stash, bonus }. */
-export const newRun = (hero, level = 1, { taming = {}, tamed = [], stash = null, bonus = 0 } = {}) => ({
+/** The last part is what stays between runs, see rules/book.js. */
+export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], stash = null, bonus = 0 } = {}) => ({
   hero,
-  power: powerAt(hero, level),
+  power,
   hearts: HEROES[hero].hearts + bonus,
   full: HEROES[hero].hearts,
   vulnerable: false,
@@ -69,6 +71,7 @@ export const newRun = (hero, level = 1, { taming = {}, tamed = [], stash = null,
   wins: 0,
   end: null,
   why: null,
+  news: null,
   undo: null,
   luck: 0,
   nextTreasure: null,
@@ -86,6 +89,10 @@ export const newRun = (hero, level = 1, { taming = {}, tamed = [], stash = null,
   taming: { ...taming },
   tamed: [...tamed],
   stash,
+  used: {},
+  bloomed: 0,
+  shell: has(hero, 'shell'),
+  won: [],
 });
 
 export const zoneId = (run) => `${run.level}${run.zone}`;
@@ -94,26 +101,32 @@ export const tableOf = (run) => run.as ?? zoneId(run);
 export const unseen = (run, level = run.level) => ZONES.filter((zone) => !run.seen.includes(`${level}${zone}`));
 const tradersHere = (run) => run.traders.filter((id) => id[0] === String(run.level));
 const canReroll = (run) => Boolean(run.undo) && run.luck > 0;
+const canSacrifice = (run) => Boolean(run.undo) && has(run.hero, 'sacrifice') && run.undo.run.hearts > 1;
+/** Shiva does not walk away from a level without a fight won. */
+export const mayAdvance = (run) => run.level === 0 || !has(run.hero, 'proud') || run.won.includes(run.level);
 
 export function choices(run) {
   if (run.end) return [];
-  if (run.fight) return ['attack'];
-  const again = canReroll(run) ? ['reroll'] : [];
+  if (run.fight) return ['attack', ...(has(run.hero, 'bloom') && !run.used.bloom && run.fight.round === 0 ? ['bloom'] : [])];
+  const again = [...(canReroll(run) ? ['reroll'] : []), ...(canSacrifice(run) ? ['sacrifice'] : [])];
   if (run.ask) return [...answers(run), ...again];
   if (run.level === 0) return ['advance'];
   const trader = tradersHere(run).length ? ['trader'] : [];
-  if (!run.clear) return ['roll', ...trader, ...again];
+  const whirl = has(run.hero, 'whirl') && !run.used.whirl ? ['whirl'] : [];
+  if (!run.clear) return ['roll', ...whirl, ...trader, ...again];
   const across = unseen(run).length ? ['across'] : [];
   if (run.mustStay && across.length) return [...across, ...trader, ...again];
-  return [...across, 'advance', 'home', ...trader, ...again];
+  return [...across, ...(mayAdvance(run) ? ['advance'] : []), 'home', ...trader, ...again];
 }
 
 export function act(before, choice, roll) {
   if (!choices(before).includes(choice)) throw new Error(`You cannot choose "${choice}" now.`);
-  if (choice === 'reroll') {
+  if (choice === 'reroll' || choice === 'sacrifice') {
     const { undo, luck } = before;
-    const { run, beats } = act({ ...structuredClone(undo.run), luck: luck - 1, undo: null }, undo.choice, roll);
-    return { run, beats: [{ type: 'reroll', choice: undo.choice, left: luck - 1 }, ...beats] };
+    const was = structuredClone(undo.run);
+    const again = choice === 'reroll' ? { ...was, luck: luck - 1 } : { ...was, hearts: was.hearts - 1 };
+    const { run, beats } = act({ ...again, undo: null }, undo.choice, roll);
+    return { run, beats: [{ type: 'reroll', choice: undo.choice, cost: choice === 'reroll' ? 'luck' : 'heart' }, ...beats] };
   }
   const run = structuredClone(before);
   run.undo = null;
@@ -133,6 +146,7 @@ export function act(before, choice, roll) {
     run.clear = how;
     run.cleared[zoneId(run)] = how;
     beat('clear', { how });
+    if (has(run.hero, 'shell') && !run.shell && events.chance(4, 'shell')) { run.shell = true; beat('gift', { what: 'shell' }); }
   };
   /** Whatever was going on is over, unless it waits for an answer or a fight. */
   const settle = () => {
@@ -157,11 +171,13 @@ export function act(before, choice, roll) {
     if (run.shuffle) { run.slots = KINDS.map(() => KINDS[roll(KINDS.length) - 1]); run.shuffle = false; }
     if (run.abnormal) { run.as = `${LEVELS}${run.zone}`; run.abnormal = false; }
     beat('enter', { level, zone: run.zone, slots: run.slots, as: run.as });
+    if (has(run.hero, 'climber') && level !== before.level) events.apply({ power: 10 });
+    if (has(run.hero, 'cultivate') && !run.bloomed && events.chance(4, 'cultivate')) { run.bloomed = 1; beat('gift', { what: 'bloom' }); events.treasure(tableOf(run), 'bloom'); }
   };
   /** `then` is what winning is good for, besides the drop: see rules/events.js. */
   const meet = (enemy, { toxic = false, follows = false, then = null } = {}) => {
     run.fight = {
-      ...startFight({ id: run.hero, power: run.power + (run.vaccine && enemy.viralphage ? 50 : 0), hearts: run.hearts, full: run.full, toxic: toxic || (run.toxicNext && !run.immune), immune: run.immune }, enemy),
+      ...startFight({ id: run.hero, power: run.power + (run.vaccine && enemy.viralphage ? 50 : 0), hearts: run.hearts, full: run.full, toxic: toxic || (run.toxicNext && !run.immune), immune: run.immune, shell: run.shell, risen: run.used.rise }, enemy),
       then,
     };
     run.toxicNext = false;
@@ -172,7 +188,16 @@ export function act(before, choice, roll) {
 
   const attack = () => {
     const { fight } = run;
-    fightRound(fight, roll, (heard) => beats.push(heard));
+    const tell = (heard) => beats.push(heard);
+    if (choice === 'bloom') { run.used.bloom = true; drawBlade(fight, run.bloomed, roll, tell); } else fightRound(fight, roll, tell);
+    run.shell = fight.hero.shell;
+    if (fight.revived) {
+      // The second life costs two stacks, and its Power stays.
+      run.power += fight.revived;
+      run.used.rise = true;
+      fight.revived = 0;
+      events.loseStacks(2);
+    }
     if (!fight.result) return;
     run.hearts = fight.hero.hearts;
     run.power = Math.max(1, run.power - fight.withered);
@@ -180,6 +205,7 @@ export function act(before, choice, roll) {
     if (fight.result === 'lost') { finish('lost'); return; }
 
     run.wins += 1;
+    if (!run.won.includes(run.level)) run.won.push(run.level);
     run.fallen = { ...run.fallen, [zoneId(run)]: fight.enemy.name };
     run.fight = null;
     const { drop } = fight.enemy;
@@ -209,14 +235,18 @@ export function act(before, choice, roll) {
     settle();
   };
 
-  if (choice === 'attack') attack();
+  if (choice === 'attack' || choice === 'bloom') attack();
   else if (run.ask) { events.answer(choice); settle(); } else if (choice === 'roll') rollZone();
   else if (choice === 'across') enter(run.level);
   else if (choice === 'advance') enter(run.level + 1);
   else if (choice === 'home') finish('home');
-  else if (choice === 'trader') events.visit(tradersHere(run).at(-1));
+  else if (choice === 'whirl') {
+    run.used.whirl = true;
+    run.slots.forEach((what, slot) => { if (!run.done.includes(slot) && events.chance(2, 'whirl', 1, { slot, what })) run.done.push(slot); });
+    if (run.done.length === run.slots.length) clearZone('full');
+  } else if (choice === 'trader') events.visit(tradersHere(run).at(-1));
 
   // You can take a roll back, but never one that led to a fight, and not the end of a run.
-  if (!run.fight && !run.end && choice !== 'attack' && beats.length) run.undo = { choice, run: { ...structuredClone(before), undo: null } };
+  if (!run.fight && !run.end && !['attack', 'bloom'].includes(choice) && beats.length) run.undo = { choice, run: { ...structuredClone(before), undo: null } };
   return { run, beats };
 }

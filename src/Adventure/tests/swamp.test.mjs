@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { ABILITY_IDS, says } from '../data/abilities.js';
 import { FINDS, PASSIVES, PRIZES, TEMPLE_CHEST } from '../data/finds.js';
-import { HEROES } from '../data/heroes.js';
+import { HEROES, PASSIVES as HERO_PASSIVES } from '../data/heroes.js';
 import { ITEMS, amount } from '../data/items.js';
 import { FIGHTS } from '../data/swamp.js';
 
@@ -143,6 +143,15 @@ test('every hero has the Hearts and Power of the sheet', () => {
   const found = [...sheet.matchAll(/^- \*\*(.+)\*\*: (\d) Hearts, Power by level ([\d, ]+)$/gm)].map(([, name, hearts, power]) => ({ name, hearts: Number(hearts), power: power.split(', ').map(Number) }));
   assert.equal(found.length, 5);
   assert.deepEqual(Object.values(HEROES), found);
+});
+
+test('every passive of every hero is one of the sheet, word for word', () => {
+  const heroes = [...sheet.slice(sheet.indexOf('## Heroes'), sheet.indexOf('## Difficulty')).matchAll(/^- \*\*(.+)\*\*.*\n((?: {2}- .+\n?)+)/gm)];
+  assert.equal(heroes.length, 5);
+  for (const [, name, lines] of heroes) {
+    const id = Object.keys(HEROES).find((key) => HEROES[key].name === name);
+    assert.deepEqual(HERO_PASSIVES[id].map(({ sheet: words }) => words), lines.trim().split('\n').map((line) => line.replace(/^\s*- /, '').trim()), name);
+  }
 });
 
 test('every ability is used, and says what it does', () => {

@@ -78,7 +78,7 @@
 .fi-page > footer { position: absolute; inset: auto 22px 14px; display: grid; grid-template-columns: 1fr minmax(0, 620px) 1fr; gap: 16px; align-items: end; }
 .fi-tools { display: flex; gap: 6px; }
 .fi-tools .kt-carved { transform: translateY(-1px); }
-.fi-page > footer > .kt-plaque { justify-self: end; min-width: 170px; min-height: 66px; } .fi-page .is-away { visibility: hidden; }
+.fi-hand { justify-self: end; display: grid; gap: 8px; justify-items: stretch; } .fi-hand > .is-main { min-width: 170px; min-height: 66px; } .fi-page .is-away { visibility: hidden; }
 .fi-ability { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: center; padding: 6px 16px 8px 12px; transition: box-shadow .2s; }
 .fi-ability > div { display: grid; gap: 6px; justify-items: start; }
 .fi-ability p { font-size: 17px; line-height: 1.22; text-shadow: 0 1px 2px #000; }
@@ -107,7 +107,7 @@
   .fi-page > header { inset: 10px 8px auto; } .fi-plate { gap: 5px; flex-direction: column !important; align-items: flex-start; } .fi-plate.is-theirs { align-items: flex-end; }
   .fi-plate > div { gap: 5px; } .fi-plate > .ad-power { order: 2; width: 50px !important; height: 50px !important; }
   .fi-page > footer { inset: auto 8px 8px; grid-template-columns: 1fr; gap: 6px; }
-  .fi-page > footer > .kt-plaque { grid-row: 2; justify-self: stretch; min-height: 50px; } .fi-page .is-away { display: none; }
+  .fi-hand { grid-row: 2; justify-self: stretch; display: flex; } .fi-hand > .kt-plaque { flex: 1; min-width: 0; min-height: 50px; padding: 0 4px; } .fi-page .is-away { display: none; }
   .fi-tools { justify-content: center; gap: 12px; grid-row: 3; } .fi-tools .kt-round { width: 42px; height: 42px; }
   .fi-ability { padding: 3px 8px 5px 6px; gap: 0 9px; } .fi-ability p { font-size: 15.500px; line-height: 1.16; } .fi-ability > div { gap: 3px; } .fi-say { margin-top: 2px !important; padding-top: 3px; }
   .fi-cut { top: 27%; } .fi-cut.is-arrival { bottom: 33%; }
@@ -116,7 +116,7 @@
 @media (max-height: 479px) {
   .fi-page > header { inset: 8px 12px auto; } .fi-plate { gap: 8px; } .fi-plate > div { gap: 4px; }
   .fi-page > footer { inset: auto 10px 6px; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; } .fi-tools { gap: 2px; } .fi-tools .kt-round { width: 36px; height: 36px; }
-  .fi-page > footer > .kt-plaque { min-width: 0; min-height: 44px; } .fi-page .is-away { display: none; }
+  .fi-hand { display: flex; gap: 4px; } .fi-hand > .kt-plaque { min-width: 0; min-height: 44px; padding: 0 4px; } .fi-page .is-away { display: none; }
   .fi-ability { grid-template-columns: auto auto 1fr; padding: 0 8px; gap: 0 10px; } .fi-ability > div > p { display: none; } .fi-say { grid-column: 3; border: 0; text-align: left; margin: 0 !important; padding: 0; font-size: 15px !important; }
   .fi-cut { top: 24%; } .fi-cut.is-arrival { bottom: 30%; }
   .fi-log { top: 10px; bottom: 74px; }

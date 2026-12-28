@@ -1,14 +1,33 @@
 import { useMemo, useState } from 'react';
-import { HEROES, powerAt, topLevel } from '../data/heroes.js';
-import { Carved, Plaque, Round } from './kit/Kit.jsx';
+import { HEROES, PASSIVES, expFor } from '../data/heroes.js';
+import { HERO_IDS, standing } from '../rules/book.js';
+import { Carved, Medal, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
+import { HERO_ICONS, HERO_LOOKS } from './looks.js';
 import { Hearts, Power } from './Parts.jsx';
 import { onScreen, pickSpots, restToPick } from './stage/layout.js';
 
+const WHY_NOT = { went: 'has climbed in this cycle', out: 'was knocked out, and sits this cycle out' };
+
+/** What one can do, as medallions. Press one to read it. */
+function Passives({ hero, size }) {
+  const [open, setOpen] = useState(null);
+  const one = PASSIVES[hero][open];
+  return (
+    <div className="pk-passives">
+      {PASSIVES[hero].map(({ does, name }, i) => does && (
+        <button key={name} type="button" aria-label={name} aria-expanded={open === i} className={open === i ? 'is-open' : ''} onClick={() => setOpen(open === i ? null : i)}>
+          <Medal color={HERO_LOOKS[does].medal} size={size} className="fi-emblem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={HERO_ICONS[does]} /><path d={HERO_ICONS[does]} /></svg></Medal>
+        </button>
+      ))}
+      {one && <Panel className="pk-says"><Carved as="h3" size={24}>{one.name}</Carved><p>{one.says}</p></Panel>}
+    </div>
+  );
+}
+
 /** The front page: his clearing, with the five of them in it. The stage draws them, and these are the places you can press. */
-export default function HeroPick({ picked, setPicked, onPick, onBack }) {
+export default function HeroPick({ book, picked, setPicked, onPick, onCycle, onBack }) {
   const { width, height, isNarrow, isLow } = useScreen();
-  const [isGoing, setGoing] = useState(false);
   const places = useMemo(() => Object.entries(pickSpots(width, height)).map(([id, at]) => {
     const isPicked = id === picked;
     const { x, y, scale } = onScreen('start', isPicked ? at.front : at, width, height, restToPick(width, height));
@@ -16,19 +35,32 @@ export default function HeroPick({ picked, setPicked, onPick, onBack }) {
     return { id, isPicked, style: { left: x, top: y - tall, width: tall * 0.72, height: tall } };
   }), [picked, width, height]);
   const { name, hearts } = HEROES[picked];
+  const { level, power, exp } = book.heroes[picked];
+  const how = standing(book, picked);
+  const left = HERO_IDS.filter((id) => standing(book, id) === 'ready').length;
   return (
     <div className="pk-page">
-      <header><Round icon="back" label="Menu" onClick={onBack} /><Carved as="h1" size={isNarrow ? 58 : isLow ? 34 : 92}>The Swamp</Carved></header>
+      <header>
+        <Round icon="back" label="Menu" onClick={onBack} />
+        <Carved as="h1" size={isNarrow ? 58 : isLow ? 34 : 92}>The Swamp</Carved>
+        <div className="pk-cycle"><Round icon="book" label="This cycle, and everything brought home" onClick={onCycle} /><span>Cycle {book.cycle}<small>{left} left to climb</small></span></div>
+      </header>
       <div role="radiogroup" aria-label="Who climbs?">
-        {places.map(({ id, isPicked, style }) => <button key={id} type="button" role="radio" aria-checked={isPicked} aria-label={`${HEROES[id].name}, level ${topLevel(id)}, ${powerAt(id, topLevel(id))} Power`} className="pk-hero" style={style} onClick={() => setPicked(id)} />)}
+        {places.map(({ id, isPicked, style }) => <button key={id} type="button" role="radio" aria-checked={isPicked} aria-label={`${HEROES[id].name}, level ${book.heroes[id].level}, ${book.heroes[id].power} Power${WHY_NOT[standing(book, id)] ? `, ${WHY_NOT[standing(book, id)]}` : ''}`} className="pk-hero" style={style} onClick={() => setPicked(id)} />)}
       </div>
       <footer className="cl-bar pk-bar">
         <div className="cl-hero">
-          <Power value={powerAt(picked, topLevel(picked))} size={isLow ? 54 : isNarrow ? 66 : 78} />
-          <div><Carved as="h2" size={isNarrow || isLow ? 24 : 32}>{name}</Carved><span className="pk-level">Level {topLevel(picked)}</span><Hearts now={hearts} full={hearts} whose={name} /></div>
+          <Power value={power} size={isLow ? 54 : isNarrow ? 66 : 78} />
+          <div>
+            <Carved as="h2" size={isNarrow || isLow ? 24 : 32}>{name}</Carved>
+            <span className="pk-level">Level {level}<i aria-label={`${exp} of ${expFor(level)} EXP`} style={{ '--much': exp / expFor(level) }} />{exp}/{expFor(level)}</span>
+            <Hearts now={hearts + book.bonus} full={hearts} whose={name} />
+          </div>
         </div>
-        {!isNarrow && <p>Five levels, three zones on each, and a temple at the top. Go home whenever a zone is clear, or lose your last Heart and your haul with it.</p>}
-        <nav className="cl-actions"><Plaque color="red" size={isNarrow || isLow ? 24 : 30} className="is-main" disabled={isGoing} onClick={() => { setGoing(true); onPick(picked); }}>Climb</Plaque></nav>
+        <Passives key={picked} hero={picked} size={isLow ? 46 : isNarrow ? 50 : 64} />
+        <nav className="cl-actions">
+          {how === 'ready' ? <Plaque color="red" size={isNarrow || isLow ? 24 : 30} className="is-main" onClick={() => onPick(picked)}>Climb</Plaque> : <p className="pk-not">{name} {WHY_NOT[how]}.</p>}
+        </nav>
       </footer>
     </div>
   );

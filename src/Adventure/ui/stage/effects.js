@@ -231,3 +231,68 @@ export const EFFECTS = {
 };
 export const EFFECT_IDS = Object.keys(EFFECTS);
 
+/** What only a hero can do. Here `from` is the hero, and `to` the enemy. */
+export const HERO_EFFECTS = {
+  // Drops of light, out of the wound and home to her.
+  leech({ spot }, { p, from, to }) {
+    const a = chest(to, 0.5);
+    const b = chest(from, 0.6);
+    for (let i = 0; i < 26; i += 1) {
+      const t = clamp((p - chance(i) * 0.36) / 0.46);
+      if (t <= 0 || t >= 1) continue;
+      const at = thrown(a, b, t * t, from.h * (0.34 * chance(i + 7) - 0.04));
+      spot({ x: at.x, y: at.y + (chance(i + 2) - 0.5) * to.h * 0.36 * (1 - t), w: 10 + 11 * chance(i + 5), color: lit([1, 0.10, 0.22], 1.4 * Math.sin(Math.PI * t)), add: true });
+    }
+    spot({ ...b, w: from.h * 0.46, color: lit([1, 0.12, 0.24], 0.85 * ease(0.4, 0.7, p) * (1 - ease(0.82, 1, p))), add: true });
+  },
+  // A wind that has edges, round and round.
+  gale({ spot, things }, { p, to, time }) {
+    const much = inOut(p, 0.12, 0.8);
+    const b = chest(to, 0.5);
+    for (let i = 0; i < 9; i += 1) spot({ x: b.x + Math.cos(i * 2.1 + p * 9) * to.w * 0.10, y: to.y - to.h * (0.08 + i * 0.115), w: to.w * (0.34 + 0.05 * i), h: to.h * 0.13, turn: Math.sin(i) * 0.16 + (i % 2 ? Math.PI : 0), color: lit([0.62, 0.80, 1], 0.62 * much * (0.6 + 0.4 * Math.sin(time * 14 + i * 2))), shape: 6, add: true });
+    things(each(12, (i, r, q, s) => { const angle = r * 6.28 + p * 11; return { piece: i % 2 ? 'fern_green' : 'rose', flat: true, x: b.x + Math.cos(angle) * to.w * (0.34 + 0.3 * q), y: to.y - to.h * ((s + p * 0.8) % 1) + Math.sin(angle) * 14, w: 13 + 12 * q, turn: angle * 2, tone: [0.7, 0.75, 0.9, much] }; }));
+    spot({ x: to.x, y: to.y - 5, w: to.w * 0.7, h: to.h * 0.10, turn: p * 8, color: lit([0.5, 0.7, 1], 0.7 * much), shape: 2, soft: 0.3, add: true });
+  },
+  // Roses, and what they grow on.
+  bloom({ spot, things, item }, { p, from, to, hits }) {
+    const a = chest(from, 0.5);
+    const b = chest(to, 0.5);
+    const open = ease(0.05, 0.42, p) * (1 - ease(0.86, 1, p));
+    if (!hits) { things([{ src: item('red_flower'), flat: true, ...a, w: from.h * 0.34 * open, tone: [0.55, 0.5, 0.5, open] }]); return; }
+    things(each(7, (i, r, q) => ({ src: item('red_flower'), flat: true, x: mix(a.x, b.x, 0.12 + i * 0.13) + (r - 0.5) * 40, y: mix(a.y, b.y, 0.1 + i * 0.13) + (q - 0.5) * to.h * 0.42, w: to.h * (0.13 + 0.10 * r) * clamp(open * 2.2 - i * 0.16), turn: (r - 0.5) * 1.6, tone: [1, 1, 1, 1] })));
+    for (let i = 0; i < 9; i += 1) {
+      const t = clamp((p - 0.30 - i * 0.02) / 0.22);
+      if (t <= 0) continue;
+      const at = { x: mix(a.x, b.x, t), y: mix(a.y, b.y + (chance(i) - 0.5) * to.h * 0.6, t) };
+      const angle = Math.atan2(b.y - a.y, b.x - a.x) + (chance(i + 4) - 0.5) * 0.2;
+      const last = t >= 1 ? 1 - ease(0.62, 0.9, p) : 1;
+      spot({ ...at, w: to.h * 0.17, h: 8, turn: angle, color: [0.10, 0.16, 0.03, last], shape: 3 });
+      spot({ ...at, w: to.h * 0.16, h: 4, turn: angle, color: lit([1, 0.16, 0.12], 1.2 * last), shape: 3, add: true });
+    }
+    spot({ ...b, w: to.h * 0.5, color: lit([1, 0.12, 0.10], 0.9 * Math.exp(-(((p - 0.56) / 0.12) ** 2))), add: true });
+  },
+  // Plates of green horn, and then splinters.
+  shell({ spot }, { p, from }) {
+    const b = chest(from, 0.5);
+    const hold = 1 - ease(0.26, 0.36, p);
+    const away = ease(0.28, 1, p);
+    for (const [size, much] of [[0.62, 1], [0.56, 0.6]]) spot({ ...b, w: from.h * size, h: from.h * size * 1.05, color: lit([0.42, 1, 0.45], 1.2 * much * hold), shape: 2, soft: 0.12, add: true });
+    spot({ ...b, w: from.h * 0.6, color: lit([0.25, 0.8, 0.3], 0.6 * hold), add: true });
+    for (let i = 0; i < 20; i += 1) { const w = (i / 20) * 6.28 + chance(i) * 0.4; const d = from.h * (0.34 + 0.62 * away * (0.5 + 0.5 * chance(i + 3))); if (p > 0.26) spot({ x: b.x + Math.cos(w) * d, y: b.y + Math.sin(w) * d * 0.95 + away * away * 70, w: from.h * 0.055, h: 7, turn: w + away * 5, color: lit([0.55, 1, 0.5], 1.4 * (1 - away)), shape: 3, add: true }); }
+  },
+  // Gold, from the ground up: she is not done.
+  second_life({ spot, things }, { p, from }) {
+    const much = inOut(p, 0.2, 0.84);
+    things([{ piece: 'roots', flat: true, x: from.x, y: from.y - 2, w: from.w * 1.4 * ease(0, 0.4, p), h: from.h * 0.22 * ease(0, 0.4, p), tone: [1.1, 0.8, 0.4, 1 - ease(0.85, 1, p)] }]);
+    for (const [w, k] of [[0.8, 0.55], [0.4, 0.8]]) spot({ x: from.x, y: from.y - from.h * 0.62, w: from.w * w, h: from.h * 0.76, color: lit([1, 0.68, 0.20], k * much), shape: 5, seed: w * 9, add: true });
+    for (let i = 0; i < 26; i += 1) { const t = (chance(i) + p * 1.3) % 1; spot({ x: from.x + (chance(i + 5) - 0.5) * from.w * 1.2, y: from.y - t * from.h * 1.2, w: 6 + 8 * chance(i + 3), color: lit([1, 0.78, 0.35], much * Math.sin(t * Math.PI) * 1.5), add: true }); }
+    spot({ x: from.x, y: from.y - 5, w: from.w * mix(0.3, 1.5, ease(0.1, 0.6, p)), h: from.h * 0.2 * mix(0.3, 1.5, ease(0.1, 0.6, p)), color: lit([1, 0.75, 0.3], 1 - ease(0.2, 0.62, p)), shape: 2, soft: 0.2, add: true });
+  },
+  // One Heart left. Red light behind him, and thorns at his feet.
+  last_stand({ spot, things }, { p, from, time }) {
+    const much = inOut(p, 0.2, 0.84);
+    things(each(6, (i, r) => bush(from.x + (i / 5 - 0.5) * from.w * 1.2, from.y + 6, from.h * (0.20 + 0.10 * r), ease(0.05, 0.4, p) * (1 - ease(0.86, 1, p)), { turned: r > 0.5, tone: [1.5, 0.5, 0.6, 1] })));
+    for (let i = 0; i < 8; i += 1) spot({ x: from.x + (i / 7 - 0.5) * from.w, y: from.y - from.h * (0.34 + 0.12 * chance(i)), w: from.w * 0.12, h: from.h * (0.36 + 0.2 * chance(i + 3)) * (0.85 + 0.15 * Math.sin(time * 8 + i)), color: lit([1, 0.20, 0.10], 0.55 * much), shape: 5, seed: i + Math.floor(time * 10) * 0.2, add: true });
+    spot({ ...chest(from), w: from.h * 0.6, color: lit([1, 0.24, 0.10], 0.5 * much), add: true });
+  },
+};
