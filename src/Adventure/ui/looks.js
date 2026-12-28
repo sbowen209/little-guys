@@ -1,37 +1,31 @@
 /**
  * @file ui/looks.js
- * @description How each ability looks when it happens. A test checks that every one has a look and an icon of its own.
- *
- *   look = { color, shape, move }
- *     shape   drop, bubble, shard, petal, leaf, flame, spark, smoke
- *     move    burst    out from whoever it happens to
- *             throw    from the enemy to you
- *             drain    from you to the enemy
- *             rise     up around the enemy
+ * @description The colour, the medallion and the sign of each ability. What it looks like when it happens is in stage/effects.js.
+ * A test checks that every one has a sign and an effect of its own.
  */
 
-const look = (color, shape, move) => ({ color, shape, move });
+const look = (color, medal) => ({ color, medal });
 
 export const LOOKS = {
-  poison: look('#9be84f', 'drop', 'burst'),
-  first_strike: look('#ffd36b', 'spark', 'throw'),
-  wither: look('#e7a15c', 'petal', 'throw'),
-  vulnerable: look('#ff9a4a', 'shard', 'burst'),
-  rage: look('#ff5a3c', 'flame', 'rise'),
-  ambush: look('#ffd36b', 'leaf', 'rise'),
-  toxic: look('#c07bff', 'bubble', 'burst'),
-  regrow: look('#7fe07a', 'leaf', 'rise'),
-  heavy: look('#fff0c2', 'shard', 'burst'),
-  thorns: look('#b58cff', 'shard', 'throw'),
-  acid: look('#ff6fb5', 'drop', 'throw'),
-  backlash: look('#55d6e8', 'spark', 'throw'),
-  brambles: look('#8f6bd8', 'shard', 'throw'),
-  sap: look('#d9a8ff', 'spark', 'drain'),
-  last_breath: look('#97a4ff', 'smoke', 'throw'),
-  rise: look('#b6f55a', 'spark', 'rise'),
-  plague: look('#c86bff', 'bubble', 'throw'),
-  chaos: look('#d4ff3c', 'spark', 'burst'),
-  overgrowth: look('#5fc94e', 'leaf', 'throw'),
+  poison: look('#9be84f', 'green'),
+  first_strike: look('#ffd36b', 'gold'),
+  wither: look('#e7a15c', 'red'),
+  vulnerable: look('#ff9a4a', 'red'),
+  rage: look('#ff5a3c', 'red'),
+  ambush: look('#ffd36b', 'slate'),
+  toxic: look('#c07bff', 'violet'),
+  regrow: look('#7fe07a', 'green'),
+  heavy: look('#fff0c2', 'gold'),
+  thorns: look('#b58cff', 'violet'),
+  acid: look('#ff6fb5', 'red'),
+  backlash: look('#55d6e8', 'blue'),
+  brambles: look('#8f6bd8', 'violet'),
+  sap: look('#d9a8ff', 'violet'),
+  last_breath: look('#97a4ff', 'slate'),
+  rise: look('#b6f55a', 'green'),
+  plague: look('#c86bff', 'violet'),
+  chaos: look('#d4ff3c', 'green'),
+  overgrowth: look('#5fc94e', 'green'),
 };
 
 /** Drawn on 24 by 24, as lines. */

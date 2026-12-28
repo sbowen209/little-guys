@@ -11,7 +11,7 @@
  */
 
 import { assetUrl } from '../../../utils/assets.js';
-import { TOKENS_SHEET, MAPS } from '../../data/maps.js';
+import { MAPS, PIECES_SHEET, TOKENS_SHEET } from '../../data/maps.js';
 import { FIGHTS } from '../../data/swamp.js';
 import { bind, buffer, program, texture } from './gl.js';
 import { KIND, NUMBERS, PLACES, buildBoard, cellNumber, cellOf, copy, footOf } from './layout.js';
@@ -95,18 +95,18 @@ export function makeWorld(gl) {
     gl.drawElementsInstanced(gl.TRIANGLES, order.length, gl.UNSIGNED_SHORT, 0, 1);
   };
   const drawThing = (thing) => {
-    const { token, src, x, y, turned = false, tone = [1, 1, 1, 1], sway = 0, wait = 0, shade = 0, lift = 0, flat = false, turn = 0, reveal = 1 } = thing;
-    const sheet = token ? art.tokens : picture(src);
+    const { token, piece, src, x, y, turned = false, tone = [1, 1, 1, 1], sway = 0, wait = 0, shade = 0, lift = 0, flat = false, turn = 0, reveal = 1, kind = KIND.plain, more = 0 } = thing;
+    const sheet = token ? art.tokens : piece ? art.pieces : picture(src);
     if (!sheet.ready) return;
-    const from = token ? TOKENS_SHEET.at[token] : [0, 0, sheet.width, sheet.height];
-    const size = token ? TOKENS_SHEET : sheet;
+    const from = token ? TOKENS_SHEET.at[token] : piece ? PIECES_SHEET.at[piece] : [0, 0, sheet.width, sheet.height];
+    const size = token ? TOKENS_SHEET : piece ? PIECES_SHEET : sheet;
     const h = thing.h ?? (thing.w * from[3]) / from[2];
     const w = thing.w ?? (h * from[2]) / from[3];
     const middle = flat ? y : y - h / 2;
     if (shade) drawNumbers(sheet, copy(from, size, { x: x + lift * 0.5, y: middle + lift * 0.3, w, h, turned, sway, wait, kind: KIND.shadow, tone: [0, 0, 0, shade * tone[3]] }));
     if (turn) gl.uniform1f(pictures.at.u_turn, turn);
     if (reveal < 1) gl.uniform1f(pictures.at.u_reveal, reveal);
-    drawNumbers(sheet, copy(from, size, { x, y: middle - lift, w, h, turned, sway, wait, tone }));
+    drawNumbers(sheet, copy(from, size, { x, y: middle - lift, w, h, turned, sway, wait, tone, kind, more }));
     if (turn) gl.uniform1f(pictures.at.u_turn, 0);
     if (reveal < 1) gl.uniform1f(pictures.at.u_reveal, 1);
   };
@@ -191,5 +191,10 @@ export function makeWorld(gl) {
   /** The three you can meet in a zone. */
   const names = (id) => FIGHTS[id].map(({ name }) => name);
 
-  return { draw, art, picture, names, drawThings: (things) => { beginPictures(); for (const thing of things) drawThing(thing); }, loaded: Promise.all(Object.values(art).map(({ loaded }) => loaded)) };
+  return {
+    draw, art, picture, names,
+    /** For drawing things somewhere else than on the board. */
+    look: (view) => { now = view; },
+    drawThings: (things) => { beginPictures(); for (const thing of things) drawThing(thing); }, loaded: Promise.all(Object.values(art).map(({ loaded }) => loaded)),
+  };
 }

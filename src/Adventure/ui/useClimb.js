@@ -30,6 +30,8 @@ export function useClimb() {
   /** What is being shown and what comes after it: { next, now, step }, or null when nothing is. */
   const ahead = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // While building: puts the page in any moment, to look at it.
+  useEffect(() => { if (import.meta.env?.DEV) Object.assign(window, { climb: { setRun, setMoment, setLast } }); }, []);
 
   const setPace = useCallback((next) => {
     speed.current = next.speed;

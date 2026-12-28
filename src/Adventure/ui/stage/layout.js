@@ -221,4 +221,18 @@ export function onScreen(id, { x, y }, width, height) {
   return { x: (x - rest.x) * rest.scale + width / 2, y: (y - rest.y) * rest.scale + height / 2, scale: rest.scale };
 }
 
+/**
+ * Where the two stand in the cave, in pixels of the screen: feet and height. On a phone held upright the enemy stands further
+ * back, above you, so that both can be large. `medals` is the middle between the two rolls, and `medal` how wide one is.
+ */
+export function ringIn(width, height) {
+  if (width < 700 && height > 480) {
+    // Everything above the leather, which is as high on every phone.
+    const open = height - 236;
+    return { hero: { x: width * 0.29, y: open * 0.80, tall: open * 0.44 }, enemy: { x: width * 0.69, y: open * 0.585, tall: open * 0.40 }, medals: { x: width / 2, y: open - Math.min(132, width * 0.33) * 0.44 }, medal: Math.min(132, width * 0.33), wide: width * 0.62 };
+  }
+  if (height <= 480) return { hero: { x: width * 0.25, y: height * 0.84, tall: height * 0.66 }, enemy: { x: width * 0.75, y: height * 0.84, tall: height * 0.66 }, medals: { x: width / 2, y: height * 0.56 }, medal: Math.min(112, width * 0.14), wide: width * 0.34 };
+  return { hero: { x: width * 0.255, y: height * 0.825, tall: height * 0.62 }, enemy: { x: width * 0.745, y: height * 0.825, tall: height * 0.62 }, medals: { x: width / 2, y: height * 0.645 }, medal: Math.min(214, width * 0.155), wide: width * 0.40 };
+}
+
 export { PIECE };

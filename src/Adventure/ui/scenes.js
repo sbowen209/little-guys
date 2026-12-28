@@ -10,7 +10,7 @@
  *     say    the line under the fight. It stays until another one comes
  *     cut    an ability so big that its name crosses the screen
  *
- *   type   spin, land, verdict, tie       the attack roll
+ *   type   spin, land, verdict, tie       the attack roll. A verdict is `close` when hardly anything lay between them
  *          hit    { side, n, heavy }      the winner strikes
  *          dice   { why, sides, rolls, hits }
  *          hurt   { side, n, why }        Hearts lost to an ability
@@ -23,9 +23,11 @@ import { enemyPower, heroPower } from '../rules/fight.js';
 import { blow, missed, shortName } from './words.js';
 
 const TIMES = {
-  spin: 520, land: 270, verdict: 340, strike: 700, cut: 1000, tie: 760, hit: 560, dice: 680, die: 45, hurt: 680, gain: 780, weaken: 660, afflict: 880,
-  brambles: 460, clash: 700, heart: 480, fall: 700, out: 1150, loot: 880, meet: 760,
+  spin: 560, land: 430, verdict: 640, grind: 420, strike: 860, cut: 1150, tie: 760, hit: 560, dice: 690, die: 45, hurt: 700, gain: 800, weaken: 760, afflict: 880,
+  brambles: 560, clash: 700, heart: 520, fall: 720, out: 1500, loot: 880, meet: 900,
 };
+/** So near to each other that the two rolls grind before one gives way. */
+const CLOSE = 5;
 /** After two rounds you know what is coming, and it goes a little faster. */
 const CALM_ROUNDS = 2;
 const BRISK = 0.82;
@@ -63,7 +65,10 @@ export function scenesFor(beats, fight) {
       roll = { ...roll, landed: 2 };
       if (!winner) add('tie', TIMES.tie, { say });
       else if (heavy) add('verdict', TIMES.cut, { cut: 'heavy', why: 'heavy', say: `${theirs.value} is ${ability.from} or more: a crushing blow!` });
-      else add('verdict', first ? TIMES.strike : TIMES.verdict, { why: first ? 'first_strike' : undefined });
+      else {
+        const close = Math.abs(mine.value - theirs.value) <= CLOSE;
+        add('verdict', (first ? TIMES.strike : TIMES.verdict) + (close ? TIMES.grind : 0), { why: first ? 'first_strike' : undefined, close });
+      }
     }
     if (beat.type === 'lose') {
       [now.mine, now.theirs] = beat.hearts;

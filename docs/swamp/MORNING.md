@@ -4,7 +4,7 @@
 
 ## Where I am now
 
-Part 1, phase 5: the fight in the cave. Until that is in, a fight on this branch plays itself out in a second.
+Part 1, phase 8: the other pages.
 
 ## What to look at first
 
@@ -16,6 +16,10 @@ Part 1, phase 5: the fight in the cave. Until that is in, a fight on this branch
 - **Phase 2, living zones.** All 17 maps are drawn live from the separate pieces: water moves under the holes in the grass, plants bend, smoke curls, the waterfall falls, the great fish glides.
 - **Phase 3, one board and one camera.** The whole game is one map with forest between the zones. Moving on is a flight over it. The map button pulls out to the whole board. Unseen zones lie in mist. Whoever you beat lies on the map with a red X.
 - **Phase 4, the throw.** The badges gather into one thick bronze coin that tumbles, slows, and slams into the grass. Which zone, which enemy and which find are chosen by a light that jumps and stays.
+
+- **Phase 5, the cave.** Every fight is in the painted scene from the friend's Roll20 page. It has depth, moving water, beams from the crystal, breathing lamps and mist, and its own light per zone and level. The two who fight are large, lit by the crystal, and an enemy comes out of the dark.
+- **Phase 6, the rolls.** Two war medallions. The ring fills with light (a full circle is all the Power), the number turns like wheels, then they ram each other and the lower one cracks. Dice for abilities are real 3D dice.
+- **Phase 7, blows and abilities.** All 19 have their own effect, made of the friend's sludge, brambles, smoke and plants.
 
 ## Choices I made for you
 

@@ -31,7 +31,6 @@ export function makeStage(canvas) {
   if (!gl) return null;
   const world = makeWorld(gl);
   const metal = makeMetal(gl);
-  const cave = makeCave(gl, world);
   const spots = program(gl, SPOT_AT, SPOT);
   const debris = program(gl, DEBRIS_AT, DEBRIS);
   const glows = program(gl, GLOWS, GLOW);
@@ -62,7 +61,7 @@ export function makeStage(canvas) {
   const elapsed = () => held ?? performance.now() - began;
 
   // Small tools, all in the measure of the map.
-  const spot = ({ x, y, w, h = w, color, turn = 0, soft = 1, shape = 0, add = false }) => {
+  const spot = ({ x, y, w, h = w, color, turn = 0, soft = 1, shape = 0, seed = 0, add = false }) => {
     gl.useProgram(spots.made);
     for (let i = 1; i < 6; i += 1) gl.disableVertexAttribArray(i);
     unit.point();
@@ -73,6 +72,7 @@ export function makeStage(canvas) {
     gl.uniform1f(spots.at.u_turn, turn);
     gl.uniform1f(spots.at.u_soft, soft);
     gl.uniform1f(spots.at.u_shape, shape);
+    gl.uniform1f(spots.at.u_seed, seed);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
   const veil = (much) => { if (much > 0.002) spot({ x: from[0], y: from[1], w: from[2] * 9, h: from[3] * 9, color: [0, 0, 0, much], shape: 1, soft: 0.1 }); };
@@ -400,6 +400,7 @@ export function makeStage(canvas) {
     veil(dark);
   }
   let endBegan = 0;
+  const cave = makeCave(gl, world, metal, { spot, things, veil, rim: () => rim, view: (view) => { from = view; } });
 
   function drawPick(width, height) {
     const rest = restIn('start', width, height);
@@ -439,7 +440,7 @@ export function makeStage(canvas) {
     const t = elapsed();
     const { page, run, moment } = told;
     if (page === 'pick' || !run) drawPick(width, height);
-    else if (page === 'fight') cave.draw({ width, height, time: ambient, told, t, since: now - enteredAt, held });
+    else if (page === 'fight') cave.draw({ width, height, time: ambient, told, t, since: held ?? now - enteredAt });
     else drawClimb(width, height, t, moment);
   };
   let enteredAt = 0;
@@ -456,6 +457,8 @@ export function makeStage(canvas) {
         began = now;
       }
       if (next.looking !== told.looking) { looked = now; if (next.looking) panned = { x: 0, y: 0 }; }
+      if (next.page === 'climb') cave.load();
+      if (next.page === 'fight' && next.run.wins !== told.run?.wins) enteredAt = now;
       if (next.page !== told.page) { enteredAt = now; if (next.page === 'end') endBegan = now; }
       if (next.run?.zone && next.run.zone !== told.run?.zone) for (const name of world.names(placeOf(next.run))) world.picture(enemyArt(name).src);
       told = next;

@@ -132,7 +132,7 @@ void main() {
     vec2 drift = (texture(u_water, p / 150. + vec2(wait, -u_time * .045)).rg - vec2(.25, .6)) * .34;
     float up = 1. - inside.y;
     vec4 t = pick(uv + drift * size * (more > .5 ? .35 + up * .9 : .5));
-    vec3 ink = more > .5 ? vec3(.470, .118, .745) : vec3(.040, .588, .275);
+    vec3 ink = more > 1.5 ? tone.rgb : more > .5 ? vec3(.470, .118, .745) : vec3(.040, .588, .275);
     vec3 lit = t.a > 0. ? t.rgb / t.a : vec3(0.);
     float edge = smoothstep(0., .12, inside.x) * smoothstep(1., .88, inside.x) * smoothstep(0., .1, inside.y) * smoothstep(1., .92, inside.y);
     float a = t.a * .8 * edge * (more > .5 ? .72 + .28 * sin(u_time * .7 + wait * 20.) : .62);
@@ -245,17 +245,27 @@ export const GLOW = `
 in vec2 at; in vec3 hue; out vec4 color;
 void main() { float r = dot(at, at); float g = exp(-r * 3.6) * smoothstep(1., .5, r); color = vec4(hue * g, 0.); }`;
 
-/** Any soft round light or shadow, a ring, or a beam. u_shape: 0 light, 1 shadow of a coin, 2 ring of light */
+/**
+ * One light or shadow. u_shape: 0 a soft light, 1 a shadow with an edge, 2 a ring, 3 a streak along x, 4 a bolt along x,
+ * 5 a column that rises from below, 6 a crescent, as a blade leaves behind
+ */
 export const SPOT_AT = `
 layout(location=0) in vec2 a_at; uniform vec4 u_view; uniform vec4 u_place; uniform float u_turn; out vec2 at;
 void main() { at = a_at * 2. - 1.; vec2 c = at * u_place.zw; c = mat2(cos(u_turn), sin(u_turn), -sin(u_turn), cos(u_turn)) * c; vec2 q = (u_place.xy + c - u_view.xy) / u_view.zw; gl_Position = vec4(q.x, -q.y, 0., 1.); }`;
 export const SPOT = `
-in vec2 at; uniform vec4 u_color; uniform float u_soft, u_shape; out vec4 color;
+in vec2 at; uniform vec4 u_color; uniform float u_soft, u_shape, u_seed; out vec4 color;
+float hash(float n) { return fract(sin(n * 91.3 + u_seed * 7.7) * 43758.5); }
+float jag(float x) { float i = floor(x), f = fract(x); return mix(hash(i), hash(i + 1.), f) - .5; }
 void main() {
-  float r = length(at);
-  if (u_shape < .5) { float g = exp(-r * r * 4.) * smoothstep(1., .6, r); color = vec4(u_color.rgb * g, u_color.a * g); }
-  else if (u_shape < 1.5) { float g = smoothstep(1., 1. - u_soft, r); color = vec4(u_color.rgb * g, u_color.a * g); }
-  else { float g = smoothstep(u_soft, 0., abs(r - (1. - u_soft))); g *= g; color = vec4(u_color.rgb * g, u_color.a * g); }
+  float r = length(at); float g = 0.; vec3 hot = vec3(0.);
+  if (u_shape < .5) g = exp(-r * r * 4.) * smoothstep(1., .6, r);
+  else if (u_shape < 1.5) g = smoothstep(1., 1. - u_soft, r);
+  else if (u_shape < 2.5) { g = smoothstep(u_soft, 0., abs(r - (1. - u_soft))); g *= g; }
+  else if (u_shape < 3.5) { float along = smoothstep(-1., .7, at.x) * smoothstep(1., .82, at.x); float thin = abs(at.y) / max(.05, along); g = exp(-thin * thin * 9.) * along; hot = vec3(exp(-thin * thin * 60.) * along); }
+  else if (u_shape < 4.5) { float x = at.x * 6. + 6.; float ends = smoothstep(1., .85, abs(at.x)); float y = (jag(x) * .8 + jag(x * 3.1 + 4.) * .34) * ends; float d = abs(at.y - y); g = exp(-d * 13.) * .8 * smoothstep(1., .96, abs(at.x)); hot = vec3(exp(-d * 70.)); }
+  else if (u_shape < 5.5) { float up = (at.y + 1.) * .5; float side = exp(-at.x * at.x * 4.) * smoothstep(1., .7, abs(at.x)); g = side * up * up * smoothstep(1., .84, at.y) * (.72 + .28 * jag(at.x * 9. + u_seed * 3.) * 2.); }
+  else { float d = length(at - vec2(-.30, 0.)); float o = length(at) ; g = smoothstep(1., .93, o) * smoothstep(.98, 1.10, d + .10 * at.x) * smoothstep(1., .35, abs(at.y)); hot = vec3(smoothstep(.90, .985, o) * g); }
+  color = vec4(u_color.rgb * g + hot * max(max(u_color.r, u_color.g), u_color.b) * .62, u_color.a * g);
 }`;
 
 /** Earth, dust and torn grass, thrown up where something heavy lands. */
@@ -282,3 +292,104 @@ void main() {
   if (u_kind < .5) { float a; vec3 c; if (n > .72) { a = smoothstep(1., .7, length(at)); c = mix(vec3(.10, .06, .03), vec3(.24, .15, .07), n * 3. - 2.2); } else { a = smoothstep(1. - at.y * at.y, .4 - at.y * at.y, abs(at.x)); c = mix(vec3(.10, .32, .01), vec3(.34, .62, .10), n * 1.3) * u_ink; } a *= life; color = vec4(c * a, a); }
   else { float r = length(at); float a = smoothstep(1., 0., r) * life; vec3 c = vec3(.47, .44, .33) * u_ink; color = vec4(c * a, a); }
 }`;
+
+/** The friend's cave. u_crop is the part of the painting on the screen: middle and half its size, from 0 to 1. */
+export const CAVE_AT = `
+layout(location=0) in vec2 a_at; uniform vec4 u_crop; out vec2 uv; out vec2 s;
+void main() { s = a_at; uv = u_crop.xy + vec2(a_at.x, -a_at.y) * u_crop.zw; gl_Position = vec4(a_at, 0., 1.); }`;
+export const CAVE = `
+in vec2 uv; in vec2 s; out vec4 color;
+uniform sampler2D u_cave, u_map, u_water; uniform float u_time, u_night, u_gloom; uniform vec2 u_shift; uniform vec3 u_tint, u_light; uniform vec4 u_dim, u_dim2;
+const vec2 CRYSTAL = vec2(.478, .275);
+void main() {
+  vec2 at = uv;
+  for (int i = 0; i < 3; i += 1) at = uv + u_shift * (texture(u_map, at).r - .42);
+  vec3 m = texture(u_map, at).rgb;
+  // The water shivers, more towards you.
+  vec2 wave = texture(u_water, vec2(at.x * 2.6, at.y * 9.) + u_time * vec2(.012, -.05)).rg - vec2(.234, .677);
+  vec2 wave2 = texture(u_water, vec2(at.x * 5., at.y * 17.) - u_time * vec2(.02, .07)).rg - vec2(.234, .677);
+  vec2 there = at + m.g * (wave * vec2(.030, .016) + wave2 * vec2(.012, .010)) * smoothstep(.66, 1., at.y + .1);
+  vec3 c = texture(u_cave, there, .55).rgb;
+  float grey = dot(c, vec3(.3, .5, .2));
+  // What glows breathes: the crystals slowly and together, every lamp at its own time.
+  float isTree = smoothstep(.20, .10, length((at - CRYSTAL) * vec2(1.4, 1.)));
+  float lamp = .5 + .5 * sin(u_time * (.9 + fract(at.x * 7.) * .9) + at.x * 60. + at.y * 40.);
+  float breath = .5 + .5 * sin(u_time * .55);
+  float glow = m.b * mix(.12 + lamp * .5, .10 + breath * .30, isTree);
+  c *= mix(vec3(1.), u_tint, .85);
+  float dark = mix(1., u_night, 1. - m.b * .92);
+  c = c * dark + c * glow * mix(vec3(1.), u_light, .4);
+  c += m.g * smoothstep(.02, .10, wave.g + wave2.g * .6) * u_light * .16 * (.4 + dark);
+  // Beams fall from the crystal through the dust.
+  vec2 away = (at - CRYSTAL) * vec2(1.78, 1.); float far = length(away), angle = atan(away.x, away.y);
+  float ray = texture(u_water, vec2(angle * .34 + u_time * .004, .2 + u_time * .006)).g * texture(u_water, vec2(angle * .8 - u_time * .007, .7)).g;
+  ray = smoothstep(.40, .62, ray) * smoothstep(.95, .1, far) * smoothstep(.02, .16, far) * smoothstep(2.4, 1.2, abs(angle));
+  c += u_light * ray * (.15 + .07 * breath) * (.45 + .55 * dark);
+  c += u_light * exp(-far * far * 16.) * (.10 + .06 * breath);
+  // Mist hangs over the water at the back.
+  float mist = texture(u_water, at * vec2(1.1, 2.2) + u_time * vec2(.006, .001)).r * .6 + texture(u_water, at * vec2(2.3, 3.7) - u_time * vec2(.008, 0.)).r * .4;
+  c = mix(c, u_light * .26 + grey * .3, smoothstep(.30, .62, mist) * .30 * smoothstep(.2, .5, at.y) * (1. - m.r * .8));
+  // Darker behind the two who fight, so that they stand out.
+  for (int i = 0; i < 2; i += 1) { vec4 d = i == 0 ? u_dim : u_dim2; vec2 q = (s - d.xy) / d.zw; c *= 1. - .46 * exp(-dot(q, q) * 1.5); }
+  c *= 1. - .62 * smoothstep(.5, 1.55, length(s * vec2(.86, 1.)));
+  c *= 1. - .86 * u_gloom;
+  color = vec4(c, 1.);
+}`;
+
+/** One who fights, bent and lit. The light comes from u_from, in the picture's own measure. */
+export const FIGHTER_AT = `
+layout(location=0) in vec2 a_at; uniform vec4 u_view, u_place; uniform float u_time, u_lean, u_sway, u_wait, u_roll, u_mirror, u_breath; out vec2 uv;
+void main() {
+  uv = a_at; float up = 1. - a_at.y; vec2 size = u_place.zw; float bend = pow(up, 1.6);
+  vec2 c = vec2((a_at.x - .5) * abs(size.x), -up * size.y);
+  c.y *= 1. + u_breath * .010 * sin(u_time * 1.5 + u_wait) * smoothstep(.2, .9, up);
+  c.x += (u_lean * bend + u_sway * up * up * (.018 * sin(u_time * .8 + u_wait) + .007 * sin(u_time * 1.9 + u_wait * 2.))) * size.y;
+  c = mat2(cos(u_roll), sin(u_roll), -sin(u_roll), cos(u_roll)) * c;
+  if (u_mirror > .5) { c.y = -c.y * .62; c.x += sin(up * 26. + u_time * 2.6) * 2.4 * (.3 + up); }
+  vec2 q = (u_place.xy + c - u_view.xy) / u_view.zw; gl_Position = vec4(q.x, -q.y, 0., 1.);
+}`;
+export const FIGHTER = `
+in vec2 uv; uniform sampler2D u_sheet, u_water; uniform float u_time, u_turned, u_shape, u_mirror, u_hit, u_gone, u_alpha, u_under, u_dark; uniform vec2 u_from; uniform vec3 u_rim, u_tint, u_edge; uniform vec4 u_stain; out vec4 color;
+vec4 pick(vec2 at) { at.x = u_turned > .5 ? 1. - at.x : at.x; return at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1. ? vec4(0.) : texture(u_sheet, at); }
+void main() {
+  vec4 t = pick(uv); if (t.a < .004) discard;
+  float up = 1. - uv.y; vec3 c = t.rgb / t.a;
+  if (u_mirror > .5) { float a = t.a * u_alpha * smoothstep(.75, 0., up) * .34; color = vec4(c * u_tint * .55 * a, a); return; }
+  float light = dot(c, vec3(.3, .55, .15));
+  // Its own colours, in the light of the cave: cooler and darker towards the feet.
+  c = mix(vec3(light), c, 1.06); c *= mix(vec3(1.), u_tint, .55); c *= mix(.46, 1.05, smoothstep(-.05, .62, up));
+  vec2 step_ = u_from * vec2(1., u_shape);
+  float edge = t.a * (1. - pick(uv + step_ * .012).a) * .65 + t.a * (1. - pick(uv + step_ * .030).a) * .35;
+  c += u_rim * edge * (1. - u_under) * (.35 + .65 * smoothstep(0., .5, up));
+  // Lit from below, for the great moments.
+  float low = t.a * (1. - pick(uv + vec2(0., .016) ).a) * .8 + smoothstep(.95, 0., up) * .55 * light;
+  c = mix(c, c * .22 + u_edge * low * 1.5 + u_edge * smoothstep(.35, .8, light) * .35, u_under);
+  c = mix(c, u_stain.rgb * (.35 + light * 1.1), u_stain.a);
+  c += vec3(1., .93, .80) * u_hit * (.35 + light);
+  // Out of the dark: first the outline and what shines in it, then all of it.
+  float shine = smoothstep(.62, .92, max(c.r, max(c.g, c.b))) * smoothstep(.12, .5, max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)));
+  c = mix(c, vec3(.008, .014, .016) + c * shine * 1.25 + u_rim * edge * .28, u_dark);
+  float a = t.a * u_alpha;
+  if (u_gone > 0.) {
+    float n = .5 + (texture(u_water, uv * vec2(1.3, 1.3 / u_shape) + .13).r * .6 + texture(u_water, uv * 4.7).r * .4 - .234) * 1.9 + (up - .5) * .34; float line = u_gone * 1.30 - .15;
+    a *= smoothstep(line - .015, line + .015, n + .02); c += u_edge * 2.2 * smoothstep(.075, 0., n - line) * step(line - .02, n);
+    c *= mix(1., .5, u_gone);
+  }
+  color = vec4(c * a, a);
+}`;
+
+/** Spores that rise in the cave, and embers. In pixels of the screen. */
+export const SPORES = `
+layout(location=0) in vec2 a_at; uniform vec4 u_view; uniform float u_time, u_size; out vec2 at; flat out float bright; flat out float hue;
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+void main() {
+  float i = float(gl_InstanceID); vec2 room = u_view.zw * 2.2; float near = hash(i + 4.);
+  vec2 c = vec2(hash(i) * room.x + sin(u_time * (.2 + near * .3) + i) * 26. + u_time * 5., hash(i + 51.) * room.y - u_time * (9. + near * 26.));
+  c = mod(c, room) - room * .5; float size = (1.2 + near * near * 5.) * u_size;
+  bright = pow(max(0., sin(u_time * (.5 + hash(i + 5.)) + i * 3.)), 1.5) * mix(.9, .28, near); hue = hash(i + 21.); at = a_at * 2. - 1.;
+  vec2 q = (c + at * size * 3.4) / u_view.zw; gl_Position = vec4(q.x, -q.y, 0., 1.);
+}`;
+/** Thin mist that passes in front. */
+export const VEIL = `
+in vec2 uv; in vec2 s; out vec4 color; uniform sampler2D u_water; uniform float u_time, u_much; uniform vec3 u_ink;
+void main() { float n = texture(u_water, uv * vec2(1.1, .8) + u_time * vec2(.017, .002)).r * .6 + texture(u_water, uv * vec2(2.1, 1.4) - u_time * vec2(.012, .001)).r * .5; float a = smoothstep(.34, .75, n) * smoothstep(-.1, -1., s.y) * u_much; color = vec4(u_ink * a, a); }`;

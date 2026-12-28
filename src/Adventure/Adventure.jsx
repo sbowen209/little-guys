@@ -19,7 +19,7 @@ import './ui/fight.css';
 
 export default function Adventure({ onBack }) {
   const climb = useClimb();
-  const { run, moment, last } = climb;
+  const { run, moment, last, pace } = climb;
   const [picked, setPicked] = useState('gil');
   const [looking, setLooking] = useState(false);
   const stage = useRef(null);
@@ -27,7 +27,7 @@ export default function Adventure({ onBack }) {
   const pan = useCallback((dx, dy) => stage.current?.pan(dx, dy), []);
 
   const page = !run ? 'pick' : run.fight ? 'fight' : run.end ? 'end' : 'climb';
-  const told = useMemo(() => ({ page, run, moment, last, picked, looking }), [page, run, moment, last, picked, looking]);
+  const told = useMemo(() => ({ page, run, moment, last, picked, looking, speed: pace.speed }), [page, run, moment, last, picked, looking, pace.speed]);
 
   return (
     <main className="ad-root" data-page={page} data-moment={moment?.kind}>

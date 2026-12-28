@@ -13,6 +13,8 @@ import { diceFrom, seeded } from '../rules/dice.js';
 import { fightRound, startFight } from '../rules/fight.js';
 import { followUp } from '../rules/encounters.js';
 import { ICONS, LOOKS } from '../ui/looks.js';
+import { EFFECTS, EFFECT_IDS } from '../ui/stage/effects.js';
+import { gloomOf, posesOf } from '../ui/stage/poses.js';
 import { scenesFor, standing } from '../ui/scenes.js';
 
 /** Plays every fight many times, and hands over each round: how it stood, its scenes, and how it stands. */
@@ -76,10 +78,10 @@ test('every ability is seen in a fight, and is named on the scene it happens in'
   assert.deepEqual([...seen].filter((id) => ABILITY_IDS.includes(id)).sort(), [...ABILITY_IDS].sort());
 });
 
-test('every ability has a name, an icon and a look, and no two share one', () => {
+test('every ability has a name, a sign, a look and an effect of its own', () => {
   for (const id of ABILITY_IDS) assert.ok(nameOf(id) && ICONS[id] && LOOKS[id], id);
-  const looks = ABILITY_IDS.map((id) => `${LOOKS[id].color} ${LOOKS[id].shape}`);
-  assert.equal(new Set(looks).size, ABILITY_IDS.length);
+  assert.deepEqual([...EFFECT_IDS].sort(), [...ABILITY_IDS].sort());
+  assert.equal(new Set(ABILITY_IDS.map((id) => LOOKS[id].color)).size, ABILITY_IDS.length - 1, 'only ambush and first strike share a colour');
   assert.equal(new Set(ABILITY_IDS.map((id) => ICONS[id])).size, ABILITY_IDS.length);
   assert.equal(new Set(ABILITY_IDS.map(nameOf)).size, ABILITY_IDS.length);
 });
@@ -91,4 +93,26 @@ test('a round takes 1.5 to 3 seconds at 1x, and hardly ever more than 7', () => 
   const mean = lengths.reduce((sum, ms) => sum + ms, 0) / lengths.length;
   assert.ok(mean > 1500 && mean < 3000, `${Math.round(mean)} ms on average`);
   assert.ok(lengths[Math.floor(lengths.length * 0.99)] < 7000, `${lengths[Math.floor(lengths.length * 0.99)]} ms for the slowest 1%`);
+});
+
+test('effects and poses can be stopped at any instant, and are sums that make sense', () => {
+  const [from, to] = [{ x: 1000, y: 700, w: 300, h: 480 }, { x: 360, y: 700, w: 340, h: 520 }];
+  for (const id of EFFECT_IDS) {
+    let drawn = 0;
+    const check = (thing) => { for (const [key, value] of Object.entries(thing)) if (typeof value === 'number') assert.ok(Number.isFinite(value), `${id} ${key}`); };
+    const tools = { spot: (it) => { drawn += 1; check(it); assert.ok(it.color.every(Number.isFinite), id); }, things: (list) => list.forEach((it) => { drawn += 1; check(it); assert.ok((it.tone ?? []).every(Number.isFinite), id); }), item: String, kit: String };
+    for (let p = 0; p <= 1; p += 0.05) EFFECTS[id](tools, { p, at: p, from, to, time: p * 7 });
+    assert.ok(drawn > 20, id);
+  }
+  everyRound(2, (_, scenes) => {
+    for (const scene of scenes) {
+      for (const at of [0, scene.ms / 3, scene.ms]) {
+        const { hero, enemy } = posesOf(scene, at);
+        for (const pose of [hero, enemy]) for (const key of ['go', 'back', 'lean', 'roll', 'hit', 'dark', 'gone', 'under']) assert.ok(Number.isFinite(pose[key]), `${scene.type} ${key}`);
+        assert.ok(gloomOf(scene, at) >= 0 && gloomOf(scene, at) <= 1);
+      }
+      // A verdict ends in the blow: whoever won is all the way in when it is over.
+      if (scene.type === 'verdict') assert.ok(posesOf(scene, scene.ms)[scene.roll.winner].go > 0.6);
+    }
+  });
 });
