@@ -1,8 +1,7 @@
 # Next
 
 **Done and live since 2026-12-28: a balance check, new tier list texts, farm pets whose numbers fit each other better, Sprinkles' favourites for each of them, and Honey's stealth passive.** See "A balance check, better tier list texts and a stealth buff for the farm" in `DECISIONS.md`. What is left of it:
-1. **Are Sprinkles' favourites too strong?** Farm squads with it won 43 in 100 instead of 31. The lists are `treats` in `data/pets.js`.
-2. **The lords' season** (`lords.mjs --season`), when the owner says so. Its test fails until then.
+1. **The lords' season** (`lords.mjs --season`), when the owner says so. Its test fails until then.
 
 **On another computer**: clone the repository, `git checkout proto/squad-battler`, `npm install` (Node 22.12 or newer), then `npm run dev` and open http://localhost:5173/little-guys/#squad-battler.
 All work on the Squad Battler is on that branch and not on `main`. Edited lords' teams and teams from the free build are kept in the browser they were made in, not in here: "Copy teams" on the league page takes them along as text.

@@ -31,7 +31,7 @@ const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity
  * that much lower, behind its own health bar, and be as much taller.
  * `hearts` is how much a Healer's Heal Charges heal, at level 1.
  * `art` and `faces` ('left' or 'right') give it a picture of its own, and the Pet Battler keeps its old one.
- * `treats` is what its own Sprinkles picks from for it, instead of every buff and debuff. `secrets` are passives that are on no card, and `farm` marks the farm pets, who are yours.
+ * `treats` is what its own Sprinkles picks from for it at the Surprise Party, instead of every buff and debuff. `secrets` are passives that are on no card, and `farm` marks the farm pets, who are yours.
  * `forms` are other pictures of it, by the status that turns it into each: { status: { name, art, faces, size } }.
  */
 export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, secrets = [], treats, farm = false, look, size, sink = 0, boss = false, shelved = false, variantOf, ...kit }) => {

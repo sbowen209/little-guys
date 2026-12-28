@@ -13,7 +13,7 @@
  */
 
 export const MEASURED = {
-  fingerprint: '396f7e591a02',
+  fingerprint: '0b7303d69000',
   fights: 260000,
   pair: 4.9,
   pets: {

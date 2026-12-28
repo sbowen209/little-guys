@@ -619,16 +619,16 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true 
     knockBack: (unit, target) => shove(unit, target, { shove: 'launch' }),
     /** Puts a unit in a free cell of its own grid. */
     move: (unit, cell) => { unit.cell = cell; note(unit, { statuses: ['moved'] }); },
-    /** That many different random buffs, or debuffs, for a unit. A farm pet gets one of its favourites (`treats` in data/pets.js) from its own side. */
-    randomBuffs: (source, target, count) => {
-      for (const status of draw(treatsOf(source, target)?.buffs ?? RANDOM_BUFFS, count)) {
+    /** That many different random buffs, or debuffs, for a unit. With `liked` a farm pet gets one of its favourites (`treats` in data/pets.js) from its own side. */
+    randomBuffs: (source, target, count, { liked = false } = {}) => {
+      for (const status of draw((liked && treatsOf(source, target)?.buffs) || RANDOM_BUFFS, count)) {
         // Sweet Tooth only shows that every stat went up.
         if (status === 'sweet') raise(target, T.SWEET, status);
         else inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
       }
     },
-    randomDebuffs: (source, target, count) => {
-      for (const status of draw(treatsOf(source, target)?.debuffs ?? RANDOM_DEBUFFS, count)) inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
+    randomDebuffs: (source, target, count, { liked = false } = {}) => {
+      for (const status of draw((liked && treatsOf(source, target)?.debuffs) || RANDOM_DEBUFFS, count)) inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
     },
     /** A passive going off: run it, then show it as its own beat. Lightning is shown even when it strikes nobody, and so is what is `always`. `turn` when that is all its unit does with its turn. */
     effect: (unit, name, run, cells, side, { quick = false, bolts = false, always = false, turn = false } = {}) => {

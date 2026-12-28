@@ -343,8 +343,8 @@ export const PASSIVES = {
       self.memo.partied = true;
       battle.effect(self, 'Surprise Party', () => {
         for (const guest of guests) {
-          battle.randomBuffs(self, guest, 1);
-          battle.randomDebuffs(self, guest, 1);
+          battle.randomBuffs(self, guest, 1, { liked: true });
+          battle.randomDebuffs(self, guest, 1, { liked: true });
         }
       }, [self.cell], self.side);
     },

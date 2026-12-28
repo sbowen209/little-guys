@@ -2697,22 +2697,23 @@ test('Sticky Paws: Honey goes to the nearest ally with an enemy\'s honey on it, 
   watch(own, [{ id: 'balto', cell: 8, level: 4 }, { id: 'mosstiff', cell: 2, level: 4 }], 20, (beat) => assert.ok(!['Sticky Paws', 'Follows its nose'].includes(beat.name)));
 });
 
-test('Sprinkles gives every farm pet on its own side what that one likes, and everybody else anything', () => {
+test('at the Surprise Party every farm pet on Sprinkles\' own side gets what it likes, and everybody else anything, like at any other time', () => {
   for (const [id, { treats }] of Object.entries(PETS)) {
     for (const [list, all] of [[treats.buffs, RANDOM_BUFFS], [treats.debuffs, RANDOM_DEBUFFS]]) assert.ok(list.length >= 2 && list.length <= 3 && new Set(list).size === list.length && list.every((status) => all.includes(status)), id);
   }
   assert.ok(!Object.values(ENEMIES).some(({ treats }) => treats));
   const teamA = [{ id: 'birthday_phoenix', cell: 2 }, { id: 'peanut', cell: 8 }, { id: 'fluffy', cell: 1 }, { id: 'fruit_punch', cell: 7 }, { id: 'balto', cell: 9 }];
   const teamB = [{ id: 'peanut', cell: 8, level: 2 }, { id: 'balto', cell: 7, level: 2 }, { id: 'mosstiff', cell: 2, level: 2 }];
-  /** What everyone has been handed, by side and pet. Sweet Tooth shows as a status too. */
+  /** What everyone has been handed, by side and pet: at the party, and later. */
   const handed = (treats) => {
-    const seen = {};
-    for (let seed = 0; seed < 220; seed += 1) {
+    const seen = { party: {}, later: {} };
+    for (let seed = 0; seed < 260; seed += 1) {
       simulate({ teamA, teamB, seed, treats }).beats.forEach((beat) => {
-        if (!['Surprise Party', 'Cake', 'Rainbow Reincarnation'].includes(beat.name)) return;
+        const when = beat.name === 'Surprise Party' ? 'party' : ['Cake', 'Rainbow Reincarnation'].includes(beat.name) ? 'later' : null;
+        if (!when) return;
         for (const { uid, statuses } of beat.hits) {
           const unit = unitOf(beat, uid);
-          const set = (seen[`${unit.side}${unit.id}`] ??= new Set());
+          const set = (seen[when][`${unit.side}${unit.id}`] ??= new Set());
           for (const status of statuses) if (RANDOM_BUFFS.includes(status) || RANDOM_DEBUFFS.includes(status)) set.add(status);
         }
       });
@@ -2720,10 +2721,12 @@ test('Sprinkles gives every farm pet on its own side what that one likes, and ev
     return seen;
   };
   const [real, plain] = [true, false].map(handed);
-  for (const id of ['birthday_phoenix', 'peanut', 'fluffy', 'fruit_punch']) assert.deepEqual([...real[`0${id}`]].sort(), [...PETS[id].treats.buffs, ...PETS[id].treats.debuffs].sort(), id);
   const everything = RANDOM_BUFFS.length + RANDOM_DEBUFFS.length;
-  assert.ok(real['0balto'].size === everything && real['1peanut'].size > 10, 'a Kongan friend and a farm pet on the other side get anything');
-  for (const id of ['peanut', 'fluffy', 'fruit_punch']) assert.equal(plain[`0${id}`].size, everything, 'and so does everyone while the tier list is measured');
+  const friends = ['peanut', 'fluffy', 'fruit_punch'];
+  for (const id of ['birthday_phoenix', ...friends]) assert.deepEqual([...real.party[`0${id}`]].sort(), [...PETS[id].treats.buffs, ...PETS[id].treats.debuffs].sort(), id);
+  for (const id of friends) assert.deepEqual([...real.later[`0${id}`]].sort(), [...RANDOM_BUFFS].sort(), `${id} gets any buff from a heal or when Sprinkles comes back`);
+  assert.ok(real.party['0balto'].size === everything && real.party['1peanut'].size === everything, 'a Kongan friend and a farm pet on the other side get anything');
+  for (const id of friends) assert.equal(plain.party[`0${id}`].size, everything, 'and so does everyone while the tier list is measured');
 });
 
 test('a last turn that throws the last friend at the last enemy wins, also when both go down with it', () => {

@@ -7,8 +7,9 @@
  *   reach     'melee' | 'ranged' | 'hybrid', the same from every cell
  *   passives  ids from passives.js
  *   secrets   more of those, that no card or page mentions (the end of passives.js)
- *   treats    { buffs, debuffs }: the few that Sprinkles hands this pet when they are in one squad, instead of any at all: those that
- *             do it the most good, and those it minds the least. No card or page mentions it (the owner, 2026-12-28)
+ *   treats    { buffs, debuffs }: the few that Sprinkles hands this pet at its Surprise Party when they are in one squad, instead of any at
+ *             all: those that do it the most good, and those it minds the least. Everything else Sprinkles gives is from the full lists.
+ *             No card or page mentions it (the owner, 2026-12-28)
  *   special   what happens at 100 Special charge:
  *     attack   'melee' | 'ranged' | 'hybrid' | 'support', 'curse' for the enemy with the most Attack,
  *              'wild' for anyone else in the arena at random, or 'storm' for one that strikes later
