@@ -32,6 +32,7 @@
 @keyframes cl-come { from { opacity: 0; transform: translateY(14px); } }
 @keyframes cl-rise { from { opacity: 0; transform: translateY(70px) scale(.42); } }
 .cl-tale.has-answers { max-width: min(620px, calc(100vw - 20px)); padding-bottom: 14px; }
+.cl-tale.at-top { bottom: auto; top: 14px; }
 .cl-answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; } .cl-answers .kt-plaque { min-height: 52px; min-width: 0; padding: 0 10px; border-width: 12px 13px; }
 .cl-clash { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 6px; } .cl-clash > p { font-weight: 700; text-shadow: 0 0 5px #000, 0 1px 3px #000; }
 .cl-clash .wm-pair { gap: 12px; }

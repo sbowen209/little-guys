@@ -32,7 +32,7 @@ export const LOOKS = {
 export const HERO_LOOKS = {
   leech: look('#ff2a48', 'red'), sacrifice: look('#ff2a48', 'red'), last_stand: look('#ff5030', 'red'), cultivate: look('#ff8a9a', 'green'), bloom: look('#ff3a34', 'red'),
   gale: look('#9ccaff', 'blue'), whirl: look('#9ccaff', 'blue'), thick_skin: look('#7be07a', 'green'), home_water: look('#7fe6e0', 'blue'), shell: look('#8dff92', 'green'),
-  second_life: look('#ffc04a', 'gold'), proud: look('#ffc04a', 'gold'), climber: look('#ffc04a', 'gold'),
+  arrow: look('#ffe2a0', 'gold'), second_life: look('#ffc04a', 'gold'), proud: look('#ffc04a', 'gold'), climber: look('#ffc04a', 'gold'),
 };
 
 /** Drawn on 24 by 24, as lines. */

@@ -6,6 +6,8 @@ const at = (path) => assetUrl(`images/adventure/${path}.webp`);
 
 export const badgeArt = (id) => at(`badges/${id}`);
 export const itemArt = (id) => at(`items/${id}`);
+/** Allies who look to the right in their pictures. */
+export const ALLIES_RIGHT = ['turtle', 'squirrel', 'fox', 'goat', 'hedgehog'];
 export const folkArt = (id) => at(`folk/${id}`);
 /** An enemy by the name of its picture. */
 export const tokenArt = (id) => at(`enemies/${id}`);
@@ -21,6 +23,7 @@ export const wideOf = (hero) => WIDE[hero];
 
 /** The measure of each picture, so that nothing has to wait for it to load. */
 const SIZE = {
+  mimic: [534, 640], lake_monster: [641, 640],
   bog_bug: [545, 575], bramble_hound: [560, 640], bramble_terrorhound: [625, 640], bramble_thrasher: [517, 453], chaos_entropy: [720, 489], corpse_flower: [431, 352], corpsepile_flower: [549, 456], devastation_strand: [284, 332], entropy_elemental: [703, 640], hydra: [498, 640], kalvadi_raider: [395, 640], mantis: [514, 535], minor_entropy: [720, 438], mire_man: [566, 640], plaguespreader: [592, 473], poacher: [550, 640], sars_strand: [372, 442], scourge_strand: [273, 260], veggiesaur: [349, 282], viralmander: [704, 640],
 };
 /** `tall` is a share of the height of the view, in %. */
@@ -48,6 +51,9 @@ const ENEMIES = {
   'Chaos Entropy Elemental': enemy('chaos_entropy', 60),
   'Corpsepile Flower': enemy('corpsepile_flower', 50),
   'Veggiesaur Female': enemy('veggiesaur', 52),
+  // These two are not in the sheet: see data/badges.js and data/fish.js.
+  Mimic: enemy('mimic', 52),
+  'Lake Monster': enemy('lake_monster', 62),
 };
 export const enemyArt = (name) => ENEMIES[name];
 /** These hang in the air. Everyone else stands and breathes. */

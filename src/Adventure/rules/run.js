@@ -25,6 +25,8 @@
  *     cleared the same for every zone so far, such as { '1A': 'full' }
  *     fallen  who you beat in each zone, such as { '1A': 'Bog Bug' }. They lie on the map with a red X
  *     as      the zone whose enemies and finds this one has, if not its own
+ *     ally    who goes along, see data/allies.js
+ *     badges  the special badges you know of: { '2A': 'sigil' }. null if this run has none, as in most tests
  *     ask     a question that waits for an answer: { kind, ... }
  *     end     null, 'temple', 'home' or 'lost', and `why` if you did not choose it: 'detour' or 'catastrophe'. A lost run has lost its haul, and keeps it in `lost` to show it
  *     undo    { choice, run }, how it was before the last roll, if you can roll it again
@@ -37,10 +39,12 @@
  *     clear { how }     end { how, why }   reroll { cost }
  */
 
+import { ALLIES, ALLY_IDS, OFFER } from '../data/allies.js';
+import { BADGES, BADGE_IDS } from '../data/badges.js';
 import { TEMPLE_CHEST } from '../data/finds.js';
 import { HEROES, has, powerAt } from '../data/heroes.js';
 import { LEVELS, ZONES } from '../data/swamp.js';
-import { followUp, rollDrop, rollEnemy } from './encounters.js';
+import { followUp, rollDrop } from './encounters.js';
 import { answers, eventsFor } from './events.js';
 import { drawBlade, fightRound, startFight } from './fight.js';
 
@@ -48,7 +52,7 @@ export const KINDS = ['fight', 'explore', 'treasure'];
 export const TEMPLE = LEVELS + 1;
 
 /** The last part is what stays between runs, see rules/book.js. */
-export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], stash = null, bonus = 0 } = {}) => ({
+export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], stash = null, bonus = 0, badges = false } = {}) => ({
   hero,
   power,
   hearts: HEROES[hero].hearts + bonus,
@@ -93,12 +97,26 @@ export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming =
   bloomed: 0,
   shell: has(hero, 'shell'),
   won: [],
+  ally: null,
+  badges: badges ? {} : null,
 });
 
+/** Some of the allies come to the clearing, and ask to go along. Before the first step, so it is not a choice of `act`. */
+export function offerAllies(before, roll) {
+  const run = structuredClone(before);
+  const left = [...ALLY_IDS];
+  run.ask = { kind: 'ally', who: Array.from({ length: OFFER }, () => left.splice(roll(left.length) - 1, 1)[0]) };
+  return run;
+}
+
 export const zoneId = (run) => `${run.level}${run.zone}`;
+/** The special badge of the zone you are in, with what it does. */
+export const badgeHere = (run) => BADGES[run.badges?.[zoneId(run)]] ?? {};
 /** The zone whose fights and finds you get here. */
 export const tableOf = (run) => run.as ?? zoneId(run);
 export const unseen = (run, level = run.level) => ZONES.filter((zone) => !run.seen.includes(`${level}${zone}`));
+/** The level above. If a path led you back down, one you know all of is passed by. */
+export const levelAbove = (run) => { let level = run.level + 1; while (level < TEMPLE && !unseen(run, level).length) level += 1; return level; };
 const tradersHere = (run) => run.traders.filter((id) => id[0] === String(run.level));
 const canReroll = (run) => Boolean(run.undo) && run.luck > 0;
 const canSacrifice = (run) => Boolean(run.undo) && has(run.hero, 'sacrifice') && run.undo.run.hearts > 1;
@@ -146,6 +164,7 @@ export function act(before, choice, roll) {
     run.clear = how;
     run.cleared[zoneId(run)] = how;
     beat('clear', { how });
+    if (how === 'full' && ALLIES[run.ally]?.full) events.apply({ heal: ALLIES[run.ally].full }, 'ally');
     if (has(run.hero, 'shell') && !run.shell && events.chance(4, 'shell')) { run.shell = true; beat('gift', { what: 'shell' }); }
   };
   /** Whatever was going on is over, unless it waits for an answer or a fight. */
@@ -170,21 +189,33 @@ export function act(before, choice, roll) {
     run.mustStay = false;
     if (run.shuffle) { run.slots = KINDS.map(() => KINDS[roll(KINDS.length) - 1]); run.shuffle = false; }
     if (run.abnormal) { run.as = `${LEVELS}${run.zone}`; run.abnormal = false; }
+    // One special badge lies on every level. Where, you see when you get there.
+    let lies = null;
+    if (run.badges && !Object.keys(run.badges).some((id) => id[0] === String(level))) {
+      lies = { place: `${level}${ZONES[roll(ZONES.length) - 1]}`, id: BADGE_IDS[roll(BADGE_IDS.length) - 1] };
+      run.badges[lies.place] = lies.id;
+    }
+    const badge = badgeHere(run);
+    if (badge.slots) run.slots = badge.slots;
     beat('enter', { level, zone: run.zone, slots: run.slots, as: run.as });
+    if (badge.name) beat('badge', { id: run.badges[zoneId(run)], place: zoneId(run) }); else if (lies) beat('badge', { ...lies, away: true });
     if (has(run.hero, 'climber') && level !== before.level) events.apply({ power: 10 });
     if (has(run.hero, 'cultivate') && !run.bloomed && events.chance(4, 'cultivate')) { run.bloomed = 1; beat('gift', { what: 'bloom' }); events.treasure(tableOf(run), 'bloom'); }
+    for (const effect of badge.does ?? []) events.apply(effect, 'badge');
   };
   /** `then` is what winning is good for, besides the drop: see rules/events.js. */
-  const meet = (enemy, { toxic = false, follows = false, then = null } = {}) => {
+  const meet = (one, { toxic = false, follows = false, then = null } = {}) => {
+    const badge = badgeHere(run);
+    const enemy = { ...one, power: one.power + (badge.enemy?.power ?? 0), hearts: one.hearts + (badge.enemy?.hearts ?? 0) };
     run.fight = {
-      ...startFight({ id: run.hero, power: run.power + (run.vaccine && enemy.viralphage ? 50 : 0), hearts: run.hearts, full: run.full, toxic: toxic || (run.toxicNext && !run.immune), immune: run.immune, shell: run.shell, risen: run.used.rise }, enemy),
+      ...startFight({ id: run.hero, ally: run.ally, power: run.power + (run.vaccine && enemy.viralphage ? 50 : 0) + (badge.power ?? 0), hearts: run.hearts, full: run.full, toxic: toxic || (run.toxicNext && !run.immune), immune: run.immune, shell: run.shell, risen: run.used.rise }, enemy),
       then,
     };
     run.toxicNext = false;
     run.mustFight = false;
     beat('meet', { enemy: enemy.name, follows });
   };
-  const events = eventsFor({ run, roll, beat, enter, meet, finish });
+  const events = eventsFor({ run, roll, beat, enter, meet, finish, place: () => tableOf(run), badge: () => badgeHere(run), above: () => levelAbove(run) });
 
   const attack = () => {
     const { fight } = run;
@@ -229,8 +260,8 @@ export function act(before, choice, roll) {
     beat('land', { what, slot, die, forced: owed >= 0, seen: known && owed < 0 });
     if (run.done.includes(slot)) { clearZone('clear'); return; }
     run.slot = slot;
-    if (what === 'fight') meet(rollEnemy(Number(tableOf(run)[0]), run.zone, roll));
-    else if (what === 'treasure') events.treasure(tableOf(run));
+    if (what === 'fight') events.duel();
+    else if (what === 'treasure') events.chest();
     else events.explore(tableOf(run));
     settle();
   };
@@ -238,7 +269,7 @@ export function act(before, choice, roll) {
   if (choice === 'attack' || choice === 'bloom') attack();
   else if (run.ask) { events.answer(choice); settle(); } else if (choice === 'roll') rollZone();
   else if (choice === 'across') enter(run.level);
-  else if (choice === 'advance') enter(run.level + 1);
+  else if (choice === 'advance') enter(levelAbove(run));
   else if (choice === 'home') finish('home');
   else if (choice === 'whirl') {
     run.used.whirl = true;
@@ -247,6 +278,6 @@ export function act(before, choice, roll) {
   } else if (choice === 'trader') events.visit(tradersHere(run).at(-1));
 
   // You can take a roll back, but never one that led to a fight, and not the end of a run.
-  if (!run.fight && !run.end && !['attack', 'bloom'].includes(choice) && beats.length) run.undo = { choice, run: { ...structuredClone(before), undo: null } };
+  if (!run.fight && !run.end && !['attack', 'bloom'].includes(choice) && before.ask?.kind !== 'ally' && beats.length) run.undo = { choice, run: { ...structuredClone(before), undo: null } };
   return { run, beats };
 }

@@ -11,8 +11,9 @@
  *   stage.hold(ms)        stops the clock of a moment there, to look at one instant. hold(null) lets go
  */
 
+import { BADGES } from '../../data/badges.js';
 import { ITEMS } from '../../data/items.js';
-import { badgeArt, enemyArt, heroArt, itemArt, kitArt } from '../art.js';
+import { ALLIES_RIGHT, badgeArt, enemyArt, folkArt, heroArt, itemArt, kitArt } from '../art.js';
 import { standing } from '../../rules/book.js';
 import { KINDS } from '../../rules/run.js';
 import { LETTERS } from '../kit/carve.js';
@@ -212,13 +213,15 @@ export function makeStage(canvas) {
   };
 
   function drawClimb(width, height, t) {
-    const { run, moment, looking } = told;
+    const { moment, looking } = told;
     const kind = moment?.kind;
-    const here = placeOf(run);
+    // On the way through more than one zone, the page still shows the first, and the camera is ahead of it.
+    const here = moment?.now?.place ?? placeOf(told.run);
+    const run = here === placeOf(told.run) ? told.run : { ...told.run, slots: KINDS, done: [], clear: null, as: null, ask: null, level: here === 'start' ? 0 : here === 'goal' ? 6 : Number(here[0]), zone: here.length === 2 ? here[1] : null };
     const rest = restIn(here, width, height);
     const table = tableIn(here, width, height);
     const known = new Float32Array(21);
-    for (const id of ['start', ...run.seen, ...(run.level > 5 ? ['goal'] : [])]) known[cellNumber(id)] = 1;
+    for (const id of ['start', here, ...run.seen, ...(run.level > 5 ? ['goal'] : [])]) known[cellNumber(id)] = 1;
     const view = { time: ambient, width, height, known, corner: 0.72, among: [], over: [] };
     const hero = { src: heroArt(run.hero), h: TALL.hero, ...table.feet, shade: 0.62, turned: false, tone: [1, 1, 1, 1], sway: 0.9, lift: 0 };
     let camera = { ...rest };
@@ -293,6 +296,7 @@ export function makeStage(canvas) {
       light = { x: table.land.x, y: table.land.y, size: 330, color: COLOR[what].map((c) => c * 1.5), much: 0.9 * Math.exp(-landed / 330) };
       view.flash = 0.42 * Math.exp(-landed / 260);
     }
+    if (kind === 'stamp') { const since = t - 390; if (since > 0) { shake = 9 * Math.exp(-since / 90); view.ring = [table.land.x, table.land.y, table.big * 0.5 + since * 0.6, Math.max(0, 1 - since / 520)]; } }
     if (kind === 'slam') { const since = t - 210; if (since > 0) { shake = 8 * Math.exp(-since / 80); view.ring = [table.clear.x, table.clear.y, table.big * 0.5 + since * 0.6, Math.max(0, 1 - since / 420)]; } }
 
     // At the end of a run the camera stands closer, and higher, so that the page below it hides nobody.
@@ -323,12 +327,12 @@ export function makeStage(canvas) {
 
     // Who lives beside each zone you know, and who lies beaten on it.
     for (const id of PLACES) {
-      if (id.length > 2 || (!run.seen.includes(id) && id !== moment?.to)) continue;
+      if (id.length > 2 || (!run.seen.includes(id) && id !== moment?.to && id !== here)) continue;
       const beaten = run.fallen?.[id];
       enemiesAt(run, id).map(({ name }) => name).forEach((name, i) => {
         const at = besideOf(id, i);
         const out = kind === 'stalk' && moment.place === id && lit.still && i === moment.pick;
-        const hot = kind === 'stalk' && moment.place === id && lit.on === i;
+        const hot = (kind === 'stalk' && moment.place === id && lit.on === i) || (!moment && run.ask?.kind === 'opponent' && id === here);
         const step = out ? ease(0, 330, lit.since) : 0;
         const goal = { x: mix(at.x, table.land.x - Math.sign(table.land.x - at.x) * 40, 0.5), y: mix(at.y, table.land.y + 66, 0.6) };
         const [, , wide, high] = tokenAt(enemyArt(name).token);
@@ -337,6 +341,13 @@ export function makeStage(canvas) {
       });
     }
     if (run.end === 'lost') { hero.tone = [0.62, 0.62, 0.66, 1]; hero.sway = 0; }
+    // Whoever came along keeps a step behind.
+    if (run.ally) {
+      const back = hero.turned ? 1 : -1;
+      const friend = { src: folkArt(run.ally), h: 72, x: hero.x + back * 62, y: hero.y + 9, shade: 0.6, turned: ALLIES_RIGHT.includes(run.ally) === hero.turned, sway: 0.9, wait: 0.4, lift: hero.lift > 4 ? hero.lift * 0.8 : 0, tone: hero.tone };
+      if (friend.lift) view.over.push(friend); else view.among.push(friend);
+    }
+    if (run.ask?.kind === 'ally' && !moment) run.ask.who.forEach((id, i) => view.among.push({ src: folkArt(id), h: 96, x: table.feet.x + (i - 1) * (table.isNarrow ? 92 : 132), y: table.feet.y + 74 - Math.abs(i - 1) * 16, shade: 0.6, turned: false, sway: 1, wait: i / 3, tone: [1.08, 1.04, 1, 1] }));
     // On the way he is above the mist.
     if (hero.lift > 4) view.over.push(hero); else view.among.push(hero);
     view.camera = camera;
@@ -415,13 +426,23 @@ export function makeStage(canvas) {
       // What was found stands where the badge came down, and what it does happens around it.
       const picture = kind === 'reveal' ? findPicture(moment.find) : !moment || kind === 'event' ? (kind === 'event' ? steps.shown : standingPicture(run, told.last)) : null;
       steps.shown = kind === 'reveal' || (!moment && picture) ? picture : kind === 'event' ? steps.shown : null;
-      if (picture && !(kind === 'event' && ['chance', 'tame', 'lose', 'double', 'void', 'swap', 'foresee', 'gift', 'clash'].includes(moment.beat.type))) events.show(picture, table.land, kind === 'reveal' ? ease(0, 0.7, t / moment.ms) : 1, ambient, table.radius / 90);
+      if (picture && !(kind === 'event' && ['chance', 'tame', 'lose', 'double', 'void', 'swap', 'foresee', 'gift', 'clash', 'cast', 'felled', 'solved'].includes(moment.beat.type))) events.show(picture, table.land, kind === 'reveal' ? ease(0, 0.7, t / moment.ms) : 1, ambient, table.radius / 90);
       if (kind === 'event') {
         const crossed = events.draw({ beat: moment.beat, t, ms: moment.ms, hero, land: table.land, radius: table.radius, zone: run.zone, time: ambient, before: run });
         if (crossed) redX(...crossed);
       }
-      const special = run.special;
-      if (special) drawBadge(badgeArt(special), table.special.x, table.special.y, table.big);
+      const special = run.badges?.[here];
+      if (special) {
+        const fall = kind === 'stamp' ? clamp((t - 160) / 230) : 1;
+        const since = kind === 'stamp' ? t - 390 : 9999;
+        const high = 1 - fall * fall;
+        // It is new, so for a moment it lies in the middle of everything, and then goes to its corner.
+        const go = kind === 'stamp' ? ease(moment.ms * 0.68, moment.ms, t) : 1;
+        const [x, y] = [mix(table.land.x, table.special.x, go), mix(table.land.y, table.special.y, go)];
+        drawBadge(badgeArt(special), x, y - high * 60, table.big * mix(1.12, 1, go) * (1 + high * 1.1), high * 110 + Math.sin(go * Math.PI) * 24, [1, 1, 1, ease(0, 0.4, fall)]);
+        dust(table.land.x, table.land.y, table.big * 0.5, since / 1000, { much: 1.1 });
+        if (since > 0 && since < 800) spot({ x, y, w: table.big * 1.1, color: COLOR[BADGES[special].kind].map((c) => c * 0.6 * (1 - since / 800)), add: true });
+      }
       if (run.clear) {
         const fall = kind === 'slam' ? clamp(t / 210) : 1;
         const since = kind === 'slam' ? t - 210 : 9999;
@@ -432,6 +453,13 @@ export function makeStage(canvas) {
           if (since > 0 && since < 700) spot({ x: table.clear.x, y: table.clear.y, w: table.big, color: COLOR[run.clear].map((c) => c * 0.5 * (1 - since / 700)), add: true });
         }
       }
+    }
+    // Special badges of other zones shine through the mist.
+    for (const [id, name] of Object.entries(run.badges ?? {})) {
+      if (id === here) continue;
+      const at = tableIn(id, 1440, 900);
+      const known_ = run.seen.includes(id) ? 1 : 0.72;
+      things([flat(badgeArt(name), at.special.x, at.special.y, at.big, { tone: [known_, known_, known_, 1] })]);
     }
     // What the zones you left came to, for the board from far away.
     for (const [id, how] of Object.entries(run.cleared)) {

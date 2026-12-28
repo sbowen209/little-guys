@@ -2,90 +2,123 @@
  * @file data/asks.js
  * @description The questions a find can put to you, in words. What an answer does is in rules/events.js.
  *
- *   ASKS[kind] = { title, says(ask, run), options: { id: { label, hint(ask, run)? } } }
+ *   ASKS[kind] = { title, says(ask, run), options }     options is { id: label }, or a function of (ask, run) that gives one
  *     ask    what the run keeps while you think: { kind, times, ... }
  */
 
+import { ALLIES } from './allies.js';
+import { RIDDLES } from './badges.js';
+import { FINDS } from './finds.js';
+import { ITEMS } from './items.js';
+
 const nth = (times) => `${times * 20}%`;
 
+/** A Treasure in a few words, before it is rolled. */
+const inWords = ({ does, says }) => {
+  if (!does.length) return 'Nothing';
+  if (does[0].hurt) return 'Poison';
+  if (says) return 'A foul mist';
+  return does.map(({ loot, oneOf, n, d }) => (oneOf ? oneOf.map((id) => ITEMS[id].one).join(' or ') : `${d ? `1d${d}` : n} ${n === 1 ? ITEMS[loot].one : ITEMS[loot].many}`)).join(' and ');
+};
+
 export const ASKS = {
+  ally: {
+    title: 'Who comes along?',
+    says: ({ who }) => who.map((id) => `${ALLIES[id].name}: ${ALLIES[id].says}`),
+    options: ({ who }) => ({ ...Object.fromEntries(who.map((id) => [id, ALLIES[id].name])), leave: 'Go alone' }),
+  },
+  opponent: {
+    title: 'Pick your opponent',
+    says: () => 'They stand beside the zone, and wait for you to point.',
+    options: ({ who }) => Object.fromEntries(who.map((name, i) => [`enemy_${i}`, name.replace(/ (Strand )?Viralphage$/, '')])),
+  },
+  pick_treasure: {
+    title: 'Pick a Treasure',
+    says: () => 'Six of them, and one is yours.',
+    options: ({ place }) => Object.fromEntries(FINDS.treasure[place].map((find, i) => [`pick_${i + 1}`, inWords(find)])),
+  },
+  riddle: {
+    title: "The Sphinx's riddle",
+    says: ({ at }) => RIDDLES[at][0],
+    options: ({ at, order }) => Object.fromEntries(order.map((which, i) => [`answer_${i}`, RIDDLES[at][which + 1]])),
+  },
   bandits: {
     title: 'Bandit outpost',
     says: ({ times }) => `Nobody home, so far. Look again? ${nth(times)} chance that a Poacher comes back.`,
-    options: { search: { label: 'Search again' }, leave: { label: 'Leave' } },
+    options: { search: 'Search again', leave: 'Leave' },
   },
   mote_city: {
     title: 'Mote City',
     says: ({ times }) => `Motes everywhere. Take more? ${nth(times)} chance that an Entropy Elemental minds.`,
-    options: { search: { label: 'Take more' }, leave: { label: 'Leave' } },
+    options: { search: 'Take more', leave: 'Leave' },
   },
   plants: {
     title: 'Toxic plants',
     says: ({ times }) => `Taste one? Half the time it gives a Heart, even past your full number. Half the time it takes one. ${3 - times} left.`,
-    options: { taste: { label: 'Taste one' }, leave: { label: 'Leave them' } },
+    options: { taste: 'Taste one', leave: 'Leave them' },
   },
   poison_swamp: {
     title: 'Poison Swamp',
     says: () => 'Every time you reach in you get 1 Poison Sludge, and half the time it costs a Heart.',
-    options: { dare: { label: 'Reach in' }, leave: { label: 'Leave it' } },
+    options: { dare: 'Reach in', leave: 'Leave it' },
   },
   toxic_swamp: {
     title: 'Toxic Swamp',
     says: () => 'Every time you reach in you get 1 Toxic Sludge, and 1 time in 4 it costs 2 Hearts.',
-    options: { dare: { label: 'Reach in' }, leave: { label: 'Leave it' } },
+    options: { dare: 'Reach in', leave: 'Leave it' },
   },
   seed: {
     title: 'Swamp Seed',
     says: () => 'A seed, deep in the mud. Roll 1d6: a 5 or 6 gets it, anything lower costs 2 Hearts.',
-    options: { dare: { label: 'Reach for it' }, leave: { label: 'Leave it' } },
+    options: { dare: 'Reach for it', leave: 'Leave it' },
   },
   trader: {
     title: 'Trader',
     says: () => 'He swaps flowers for flowers and food for food, one for one. For 50 Delc he lets you draw a Treasure of this zone.',
     options: {
-      buy: { label: 'Treasure, 50 Delc' }, red_to_blue: { label: 'Red to Blue' }, blue_to_red: { label: 'Blue to Red' },
-      mount_to_pet: { label: 'Mount to Pet Food' }, pet_to_mount: { label: 'Pet to Mount Food' }, leave: { label: 'Move on' },
+      buy: 'Treasure, 50 Delc', red_to_blue: 'Red to Blue', blue_to_red: 'Blue to Red',
+      mount_to_pet: 'Mount to Pet Food', pet_to_mount: 'Pet to Mount Food', leave: 'Move on',
     },
   },
   fork: {
     title: 'Forking paths',
     says: () => 'One path stays on this level. The other goes up. You have to take one now.',
-    options: { fork_across: { label: 'Stay on this level' }, fork_advance: { label: 'Go up' } },
+    options: { fork_across: 'Stay on this level', fork_advance: 'Go up' },
   },
   entropy: {
     title: 'Entropy',
     says: (_, run) => `Something large feeds on the Motes here. Beat the Entropy Elemental, and all ${(run.haul.motes ?? 0).toLocaleString('en')} of your Motes double.`,
-    options: { challenge: { label: 'Fight it' }, leave: { label: 'Sneak away' } },
+    options: { challenge: 'Fight it', leave: 'Sneak away' },
   },
   prepare: {
     title: 'A quiet place',
     says: () => 'Rest, and get all your Hearts back. But then the next roll is a Fight.',
-    options: { rest: { label: 'Rest' }, leave: { label: 'Go on' } },
+    options: { rest: 'Rest', leave: 'Go on' },
   },
   detour: {
     title: 'A detour home',
     says: (_, run) => `Go home now with everything you found. Next cycle, somebody starts with ${run.hearts} more ${run.hearts === 1 ? 'Heart' : 'Hearts'}.`,
-    options: { retire: { label: 'Take it home' }, leave: { label: 'Go on' } },
+    options: { retire: 'Take it home', leave: 'Go on' },
   },
   stash: {
     title: 'A hollow tree',
     says: () => 'Hide everything you carry at the lake on level 3. It stays there, even if you fall, until somebody explores the lake again.',
-    options: { hide: { label: 'Hide it all' }, leave: { label: 'Keep it' } },
+    options: { hide: 'Hide it all', leave: 'Keep it' },
   },
   final_battle: {
     title: 'A challenge',
     says: () => 'One battle, against anything from any level. Win it, and the temple keeps one prize more for you.',
-    options: { challenge: { label: 'Accept' }, leave: { label: 'Decline' } },
+    options: { challenge: 'Accept', leave: 'Decline' },
   },
   season: {
     title: 'Doubling season',
     says: () => 'Half the time it doubles. Half the time it is gone.',
-    options: { risk: { label: 'Double or nothing' }, keep: { label: 'Keep it' }, leave: { label: 'Stop here' } },
+    options: { risk: 'Double or nothing', keep: 'Keep it', leave: 'Stop here' },
   },
   dare_drop: {
     title: 'It sinks into the bog',
     says: ({ d, dare }) => `Take 1d${d} Motes and go. Or reach into the bog for 1d${dare}: 1 time in 4 it costs 2 Hearts.`,
-    options: { take: { label: 'Take what is here' }, dare: { label: 'Reach into the bog' } },
+    options: { take: 'Take what is here', dare: 'Reach into the bog' },
   },
 };
 
@@ -98,3 +131,6 @@ export const TAMES = {
   bramble_terrorhound: { name: 'Bramble Terrorhound', need: 20, art: 'bramble_terrorhound' },
   lure: { name: 'Fishing Lure', need: 10, art: null },
 };
+
+/** What can be answered, with its words: { id: label } */
+export const labelsOf = (ask, run) => { const { options } = ASKS[ask.kind]; return typeof options === 'function' ? options(ask, run) : options; };

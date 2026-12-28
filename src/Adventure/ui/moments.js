@@ -4,13 +4,14 @@
  * The rules have decided already: a moment only plays towards what they said.
  *
  *   moment = { kind, ms, now?, commit?, ...what it shows }
- *            `now` is { hearts, power } at this moment. With `commit`, the page shows the new run from its start
+ *            `now` is { hearts, power, place } at this moment. With `commit`, the page shows the new run from its start
  *     throw    { slot, slots, quick }     the coin. Its sides are what the three rolls of this zone are
  *     stalk    { place, enemies, pick }   the light jumps along the three who live here, and one steps forward
  *     plunge   { place, bare }            the ground cracks, and down into the cave. `bare` without the badge
  *     seek     { what, pick }             six gems round the badge, and one stays lit
  *     reveal   { find }                   what it is comes out of the badge
  *     event    { beat }                   one thing that happens to you, see EVENTS
+ *     stamp    { id }                     the special badge of a zone comes down in its corner
  *     scene    { scene }                  a piece of a round, see scenes.js
  *     surface  { lost }                   back up, onto the map
  *     cross    { place }                  a red X over whoever was beaten
@@ -26,11 +27,11 @@ import { hasPicture } from './props.js';
 import { scenesFor } from './scenes.js';
 import { THROW_MS } from './stage/throw.js';
 
-export const TIMES = { stalk: 1000, plunge: 850, seek: 950, reveal: 620, surface: 750, cross: 760, slam: 640, paths: 1150, flight: 1450, chest: 3000, event: 700 };
+export const TIMES = { stalk: 1000, plunge: 850, seek: 950, reveal: 620, surface: 750, cross: 760, slam: 640, paths: 1150, flight: 1450, chest: 3000, event: 700, stamp: 1250 };
 /** From the third roll in a zone on, the coin goes a third faster. */
 const PATIENCE = 2;
 /** What gets a moment of its own on the map. Loot does not: it lies there when everything is over. */
-export const EVENTS = { chance: 1150, hurt: 760, heal: 760, power: 820, clash: 720, lose: 900, double: 860, void: 1000, tame: 1150, gift: 860, safe: 700, unclear: 760, stuck: 600, foresee: 1500, stash: 900, recover: 900, swap: 620, reroll: 760 };
+export const EVENTS = { chance: 1150, hurt: 760, heal: 760, power: 820, clash: 720, lose: 900, double: 860, void: 1000, tame: 1150, gift: 860, safe: 700, unclear: 760, stuck: 600, foresee: 1500, stash: 900, recover: 900, swap: 620, reroll: 760, cast: 1700, felled: 1050, solved: 620 };
 
 /** What you do in a fight. Everything else is on the map. */
 export const isBlow = (choice) => choice === 'attack' || choice === 'bloom';
@@ -46,12 +47,15 @@ export function momentsFor(choice, beats, before, next) {
   if (choice === 'reroll' || choice === 'sacrifice') {
     const [first, ...rest] = beats;
     const run = { ...before.undo.run, hearts: before.undo.run.hearts - (first.cost === 'heart' ? 1 : 0) };
-    return [{ kind: 'event', ms: EVENTS.reroll, beat: first, now: { hearts: run.hearts, power: run.power } }, ...momentsFor(first.choice, rest, run, next)];
+    return [{ kind: 'event', ms: EVENTS.reroll, beat: first, now: { hearts: run.hearts, power: run.power, place: placeOf(run) } }, ...momentsFor(first.choice, rest, run, next)];
   }
-  const now = { hearts: before.hearts, power: before.power };
-  const list = [];
-  const add = (kind, more = {}, ms = TIMES[kind]) => list.push({ kind, ms, now: { ...now }, ...more });
   let from = placeOf(before);
+  const now = { hearts: before.hearts, power: before.power, place: from };
+  const list = [];
+  /** Once you have arrived for good, the page shows the zone you are in. */
+  let arrived = false;
+  const add = (kind, more = {}, ms = TIMES[kind]) => { list.push({ kind, ms, now: { ...now }, ...(arrived ? { commit: true } : {}), ...more }); arrived = false; };
+  const lastEntered = beats.findLast(({ type }) => type === 'enter');
   let seen = before.seen;
   const home = () => add('flight', { from, to: 'start', options: ['start'] }, TIMES.flight * 1.25);
 
@@ -66,7 +70,7 @@ export function momentsFor(choice, beats, before, next) {
   if (choice === 'home') { home(); return list; }
 
   /** After a fight only what it was good for is left to show. */
-  const after = isFight ? beats.slice(beats.findLastIndex(({ type }) => type === 'fall') + 1).filter(({ type }) => ['double', 'gift', 'clear', 'chance'].includes(type)) : beats;
+  const after = isFight ? beats.slice(beats.findLastIndex(({ type }) => type === 'fall') + 1).filter(({ type }) => ['double', 'gift', 'clear', 'chance', 'find'].includes(type)) : beats;
   let isFirst = true;
   for (const beat of after) {
     const { type } = beat;
@@ -74,11 +78,11 @@ export function momentsFor(choice, beats, before, next) {
       const quick = before.done.length >= PATIENCE;
       add('throw', { slot: beat.slot, slots: before.slots, what: beat.what, quick }, Math.round(THROW_MS * (quick ? 0.7 : 1)));
     } else if (type === 'meet') {
-      const names = beats.some((other) => other.type === 'land' && other.what === 'fight') ? enemiesAt(before, from).map(({ name }) => name) : [];
+      const names = (beats.some((other) => other.type === 'land' && other.what === 'fight') || before.ask?.kind === 'opponent') ? enemiesAt(before, from).map(({ name }) => name) : [];
       if (names.includes(beat.enemy)) add('stalk', { place: from, enemies: names, pick: names.indexOf(beat.enemy) });
       add('plunge', { place: from, bare: !names.length });
     } else if (type === 'find') {
-      if (isFirst && !beat.how) add('seek', { what: beat.what, pick: beat.pick - 1 });
+      if (isFirst && !beat.how && before.ask?.kind !== 'pick_treasure') add('seek', { what: beat.what, pick: beat.pick - 1 });
       if (hasPicture(beat)) add('reveal', { find: beat, what: beat.what });
       isFirst = false;
     } else if (type === 'enter') {
@@ -86,11 +90,12 @@ export function momentsFor(choice, beats, before, next) {
       const options = to === 'goal' ? ['goal'] : ZONES.map((zone) => `${beat.level}${zone}`).filter((id) => !seen.includes(id));
       if (options.length > 1) add('paths', { from, options, pick: options.indexOf(to) });
       add('flight', { from, to, options });
-      Object.assign(now, { place: to });
+      now.place = to;
+      arrived = beat === lastEntered;
       if (to === 'goal') add('chest', { items: after.slice(after.indexOf(beat)).filter((other) => other.type === 'loot').map(({ item }) => item), commit: true });
       from = to;
       seen = [...seen, to];
-    } else if (type === 'clear') add('slam', { how: beat.how, commit: true });
+    } else if (type === 'badge') { if (!beat.away) add('stamp', { id: beat.id }); } else if (type === 'clear') add('slam', { how: beat.how, commit: true });
     else if (type === 'end' && beat.why) home();
     else if (type === 'end' && beat.how === 'lost' && !isFight) add('surface', { commit: true, lost: true, onMap: true });
     else if (EVENTS[type]) {

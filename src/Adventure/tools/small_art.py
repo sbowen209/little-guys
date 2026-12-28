@@ -23,7 +23,7 @@ ENEMIES = {
     'bog_bug': 166, 'bramble_hound': 71, 'corpse_flower': 70, 'minor_entropy': 120, 'kalvadi_raider': 58, 'poacher': 61, 'hydra': 161,
     'mire_man': 160, 'mantis': 167, 'bramble_thrasher': 94, 'viralmander': 164, 'sars_strand': 157, 'bramble_terrorhound': 162,
     'scourge_strand': 158, 'devastation_strand': 159, 'entropy_elemental': 119, 'plaguespreader': 153, 'corpsepile_flower': 191,
-    'chaos_entropy': 121, 'veggiesaur': 68,
+    'chaos_entropy': 121, 'veggiesaur': 68, 'mimic': 264, 'lake_monster': 26,
 }
 ITEMS = {
     'part_small': 223, 'part_medium': 225, 'part_large': 224, 'motes': 72, 'delc': 22, 'red_flower': 63, 'blue_flower': 64, 'green_flower': 65,
@@ -33,7 +33,16 @@ ITEMS = {
     'poison_poppy': 9, 'tox_spewer': 147, 'poison_thistlevine': 326, 'toxic_thistlevine': 325, 'pink_iris': 327, 'face_melter': 328, 'purple_death': 324,
 }
 # Who and what you can find.
-FOLK = {'trader': 138, 'chest': 311, 'figure': 304}
+FOLK = {
+    'trader': 138, 'chest': 311, 'figure': 304, 'sphinx': 263,
+    'turtle': 90, 'badger': 85, 'squirrel': 80, 'fox': 77, 'bat': 92, 'goat': 91, 'panda': 88, 'hedgehog': 83,
+}
+# The eight kinds of fish on his table (picture 13): left, top, right, bottom.
+TABLE = 13
+FISH = {
+    'mirepan': (425, 211, 499, 257), 'amber': (296, 197, 377, 227), 'cod': (159, 218, 254, 258), 'char': (285, 152, 384, 185),
+    'silver': (38, 211, 147, 247), 'pike': (301, 93, 390, 119), 'bog': (405, 97, 499, 129), 'night': (143, 187, 264, 227),
+}
 # He has no pictures of seeds. These are drawn: light side, dark side.
 SEEDS = {
     'red_seed': ((255, 96, 66), (84, 8, 4)), 'blue_seed': ((96, 158, 255), (6, 18, 92)), 'yellow_seed': ((255, 222, 92), (112, 58, 0)),
@@ -91,6 +100,40 @@ def seed(name, light, dark, n=208):
     return save(out.resize((n, n), Image.LANCZOS), f'items/{name}', 84)
 
 
+def fish(table, name, box):
+    """One fish off the wooden table."""
+    whole = Image.open(table).convert('RGB')
+    room = 5
+    left, top, right, bottom = box
+    piece = np.asarray(whole.crop((left - room, top - room, right + room, bottom + room)))
+    big = cv2.resize(piece, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+    h, w = big.shape[:2]
+    # What is surely fish: a long core. What may be: a fish's outline round it, with a tail at the right end.
+    mask = np.full((h, w), cv2.GC_BGD, np.uint8)
+    edge = room * 3 - 3
+    mask[edge:h - edge, edge:w - edge] = cv2.GC_PR_BGD
+    middle = (int(w * .46), h // 2)
+    cv2.ellipse(mask, middle, (int(w * .42), int(h * .37)), 0, 0, 360, cv2.GC_PR_FGD, -1)
+    cv2.rectangle(mask, (int(w * .82), int(h * .22)), (w - edge, int(h * .78)), cv2.GC_PR_FGD, -1)
+    cv2.ellipse(mask, middle, (int(w * .37), int(h * .20)), 0, 0, 360, cv2.GC_FGD, -1)
+    cv2.grabCut(cv2.cvtColor(big, cv2.COLOR_RGB2BGR), mask, None, np.zeros((1, 65)), np.zeros((1, 65)), 5, cv2.GC_INIT_WITH_MASK)
+    alpha = ((mask == 1) | (mask == 3)).astype(np.uint8)
+    if name in ('cod', 'silver', 'pike', 'night', 'mirepan'):       # These have nothing brown about them, so what is brown is table.
+        r, g, b = (big[..., i].astype(np.int32) for i in range(3))
+        alpha[(r - b > 38) & (r > g + 12)] = 0
+        alpha = cv2.morphologyEx(alpha, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    # The largest piece is the fish. What else is left is wood.
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(alpha)
+    alpha = (labels == 1 + stats[1:, cv2.CC_STAT_AREA].argmax()).astype(np.float32) if count > 1 else alpha.astype(np.float32)
+    alpha = cv2.GaussianBlur(cv2.morphologyEx(alpha, cv2.MORPH_CLOSE, np.ones((5, 5))), (0, 0), 1.3)
+    out = solid(Image.fromarray(np.dstack([big, np.clip((alpha - .25) * 1.5, 0, 1) * 255]).astype(np.uint8), 'RGBA'))
+    out = out.crop(out.getchannel('A').point(lambda a: 255 if a > 20 else 0).getbbox())
+    out.thumbnail((240, 240), Image.LANCZOS)
+    square = Image.new('RGBA', (240, 240), (0, 0, 0, 0))
+    square.paste(out, ((240 - out.width) // 2, (240 - out.height) // 2))
+    return save(square, f'items/fish_{name}', 86)
+
+
 def lure(n=208):
     """An old fishing lure: a painted fish of brass with a feather, and a hook."""
     big = Image.new('RGBA', (n * 4, n * 4), (0, 0, 0, 0))
@@ -131,11 +174,12 @@ def main():
     jobs += [(cut, f'public/images/characters/{n}.webp', (760, 680), f'heroes/{i}') for i, n in HEROES.items()]
     jobs += [(cut, files[n], (208, 208), f'items/{i}', 84) for i, n in ITEMS.items()]
     jobs += [(cut, files[n], (560, 560), f'folk/{i}') for i, n in FOLK.items()]
+    jobs += [(fish, files[TABLE], i, box) for i, box in FISH.items()]
     jobs += [(seed, i, *colors) for i, colors in SEEDS.items()] + [(lure, 208)]
     jobs += [(zone, name) for name in ZONES]
     only = sys.argv[1:]
     if only:
-        jobs = [job for job in jobs if any(str(part).split('/')[-1] in only for part in job[1:])]
+        jobs = [job for job in jobs if job[0].__name__ in only or any(str(part).split('/')[-1] in only for part in job[1:])]
     with ThreadPoolExecutor(6) as pool:
         total = sum(pool.map(lambda job: job[0](*job[1:]), jobs))
     print(f'{len(jobs)} made, {total / 1e6:.2f} MB, in {TO}')

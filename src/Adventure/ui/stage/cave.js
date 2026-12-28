@@ -6,7 +6,7 @@
 
 import { ITEMS } from '../../data/items.js';
 import { assetUrl } from '../../../utils/assets.js';
-import { enemyArt, floats, heroArt, itemArt, kitArt, TURNED } from '../art.js';
+import { ALLIES_RIGHT, enemyArt, floats, folkArt, heroArt, itemArt, kitArt, TURNED } from '../art.js';
 import { HERO_LOOKS, LOOKS } from '../looks.js';
 import { placeOf } from '../moments.js';
 import { EFFECTS, HERO_EFFECTS } from './effects.js';
@@ -195,6 +195,14 @@ export function makeCave(gl, world, metal, tools) {
     const shared = { time, light: crystal, tint: style.tint.map((c) => c * mix(0.78, 1, night)), hot };
     const rimHero = style.light.map((c, i) => c * [0.95, 0.86, 0.66][i] * (0.55 + 0.35 * day));
     const rimEnemy = raging ? [1.5, 0.30, 0.10] : rimHero;
+    // Your ally stands behind you, and keeps out of it.
+    const friend = run.ally && world.picture(folkArt(run.ally));
+    if (friend) {
+      const h = hero.h * (isTall ? 0.40 : 0.44);
+      const one = { src: folkArt(run.ally), isHero: true, turned: !ALLIES_RIGHT.includes(run.ally), x: Math.max(h * 0.34, hero.x - hero.w * (isTall ? 0.42 : 0.56)), y: hero.y - height * 0.028, w: (h * friend.width) / friend.height, h, up: 0, loose: 1, reach: { x: 0, y: 0 }, dx: hero.dx };
+      spot({ x: one.x + (one.dx ?? 0) + 3, y: one.y + 1, w: one.w * 0.36, h: Math.max(6, h * 0.05), color: [0, 0, 0, 0.6], shape: 1, soft: 0.9 });
+      drawFighter(one, { ...posesOf(null, 0).hero, dark: poses.hero.dark }, view, { ...shared, rim: rimHero.map((c) => c * 0.8) });
+    }
     // The one further away first.
     const order = [enemy, hero];
     for (const one of order) {
@@ -285,7 +293,7 @@ export function makeCave(gl, world, metal, tools) {
         spot({ x: x + Math.cos(turn) * far, y: y + Math.sin(turn) * far + fly * fly * 40, w: one.h * (0.05 + 0.05 * r), h: 4, turn, color: [1, 0.80, 0.45].map((c) => c * 1.5 * (1 - ease(0.35, 1, fly))), shape: 3, add: true });
       }
     }
-    if (type === 'hurt' && side === 'enemy') own(why === 'gale' ? 'gale' : 'none');
+    if (type === 'hurt' && side === 'enemy') own(why);
     else if (type === 'hurt' || type === 'weaken') effect(why_(why));
     if (type === 'afflict') effect(why);
     if (type === 'rage') effect('rage');

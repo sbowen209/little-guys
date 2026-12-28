@@ -16,6 +16,7 @@ export const ASK_PICTURES = {
   bandits: enemy('poacher', 132), mote_city: thing('motes', 118), plants: thing('purple_death', 122), poison_swamp: thing('poison_sludge', 128), toxic_swamp: thing('toxic_sludge', 128),
   seed: thing('red_seed', 92), trader: folk('trader', 142), fork: badge('explore'), entropy: enemy('entropy_elemental', 176), prepare: thing('heart', 116), detour: badge('previous_level'),
   stash: folk('chest', 128), final_battle: folk('figure', 158), season: badge('double_treasure'), dare_drop: thing('motes', 112),
+  riddle: folk('sphinx', 176), pick_treasure: folk('chest', 128), opponent: null, ally: null,
 };
 
 const GIFTS = { luck: badge('luck'), toxicNext: thing('toxic_sludge', 124), immune: thing('poison_thistlevine', 122), vaccine: thing('toxic_thistlevine', 122), shuffle: badge('random_zone'), abnormal: badge('more_difficult'), wax: badge('fishing'), fish: badge('fishing') };

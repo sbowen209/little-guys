@@ -37,7 +37,7 @@ export const standing = (book, id) => (book.out.includes(id) ? 'out' : book.went
 export const isCycleOver = (book) => HERO_IDS.every((id) => standing(book, id) !== 'ready');
 
 /** What a new run needs from the book, for newRun. */
-export const keptFor = ({ heroes, taming, tamed, stash, bonus }, id) => ({ power: heroes[id].power, taming, tamed, stash, bonus });
+export const keptFor = ({ heroes, taming, tamed, stash, bonus }, id) => ({ power: heroes[id].power, taming, tamed, stash, bonus, badges: true });
 
 const add = (into, haul) => { const sum = { ...into }; for (const [item, n] of Object.entries(haul)) sum[item] = (sum[item] ?? 0) + n; return sum; };
 

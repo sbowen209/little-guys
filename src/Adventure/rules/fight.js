@@ -29,6 +29,7 @@
  *     revive   { n, power }                   Shiva gets up again
  */
 
+import { ALLIES } from '../data/allies.js';
 import { has } from '../data/heroes.js';
 
 /** 1 in 4 for all of these, as a die with 4 sides. */
@@ -47,7 +48,7 @@ export const enemyPower = ({ enemy }) => enemy.power + (enemy.ability.id === 'ra
 /** `hero` is { power, hearts, full?, toxic?, immune? }, `enemy` a fight from data/swamp.js. Immune is to poison and toxic. */
 export function startFight(hero, enemy) {
   return {
-    hero: { id: hero.id ?? null, power: hero.power, hearts: hero.hearts, full: hero.full ?? hero.hearts, toxic: Boolean(hero.toxic), immune: Boolean(hero.immune), shell: Boolean(hero.shell), risen: Boolean(hero.risen), weakened: 0 },
+    hero: { id: hero.id ?? null, ally: hero.ally ?? null, power: hero.power, hearts: hero.hearts, full: hero.full ?? hero.hearts, toxic: Boolean(hero.toxic), immune: Boolean(hero.immune), shell: Boolean(hero.shell), risen: Boolean(hero.risen), weakened: 0 },
     enemy: { ...enemy, full: enemy.hearts, rose: false },
     round: 0,
     withered: 0,
@@ -187,6 +188,10 @@ function play(fight, roll, tell, blade = null) {
     if (!enemy.hearts) enemyFalls();
     isOver();
     return fight;
+  }
+  if (fight.round === 1 && ALLIES[hero.ally]?.first && check('arrow', QUARTER)) {
+    lose('enemy', 'arrow');
+    if (!enemy.hearts) { enemyFalls(); if (isOver()) return fight; }
   }
   if (fight.round === 1 && has(hero.id, 'gale') && check('gale', QUARTER)) {
     lose('enemy', 'gale', 2);

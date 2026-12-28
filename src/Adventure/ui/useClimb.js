@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { during, keptFor, nextCycle, record } from '../rules/book.js';
 import { diceFrom } from '../rules/dice.js';
-import { act, choices, newRun } from '../rules/run.js';
+import { act, choices, newRun, offerAllies } from '../rules/run.js';
 import { loadBook, loadPace, loadRun, storeBook, storePace, storeRun } from '../save/device.js';
 import { isBlow, momentsFor } from './moments.js';
 
@@ -75,7 +75,7 @@ export function useClimb() {
   }, [book]);
 
   const begin = useCallback((hero) => {
-    const fresh = newRun(hero, book.heroes[hero].level, keptFor(book, hero));
+    const fresh = offerAllies(newRun(hero, book.heroes[hero].level, keptFor(book, hero)), roll);
     keep(fresh);
     setLast(null);
     setLog([]);

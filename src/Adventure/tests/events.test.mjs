@@ -27,7 +27,7 @@ const explore = (id, pick, dice = [], more = {}) => step(inZone(id, more), 'roll
 const treasure = (id, pick, dice = [], more = {}) => step(inZone(id, more), 'roll', [3, 3], [6, pick], ...dice);
 const types = ({ beats }) => beats.map(({ type }) => type);
 
-test('nothing is left for later but the fishing hole', () => {
+test('nothing is left for later', () => {
   for (const [id, finds] of Object.entries(EXPLORE)) for (const { does } of finds) assert.ok(does.length > 0, id);
   for (const table of Object.values(FINDS)) for (const { later } of Object.values(table).flat()) assert.equal(later, undefined);
 });
@@ -295,9 +295,11 @@ test('Mire Man: its Motes, or more of them out of the bog', () => {
 
 test('every question has words, and an answer for each option', () => {
   const asked = Object.values(EXPLORE).flat().flatMap(({ does }) => does).map(({ ask }) => ask).filter(Boolean);
-  assert.deepEqual([...new Set([...asked, 'dare_drop'])].sort(), Object.keys(ASKS).sort());
+  // These four are asked by a special badge or in the clearing: see badges.test.mjs.
+  const others = ['ally', 'opponent', 'pick_treasure', 'riddle'];
+  assert.deepEqual([...new Set([...asked, 'dare_drop', ...others])].sort(), Object.keys(ASKS).sort());
   const run = { ...inZone('2A'), haul: { delc: 60, red_flower: 1, blue_flower: 1, mount_food: 1, pet_food: 1, motes: 4 } };
-  for (const [kind, { title, says, options }] of Object.entries(ASKS)) {
+  for (const [kind, { title, says, options }] of Object.entries(ASKS).filter(([id]) => !others.includes(id))) {
     const ask = { kind, times: 1, stacks: ['motes'], at: 0, d: 75, dare: 150, item: 'motes', zone: '2A' };
     assert.match(title, /^[A-Z]/);
     assert.doesNotMatch(says(ask, run), /undefined|NaN/, kind);

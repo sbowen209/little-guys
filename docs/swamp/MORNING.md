@@ -4,7 +4,7 @@
 
 ## Where I am now
 
-Part 2, step 6: the special badges.
+Part 2, step 8: difficulty, a record book, and going live.
 
 ## What to look at first
 
@@ -24,6 +24,8 @@ Part 2, step 6: the special badges.
 - **Phase 9.** Two rounds of looking at every screen at three sizes. A third comes at the end.
 - **Step 4, Explore and Treasure.** All 90 results of each now do what the sheet says: traders, taming, forks, seeds, the deep swamps, hiding a haul, double or nothing. Where the sheet has a choice, you get one. Only the fishing hole waits for step 7. Every rule has a test.
 - **Step 5, heroes and cycles.** Everybody has their passives from the sheet, each with its own effect in a fight. Levels, EXP and Power stay. All five get one run in a cycle, then a page shows the haul in rows, with a red X over what was lost. Whoever was knocked out sits out the next cycle. The odds are measured again in `ODDS.md`.
+- **Step 6, the special badges.** All 27. One lies on every level, and you see where when you get there. It comes down huge, and goes to its corner. The Mimic is an enemy now, and the Sphinx asks riddles.
+- **Step 7, allies and fishing.** Three of the friend's animals wait in the clearing, and one goes with you, on the map and in the cave. The fishing hole has the eight fish from his table, and the great one itself if there is wax on the line.
 
 ## Choices I made for you
 
@@ -47,6 +49,11 @@ Part 2, step 6: the special badges.
   - Gil's Cultivation Roll works 1 time in 4. The sheet does not say how likely it is.
   - Shiva's second life works once a run. She cannot go up without a fight won on that level, so sometimes she can only go home.
   - Marinska can pay a Heart to roll again, as often as she likes, but never her last one.
+- **All guesses, nobody has confirmed any of these**, each in one place:
+  - What the 27 badges do: `data/badges.js`, after the table in `PLAN.md`. 50/50 Combat costs 2 Hearts if the coin falls against you, instead of ending the run.
+  - The Sphinx: a right answer gives a Treasure and a reroll, a wrong one costs a Heart. The riddles are mine.
+  - The names of the fish and what it takes to catch them: `data/fish.js`. The lake monster too.
+  - What the eight allies do: `data/allies.js`. Your friend may know better.
 - **Everything is kept on the device**, behind `save/device.js`. A shared save can take its place there.
 
 ## What did not work

@@ -253,6 +253,18 @@ export const HERO_EFFECTS = {
     things(each(12, (i, r, q, s) => { const angle = r * 6.28 + p * 11; return { piece: i % 2 ? 'fern_green' : 'rose', flat: true, x: b.x + Math.cos(angle) * to.w * (0.34 + 0.3 * q), y: to.y - to.h * ((s + p * 0.8) % 1) + Math.sin(angle) * 14, w: 13 + 12 * q, turn: angle * 2, tone: [0.7, 0.75, 0.9, much] }; }));
     spot({ x: to.x, y: to.y - 5, w: to.w * 0.7, h: to.h * 0.10, turn: p * 8, color: lit([0.5, 0.7, 1], 0.7 * much), shape: 2, soft: 0.3, add: true });
   },
+  // One arrow, from behind you.
+  arrow({ spot }, { p, from, to }) {
+    const a = { x: from.x - from.w * 0.42, y: from.y - from.h * 0.42 };
+    const b = chest(to, 0.56);
+    const t = clamp((p - 0.08) / 0.26);
+    const at = { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) - Math.sin(Math.PI * t) * from.h * 0.12 };
+    const last = t >= 1 ? 1 - ease(0.5, 0.86, p) : 1;
+    const angle = Math.atan2(b.y - a.y, b.x - a.x) + (0.5 - t) * -0.3;
+    spot({ ...at, w: from.h * 0.15, h: 6, turn: angle, color: [0.14, 0.08, 0.02, last], shape: 3 });
+    spot({ ...at, w: from.h * 0.14, h: 3.500, turn: angle, color: lit([1, 0.86, 0.50], 1.4 * last), shape: 3, add: true });
+    spot({ ...b, w: to.h * 0.34, color: lit([1, 0.80, 0.42], Math.exp(-(((p - 0.36) / 0.07) ** 2))), add: true });
+  },
   // Roses, and what they grow on.
   bloom({ spot, things, item }, { p, from, to, hits }) {
     const a = chest(from, 0.5);

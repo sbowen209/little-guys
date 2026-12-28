@@ -33,7 +33,7 @@ function Wheels({ value, isLoose, size, tone }) {
   const url = stripOf(size, tone);
   return (
     <span className={`wm-wheels${isLoose ? ' is-loose' : ''}`} style={{ '--h': `${size}px`, '--w': `${size * 0.56}px` }}>
-      {digits.map((digit, i) => (!isLoose && i < 3 - lead ? null : <i key={i} style={{ backgroundImage: `url(${url})`, '--at': `${-digit * size}px`, '--wait': `${i * 60}ms`, '--spin': `${0.24 + i * 0.05}s` }} />))}
+      {digits.map((digit, i) => (!isLoose && i < 3 - lead ? null : <i key={i} style={{ backgroundImage: `url(${url})`, '--at': `${-digit * size}px`, '--wait': `${i * 60}ms`, '--spin': `${0.24 + i * 0.05}s`, animationDelay: isLoose ? `${-0.07 - i * 0.09}s` : undefined }} />))}
     </span>
   );
 }
