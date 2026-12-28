@@ -14,7 +14,7 @@ import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
 import { enemiesAt, momentsFor, placeOf } from '../ui/moments.js';
-import { PLACES, ZONE, buildBoard, centreOf, feetIn, onScreen, pickSpots, restIn, restToPick, tableIn, windowIn } from '../ui/stage/layout.js';
+import { PLACES, ZONE, buildBoard, centreOf, feetIn, onScreen, pickSpots, restIn, restToPick, tableIn, windowIn, wordsIn } from '../ui/stage/layout.js';
 import { LANDS_AT, THROW_MS, TURNS, coinAt, faceAt, lightAt } from '../ui/stage/throw.js';
 
 const SCREENS = [[1440, 900], [1280, 720], [1920, 1080], [390, 844], [360, 640], [844, 390], [768, 1024]];
@@ -118,6 +118,21 @@ test('hero, badges, coin and CLEAR lie inside what you see, and the coin does no
       inside(table.land.x, table.land.y, table.radius * 0.9, 'coin');
       const covers = Math.abs(table.land.x - feet.x) < table.radius + 20 && table.land.y + table.radius > feet.y - 100 && table.land.y - table.radius < feet.y;
       assert.ok(!covers, `coin on the hero in ${id} at ${width}x${height}`);
+    }
+  }
+});
+
+test('on a phone the words about what happened leave it, the hero and the large badges free', () => {
+  for (const [width, height] of [[390, 844], [430, 932]]) for (const id of PLACES.filter((one) => one.length === 2)) {
+    const { land, radius, feet, special, big } = tableIn(id, width, height);
+    const [found, stands, corner] = [land, feet, special].map((at) => onScreen(id, at, width, height));
+    for (const hasBadge of [false, true]) {
+      const { at, y } = wordsIn(id, width, height, hasBadge);
+      // Two lines and their leather are 78 pixels high, and with a title 108.
+      const [top, bottom] = at === 'low' ? [height - 186 - 108, height - 186] : at === 'high' ? [74, 152] : [y, y + 108];
+      assert.ok(top > stands.y - 20 || bottom <= found.y - radius * found.scale * 0.6 + 2, `${id} ${at} covers what was found`);
+      assert.ok(top > stands.y - 20 || bottom < stands.y - 120 * stands.scale, `${id} ${at} covers the hero`);
+      if (hasBadge) assert.ok(bottom <= corner.y - (big / 2) * corner.scale + 8, `${id} ${at} covers the badge`);
     }
   }
 });

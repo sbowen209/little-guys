@@ -259,7 +259,24 @@ export const SPOT = `
 in vec2 at; uniform vec4 u_color; uniform float u_soft, u_shape, u_seed; out vec4 color;
 float hash(float n) { return fract(sin(n * 91.3 + u_seed * 7.7) * 43758.5); }
 float jag(float x) { float i = floor(x), f = fract(x); return mix(hash(i), hash(i + 1.), f) - .5; }
+/** Sludge that hits and runs down: drops that melt into each other, each with a run of its own. u_soft is how far it is. */
+vec4 sludge() {
+  float grow = min(1., u_soft * 5.), run = smoothstep(.12, 1., u_soft); float d = 1e3;
+  for (int i = 0; i < 9; i++) {
+    float k = float(i); vec2 c = vec2(hash(k + .3) - .5, hash(k + 9.1) - .72) * vec2(1.3, 1.15) * mix(.7, 1., grow);
+    float r = (.11 + .15 * hash(k + 4.7)) * grow, far = run * (.12 + .85 * hash(k + 6.2) * hash(k + 2.6));
+    float t = clamp((at.y - c.y) / max(far, .001), 0., 1.);
+    float one = length(vec2(at.x - c.x + .012 * sin(at.y * 21. + k), at.y - c.y - t * far)) - (mix(r, r * .30, sqrt(t) * smoothstep(.02, .30, far)) + r * .16 * smoothstep(.75, 1., t) * smoothstep(.1, .3, far));
+    float h = clamp(.5 + .5 * (d - one) / .10, 0., 1.); d = mix(d, one, h) - .10 * h * (1. - h);
+  }
+  float g = smoothstep(.012, -.012, d), high = clamp(-d / .11, 0., 1.);
+  vec2 slope = vec2(dFdx(d), dFdy(d)) / max(fwidth(at.x), .0001); vec3 n = normalize(vec3(slope * (1. - high) * 1.5, .55));
+  float lit_ = max(dot(n, normalize(vec3(-.45, .62, .62))), 0.), wet = pow(max(dot(n, normalize(vec3(-.30, .52, 1.))), 0.), 34.);
+  vec3 c = u_color.rgb * (.26 + .95 * lit_) * mix(.55, 1., smoothstep(0., .35, high)) + vec3(.95, 1., .75) * wet * .75;
+  return vec4(c, 1.) * g * u_color.a;
+}
 void main() {
+  if (u_shape > 6.5) { color = sludge(); return; }
   float r = length(at); float g = 0.; vec3 hot = vec3(0.);
   if (u_shape < .5) g = exp(-r * r * 4.) * smoothstep(1., .6, r);
   else if (u_shape < 1.5) g = smoothstep(1., 1. - u_soft, r);

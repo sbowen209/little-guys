@@ -188,11 +188,12 @@ export function makeStage(canvas) {
     const start = { x: (table.slot(0, false).x + table.slot(2, false).x) / 2, y: table.slot(0, false).y + table.badge * 0.7 };
     const pose = coinAt(t);
     if (!pose) return null;
-    const x = mix(start.x, land.x, pose.way);
-    // High up it is large, and stays clear of the edge of the screen.
-    const y = mix(start.y, land.y, pose.way) + Math.sin(pose.way * Math.PI) * radius * 0.7;
-    const lift = pose.high * radius * 0.5;
     const size = radius * (1 + pose.high * 0.72);
+    // High up it is large, and stays clear of the edge of the screen.
+    const [side, top] = [Math.max(0, from[2] - size * 1.02), from[1] - from[3] + size * 1.02];
+    const x = clamp(mix(start.x, land.x, pose.way), from[0] - side, from[0] + side);
+    const y = mix(start.y, land.y, pose.way) + Math.sin(pose.way * Math.PI) * radius * 0.7;
+    const lift = Math.min(pose.high * radius * 0.5, Math.max(0, y - top));
     // Its shadow is far from it while it is high, and pale.
     const thin = Math.abs(Math.cos(pose.turn * Math.PI)) * 0.8 + 0.2;
     spot({ x: x + pose.high * radius * 1.05 + radius * 0.06, y: y + pose.high * radius * 0.72 + radius * 0.08, w: radius * (1.03 + pose.high * 0.2), h: radius * (1.03 + pose.high * 0.2) * thin, color: [0, 0, 0, mix(0.72, 0.34, clamp(pose.high))], shape: 1, soft: 0.05 + pose.high * 0.35, turn: pose.lean });
@@ -275,7 +276,7 @@ export function makeStage(canvas) {
       camera = { x: mix(rest.x, wide.x, out), y: mix(rest.y, wide.y, out), scale: Math.exp(mix(Math.log(rest.scale), Math.log(wide.scale), out)) };
       lit = { ...middle[go.on], since: go.since, still: go.still };
       view.dawn = out;
-      light = { x: lit.x, y: lit.y, size: 330, color: [0.85, 0.72, 0.38], much: (go.still ? 1.35 : 0.9) * ease(120, 320, t) };
+      light = { x: lit.x, y: lit.y, size: 330, color: [0.85, 0.72, 0.38], much: (go.still ? 2.1 : 1.35) * ease(120, 320, t) };
     }
     if (kind === 'flight') {
       const p = clamp(t / moment.ms);
@@ -360,9 +361,10 @@ export function makeStage(canvas) {
       camera.x += Math.sin(ambient * 0.23) * 3.2;
       camera.y += Math.cos(ambient * 0.19) * 2.2;
     }
-    // On a phone lying down the question about who comes along stands beside the three, and not over them.
-    steps.beside = (steps.beside ?? 0) + ((height < 480 && run.ask?.kind === 'ally' && !moment ? 1 : 0) - (steps.beside ?? 0)) * 0.12;
-    camera.x += (steps.beside * width * 0.2) / camera.scale;
+    // The question about who comes along is long. On a phone lying down it stands beside the three, and on a short one they stand lower.
+    steps.beside = (steps.beside ?? 0) + ((run.ask?.kind === 'ally' && !moment ? 1 : 0) - (steps.beside ?? 0)) * (isStill() ? 1 : 0.12);
+    if (height < 480) camera.x += (steps.beside * width * 0.2) / camera.scale;
+    else if (table.isNarrow && height < 760) camera.y -= (steps.beside * Math.max(0, height - 126 - ((table.feet.y + 74 - rest.y) * rest.scale + height / 2))) / camera.scale;
     if (shake) { const s = performance.now(); camera.x += (Math.sin(s * 0.11) * shake) / camera.scale; camera.y += (Math.cos(s * 0.137) * shake) / camera.scale; }
 
     // Who lives beside each zone you know, and who lies beaten on it.

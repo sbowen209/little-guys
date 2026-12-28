@@ -13,7 +13,7 @@ import { useScreen } from './kit/screen.js';
 import { isBlow, placeOf } from './moments.js';
 import { cardOf } from './props.js';
 import { Hearts, Loot, Power, State, Vulnerable } from './Parts.jsx';
-import { onScreen, tableIn } from './stage/layout.js';
+import { onScreen, tableIn, wordsIn } from './stage/layout.js';
 import { Clash } from './War.jsx';
 import { aloud, question, story, victory, whyNotUp } from './words.js';
 
@@ -63,9 +63,10 @@ function Found({ run, loot, isGoing }) {
 }
 
 /** What just happened, on a piece of leather. */
-const Tale = ({ title, lines, note, big, atTop, hasCards, children }) => (
-  <Panel className={`cl-tale${children ? ' has-answers' : ''}${hasCards ? ' has-cards' : ''}${atTop ? ' at-top' : ''}`}>
-    <Carved as="h2" size={big ? 30 : 24}>{title}</Carved>
+const Tale = ({ title, lines, note, big, atTop, hasCards, spot, children }) => (
+  <Panel className={`cl-tale${children ? ' has-answers' : ''}${hasCards ? ' has-cards' : ''}${atTop ? ' at-top' : ''}${spot ? ` is-${spot.at}` : ''}`} style={spot?.y ? { top: spot.y } : undefined}>
+    {/* In between there is little room, and the badge that was rolled lies right beside it. */}
+    {(!spot || spot.at === 'low') && <Carved as="h2" size={big ? 30 : 24}>{title}</Carved>}
     {lines.map((line) => <p key={line}>{line}</p>)}
     {note && <p className="is-note">{note}</p>}
     {children}
@@ -106,6 +107,8 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const isBusy = Boolean(moment);
   const told = ask ? question(run, last) : won ? victory(last) : last ? story(last) : run.level === 0 ? { title: 'The clearing', place: true, lines: ['Three paths lead into the Swamp. You never know which one you will end up on.'], loot: [] } : null;
   const tale = moment || looking ? null : told;
+  /** Loot speaks for itself: leather with nothing but a title on it says nothing. */
+  const isPlain = Boolean(tale) && !ask && !tale.place && !tale.lines.length && tale.loot.length > 0;
 
   const open = choices(run);
   /** Answers are on the leather with the question. Luck and a trader wait at the side. */
@@ -125,6 +128,8 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const now = moment?.now ?? run;
   const clash = moment?.kind === 'event' && moment.beat.type === 'clash' ? moment.beat : null;
   const isSmall = isNarrow || isLow;
+  /** The special badge that lies here, null without one, and undefined where there are none: in the clearing. */
+  const zoneBadge = run.level > 0 ? run.badges?.[placeOf(run)] ?? null : undefined;
   const isTight = isSmall && rest.length > 0;
   const button = (choice) => ({ color: COLOR[choice], 'aria-disabled': isBusy, 'aria-label': labelOf(choice, run), onClick: () => choose(choice), children: isTight ? SHORT[choice] : labelOf(choice, run) });
   const letters = isNarrow ? (width < 380 ? 20 : 22) * (rest.length > 1 && aside.length ? 0.86 : 1) : isLow ? 20 : 24;
@@ -134,7 +139,7 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
     <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}${isAsking ? ' is-asking' : ''}`}>
       {shut && !(note && tale) && <p className="cl-shut">{shut}</p>}
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
-      {tale && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'} hasCards={answers.some((choice) => cardOf(choice, run))}>{ask && <div className="cl-answers">{answers.map((choice, i) => <Answer key={choice} label={tale.labelOf(choice)} card={cardOf(choice, run)} size={letters * 0.8} color={COLOR[choice] ?? (i || EQUAL.includes(ask.kind) ? 'brown' : 'red')} onClick={() => choose(choice)} />)}{isNarrow && waiting.map((choice) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}</div>}</Tale>)}
+      {tale && !(isPlain && !note) && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'} spot={isNarrow && !ask && zoneBadge !== undefined ? wordsIn(placeOf(run), width, height, Boolean(run.clear || zoneBadge)) : null} hasCards={answers.some((choice) => cardOf(choice, run))}>{ask && <div className="cl-answers">{answers.map((choice, i) => <Answer key={choice} label={tale.labelOf(choice)} card={cardOf(choice, run)} size={letters * 0.8} color={COLOR[choice] ?? (i || EQUAL.includes(ask.kind) ? 'brown' : 'red')} onClick={() => choose(choice)} />)}{isNarrow && waiting.map((choice) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}</div>}</Tale>)}
       {clash && <div className="cl-clash" key={clash.i} style={clashAt(run, width, height)}><Clash {...clash} size={isNarrow || isLow ? 74 : 104} /><p>{clash.i + 1} of {clash.count}</p></div>}
       {!looking && told?.loot.length > 0 && (tale || ['throw', 'paths', 'flight'].includes(moment?.kind)) && <Found run={run} loot={told.loot} isGoing={isBusy} />}
       <p className="ad-hide" aria-live="polite">{tale ? aloud(tale) : ''}</p>

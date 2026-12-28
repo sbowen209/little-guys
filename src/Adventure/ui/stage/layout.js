@@ -220,6 +220,18 @@ export function restToPick(width, height) {
   const rest = restIn('start', width, height);
   return height < 480 ? { ...rest, y: onBoard('start', [0, 84]).y + height / 2 / rest.scale } : rest;
 }
+/**
+ * Where a few words about what happened leave the most free on a phone held upright: 'low' above the bar, 'high' under the three badges, or
+ * 'under' the feet, with how far down that is. `hasBadge`: something large lies in a bottom corner, which they would cover.
+ */
+export function wordsIn(id, width, height, hasBadge) {
+  const { land, radius, feet, special, big } = tableIn(id, width, height);
+  const [found, stands, corner] = [land, feet, special].map((at) => onScreen(id, at, width, height));
+  const isFree = found.y - radius * found.scale * 0.75 >= 150;
+  if (!hasBadge) return { at: height - barOf(width, height) - stands.y >= 110 || !isFree ? 'low' : 'high' };
+  if (!isFree && stands.y + 110 <= corner.y - (big / 2) * corner.scale) return { at: 'under', y: stands.y + 12 };
+  return { at: 'high' };
+}
 /** From the board to the screen, in pixels, at rest. */
 export function onScreen(id, { x, y }, width, height, rest = restIn(id, width, height)) {
   return { x: (x - rest.x) * rest.scale + width / 2, y: (y - rest.y) * rest.scale + height / 2, scale: rest.scale };

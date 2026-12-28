@@ -22,21 +22,28 @@ const lit = (color, much) => color.map((c) => c * much);
 const bush = (x, y, size, up, more = {}) => ({ piece: 'bramble', x, y: y + size * 0.10, w: size * (0.72 + 0.28 * up), h: size * 1.02 * up, sway: 5 * (1 - up) + 1.5, shade: 0.6, tone: [1, 1, 1, 1], ...more });
 const smoke = (x, y, size, alpha, wait, ink = 1, tone = [1, 1, 1]) => ({ piece: 'smoke', flat: true, x, y, w: size, h: size, kind: 1, more: ink, wait, tone: [...tone, alpha] });
 
+/** The colour of his sludge. */
+const SLUDGE = [0.56, 0.76, 0.05];
+
 export const EFFECTS = {
   // Green sludge, thrown, bursts on you and runs down.
   poison({ spot, things, item }, { p, from, to }) {
     const a = chest(from);
     const b = chest(to, 0.5);
     spot({ ...b, w: to.h * 0.62, color: lit([0.30, 0.75, 0.05], inOut(p) * 0.9), add: true });
-    things(each(9, (i, r, q, s) => {
+    // Lumps of it in the air, and then three patches that stick to you and run.
+    for (let i = 0; i < 9; i += 1) {
+      const [r, q, s] = [chance(i), chance(i + 40), chance(i + 80)];
       const fly = clamp(p / 0.34 - r * 0.25);
-      if (fly <= 0) return null;
-      const end = { x: b.x + (r - 0.5) * to.w * 0.62, y: b.y + (q - 0.5) * to.h * 0.62 };
-      const run = ease(0.34, 1, p);
-      const at = fly < 1 ? thrown(a, end, fly, to.h * (0.12 + s * 0.2)) : { x: end.x, y: end.y + run * to.h * (0.16 + 0.3 * s) };
-      const size = to.h * (0.13 + 0.13 * s) * (fly < 1 ? 0.7 : 1);
-      return { src: item('poison_sludge'), flat: true, ...at, w: size, h: size * (fly < 1 ? 0.55 : 0.62 + run * 0.7), turn: fly < 1 ? fly * 5 + i : 0, tone: [1, 1.08, 1, 1 - ease(0.78, 1, p)] };
-    }));
+      if (fly <= 0 || fly >= 1) continue;
+      const end = { x: b.x + (r - 0.5) * to.h * 0.24, y: b.y + (q - 0.6) * to.h * 0.4 };
+      const size = to.h * (0.05 + 0.05 * s);
+      spot({ ...thrown(a, end, fly, to.h * (0.12 + s * 0.2)), w: size * 1.35, h: size, turn: fly * 4 + i, color: [...SLUDGE, 1], shape: 7, soft: 0.2, seed: i });
+    }
+    for (const [i, [x, y, w, h]] of [[0, 0.68, 0.17, 0.24], [-0.11, 0.42, 0.11, 0.19], [0.12, 0.36, 0.10, 0.17]].entries()) {
+      const run = clamp((p - 0.27 - i * 0.03) / 0.73);
+      if (run > 0) spot({ x: to.x + x * to.h, y: to.y - y * to.h + run * to.h * 0.03, w: w * to.h, h: h * to.h, color: [...SLUDGE, 0.96 * (1 - ease(0.80, 1, p))], shape: 7, soft: 0.06 + run * 0.94, seed: i * 3 + 1 });
+    }
     things([{ src: item('poison_sludge'), flat: true, x: to.x, y: to.y - 2, w: to.w * 1.1 * ease(0.34, 0.8, p), h: to.h * 0.17 * ease(0.34, 0.8, p), tone: [0.9, 1, 0.9, 0.9 * (1 - ease(0.82, 1, p))] }]);
   },
   // Two blows where you expected one: two streaks of steel light, crossing.
