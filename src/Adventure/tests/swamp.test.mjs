@@ -9,8 +9,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { ABILITY_IDS, says } from '../data/abilities.js';
+import { FINDS, PASSIVES, PRIZES, TEMPLE_CHEST } from '../data/finds.js';
 import { HEROES } from '../data/heroes.js';
-import { ITEMS } from '../data/items.js';
+import { ITEMS, amount } from '../data/items.js';
 import { FIGHTS } from '../data/swamp.js';
 
 const sheet = readFileSync(new URL('../../../docs/swamp/RULES.md', import.meta.url), 'utf8');
@@ -55,9 +56,10 @@ const abilityFrom = (text) => {
   return assert.fail(`No ability for "${text}"`);
 };
 
+/** "Monster Part Small" is a small Monster Part, and everything else has the same name in the game. */
 const itemFrom = (text) => {
-  const name = text.toLowerCase();
-  const [id] = Object.entries(ITEMS).find(([, known]) => name.includes(known.toLowerCase())) ?? assert.fail(`No item for "${text}"`);
+  const name = text.toLowerCase().replace(/monster part (\w+)/, '$1 monster part');
+  const [id] = Object.entries(ITEMS).find(([, { one, many }]) => name.includes(many.toLowerCase()) || name.includes(one.toLowerCase())) ?? assert.fail(`No item for "${text}"`);
   return id;
 };
 const dropFrom = (text) => {
@@ -79,6 +81,64 @@ for (const row of rows) {
     assert.equal(Boolean(viralphage), row.name.includes('Viralphage'));
   });
 }
+
+/** The effects a line of the sheet stands for, or null if it needs more than step 2 can do. */
+const effectsFrom = (text) => {
+  if (text === 'Nothing') return [];
+  if (/^Poisoned \(50% chance to lose 1 Heart\)$/.test(text)) return [{ hurt: 1, chance: 2 }];
+  if (/^Toxic - 25% chance to lose 2 Hearts$/.test(text)) return [{ hurt: 2, chance: 4 }];
+  let found = text.match(/^Gain (\d) Hearts?$/);
+  if (found) return [{ heal: Number(found[1]) }];
+  found = text.match(/^(Gain|Lose) (\d+) Power$/);
+  if (found) return [{ power: found[1] === 'Gain' ? Number(found[2]) : -Number(found[2]) }];
+  if (text === 'Red or Blue Seed') return [{ oneOf: ['red_seed', 'blue_seed'] }];
+  if (text === 'Red and Blue Seed') return [{ loot: 'red_seed', n: 1 }, { loot: 'blue_seed', n: 1 }];
+  if (text === 'Yellow Seed') return [{ loot: 'yellow_seed', n: 1 }];
+  found = text.match(/^(\d+) (EXP|Sigil)$/);
+  if (found) return [{ loot: found[2].toLowerCase(), n: Number(found[1]) }];
+  const parts = text.split(' + ').map((part) => part.match(/^(?:1d(\d+) ([A-Z][\w ]+)|([A-Z][\w ]+?)(?: -)? 1d(\d+)|([A-Z][\w ]+) - 1d(\d+))$/));
+  if (parts.some((part) => !part)) return null;
+  return parts.map(([, a, one, two, b, three, c]) => ({ loot: itemFrom(one ?? two ?? three), d: Number(a ?? b ?? c) }));
+};
+
+const finds = [];
+zone = null;
+for (const line of sheet.split(/\r?\n/)) {
+  const head = line.match(/^### (\d[ABC]) /);
+  if (head) [, zone] = head;
+  const cells = line.split('|').map((cell) => cell.trim());
+  if (zone && cells.length === 5 && /^[1-6]$/.test(cells[1])) finds.push({ zone, pick: Number(cells[1]), explore: cells[2], treasure: cells[3] });
+}
+
+test('all 90 results of Explore and of Treasure are those of the sheet', () => {
+  assert.equal(finds.length, 90);
+  for (const what of ['explore', 'treasure']) {
+    for (const row of finds) {
+      const find = FINDS[what][row.zone][row.pick - 1];
+      const effects = effectsFrom(row[what]);
+      const place = `${row.zone} ${what} ${row.pick}: ${row[what]}`;
+      if (effects) assert.deepEqual(find.does, effects, place);
+      else assert.deepEqual([find.later, find.sheet], [true, row[what]], place);
+      if (find.later) assert.match(find.says, /^[A-Z].+\.$/, place);
+    }
+    for (const table of Object.values(FINDS[what])) assert.equal(table.length, 6);
+  }
+});
+
+test('passives, the temple and its prizes are those of the sheet', () => {
+  assert.match(sheet, /Poison Swamp\*\*: When exploring in this zone, has a 50% chance to lose 1 Heart/);
+  assert.match(sheet, /Toxic Bog\*\*: When exploring in this zone, has a 25% chance to lose 2 Hearts/);
+  assert.match(sheet, /R and R\*\*: When exploring in this zone, has a 25% chance to recover 1 Heart/);
+  assert.deepEqual(Object.values(PASSIVES).map(({ does }) => does), [[{ hurt: 1, chance: 2 }], [{ heal: 1, chance: 4 }], [{ hurt: 2, chance: 4 }]]);
+  const chest = sheet.slice(sheet.indexOf('## Final Treasure'));
+  const lines = [...chest.matchAll(/^- (1 Black Flower|1 Sigil|1d\d+ \w+)$/gm)].map(([, text]) => text.match(/^1(?:d(\d+))? (.+)$/)).map(([, d, name]) => ({ loot: itemFrom(name), ...(d ? { d: Number(d) } : { n: 1 }) }));
+  assert.deepEqual(TEMPLE_CHEST, lines);
+  assert.deepEqual(PRIZES.map((id) => ITEMS[id].one), [...chest.matchAll(/^[1-6]\. (.+)$/gm)].slice(0, 6).map(([, name]) => name));
+});
+
+test('amounts read well', () => {
+  assert.deepEqual([amount('red_flower', 1), amount('red_flower', 7), amount('motes', 1200), amount('delc', 1)], ['1 Red Flower', '7 Red Flowers', '1,200 Motes', '1 Delc']);
+});
 
 test('every hero has the Hearts and Power of the sheet', () => {
   const found = [...sheet.matchAll(/^- \*\*(.+)\*\*: (\d) Hearts, Power by level ([\d, ]+)$/gm)].map(([, name, hearts, power]) => ({ name, hearts: Number(hearts), power: power.split(', ').map(Number) }));

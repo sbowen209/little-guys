@@ -1,6 +1,6 @@
 # The new Swamp: plan
 
-Written 28 December 2026. **Step 1 is built, on branch `feat/swamp`. There is nothing to see in the app yet.** Nothing marked "my guess" is confirmed.
+Written 28 December 2026. **Steps 1 and 2 are built, on branch `feat/swamp`: the Swamp can be played from the clearing to the temple.** Nothing marked "my guess" is confirmed.
 
 The owner's brief: scrap the current Adventure draft and redo it. Follow the mechanics of Little Guys 4.0. Stay close to what
 the owner's friend built on Roll20, keep its feel, and improve on it a lot.
@@ -43,7 +43,7 @@ Each step ends with something the owner can open and try. The next one waits for
 
 1. **Done: the rules, without a screen.** All 45 fights with their abilities, the dice, zones, clearing, moving on. Tests play thousands of runs and check them
    against `RULES.md`. Result: a short table of how often each hero wins each fight, to compare with how it feels at your table.
-2. **The board and the climb.** The 17 maps, the badges, the dice, moving through the levels, going home, the temple. Fight, Explore and Treasure
+2. **Done: the board and the climb.** The 17 maps, the badges, the dice, moving through the levels, going home, the temple. Fight, Explore and Treasure
    work in their plainest form. *First version you can play.*
 3. **The fight.** The full fight screen, all 20 enemies, every ability shown and explained.
 4. **Explore and Treasure.** All 90 results of each kind, the zone passives, poison and toxic, traders, taming, seeds, the Final Treasure.
@@ -66,6 +66,19 @@ collected and kept from the start.
   The flower pictures in `public/images/resources` stay, because Gil's sheet uses them. Runs saved in the old draft are not carried over.
 - **Art** goes in as small copies in `public/images/adventure/`. Enemy names follow the sheet (Kalvadi Raider, not Brute).
 - **Live** in a folder of its own next to the Squad Battler's, and only when the owner says so.
+
+## What step 2 has, and what it does not
+
+Run `npm run dev` and open http://localhost:5173/little-guys/#adventure. It is only at that link for now: the menu still opens the old draft.
+
+- **Works**: choosing a hero, the board, rolling, all 45 fights, every zone's own danger, 85 of the 90 Treasures, going on, across or home, the temple with its chest.
+- **Says what it is and does nothing yet**: 74 of the 90 Explore results and 5 Treasures. They need choices or things that come in step 4, and are marked `later` in `src/Adventure/data/finds.js`.
+- **Heroes** have the level and Power of the sheet, and no passives until step 5.
+- **The fight** is plain: rolls, Hearts and what happened, in words. Step 3 makes it a real fight screen.
+- **A run is kept on the device** (`adventure_run_v1`), and stored the moment you roll, so a refresh does not undo a bad roll.
+- **Chosen, not confirmed**: which picture stands for which loot (bone, shell and skull for small, medium and large Monster Parts, the black chest for Delc, the
+  rune stone for Sigil Dust); EXP is part of the haul and lost with it; "Rest and Relaxation" for the sheet's "R and R".
+- **Pictures** are made by `python src/Adventure/tools/small_art.py` from the full-size art on the owner's computer. `sharp`, which racing uses, is blocked by Windows there.
 
 ## How step 1 reads the sheet
 

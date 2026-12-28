@@ -12,18 +12,25 @@
  *            'advance'  the next level. After level 5 that is the temple
  *            'home'     go home with everything you found
  *
- *   run = { hero, power, hearts, vulnerable, level, zone, done, clear, seen, fight, haul, wins, end }
+ *   run = { hero, power, hearts, vulnerable, level, zone, done, clear, cleared, seen, fight, haul, wins, end }
  *     level   0 is the clearing at the start, 1 to 5 the Swamp, 6 the temple
  *     done    what this zone has had: 'fight', 'explore', 'treasure'
  *     clear   null, 'clear' or 'full'
+ *     cleared the same for every zone so far, such as { '1A': 'full' }
  *     end     null, 'temple', 'home' or 'lost'. A lost run has lost its haul
  *
  *   beats are those of rules/fight.js, and { type, ...what happened }:
- *     enter { level, zone }, land { what, die }, meet { enemy, follows }, drop { item, n }, explore { pick }, treasure { pick }, clear { how }, end { how }
+ *     enter { level, zone }        land { what, die }           meet { enemy, follows }
+ *     find  { what, pick }         which of the six in data/finds.js
+ *     chance { why, sides, value } a die for something that may happen. It does on a 1
+ *     loot { item, n }             hurt { n, why, vulnerable }  heal { n, why }        power { n }
+ *     clear { how }                end { how }
+ *   `why` is 'passive', the zone's own danger, or 'find'
  *
- * What Explore and Treasure do is step 4 of docs/swamp/PLAN.md. For now they only roll which of the six it is.
+ * Finds marked `later` do nothing yet: that is step 4 of docs/swamp/PLAN.md.
  */
 
+import { FINDS, PASSIVES, PRIZES, TEMPLE_CHEST } from '../data/finds.js';
 import { HEROES, powerAt } from '../data/heroes.js';
 import { LEVELS, ZONES } from '../data/swamp.js';
 import { followUp, rollDrop, rollEnemy } from './encounters.js';
@@ -41,6 +48,7 @@ export const newRun = (hero, level = 1) => ({
   zone: null,
   done: [],
   clear: null,
+  cleared: {},
   seen: [],
   fight: null,
   haul: {},
@@ -70,7 +78,39 @@ export function act(before, choice, roll) {
     if (how === 'lost') run.haul = {};
     beat('end', { how });
   };
-  const clearZone = (how) => { run.clear = how; beat('clear', { how }); };
+  const gather = (item, n) => {
+    run.haul[item] = (run.haul[item] ?? 0) + n;
+    beat('loot', { item, n });
+  };
+  /** Harm outside a fight. Being Vulnerable makes it 1 Heart worse, once. */
+  const hurt = (n, why) => {
+    const { vulnerable } = run;
+    const lost = Math.min(run.hearts, n + (vulnerable ? 1 : 0));
+    run.vulnerable = false;
+    run.hearts -= lost;
+    beat('hurt', { n: lost, why, vulnerable });
+  };
+  const apply = (effect, why) => {
+    if (effect.chance) {
+      const value = roll(effect.chance);
+      beat('chance', { why, sides: effect.chance, value });
+      if (value !== 1) return;
+    }
+    if (effect.loot) gather(effect.loot, effect.n ?? roll(effect.d));
+    if (effect.oneOf) gather(effect.oneOf[roll(effect.oneOf.length) - 1], 1);
+    if (effect.hurt) hurt(effect.hurt, why);
+    if (effect.heal) {
+      const n = Math.min(effect.heal, HEROES[run.hero].hearts - run.hearts);
+      run.hearts += n;
+      beat('heal', { n, why });
+    }
+    if (effect.power) { run.power = Math.max(1, run.power + effect.power); beat('power', { n: effect.power }); }
+  };
+  const clearZone = (how) => {
+    run.clear = how;
+    run.cleared[`${run.level}${run.zone}`] = how;
+    beat('clear', { how });
+  };
   const mark = (what) => {
     run.done.push(what);
     if (run.done.length === KINDS.length) clearZone('full');
@@ -79,6 +119,8 @@ export function act(before, choice, roll) {
     if (level === TEMPLE) {
       Object.assign(run, { level, zone: null, done: [], clear: null });
       beat('enter', { level, zone: null });
+      for (const effect of TEMPLE_CHEST) apply(effect, 'find');
+      gather(PRIZES[roll(PRIZES.length) - 1], 1);
       finish('temple');
       return;
     }
@@ -104,13 +146,24 @@ export function act(before, choice, roll) {
 
     run.wins += 1;
     const { item, n } = rollDrop(fight.enemy.drop, roll);
-    run.haul[item] = (run.haul[item] ?? 0) + n;
-    beat('drop', { item, n });
+    gather(item, n);
 
     const next = followUp(fight, roll);
     run.fight = null;
     if (next) meet(next, { toxic: fight.hero.toxic, follows: true });
     else mark('fight');
+  };
+
+  const find = (what) => {
+    if (what === 'explore') for (const effect of PASSIVES[run.zone].does) apply(effect, 'passive');
+    if (run.hearts) {
+      const table = FINDS[what][`${run.level}${run.zone}`];
+      const pick = roll(table.length);
+      beat('find', { what, pick });
+      for (const effect of table[pick - 1].does ?? []) apply(effect, 'find');
+    }
+    if (run.hearts) mark(what);
+    else finish('lost');
   };
 
   const rollZone = () => {
@@ -119,10 +172,7 @@ export function act(before, choice, roll) {
     beat('land', { what, die });
     if (run.done.includes(what)) clearZone('clear');
     else if (what === 'fight') meet(rollEnemy(run.level, run.zone, roll));
-    else {
-      beat(what, { pick: roll(6) });
-      mark(what);
-    }
+    else find(what);
   };
 
   if (choice === 'attack') attack();

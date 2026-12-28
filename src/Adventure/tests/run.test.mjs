@@ -33,12 +33,12 @@ test('a run begins in the clearing, and the first zone is random', () => {
 test('acting leaves the old run as it was', () => {
   const before = inZone();
   const copy = structuredClone(before);
-  step(before, 'roll', [3, 2], [6, 4]);
+  step(before, 'roll', [3, 2], [2, 2], [6, 4]);
   assert.deepEqual(before, copy);
 });
 
 test('something you already had makes the zone clear', () => {
-  let { run } = step(inZone(), 'roll', [3, 2], [6, 4]);
+  let { run } = step(inZone(), 'roll', [3, 2], [2, 2], [6, 4]);
   assert.deepEqual([run.done, run.clear], [['explore'], null]);
   assert.deepEqual(choices(run), ['roll']);
   ({ run } = step(run, 'roll', [3, 2]));
@@ -47,14 +47,14 @@ test('something you already had makes the zone clear', () => {
 });
 
 test('all three make it a full clear, without another roll', () => {
-  let { run } = step(inZone(), 'roll', [3, 2], [6, 1]);
-  ({ run } = step(run, 'roll', [3, 3], [6, 1]));
+  let { run } = step(inZone(), 'roll', [3, 2], [2, 2], [6, 1]);
+  ({ run } = step(run, 'roll', [3, 3], [6, 6], [10, 8]));
   ({ run } = step(run, 'roll', [3, 1], [3, 1]));
   assert.equal(run.fight.enemy.name, 'Bog Bug');
   assert.deepEqual(choices(run), ['attack']);
   ({ run } = step(run, 'attack', [200, 90], [130, 1]));
   ({ run } = step(run, 'attack', [200, 90], [130, 1]));
-  assert.deepEqual([run.clear, run.wins, run.haul, run.fight], ['full', 1, { part_small: 1 }, null]);
+  assert.deepEqual([run.clear, run.wins, run.haul, run.fight], ['full', 1, { mount_food: 8, part_small: 1 }, null]);
 });
 
 test('Hearts and Power lost in a fight stay lost, and a drop goes in the haul', () => {
@@ -96,9 +96,38 @@ test('across goes to a zone you have not seen, and is gone when you have seen al
   assert.deepEqual(choices({ ...run, clear: 'full' }), ['advance', 'home']);
 });
 
+test('Explore sets off the zone first, and what you find comes after', () => {
+  const { run, beats } = step(inZone(), 'roll', [3, 2], [2, 1], [6, 4]);
+  assert.deepEqual([run.hearts, run.power], [4, 190]);
+  assert.deepEqual(beats.map(({ type }) => type), ['land', 'chance', 'hurt', 'find', 'power']);
+  const woods = { ...inZone(), zone: 'B', hearts: 3 };
+  assert.equal(step(woods, 'roll', [3, 2], [4, 1], [6, 3]).run.hearts, 5);
+  assert.equal(step({ ...woods, hearts: 5 }, 'roll', [3, 2], [4, 1], [6, 3]).run.hearts, 5);
+});
+
+test('Vulnerable makes the next harm outside a fight 1 Heart worse, once', () => {
+  const { run } = step({ ...inZone(), vulnerable: true }, 'roll', [3, 3], [6, 1], [2, 1]);
+  assert.deepEqual([run.hearts, run.vulnerable], [3, false]);
+  assert.equal(step({ ...inZone(), vulnerable: true }, 'roll', [3, 3], [6, 1], [2, 2]).run.vulnerable, true);
+});
+
+test('the swamp itself can knock you out', () => {
+  const { run, beats } = step({ ...inZone(), zone: 'C', hearts: 2, haul: { motes: 9 } }, 'roll', [3, 2], [4, 1]);
+  assert.deepEqual([run.hearts, run.end, run.haul], [0, 'lost', {}]);
+  assert.equal(beats.at(-1).type, 'end');
+});
+
+test('what a zone came to is kept for the board', () => {
+  let { run } = step({ ...inZone(), done: ['treasure'] }, 'roll', [3, 3]);
+  assert.deepEqual(run.cleared, { '1A': 'clear' });
+  ({ run } = step(run, 'advance', [3, 1]));
+  assert.deepEqual([run.clear, run.cleared], [null, { '1A': 'clear' }]);
+});
+
 test('after level 5 comes the temple', () => {
-  const { run } = step({ ...inZone(), level: 5, clear: 'clear' }, 'advance');
+  const { run } = step({ ...inZone(), level: 5, clear: 'clear' }, 'advance', [50, 20], [500, 300], [1000, 700], [6, 5]);
   assert.deepEqual([run.level, run.end], [TEMPLE, 'temple']);
+  assert.deepEqual(run.haul, { black_flower: 1, sigil: 1, exp: 20, delc: 300, motes: 700, maiev_statue: 1 });
 });
 
 test('you can only choose what is on offer', () => {
@@ -119,7 +148,7 @@ test('3,000 runs with random choices all end, and never break a rule', () => {
       const pool = open.length > 1 && random() < 0.85 ? open.filter((choice) => choice !== 'home') : open;
       const before = run.hearts;
       ({ run } = act(run, pool[Math.floor(random() * pool.length)], roll));
-      assert.ok(run.hearts >= 0 && run.hearts <= before && run.power >= 1);
+      assert.ok(run.hearts >= 0 && run.hearts <= Math.min(5, before + 3) && run.power >= 1);
       assert.equal(new Set(run.seen).size, run.seen.length);
       assert.equal(new Set(run.done).size, run.done.length);
       assert.equal(run.clear === 'full', run.done.length === KINDS.length);

@@ -10,6 +10,7 @@ const StatsView = lazy(() => import('./views/StatsView'));
 const CharacterSheet = lazy(() => import('./views/CharacterSheet'));
 const PetBattler = lazy(() => import('./Pets').then((game) => ({ default: game.PetBattler })));
 const Racing = lazy(() => import('./Racing').then((game) => ({ default: game.Racing })));
+const Adventure = lazy(() => import('./Adventure').then((game) => ({ default: game.Adventure })));
 const SquadBattler = lazy(() => import('./SquadBattler').then((game) => ({ default: game.SquadBattler })));
 
 /** What shows for the moment a game takes to arrive: the same as index.html shows before it. */
@@ -20,7 +21,7 @@ export default function App() {
 }
 
 /** Games whose pages are links. A link that starts like this opens that game directly, and Back works. */
-const LINKED = { '#squad-battler': 'squadbattler', '#racing': 'racing' };
+const LINKED = { '#squad-battler': 'squadbattler', '#racing': 'racing', '#adventure': 'swamp' };
 const linkedGame = () => LINKED[Object.keys(LINKED).find((start) => window.location.hash.startsWith(start))];
 
 function Games() {
@@ -173,6 +174,13 @@ function Games() {
   // ---------------------------------------------------------------------------
   if (appMode === 'racing') {
     return <Racing onBack={() => { window.location.hash = ''; }} />;
+  }
+
+  // ---------------------------------------------------------------------------
+  // THE NEW SWAMP: only by its link for now. The menu still opens the original adventure below.
+  // ---------------------------------------------------------------------------
+  if (appMode === 'swamp') {
+    return <Adventure onBack={() => { window.location.hash = ''; }} />;
   }
 
   // ---------------------------------------------------------------------------

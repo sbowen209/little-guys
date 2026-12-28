@@ -1,0 +1,49 @@
+/** Where the pictures are, and how large each enemy stands. They are made by tools/small_art.py. */
+
+import { assetUrl } from '../../utils/assets.js';
+
+const at = (path) => assetUrl(`images/adventure/${path}.webp`);
+
+export const badgeArt = (id) => at(`badges/${id}`);
+export const itemArt = (id) => at(`items/${id}`);
+export const heroArt = (id) => at(`heroes/${id}`);
+export const zoneArt = (id) => at(`zones/${id}`);
+export const smallZoneArt = (id) => at(`zones/small/${id}`);
+export const NIGHT = at('night');
+
+/** Heroes look to the right, and enemies to the left. These pictures do not. */
+export const TURNED = ['crocagator'];
+/** Wings and tails need more room, so that everyone is about as tall. */
+export const WIDE = { marinska: 1.32, crocagator: 1.24 };
+
+/** `tall` is a share of the height of the view, in %. */
+const enemy = (art, tall, turned = false) => ({ src: at(`enemies/${art}`), tall, turned });
+const ENEMIES = {
+  'Bog Bug': enemy('bog_bug', 48),
+  'Bramble Hound': enemy('bramble_hound', 50, true),
+  'Corpse Flower': enemy('corpse_flower', 40),
+  'Minor Entropy': enemy('minor_entropy', 34),
+  'Kalvadi Raider': enemy('kalvadi_raider', 62),
+  Poacher: enemy('poacher', 58),
+  'Venom Spitter': enemy('hydra', 52, true),
+  'Toxic Hydra': enemy('hydra', 60, true),
+  'Mire Man': enemy('mire_man', 62),
+  'Mire Mantis': enemy('mantis', 56),
+  'Swamp Mantis': enemy('mantis', 64),
+  'Bramble Thrasher': enemy('bramble_thrasher', 52),
+  Viralmander: enemy('viralmander', 52),
+  'Sars Strand Viralphage': enemy('sars_strand', 46),
+  'Scourge Strand Viralphage': enemy('scourge_strand', 44),
+  'Devastation Strand Viralphage': enemy('devastation_strand', 50),
+  'Plaguespreader Viralphage': enemy('plaguespreader', 48),
+  'Bramble Terrorhound': enemy('bramble_terrorhound', 58),
+  'Entropy Elemental': enemy('entropy_elemental', 62),
+  'Chaos Entropy Elemental': enemy('chaos_entropy', 60),
+  'Corpsepile Flower': enemy('corpsepile_flower', 50),
+  'Veggiesaur Female': enemy('veggiesaur', 52),
+};
+export const enemyArt = (name) => ENEMIES[name];
+export const ENEMY_NAMES = Object.keys(ENEMIES);
+
+/** Asks for pictures before they are needed. */
+export const fetchArt = (...urls) => { for (const url of urls) new Image().src = url; };

@@ -1,0 +1,70 @@
+/**
+ * @file tests/words.test.mjs
+ * @description Everything that can happen in a run has words for it, and every enemy and item has a picture.
+ *   node --test src/Adventure/tests/words.test.mjs
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { ITEMS } from '../data/items.js';
+import { FIGHTS } from '../data/swamp.js';
+import { diceFrom, seeded } from '../rules/dice.js';
+import { act, choices, newRun } from '../rules/run.js';
+import { blows, defeat, story, victory } from '../ui/words.js';
+
+const plain = (line) => {
+  assert.equal(typeof line, 'string');
+  assert.match(line, /^[A-Z0-9].*[.!?]$/, line);
+  assert.doesNotMatch(line, /undefined|null|NaN|\.\./, line);
+};
+
+test('thousands of rolls and rounds, and words for every one', () => {
+  const random = seeded(5);
+  const roll = diceFrom(random);
+  const said = new Set();
+  for (let i = 0; i < 2500; i += 1) {
+    // Some start high up, so the rare enemies of level 5 get their turn.
+    let run = i % 2 ? newRun('gil', 9) : { ...newRun('shiva', 7), level: 4, zone: 'B', clear: 'clear', power: 400 };
+    while (!run.end) {
+      const open = choices(run).filter((choice) => choice !== 'home');
+      const choice = open[Math.floor(random() * open.length)];
+      const { run: next, beats } = act(run, choice, roll);
+      const last = { choice, beats, before: run };
+      if (choice === 'attack') {
+        const { attack, lines } = blows(last);
+        assert.ok(attack.winner);
+        assert.ok(lines.length > 0);
+        lines.forEach((line) => { plain(line); said.add(line.replace(/\d+/g, '#')); });
+        if (!next.fight && !next.end) {
+          const { title, lines: after } = victory(last);
+          assert.match(title, / falls$/);
+          after.forEach(plain);
+          assert.ok(!after.some((line) => line.includes(' falls.')));
+        }
+      } else {
+        const { title, lines, loot, cry } = story(last);
+        assert.ok(title);
+        lines.forEach(plain);
+        if (!cry && next.level < 6) assert.ok(lines.length + loot.length > 0, `${run.level}${run.zone} ${JSON.stringify(beats)}`);
+      }
+      if (next.end === 'lost') { plain(defeat(last)); assert.doesNotMatch(defeat(last), /knocked out/); }
+      run = next;
+    }
+  }
+  for (const part of ['heavy blow', 'thorns', 'blood burns', 'bursts', 'bramble strikes', 'last breath', 'Chaos costs', 'vines', 'Toxic, and', 'grows back', 'gets up again', 'for this fight', 'rest of the cycle', 'Vulnerable now', 'something else comes', 'another Poacher']) {
+    assert.ok([...said].some((line) => line.includes(part)), `never said: ${part}`);
+  }
+});
+
+test('every enemy and every item has a picture that exists', () => {
+  const art = readFileSync(new URL('../ui/art.js', import.meta.url), 'utf8');
+  const file = (path) => existsSync(new URL(`../../../public/images/adventure/${path}.webp`, import.meta.url));
+  for (const { name } of Object.values(FIGHTS).flat()) {
+    const found = art.match(new RegExp(`(?:'${name}'|\\b${name}): enemy\\('(\\w+)'`));
+    assert.ok(found && file(`enemies/${found[1]}`), name);
+  }
+  for (const [id, { art: picture }] of Object.entries(ITEMS)) assert.ok(picture ? file(`items/${picture}`) : id.endsWith('_seed'), id);
+  for (const level of [1, 2, 3, 4, 5]) for (const zone of 'ABC') assert.ok(file(`zones/${level}${zone}`) && file(`zones/small/${level}${zone}`));
+  for (const other of ['zones/start', 'zones/goal', 'night', 'items/heart', 'badges/fight', 'badges/explore', 'badges/treasure', 'badges/clear', 'badges/full']) assert.ok(file(other), other);
+});
