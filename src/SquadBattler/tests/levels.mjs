@@ -43,7 +43,7 @@ const JOBS = {
       const [teamA, teamB, fightSeed] = [stand(first), stand(second), seed()];
       LEVELS.forEach((level, k) => {
         teamA[0].level = level;
-        won[k] += simulate({ teamA, teamB, seed: fightSeed, record: false }).winner === 0;
+        won[k] += simulate({ teamA, teamB, seed: fightSeed, record: false, treats: false }).winner === 0;
       });
     }
     return { id, won, fights };

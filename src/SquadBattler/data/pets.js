@@ -6,6 +6,9 @@
  *   about     what it does, in a sentence or two. Plain words, no jokes
  *   reach     'melee' | 'ranged' | 'hybrid', the same from every cell
  *   passives  ids from passives.js
+ *   secrets   more of those, that no card or page mentions (the end of passives.js)
+ *   treats    { buffs, debuffs }: the few that Sprinkles hands this pet when they are in one squad, instead of any at all: those that
+ *             do it the most good, and those it minds the least. No card or page mentions it (the owner, 2026-12-28)
  *   special   what happens at 100 Special charge:
  *     attack   'melee' | 'ranged' | 'hybrid' | 'support', 'curse' for the enemy with the most Attack,
  *              'wild' for anyone else in the arena at random, or 'storm' for one that strikes later
@@ -71,6 +74,7 @@ const KITS = {
     level: 2,
     about: 'Ranged fire attacker that goes for hurt enemies, burns them, and has its special ready whenever a burn knocks one out. Its special sends a random enemy off the board until the end of the round.',
     reach: 'ranged', passives: ['ruthless', 'flames_of_hades'], size: 1.08,
+    treats: { buffs: ['sweet', 'strength', 'block'], debuffs: ['poison', 'slow'] },
     look: { vfx: 'firebolt', tint: '#fb7a1e' },
     special: { name: 'Dragged to Hades', attack: 'hybrid', shape: 'single', power: 96, pick: 'anyone', banish: { burn: 3, power: 18 }, vfx: 'hades' },
   },
@@ -78,6 +82,7 @@ const KITS = {
     level: 2,
     about: 'Melee physical attacker that goes for hurt enemies, and marks its target so that everyone does more damage to it. Its special is a heavy hit that lowers both defences for good.',
     reach: 'melee', passives: ['ruthless', 'leader'], size: 1.08,
+    treats: { buffs: ['sweet', 'block', 'zaptap'], debuffs: ['slow', 'disoriented', 'poison'] },
     look: { vfx: 'maul', tint: '#a78bfa' },
     special: { name: 'Rending Fangs', attack: 'melee', shape: 'single', power: 128, lean: 'hurt', rends: 0.2, vfx: 'rending' },
   },
@@ -87,6 +92,7 @@ const KITS = {
     reach: 'melee', kind: 'affinity', strikes: ELEMENT.WATER, passives: ['loving_husband', 'protecting_husband'],
     // A bubble as large as its cell can hold.
     art: '/images/pets/Lovey.webp', faces: 'right', size: 1.3, sink: 16,
+    treats: { buffs: ['zaptap', 'block', 'sweet'], debuffs: ['slow', 'poison', 'bleed'] },
     look: { vfx: 'bubbles', tint: '#38bdf8' },
     special: {
       name: 'Bubble Bomb', attack: 'hybrid', shape: 'splash', gap: 'widest', power: 32, strips: true,
@@ -98,6 +104,7 @@ const KITS = {
     about: 'Bulky healer that heals Lovey along with everyone else and shields him with every attack. Her special shields and cleanses two allies, and lets Lovey use his when he is next to her.',
     role: ROLE.HEALER, reach: 'ranged', kind: 'affinity', strikes: ELEMENT.SPIRIT, passives: ['loving_wife', 'protecting_wife'],
     art: '/images/pets/Dovey.webp', faces: 'left', size: 1.3, sink: 16,
+    treats: { buffs: ['zaptap', 'block', 'strength'], debuffs: ['slow', 'poison'] },
     look: { vfx: 'bubbles', tint: '#f472b6' },
     hearts: 28,
     special: { name: 'Loving Bubble', attack: 'support', shape: 'single', aim: 'two', shield: 40, cleanse: true, calls: 'loving_husband', vfx: 'bubble' },
@@ -106,6 +113,7 @@ const KITS = {
     level: 1,
     about: 'Fragile stunner that can hit anyone, and whose sound waves send enemies to other cells. Its special runs down a whole row, and it stuns whoever knocks it out.',
     reach: 'hybrid', kind: 'affinity', passives: ['sonic_boom', 'sonic_swan_song'], size: 1,
+    treats: { buffs: ['block', 'sweet', 'zaptap'], debuffs: ['poison', 'slow', 'bleed'] },
     look: { vfx: 'ring', tint: '#38bdf8' },
     special: {
       name: 'Sonar Wave', attack: 'hybrid', shape: 'row', lane: true, power: 86, swell: 0.25,
@@ -117,6 +125,7 @@ const KITS = {
     about: 'Very frail, high-damage melee attacker with two blades that take turns: one tears through shields and leaves Bleed, the other cuts away buffs and healing. Its special hits everyone in an X.',
     // The picture looks left. The Pet Battler's card says right, and stays as it is.
     faces: 'left', reach: 'melee', passives: ['slice_and_dice', 'sharpen'], size: 1.1,
+    treats: { buffs: ['block', 'sweet', 'strength'], debuffs: ['slow', 'poison'] },
     look: { vfx: 'slash', tint: '#2dd4bf' },
     special: { name: 'X-Saber', attack: 'hybrid', shape: 'saber', power: 78, vfx: 'saber' },
   },
@@ -124,6 +133,7 @@ const KITS = {
     level: 1,
     about: 'Sturdy melee stunner that hits a whole column at a time, and charges allies with lightning. Its special is a storm that strikes the enemy squad at the start of the next three rounds.',
     reach: 'melee', passives: ['rolling_thunder', 'storm_warning'], size: 1.14,
+    treats: { buffs: ['energized', 'block', 'sweet'], debuffs: ['slow', 'disoriented', 'bleed'] },
     look: { vfx: 'thunder', tint: '#fde047' },
     special: {
       name: 'T-Storm', attack: 'storm', shape: 'all', vfx: 'clouds',
@@ -134,13 +144,15 @@ const KITS = {
     level: 1,
     about: 'Support that can hit anyone, and poisons whoever it attacks and whoever attacks it. Its special comes often, and poisons the whole enemy squad.',
     reach: 'hybrid', passives: ['poison_spray', 'poison_barbs'], size: 1,
+    treats: { buffs: ['zaptap', 'block', 'sweet'], debuffs: ['slow', 'disoriented', 'poison'] },
     look: { vfx: 'venom', tint: '#84cc16' },
     special: { name: 'Toxic Terrain', attack: 'hybrid', shape: 'all', power: 16, inflict: [{ status: 'poison', amount: [2, 3, 4] }], vfx: 'swamp' },
   },
   honey_buddy_bear: {
     level: 1,
     about: 'Sturdy ranged support that throws honey at enemies, and whoever hits them next gets health, charge and better stats. Sometimes it eats some itself, and its special covers the whole enemy squad.',
-    reach: 'ranged', passives: ['honeycoat', 'snack_time'], size: 1.16,
+    reach: 'ranged', passives: ['honeycoat', 'snack_time'], secrets: ['sticky_paws'], size: 1.16,
+    treats: { buffs: ['zaptap', 'block', 'sweet'], debuffs: ['slow', 'weaken', 'poison'] },
     look: { vfx: 'honey', tint: '#f5a623' },
     special: {
       name: 'Honey Time', attack: 'hybrid', shape: 'all', power: 0, inflict: [{ status: 'honeycoat' }], vfx: 'hunny',
@@ -152,6 +164,7 @@ const KITS = {
     level: 1,
     about: 'Ranged healer: everyone starts with a random buff and debuff, its heals add buffs, and it comes back once. Its special shields and buffs an ally, or hits and weakens an enemy, at random.',
     reach: 'ranged', passives: ['surprise', 'cake', 'rainbow_reincarnation'], size: 1.15, hearts: 73,
+    treats: { buffs: ['zaptap', 'block'], debuffs: ['slow', 'poison'] },
     look: { vfx: 'rainbow', tint: '#f0abfc' },
     special: { name: 'Birthday Beam', attack: 'wild', shape: 'single', shields: [20, 180], powers: [20, 160], buffs: 3, debuffs: 3, vfx: 'beam' },
   },
@@ -160,6 +173,7 @@ const KITS = {
     about: 'Bulky melee attacker that hits harder for every debuff on it, and turns Super Simian when an ally falls. While it fights, everyone knocked out gets one last turn.',
     reach: 'melee', passives: ['fight_never_ends', 'peeved_off', 'super_simian'], size: 1.2,
     forms: { simian: { name: 'Super Simian', art: '/images/pets/SuperSquash.webp', faces: 'left', size: 1.3 } },
+    treats: { buffs: ['sweet', 'zaptap', 'block'], debuffs: ['poison', 'slow', 'bleed'] },
     look: { vfx: 'fist', tint: '#8b5cf6' },
     special: { name: 'Big Pawnch', attack: 'melee', shape: 'single', power: 114, pick: 'forward', shove: 'launch', crash: 40, vfx: 'pawnch' },
   },
@@ -167,7 +181,7 @@ const KITS = {
 
 /** The card behind each pet: the Pet Battler's own, or a new one waiting to join it. */
 export const PET_CARDS = { ...PRESETS, ...NEW_CARDS };
-export const PETS = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(PET_CARDS[id], kit)]));
+export const PETS = Object.fromEntries(Object.entries(KITS).map(([id, kit]) => [id, unitFromCard(PET_CARDS[id], { ...kit, farm: true })]));
 export const PET_IDS = Object.keys(PETS);
 
 /** What "Suggest a squad" places. Deliberately decent and not the answer to every team. */

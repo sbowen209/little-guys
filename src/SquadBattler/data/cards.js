@@ -31,16 +31,17 @@ const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity
  * that much lower, behind its own health bar, and be as much taller.
  * `hearts` is how much a Healer's Heal Charges heal, at level 1.
  * `art` and `faces` ('left' or 'right') give it a picture of its own, and the Pet Battler keeps its old one.
+ * `treats` is what its own Sprinkles picks from for it, instead of every buff and debuff. `secrets` are passives that are on no card, and `farm` marks the farm pets, who are yours.
  * `forms` are other pictures of it, by the status that turns it into each: { status: { name, art, faces, size } }.
  */
-export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, look, size, sink = 0, boss = false, shelved = false, variantOf, ...kit }) => {
+export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, secrets = [], treats, farm = false, look, size, sink = 0, boss = false, shelved = false, variantOf, ...kit }) => {
   const { offensive, defensive } = card.typing;
   const kind = kit.kind ?? attackKind(offensive);
   const defenceType = kit.defends ?? defensive;
   const type = kit.strikes ?? (offensive === ELEMENT.PHYSICAL ? defenceType : offensive);
   return {
     id: card.id,
-    name, about, size, sink, boss, shelved, variantOf,
+    name, about, size, sink, boss, shelved, variantOf, farm,
     /** The farm pets have a name of their own. A wild pet goes by its species. */
     region: regionOf(card.id),
     /** The level the farm pets fight at. A wild pet's comes from its team. */
@@ -60,6 +61,9 @@ export const unitFromCard = (card, { name = card.name, about, level, reach, spec
     growth: PET_STATS[card.id].growth,
     special: { ...look, ...special, type, kind },
     passives,
+    /** Everything that goes off in a fight: its passives, and `secrets`, which no card or page mentions. */
+    traits: [...passives, ...secrets],
+    treats,
 
     attack: {
       name: 'Attack', basic: true, attack: reach, shape: 'single', power: TUNING.ATTACK_POWER,

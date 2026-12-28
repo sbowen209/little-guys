@@ -165,7 +165,7 @@ const KITS = {
   cockatrice: {
     about: 'Sturdy, high-damage stunner whose breath covers four cells, and whose third Stun Counter turns an enemy to stone. Its special can turn several enemies to stone at once.',
     reach: 'hybrid', passives: ['stone_breath', 'turn_to_stone'], size: 1.12, look: { vfx: 'breath', tint: '#b9b48a' },
-    special: { name: 'Gaze of Cockdusa', attack: 'hybrid', shape: 'all', power: 18, inflict: [{ status: 'petrify', chance: 0.3 }], spares: 4, vfx: 'gaze' },
+    special: { name: 'Gaze of Cockdusa', attack: 'hybrid', shape: 'all', power: 18, inflict: [{ status: 'petrify', chance: 0.36 }], spares: 4, vfx: 'gaze' },
   },
   stellar_peacock: {
     about: 'Ranged healer that makes its whole team charge faster, and heals and cleanses someone with every Heal Charge it gains. Its special lays a rainbow road that melee attackers have to cross.',

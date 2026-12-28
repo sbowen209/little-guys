@@ -6,7 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CELLS, adjacentCells, areAdjacent, canReach, cellsBehind, cellsInFront, columnOf, rowOf, shapeCells } from '../rules/grid.js';
+import { CELLS, adjacentCells, areAdjacent, canReach, cellsBehind, cellsInFront, columnOf, depthOf, rowOf, shapeCells } from '../rules/grid.js';
 import { simulate, unitDef } from '../rules/simulate.js';
 import { averageLevel, flat, statsAt } from '../rules/levels.js';
 import { averageShare, chanceOf, damageShare, roll } from '../rules/dice.js';
@@ -404,7 +404,10 @@ test('whoever is measured is in a sensible team, and stands where it does best',
 
 test('every pet on the tier list has its place explained, briefly', () => {
   assert.deepEqual(Object.keys(PLACEMENTS).sort(), Object.keys(PET_STATS).sort());
-  for (const [id, { up, down }] of Object.entries(PLACEMENTS)) for (const text of [up, down]) assert.ok(text.length > 30 && text.length < 160 && /\.$/.test(text), `${id}: ${text.length}`);
+  for (const [id, place] of Object.entries(PLACEMENTS)) {
+    assert.deepEqual(Object.keys(place), SHELVED_IDS.includes(id) ? ['good', 'bad'] : ['why', 'good', 'bad', 'tip'], id);
+    for (const [part, text] of Object.entries(place)) assert.ok(text.length > 30 && text.length < 140 && /\.$/.test(text), `${id}, ${part}: ${text.length}`);
+  }
 });
 
 test('a level raises Health, Attack and flat amounts by the pet\'s own growth, and level 1 is the row in stats.js', () => {
@@ -472,6 +475,7 @@ test('every pet has 2 passives, and the eleven legendaries have 3, one of them l
     for (const p of passives) { used.add(p); assert.ok(textOf(p).length > 20 && PASSIVES[p].name, p); }
   }
   for (const { passives } of Object.values(DECOYS)) for (const p of passives) used.add(p);
+  for (const { traits } of Object.values(PETS)) for (const p of traits) used.add(p);
   assert.deepEqual(Object.keys(PASSIVES).filter((p) => !used.has(p)), [], 'a passive nobody has');
 });
 
@@ -655,8 +659,8 @@ test('a unit rolls its own die for special charge once a turn, a Support twice, 
     const turn = beat.type === 'stunned' || (['windup', 'miss'].includes(beat.type) && !beat.again);
     // One that an ally called for comes outside its turn, and costs no charge.
     if (beat.called) { assert.ok(!beat.charging); return; }
-    // It rolled before it set foot on the road, so what it had before that is one beat further back.
-    if (['Rainbow Road', 'Honey Trap'].includes(previous?.name)) return;
+    // It rolled before it set foot on the road, or went for some honey, so what it had before that is one beat further back.
+    if (['Rainbow Road', 'Honey Trap', 'Sticky Paws', 'Follows its nose'].includes(previous?.name)) return;
     // Whoever threw a tantrum has no die to roll any more.
     if (turn && previous.units.find((u) => u.uid === beat.actor).status.tantrum) { assert.ok(!beat.charging && !beat.special); return; }
     if (!turn || (beat.type === 'stunned' && !beat.paralyzed && !beat.shunted)) { assert.ok(!beat.charging, 'a stunned unit does not roll'); return; }
@@ -2279,7 +2283,8 @@ test('Petrify: no turns and no charge until an attack breaks it, for twice the d
       if (beat.actor === was.uid && beat.type === 'stunned') { assert.ok(beat.petrified); idle += 1; }
       assert.ok(!(beat.actor === was.uid && beat.type === 'windup'), 'stone does not attack');
       if (now.status.petrify) {
-        assert.equal(now.charge, was.charge, 'stone gains no charge');
+        // One blow of the Cockatrice can break the stone and be the third counter again. In between, being hit gave it some charge.
+        if (!hit?.statuses.includes('shattered')) assert.equal(now.charge, was.charge, 'stone gains no charge');
         if (beat.type === 'roundEnd' && hit?.damage) burnt += 1;
       } else if (now.alive && beat.type === 'impact') { assert.ok(hit.statuses.includes('shattered') || hit.statuses.includes('petrify')); broken += 1; }
     }
@@ -2418,11 +2423,11 @@ test('Blind as a Bat: a d10 for every attack, a friend on a 1, and otherwise any
   const swings = Object.values(cells).reduce((n, x) => n + x);
   for (const cell of CELLS) assert.ok(Math.abs(cells[cell] / swings - 1 / 9) < 0.03, JSON.stringify(cells));
 
-  // Against Chupacabra, with the same stats and the same Crunch.
+  // Against Chupacabra, who has the same Crunch, each for its own Attack.
   const mean = (id) => {
     const hits = [];
     watch([{ id, cell: 5 }], [{ id: 'dragon_turtle', cell: 8, level: 9 }], 500, (beat) => { if (beat.type === 'impact' && beat.actor === 'a5' && !beat.special && beat.round < 4) { const hit = beat.hits.find((h) => h.uid === 'b8' && h.roll); if (hit) hits.push(evened(hit) / (hit.statuses.includes('crit') ? 2 : 1)); } });
-    return hits.reduce((n, x) => n + x, 0) / hits.length;
+    return hits.reduce((n, x) => n + x, 0) / hits.length / unitDef(id).atk;
   };
   assert.ok(Math.abs(mean('cavacabra') / mean('famine_wolf') - 3) < 0.15, `${mean('cavacabra')} against ${mean('famine_wolf')}`);
   // Solar Mane blinds whoever is next to its target, and this one was blind already.
@@ -2650,6 +2655,75 @@ test('Snack Time: one turn in three it eats instead of attacking, always after i
   assert.ok(specials > 100 && names.size > 8, `${specials} specials, ${names.size} names`);
   assert.ok(faster > 100, 'many small bonuses add up, also for the smallest number it has');
   assert.ok(share > 0.26 && share < 0.41, `${snacks} snacks and ${attacks} attacks`);
+});
+
+/* ── SECRETS ─────────────────────────────────────────────────────── */
+
+test('secrets go off in a fight, and nothing on screen lists them', () => {
+  const secret = Object.keys(PASSIVES).filter((key) => PASSIVES[key].secret);
+  const used = Object.values(PETS).flatMap(({ passives, traits }) => { assert.deepEqual(traits.slice(0, passives.length), passives); return traits.slice(passives.length); });
+  assert.deepEqual([...secret].sort(), [...used].sort(), 'each belongs to one farm pet');
+  for (const { passives } of [...Object.values(PETS), ...Object.values(ENEMIES)]) assert.ok(!passives.some((key) => secret.includes(key)));
+  assert.ok(Object.values(PETS).every(({ farm }) => farm) && !Object.values(ENEMIES).some(({ farm }) => farm));
+});
+
+test('Sticky Paws: Honey goes to the nearest ally with an enemy\'s honey on it, eats all of it, and grows for each bit', () => {
+  let [eaten, walks, swaps, coats] = [0, 0, 0, 0];
+  const own = [{ id: 'honey_buddy_bear', cell: 1, level: 5 }, { id: 'fuzzy', cell: 8, level: 5 }, { id: 'celery', cell: 9, level: 5 }, { id: 'lovey', cell: 6, level: 5 }, { id: 'peanut', cell: 5, level: 5 }];
+  const steps = (a, b) => Math.abs(depthOf(a) - depthOf(b)) + Math.abs(rowOf(a) - rowOf(b));
+  const honey = ({ status }) => (status.sticky ?? 0) + (status.honeycoat ?? 0);
+  watch(own, [{ id: 'honey_badger', cell: 5, level: 4 }, { id: 'honey_buddy_bear', cell: 2, level: 4 }, { id: 'balto', cell: 8, level: 4 }], 60, (beat, previous) => {
+    const bear = beat.units.find((u) => u.side === 0 && u.id === 'honey_buddy_bear');
+    if (beat.actor !== bear.uid) return;
+    const was = unitOf(previous, bear.uid);
+    if (beat.name === 'Follows its nose') {
+      walks += 1;
+      if (previous.units.some((u) => u.side === 0 && u.alive && u.cell === bear.cell)) swaps += 1;
+      assert.equal(new Set(beat.units.filter((u) => u.side === 0 && u.alive).map((u) => u.cell)).size, beat.units.filter((u) => u.side === 0 && u.alive).length, 'nobody shares a cell');
+    }
+    if (beat.name !== 'Sticky Paws') return;
+    const friend = beat.hits.find(({ uid }) => uid !== bear.uid).uid;
+    const [before, after] = [previous, beat].map((b) => unitOf(b, friend));
+    assert.ok(areAdjacent(bear.cell, after.cell) && honey(before) > 0 && honey(after) === 0);
+    assert.equal(bear.status.sweet, (was.status.sweet ?? 0) + honey(before), 'one for each bit');
+    assert.ok(bear.maxHp > was.maxHp);
+    eaten += 1;
+    if (before.status.honeycoat) coats += 1;
+    // Next to it there is nobody nearer, so whoever it did not have to walk to was the nearest.
+    if (previous.name !== 'Follows its nose') for (const other of previous.units) if (other.side === 0 && other.alive && other.uid !== bear.uid && honey(other)) assert.ok(steps(was.cell, before.cell) <= steps(was.cell, other.cell));
+  });
+  assert.ok(eaten > 100 && walks > 20 && coats > 10, `${eaten} eaten, ${walks} walks, ${swaps} swaps, ${coats} coats`);
+  // No honey about, no change: the same fights as without the secret.
+  watch(own, [{ id: 'balto', cell: 8, level: 4 }, { id: 'mosstiff', cell: 2, level: 4 }], 20, (beat) => assert.ok(!['Sticky Paws', 'Follows its nose'].includes(beat.name)));
+});
+
+test('Sprinkles gives every farm pet on its own side what that one likes, and everybody else anything', () => {
+  for (const [id, { treats }] of Object.entries(PETS)) {
+    for (const [list, all] of [[treats.buffs, RANDOM_BUFFS], [treats.debuffs, RANDOM_DEBUFFS]]) assert.ok(list.length >= 2 && list.length <= 3 && new Set(list).size === list.length && list.every((status) => all.includes(status)), id);
+  }
+  assert.ok(!Object.values(ENEMIES).some(({ treats }) => treats));
+  const teamA = [{ id: 'birthday_phoenix', cell: 2 }, { id: 'peanut', cell: 8 }, { id: 'fluffy', cell: 1 }, { id: 'fruit_punch', cell: 7 }, { id: 'balto', cell: 9 }];
+  const teamB = [{ id: 'peanut', cell: 8, level: 2 }, { id: 'balto', cell: 7, level: 2 }, { id: 'mosstiff', cell: 2, level: 2 }];
+  /** What everyone has been handed, by side and pet. Sweet Tooth shows as a status too. */
+  const handed = (treats) => {
+    const seen = {};
+    for (let seed = 0; seed < 220; seed += 1) {
+      simulate({ teamA, teamB, seed, treats }).beats.forEach((beat) => {
+        if (!['Surprise Party', 'Cake', 'Rainbow Reincarnation'].includes(beat.name)) return;
+        for (const { uid, statuses } of beat.hits) {
+          const unit = unitOf(beat, uid);
+          const set = (seen[`${unit.side}${unit.id}`] ??= new Set());
+          for (const status of statuses) if (RANDOM_BUFFS.includes(status) || RANDOM_DEBUFFS.includes(status)) set.add(status);
+        }
+      });
+    }
+    return seen;
+  };
+  const [real, plain] = [true, false].map(handed);
+  for (const id of ['birthday_phoenix', 'peanut', 'fluffy', 'fruit_punch']) assert.deepEqual([...real[`0${id}`]].sort(), [...PETS[id].treats.buffs, ...PETS[id].treats.debuffs].sort(), id);
+  const everything = RANDOM_BUFFS.length + RANDOM_DEBUFFS.length;
+  assert.ok(real['0balto'].size === everything && real['1peanut'].size > 10, 'a Kongan friend and a farm pet on the other side get anything');
+  for (const id of ['peanut', 'fluffy', 'fruit_punch']) assert.equal(plain[`0${id}`].size, everything, 'and so does everyone while the tier list is measured');
 });
 
 test('a last turn that throws the last friend at the last enemy wins, also when both go down with it', () => {

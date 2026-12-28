@@ -3,12 +3,13 @@
  * @description Works out a whole fight from a seed and returns it as a list of
  * beats for the screen to play back. No React, no timers, no Math.random.
  *
- *   simulate({ teamA, teamB, seed, record }) -> { winner, rounds, actions, stats, beats }
+ *   simulate({ teamA, teamB, seed, record, treats }) -> { winner, rounds, actions, stats, beats }
  *
  * A team is a list of { id, cell, level, ace, home }, where id is a pet or enemy. `home` is the special
  * squares of its side (rules/home.js), the same for the whole team. Without a level,
  * The farm pets fight at their own (data/pets.js) and wild ones at 1. With record:false
- * nothing is saved but the outcome, which is what the balance tests use.
+ * nothing is saved but the outcome, which is what the balance tests use. With treats:false Sprinkles hands the farm pets any buff and
+ * debuff, like everyone else: the tier list is measured that way (the owner).
  *
  * Beats, in the order the screen sees them:
  *   round     a round begins
@@ -87,7 +88,7 @@ const createUnit = ({ id, cell, level, ace = false, owner = null, home = null },
     uid: `${side === 0 ? 'a' : 'b'}${cell}`,
     id, side, cell, ace, home, def_: def, decoy: Boolean(def.decoy), minion: Boolean(def.minion),
     level: level ?? def.level, owner,
-    name: def.name, passives: def.passives,
+    name: def.name, passives: def.passives, traits: def.traits ?? def.passives,
     attackType: def.attackType, defenceType: def.defenceType, kind: def.kind,
     ...stats, maxHp: stats.hp,
     charge: def.decoy ? 0 : T.CHARGE_START, shield: 0, shieldFrom: null,
@@ -98,7 +99,7 @@ const createUnit = ({ id, cell, level, ace = false, owner = null, home = null },
   };
 };
 
-export function simulate({ teamA, teamB, seed = 1, record = true }) {
+export function simulate({ teamA, teamB, seed = 1, record = true, treats = true }) {
   const rng = createRng(seed);
   const teams = [teamA.map((s) => createUnit(s, 0)), teamB.map((s) => createUnit(s, 1))];
   const units = [...teams[0], ...teams[1]];
@@ -491,6 +492,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
 
   /** Raises every stat by this share, for the rest of the fight. The health it gains it has at once. `status` is only what shows it. What is lost to rounding counts the next time, so many small ones add up. */
   const raise = (unit, share, status) => {
+    // A Mortal Wound can turn the heal that came with this into the blow that ends it.
+    if (!unit.alive && !unit.fading) return;
     unit.firstHp ??= unit.maxHp;
     const more = Math.round(unit.maxHp * share);
     unit.maxHp += more;
@@ -530,6 +533,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     settleFallen();
     if (unit.alive && !over()) fire(unit, 'onHearts', { patient, battle });
   };
+
+  /** What a friend would give this unit: the buffs that do it the most good, and the debuffs it minds the least. */
+  const treatsOf = (source, target) => (treats && source.side === target.side ? target.def_.treats : undefined);
 
   /* ── THE API PASSIVES SEE ──────────────────────────────────────── */
 
@@ -613,16 +619,16 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
     knockBack: (unit, target) => shove(unit, target, { shove: 'launch' }),
     /** Puts a unit in a free cell of its own grid. */
     move: (unit, cell) => { unit.cell = cell; note(unit, { statuses: ['moved'] }); },
-    /** That many different random buffs, or debuffs, for a unit. */
+    /** That many different random buffs, or debuffs, for a unit. A farm pet gets one of its favourites (`treats` in data/pets.js) from its own side. */
     randomBuffs: (source, target, count) => {
-      for (const status of draw(RANDOM_BUFFS, count)) {
+      for (const status of draw(treatsOf(source, target)?.buffs ?? RANDOM_BUFFS, count)) {
         // Sweet Tooth only shows that every stat went up.
         if (status === 'sweet') raise(target, T.SWEET, status);
         else inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
       }
     },
     randomDebuffs: (source, target, count) => {
-      for (const status of draw(RANDOM_DEBUFFS, count)) inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
+      for (const status of draw(treatsOf(source, target)?.debuffs ?? RANDOM_DEBUFFS, count)) inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
     },
     /** A passive going off: run it, then show it as its own beat. Lightning is shown even when it strikes nobody, and so is what is `always`. `turn` when that is all its unit does with its turn. */
     effect: (unit, name, run, cells, side, { quick = false, bolts = false, always = false, turn = false } = {}) => {
@@ -1363,6 +1369,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true }) {
       beat('effect', { actor: unit.uid, name: 'Nobody left to face', cells: [unit.cell], cellSide: unit.side, quick: true });
       return;
     }
+    fire(unit, 'onTurnStart', { battle });
     if (special) unit.charge = 0;
     if (unit.def_.role === ROLE.SUPPORT) for (const ally of standing(unit.side)) if (ally !== unit) addCharge(ally, T.SUPPORT_BOOST);
     // One picked up during this very action is spared, so it always costs a full one.

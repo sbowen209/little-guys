@@ -75,6 +75,13 @@ const MOMENTS = {
   ),
   /** Its honey, off an enemy and into whoever hit that one. */
   Honeycoat: ({ struck, cellAt, beat }) => struck.map(({ uid, place }) => <span key={uid}><Stream from={cellAt(beat.cells[0])} to={place} count={5} size={34} tone={HONEY.body}><svg viewBox="-13 -13 26 28" width="30" height="33"><path d={DROPLET} fill={HONEY.body} /></svg></Stream><Petals at={place} tones={[HONEY.light, HONEY.shine, HONEY.body]} count={7} wide={76} shape={SPARKLE} edge={HONEY.edge} late={0.3} /></span>),
+  /** Honey again, with somebody else's honey: it comes off the friend and goes where honey goes. */
+  'Sticky Paws': ({ at, beat, struck, arena }) => (
+    <>
+      <Shout at={{ ...at, x: at.x + rearOf(beat.actor) * (arena.tall ? -58 : 58), y: at.y + 18 }} word="YUM!" tone={HONEY.light} small />
+      {struck.filter(({ uid }) => uid !== beat.actor).map(({ uid, place }) => <span key={uid}><Stream from={place} to={at} count={6} size={34} tone={HONEY.body}><svg viewBox="-13 -13 26 28" width="30" height="33"><path d={DROPLET} fill={HONEY.body} /></svg></Stream><Petals at={place} tones={[HONEY.light, HONEY.shine, HONEY.body]} count={7} wide={76} shape={SPARKLE} edge={HONEY.edge} /></span>)}
+    </>
+  ),
   /** Clay Pigeon: come on, then. */
   'Target Practice': ({ at, struck }) => <><Shout at={at} word="COO!" tone="#ffb070" small />{struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="taunt" count={2} size={40} tone="#ff8a5c" />)}</>,
   Crumbles: ({ cellAt, beat }) => <Petals at={cellAt(beat.cells[0])} tones={STONE} count={10} wide={84} high={46} shape={CHUNK} />,

@@ -20,6 +20,9 @@
  * Sprinkles and the variants are guests (GUESTS in mixed.mjs): each is measured among the others in fights of its
  * own, and nobody else's result counts there. So none of them pushes the others down.
  *
+ * Sprinkles hands out any buff and debuff here, to the farm pets too. In a real fight it picks from what each of them likes (`treats` in
+ * data/pets.js), and the tier list is not to know about that (the owner, 2026-12-28).
+ *
  * Lovey and Dovey are measured apart, so not when they are in the same team, and then as a pair.
  */
 
@@ -62,7 +65,7 @@ const JOBS = {
     const pairs = Object.fromEntries(['allied', 'alliedWon', 'faced', 'facedWon'].map((k) => [k, new Float64Array(SIZE * SIZE)]));
     for (let i = 0; i < fights; i += 1) {
       const [teamA, teamB] = drawTeams(FIELD, guest ? [guest] : []).map((ids) => stand(ids));
-      const fight = simulate({ teamA, teamB, seed: seed(), record: false });
+      const fight = simulate({ teamA, teamB, seed: seed(), record: false, treats: false });
       for (const s of fight.stats) {
         const alone = !fight.stats.some((other) => other.side === s.side && other.id === MATE[s.id]);
         if (alone && (!guest || s.id === guest)) {
@@ -94,7 +97,7 @@ const JOBS = {
     let won = 0;
     for (let i = 0; i < fights; i += 1) {
       const [first, second] = drawTeams(FIELD, ['lovey', 'dovey']);
-      won += simulate({ teamA: stand(first, close), teamB: stand(second), seed: seed(), record: false }).winner === 0;
+      won += simulate({ teamA: stand(first, close), teamB: stand(second), seed: seed(), record: false, treats: false }).winner === 0;
     }
     return won / fights;
   },

@@ -1,6 +1,6 @@
 # Squad Battler: decisions so far
 
-What the owner has decided, up to 2026-12-27. `PROMPT.md` is the original brief; this file wins where they differ,
+What the owner has decided, up to 2026-12-28. `PROMPT.md` is the original brief; this file wins where they differ,
 and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when you add it here.
 
 ## Design
@@ -141,13 +141,37 @@ Not confirmed: every theme and name; **Lord Fallow**, who was Trotter (his hogs 
 - **A fight could stop with an error**, once in about 13,000: when Man Boar Pig threw its last friend at the last enemy on its own last turn, and both went down. Whoever took that turn has won. This was in the live version too. The tier list and the season were measured just before that fix, which changes no other fight, so only their fingerprints were renewed.
 - Fights run about three times as fast in the tools (`listOf` in `data/passives.js`, `bestCells` in `tests/seating.mjs`), with the same results.
 
+### A balance check, better tier list texts and a stealth buff for the farm, asked for by the owner on 2026-12-28
+Live since 2026-12-28 (the owner). The two secrets, Honey's passive and Sprinkles' favourites, are nowhere in the game's own pages: not on a card, in the rules or on the tier list. They are in the code and in these notes, which anyone can read on GitHub, and the owner is fine with that.
+- **Cerberus and Gore Boar are slightly weaker, and Cockatrice is stronger** (the owner). Honey's race is **Buddy Bear**.
+- **The tier list says why.** Every pet has four short parts (`data/placements.js`): why it is in its tier, what is good, what is bad, and how to use it, or for a pet of Konga how to beat it. The card shows its place in every number too.
+- **The farm pets fit each other better, as a stealth buff**: small changes to their own numbers, so that they relate to each other better, with no big changes and each pet's core as it was. Not something the tier list shows.
+- **The owner does not want secret synergies.** Passives that only work between farm pets were built the same day and taken out again.
+- **Sprinkles knows what every farm pet likes**, and that is the only secret one: 2 or 3 buffs that do it the most good, and 2 or 3 debuffs it minds the least. Its party, Cake and special pick from those for a farm pet on its own side.
+  **The tier list is measured without that** (the owner): there it hands out anything, as before (`treats: false` in `simulate`).
+- **Honey has a stealth passive** against the Honey Badger and any other honey. When an ally has an enemy's honey on it, Honey goes to the nearest one at the start of its turn, trading places if it must, eats all of it, and gets a buff for each bit. "We don't want to make it anything crazy."
+
+Not confirmed:
+- **Which favourites** (`treats` in `data/pets.js`): measured in 150,000 fights of farm squads against the lords' teams. Shunt is by far the worst debuff for everyone, then Paralyze and Blind, and Lifebloom is the least useful buff. Anyone who is not a farm pet, and every enemy, still gets any of them.
+- **Honey's passive is called Sticky Paws.** It is for Sticky and for the Honey Coat of another Honey, 1% on every stat for each bit (`PAWS` in `rules/tuning.js`), before its usual turn. It shows as Sweet Tooth. Worth 3 to 6 games in 100 against the two teams with the Honey Badger. It is one of a pet's `secrets`: they go off like passives, and no card, page or rule mentions them.
+- **How the farm pets' numbers were fitted to each other**: 280,000 fights showed what a little more of each of a pet's five numbers is worth in a squad of farm pets against the lords, and what it is worth in the tier list's mixed teams. Then every pet moved a few percent, most of them 1 to 7, from what only the tier list values to what its friends need, and its power stayed the same.
+  - Most pets of the lords hit physically, so nearly everyone has a little more physical defence and less affinity defence.
+  - Everyone leans into its own job: Squash (7% more Health) and Lovey (4%) take more hits in front, Fluffy hits harder from behind them (4%) and is a little frailer, Peanut (9%) and Celery (8%) get to their specials sooner, and Syrup hits harder (6%).
+  - Against the first nine lords' teams, with no Ace and no special squares, an average farm squad wins about 2 games in 100 more, and every pet gains.
+- **What the favourites are worth is a lot more**: squads with Sprinkles won 43 in 100 of the same games instead of 31, above all because nobody on its own side gets Shunt, Blind or Paralyze any more.
+- **New targets**: Cerberus 7.3 (7.9), Gore Boar 5.3 (5.8), Cockatrice 8.4 (7.9). Cerberus has 2% less Attack and Gore Boar 3%. Cockatrice's special turns each enemy to stone 36% of the time (30%). Hellberus and Man Boar Pig stay where they were.
+- **Small nudges of 1 to 3%** for whoever had drifted a little below their target: Watthog, Gnollbacabra, Disaster Duck, Ironback Badger, Mad Cat, Terror Terrier, Hellberus, Mad Puss, Honey Badger, Cavacabra and Foxy. Every pet is within 0.3 of its target now, and Squash and Hellberus are the only two in S.
+- **What a level adds was measured again.** Three were off, and have a new `growth`: Honey Badger and Quillbacabra gained too much, and Sprinkles, who is meant to scale well, too little.
+- **A bug in the live version too**: a snack that a Mortal Wound turned into a knockout still gave Honey some health, so a fallen pet had health on screen. Fixed (`raise` in `simulate.js`).
+- **The lords' season is still out of date**, as before, and its test fails on purpose.
+
 ### Bigger bubbles, a new Surprise Party and a new turn order, asked for by the owner on 2026-12-27
 No big balance patch. What the owner asked for:
 - **Loving Bubble shields for 40**, it was 8. The owner: "something like shield for 80. Well, maybe not that much, but it should be higher than 8."
 - **Protecting Husband and Protecting Wife** shield for **25%** of the damage (the owner), they had 5%, and for 30% side by side (8%).
 - **Surprise Party** gives everyone on both sides a random buff and a random debuff, "again, excluding the ones that are unreasonable". They come from the same two lists as everything else Sprinkles hands out (`RANDOM_BUFFS` and `RANDOM_DEBUFFS`), so no Stun.
 - **Sweet Tooth is one of the buffs Sprinkles can hand out**, with everything it does: 2% on every stat for the rest of the fight, each time.
-- **Honey Buddy Bear is called Honey.** The species keeps the long name, and the id is still `honey_buddy_bear`.
+- **Honey Buddy Bear is called Honey.** The id is still `honey_buddy_bear`, and its race is Buddy Bear since 2026-12-28.
 - **Poison does 4 a stack (3) and Burn 12 (9)**: "slightly increase the dot damage". Bleed stays at 4.
 - **Man Boar Pig's throw**: the ally it throws takes **half the damage of the blow**, whatever its own defences. It was a hit of its own with 45 power, which did far less.
 - **Ice Mane's legendary passive is First Frost** now, in place of Deep Freeze: its whole team goes, then the whole enemy team, every round. "You could balance that however the hell you need to balance that."

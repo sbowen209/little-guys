@@ -267,6 +267,7 @@ const MOMENTS = {
   /** Fish Sticks: through the sand as if it were water. */
   'Lines up': ({ places: [place], moved }) => <>{moved && <Rings at={moved} tone="#7dd3fc" count={2} flat />}<Rings at={place} tone="#7dd3fc" count={2} flat /></>,
   /** Ironback Badger: over to where its ally fell. */
+  'Follows its nose': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="paws" />,
   'Hold the Line': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="paws" />,
   /** Royal Grouse calls, and there they are. */
   'Goose Goon': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#ffd23f" count={2} flat />),

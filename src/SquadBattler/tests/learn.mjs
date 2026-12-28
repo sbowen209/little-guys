@@ -46,7 +46,7 @@ const JOBS = {
     };
     for (let k = 0; k < fights; k += 1) {
       const [teamA, teamB] = drawTeams(pool, only ? [only] : []).map(seat);
-      const won = simulate({ teamA, teamB, seed: seed(), record: false }).winner === 0 ? 0.5 : -0.5;
+      const won = simulate({ teamA, teamB, seed: seed(), record: false, treats: false }).winner === 0 ? 0.5 : -0.5;
       const row = [...describe(teamA, index), ...describe(teamB, index).map(([at, amount]) => [at, -amount])];
       for (const [i, x] of row) { sums[i] += x * won; for (const [j, y] of row) square[i * n + j] += x * y; }
     }
@@ -62,7 +62,7 @@ const JOBS = {
     for (let k = 0; k < fights; k += 1) {
       const [first, second] = drawTeams(FIELD);
       const [teamA, teamB] = [stand(first), other(second, shuffled)];
-      const fight = simulate({ teamA, teamB, seed: seed(), record: false });
+      const fight = simulate({ teamA, teamB, seed: seed(), record: false, treats: false });
       won += fight.winner === 0;
       for (const [whose, team, side] of [['ours', teamA, 0], ['theirs', teamB, 1]]) {
         const cells = team.map(({ cell }) => cell);

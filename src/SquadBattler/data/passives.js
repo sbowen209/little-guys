@@ -39,6 +39,7 @@
  *   onHeart        ({ self, battle })                 it gained a Heal Charge
  *   onTurn         ({ self, battle })                 it is about to make its basic attack, and nobody taunted it. Can return { rests: true }: it does
  *                                                     something else with its turn
+ *   onTurnStart    ({ self, battle })                 it did not lose its turn, and is about to do something with it, special or not
  *   onTasted       ({ self, eater, cells, battle })   an ally licked its honey off the enemies in these cells
  *   onDodge        ({ self, attacker, battle })       it dodged one
  *   onAllyFalling  ({ self, ally, battle })           an attack is about to knock out an ally. Can return { stepsIn: true }: the two trade
@@ -68,7 +69,7 @@
  * through flat(self, n). `text` is then a function of a scale for them, n => n at level 1 (textOf).
  */
 
-import { CELLS, areAdjacent, cellAt, depthOf, rowOf } from '../rules/grid.js';
+import { CELLS, adjacentCells, areAdjacent, cellAt, depthOf, rowOf } from '../rules/grid.js';
 import { flat } from '../rules/levels.js';
 import { TUNING as T } from '../rules/tuning.js';
 import { GROUND } from './ground.js';
@@ -146,6 +147,16 @@ const shieldsMate = (name, whose, mate, mateOf) => ({
   },
 });
 
+/* For Sticky Paws, at the end. */
+/** Honey that sticks to a pet: from the Honey Badger, and from another Honey. */
+const HONEYS = ['sticky', 'honeycoat'];
+const honeyOn = ({ status }) => HONEYS.reduce((n, key) => n + (status[key]?.amount ?? 0), 0);
+const stepsTo = (a, b) => Math.abs(depthOf(a) - depthOf(b)) + Math.abs(rowOf(a) - rowOf(b));
+/** Whoever, or whichever cell, is the fewest steps away. A tie is drawn. */
+const nearest = (list, from, battle, cellOf = (cell) => cell) => {
+  const least = Math.min(...list.map((item) => stepsTo(from, cellOf(item))));
+  return battle.rng.pick(list.filter((item) => stepsTo(from, cellOf(item)) === least));
+};
 /* The two wild hellhounds. */
 const more = (times) => `${Math.round((times - 1) * 100)}% more damage`;
 const burnsOnHit = (chance, odds) => ({
@@ -955,6 +966,33 @@ export const PASSIVES = {
     text: 'When hurt by a melee attack, the attacker gains 1 to 3 Bleed.',
     onStruck: ({ self, attacker, move, battle }) => { if (move.attack === 'melee') battle.inflict(self, attacker, { status: 'bleed', amount: [1, 2, 3] }); },
   },
+
+  /* ── A secret. No card, page or tier list mentions it (the owner, 2026-12-28) ── */
+  sticky_paws: {
+    name: 'Sticky Paws',
+    secret: true,
+    text: `At the start of its turn it goes to the nearest ally with an enemy's honey on it, and eats all of that: the ally is clean, and every stat goes up by ${percent(T.PAWS)} for the rest of the fight for each bit of honey.`,
+    onTurnStart: ({ self, battle }) => {
+      const covered = battle.petsOf(self).filter((ally) => ally !== self && honeyOn(ally));
+      if (!covered.length) return;
+      const friend = nearest(covered, self.cell, battle, ({ cell }) => cell);
+      if (!areAdjacent(self.cell, friend.cell)) {
+        // A free cell next to that one, or else it trades places with whoever is in one.
+        const beside = adjacentCells(friend.cell);
+        const free = battle.freeCells(self.side, beside);
+        const to = nearest(free.length ? free : beside.filter((cell) => battle.at(self.side, cell)), self.cell, battle);
+        if (to === undefined) return;
+        const [from, there] = [self.cell, battle.at(self.side, to)];
+        battle.effect(self, 'Follows its nose', () => { battle.move(self, to); if (there) battle.move(there, from); }, [to], self.side, { quick: true });
+      }
+      battle.effect(self, 'Sticky Paws', () => {
+        const eaten = honeyOn(friend);
+        for (const status of HONEYS) battle.clear(friend, status);
+        battle.mark(friend, 'cleansed');
+        for (let i = 0; i < eaten; i += 1) battle.raise(self, T.PAWS, 'sweet');
+      }, [friend.cell], self.side);
+    },
+  },
 };
 
 /** A passive in words, for a unit whose flat amounts are this many times what they are at level 1. */
@@ -965,10 +1003,11 @@ export const textOf = (id, might = 1) => {
 
 /** The passives behind a card's list of ids. They are asked for many thousands of times in a fight, so each list is made once. */
 const LISTS = new WeakMap();
-/** Its passives, and the special square it stands on (ground.js), which works like one more. */
+/** Its passives and secrets, and the special square it stands on (ground.js), which works like one more. */
 const listOf = (unit) => {
-  let own = LISTS.get(unit.passives);
-  if (!own) LISTS.set(unit.passives, own = unit.passives.map((id) => PASSIVES[id]));
+  const ids = unit.traits ?? unit.passives;
+  let own = LISTS.get(ids);
+  if (!own) LISTS.set(ids, own = ids.map((id) => PASSIVES[id]));
   const ground = unit.home?.[unit.cell];
   return ground ? [...own, GROUND[ground]] : own;
 };

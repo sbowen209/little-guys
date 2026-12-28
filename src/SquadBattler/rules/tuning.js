@@ -84,6 +84,9 @@ export const TUNING = {
   /** What Sweet Tooth adds to every stat, each time: a taste of Honey's honey, or a present from Sprinkles. */
   SWEET: 0.02,
 
+  /** What Honey adds to every stat for each bit of an enemy's honey it eats off an ally. A secret too, against the Honey Badger and another Honey. */
+  PAWS: 0.01,
+
   /** Extra damage from one sharp blade to whoever has its mark. */
   SHARP: 0.5,
   /** Damage a Mortal Wound does when it turns a heal away. */
