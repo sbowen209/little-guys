@@ -176,6 +176,8 @@ void main() {
   // Beyond the zones the forest is as dark as the zone it lies next to.
   vec2 near = vec2(clamp(c.x, -1., 1.), clamp(c.y, 0., 6.)); vec2 nx = vec2(clamp(c.x + k.x, -1., 1.), near.y), ny = vec2(near.x, clamp(c.y + k.y, 0., 6.)), nn = vec2(nx.x, ny.y);
   float known = mix(mix(knownAt(near), knownAt(nx), t.x), mix(knownAt(ny), knownAt(nn), t.x), t.y);
+  // What you know reaches a little into what you do not.
+  known = sqrt(clamp(known, 0., 1.));
   if (u_tear.z > 0.) { float far = length((p - u_tear.xy) * vec2(.8, 1.)) / 460.; known = max(known, smoothstep(0., .22, u_tear.z * 1.5 - far - n * .22)); }
   float level = clamp(6. - p.y / STEP.y, 0., 6.);
   vec3 day = vec3(1.02, 1.02, .96);
@@ -202,6 +204,7 @@ void main() {
   float n = a * .5 + b * .3 + c_ * .4;
   vec2 g = p / STEP; vec2 c = floor(g + .5), f = g - c; vec2 k = sign(f), t = smoothstep(.36, .64, abs(f) + (b - .3) * .3);
   float known = mix(mix(knownAt(c), knownAt(c + vec2(k.x, 0.)), t.x), mix(knownAt(c + vec2(0., k.y)), knownAt(c + k), t.x), t.y);
+  known = pow(clamp(known, 0., 1.), .4);
   float edge = 0.;
   if (u_tear.z > 0.) { float far = length((p - u_tear.xy) * vec2(.8, 1.)) / 460.; float open = u_tear.z * 1.5 - far - (n - .4) * .9; known = max(known, smoothstep(0., .3, open)); edge = smoothstep(.3, 0., abs(open - .05)) * (1. - u_tear.z); }
   known = clamp(known, 0., 1.);

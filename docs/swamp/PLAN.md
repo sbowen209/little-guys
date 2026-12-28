@@ -26,30 +26,27 @@ One hero climbs the Swamp: 5 levels with 3 zones each (Swamp, Woods, Poison), fr
 
 ## How it looks
 
-**Being replaced (the owner, 2026-12-29):** this look is not close enough to the friend's maps, too cute in places, and the fight, the rolls and the Fight, Explore or Treasure roll do not look good. The new direction is in `START-HERE.md`. What follows describes what is there until then.
+**Decided (the owner, 2026-12-29):** it must look like the friend's Roll20 maps, not like the battlers. How that was done is ours, and not confirmed piece by piece.
+Three words to test every screen against: **dark, rich, carved**.
 
-**What the owner said (2026-12-28): their friend did not like the original Little Guys app, and does like the Pet Battler. So take a lot from the Pet
-Battler and make this look much better.** The first mock-ups, dark and with giants standing on a map seen from above, are out. How it was done is not confirmed:
-
-- **You stand in the land, seen from the side, in daylight**, like in the coliseum: sky, a line of trees, water and the ground. It fills the screen on every
-  page and the pages lie over it, so a fight begins where you stand. Drawn flat with dark outlines, and dressed with the friend's own plants
-  (`ui/scenery.js` says what stands where, `ui/Scene.jsx` draws it). Swamp is green, Woods has brambles, Poison is purple, 3B is his lake. The sky gets
-  later as you climb: morning on level 1, dusk on level 5.
-- **His board stays**, in a wooden frame next to the land, with mist over what you have not reached. On a phone it is behind the Map button.
-- **From the battlers**: brown boards, yellow buttons, white pills, cream cards, a gold medal for the round, and letters with a dark edge.
-  Hearts and names stand on the ground under whoever they belong to, with no box around them. Nothing is taken from their files.
-- **His badges are the game's pieces**, and slide across when they are done.
+- **You are on his map.** All 17 zones are drawn live from the separate pieces of his pages (`tools/world_art.py` makes them and `data/maps.js`), on one board with
+  forest in between, and one camera moves over it. Water slides under the holes in the grass, plants bend in the wind, smoke curls. It gets darker, colder and mistier up to level 5.
+  Unseen zones lie in mist, which tears open when you arrive. Whoever you beat lies there with a red X, and CLEAR lands in the corner, as he does it.
+- **The graphics card draws it** (`ui/stage/`, WebGL2). React only lays the bar, the words and the rolls over it. Without WebGL the flat maps show.
+  `stage.js` is the show on the map, `cave.js` the fight, `layout.js` where everything is (no pictures, so it is tested), `throw.js` and `poses.js` how things move.
+- **The kit is made from his own badges** (`tools/kit_art.py`): emptied medallions, his rim rolled out as a frame, his gems, his leather. Letters are carved by `ui/kit/carve.js`.
+- **Fight, Explore or Treasure** is one thick coin that gathers from the three badges, tumbles, slows down and slams into the grass. The rules have decided before it is thrown, and a test
+  holds the coin against them. Which zone, enemy or find is a light that jumps and stays. A tap finishes a moment.
+- **A choice and what you see of it**: `ui/moments.js` cuts it into moments with their times. A refresh still cannot undo a bad roll.
 
 ### The fight
-- **It plays by itself**, with pause, 1x, 2x, 4x and skip to the end, like the battlers. Paused, you start each round with Attack, for who likes to roll
-  themselves. The choice is kept on the device (`adventure_pace_v1`).
-- **Both rolls race up as tubes on one scale**, and the higher one wins. A tube is as tall as that side can roll. Stripes show where a roll does more:
-  from where a Mantis crushes, and up to where the Thrasher's thorns reach you. Nothing tells a roll before it lands.
-- **A round is cut into scenes** (`ui/scenes.js`, with all times): the roll, the blow, then every ability on its own, with its dice. About 2 seconds at 1x.
-- **Every ability has a name, an icon, a colour and pieces of its own** (`ui/looks.js`), and lights up in the dock when it happens. Crushing Blow, Rage, Last
-  Breath and Rise Again cross the screen. The names are ours: the sheet has none.
-- **Nothing covers a face**: hits lie on the body, numbers stand by the Hearts.
-- **The other four heroes watch** from the far bank.
+- **In his painted cave**, with depth, water, beams, lamps and mist, and its own light for every kind of zone and level. The two are large and lit by the crystal. An enemy comes out of the dark.
+- **It plays by itself**, with pause, 1x, 2x, 4x and skip. Paused, you start each round with Attack. The choice is kept on the device (`adventure_pace_v1`).
+- **The rolls are two war medallions.** The ring is the measure: a full circle of light is all the Power of that side. Red on the ring is where a Mantis crushes, violet where thorns reach
+  you. Yours lands first, then theirs, then they ram each other, and the blow of whoever won lands in the same instant. Rolls within 5 grind first.
+- **A round is cut into scenes** (`ui/scenes.js`, with all times), about 2 seconds at 1x. Dice are real dice of bone, and a one is a hit.
+- **Every ability has a name, a sign and an effect of its own** (`ui/looks.js`, `ui/stage/effects.js`), made of his sludge, brambles, smoke and plants. The names are ours: the sheet has none.
+- **Nothing covers a face**, except for the instant of a blow.
 
 ## Building it, in steps
 
@@ -91,7 +88,7 @@ Run `npm run dev` and open http://localhost:5173/little-guys/#adventure. It is o
 - **A run is kept on the device** (`adventure_run_v1`), and stored the moment you roll, so a refresh does not undo a bad roll.
 - **Chosen, not confirmed**: which picture stands for which loot (bone, shell and skull for small, medium and large Monster Parts, the black chest for Delc, the
   rune stone for Sigil Dust); EXP is part of the haul and lost with it; "Rest and Relaxation" for the sheet's "R and R".
-- **Pictures** are made by `python src/Adventure/tools/small_art.py` from the full-size art on the owner's computer. `sharp`, which racing uses, is blocked by Windows there.
+- **Pictures** are made by the four scripts in `src/Adventure/tools` (`small_art`, `world_art`, `kit_art`, `cave_art`) from the full-size art on the owner's computer. `sharp`, which racing uses, is blocked by Windows there.
 
 ## How step 1 reads the sheet
 

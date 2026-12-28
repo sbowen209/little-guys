@@ -17,7 +17,7 @@ import { KINDS } from '../../rules/run.js';
 import { placeOf } from '../moments.js';
 import { makeCave } from './cave.js';
 import { bind, buffer, clamp, ease, mix, openGL, program, texture } from './gl.js';
-import { PLACES, TOKEN, besideOf, buildGlows, cellNumber, centreOf, feetIn, pickSpots, restIn, restToPick, tableIn, wholeBoard } from './layout.js';
+import { PLACES, TOKEN, besideOf, buildGlows, cellNumber, centreOf, feetIn, pickSpots, restIn, restToPick, tableIn, tokenAt, wholeBoard } from './layout.js';
 import { makeMetal, turned } from './metal.js';
 import { DEBRIS, DEBRIS_AT, GLOW, GLOWS, SPOT, SPOT_AT } from './shaders.js';
 import { LANDS_AT, THROW, THROW_MS, coinAt, faceAt, lightAt } from './throw.js';
@@ -55,6 +55,7 @@ export function makeStage(canvas) {
   const steps = {};
   let last = performance.now();
   let slow = 0;
+  let quickest = 50;
   let quality = 2;
   let raf = 0;
   let alive = true;
@@ -305,8 +306,9 @@ export function makeStage(canvas) {
         const hot = kind === 'stalk' && moment.place === id && lit.on === i;
         const step = out ? ease(0, 330, lit.since) : 0;
         const goal = { x: mix(at.x, table.land.x - Math.sign(table.land.x - at.x) * 40, 0.5), y: mix(at.y, table.land.y + 66, 0.6) };
-        const place = { x: mix(at.x, goal.x, step), y: mix(at.y, goal.y, step), w: TOKEN * (1 + step * 1.5 + (hot && !out ? 0.08 : 0)) };
-        view.among.push({ token: enemyArt(name).token, ...place, turned: enemyArt(name).turned !== (id[1] === 'A'), shade: 0.6, sway: 0.7, wait: i / 3, tone: hot || out ? [1.5, 1.3, 1.2, 1] : beaten === name ? [0.5, 0.5, 0.55, 1] : [1.12, 1.12, 1.15, 1] });
+        const [, , wide, high] = tokenAt(enemyArt(name).token);
+        const place = { x: mix(at.x, goal.x, step), y: mix(at.y, goal.y, step), w: (TOKEN * Math.min(1, wide / high) * (wide > high ? 1.12 : 1)) * (1 + step * 1.5 + (hot && !out ? 0.08 : 0)) };
+        view.among.push({ token: enemyArt(name).token, ...place, turned: enemyArt(name).turned !== (id[1] === 'A'), shade: 0.6, sway: 0.7, wait: i / 3, tone: hot || out ? [1.5, 1.3, 1.2, 1] : beaten === name ? [0.42, 0.42, 0.48, 1] : [1.3, 1.3, 1.3, 1] });
       });
     }
     if (run.end === 'lost') { hero.tone = [0.62, 0.62, 0.66, 1]; hero.sway = 0; }
@@ -458,7 +460,9 @@ export function makeStage(canvas) {
     // A phone that cannot keep up gets fewer pixels, not fewer pictures.
     const took = now - last;
     last = now;
-    if (took < 120) slow = slow * 0.95 + (took > 27 ? 1 : 0) * 0.05;
+    // Slow is measured against the quickest this screen has been: some only show 30 pictures a second, to save power.
+    if (took > 5 && took < quickest) quickest = took;
+    if (took < 160) slow = slow * 0.95 + (took > Math.max(24, quickest * 1.6) ? 1 : 0) * 0.05;
     if (slow > 0.55 && quality > 1) { quality = Math.max(1, quality - 0.25); slow = 0; }
     ambient = held !== null ? 40 + held / 1000 : isStill() ? 40 : now / 1000;
     const [width, height] = [canvas.clientWidth, canvas.clientHeight];
