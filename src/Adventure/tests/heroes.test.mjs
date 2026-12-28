@@ -6,6 +6,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DIFFICULTY, extraPower } from '../data/difficulty.js';
 import { HEROES, expFor, powerAt, topLevel } from '../data/heroes.js';
 import { FIGHTS } from '../data/swamp.js';
 import { HERO_IDS, isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
@@ -178,12 +180,38 @@ test('what lies hidden and half tamed stays, and a detour helps the next one', (
   assert.equal(newRun('shiva', 7, keptFor(after, 'shiva')).hearts, HEROES.shiva.hearts + 3);
 });
 
+test('difficulty: each step is one of the sheet, and does what it says', () => {
+  const sheet = readFileSync(new URL('../../../docs/swamp/RULES.md', import.meta.url), 'utf8');
+  const lines = [...sheet.slice(sheet.indexOf('## Difficulty')).matchAll(/^(\d)\. (.+)$/gm)].map(([, at, text]) => [at, text.trim()]);
+  assert.deepEqual(Object.entries(DIFFICULTY).map(([at, { sheet: words }]) => [at, words]), lines);
+  assert.deepEqual([0, 1, 2, 3, 5, 6].map(extraPower), [0, 0, 0, 10, 10, 20]);
+  const nobody = (more) => ({ ...newRun('gil'), hero: 'nobody', level: 5, zone: 'A', seen: ['5A', '5B', '5C'], ...more });
+  assert.deepEqual(choices(nobody({ clear: 'clear', difficulty: 1, won: [3] })), ['home']);
+  assert.deepEqual(choices(nobody({ clear: 'clear', difficulty: 1, won: [4] })), ['advance', 'home']);
+  assert.deepEqual(choices(nobody({ clear: 'clear', difficulty: 0 })), ['advance', 'home']);
+  assert.equal(step(nobody({ zone: 'B', difficulty: 2 }), 'roll', [3, 2], [4, 4], [4, 4], [6, 2]).beats.at(-1).type, 'stuck');
+  assert.equal(step(nobody({ difficulty: 6 }), 'roll', [3, 1], [3, 1]).run.fight.enemy.power, 230);
+});
+
+test('the record book counts, and the temple opens the next step', () => {
+  const end = (more) => ({ ...newRun('gil', 9), level: 6, zone: null, end: 'temple', cleared: { '1A': 'full', '2B': 'clear' }, wins: 3, beaten: { 'Bog Bug': 2, Poacher: 1 }, ...more });
+  let { book, news } = record(newBook(), end({}), () => 1);
+  assert.deepEqual([book.difficulty, book.chosen, news.difficulty], [1, 1, 1]);
+  assert.deepEqual(book.records, { climbs: 1, temples: 1, lost: 0, wins: 3, cleared: 2, full: 1, beaten: { 'Bog Bug': 2, Poacher: 1 }, top: { gil: 6 } });
+  // An easier one does not open anything.
+  ({ book } = record(book, end({ hero: 'shiva', difficulty: 0 }), () => 1));
+  assert.deepEqual([book.difficulty, book.records.beaten['Bog Bug']], [1, 4]);
+  ({ book } = record({ ...book, difficulty: 6 }, end({ hero: 'marinska', difficulty: 6 }), () => 1));
+  assert.equal(book.difficulty, 6);
+  assert.equal(newRun('gil', 9, keptFor({ ...book, chosen: 4 }, 'gil')).difficulty, 4);
+});
+
 test('thousands of runs with every hero end, and never break a rule', () => {
   const random = seeded(17);
   const roll = diceFrom(random);
   const seen = new Set();
   for (let i = 0; i < 2500; i += 1) {
-    let run = newRun(HERO_IDS[i % 5], 4);
+    let run = { ...newRun(HERO_IDS[i % 5], 4), difficulty: i % 7 };
     for (let steps = 0; !run.end; steps += 1) {
       assert.ok(steps < 2000, `${run.hero} does not end`);
       const open = choices(run);

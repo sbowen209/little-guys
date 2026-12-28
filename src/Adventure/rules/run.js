@@ -25,6 +25,8 @@
  *     cleared the same for every zone so far, such as { '1A': 'full' }
  *     fallen  who you beat in each zone, such as { '1A': 'Bog Bug' }. They lie on the map with a red X
  *     as      the zone whose enemies and finds this one has, if not its own
+ *     beaten  how many of each enemy: { 'Bog Bug': 2 }
+ *     difficulty  0 to 6, see data/difficulty.js
  *     ally    who goes along, see data/allies.js
  *     badges  the special badges you know of: { '2A': 'sigil' }. null if this run has none, as in most tests
  *     ask     a question that waits for an answer: { kind, ... }
@@ -41,6 +43,7 @@
 
 import { ALLIES, ALLY_IDS, OFFER } from '../data/allies.js';
 import { BADGES, BADGE_IDS } from '../data/badges.js';
+import { extraPower, needsAFight } from '../data/difficulty.js';
 import { TEMPLE_CHEST } from '../data/finds.js';
 import { HEROES, has, powerAt } from '../data/heroes.js';
 import { LEVELS, ZONES } from '../data/swamp.js';
@@ -52,7 +55,7 @@ export const KINDS = ['fight', 'explore', 'treasure'];
 export const TEMPLE = LEVELS + 1;
 
 /** The last part is what stays between runs, see rules/book.js. */
-export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], stash = null, bonus = 0, badges = false } = {}) => ({
+export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], stash = null, bonus = 0, badges = false, difficulty = 0 } = {}) => ({
   hero,
   power,
   hearts: HEROES[hero].hearts + bonus,
@@ -97,6 +100,8 @@ export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming =
   bloomed: 0,
   shell: has(hero, 'shell'),
   won: [],
+  beaten: {},
+  difficulty,
   ally: null,
   badges: badges ? {} : null,
 });
@@ -120,8 +125,10 @@ export const levelAbove = (run) => { let level = run.level + 1; while (level < T
 const tradersHere = (run) => run.traders.filter((id) => id[0] === String(run.level));
 const canReroll = (run) => Boolean(run.undo) && run.luck > 0;
 const canSacrifice = (run) => Boolean(run.undo) && has(run.hero, 'sacrifice') && run.undo.run.hearts > 1;
+/** From difficulty 1 on, the temple wants to see a fight won on level 4 or 5. */
+export const isTempleOpen = (run) => !needsAFight(run.difficulty) || run.won.some((level) => level >= 4);
 /** Shiva does not walk away from a level without a fight won. */
-export const mayAdvance = (run) => run.level === 0 || !has(run.hero, 'proud') || run.won.includes(run.level);
+export const mayAdvance = (run) => (run.level === 0 || !has(run.hero, 'proud') || run.won.includes(run.level)) && (levelAbove(run) < TEMPLE || isTempleOpen(run));
 
 export function choices(run) {
   if (run.end) return [];
@@ -206,7 +213,7 @@ export function act(before, choice, roll) {
   /** `then` is what winning is good for, besides the drop: see rules/events.js. */
   const meet = (one, { toxic = false, follows = false, then = null } = {}) => {
     const badge = badgeHere(run);
-    const enemy = { ...one, power: one.power + (badge.enemy?.power ?? 0), hearts: one.hearts + (badge.enemy?.hearts ?? 0) };
+    const enemy = { ...one, power: one.power + (badge.enemy?.power ?? 0) + extraPower(run.difficulty), hearts: one.hearts + (badge.enemy?.hearts ?? 0) };
     run.fight = {
       ...startFight({ id: run.hero, ally: run.ally, power: run.power + (run.vaccine && enemy.viralphage ? 50 : 0) + (badge.power ?? 0), hearts: run.hearts, full: run.full, toxic: toxic || (run.toxicNext && !run.immune), immune: run.immune, shell: run.shell, risen: run.used.rise }, enemy),
       then,
@@ -215,7 +222,7 @@ export function act(before, choice, roll) {
     run.mustFight = false;
     beat('meet', { enemy: enemy.name, follows });
   };
-  const events = eventsFor({ run, roll, beat, enter, meet, finish, place: () => tableOf(run), badge: () => badgeHere(run), above: () => levelAbove(run) });
+  const events = eventsFor({ run, roll, beat, enter, meet, finish, place: () => tableOf(run), badge: () => badgeHere(run), above: () => levelAbove(run), open: () => isTempleOpen(run) });
 
   const attack = () => {
     const { fight } = run;
@@ -235,9 +242,7 @@ export function act(before, choice, roll) {
     run.vulnerable ||= fight.vulnerable;
     if (fight.result === 'lost') { finish('lost'); return; }
 
-    run.wins += 1;
-    if (!run.won.includes(run.level)) run.won.push(run.level);
-    run.fallen = { ...run.fallen, [zoneId(run)]: fight.enemy.name };
+    events.winOver(fight.enemy.name);
     run.fight = null;
     const { drop } = fight.enemy;
     // Its Motes sink into the bog, and you can go after them. Not while something else comes at you.

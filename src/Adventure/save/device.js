@@ -12,7 +12,7 @@ const BOOK = 'adventure_book_v1';
 const PACE = 'adventure_pace_v1';
 
 const sound = (run) => Boolean(run) && Object.hasOwn(HEROES, run.hero) && Number.isInteger(run.level) && run.level >= 0 && run.level <= TEMPLE
-  && [run.power, run.hearts].every(Number.isFinite) && [run.done, run.seen, run.slots, run.won].every(Array.isArray) && Boolean(run.haul) && Boolean(run.cleared) && Boolean(run.used);
+  && [run.power, run.hearts].every(Number.isFinite) && [run.done, run.seen, run.slots, run.won].every(Array.isArray) && Boolean(run.haul) && Boolean(run.cleared) && Boolean(run.used) && Boolean(run.beaten);
 
 /** Without storage, as in some private windows, the game still works. It only forgets. */
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -33,7 +33,7 @@ export function loadBook() {
   const book = read(BOOK);
   const fresh = newBook();
   if (!book?.heroes || !Object.keys(HEROES).every((id) => Number.isFinite(book.heroes[id]?.power))) return fresh;
-  return { ...fresh, ...book };
+  return { ...fresh, ...book, records: { ...fresh.records, ...book.records } };
 }
 export const storeBook = (book) => write(BOOK, book);
 

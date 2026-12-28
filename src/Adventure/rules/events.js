@@ -2,7 +2,7 @@
  * @file rules/events.js
  * @description What Explore and Treasure do, and what your answers do. It works on a run that rules/run.js is changing.
  *
- *   eventsFor({ run, roll, beat, enter, meet, finish }) gives { apply, chance, duel, chest, explore, treasure, answer, visit, won, gather, prize, loseStacks }
+ *   eventsFor({ run, roll, beat, enter, meet, finish }) gives { apply, chance, duel, chest, explore, treasure, answer, visit, won, gather, prize, loseStacks, winOver }
  *   answers(run)      what you can answer now
  *
  *   beats: { type, ...what happened }
@@ -22,6 +22,7 @@
 import { ALLIES } from '../data/allies.js';
 import { TAMES } from '../data/asks.js';
 import { RIDDLES, mimicOn } from '../data/badges.js';
+import { isTwice } from '../data/difficulty.js';
 import { FINDS, PASSIVES, PRIZES } from '../data/finds.js';
 import { CAST, FISH, MONSTER, MONSTER_FROM } from '../data/fish.js';
 import { has } from '../data/heroes.js';
@@ -52,7 +53,7 @@ export function answers({ ask, haul, level, seen, hero, won }) {
     entropy: ['challenge', 'leave'], final_battle: ['challenge', 'leave'], prepare: ['rest', 'leave'], detour: ['retire', 'leave'], stash: ['hide', 'leave'], season: ['risk', 'keep', 'leave'], dare_drop: ['take', 'dare'] }[kind];
 }
 
-export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, above }) {
+export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, above, open }) {
   const pick = (list) => list[roll(list.length) - 1];
   const gather = (item, n, twice = false) => {
     if (!n) return;
@@ -89,7 +90,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
   const clears = (how) => Object.values(run.cleared).filter((is) => !how || is === how).length;
   const stacks = () => Object.keys(run.haul);
 
-  const passive = (why = 'passive') => { if (ALLIES[run.ally]?.sees && run.zone !== 'B') { beat('safe', { why: 'scout' }); return; } for (const effect of PASSIVES[run.zone].does) apply(effect, why); };
+  const passive = (why = 'passive') => { if (ALLIES[run.ally]?.sees && run.zone !== 'B') { beat('safe', { why: 'scout' }); return; } for (let i = isTwice(run.difficulty, run.level) ? 2 : 1; i > 0; i -= 1) for (const effect of PASSIVES[run.zone].does) apply(effect, why); };
 
   function apply(effect, why = 'find', { twice = false, lost = false } = {}) {
     if (run.end) return;
@@ -138,7 +139,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
       else beat('stuck');
     }
     if (effect.finish) finish('home', 'catastrophe');
-    if (effect.temple) enter(LEVELS + 1);
+    if (effect.temple) { if (open()) enter(LEVELS + 1); else beat('stuck', { why: 'temple' }); }
     if (effect.ask) {
       if (effect.ask === 'trader' && !run.traders.includes(`${run.level}${run.zone}`)) run.traders.push(`${run.level}${run.zone}`);
       if (effect.ask === 'season') { if (stacks().length) ask('season', { stacks: stacks(), at: 0 }); } else if (effect.ask === 'stash' && !stacks().length) beat('stash', { n: 0 });
@@ -233,10 +234,14 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     meet(enemy);
   }
   /** An enemy that falls without a round. */
-  function fell(enemy) {
+  function winOver(name) {
     run.wins += 1;
+    run.beaten[name] = (run.beaten[name] ?? 0) + 1;
     if (!run.won.includes(run.level)) run.won.push(run.level);
-    run.fallen = { ...run.fallen, [`${run.level}${run.zone}`]: enemy.name };
+    run.fallen = { ...run.fallen, [`${run.level}${run.zone}`]: name };
+  }
+  function fell(enemy) {
+    winOver(enemy.name);
     beat('felled', { enemy: enemy.name });
     const { item, n } = rollDrop(enemy.drop, roll);
     gather(item, n);
@@ -382,5 +387,5 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
   };
   const prize = () => gather(pick(PRIZES), 1);
 
-  return { apply, chance, duel, chest, explore, treasure, answer, visit, won, gather, prize, loseStacks };
+  return { apply, chance, duel, chest, explore, treasure, answer, visit, won, gather, prize, loseStacks, winOver };
 }

@@ -4,7 +4,7 @@
 
 ## Where I am now
 
-Part 2, step 8: difficulty, a record book, and going live.
+Step 8. The rules for difficulty and the record book are in and tested, but not on the screen yet. After that: the menu, the old draft, a last look, going live. A new chat goes on from `HANDOVER.md`.
 
 ## What to look at first
 

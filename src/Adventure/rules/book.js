@@ -10,9 +10,12 @@
  *     heroes  { gil: { level, power, exp } }
  *     haul    everything brought home so far
  *     past    one line for every cycle that is over: { cycle, went, haul, wins, cleared }
+ *     difficulty  the highest step that is open. `chosen` is the one you play
+ *     records { climbs, temples, lost, wins, cleared, full, beaten: { 'Bog Bug': 3 }, top: { hero: level } }
  *     bonus   Hearts from a detour, for whoever climbs next
  */
 
+import { MOST } from '../data/difficulty.js';
 import { HEROES, LEVEL_DIE, expFor, powerAt, topLevel } from '../data/heroes.js';
 import { LEVELS } from '../data/swamp.js';
 
@@ -30,6 +33,9 @@ export const newBook = () => ({
   stash: null,
   bonus: 0,
   past: [],
+  difficulty: 0,
+  chosen: 0,
+  records: { climbs: 0, temples: 0, lost: 0, wins: 0, cleared: 0, full: 0, beaten: {}, top: {} },
 });
 
 /** 'ready', 'went' or 'out' */
@@ -37,7 +43,7 @@ export const standing = (book, id) => (book.out.includes(id) ? 'out' : book.went
 export const isCycleOver = (book) => HERO_IDS.every((id) => standing(book, id) !== 'ready');
 
 /** What a new run needs from the book, for newRun. */
-export const keptFor = ({ heroes, taming, tamed, stash, bonus }, id) => ({ power: heroes[id].power, taming, tamed, stash, bonus, badges: true });
+export const keptFor = ({ heroes, taming, tamed, stash, bonus, chosen }, id) => ({ power: heroes[id].power, taming, tamed, stash, bonus, badges: true, difficulty: chosen });
 
 const add = (into, haul) => { const sum = { ...into }; for (const [item, n] of Object.entries(haul)) sum[item] = (sum[item] ?? 0) + n; return sum; };
 
@@ -51,7 +57,20 @@ export function record(before, run, roll) {
   book.bonus = run.bonus ?? 0;
   book.rows.push({ hero: run.hero, end: run.end, haul: run.end === 'lost' ? run.lost ?? {} : run.haul, cleared: run.cleared, wins: run.wins, top: Math.min(LEVELS, run.level) });
   book.haul = add(book.haul, run.haul);
+  const { records } = book;
+  records.climbs += 1;
+  records.wins += run.wins;
+  records.cleared += Object.keys(run.cleared).length;
+  records.full += Object.values(run.cleared).filter((how) => how === 'full').length;
+  records.beaten = add(records.beaten, run.beaten);
+  records.top[run.hero] = Math.max(records.top[run.hero] ?? 0, run.level);
   const news = { exp: run.haul.exp ?? 0, levels: [] };
+  if (run.end === 'lost') records.lost += 1;
+  if (run.end === 'temple') {
+    records.temples += 1;
+    // The temple at the hardest step that is open: the next one opens.
+    if (run.difficulty === book.difficulty && book.difficulty < MOST) { book.difficulty += 1; book.chosen = book.difficulty; news.difficulty = book.difficulty; }
+  }
   const hero = book.heroes[run.hero];
   hero.exp += news.exp;
   while (hero.exp >= expFor(hero.level)) {

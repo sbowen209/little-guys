@@ -186,7 +186,7 @@ export function happening(beat, zone) {
     case 'felled': return `${shortName(beat.enemy)} falls without a fight.`;
     case 'solved': return beat.isRight ? 'Right. The Sphinx steps aside.' : null;
     case 'badge': return beat.away ? `On this level, ${BADGES[beat.id].name} lies in ${ZONE_NAMES[beat.place[1]]}.` : `${BADGES[beat.id].name}. ${BADGES[beat.id].says}`;
-    case 'stuck': return 'But there is nowhere left to go on this level.';
+    case 'stuck': return why === 'temple' ? 'But the temple stays shut until you win a fight up here.' : 'But there is nowhere left to go.';
     case 'stash': return n ? 'Everything you carried lies hidden at the lake.' : 'But you have nothing to hide.';
     case 'recover': return 'What was hidden at the lake is yours again.';
     default: return null;

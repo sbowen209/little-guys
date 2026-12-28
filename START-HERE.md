@@ -1,5 +1,7 @@
 # START HERE: the Swamp, big pass
 
+> **Most of this is done.** Where it stands and what is left: `docs/swamp/HANDOVER.md`. Read that first. The limits in section 1 below still hold.
+
 Written 29 December 2026 for a Claude session that knows nothing about this project yet. Everything you need is in this folder.
 
 **The job, in two parts:**
