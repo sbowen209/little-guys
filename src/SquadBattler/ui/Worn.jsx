@@ -15,7 +15,7 @@
 import { memo } from 'react';
 import { Carved, Rage } from './Blades.jsx';
 import StatusIcon from './StatusIcon.jsx';
-import { BRICK, CRYSTAL, FIRE, FLAME, FLAME_IN, HEX, HONEY, ICE, INK, KI, PAW, QUILL, range } from './shapes.js';
+import { BRICK, CRYSTAL, FIRE, FLAME, FLAME_IN, HEX, HONEY, ICE, INK, KI, PAW, QUILL, SPARKLE, range } from './shapes.js';
 
 /* ── OVER THE BACK ───────────────────────────────────────────────── */
 
@@ -125,6 +125,17 @@ export const Bee = ({ className = '', style }) => (
     <g className="fm-bee__wings" fill="#eaf8ff"><ellipse cx="-4" cy="-10" rx="5" ry="8" transform="rotate(-24 -4 -10)" /><ellipse cx="4" cy="-10" rx="5" ry="8" transform="rotate(16 4 -10)" /></g>
     <path d="M-12 2-18 3-12 5Z" fill={INK} /><ellipse cx="0" cy="2" rx="13" ry="9" fill={HONEY.light} /><path d="M-5-6V10M2-7V11" strokeWidth="4.500" /><circle cx="8.500" cy="0" r="1.500" fill={INK} stroke="none" />
   </svg>
+);
+/** Where each bee of a swarm comes from and where it stings, from the middle of whoever has honey on it. From above and from both sides, never from the bear. */
+const SWARM = [[-150, -150, -38, -8], [140, -170, 40, -20], [-60, -210, -14, 34], [170, -80, 44, 30], [-175, -60, -46, 26], [50, -215, 10, 10]];
+/** The bees come for the honey on someone. `late` is when the first sets off, in seconds, and they sting 0.4 after that. */
+export const BeeSwarm = ({ at, late = 0, count = SWARM.length }) => (
+  <>
+    {SWARM.slice(0, count).map(([fromX, fromY, x, y], i) => <Bee key={i} className="is-swarming" style={{ left: at.x + x, top: at.y + y, '--tx': `${fromX - x}px`, '--ty': `${fromY - y}px`, '--way': fromX < x ? 1 : -1, '--late': `${late + i * 0.03}s` }} />)}
+    <svg className="fm-stings" viewBox="-90 -90 180 180" style={{ left: at.x, top: at.y }} fill="#fff27a" stroke={INK} strokeWidth="2.400" strokeLinejoin="round" aria-hidden="true">
+      {SWARM.slice(0, count).map(([, , x, y], i) => <g key={i} transform={`translate(${x} ${y + 6})`}><path d={SPARKLE} style={{ '--late': `${late + 0.4 + i * 0.05}s` }} /></g>)}
+    </svg>
+  </>
 );
 /** Honey Buddy Bear's pot. It wrote on it itself. */
 export const HoneyPot = ({ size = 92 }) => (

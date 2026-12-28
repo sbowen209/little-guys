@@ -320,7 +320,7 @@ export const PASSIVES = {
 
   honeycoat: {
     name: 'Honeycoat',
-    text: (n) => `Basic attacks cover the target in a Honey Coat, and the bees that come with it have a ${percent(STINGS)} chance to add 1 Poison. The next ally who hits that enemy with a basic attack licks the honey off: it heals ${n(HONEY_HEAL)}, gains 1 Energized, and every stat goes up by ${percent(T.SWEET)} for the rest of the fight.`,
+    text: (n) => `It never hits anyone itself. Basic attacks cover the target in a Honey Coat, and the bees that come for the honey do the damage, with a ${percent(STINGS)} chance to add 1 Poison. The next ally who hits that enemy with a basic attack licks the honey off: it heals ${n(HONEY_HEAL)}, gains 1 Energized, and every stat goes up by ${percent(T.SWEET)} for the rest of the fight.`,
     attack: { inflict: [{ status: 'honeycoat' }, { status: 'poison', chance: STINGS }] },
     onTasted: ({ self, eater, cells, battle }) => battle.effect(self, 'Honeycoat', () => { for (let i = 0; i < cells.length; i += 1) taste(self, eater, battle); }, cells, 1 - self.side),
   },

@@ -2626,6 +2626,45 @@ test('a Honey Coat is for the next ally who hits that enemy: health, 1 Energized
   assert.ok(stung / throws > 0.15 && stung / throws < 0.35, `${stung} of ${throws} stung`);
 });
 
+test('Honey Time: once they are covered the bees come, harder for each Sweet Tooth the bear has, and that is no attack', () => {
+  const bear = unitDef('honey_buddy_bear');
+  const { bees, power } = bear.special;
+  assert.equal(power, 0);
+  let [swarms, none, guarded] = [0, 0, 0];
+  const amounts = new Set();
+  watch([{ id: 'honey_buddy_bear', cell: 2, level: 4 }, { id: 'peanut', cell: 8, level: 6 }], [{ id: 'balto', cell: 8, level: 5 }, { id: 'ironback_badger', cell: 7, level: 5 }, { id: 'watthog', cell: 2, level: 5 }], 60, (beat, previous, beats) => {
+    if (beat.type === 'impact' && beat.actor === 'a2' && beat.special) {
+      const next = beats[beats.indexOf(beat) + 1];
+      const eaten = unitOf(beat, 'a2').status.sweet ?? 0;
+      if (!eaten) none += 1;
+      assert.equal(next.name === 'Here Come the Bees', eaten > 0, 'no honey eaten, no bees');
+    }
+    if (beat.name !== 'Here Come the Bees') return;
+    swarms += 1;
+    assert.ok(previous.type === 'impact' && previous.special && previous.actor === 'a2');
+    const [was, now] = [previous, beat].map((b) => unitOf(b, 'a2'));
+    assert.deepEqual([was.hp, was.status.sweet], [now.hp, now.status.sweet], 'nothing hits back');
+    const stacks = was.status.sweet;
+    amounts.add(stacks);
+    assert.deepEqual(beat.hits.map((h) => h.uid).sort(), previous.units.filter((u) => u.side === 1 && u.alive && u.status.honeycoat).map((u) => u.uid).sort());
+    for (const h of beat.hits) {
+      const [before, after] = [previous, beat].map((b) => unitOf(b, h.uid));
+      assert.equal(h.roll, undefined);
+      if (h.ko) continue;
+      assert.deepEqual([after.status.block, after.charge], [before.status.block, before.charge], 'it uses up no Block, and gives no charge');
+      if (before.status.block) guarded += 1;
+      if (beat.stagnation.level) continue;
+      // What it has eaten raises its Attack a little too.
+      const attack = statsAt(bear, 4).atk * (1 + TUNING.SWEET * stacks);
+      const usual = bees.power * stacks * (attack / unitDef(before.id).affDef) * h.effect;
+      const [least, most] = [1, TUNING.DAMAGE_ROLL.SIDES].map((side) => usual * damageShare(side));
+      const done = h.damage + h.blocked;
+      assert.ok(done >= Math.max(1, Math.floor(least * 0.97)) && done <= Math.ceil(most * 1.03), `${done} for ${stacks}, usually ${usual}`);
+    }
+  });
+  assert.ok(swarms > 40 && none > 0 && guarded > 0 && amounts.size > 3, `${swarms} swarms, ${none} without, ${guarded} at a Block, ${[...amounts]}`);
+});
+
 test('Snack Time: one turn in three it eats instead of attacking, always after its special, and never when it was taunted', () => {
   let [snacks, attacks, specials, faster] = [0, 0, 0, 0];
   const names = new Set();
@@ -2636,18 +2675,20 @@ test('Snack Time: one turn in three it eats instead of attacking, always after i
       specials += 1;
       names.add(beat.move.name);
       const at = beats.indexOf(beat);
-      const [impact, snack] = [beats[at + 1], beats[at + 2]];
+      const impact = beats[at + 1];
+      // The bees come first, if it has eaten anything yet. They can be the end of the fight.
+      const snack = beats.slice(at + 2).find((b) => b.type === 'end' || (b.actor === 'a2' && b.name !== 'Here Come the Bees'));
       assert.ok(!/honey/i.test(beat.move.name) && impact.move.name === beat.move.name, beat.move.name);
       for (const foe of impact.units.filter((u) => u.side === 1 && u.alive && !u.decoy)) assert.equal(foe.status.honeycoat, 1);
       assert.ok(impact.hits.every((h) => !h.damage && !h.blocked), 'honey does not hurt');
-      assert.equal(snack.name, 'Snack Time');
+      assert.ok(snack.type === 'end' || snack.name === 'Snack Time');
       const earlier = beats.slice(0, at).filter((b) => b.type === 'windup' && b.special && b.actor === 'a2').map((b) => b.move.name);
       assert.ok(!earlier.includes(beat.move.name), 'spelled another way every time');
     } else if (beat.type === 'windup' && !unitOf(previous, 'a2').status.taunt) attacks += 1;
     if (beat.name !== 'Snack Time') return;
     const [was, now] = [previous, beat].map((b) => unitOf(b, 'a2'));
     assert.equal(now.status.sweet, (was.status.sweet ?? 0) + 1);
-    if (previous.type === 'impact' && previous.special) return;
+    if (!beat.turn) return;
     snacks += 1;
     assert.ok(!was.status.taunt || !unitOf(previous, 'b8').alive, 'it has to answer a taunt');
   });

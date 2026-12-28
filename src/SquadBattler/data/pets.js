@@ -29,6 +29,8 @@
  *     swell    this much more damage to everyone for each one hit past the first
  *     gathers  { status, power }: takes that status off its own squad first, and gains this much power for each stack
  *     stacks   { status, power }: gains this much power for each stack of that status on its user
+ *     bees     { status, power }: afterwards bees sting everyone in a Honey Coat, with this much power for each stack of that
+ *              status on its user. It is not an attack
  *     strips   takes one random buff off everyone it hits
  *     curtain  { status, amount }: afterwards everyone in its user's squad gains this, in the same column as the one it hit
  *     calls    a passive: an ally next to it that has it uses its own special right away, for free
@@ -151,12 +153,12 @@ const KITS = {
   },
   honey_buddy_bear: {
     level: 1,
-    about: 'Sturdy ranged support that throws honey at enemies, and whoever hits them next gets health, charge and better stats. Sometimes it eats some itself, and its special covers the whole enemy squad.',
+    about: 'Sturdy ranged support that throws honey: bees sting that enemy, and whoever hits it next gets health, charge and better stats. Its special covers them all, and brings more bees the more it has eaten.',
     reach: 'ranged', passives: ['honeycoat', 'snack_time'], secrets: ['sticky_paws'], size: 1.16,
     treats: { buffs: ['zaptap', 'block', 'sweet'], debuffs: ['slow', 'weaken', 'poison'] },
     look: { vfx: 'honey', tint: '#f5a623' },
     special: {
-      name: 'Honey Time', attack: 'hybrid', shape: 'all', power: 0, inflict: [{ status: 'honeycoat' }], vfx: 'hunny',
+      name: 'Honey Time', attack: 'hybrid', shape: 'all', power: 0, inflict: [{ status: 'honeycoat' }], bees: { status: 'sweet', power: 4 }, vfx: 'hunny',
       // It never spells it the same way twice.
       names: ['Hunny', 'Huny', 'Honny', 'Hunnie', 'Hunee', 'Hony', 'Hunney', 'Huneigh', 'Hunni', 'Honee', 'Hunneh', 'Huhney'].map((honey) => `${honey} Time`),
     },

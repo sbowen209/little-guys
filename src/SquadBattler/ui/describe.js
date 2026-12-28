@@ -139,6 +139,7 @@ export const moveEffects = (move, might = 1) => {
   if (move.cleanse) out.push('Clears debuffs');
   if (move.beside) out.push(`Heals the others for ${n(move.beside.heal)}, and ${n(move.beside.each)} more for every kind of debuff it clears off them`);
   for (const effect of move.inflict ?? []) out.push(inflictText(effect));
+  if (move.bees) out.push(`Then bees sting everyone in a Honey Coat, with ${move.bees.power} power for every ${STATUSES[move.bees.status].label} it has itself. That does not count as an attack`);
   if (move.spares) out.push(`Gains ${move.spares} special charge for everyone it hits who does not turn to stone`);
   for (const { status, amount = 1 } of move.give ?? []) out.push(`${move.gain ? 'Every other ally gains' : 'All of them gain'} ${amountText(amount)} ${STATUSES[status].label}`);
   for (const { status, amount = 1 } of move.gain ?? []) {

@@ -15,6 +15,7 @@ import { chooseFullScreen, useFullScreen, useFullScreenHere } from './fullScreen
 import { letGo } from './letGo.js';
 import { SPEEDS, usePlayback } from './usePlayback.js';
 import { onStage, useStage, useStillness } from './useStage.js';
+import { waitOf } from './timing.js';
 import { isHit, moveColour } from './describe.js';
 import { AttackChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
@@ -198,7 +199,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
 
   const effects = [index - 1, index].filter((i) => i === index || fight.beats[i]?.quick);
   const knockout = beat.hits.some((h) => h.ko);
-  const heavy = (beat.type === 'impact' && beat.special && isHit(beat.move)) || beat.type === 'storm' || beat.type === 'fit' || (beat.type === 'impact' && ['thunder', 'howl'].includes(beat.move.vfx))
+  const heavy = (beat.type === 'impact' && beat.special && isHit(beat.move) && beat.move.power !== 0) || beat.type === 'storm' || beat.type === 'fit' || (beat.type === 'impact' && ['thunder', 'howl'].includes(beat.move.vfx))
     || ['Super Simian', 'Knocked into', 'Back from Perdition'].includes(beat.name);
   // Two names for the same shake, so one straight after another starts again.
   const shake = heavy || knockout ? `sq-shake--${index % 2}` : '';
@@ -208,7 +209,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   return (
     <div ref={frame} className={`sq-fight ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${logOpen ? 'is-logged' : ''} ${roar}`} style={{ '--sp': speed }}>
       {arena && (
-        <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts }} onClick={read} onPointerMove={(e) => { if (e.pointerType === 'mouse') point(nearest(e, POINT)); }} onPointerLeave={leave}>
+        <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts, '--wait': `${waitOf(beat)}s` }} onClick={read} onPointerMove={(e) => { if (e.pointerType === 'mouse') point(nearest(e, POINT)); }} onPointerLeave={leave}>
           <div className={`sq-layer ${shake}`}>
             <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />
             <Terrain arena={arena} units={beat.units} surge={past[index].swamp} />

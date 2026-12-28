@@ -1110,6 +1110,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true 
         const behind = standing(unit.side).filter((ally) => depthOf(ally.cell) === depthOf(cells[0]));
         battle.effect(unit, move.name, () => { for (const ally of behind) inflict(unit, ally, move.curtain); }, behind.map((ally) => ally.cell), unit.side, { quick: true });
       }
+      // Honey hurts nobody. What comes for it does, and that is no attack: nothing blocks it, answers it or charges from it.
+      if (move.bees && unit.alive) {
+        const power = (unit.status[move.bees.status]?.amount ?? 0) * move.bees.power;
+        const covered = struck.map(({ foe }) => foe).filter((foe) => foe.alive && foe.status.honeycoat);
+        if (power && covered.length) battle.effect(unit, 'Here Come the Bees', () => { for (const foe of covered) battle.echo(unit, foe, power); }, covered.map((foe) => foe.cell), foeSide);
+      }
       settleFallen();
       savour();
       if (move.shove && unit.alive) shove(unit, target, move);

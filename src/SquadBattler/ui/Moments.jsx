@@ -6,7 +6,7 @@
  */
 
 import { sideOf } from './layout.js';
-import { Bee, Crackle, Flower, HoneyPot, Mask, Stars } from './Worn.jsx';
+import { BeeSwarm, Crackle, Flower, HoneyPot, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { PASSIVES } from '../data/passives.js';
 import { BRICK, CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SPARKLE, TUFT, VENOM, range, star } from './shapes.js';
@@ -73,6 +73,8 @@ const MOMENTS = {
       <Petals at={at} tones={HEARTS} count={4} wide={90} high={96} shape={HEART} edge={HEART_EDGE} spin={false} late={0.4} />
     </>
   ),
+  /** Its special again: whoever is covered in honey by now has bees on it. The bear only watches. */
+  'Here Come the Bees': ({ struck }) => struck.map(({ uid, place }) => <BeeSwarm key={uid} at={place} late={0.1} />),
   /** Its honey, off an enemy and into whoever hit that one. */
   Honeycoat: ({ struck, cellAt, beat }) => struck.map(({ uid, place }) => <span key={uid}><Stream from={cellAt(beat.cells[0])} to={place} count={5} size={34} tone={HONEY.body}><svg viewBox="-13 -13 26 28" width="30" height="33"><path d={DROPLET} fill={HONEY.body} /></svg></Stream><Petals at={place} tones={[HONEY.light, HONEY.shine, HONEY.body]} count={7} wide={76} shape={SPARKLE} edge={HONEY.edge} late={0.3} /></span>),
   /** Honey again, with somebody else's honey: it comes off the friend and goes where honey goes. */
@@ -212,14 +214,13 @@ const Missed = ({ at }) => range(5).map((i) => <i key={i} className="sq-dust" st
 const CASTS = {
   /** Scruffy: the howl raises a low wall in front of everyone. */
   howl: ({ struck }) => <Walls struck={struck} late={0.14} />,
-  /** Honey Buddy Bear: honey for everyone over there, and the bees along with it. */
+  /** Honey Buddy Bear: honey for everyone over there. It hurts nobody, and the bees come after it. */
   hunny: ({ at, struck }) => (
     <>
       <Petals at={at} tones={[HONEY.body, HONEY.light, HONEY.dark]} count={14} wide={130} high={120} shape={DROPLET} edge={HONEY.edge} spin={false} />
       {struck.map(({ uid, place }, i) => (
         <span key={uid}>
           <svg className="fm-dollop" viewBox="0 0 180 150" style={{ left: place.x + rearOf(uid) * 40 - 62, top: place.y - 62, '--late': `${0.08 + i * 0.07}s` }} stroke={HONEY.edge} strokeWidth="6" strokeLinejoin="round"><path d="M8 40C8 8 172 8 172 40V62A11 11 0 0 1 150 62V54A9 9 0 0 0 132 54V104A12 12 0 0 1 108 104V60A9 9 0 0 0 90 60V84A11 11 0 0 1 68 84V56A9 9 0 0 0 50 56V116A11 11 0 0 1 28 116V60A10 10 0 0 1 8 58Z" fill={HONEY.body} fillOpacity="0.86" /><path d="M30 30C52 22 78 20 100 21" fill="none" stroke={HONEY.shine} strokeWidth="7" strokeLinecap="round" /></svg>
-          <Bee className="is-landing" style={{ left: place.x + rearOf(uid) * 52, top: place.y - 30, '--late': `${0.3 + i * 0.07}s`, '--way': -rearOf(uid) }} />
         </span>
       ))}
     </>

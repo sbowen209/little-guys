@@ -11,7 +11,8 @@
 import { MINIONS } from '../data/minions.js';
 import { unitDef } from '../rules/simulate.js';
 import { Sprite } from './Parts.jsx';
-import { Bee } from './Worn.jsx';
+import { waitOf } from './timing.js';
+import { BeeSwarm } from './Worn.jsx';
 import { CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, LEAF, PARTY, PLATE, QUILL, SPARKLE, TUFT, VENOM, around, hexagon, range, star } from './shapes.js';
 
 /* ── SHARED PIECES ───────────────────────────────────────────────── */
@@ -145,8 +146,8 @@ const MARKS = {
   steel: () => <><g transform="rotate(-24 90 90)"><Rakes count={4} colour="#eef4fa" edge="#475569" /></g><Scatter shape={PLATE} count={5} far={88} size={1.1} fill={['#cbd5e1', '#94a3b8']} stroke="#334155" /></>,
   /** Man Boar Pig: a whole pet, at full speed. The largest burst there is. */
   bowled: () => <><Pow points={15} far={128} near={88} open={66} fill="#fff7e8" /><Pow points={15} far={108} near={78} open={62} fill="#ff8a3c" /><Scatter shape={CHUNK} count={11} far={128} size={1.6} fill={['#c79a5c', '#8f6a39', '#fff7e8']} spin={320} /></>,
-  /** Honey Buddy Bear: the honey lands, and that is harmless. The bees that come after it are not. */
-  stung: () => <><path className="fx-splat" d={SPLAT} fill={HONEY.body} fillRule="evenodd" stroke={HONEY.edge} strokeWidth="6" strokeLinejoin="round" /><Scatter shape={DROPLET} count={5} far={92} size={1.2} fill={[HONEY.body, HONEY.light]} stroke={HONEY.edge} spin={40} />{[[44, 58], [132, 70], [70, 134], [124, 128]].map(([x, y], i) => <g key={x} transform={`translate(${x} ${y})`}><path className="fx-tap" d={SPARKLE} fill="#fff27a" stroke={INK} strokeWidth="2.400" strokeLinejoin="round" style={{ '--n': i * 0.7 }} /></g>)}</>,
+  /** Honey Buddy Bear: the honey lands, and that is harmless. The bees that come for it are not (BeeSwarm in Worn.jsx). */
+  stung: () => <><path className="fx-splat" d={SPLAT} fill={HONEY.body} fillRule="evenodd" stroke={HONEY.edge} strokeWidth="6" strokeLinejoin="round" /><Scatter shape={DROPLET} count={5} far={92} size={1.2} fill={[HONEY.body, HONEY.light]} stroke={HONEY.edge} spin={40} /></>,
   /** Honey Badger: a cell of comb that bursts, and honey everywhere. */
   honeyed: () => <><path className="fx-pow" d="M90 8 161 49V131L90 172 19 131V49ZM90 46 52 68V112L90 134 128 112V68Z" fill={HONEY.body} fillRule="evenodd" stroke={HONEY.edge} strokeWidth="6" strokeLinejoin="round" /><Scatter shape={DROPLET} count={8} far={94} size={1.35} fill={[HONEY.body, HONEY.light, HONEY.dark]} stroke={HONEY.edge} /></>,
   /** Solar Mane: a small sun, open in the middle. */
@@ -221,8 +222,6 @@ const LOBBED = {
 function Lob({ from, to, kind }) {
   return <span className="fx-lob" style={{ left: from.x, top: from.y - 24, '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px` }}><svg viewBox="0 0 40 40">{LOBBED[kind]}</svg></span>;
 }
-/** The bees follow their honey, each on a line of its own. */
-const Swarm = ({ from, to }) => range(4).map((i) => <Bee key={i} className="is-flying" style={{ left: from.x - 20 + ((i * 31) % 44), top: from.y - 50 + ((i * 23) % 40), '--tx': `${to.x - from.x + (i % 2 ? 30 : -34)}px`, '--ty': `${to.y - from.y + ((i * 37) % 60) - 24}px`, '--late': `${0.05 + i * 0.035}s`, '--way': Math.sign(to.x - from.x) || 1 }} />);
 /** Five quills at once. */
 function Volley({ from, to }) {
   const turn = Math.atan2(to.y - from.y, to.x - from.x);
@@ -357,7 +356,8 @@ const PASSAGES = {
   moss: ({ from, to }) => <Lob from={from} to={to} kind="moss" />,
   milk: ({ from, to }) => <Lob from={from} to={to} kind="milk" />,
   glob: ({ from, to }) => <Lob from={from} to={to} kind="glob" />,
-  honey: ({ from, to }) => <><Lob from={from} to={to} kind="honey" /><Swarm from={from} to={to} /></>,
+  /** One that missed brings no bees. */
+  honey: ({ from, to, beat }) => <><Lob from={from} to={to} kind="honey" />{waitOf(beat) > 0 && <BeeSwarm at={to} late={0.38} count={4} />}</>,
   plume: Plume, starlight: Starlight,
   comet: Comet, rainbow: Rainbow, charm: Charm, pack: Pack,
   volley: Volley, shade: Shade, heart: Hearts, bubble: Bubbles, bomb: Bomb, goose: Goose, lance: Lance, sonar: Sonar, shell: Shell, gloves: Gloves, siphon: Siphon,

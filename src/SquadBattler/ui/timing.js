@@ -6,9 +6,18 @@
 
 /** Moments that need longer than others of their kind to be seen. */
 const LONG = { 'Super Simian': 2100, 'Surprise Party': 2100, 'Rainbow Reincarnation': 1700, 'Back from Perdition': 1150, 'Fight Never Ends': 950, 'Down for good': 700, 'Sent flying': 620, 'Knocked into': 800, Outfoxed: 1050, 'Friendly Fire': 1050, 'Comes forward': 760, 'Locks eyes': 850, Grabs: 820, Throws: 640, 'Bounces back': 800, 'Honey Trap': 620, 'First Frost': 1200, 'Target Practice': 800, 'Snack Time': 1050, 'Sticky Paws': 900, Honeycoat: 640 };
-const LONG_SPECIAL = { hades: 1500, pawnch: 1050, swamp: 1250, beam: 1250, gaze: 1250, road: 1250, flaps: 1150, hurl: 1100, hunny: 1300 };
+const LONG_SPECIAL = { hades: 1500, pawnch: 1050, swamp: 1250, beam: 1250, gaze: 1250, road: 1250, flaps: 1150, hurl: 1100, hunny: 1100 };
 
-export const holdFor = (beat) => {
+/**
+ * Honey hurts nobody: it lands first, and then the bees come for it. This is how much later they sting than any other blow
+ * lands, in seconds at 1x, and their beat is that much longer.
+ */
+export const waitOf = (beat) => {
+  if (beat.name === 'Here Come the Bees') return 0.35;
+  return beat.type === 'impact' && beat.move.vfx === 'honey' && beat.hits.some((h) => h.damage || h.blocked) ? 0.55 : 0;
+};
+
+const lasts = (beat) => {
   if (beat.type === 'effect' && LONG[beat.name]) return LONG[beat.name];
   if (beat.type === 'impact' && beat.special && LONG_SPECIAL[beat.move.vfx]) return LONG_SPECIAL[beat.move.vfx];
   switch (beat.type) {
@@ -29,5 +38,7 @@ export const holdFor = (beat) => {
     default: return 600;
   }
 };
+
+export const holdFor = (beat) => lasts(beat) + waitOf(beat) * 1000;
 
 export const fightSeconds = (beats) => beats.reduce((sum, beat) => sum + holdFor(beat), 0) / 1000;

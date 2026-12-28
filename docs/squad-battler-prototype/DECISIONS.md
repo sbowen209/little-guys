@@ -141,6 +141,16 @@ Not confirmed: every theme and name; **Lord Fallow**, who was Trotter (his hogs 
 - **A fight could stop with an error**, once in about 13,000: when Man Boar Pig threw its last friend at the last enemy on its own last turn, and both went down. Whoever took that turn has won. This was in the live version too. The tier list and the season were measured just before that fix, which changes no other fight, so only their fingerprints were renewed.
 - Fights run about three times as fast in the tools (`listOf` in `data/passives.js`, `bestCells` in `tests/seating.mjs`), with the same results.
 
+### Bees for Honey, asked for by the owner on 2026-12-28
+- **Honey's special does a little damage**, that grows in a straight line with the honey it has eaten itself (its own Sweet Tooth). A small buff, with no simulations and no balance patch.
+- **Honey never hits anyone itself** (the owner): the enemy is covered in honey, and then bees come for it. The screen shows that in this order, with a short wait in between, for its basic attack too.
+- **The tier list waits for the next big balance check** (the owner). Until then `data/measured.js` and `data/placements.js` are from before the bees, and the test that says the tier list is out of date fails on purpose, like the one for the lords' season.
+
+Not confirmed:
+- **4 power for every Sweet Tooth**, to every enemy with a Honey Coat (`bees` in `data/pets.js`). At 4 of them that is as much as Syrup's Toxic Terrain. With none, no bees come. It was not measured.
+- **The bees are not an attack**: no Block, dodge or Zaptap works on them, and they give the enemies no special charge and break no stone. The damage counts as Honey's. Its basic attack still counts as an attack, as before: only how it looks and its text have changed.
+- The bees have a beat of their own after the special, "Here Come the Bees". A fight takes about a second longer for each special, and half a second for each basic attack of Honey's (`waitOf` in `ui/timing.js`).
+
 ### A balance check, better tier list texts and a stealth buff for the farm, asked for by the owner on 2026-12-28
 Live since 2026-12-28 (the owner). The two secrets, Honey's passive and Sprinkles' favourites, are nowhere in the game's own pages: not on a card, in the rules or on the tier list. They are in the code and in these notes, which anyone can read on GitHub, and the owner is fine with that.
 - **Cerberus and Gore Boar are slightly weaker, and Cockatrice is stronger** (the owner). Honey's race is **Buddy Bear**.

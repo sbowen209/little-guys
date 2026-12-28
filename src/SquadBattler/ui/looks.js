@@ -56,7 +56,7 @@ export const LOOKS = {
   /** Syrup: a glob of venom, and a swamp that boils up under everyone. */
   venom: { passage: 'glob', strike: 'venomous' },
   swamp: { behind: 'swamp', pose: 'howl' },
-  /** Honey Buddy Bear: a glob of honey with bees after it, and then honey for all of them. */
+  /** Honey Buddy Bear: a glob of honey, and once it is on them the bees come for it. Its special is honey for all of them, and the bees have a beat of their own (Moments.jsx). */
   honey: { passage: 'honey', strike: 'stung' },
   hunny: { pose: 'howl' },
   /** Sprinkles: an orb with a rainbow behind it. Its beam ends in a rainbow, whoever it is for. */
