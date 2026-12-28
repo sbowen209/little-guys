@@ -21,11 +21,13 @@
 .cl-tale { position: absolute; left: 50%; bottom: calc(var(--bar) + 10px); translate: -50%; width: max-content; max-width: min(440px, calc(100vw - 28px)); box-sizing: border-box; text-align: center; display: grid; gap: 6px; justify-items: center; padding: 10px 18px 12px; animation: cl-come .34s both cubic-bezier(.2, .8, .3, 1); }
 .cl-tale p { text-shadow: 0 1px 2px #000; }
 .cl-tale .is-note, .en-page .is-note { color: #bda683; }
-.cl-tale.has-loot { padding-top: 34px; margin-top: 60px; }
-.cl-found { --thing: 104px; position: absolute; bottom: calc(100% - 34px); left: 50%; translate: -50%; width: max-content; flex-wrap: nowrap; }
-.cl-found > li { animation: cl-rise .62s both cubic-bezier(.2, .7, .2, 1); }
-.cl-found > li::before { content: ""; position: absolute; left: 50%; top: 52px; width: 190px; height: 190px; margin: -95px; background: radial-gradient(closest-side, rgba(255, 214, 128, .55), rgba(255, 190, 90, .16) 55%, transparent); z-index: -1; }
-.cl-found > li > span { text-shadow: 0 0 4px #000, 0 0 4px #000, 0 1px 3px #000; font-size: 20px; }
+.cl-found { position: absolute; translate: -50% -50%; pointer-events: none; }
+.cl-found .ad-loot { flex-wrap: nowrap; gap: 16px; }
+.cl-found li { animation: cl-rise .62s both cubic-bezier(.2, .7, .2, 1); }
+.cl-found li::before { content: ""; position: absolute; left: 50%; top: calc(var(--thing) / 2); width: calc(var(--thing) * 2.1); height: calc(var(--thing) * 2.1); margin: calc(var(--thing) * -1.05); background: radial-gradient(closest-side, rgba(255, 218, 140, .62), rgba(255, 190, 90, .18) 55%, transparent); z-index: -1; }
+.cl-found li > span { text-shadow: 0 0 4px #000, 0 0 4px #000, 0 1px 3px #000, 0 0 9px #000; font-size: 23px; }
+.cl-found.is-going { animation: cl-go .42s both cubic-bezier(.5, 0, .8, .4); } .cl-found.is-going li { animation: none; }
+@keyframes cl-go { to { transform: translate(var(--gox), var(--goy)) scale(.2); opacity: .2; } }
 @keyframes cl-come { from { opacity: 0; transform: translateY(14px); } }
 @keyframes cl-rise { from { opacity: 0; transform: translateY(70px) scale(.42); } }
 .cl-arrival { position: absolute; left: 50%; top: 26px; translate: -50%; width: min(400px, 62vw); text-align: center; display: grid; gap: 12px; justify-items: center; pointer-events: none; animation: cl-come .5s both; }
@@ -48,9 +50,9 @@
 .pk-level { font-weight: 700; color: #d9bd8d; line-height: 1; }
 
 /* The end of a run */
-.en-page { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 26px 16px 20px; box-sizing: border-box; gap: 12px; background: linear-gradient(rgba(2, 5, 3, .55), transparent 30%, transparent 46%, rgba(2, 5, 3, .8)); animation: cl-come .6s both; }
-.en-page > .kt-panel { margin-top: auto; max-width: 640px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 14px 24px; }
-.en-page .ad-loot { --thing: 62px; }
+.en-page { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 20px 16px 18px; box-sizing: border-box; gap: 12px; background: linear-gradient(rgba(2, 5, 3, .55), transparent 30%, transparent 46%, rgba(2, 5, 3, .8)); animation: cl-come .6s both; }
+.en-page > .kt-panel { margin-top: auto; max-width: 860px; text-align: center; display: grid; gap: 8px; justify-items: center; padding: 8px 22px; }
+.en-page .ad-loot { --thing: 58px; gap: 6px 14px; }
 
 @media (max-width: 699px) {
   .cl-bar { padding: 0 10px 10px; gap: 6px 8px; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 64px 34px 1fr; background: linear-gradient(transparent, rgba(3, 6, 4, .84) 22%, rgba(2, 4, 3, .97)); }
@@ -58,8 +60,10 @@
   .cl-haul .ad-loot { justify-content: flex-start; --thing: 32px; gap: 14px; } .cl-haul .ad-loot b { font-size: 14px; }
   .ad-root { --heart: 23px; }
   .cl-actions .kt-plaque { min-width: 0; min-height: 54px; padding: 0 6px; flex: 1 1 auto; border-width: 12px 13px; } .cl-actions .is-main { min-height: 58px; }
-  .cl-found { --thing: 88px; }
   .cl-arrival { top: 78px; width: 84vw; }
+  .cl-tale { padding: 6px 12px 8px; } .has-clear .cl-tale { bottom: auto; top: 74px; }
+  .cl-name .ad-state { font-size: 12.500px; padding: 0 6px 1px; }
+  .en-page > .kt-panel { padding: 4px 6px 8px; } .en-page .ad-loot { --thing: 44px; gap: 4px 2px; font-size: 14px; } .en-page .ad-loot.has-words > li { min-width: 78px; max-width: 84px; }
   .pk-bar { grid-template-rows: 1fr 62px; grid-template-columns: 1fr; } .pk-bar .cl-actions { grid-area: 2 / 1; }
   .pk-page > header { inset: 12px 10px auto; } .pk-page > header > .kt-round { top: 72px; }
 }
@@ -68,8 +72,9 @@
   .cl-hero > div { gap: 4px; }
   .kt-round { width: 42px; height: 42px; }
   .cl-actions .kt-plaque, .cl-actions .is-main { min-height: 46px; min-width: 0; border-width: 11px 12px; padding: 0 8px; }
-  .cl-tale { max-width: 380px; left: auto; right: 10px; translate: none; gap: 3px; } .cl-found { --thing: 68px; } .cl-tale.has-loot { margin-top: 40px; }
+  .cl-tale { max-width: 380px; left: auto; right: 10px; translate: none; gap: 3px; }
   .cl-arrival { top: 12px; gap: 4px; }
+  .cl-actions .kt-carved { transform: none; } .cl-where { display: none; }
   .cl-haul .ad-loot { --thing: 32px; }
   .en-page { padding: 8px 12px; } .en-page > .kt-panel { max-width: 700px; padding: 8px 18px; gap: 4px; } .en-page .ad-loot { --thing: 40px; }
   .pk-page > header { inset: 6px 12px auto; }

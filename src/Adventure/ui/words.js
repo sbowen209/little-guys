@@ -137,7 +137,7 @@ export function story({ beats, before }) {
 
   const found = beats.find(({ type }) => type === 'find');
   const cleared = beats.find(({ type }) => type === 'clear');
-  if (cleared && !found) return { badge: 'clear', title: 'Zone clear', lines: [`You rolled ${WHAT[land.what]} again, so there is nothing new here.`], loot: [] };
+  if (cleared && !found) return { badge: 'clear', place: true, title: 'Zone clear', lines: [`You rolled ${WHAT[land.what]} again, so there is nothing new here.`], loot: [] };
 
   const loot = beats.filter(({ type }) => type === 'loot');
   const lines = beats.map((beat) => effect(beat, zone)).filter(Boolean);

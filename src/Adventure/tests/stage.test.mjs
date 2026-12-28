@@ -13,7 +13,7 @@ import { FIGHTS } from '../data/swamp.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { KINDS, act, choices, newRun } from '../rules/run.js';
 import { momentsFor, placeOf } from '../ui/moments.js';
-import { PLACES, ZONE, buildBoard, centreOf, feetIn, onScreen, pickSpots, restIn, tableIn, windowIn } from '../ui/stage/layout.js';
+import { PLACES, ZONE, buildBoard, centreOf, feetIn, onScreen, pickSpots, restIn, restToPick, tableIn, windowIn } from '../ui/stage/layout.js';
 import { LANDS_AT, THROW_MS, TURNS, coinAt, faceAt, lightAt } from '../ui/stage/throw.js';
 
 const SCREENS = [[1440, 900], [1280, 720], [1920, 1080], [390, 844], [360, 640], [844, 390], [768, 1024]];
@@ -77,12 +77,12 @@ test('thousands of choices, and every show says the same as the rules', () => {
         if (moment.kind === 'cross') assert.equal(next.fallen[moment.place], run.fight.enemy.name);
       }
       const total = list.filter(({ kind }) => kind !== 'scene').reduce((sum, { ms }) => sum + ms, 0);
-      assert.ok(total < 5200, `${choice} takes ${total} ms`);
+      assert.ok(total < (next.end === 'temple' ? 6000 : 5200), `${choice} takes ${total} ms`);
       assert.equal(list.some(({ kind }) => kind === 'slam'), Boolean(next.clear && !run.clear));
       run = next;
     }
   }
-  assert.deepEqual([...seen].sort(), ['cross', 'flight', 'paths', 'plunge', 'scene', 'seek', 'slam', 'stalk', 'surface', 'throw']);
+  assert.deepEqual([...seen].sort(), ['chest', 'cross', 'flight', 'paths', 'plunge', 'scene', 'seek', 'slam', 'stalk', 'surface', 'throw']);
 });
 
 test('all 17 maps are there, and every piece of them is on the sheet', () => {
@@ -118,8 +118,8 @@ test('all five heroes stand on the screen when you choose', () => {
   for (const [width, height] of SCREENS) {
     for (const [id, at] of Object.entries(pickSpots(width, height))) {
       for (const spot of [at, at.front]) {
-        const { x, y } = onScreen('start', spot, width, height);
-        assert.ok(x > 10 && x < width - 10 && y > 60 && y < height, `${id} at ${width}x${height}: ${x} ${y}`);
+        const { x, y, scale } = onScreen('start', spot, width, height, restToPick(width, height));
+        assert.ok(x > 10 && x < width - 10 && y - at.h * scale > 0 && y < height, `${id} at ${width}x${height}: ${x} ${y}`);
       }
     }
   }

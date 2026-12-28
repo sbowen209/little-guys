@@ -23,7 +23,7 @@ export const cellNumber = (id) => { const [column, row] = cellOf(id); return row
 /** Where the feet of a hero are, in each zone: open grass, near the middle. */
 const FEET = {
   start: [350, 372], '1A': [345, 392], '1B': [336, 372], '1C': [372, 350], '2A': [500, 352], '2B': [350, 376], '2C': [350, 424], '3A': [346, 352], '3B': [404, 474], '3C': [318, 372],
-  '4A': [352, 330], '4B': [334, 422], '4C': [404, 372], '5A': [354, 446], '5B': [356, 366], '5C': [404, 338], goal: [262, 398],
+  '4A': [476, 276], '4B': [334, 422], '4C': [404, 372], '5A': [354, 446], '5B': [356, 366], '5C': [404, 338], goal: [262, 398],
 };
 export const feetIn = (id) => onBoard(id, FEET[id]);
 
@@ -215,9 +215,13 @@ export function pickSpots(width, height) {
   const front = { x: middle, y: origin.y + (isNarrow ? 452 : 392) };
   return Object.fromEntries(ids.map((id, i) => [id, { x: middle + rows[i][0], y: origin.y + rows[i][1], h: isNarrow ? 92 : 112, front }]));
 }
+/** While you choose. On a phone lying down the camera stands higher, so that nobody loses their head. */
+export function restToPick(width, height) {
+  const rest = restIn('start', width, height);
+  return height < 480 ? { ...rest, y: onBoard('start', [0, 84]).y + height / 2 / rest.scale } : rest;
+}
 /** From the board to the screen, in pixels, at rest. */
-export function onScreen(id, { x, y }, width, height) {
-  const rest = restIn(id, width, height);
+export function onScreen(id, { x, y }, width, height, rest = restIn(id, width, height)) {
   return { x: (x - rest.x) * rest.scale + width / 2, y: (y - rest.y) * rest.scale + height / 2, scale: rest.scale };
 }
 

@@ -11,12 +11,13 @@
  *   stage.hold(ms)        stops the clock of a moment there, to look at one instant. hold(null) lets go
  */
 
-import { badgeArt, enemyArt, heroArt, kitArt } from '../art.js';
+import { ITEMS } from '../../data/items.js';
+import { badgeArt, enemyArt, heroArt, itemArt, kitArt } from '../art.js';
 import { KINDS } from '../../rules/run.js';
 import { placeOf } from '../moments.js';
 import { makeCave } from './cave.js';
 import { bind, buffer, clamp, ease, mix, openGL, program, texture } from './gl.js';
-import { PLACES, TOKEN, besideOf, buildGlows, cellNumber, centreOf, feetIn, pickSpots, restIn, tableIn, wholeBoard } from './layout.js';
+import { PLACES, TOKEN, besideOf, buildGlows, cellNumber, centreOf, feetIn, pickSpots, restIn, restToPick, tableIn, wholeBoard } from './layout.js';
 import { makeMetal, turned } from './metal.js';
 import { DEBRIS, DEBRIS_AT, GLOW, GLOWS, SPOT, SPOT_AT } from './shaders.js';
 import { LANDS_AT, THROW, THROW_MS, coinAt, faceAt, lightAt } from './throw.js';
@@ -24,6 +25,7 @@ import { makeWorld } from './world.js';
 
 const COLOR = { fight: [1, 0.16, 0.08], explore: [0.22, 0.48, 1], treasure: [0.25, 0.95, 0.22], clear: [0.6, 0.68, 0.8], full: [1, 0.78, 0.18] };
 const TALL = { hero: 122 };
+const itemPicture = (id) => itemArt(ITEMS[id].art ?? 'motes');
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function makeStage(canvas) {
@@ -267,6 +269,15 @@ export function makeStage(canvas) {
     }
     if (kind === 'slam') { const since = t - 210; if (since > 0) { shake = 8 * Math.exp(-since / 80); view.ring = [table.clear.x, table.clear.y, table.big * 0.5 + since * 0.6, Math.max(0, 1 - since / 420)]; } }
 
+    // At the end of a run the camera stands closer, and higher, so that the page below it hides nobody.
+    if (told.page === 'end' && !['flight', 'surface'].includes(kind)) {
+      const near = here === 'goal' ? { x: centreOf('goal').x - 14, y: centreOf('goal').y + 66 } : { x: hero.x, y: hero.y - 58 };
+      const come = kind === 'chest' ? ease(0, 700, t) : moment ? 0 : here === 'goal' ? 1 : ease(0, 900, performance.now() - endBegan);
+      const scale = rest.scale * (here === 'goal' ? 1.5 : 1.28);
+      camera = { x: mix(rest.x, near.x, come), y: mix(rest.y, near.y + (height * 0.15) / scale, come), scale: mix(rest.scale, scale, come) };
+      if (here === 'goal') light = { x: centreOf('goal').x, y: centreOf('goal').y + 54, size: 260, color: [1.1, 0.72, 0.26], much: kind === 'chest' ? ease(500, 1100, t) : 0.8 };
+    }
+
     // The board from far away, for who wants to look around.
     const look = ease(0, 460, performance.now() - looked);
     const seen = looking ? look : 1 - look;
@@ -332,7 +343,7 @@ export function makeStage(canvas) {
       spot({ x: x + 3 + lift * 0.6, y: y + 4 + lift * 0.4, w: size * 0.51, color: [0, 0, 0, 0.62 * tone[3] * (1 - Math.min(0.5, lift / 160))], shape: 1, soft: 0.10 + lift * 0.006 });
       things([flat(src, x, y - lift, size * (1 + lift * 0.004), { tone })]);
     };
-    if (run.level > 0 && run.level < 6 && !['flight', 'paths'].includes(kind)) {
+    if (run.level > 0 && run.level < 6 && !['flight', 'paths'].includes(kind) && told.page !== 'end') {
       const gather = thrown !== null ? ease(0, THROW.gather, thrown) : 0;
       const center = { x: (table.slot(0, false).x + table.slot(2, false).x) / 2, y: table.slot(0, false).y + table.badge * 0.7 };
       const flying = thrown !== null && thrown >= THROW.gather && landed < 0;
@@ -393,6 +404,25 @@ export function makeStage(canvas) {
       const at = tableIn(id, 1440, 900);
       things([flat(badgeArt(how), at.clear.x, at.clear.y, at.big)]);
     }
+    if (here === 'goal' && run.end === 'temple') {
+      // The black chest: light breaks out of it, and then what it kept.
+      const c = { x: centreOf('goal').x, y: centreOf('goal').y + 62 };
+      const items = kind === 'chest' ? moment.items : [];
+      const open = kind === 'chest' ? ease(500, 900, t) : 1;
+      const burst = kind === 'chest' ? Math.exp(-(((t - 820) / 240) ** 2)) : 0;
+      spot({ x: c.x, y: c.y - 24, w: 96, h: 150, color: [1, 0.62, 0.20].map((k) => k * (0.30 + burst) * open), shape: 5, seed: Math.floor(ambient * 6) * 0.1, add: true });
+      for (let i = 0; i < 9; i += 1) spot({ x: c.x + Math.cos(-0.35 - i * 0.305) * 82, y: c.y - 12 + Math.sin(-0.35 - i * 0.305) * 82, w: 84, h: 13 + 5 * Math.sin(ambient * 0.7 + i * 2), turn: -0.35 - i * 0.305 + Math.PI, color: [1, 0.74, 0.34].map((k) => k * open * (0.20 + 0.10 * Math.sin(ambient + i * 1.7) + burst * 0.5)), shape: 3, add: true });
+      spot({ x: c.x, y: c.y - 14, w: 120, color: [1, 0.66, 0.24].map((k) => k * open * (0.34 + burst * 0.9)), add: true });
+      items.forEach((item, i) => {
+        const e = clamp((t - 850 - i * 190) / 620);
+        if (e <= 0) return;
+        const out = 1 - (1 - e) ** 3;
+        const place = { x: c.x + (i - (items.length - 1) / 2) * Math.min(44, (from[2] * 1.8) / items.length), y: c.y - 92 + Math.abs(i - (items.length - 1) / 2) * 11 };
+        const at = { x: mix(c.x, place.x, out), y: mix(c.y - 20, place.y, out) - Math.sin(Math.PI * e) * 22 };
+        spot({ ...at, w: 34, color: [0.8, 0.56, 0.22].map((k) => k * 0.6 * out), add: true });
+        things([flat(itemPicture(item), at.x, at.y, 40 * (0.4 + 0.6 * out), { tone: [1, 1, 1, clamp(e * 4)] })]);
+      });
+    }
     if (run.end === 'lost') {
       const cross = kind === 'surface' ? 0 : performance.now() - endBegan;
       redX(hero.x, hero.y - 56, 128, ease(500, 780, cross), ease(900, 1180, cross));
@@ -403,7 +433,7 @@ export function makeStage(canvas) {
   const cave = makeCave(gl, world, metal, { spot, things, veil, rim: () => rim, view: (view) => { from = view; } });
 
   function drawPick(width, height) {
-    const rest = restIn('start', width, height);
+    const rest = restToPick(width, height);
     const known = new Float32Array(21);
     known[cellNumber('start')] = 1;
     const places = pickSpots(width, height);

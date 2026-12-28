@@ -9,7 +9,9 @@ import { LEVELS, ZONE_NAMES } from '../data/swamp.js';
 import { choices } from '../rules/run.js';
 import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
+import { placeOf } from './moments.js';
 import { Hearts, Loot, Power, Vulnerable } from './Parts.jsx';
+import { onScreen, tableIn } from './stage/layout.js';
 import { aloud, story, victory } from './words.js';
 
 const labelOf = (choice, run) => ({
@@ -18,12 +20,24 @@ const labelOf = (choice, run) => ({
   home: 'Go home',
   advance: run.level === 0 ? 'Enter the Swamp' : run.level === LEVELS ? 'To the temple' : `Climb to level ${run.level + 1}`,
 }[choice]);
+/** On a phone there is room for one word each. */
+const SHORT = { roll: 'Roll', across: 'Stay', home: 'Home', advance: 'Climb' };
 const COLOR = { roll: 'red', across: 'slate', home: 'slate', advance: 'green' };
 
-/** What just happened, on a piece of leather. Things you found lie on top of it, large. */
-const Tale = ({ title, lines, loot, note, big }) => (
-  <Panel className={`cl-tale${loot.length ? ' has-loot' : ''}`}>
-    {loot.length > 0 && <Loot entries={loot.map(({ item, n }) => [item, n])} words className="cl-found" />}
+/** What you found, large, on the spot where the badge came down. With `isGoing` it goes to your haul. */
+function Found({ run, loot, isGoing }) {
+  const { width, height } = useScreen();
+  const place = placeOf(run);
+  const { land, radius, clear, big, isNarrow } = tableIn(place, width, height);
+  // CLEAR lies large in the corner, so what you found makes room for it.
+  const at = !run.clear ? land : isNarrow ? { x: clear.x - big / 2 - radius * 1.1, y: clear.y } : { x: land.x, y: Math.min(land.y, clear.y - big / 2 - radius * 0.95) };
+  const { x, y, scale } = onScreen(place, at, width, height);
+  return <div className={`cl-found${isGoing ? ' is-going' : ''}`} style={{ left: x, top: y, '--thing': `${Math.round(radius * scale * (loot.length > 1 ? 0.85 : 1.15))}px`, '--gox': `${width * 0.86 - x}px`, '--goy': `${height - 50 - y}px` }}><Loot entries={loot.map(({ item, n }) => [item, n])} words /></div>;
+}
+
+/** What just happened, on a piece of leather. */
+const Tale = ({ title, lines, note, big }) => (
+  <Panel className="cl-tale">
     <Carved as="h2" size={big ? 30 : 24}>{title}</Carved>
     {lines.map((line) => <p key={line}>{line}</p>)}
     {note && <p className="is-note">{note}</p>}
@@ -61,12 +75,15 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const haul = Object.entries(run.haul);
   const hero = HEROES[run.hero];
   const isBusy = Boolean(moment);
-  const letters = isNarrow ? (width < 380 ? 18 : 20) : isLow ? 19 : 24;
+  const isTight = (isNarrow || isLow) && rest.length > 0;
+  const button = (choice) => ({ color: COLOR[choice], 'aria-disabled': isBusy, 'aria-label': labelOf(choice, run), onClick: () => choose(choice), children: isTight ? SHORT[choice] : labelOf(choice, run) });
+  const letters = isNarrow ? (width < 380 ? 20 : 22) : isLow ? 20 : 24;
 
   return (
-    <div className={`cl-page${isBusy ? ' is-busy' : ''}`}>
+    <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}`}>
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
       {tale && (tale.place ? <Arrival key={tale.title} {...tale} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} big={!isNarrow && !isLow} />)}
+      {!looking && told?.loot.length > 0 && (tale || ['throw', 'paths', 'flight'].includes(moment?.kind)) && <Found run={run} loot={told.loot} isGoing={isBusy} />}
       <p className="ad-hide" aria-live="polite">{tale ? aloud(tale) : ''}</p>
 
       {looking ? <Looking pan={pan} onClose={() => setLooking(false)} /> : (
@@ -77,11 +94,11 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
           </div>
           <div className="cl-hero">
             <Power value={run.power} size={isLow ? 54 : isNarrow ? 62 : 78} />
-            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}</span><Hearts now={run.hearts} full={hero.hearts} whose={hero.name} />{run.vulnerable && <Vulnerable />}</div>
+            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{run.vulnerable && <Vulnerable />}</span><Hearts now={run.hearts} full={hero.hearts} whose={hero.name} /></div>
           </div>
           <nav className="cl-actions" aria-label="What to do">
-            {rest.map((choice) => <Plaque key={choice} color={COLOR[choice]} size={letters * 0.86} aria-disabled={isBusy} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}
-            <Plaque key="main" color={COLOR[main]} size={letters * 1.12} className="is-main" autoFocus aria-disabled={isBusy} onClick={() => choose(main)}>{labelOf(main, run)}</Plaque>
+            {rest.map((choice) => <Plaque key={choice} size={letters * 0.86} {...button(choice)} />)}
+            <Plaque key="main" size={letters * 1.12} className="is-main" autoFocus {...button(main)} />
           </nav>
           <button type="button" className="cl-haul" onClick={() => haul.length && setOpen(true)} aria-label={`Your haul: ${haul.length} kinds of things`}>
             {haul.length ? <Loot entries={haul} /> : <span className="cl-none">Nothing found yet</span>}

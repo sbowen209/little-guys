@@ -13,6 +13,7 @@
  *     cross    { place }                  a red X over whoever was beaten
  *     slam     { how }                    CLEAR or FULL CLEAR
  *     paths    { from, options, pick }    where to? The light jumps, and one stays lit
+ *     chest    { items }                  the black chest at the top opens
  *     flight   { from, to, options }          the camera pulls back, the hero crosses over, and it dives in again
  */
 
@@ -21,11 +22,11 @@ import { TEMPLE } from '../rules/run.js';
 import { scenesFor } from './scenes.js';
 import { THROW_MS } from './stage/throw.js';
 
-export const TIMES = { stalk: 1000, plunge: 850, seek: 950, surface: 750, cross: 760, slam: 640, paths: 1150, flight: 1450 };
+export const TIMES = { stalk: 1000, plunge: 850, seek: 950, surface: 750, cross: 760, slam: 640, paths: 1150, flight: 1450, chest: 3000 };
 /** From the third roll in a zone on, the coin goes a third faster. */
 const PATIENCE = 2;
 
-export const placeOf = (run) => (!run || run.level === 0 ? 'start' : run.level >= TEMPLE ? 'goal' : `${run.level}${run.zone}`);
+export const placeOf = (run) => (!run || run.level === 0 || run.end === 'home' ? 'start' : run.level >= TEMPLE ? 'goal' : `${run.level}${run.zone}`);
 
 export function momentsFor(choice, beats, before, next) {
   const add = (kind, more = {}, ms = TIMES[kind]) => ({ kind, ms, ...more });
@@ -52,8 +53,8 @@ export function momentsFor(choice, beats, before, next) {
     if (found) list.push(add('seek', { what, pick: found.pick - 1 }));
     return [...list, ...slam];
   }
-  if (choice === 'home') return [];
+  if (choice === 'home') return [add('flight', { from, to: 'start', options: ['start'] }, TIMES.flight * 1.25)];
   const to = placeOf(next);
   const options = next.level === TEMPLE ? ['goal'] : ZONES.map((zone) => `${next.level}${zone}`).filter((id) => !before.seen.includes(id));
-  return [...(options.length > 1 ? [add('paths', { from, options, pick: options.indexOf(to) })] : []), add('flight', { from, to, options })];
+  return [...(options.length > 1 ? [add('paths', { from, options, pick: options.indexOf(to) })] : []), add('flight', { from, to, options }), ...(to === 'goal' ? [add('chest', { items: beats.filter(({ type }) => type === 'loot').map(({ item }) => item), commit: true })] : [])];
 }

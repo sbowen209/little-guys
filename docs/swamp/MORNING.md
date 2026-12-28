@@ -4,7 +4,7 @@
 
 ## Where I am now
 
-Part 1, phase 8: the other pages.
+Part 1, phase 9: looking at every screen again.
 
 ## What to look at first
 
@@ -20,6 +20,7 @@ Part 1, phase 8: the other pages.
 - **Phase 5, the cave.** Every fight is in the painted scene from the friend's Roll20 page. It has depth, moving water, beams from the crystal, breathing lamps and mist, and its own light per zone and level. The two who fight are large, lit by the crystal, and an enemy comes out of the dark.
 - **Phase 6, the rolls.** Two war medallions. The ring fills with light (a full circle is all the Power), the number turns like wheels, then they ram each other and the lower one cracks. Dice for abilities are real 3D dice.
 - **Phase 7, blows and abilities.** All 19 have their own effect, made of the friend's sludge, brambles, smoke and plants.
+- **Phase 8, the other pages.** The five stand in the clearing and the one you choose comes forward. The black chest in the temple opens and throws out what it kept. Going home is a flight back to the clearing. Knocked out: a red X over the hero, and one after the other over the haul.
 
 ## Choices I made for you
 

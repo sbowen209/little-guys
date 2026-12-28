@@ -207,7 +207,8 @@ def leather(detail):
     fade = smooth(0, 1, np.linspace(0, 1, lap)).astype(np.float32)
     big[:, :lap] = big[:, :lap] * fade + big[:, n:n + lap] * (1 - fade)
     big[:lap] = big[:lap] * fade[:, None] + big[n:n + lap] * (1 - fade[:, None])
-    tile = big[:n, :n] ** 1.15
+    # Cracks and folds, without the grain: under small letters that would only be noise.
+    tile = cv2.bilateralFilter(big[:n, :n], 7, .16, 2.2) ** 1.1
     save(tile[..., None] * np.array([122, 122, 122], np.float32), np.ones((n, n), np.float32), 'leather', 480, 70)
 
 
