@@ -50,10 +50,7 @@ function Games() {
         <div className="z-10 grid w-full max-w-7xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
           
           <button
-            onClick={() => {
-              setAppMode('adventure');
-              setCurrentView('menu');
-            }}
+            onClick={() => { window.location.hash = 'adventure'; }}
             className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-amber-400 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(251,191,36,0.3)]"
           >
             <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
@@ -62,7 +59,7 @@ function Games() {
               Adventure Mode
             </h2>
             <p className="text-xs leading-relaxed text-stone-400">
-              Draft a hero, explore the Mire, and battle deadly foes in the classic roguelite experience.
+              Take one of the five up through the Swamp, zone by zone: roll to fight, explore or find treasure.
             </p>
           </button>
 
@@ -177,7 +174,7 @@ function Games() {
   }
 
   // ---------------------------------------------------------------------------
-  // THE NEW SWAMP: only by its link for now. The menu still opens the original adventure below.
+  // ADVENTURE: the Swamp
   // ---------------------------------------------------------------------------
   if (appMode === 'swamp') {
     return <Adventure onBack={() => { window.location.hash = ''; }} />;
