@@ -9,7 +9,7 @@ import { useScreen } from './kit/screen.js';
 import { Loot } from './Parts.jsx';
 
 const SAYS = { ready: 'Has not climbed yet', out: 'Sits this cycle out' };
-const ENDS = { temple: 'Reached the temple', home: 'Came home', lost: 'Knocked out' };
+const ENDS = { temple: 'Reached the temple', home: 'Came home', lost: 'Knocked out', saved: 'Knocked out, and carried home' };
 
 export default function Cycle({ book, onNext, onClose }) {
   const { isNarrow } = useScreen();

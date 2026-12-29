@@ -111,6 +111,8 @@ const SOLIDS = {
     faces: [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]], size: 1.06,
   },
 };
+/** What a die of so many sides is cut from: a die of three is a cube with every number on it twice. */
+export const solidFor = (sides) => (SOLIDS[sides] ? sides : sides <= 6 ? 6 : 20);
 const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -175,8 +177,9 @@ export function makeMetal(gl) {
     },
     /** `numbers` is the sheet with all numbers of such a die. What was rolled is on the side that ends up in front. `turn` is what is left to tumble. */
     die({ view, x, y, radius, sides, value, turn, numbers, ink = [0.16, 0.07, 0.03], body = [0.86, 0.78, 0.62], share = 1, hot = 0 }) {
-      dice[sides] ??= (() => { const made = dieShape(sides); return { ...made, buffer: buffer(gl, made.data, PARTS) }; })();
-      const it = dice[sides];
+      const shaped = solidFor(sides);
+      dice[shaped] ??= (() => { const made = dieShape(shaped); return { ...made, buffer: buffer(gl, made.data, PARTS) }; })();
+      const it = dice[shaped];
       const rest = it.back ?? times(aboutX(-0.62), aboutZ(0));
       begin(bone, view, [x, y, radius, 0], times(turn, it.back ? times(aboutX(-0.16), times(aboutY(0.14), rest)) : rest), share);
       it.buffer.point();

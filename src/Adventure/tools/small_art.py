@@ -23,25 +23,30 @@ ENEMIES = {
     'bog_bug': 166, 'bramble_hound': 71, 'corpse_flower': 70, 'minor_entropy': 120, 'kalvadi_raider': 58, 'poacher': 61, 'hydra': 161,
     'mire_man': 160, 'mantis': 167, 'bramble_thrasher': 94, 'viralmander': 164, 'sars_strand': 157, 'bramble_terrorhound': 162,
     'scourge_strand': 158, 'devastation_strand': 159, 'entropy_elemental': 119, 'plaguespreader': 153, 'corpsepile_flower': 191,
-    'chaos_entropy': 121, 'veggiesaur': 68, 'mimic': 264, 'lake_monster': 26,
+    'chaos_entropy': 121, 'veggiesaur': 68, 'mimic': 264,
 }
 ITEMS = {
     'part_small': 223, 'part_medium': 225, 'part_large': 224, 'motes': 72, 'delc': 22, 'red_flower': 63, 'blue_flower': 64, 'green_flower': 65,
     'yellow_flower': 66, 'black_flower': 101, 'bramble_bush': 155, 'poison_sludge': 267, 'toxic_sludge': 266, 'mount_food': 269,
+    'potion_rage': 285, 'potion_protection': 286, 'potion_intuition': 289, 'potion_sensing': 288, 'potion_concealment': 287, 'milk': 257,
     'pet_food': 268, 'sigil_dust': 270, 'sigil': 317, 'exp': 261, 'prize': 305, 'heart': 51,
     # The flower of each kind of zone, as he has them beside his maps.
     'poison_poppy': 9, 'tox_spewer': 147, 'poison_thistlevine': 326, 'toxic_thistlevine': 325, 'pink_iris': 327, 'face_melter': 328, 'purple_death': 324,
 }
 # Who and what you can find.
 FOLK = {
-    'trader': 138, 'chest': 311, 'figure': 304, 'sphinx': 263,
-    'turtle': 90, 'badger': 85, 'squirrel': 80, 'fox': 77, 'bat': 92, 'goat': 91, 'panda': 88, 'hedgehog': 83,
+    'trader': 78, 'chest': 311, 'figure': 304, 'sphinx': 263,
+    # The ten of the Allies tab, see data/allies.js.
+    'belle': 103, 'cherry': 138, 'akiza': 168, 'averna': 93, 'castalan': 62, 'jinney': 232, 'angela': 106, 'cat_prince': 272, 'explorer': 290, 'joyce': 302,
 }
-# The eight kinds of fish on his table (picture 13): left, top, right, bottom.
+# Eight fish lie on his table (picture 13): left, top, right, bottom. The eight of the Fishing tab have pictures only inside the spreadsheet, which is not
+# ours to take from. So these stand in for them, in their colours: dark, middle, light, and whether what is brown is table.
 TABLE = 13
 FISH = {
-    'mirepan': (425, 211, 499, 257), 'amber': (296, 197, 377, 227), 'cod': (159, 218, 254, 258), 'char': (285, 152, 384, 185),
-    'silver': (38, 211, 147, 247), 'pike': (301, 93, 390, 119), 'bog': (405, 97, 499, 129), 'night': (143, 187, 264, 227),
+    'goop_guppy': ((425, 211, 499, 257), ((8, 22, 12), (86, 124, 62), (206, 255, 92)), True), 'goop_grooper': ((159, 218, 254, 258), ((20, 22, 6), (104, 104, 34), (222, 230, 112)), True),
+    'toxic_trout': ((405, 97, 499, 129), ((14, 6, 22), (72, 110, 58), (176, 255, 84)), False), 'poison_puffer': ((285, 152, 384, 185), ((44, 8, 58), (148, 154, 52), (232, 255, 120)), False),
+    'bramble_balloonfish': ((296, 197, 377, 227), ((4, 28, 30), (54, 128, 126), (232, 244, 178)), False), 's_bramble_balloonfish': ((301, 93, 390, 119), ((14, 10, 36), (70, 66, 128), (238, 226, 206)), True),
+    'kankerous_koi': ((38, 211, 147, 247), ((60, 22, 92), (176, 170, 190), (240, 255, 226)), True), 'bramble_terror': ((143, 187, 264, 227), ((6, 4, 16), (74, 36, 96), (228, 150, 240)), True),
 }
 # He has no pictures of seeds. These are drawn: light side, dark side.
 SEEDS = {
@@ -100,8 +105,8 @@ def seed(name, light, dark, n=208):
     return save(out.resize((n, n), Image.LANCZOS), f'items/{name}', 84)
 
 
-def fish(table, name, box):
-    """One fish off the wooden table."""
+def fish(table, name, box, tones, is_grey):
+    """One fish off the wooden table, in the colours of the Swamp."""
     whole = Image.open(table).convert('RGB')
     room = 5
     left, top, right, bottom = box
@@ -118,7 +123,7 @@ def fish(table, name, box):
     cv2.ellipse(mask, middle, (int(w * .37), int(h * .20)), 0, 0, 360, cv2.GC_FGD, -1)
     cv2.grabCut(cv2.cvtColor(big, cv2.COLOR_RGB2BGR), mask, None, np.zeros((1, 65)), np.zeros((1, 65)), 5, cv2.GC_INIT_WITH_MASK)
     alpha = ((mask == 1) | (mask == 3)).astype(np.uint8)
-    if name in ('cod', 'silver', 'pike', 'night', 'mirepan'):       # These have nothing brown about them, so what is brown is table.
+    if is_grey:       # Nothing about these is brown, so what is brown is table.
         r, g, b = (big[..., i].astype(np.int32) for i in range(3))
         alpha[(r - b > 38) & (r > g + 12)] = 0
         alpha = cv2.morphologyEx(alpha, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
@@ -126,12 +131,17 @@ def fish(table, name, box):
     count, labels, stats, _ = cv2.connectedComponentsWithStats(alpha)
     alpha = (labels == 1 + stats[1:, cv2.CC_STAT_AREA].argmax()).astype(np.float32) if count > 1 else alpha.astype(np.float32)
     alpha = cv2.GaussianBlur(cv2.morphologyEx(alpha, cv2.MORPH_CLOSE, np.ones((5, 5))), (0, 0), 1.3)
+    light = cv2.GaussianBlur(cv2.cvtColor(big, cv2.COLOR_RGB2GRAY), (0, 0), .8).astype(np.float32)
+    low, high = np.percentile(light[alpha > .5], (3, 97))
+    light = np.clip((light - low) / (high - low), 0, 1)
+    inked = np.dstack([np.interp(light, (0, .5, 1), [tone[i] for tone in tones]) for i in range(3)])
+    big = np.clip(inked * .8 + big * .2, 0, 255).astype(np.uint8)
     out = solid(Image.fromarray(np.dstack([big, np.clip((alpha - .25) * 1.5, 0, 1) * 255]).astype(np.uint8), 'RGBA'))
     out = out.crop(out.getchannel('A').point(lambda a: 255 if a > 20 else 0).getbbox())
     out.thumbnail((240, 240), Image.LANCZOS)
     square = Image.new('RGBA', (240, 240), (0, 0, 0, 0))
     square.paste(out, ((240 - out.width) // 2, (240 - out.height) // 2))
-    return save(square, f'items/fish_{name}', 86)
+    return save(square, f'items/{name}', 86)
 
 
 def lure(n=208):
@@ -174,7 +184,7 @@ def main():
     jobs += [(cut, f'public/images/characters/{n}.webp', (760, 680), f'heroes/{i}') for i, n in HEROES.items()]
     jobs += [(cut, files[n], (208, 208), f'items/{i}', 84) for i, n in ITEMS.items()]
     jobs += [(cut, files[n], (560, 560), f'folk/{i}') for i, n in FOLK.items()]
-    jobs += [(fish, files[TABLE], i, box) for i, box in FISH.items()]
+    jobs += [(fish, files[TABLE], i, *how) for i, how in FISH.items()]
     jobs += [(seed, i, *colors) for i, colors in SEEDS.items()] + [(lure, 208)]
     jobs += [(zone, name) for name in ZONES]
     only = sys.argv[1:]

@@ -84,10 +84,10 @@ test('what a fight was good for, or did to you afterwards, is told as well', () 
   assert.ok(victory(did(won, 'attack', [200, 90], [200, 1], [300, 40]).last).lines.includes('Your 60 Motes become 120.'));
   // A Mimic holds two Treasures, and both can be poison.
   const mimic = (hearts) => facing('2A', mimicOn(2), { hearts, badges: { '2A': 'mimic' } }, { kind: 'mimic' });
-  const twice = did(mimic(5), 'attack', [200, 90], [160, 1], [100, 7], [6, 1], [2, 1], [6, 1], [2, 1]);
+  const twice = did(mimic(5), 'attack', [200, 90], [500, 1], [6, 1], [2, 1], [6, 1], [2, 1], [6, 5], [200, 1]);
   assert.deepEqual([twice.next.hearts, victory(twice.last).lines], [3, ['90 beats 1.', 'You walk straight into poison, and it costs you 2 Hearts.']]);
   assert.deepEqual(momentsFor('attack', twice.last.beats, twice.last.before, twice.next).filter(({ beat }) => beat?.type === 'hurt').map(({ now }) => now.hearts), [4, 3]);
-  const dead = did(mimic(1), 'attack', [200, 90], [160, 1], [100, 7], [6, 1], [2, 1]);
+  const dead = did(mimic(1), 'attack', [200, 90], [500, 1], [6, 1], [2, 1]);
   assert.deepEqual([dead.next.end, defeat(dead.last)], ['lost', 'Mimic falls. You walk straight into poison, and it costs you a Heart.']);
 });
 

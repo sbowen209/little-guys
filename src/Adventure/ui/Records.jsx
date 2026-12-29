@@ -66,7 +66,7 @@ export default function Records({ book, onClose }) {
           <ol className="rb-past">{past.slice(-TOLD).reverse().map(({ cycle, went, wins, cleared }) => (
             <li key={cycle}>
               <b>Cycle {cycle}</b>
-              <span>{HERO_IDS.filter((id) => went[id]).map((id) => <i key={id} className={went[id] === 'lost' ? 'is-lost' : ''} title={`${HEROES[id].name}: ${{ temple: 'reached the temple', home: 'came home', lost: 'knocked out' }[went[id]]}`}><img src={heroArt(id)} alt={HEROES[id].name} /></i>)}</span>
+              <span>{HERO_IDS.filter((id) => went[id]).map((id) => <i key={id} className={went[id] === 'lost' ? 'is-lost' : ''} title={`${HEROES[id].name}: ${{ temple: 'reached the temple', home: 'came home', lost: 'knocked out', saved: 'carried home' }[went[id]]}`}><img src={heroArt(id)} alt={HEROES[id].name} /></i>)}</span>
               <small>{some(wins, 'fight')} won, {some(cleared, 'zone')} cleared{Object.values(went).includes('temple') ? ', and the temple' : ''}</small>
             </li>
           ))}</ol>

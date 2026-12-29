@@ -44,12 +44,12 @@ export const BADGES = {
   random_zone: badge('treasure', 'Random Zone', 'The Treasure here can come from any zone in the Swamp.', { treasure: 'any' }),
   lose_random: badge('treasure', 'Lose Random', 'One stack of your haul is gone.', now({ stack: 'lose' })),
   lose_every: badge('treasure', 'Lose Every', 'Your whole haul is gone.', now({ stack: 'all' })),
-  mimic: badge('treasure', 'Mimic', 'The chest here fights back. Beat it, and it holds two Treasures.', { treasure: 'mimic' }),
+  mimic: badge('treasure', 'Mimic', 'The chest here fights back: 500 Power, but only one Heart. Beat it, and it holds three Treasures.', { treasure: 'mimic' }),
 };
 export const BADGE_IDS = Object.keys(BADGES);
 
-/** Stronger the higher you are. A guess like the rest. */
-export const mimicOn = (level) => ({ name: 'Mimic', power: 120 + level * 20, hearts: 3, ability: { id: 'heavy', from: 100 + level * 18 }, drop: { item: 'delc', d: 100 }, level });
+/** From the sheet: it stands at the foot of the tab with the fights, see docs/swamp/RULES.md. It leaves three Treasures of its zone, and nothing else. */
+export const mimicOn = (level) => ({ name: 'Mimic', power: 500, hearts: 1, ability: { id: 'none' }, drop: null, level });
 
 /** What the Sphinx asks. The first answer is the right one: they are shuffled before you see them. */
 export const RIDDLES = [

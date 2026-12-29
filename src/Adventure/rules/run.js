@@ -14,6 +14,8 @@
  *            'trader'   back to a trader you met on this level
  *            'reroll'   once more, what you just rolled. Never a fight. 'sacrifice' is the same, for a Heart instead of luck
  *            'bloom'    Gil's blade, before a fight. 'whirl'    Tornado Werewolf's wind, over what is left of a zone
+ *            what an ally gives you: 'rage' before a fight, 'milk' in the Woods, 'guide' to choose the next zone, 'tell' to hear about it, and for the
+ *            Treasure you just found 'fence' for another one, 'sense' to roll for it again, 'sense_more' to roll for how much of it
  *            an answer  while something is asked: see data/asks.js
  *
  *   run = { hero, power, hearts, full, vulnerable, level, zone, slots, done, clear, cleared, fallen, seen, fight, ask, haul, wins, end, ... }
@@ -32,30 +34,38 @@
  *     ask     a question that waits for an answer: { kind, ... }
  *     end     null, 'temple', 'home' or 'lost', and `why` if you did not choose it: 'detour' or 'catastrophe'. A lost run has lost its haul, and keeps it in `lost` to show it
  *     undo    { choice, run }, how it was before the last roll, if you can roll it again
- *     used    what you can only do once: { bloom, whirl, rise }. `bloomed` flowers of Gil's, `shell` whether the armor is on, `won` levels you won a fight on
+ *     potion, milk   what an ally gave you, until you use it. `bound` is the zone that somebody told you comes next
+ *     found   the Treasure you rolled for last: { place, at, run }, with the run as it was before it, for whoever can change it
+ *     called  the Koi was here, so you choose the next fish. `scars` the HP of a fish that remembers you
+ *     saved   somebody carried you home when you were knocked out: then `lost` is only a part, and the haul is still yours
+ *     used    what you can only do once: { bloom, whirl, rise, knack, steer, fence, guide, tell }. `bloomed` flowers of Gil's, `shell` whether the armor is on, `won` levels you won a fight on
  *     luck, nextTreasure, toxicNext, immune, vaccine, mustFight, mustStay, shuffle, abnormal, foresight, traders, prizes, wax, taming, tamed, stash, bonus
  *             what lasts: see rules/events.js, which sets most of them
  *
  *   beats are those of rules/fight.js and rules/events.js, and { type, ...what happened }:
- *     enter { level, zone, slots, as }     land { what, slot, die, forced, seen }     meet { enemy, follows }
+ *     enter { level, zone, slots, as, known }     land { what, slot, die, forced, seen }     meet { enemy, follows }
  *     clear { how }     end { how, why }   reroll { cost }
  */
 
-import { ALLIES, ALLY_IDS, OFFER } from '../data/allies.js';
+import { ALLIES, ALLY_IDS, OFFER, RAGE } from '../data/allies.js';
 import { BADGES, BADGE_IDS } from '../data/badges.js';
 import { extraPower, needsAFight } from '../data/difficulty.js';
-import { TEMPLE_CHEST } from '../data/finds.js';
+import { FINDS, TEMPLE_CHEST } from '../data/finds.js';
 import { HEROES, has, powerAt } from '../data/heroes.js';
 import { LEVELS, ZONES } from '../data/swamp.js';
-import { followUp, rollDrop } from './encounters.js';
+import { followUp } from './encounters.js';
 import { answers, eventsFor } from './events.js';
 import { drawBlade, fightRound, startFight } from './fight.js';
 
 export const KINDS = ['fight', 'explore', 'treasure'];
 export const TEMPLE = LEVELS + 1;
+/** What you do in a fight. Everything else is on the map. */
+export const BLOWS = ['attack', 'bloom', 'rage'];
+/** Another Treasure, or another amount of it, instead of the one you rolled for. */
+export const SECONDS = ['fence', 'sense', 'sense_more'];
 
 /** The last part is what stays between runs, see rules/book.js. */
-export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], stash = null, bonus = 0, badges = false, difficulty = 0 } = {}) => ({
+export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], scars = {}, stash = null, bonus = 0, badges = false, difficulty = 0 } = {}) => ({
   hero,
   power,
   hearts: HEROES[hero].hearts + bonus,
@@ -95,6 +105,8 @@ export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming =
   wax: 0,
   taming: { ...taming },
   tamed: [...tamed],
+  scars: { ...scars },
+  called: false,
   stash,
   used: {},
   bloomed: 0,
@@ -103,6 +115,11 @@ export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming =
   beaten: {},
   difficulty,
   ally: null,
+  potion: null,
+  milk: 0,
+  bound: null,
+  found: null,
+  saved: false,
   badges: badges ? {} : null,
 });
 
@@ -133,18 +150,39 @@ export const mayAdvance = (run) => (run.level === 0 || !has(run.hero, 'proud') |
 /** Nobody has been on this level yet. A badge can lead you back to one you know. */
 const isNewLevel = (run, level) => !run.seen.some((id) => id[0] === String(level));
 
+/** The zones you could go to now, for whoever may choose one. The temple is no choice. */
+function waysOn(run) {
+  const across = run.level > 0 ? unseen(run).map((zone) => `${run.level}${zone}`) : [];
+  if (run.mustStay && across.length) return across;
+  const up = levelAbove(run);
+  return [...across, ...(mayAdvance(run) && up < TEMPLE ? unseen(run, up).map((zone) => `${up}${zone}`) : [])];
+}
+/** Which zone is next can be chosen, or told, on your way out of this one. */
+function help(run) {
+  const ally = ALLIES[run.ally];
+  if (run.level > 0 && !run.clear) return ally?.milk && run.milk && run.zone === 'B' && run.hearts < run.full ? ['milk'] : [];
+  if (!waysOn(run).length) return [];
+  return [...((ally?.guides && !run.used.guide) || run.potion === 'intuition' ? ['guide'] : []), ...(ally?.foresees && !run.used.tell ? ['tell'] : [])];
+}
+/** Whoever can change the Treasure you just rolled for. */
+function second(run) {
+  if (!run.undo || !run.found) return [];
+  const isMany = FINDS.treasure[run.found.place][run.found.at - 1].does.some(({ d }) => d);
+  return [...(ALLIES[run.ally]?.fences && !run.used.fence ? ['fence'] : []), ...(run.potion === 'sensing' ? ['sense', ...(isMany ? ['sense_more'] : [])] : [])];
+}
+
 export function choices(run) {
   if (run.end) return [];
-  if (run.fight) return ['attack', ...(has(run.hero, 'bloom') && !run.used.bloom && run.fight.round === 0 ? ['bloom'] : [])];
-  const again = [...(canReroll(run) ? ['reroll'] : []), ...(canSacrifice(run) ? ['sacrifice'] : [])];
+  if (run.fight) return ['attack', ...(run.fight.round > 0 ? [] : [...(has(run.hero, 'bloom') && !run.used.bloom ? ['bloom'] : []), ...(run.potion === 'rage' ? ['rage'] : [])])];
+  const again = [...second(run), ...(canReroll(run) ? ['reroll'] : []), ...(canSacrifice(run) ? ['sacrifice'] : [])];
   if (run.ask) return [...answers(run, mayAdvance(run)), ...again];
-  if (run.level === 0) return ['advance'];
+  if (run.level === 0) return ['advance', ...help(run)];
   const trader = tradersHere(run).length ? ['trader'] : [];
   const whirl = has(run.hero, 'whirl') && !run.used.whirl ? ['whirl'] : [];
-  if (!run.clear) return ['roll', ...whirl, ...trader, ...again];
+  if (!run.clear) return ['roll', ...whirl, ...help(run), ...trader, ...again];
   const across = unseen(run).length ? ['across'] : [];
-  if (run.mustStay && across.length) return [...across, ...trader, ...again];
-  return [...across, ...(mayAdvance(run) ? ['advance'] : []), 'home', ...trader, ...again];
+  if (run.mustStay && across.length) return [...across, ...help(run), ...trader, ...again];
+  return [...across, ...(mayAdvance(run) ? ['advance'] : []), 'home', ...help(run), ...trader, ...again];
 }
 
 export function act(before, choice, dice) {
@@ -156,8 +194,11 @@ export function act(before, choice, dice) {
     const { run, beats } = act({ ...again, undo: null }, undo.choice, dice);
     return { run, beats: [{ type: 'reroll', choice: undo.choice, cost: choice === 'reroll' ? 'luck' : 'heart' }, ...beats] };
   }
-  const run = structuredClone(before);
+  // Another Treasure instead of the one you rolled for: back to before it, and on from there.
+  const isSecond = SECONDS.includes(choice);
+  const run = structuredClone(isSecond ? before.found.run : before);
   run.undo = null;
+  run.found = null;
   const beats = [];
   /** Without a die that could have fallen otherwise there is nothing to roll again. */
   let rolled = false;
@@ -170,14 +211,17 @@ export function act(before, choice, dice) {
     run.fight = null;
     run.ask = null;
     run.slot = null;
-    if (how === 'lost') { run.lost = run.haul; run.haul = {}; }
+    if (how === 'lost') {
+      const all = { ...run.haul };
+      // Whoever has a doctor along loses a stack for every level below, and no more.
+      if (ALLIES[run.ally]?.mends) { run.saved = true; events.loseStacks(run.level - 1); run.lost = Object.fromEntries(Object.entries(all).filter(([item]) => !run.haul[item])); } else { run.lost = all; run.haul = {}; }
+    }
     beat('end', { how, ...(why ? { why } : {}) });
   };
   const clearZone = (how) => {
     run.clear = how;
     run.cleared[zoneId(run)] = how;
     beat('clear', { how });
-    if (how === 'full' && ALLIES[run.ally]?.full) events.apply({ heal: ALLIES[run.ally].full }, 'ally');
     if (has(run.hero, 'shell') && !run.shell && events.chance(4, 'shell')) { run.shell = true; beat('gift', { what: 'shell' }); }
   };
   /** Whatever was going on is over, unless it waits for an answer or a fight. */
@@ -187,7 +231,9 @@ export function act(before, choice, dice) {
     run.slot = null;
     if (run.done.length === run.slots.length) clearZone('full');
   };
-  const enter = (level) => {
+  const enter = (level, chosen = null) => {
+    const next = chosen ?? (run.bound?.[0] === String(level) ? run.bound[1] : null);
+    run.bound = null;
     const [isNew, stays] = [isNewLevel(run, level), level === run.level];
     Object.assign(run, { level, zone: null, slots: KINDS, done: [], slot: null, clear: null, as: null });
     if (level === TEMPLE) {
@@ -198,7 +244,7 @@ export function act(before, choice, dice) {
       return;
     }
     const open = unseen(run, level);
-    run.zone = open[roll(open.length) - 1];
+    run.zone = next ?? open[roll(open.length) - 1];
     run.seen.push(zoneId(run));
     run.mustStay = false;
     // The paths of a level shift only on that level.
@@ -213,7 +259,8 @@ export function act(before, choice, dice) {
     }
     const badge = badgeHere(run);
     if (badge.slots) run.slots = badge.slots;
-    beat('enter', { level, zone: run.zone, slots: run.slots, as: run.as });
+    const known = run.foresight?.zone === zoneId(run) ? { known: run.foresight.dice.map((die) => run.slots[die - 1]) } : {};
+    beat('enter', { level, zone: run.zone, slots: run.slots, as: run.as, ...known });
     if (badge.name) beat('badge', { id: run.badges[zoneId(run)], place: zoneId(run) }); else if (lies) beat('badge', { ...lies, away: true });
     if (has(run.hero, 'climber') && isNew) events.apply({ power: 10 });
     if (has(run.hero, 'cultivate') && !run.bloomed && events.chance(4, 'cultivate')) { run.bloomed = 1; beat('gift', { what: 'bloom' }); events.treasure(tableOf(run), 'bloom'); }
@@ -224,18 +271,19 @@ export function act(before, choice, dice) {
     const badge = badgeHere(run);
     const enemy = { ...one, power: one.power + (badge.enemy?.power ?? 0) + extraPower(run.difficulty), hearts: one.hearts + (badge.enemy?.hearts ?? 0) };
     run.fight = {
-      ...startFight({ id: run.hero, ally: run.ally, power: run.power + (run.vaccine && enemy.viralphage ? 50 : 0) + (badge.power ?? 0), hearts: run.hearts, full: run.full, toxic: toxic || (run.toxicNext && !run.immune), immune: run.immune, shell: run.shell, risen: run.used.rise }, enemy),
+      ...startFight({ id: run.hero, power: run.power + (run.vaccine && enemy.viralphage ? 50 : 0) + (badge.power ?? 0), hearts: run.hearts, full: run.full, toxic: toxic || (run.toxicNext && !run.immune), immune: run.immune, shell: run.shell, risen: run.used.rise }, enemy),
       then,
     };
     run.toxicNext = false;
     run.mustFight = false;
     beat('meet', { enemy: enemy.name, follows });
   };
-  const events = eventsFor({ run, roll, beat, enter, meet, finish, place: () => tableOf(run), badge: () => badgeHere(run), above: () => levelAbove(run), open: () => isTempleOpen(run), others: () => unseen(run).length });
+  const events = eventsFor({ run, roll, beat, enter, meet, finish, place: () => tableOf(run), badge: () => badgeHere(run), above: () => levelAbove(run), open: () => isTempleOpen(run), others: () => unseen(run).length, rollOn: () => rollZone() });
 
   const attack = () => {
     const { fight } = run;
     const tell = (heard) => beats.push(heard);
+    if (choice === 'rage') { run.potion = null; fight.hero.power += RAGE; tell({ type: 'strong', round: 0, power: RAGE, hearts: [fight.hero.hearts, fight.enemy.hearts] }); return; }
     if (choice === 'bloom') { run.used.bloom = true; drawBlade(fight, run.bloomed, roll, tell); } else fightRound(fight, roll, tell);
     run.shell = fight.hero.shell;
     if (fight.revived) {
@@ -255,8 +303,8 @@ export function act(before, choice, dice) {
     run.fight = null;
     const { drop } = fight.enemy;
     // Its Motes sink into the bog, and you can go after them. Not while something else comes at you.
-    if (drop.dare && !fight.calls && !fight.then) run.ask = { kind: 'dare_drop', item: drop.item, d: drop.d, dare: drop.dare };
-    else { const { item, n } = rollDrop(drop, roll); events.gather(item, n); }
+    if (drop?.dare && !fight.calls && !fight.then) run.ask = { kind: 'dare_drop', item: drop.item, d: drop.d, dare: drop.dare };
+    else events.spoils(drop);
     const next = followUp(fight, roll);
     if (next) meet(next, { toxic: fight.hero.toxic, follows: true, then: fight.then });
     else if (fight.then) events.won(fight.then);
@@ -265,24 +313,34 @@ export function act(before, choice, dice) {
 
   const rollZone = () => {
     // Who rested owes a fight, and gets it as long as this zone has one left.
-    const owed = run.mustFight ? run.slots.findIndex((what, i) => what === 'fight' && !run.done.includes(i)) : -1;
+    const open = (kind) => run.slots.findIndex((what, i) => what === kind && !run.done.includes(i));
+    // And whoever knows the lake goes to the water first.
+    const angling = Boolean(ALLIES[run.ally]?.angler) && zoneId(run) === '3B' && !run.done.length;
+    const owed = run.mustFight && open('fight') >= 0 ? open('fight') : angling ? open('explore') : -1;
     const known = run.foresight?.zone === zoneId(run) && run.foresight.dice.length > 0;
     const die = owed >= 0 ? owed + 1 : known ? run.foresight.dice.shift() : roll(run.slots.length);
     if (known && !run.foresight.dice.length) run.foresight = null;
     const slot = die - 1;
     const what = run.slots[slot];
     // Won without a round, or gone on a coin: it was the fight you owed all the same.
-    if (owed >= 0) run.mustFight = false;
+    if (owed >= 0 && what === 'fight') run.mustFight = false;
     beat('land', { what, slot, die, forced: owed >= 0, seen: known && owed < 0 });
     if (run.done.includes(slot)) { clearZone('clear'); return; }
     run.slot = slot;
-    if (what === 'fight') events.duel();
+    if (what === 'fight' && run.potion === 'concealment' && owed < 0) events.ask('conceal');
+    else if (what === 'fight') events.duel();
     else if (what === 'treasure') events.chest();
     else events.explore(tableOf(run));
     settle();
   };
 
-  if (choice === 'attack' || choice === 'bloom') attack();
+  if (isSecond) {
+    const { place, at } = before.found;
+    if (choice === 'fence') run.used.fence = true; else run.potion = null;
+    const others = FINDS.treasure[place].map((_, i) => i + 1).filter((i) => i !== at);
+    events.treasure(place, null, choice === 'fence' ? others[roll(others.length) - 1] : choice === 'sense_more' ? at : null);
+    settle();
+  } else if (BLOWS.includes(choice)) attack();
   else if (run.ask) { events.answer(choice); settle(); } else if (choice === 'roll') rollZone();
   else if (choice === 'across') enter(run.level);
   else if (choice === 'advance') enter(levelAbove(run));
@@ -292,9 +350,20 @@ export function act(before, choice, dice) {
     run.slots.forEach((what, slot) => { if (!run.done.includes(slot) && events.chance(2, 'whirl', 1, { slot, what })) run.done.push(slot); });
     if (run.done.length === run.slots.length) clearZone('full');
   } else if (choice === 'trader') events.visit(tradersHere(run).at(-1));
+  else if (choice === 'milk') { run.milk = 0; events.apply({ heal: 1 }, 'milk'); }
+  else if (choice === 'guide') events.ask('where', { ways: waysOn(run), by: ALLIES[run.ally]?.guides && !run.used.guide ? 'ally' : 'potion' });
+  else if (choice === 'tell') {
+    run.used.tell = true;
+    // Up, if that is where you may go.
+    const ways = waysOn(run);
+    const next = ways.filter((id) => id[0] === ways.at(-1)[0]);
+    run.bound = next[roll(next.length) - 1];
+    run.foresight = { zone: run.bound, dice: Array.from({ length: ALLIES[run.ally].foresees }, () => roll(3)) };
+    beat('foresee', run.foresight);
+  }
 
   // You can take a roll back, but never one that led to a fight, whoever or whatever decides that fight, and not the end of a run.
-  const fought = run.fight || run.ask?.kind === 'opponent' || beats.some(({ type, why }) => type === 'felled' || (type === 'chance' && why === 'coin'));
-  if (rolled && !fought && !run.end && !['attack', 'bloom'].includes(choice) && before.ask?.kind !== 'ally') run.undo = { choice, run: { ...structuredClone(before), undo: null } };
+  const fought = run.fight || ['opponent', 'conceal'].includes(run.ask?.kind) || beats.some(({ type, why }) => type === 'felled' || (type === 'chance' && why === 'coin'));
+  if (rolled && !fought && !run.end && !BLOWS.includes(choice) && !isSecond && choice !== 'tell' && before.ask?.kind !== 'ally') run.undo = { choice, run: { ...structuredClone(before), undo: null } };
   return { run, beats };
 }

@@ -473,7 +473,7 @@ export function makeStage(canvas, onFail = () => {}) {
       // What was found stands where the badge came down, and what it does happens around it.
       const picture = kind === 'reveal' ? findPicture(moment.find) : !moment || kind === 'event' ? (kind === 'event' ? steps.shown : standingPicture(run, told.last)) : null;
       steps.shown = kind === 'reveal' || (!moment && picture) ? picture : kind === 'event' ? steps.shown : null;
-      if (picture && !(kind === 'event' && ['chance', 'tame', 'lose', 'double', 'void', 'swap', 'foresee', 'gift', 'clash', 'cast', 'felled', 'solved'].includes(moment.beat.type))) events.show(picture, table.land, kind === 'reveal' ? ease(0, 0.7, t / moment.ms) : 1, ambient, table.radius / 90);
+      if (picture && !(kind === 'event' && ['chance', 'tame', 'lose', 'double', 'void', 'swap', 'foresee', 'gift', 'clash', 'bait', 'cast', 'knack', 'felled', 'solved'].includes(moment.beat.type))) events.show(picture, table.land, kind === 'reveal' ? ease(0, 0.7, t / moment.ms) : 1, ambient, table.radius / 90);
       if (kind === 'event') {
         const crossed = events.draw({ beat: moment.beat, t, ms: moment.ms, hero, land: table.land, radius: table.radius, zone: run.zone, time: ambient, before: run });
         if (crossed) redX(...crossed);

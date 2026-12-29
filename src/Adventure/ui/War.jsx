@@ -41,7 +41,7 @@ function Wheels({ value, isLoose, size, tone }) {
 const Arc = ({ from = 0, much, className }) => <circle className={className} cx="50" cy="50" r="46.2" pathLength="100" style={{ strokeDasharray: `${Math.max(0, much * 100 - 0.01)} 100`, strokeDashoffset: -from * 100 }} />;
 
 /** One side. `mark` is the part of the ring where a roll does something more. */
-function Medallion({ who, power, value, isLoose, state, mark, size, isSmall }) {
+export function Medallion({ who, power, value, isLoose, state, mark, size, isSmall }) {
   const share = value ? value / power : 0;
   const burns = !isLoose && value > 0 && share > 0.9;
   const dull = !isLoose && value > 0 && share < 0.06;

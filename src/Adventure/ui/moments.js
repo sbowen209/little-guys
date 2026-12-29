@@ -22,7 +22,7 @@
  */
 
 import { FIGHTS, ZONES } from '../data/swamp.js';
-import { TEMPLE } from '../rules/run.js';
+import { BLOWS, SECONDS, TEMPLE } from '../rules/run.js';
 import { hasPicture } from './props.js';
 import { scenesFor } from './scenes.js';
 import { THROW_MS } from './stage/throw.js';
@@ -31,10 +31,13 @@ export const TIMES = { stalk: 1000, plunge: 850, seek: 950, reveal: 620, surface
 /** From the third roll in a zone on, the coin goes a third faster. */
 const PATIENCE = 2;
 /** What gets a moment of its own on the map. Loot does not: it lies there when everything is over. */
-export const EVENTS = { chance: 1150, hurt: 760, heal: 760, power: 820, clash: 720, lose: 900, double: 860, void: 1000, tame: 1150, gift: 860, safe: 700, unclear: 760, stuck: 600, foresee: 1500, stash: 900, recover: 900, swap: 620, reroll: 760, cast: 1700, felled: 1050, solved: 620 };
+export const EVENTS = { chance: 1150, hurt: 760, heal: 760, power: 820, clash: 720, lose: 900, double: 860, void: 1000, tame: 1150, gift: 860, safe: 700, unclear: 760, stuck: 600, foresee: 1500, stash: 900, recover: 900, swap: 620, reroll: 760, bait: 1900, cast: 2500, knack: 1300, felled: 1050, solved: 620 };
+
+/** A line that got tangled is thrown twice. */
+const TANGLED = 1200;
 
 /** What you do in a fight. Everything else is on the map. */
-export const isBlow = (choice) => choice === 'attack' || choice === 'bloom';
+export const isBlow = (choice) => BLOWS.includes(choice);
 
 /** Where the camera is. A run that has gone home is back in the clearing. */
 export const placeOf = (run) => (!run || run.level === 0 || run.end === 'home' ? 'start' : run.level >= TEMPLE ? 'goal' : `${run.level}${run.zone}`);
@@ -50,7 +53,9 @@ export function momentsFor(choice, beats, before, next) {
     return [{ kind: 'event', ms: EVENTS.reroll, beat: first, now: { hearts: run.hearts, power: run.power, place: placeOf(run) } }, ...momentsFor(first.choice, rest, run, next)];
   }
   let from = placeOf(before);
-  const now = { hearts: before.hearts, power: before.power, place: from };
+  // What the first Treasure did to you never happened.
+  const { hearts, power } = SECONDS.includes(choice) ? before.found.run : before;
+  const now = { hearts, power, place: from };
   const list = [];
   /** Once you have arrived for good, the page shows the zone you are in. */
   let arrived = false;
@@ -102,7 +107,7 @@ export function momentsFor(choice, beats, before, next) {
       if (type === 'hurt') now.hearts -= beat.n;
       if (type === 'heal') now.hearts += beat.n;
       if (type === 'power') now.power += beat.n;
-      if (type !== 'heal' || beat.n) add('event', { beat }, EVENTS[type]);
+      if (type !== 'heal' || beat.n) add('event', { beat }, EVENTS[type] + (beat.again ? TANGLED : 0));
     }
   }
   return list;

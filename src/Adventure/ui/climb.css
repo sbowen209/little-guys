@@ -39,9 +39,18 @@
 /* An answer you can see: what it is about, and its name */
 .cl-card.kt-plaque { flex-direction: column; gap: 2px; width: 132px; min-height: 0; padding: 4px 3px 7px; justify-content: flex-start; white-space: normal; box-shadow: 4px 6px 8px rgba(0, 0, 0, .6), inset 0 0 16px rgba(0, 0, 0, .5); line-height: 1.08; text-align: center; border-width: 12px 13px; } .cl-card > b { font-size: 16px; text-shadow: 0 1px 2px #000; } .cl-card > small { font-size: 14px; color: #dcc295; white-space: pre-line; }
 .cl-pics { display: flex; justify-content: center; align-items: center; height: 60px; } .cl-pics > span { position: relative; display: flex; align-items: center; } .cl-pics img { max-height: 60px; max-width: 74px; filter: drop-shadow(2px 4px 2px rgba(0, 0, 0, .7)); } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 42px; max-height: 46px; }
+.cl-pics.is-map img { max-width: 100px; border-radius: 5px; border: 1px solid #a97c45; }
 .cl-pics em { position: absolute; right: -2px; bottom: -5px; font: 700 15px/1 "Alegreya Sans", sans-serif; color: #fdf0d2; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; } .cl-pics i { width: 0; height: 0; margin: 0 6px 0 8px; border: 7px solid transparent; border-left: 10px solid #d9b47c; border-right: 0; filter: drop-shadow(0 1px 1px #000); } .cl-pics.is-harm img { filter: grayscale(1) brightness(.22) drop-shadow(0 0 1px #d9b47c); }
 .cl-clash { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 6px; } .cl-clash > p { font-weight: 700; text-shadow: 0 0 5px #000, 0 1px 3px #000; }
 .cl-clash .wm-pair { gap: 12px; }
+/* A fish on the line: its dice above, yours below, each under the one it beats */
+.ln-cast { display: flex; gap: 8px; align-items: flex-end; } .ln-cast > div { position: relative; display: grid; justify-items: center; gap: 6px; } .ln-cast img { position: absolute; bottom: calc(var(--size) * .14); width: calc(var(--size) * .72); filter: drop-shadow(0 2px 3px #000); animation: wm-thud .3s both; }
+.ln-cast .is-spare, .ln-cast .is-free > .is-mine { opacity: .6; } .ln-cast > .is-beaten > .is-mine { animation: ln-ram .4s both cubic-bezier(.5, 0, .3, 1); } @keyframes ln-ram { 40% { transform: translateY(-26%); } 60% { transform: translateY(-30%); } }
+.cl-clash.is-line { translate: -50% -78%; } .is-line.is-rest { opacity: .92; }
+.ln-bait { display: grid; justify-items: center; gap: 10px; translate: 0 -70%; } .ln-bait > p { font: 700 26px/1 "Alegreya Sans", sans-serif; text-align: center; transition: opacity .2s; text-shadow: 0 0 5px #000, 0 1px 3px #000, 0 0 9px #000; } .ln-bait small { display: block; font-size: 16px; }
+.ln-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 18px; } .ln-state > span { display: flex; align-items: center; gap: 8px; } .ln-state small { font-weight: 700; color: #cdb284; } .ln-hp { display: flex; flex-wrap: wrap; justify-content: center; } .ln-hp > img { width: 25px; height: 25px; margin: 0 -2px; filter: drop-shadow(1px 2px 1px #000); } .ln-hp > .is-gone { filter: brightness(.35); }
+.ln-rope { display: flex; gap: 3px; } .ln-rope > i { width: 38px; height: 7px; border-radius: 4px; background: repeating-linear-gradient(115deg, #e6c388 0 4px, #8b6033 4px 8px); box-shadow: 0 2px 3px #000; } .ln-rope > .is-broken { background: linear-gradient(90deg, #a5271b 26%, transparent 34% 66%, #a5271b 74%); box-shadow: none; }
+
 .cl-arrival { position: absolute; left: 50%; top: 26px; translate: -50%; width: min(400px, 62vw); text-align: center; display: grid; gap: 12px; justify-items: center; pointer-events: none; animation: cl-come .5s both; }
 .cl-arrival .is-note { color: #ffd98f; }
 .cl-arrival p { text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 3px #000; font-weight: 700; }
@@ -135,7 +144,8 @@
   .cl-actions .kt-plaque, .cl-actions .is-main { min-height: 46px; min-width: 0; border-width: 11px 12px; padding: 0 8px; }
   .cl-tale { max-width: 380px; left: auto; right: 10px; translate: none; gap: 3px; } .cl-tale.has-answers { max-width: 420px; padding: 6px 12px 8px; }
   .has-clear .cl-tale:not(.has-answers) { left: 50%; right: auto; translate: -50%; bottom: auto; top: 8px; max-width: 350px; } .cl-tale.at-top { max-width: 370px; }
-  .cl-card.kt-plaque { width: 108px; border-width: 9px 10px; padding: 0; } .cl-card > b { font-size: 14px; } .cl-card > small { font-size: 12.500px; } .cl-pics { height: 38px; } .cl-pics img { max-height: 38px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 32px; max-height: 34px; }
+  .cl-tale.at-top { top: 6px; padding: 2px 10px 4px; font-size: 14.500px; line-height: 1.16; } .cl-tale.at-top .cl-answers { margin-top: 0; gap: 5px; } .cl-tale.at-top .kt-plaque { min-height: 42px; } .cl-tale.has-cards { max-width: 490px; padding: 4px 10px 6px; } .cl-answers { gap: 6px 8px; } .ln-state > span { gap: 5px; }
+  .cl-card.kt-plaque { width: 104px; border-width: 9px 10px; padding: 0 0 3px; } .cl-card > b { font-size: 14px; } .cl-card > small { font-size: 12.500px; } .cl-pics { height: 38px; } .cl-pics img { max-height: 38px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 32px; max-height: 34px; }
   .cl-arrival { top: 12px; gap: 4px; }
   .cl-actions .kt-carved { transform: none; } .cl-where { display: none; }
   .cl-haul .ad-loot { --thing: 32px; }

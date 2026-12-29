@@ -4,12 +4,14 @@
  */
 
 import { useRef, useState } from 'react';
+import { ALLIES, POTIONS } from '../data/allies.js';
 import { HEROES } from '../data/heroes.js';
 import { LEVELS, ZONE_NAMES } from '../data/swamp.js';
 import { choices, levelAbove } from '../rules/run.js';
-import { enemyArt, folkArt, itemArt } from './art.js';
+import { badgeArt, enemyArt, folkArt, itemArt, smallZoneArt } from './art.js';
 import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
+import { Bait, Cast, Line } from './Line.jsx';
 import { isBlow, placeOf } from './moments.js';
 import { cardOf } from './props.js';
 import { Hearts, Loot, Power, State, Vulnerable } from './Parts.jsx';
@@ -23,27 +25,33 @@ const labelOf = (choice, run) => ({
   home: 'Go home',
   trader: 'Back to the trader',
   whirl: 'Whirlwind',
+  milk: 'Drink the milk',
+  guide: run.potion === 'intuition' && !(ALLIES[run.ally]?.guides && !run.used.guide) ? 'Drink Intuition' : 'Choose the way',
+  tell: 'Ask Joyce',
+  fence: 'Another Treasure',
+  sense: 'Sense another',
+  sense_more: 'Sense how much',
   sacrifice: 'Roll again for a Heart',
   reroll: run.luck > 1 ? `Roll it again (${run.luck})` : 'Roll it again',
   advance: run.level === 0 ? 'Enter the Swamp' : levelAbove(run) > LEVELS ? 'To the temple' : `Climb to level ${levelAbove(run)}`,
 }[choice]);
 /** These wait at the side, on a phone as a sign. */
-const ASIDE = { reroll: 'luck', sacrifice: 'blood', trader: 'bag', whirl: 'wind' };
+const ASIDE = { reroll: 'luck', sacrifice: 'blood', trader: 'bag', whirl: 'wind', milk: 'milk', guide: 'map', tell: 'eye', fence: 'swap', sense: 'potion', sense_more: 'more' };
 /** On a phone there is room for one word each. */
 const SHORT = { roll: 'Roll', across: 'Stay', home: 'Home', advance: 'Climb' };
-const COLOR = { roll: 'red', across: 'slate', home: 'slate', advance: 'green', trader: 'brown', reroll: 'gold', sacrifice: 'red', whirl: 'blue', leave: 'slate', keep: 'slate', take: 'green', buy: 'green', rest: 'green', hide: 'green', retire: 'green', fork_across: 'slate', fork_advance: 'green' };
+const COLOR = { roll: 'red', across: 'slate', home: 'slate', advance: 'green', trader: 'brown', reroll: 'gold', sacrifice: 'red', whirl: 'blue', milk: 'blue', guide: 'green', tell: 'violet', fence: 'blue', sense: 'green', sense_more: 'green', cast: 'red', let_go: 'slate', slip: 'slate', face: 'red', steer_0: 'slate', leave: 'slate', keep: 'slate', take: 'green', buy: 'green', rest: 'green', hide: 'green', retire: 'green', fork_across: 'slate', fork_advance: 'green' };
 
-const PICTURES = { item: itemArt, folk: folkArt, enemy: (name) => enemyArt(name).src };
+const PICTURES = { item: itemArt, folk: folkArt, badge: badgeArt, zone: smallZoneArt, enemy: (name) => enemyArt(name).src };
 /** Among these no answer is the first one, so none is red. */
-const EQUAL = ['ally', 'opponent', 'pick_treasure', 'riddle', 'trader'];
+const EQUAL = ['ally', 'opponent', 'pick_treasure', 'riddle', 'trader', 'steer', 'where', 'call_fish'];
 
 /** One answer: words on a plaque, or a card with what it is about. */
 function Answer({ label, card, color, size, onClick }) {
   if (!card) return <Plaque size={size} color={color} onClick={onClick}>{label}</Plaque>;
-  const { pictures, becomes, count, note, isHarm } = card;
+  const { pictures, becomes, count, note, isHarm, isMap } = card;
   return (
     <button type="button" className="kt-plaque is-brown cl-card" onClick={onClick}>
-      <span className={`cl-pics${isHarm ? ' is-harm' : ''}`}>{pictures.map(([kind, id], i) => <span key={kind + id}>{becomes && i > 0 && <i aria-hidden="true" />}<img src={PICTURES[kind](id)} alt="" draggable="false" />{count > 0 && <em aria-hidden="true">{count}</em>}</span>)}</span>
+      <span className={`cl-pics${isHarm ? ' is-harm' : ''}${isMap ? ' is-map' : ''}`}>{pictures.map(([kind, id], i) => <span key={kind + id}>{becomes && i > 0 && <i aria-hidden="true" />}<img src={PICTURES[kind](id)} alt="" draggable="false" />{count > 0 && <em aria-hidden="true">{count}</em>}</span>)}</span>
       <b>{label}</b>{note && <small>{note}</small>}
     </button>
   );
@@ -72,6 +80,9 @@ const Tale = ({ title, lines, note, big, atTop, hasCards, spot, children }) => (
     {children}
   </Panel>
 );
+
+/** Five in a row have to fit on a phone. */
+const castSize = (width, isSmall) => Math.min(isSmall ? 62 : 84, (width - 24) / 5 - 8);
 
 /** Where the badge came down, in pixels. */
 function clashAt(run, width, height) {
@@ -126,8 +137,12 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const haul = Object.entries(run.haul);
   const hero = HEROES[run.hero];
   const now = moment?.now ?? run;
-  const clash = moment?.kind === 'event' && moment.beat.type === 'clash' ? moment.beat : null;
   const isSmall = isNarrow || isLow;
+  const beat = moment?.kind === 'event' ? moment.beat : null;
+  const clash = beat?.type === 'clash' ? beat : null;
+  const line = moment ? null : ask?.kind === 'catch' ? ask : null;
+  // On a phone lying down the badges lie where it would stand, so there it shows beside the fish, and only while it is thrown.
+  const cast = beat?.type === 'cast' ? beat : line?.last;
   /** The special badge that lies here, null without one, and undefined where there are none: in the clearing. */
   const zoneBadge = run.level > 0 ? run.badges?.[placeOf(run)] ?? null : undefined;
   const isTight = isSmall && rest.length > 0;
@@ -139,8 +154,10 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
     <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}${isAsking ? ' is-asking' : ''}`}>
       {shut && !(note && tale) && <p className="cl-shut">{shut}</p>}
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
-      {tale && !(isPlain && !note) && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'} spot={isNarrow && !ask && zoneBadge !== undefined ? wordsIn(placeOf(run), width, height, Boolean(run.clear || zoneBadge)) : null} hasCards={answers.some((choice) => cardOf(choice, run))}>{ask && <div className="cl-answers">{answers.map((choice, i) => <Answer key={choice} label={tale.labelOf(choice)} card={cardOf(choice, run)} size={letters * 0.8} color={COLOR[choice] ?? (i || EQUAL.includes(ask.kind) ? 'brown' : 'red')} onClick={() => choose(choice)} />)}{isNarrow && waiting.map((choice) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}</div>}</Tale>)}
+      {tale && !(isPlain && !note) && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'} spot={isNarrow && !ask && zoneBadge !== undefined ? wordsIn(placeOf(run), width, height, Boolean(run.clear || zoneBadge)) : null} hasCards={answers.some((choice) => cardOf(choice, run))}>{line && <Line on={line.on} />}{ask && <div className="cl-answers">{answers.map((choice, i) => <Answer key={choice} label={tale.labelOf(choice)} card={cardOf(choice, run)} size={letters * 0.8} color={COLOR[choice] ?? (i || EQUAL.includes(ask.kind) ? 'brown' : 'red')} onClick={() => choose(choice)} />)}{isNarrow && waiting.map((choice) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}</div>}</Tale>)}
       {clash && <div className="cl-clash" key={clash.i} style={clashAt(run, width, height)}><Clash {...clash} size={isNarrow || isLow ? 74 : 104} /><p>{clash.i + 1} of {clash.count}</p></div>}
+      {beat?.type === 'bait' && <div className="cl-clash" style={clashAt(run, width, height)}><Bait {...beat} size={isSmall ? 78 : 112} ms={moment.ms} /></div>}
+      {cast && !looking && !(isLow && line) && <div className={`cl-clash is-line${moment ? '' : ' is-rest'}`} key={line ? 'rest' : 'cast'} style={isLow ? { left: '66%', top: '64%' } : clashAt(run, width, height)}><Cast cast={cast} size={castSize(width, isSmall)} ms={moment?.ms} /></div>}
       {!looking && told?.loot.length > 0 && (tale || ['throw', 'paths', 'flight'].includes(moment?.kind)) && <Found run={run} loot={told.loot} isGoing={isBusy} />}
       <p className="ad-hide" aria-live="polite">{tale ? aloud(tale) : ''}</p>
 
@@ -153,7 +170,7 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
           </div>
           <div className="cl-hero">
             <Power value={now.power} size={isLow ? 54 : isNarrow ? 62 : 78} />
-            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{(run.vulnerable || run.shell) && <span className="cl-states">{run.vulnerable && <Vulnerable />}{run.shell && <State kind="shell" title="Takes the first blow of a fight for you">Shell</State>}</span>}</span><Hearts now={now.hearts} full={run.full} lost={moment?.beat?.type === 'hurt' ? moment.beat.n : 0} whose={hero.name} /></div>
+            <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{(run.vulnerable || run.shell || run.potion || run.milk > 0) && <span className="cl-states">{run.potion && <State kind="potion" title={POTIONS[run.potion].says}>{POTIONS[run.potion].name}</State>}{run.milk > 0 && <State kind="milk" title="A Heart back, in the Woods">Milk</State>}{run.vulnerable && <Vulnerable />}{run.shell && <State kind="shell" title="Takes the first blow of a fight for you">Shell</State>}</span>}</span><Hearts now={now.hearts} full={run.full} lost={moment?.beat?.type === 'hurt' ? moment.beat.n : 0} whose={hero.name} /></div>
           </div>
           <nav className="cl-actions" aria-label="What to do">
             {isNarrow && signs}

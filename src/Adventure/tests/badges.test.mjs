@@ -1,17 +1,14 @@
 /**
  * @file tests/badges.test.mjs
- * @description The 27 special badges, the fishing hole and the allies. What they do is a guess, but it does what data/ says it does.
+ * @description The 27 special badges. What they do is a guess, all but the Mimic, but it does what data/ says it does. Allies and fish: allies.test.mjs.
  *   node --test src/Adventure/tests/badges.test.mjs
  */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { ALLIES, ALLY_IDS } from '../data/allies.js';
 import { ASKS, labelsOf } from '../data/asks.js';
 import { BADGES, BADGE_IDS, RIDDLES } from '../data/badges.js';
-import { FISH } from '../data/fish.js';
-import { ITEMS } from '../data/items.js';
 import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
@@ -103,10 +100,9 @@ test('what changes the Treasure of its zone', () => {
   ({ run } = step(run, 'pick_5', [200, 60]));
   assert.deepEqual([run.haul, run.done], [{ motes: 60 }, [2]]);
   ({ run } = step(under('mimic'), 'roll', [3, 3]));
-  assert.deepEqual([run.fight.enemy.name, run.fight.enemy.power], ['Mimic', 160]);
-  run.fight.enemy.hearts = 1;
-  ({ run } = step(run, 'attack', [200, 90], [160, 1], [100, 7], [6, 5], [200, 10], [6, 5], [200, 20]));
-  assert.deepEqual([run.haul, run.done], [{ delc: 7, motes: 30 }, [2]]);
+  assert.deepEqual([run.fight.enemy.name, run.fight.enemy.power, run.fight.enemy.hearts], ['Mimic', 500, 1]);
+  ({ run } = step(run, 'attack', [200, 90], [500, 1], [6, 5], [200, 10], [6, 5], [200, 20], [6, 6], [20, 4]));
+  assert.deepEqual([run.haul, run.done], [{ motes: 30, mount_food: 4 }, [2]]);
 });
 
 test('the Sphinx: a right answer is worth it, a wrong one hurts, and the right one is not always first', () => {
@@ -123,43 +119,6 @@ test('the Sphinx: a right answer is worth it, a wrong one hurts, and the right o
   ({ run: again } = step(again, 'reroll', [6, 5], [100, 70]));
   assert.deepEqual([again.haul, again.luck, choices(again).includes('reroll')], [{ motes: 70 }, 1, false]);
   for (const riddle of RIDDLES) assert.equal(new Set(riddle).size, 4);
-});
-
-test('fishing: eight fish by the die, wax once, and with it the great one', () => {
-  assert.equal(FISH.length, 8);
-  const cast = (value, more = {}) => step({ ...under(null, '3B', { badges: null }), ...more }, 'roll', [3, 2], [4, 4], [6, 1], [20, value]);
-  assert.deepEqual(cast(2).run.haul, {});
-  assert.deepEqual(cast(3).run.haul, { fish_mirepan: 1 });
-  assert.deepEqual(cast(20).run.haul, { fish_night: 1 });
-  const { run, beats } = cast(18, { wax: 4 });
-  assert.deepEqual([run.fight.enemy.name, run.wax, beats.find(({ type }) => type === 'cast').caught], ['Lake Monster', 0, 'monster']);
-  const lured = step({ ...under(null, '3B', { badges: null }), tamed: ['lure'] }, 'roll', [3, 2], [4, 4], [6, 2], [20, 4], [20, 15]);
-  assert.deepEqual(lured.run.haul, { fish_silver: 1 });
-  for (const { id } of FISH) assert.ok(ITEMS[id], id);
-});
-
-test('three allies come to the clearing, and one goes along', () => {
-  const start = { ...newRun('gil'), hero: 'nobody' };
-  const run = offerAllies(start, script([8, 1], [7, 1], [6, 6]));
-  assert.deepEqual(choices(run), ['turtle', 'badger', 'hedgehog', 'leave']);
-  assert.deepEqual(choices(step(run, 'leave').run), ['advance']);
-  const { run: lucky } = step(run, 'turtle');
-  assert.deepEqual([lucky.ally, lucky.luck, choices(lucky)], ['turtle', 1, ['advance']]);
-  const withAlly = (ally) => step({ ...start, ask: { kind: 'ally', who: [ally] } }, ally).run;
-  assert.deepEqual([withAlly('badger').shell, withAlly('squirrel').power, withAlly('fox').immune], [true, 215, true]);
-});
-
-test('what each ally does on the way', () => {
-  const at = (ally, id, more = {}) => under(null, id, { badges: null, ally, ...more });
-  assert.equal(step(at('bat', '1A', { hearts: 3, done: [0, 1] }), 'roll', [3, 3], [6, 5], [100, 1]).run.hearts, 4);
-  let { run } = step(at('goat', '2A'), 'roll', [3, 1], [3, 3]);
-  ({ run } = step(run, 'attack', [4, 1], [200, 90], [165, 1], [165, 2]));
-  assert.equal(run.fight.enemy.hearts, 2);
-  assert.deepEqual(step(at('panda', '2A'), 'roll', [3, 3], [6, 5], [3, 1], [200, 50]).run.haul, { motes: 100 });
-  assert.deepEqual(step(at('panda', '2A'), 'roll', [3, 3], [6, 5], [3, 2], [200, 50]).run.haul, { motes: 50 });
-  const { run: safe, beats } = step(at('hedgehog', '1C'), 'roll', [3, 2], [6, 4]);
-  assert.deepEqual([safe.hearts, beats[1]], [5, { type: 'safe', why: 'scout' }]);
-  for (const id of ALLY_IDS) assert.match(ALLIES[id].says, /\.$/);
 });
 
 test('every question can be answered in words, whatever is asked', () => {

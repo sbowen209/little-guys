@@ -11,23 +11,25 @@
  *     loot   { item, n, twice }              hurt { n, why, vulnerable }    heal { n, why, over }   power { n }
  *     clash  { why: 'bush', mine, theirs, lost }                            a bramble bush against you
  *     lose   { item, n }     double { item, n }     swap { from, to, n }    pay { item, n }         void { what }
- *     gift   { what, ... }   luck, nextTreasure, toxicNext, immune, vaccine, wax, shuffle, abnormal, mustFight, prize
+ *     gift   { what, ... }   ally, potion, luck, nextTreasure, toxicNext, immune, vaccine, wax, shuffle, abnormal, mustFight, prize
  *     tame   { id, n, total, need, done }    foresee { zone, dice }         unclear    stuck
- *     cast   { dice, wax, total, caught }    felled { enemy }              solved { isRight, at }
+ *     bait   { value, wax, total, fish }     cast   { fish, ...cast }, see rules/fishing.js         felled { enemy }     solved { isRight, at }
+ *     knack  { item, rolls, id }             an ally rolls the amount twice
  *     badge  { id, place, away }             a special badge, here or in another zone of this level. rules/run.js tells it
  *     ask    { kind }        stash { n }     recover { haul }               safe { why }   nothing could hurt you
  *   `why` is 'passive', the zone's own danger, 'find', or the kind of a question
  */
 
-import { ALLIES } from '../data/allies.js';
+import { ALLIES, POTION_IDS } from '../data/allies.js';
 import { TAMES } from '../data/asks.js';
 import { RIDDLES, mimicOn } from '../data/badges.js';
 import { isTwice } from '../data/difficulty.js';
 import { FINDS, PASSIVES, PRIZES } from '../data/finds.js';
-import { CAST, FISH, MONSTER, MONSTER_FROM } from '../data/fish.js';
+import { BAIT, FISH, LASTING, LURE } from '../data/fish.js';
 import { has } from '../data/heroes.js';
 import { FIGHTS, LEVELS, ZONES } from '../data/swamp.js';
 import { rollDrop, rollEnemy } from './encounters.js';
+import { biteOf, castLine, hook } from './fishing.js';
 
 /** A trader wants this for a Treasure. */
 export const PRICE = 50;
@@ -49,11 +51,15 @@ export function answers({ ask, haul, level, seen }, mayAdvance = true) {
   if (kind === 'opponent') return ask.who.map((_, i) => `enemy_${i}`);
   if (kind === 'pick_treasure') return [1, 2, 3, 4, 5, 6].map((at) => `pick_${at}`);
   if (kind === 'riddle') return ask.order.map((_, i) => `answer_${i}`);
+  if (kind === 'steer') return [...ask.picks.map((at) => `steer_${at}`), 'steer_0'];
+  if (kind === 'where') return [...ask.ways.map((id) => `to_${id}`), 'leave'];
+  if (kind === 'call_fish') return FISH.map((_, i) => `fish_${i}`);
   return { bandits: ['search', 'leave'], mote_city: ['search', 'leave'], plants: ['taste', 'leave'], poison_swamp: ['dare', 'leave'], toxic_swamp: ['dare', 'leave'], seed: ['dare', 'leave'],
-    entropy: ['challenge', 'leave'], final_battle: ['challenge', 'leave'], prepare: ['rest', 'leave'], detour: ['retire', 'leave'], stash: ['hide', 'leave'], season: ['risk', 'keep', 'leave'], dare_drop: ['take', 'dare'] }[kind];
+    entropy: ['challenge', 'leave'], final_battle: ['challenge', 'leave'], prepare: ['rest', 'leave'], detour: ['retire', 'leave'], stash: ['hide', 'leave'], season: ['risk', 'keep', 'leave'], dare_drop: ['take', 'dare'],
+    catch: ['cast', 'let_go'], conceal: ['slip', 'face'] }[kind];
 }
 
-export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, above, open, others }) {
+export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, above, open, others, rollOn }) {
   const pick = (list) => list[roll(list.length) - 1];
   const gather = (item, n, twice = false) => {
     if (!n) return;
@@ -64,12 +70,24 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     run.haul[item] -= n;
     if (run.haul[item] <= 0) delete run.haul[item];
   };
+  /** How much of it, by a die. An ally who knows about such things rolls the first one twice. */
+  const amount = (item, d) => {
+    const n = roll(d);
+    if (run.used.knack || !ALLIES[run.ally]?.knack?.includes(item)) return n;
+    run.used.knack = true;
+    const rolls = [n, roll(d)];
+    beat('knack', { item, rolls, id: run.ally });
+    return Math.max(...rolls);
+  };
   /** Harm outside a fight. Being Vulnerable makes it 1 Heart worse, once. */
   const hurt = (n, why) => {
     if (has(run.hero, 'thick_skin')) { beat('safe', { why: 'skin' }); return; }
     const { vulnerable } = run;
-    const lost = Math.min(run.hearts, n + (vulnerable ? 1 : 0));
+    const isGuarded = run.potion === 'protection';
+    if (isGuarded) { run.potion = null; beat('safe', { why: 'potion' }); }
+    const lost = Math.min(run.hearts, n + (vulnerable ? 1 : 0) - (isGuarded ? 1 : 0));
     run.vulnerable = false;
+    if (!lost) return;
     run.hearts -= lost;
     beat('hurt', { n: lost, why, vulnerable });
     if (!run.hearts) finish('lost');
@@ -90,7 +108,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
   const clears = (how) => Object.values(run.cleared).filter((is) => !how || is === how).length;
   const stacks = () => Object.keys(run.haul);
 
-  const passive = (why = 'passive') => { if (ALLIES[run.ally]?.sees && run.zone !== 'B') { beat('safe', { why: 'scout' }); return; } for (let i = isTwice(run.difficulty, run.level) ? 2 : 1; i > 0; i -= 1) for (const effect of PASSIVES[run.zone].does) apply(effect, why); };
+  const passive = (why = 'passive') => { for (let i = isTwice(run.difficulty, run.level) ? 2 : 1; i > 0; i -= 1) for (const effect of PASSIVES[run.zone].does) apply(effect, why); };
 
   function apply(effect, why = 'find', { twice = false, lost = false } = {}) {
     if (run.end) return;
@@ -100,7 +118,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     if (effect.chance && !chance(effect.chance, why)) return;
     if (effect.loot || effect.oneOf) {
       const item = effect.loot ?? pick(effect.oneOf);
-      const n = (effect.n ?? (effect.d ? roll(effect.d) : 1)) * (twice ? 2 : 1);
+      const n = (effect.n ?? (effect.d ? amount(item, effect.d) : 1)) * (twice ? 2 : 1);
       if (lost) beat('void', { item, n });
       else gather(item, n, twice);
     }
@@ -129,7 +147,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
       if (fought) treasure(place(), 'encounter');
       else meet({ ...pick(FIGHTS[place()]), level: Number(place()[0]) });
     }
-    if (effect.fish) fish();
+    if (effect.fish) fish(1 + (ALLIES[run.ally]?.angler?.tries ?? 0));
     if (effect.trove) for (let i = 0; i < effect.trove; i += 1) treasure(place(), 'trove');
     if (effect.back) {
       if (run.level > 1 && ZONES.some((zone) => !run.seen.includes(`${run.level - 1}${zone}`))) enter(run.level - 1);
@@ -204,17 +222,23 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     for (let i = 0; i < count && stacks().length; i += 1) { const item = pick(stacks()); const n = run.haul[item]; drop(item, n); beat('lose', { item, n }); }
   }
 
-  /** One cast. The great fish takes the line only if there is wax on it. */
-  function fish() {
-    const dice = run.tamed.includes('lure') ? [roll(CAST), roll(CAST)] : [roll(CAST)];
-    const value = Math.max(...dice);
+  /** So many times the line goes out. Whoever met the Koi chooses what comes next, everybody else rolls for it. */
+  function fish(tries) {
+    if (run.called) { ask('call_fish', { tries }); return; }
+    const value = roll(BAIT);
     const total = value + run.wax;
-    const caught = FISH.findLast(({ from }) => total >= from);
-    const monster = total >= MONSTER_FROM;
-    beat('cast', { dice, wax: run.wax, total, caught: monster ? 'monster' : caught?.id ?? null });
+    const id = biteOf(total);
+    beat('bait', { value, wax: run.wax, total, fish: id });
     run.wax = 0;
-    if (monster) meet(MONSTER, { then: { kind: 'monster' } });
-    else if (caught) gather(caught.id, 1);
+    bite(id, tries);
+  }
+  const bite = (id, tries) => { run.called = id === 'kankerous_koi'; ask('catch', { on: hook(id, run.scars[id]), tries: tries - 1 }); };
+  /** It is over with this one, one way or the other. */
+  function unhook({ on, tries }) {
+    leave();
+    if (on.fish === LASTING) { if (on.hp) run.scars[on.fish] = on.hp; else delete run.scars[on.fish]; }
+    if (!on.hp) gather(on.fish, 1);
+    if (tries > 0) fish(tries);
   }
 
   function riddle() {
@@ -244,28 +268,33 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
   function fell(enemy) {
     winOver(enemy.name);
     beat('felled', { enemy: enemy.name });
-    const { item, n } = rollDrop(enemy.drop, roll);
-    gather(item, n);
+    spoils(enemy.drop);
   }
+  const spoils = (drop) => { if (!drop) return; const { item, n } = rollDrop(drop, (d) => amount(drop.item, d)); gather(item, n); };
+  /** Which of the six an ally can make of it, once: those with the things they know about. */
+  const steers = (what, place) => (ALLIES[run.ally]?.steer !== what || run.used.steer ? [] : FINDS[what][place].flatMap(({ does }, i) => (does.some(({ loot }) => ALLIES[run.ally].knack.includes(loot)) ? [i + 1] : [])));
   /** The zone's own Treasure, the same. */
   function chest() {
     const it = badge();
     if (it.treasure === 'pick') ask('pick_treasure', { place: place() });
     else if (it.treasure === 'any') treasure(`${roll(LEVELS)}${ZONES[roll(ZONES.length) - 1]}`);
     else if (it.treasure === 'mimic') meet(mimicOn(run.level), { then: { kind: 'mimic' } });
+    else if (steers('treasure', place()).length) ask('steer', { what: 'treasure', place: place(), picks: steers('treasure', place()) });
     else treasure(place());
   }
 
   function treasure(place, how = null, chosen = null) {
     if (run.end) return;
+    // The one you rolled for can still become another, see `found` in rules/run.js.
+    if (!how) run.found = { place, at: null, run: structuredClone({ ...run, undo: null, found: null }) };
     const table = FINDS.treasure[place];
     const at = chosen ?? roll(table.length);
+    if (!how) run.found.at = at;
     beat('find', { what: 'treasure', pick: at, place, ...(how ? { how } : {}) });
     // A sign from before counts for the next Treasure of a zone, not for one you buy.
     const sign = how === 'trader' || how === 'bloom' ? null : run.nextTreasure;
     if (sign) run.nextTreasure = null;
-    const nose = ALLIES[run.ally]?.finds && how !== 'trader' && table[at - 1].does.some(({ loot, oneOf }) => loot || oneOf) && chance(3, 'nose');
-    const twice = sign === 'double' || nose || (badge().treasure === 'double' && how !== 'trader');
+    const twice = sign === 'double' || (badge().treasure === 'double' && how !== 'trader');
     for (const effect of table[at - 1].does) apply(effect, 'find', { twice, lost: sign === 'lost' });
   }
 
@@ -275,10 +304,13 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     if (run.level === 3 && run.zone === 'B' && has(run.hero, 'home_water')) heal(run.full, 'home_water');
     // What was hidden lies at the lake itself, whatever you find there this time.
     if (run.stash && run.level === 3 && run.zone === 'B') { const haul = run.stash; run.stash = null; for (const [item, n] of Object.entries(haul)) run.haul[item] = (run.haul[item] ?? 0) + n; beat('recover', { haul }); }
-    const table = FINDS.explore[place];
-    const at = roll(table.length);
+    const picks = steers('explore', place);
+    if (picks.length) ask('steer', { what: 'explore', place, picks }); else discover(place);
+  };
+  const discover = (place, chosen = null) => {
+    const at = chosen ?? roll(FINDS.explore[place].length);
     beat('find', { what: 'explore', pick: at, place });
-    for (const effect of table[at - 1].does) apply(effect);
+    for (const effect of FINDS.explore[place][at - 1].does) apply(effect);
   };
 
   const visit = (zone) => ask('trader', { zone });
@@ -288,11 +320,35 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     ally(answer) {
       leave();
       run.ally = answer;
-      const { gives = {} } = ALLIES[answer];
-      if (gives.luck) run.luck += gives.luck;
-      if (gives.power) { run.power += gives.power; beat('power', { n: gives.power, why: 'ally' }); }
-      for (const what of ['shell', 'immune']) if (gives[what]) run[what] = true;
       beat('gift', { what: 'ally', id: answer });
+      if (ALLIES[answer].milk) run.milk = 1;
+      if (ALLIES[answer].potion) { run.potion = pick(POTION_IDS); gift('potion', { id: run.potion }); }
+    },
+    steer(answer, it) {
+      leave();
+      const at = Number(answer.at(-1)) || null;
+      if (at) run.used.steer = true;
+      if (it.what === 'treasure') treasure(it.place, null, at); else discover(it.place, at);
+    },
+    where(answer, it) {
+      leave();
+      if (it.by === 'potion') run.potion = null; else run.used.guide = true;
+      enter(Number(answer.at(-2)), answer.at(-1));
+    },
+    /** Past the Fight with a potion, or into it after all. */
+    conceal(answer) {
+      leave();
+      if (answer === 'face') { duel(); return; }
+      run.potion = null;
+      run.slot = null;
+      rollOn();
+    },
+    call_fish(answer, it) { leave(); bite(FISH[Number(answer.at(-1))].id, it.tries); },
+    catch(answer, it) {
+      if (answer === 'let_go') { unhook(it); return; }
+      const { cast, on } = castLine(it.on, roll, [...(run.tamed.includes('lure') ? [LURE] : []), ...(ALLIES[run.ally]?.angler ? [ALLIES[run.ally].angler.points] : [])]);
+      beat('cast', { fish: on.fish, ...cast });
+      if (cast.end) unhook({ ...it, on }); else run.ask = { ...it, on, last: cast };
     },
     opponent(answer, it) { leave(); meet({ ...FIGHTS[`${it.level}${it.zone}`][Number(answer.at(-1))], level: it.level }); },
     pick_treasure(answer, it) { leave(); treasure(it.place, null, Number(answer.at(-1))); },
@@ -307,7 +363,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     },
     bandits(answer, it) {
       if (chance(20, 'poacher', it.times * 4)) { leave(); meet(POACHER, { then: { kind: 'poacher' } }); return; }
-      gather('delc', roll(50));
+      gather('delc', amount('delc', 50));
       run.ask.times = Math.min(5, it.times + 1);
     },
     mote_city(answer, it) {
@@ -385,10 +441,10 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
   /** What winning was good for. */
   const won = ({ kind }) => {
     if (kind === 'entropy' && run.haul.motes) { const n = run.haul.motes; run.haul.motes = n * 2; beat('double', { item: 'motes', n }); }
-    if (kind === 'mimic') { treasure(place(), 'mimic'); treasure(place(), 'mimic'); }
+    if (kind === 'mimic') for (let i = 0; i < 3; i += 1) treasure(place(), 'mimic');
     if (kind === 'final_battle') { run.prizes += 1; gift('prize'); }
   };
   const prize = () => gather(pick(PRIZES), 1);
 
-  return { apply, chance, duel, chest, explore, treasure, answer, visit, won, gather, prize, loseStacks, winOver };
+  return { apply, ask, chance, duel, chest, explore, treasure, answer, visit, won, gather, spoils, prize, loseStacks, winOver };
 }

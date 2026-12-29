@@ -105,6 +105,7 @@ export function scenesFor(beats, fight) {
     }
     if (beat.type === 'weaken') { now.power = Math.max(1, now.power - beat.power); add('weaken', TIMES.weaken, { n: beat.power, why: beat.why, say }); }
     if (beat.type === 'afflict') { now[beat.why] = true; add('afflict', TIMES.afflict, { why: beat.why, say }); }
+    if (beat.type === 'strong') { now.power += beat.power; add('stand', TIMES.stand, { cut: 'rage_potion', why: 'last_stand', say }); }
     if (beat.type === 'shell') add('shell', TIMES.shell, { why: 'shell', say });
     if (beat.type === 'bloom') add('bloom', TIMES.bloom, { why: 'bloom', value: beat.value, hits: beat.hits, say });
     if (beat.type === 'revive') { now.mine = beat.n; now.power += beat.power; add('revive', TIMES.revive, { cut: 'second_life', why: 'second_life', n: beat.n, say }); }

@@ -187,7 +187,7 @@ test('what lies hidden and half tamed stays, and a detour helps the next one', (
 
 test('difficulty: each step is one of the sheet, and does what it says', () => {
   const sheet = readFileSync(new URL('../../../docs/swamp/RULES.md', import.meta.url), 'utf8');
-  const lines = [...sheet.slice(sheet.indexOf('## Difficulty')).matchAll(/^(\d)\. (.+)$/gm)].map(([, at, text]) => [at, text.trim()]);
+  const lines = [...sheet.slice(sheet.indexOf('## Difficulty'), sheet.indexOf('## Fights of no zone')).matchAll(/^(\d)\. (.+)$/gm)].map(([, at, text]) => [at, text.trim()]);
   assert.deepEqual(Object.entries(DIFFICULTY).map(([at, { sheet: words }]) => [at, words]), lines);
   assert.deepEqual([0, 1, 2, 3, 5, 6].map(extraPower), [0, 0, 0, 10, 10, 20]);
   const nobody = (more) => ({ ...newRun('gil'), hero: 'nobody', level: 5, zone: 'A', seen: ['5A', '5B', '5C'], ...more });

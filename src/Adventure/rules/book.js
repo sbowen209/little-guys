@@ -3,8 +3,8 @@
  * @description What stays between runs: levels, the haul, creatures half tamed, and the cycle. In a cycle every hero gets one run.
  * Whoever is knocked out sits out the next one. No React, and it is plain data like a run.
  *
- *   book = { cycle, went, out, rows, heroes, haul, taming, tamed, stash, bonus, past }
- *     went    who has had their run in this cycle, and how it ended: { gil: 'home' }
+ *   book = { cycle, went, out, rows, heroes, haul, taming, tamed, scars, stash, bonus, past }
+ *     went    who has had their run in this cycle, and how it ended: { gil: 'home' }, or 'temple', 'lost', and 'saved': knocked out, but carried home
  *     out     who sits this cycle out
  *     rows    the haul of this cycle, a row for each run: { hero, end, haul, cleared, wins, top }
  *     heroes  { gil: { level, power, exp } }
@@ -30,6 +30,7 @@ export const newBook = () => ({
   haul: {},
   taming: {},
   tamed: [],
+  scars: {},
   stash: null,
   bonus: 0,
   past: [],
@@ -43,7 +44,7 @@ export const standing = (book, id) => (book.out.includes(id) ? 'out' : book.went
 export const isCycleOver = (book) => HERO_IDS.every((id) => standing(book, id) !== 'ready');
 
 /** What a new run needs from the book, for newRun. */
-export const keptFor = ({ heroes, taming, tamed, stash, bonus, chosen }, id) => ({ power: heroes[id].power, taming, tamed, stash, bonus, badges: true, difficulty: chosen });
+export const keptFor = ({ heroes, taming, tamed, scars, stash, bonus, chosen }, id) => ({ power: heroes[id].power, taming, tamed, scars, stash, bonus, badges: true, difficulty: chosen });
 
 /** Which difficulty the next runs have. Every one that is open can be chosen again. */
 export const chooseDifficulty = (book, step) => (Number.isInteger(step) && step >= 0 && step <= book.difficulty ? { ...book, chosen: step } : book);
@@ -51,14 +52,14 @@ export const chooseDifficulty = (book, step) => (Number.isInteger(step) && step 
 const add = (into, haul) => { const sum = { ...into }; for (const [item, n] of Object.entries(haul)) sum[item] = (sum[item] ?? 0) + n; return sum; };
 
 /** While a run goes on: what it does not have to bring home to keep. */
-export const during = (book, run) => ({ ...book, taming: run.taming, tamed: run.tamed, stash: run.stash, bonus: 0 });
+export const during = (book, run) => ({ ...book, taming: run.taming, tamed: run.tamed, scars: run.scars, stash: run.stash, bonus: 0 });
 
 /** A run that is over goes in the book. Returns { book, news } with news = { exp, levels: [{ level, power }] }. */
 export function record(before, run, roll) {
   const book = structuredClone(during(before, run));
-  book.went[run.hero] = run.end;
+  book.went[run.hero] = run.saved ? 'saved' : run.end;
   book.bonus = run.bonus ?? 0;
-  book.rows.push({ hero: run.hero, end: run.end, haul: run.end === 'lost' ? run.lost ?? {} : run.haul, cleared: run.cleared, wins: run.wins, top: Math.min(LEVELS, run.level) });
+  book.rows.push({ hero: run.hero, end: run.saved ? 'saved' : run.end, haul: run.end === 'lost' && !run.saved ? run.lost ?? {} : run.haul, cleared: run.cleared, wins: run.wins, top: Math.min(LEVELS, run.level) });
   book.haul = add(book.haul, run.haul);
   const { records } = book;
   records.climbs += 1;

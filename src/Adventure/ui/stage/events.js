@@ -14,7 +14,7 @@ import { turned } from './metal.js';
 
 const SOURCES = { badge: badgeArt, item: itemArt, folk: folkArt, enemy: tokenArt };
 export const pictureOf = ({ art: [where, id] }) => SOURCES[where](id);
-const COLORS = { passive: { A: [0.45, 1, 0.12], B: [0.6, 1, 0.45], C: [0.66, 0.28, 1] }, find: [0.45, 1, 0.12], plants: [0.6, 1, 0.3], dare: [0.5, 1, 0.2], seed: [1, 0.4, 0.2], poacher: [1, 0.35, 0.15], elemental: [0.6, 1, 0.2], season: [1, 0.8, 0.3], nose: [1, 0.8, 0.3], coin: [1, 0.8, 0.3], cultivate: [1, 0.35, 0.45], whirl: [0.5, 0.75, 1], shell: [0.5, 1, 0.5] };
+const COLORS = { passive: { A: [0.45, 1, 0.12], B: [0.6, 1, 0.45], C: [0.66, 0.28, 1] }, find: [0.45, 1, 0.12], plants: [0.6, 1, 0.3], dare: [0.5, 1, 0.2], seed: [1, 0.4, 0.2], poacher: [1, 0.35, 0.15], elemental: [0.6, 1, 0.2], season: [1, 0.8, 0.3], coin: [1, 0.8, 0.3], cultivate: [1, 0.35, 0.45], whirl: [0.5, 0.75, 1], shell: [0.5, 1, 0.5] };
 const GIFT = { luck: 'luck', toxicNext: null, immune: null, vaccine: null, shuffle: 'random_zone', abnormal: 'more_difficult', wax: 'fishing', fish: 'fishing', mustFight: 'fight', prize: 'chest', nextTreasure: null };
 
 const SAFE = { medal: 'slate', heart: true };
@@ -65,6 +65,9 @@ export function makeEvents({ spot, things, metal, numbers, side, rim, picture, v
     if (sides === 2) metal.coin({ view: view(), x, y: y - high, radius: size, turn: turned({ turn: spin, lean: 0.5 * air, rock: e >= 1 ? 0.18 * Math.exp(-(t - falls) / 120) : 0, round: t / 40 }), front: side(isHit ? up : down), back: side(isHit ? down : up), rim: rim(), hot: isHit ? glow : 0, hotColor: color });
     else metal.die({ view: view(), x, y: y - high, radius: size, sides, turn: turned({ turn: spin, lean: 0.8 }), value, numbers: numbers(sides), ink: [0.15, 0.06, 0.02], body: isHit ? [0.92, 0.84, 0.68].map((c, k) => mix(c, color[k], 0.6 * glow)) : [0.80, 0.73, 0.58] });
   }
+
+  /** Rings on the water, further and further out. */
+  const rings = (land, radius, e) => { if (e > 0 && e < 1) spot({ x: land.x, y: land.y + radius * 0.2, w: radius * (0.7 + 1.5 * e), h: radius * (0.35 + 0.7 * e), color: [0.5, 0.95, 0.9].map((c) => c * 0.7 * (1 - e)), shape: 2, soft: 0.12, add: true }); };
 
   /** What has to be drawn over the map in this moment. */
   function draw({ beat, t, ms, hero, land, radius, zone, time, before }) {
@@ -121,19 +124,30 @@ export function makeEvents({ spot, things, metal, numbers, side, rim, picture, v
     if (type === 'gift') {
       const id = GIFT[beat.what];
       const m = ease(0, 0.4, p);
-      if (beat.what === 'ally') show({ art: ['folk', beat.id], size: 120, stands: true }, { x: mix(land.x, hero.x - 60, ease(0.3, 1, p)), y: mix(land.y, hero.y - 44, ease(0.3, 1, p)) }, 1, time);
+      if (beat.what === 'potion') show({ art: ['item', `potion_${beat.id}`], size: 104 }, { x: mix(land.x, hero.x, ease(0.55, 1, p) * 0.8), y: mix(land.y, hero.y - hero.h * 0.5, ease(0.55, 1, p) * 0.8) }, m, time, 1 - 0.5 * ease(0.6, 1, p));
+      else if (beat.what === 'ally') show({ art: ['folk', beat.id], size: 120, stands: true }, { x: mix(land.x, hero.x - 60, ease(0.3, 1, p)), y: mix(land.y, hero.y - 44, ease(0.3, 1, p)) }, 1, time);
       else if (id) show({ art: ['badge', id], size: 116 }, { x: mix(land.x, hero.x, ease(0.55, 1, p) * 0.8), y: mix(land.y, hero.y - hero.h * 0.5, ease(0.55, 1, p) * 0.8) }, m, time, 1 - 0.5 * ease(0.6, 1, p));
       else if (beat.what === 'toxicNext') EFFECTS.toxic(tools, { p, from: you, to: you, time });
       else { const g = Math.sin(Math.PI * p); spot({ x: hero.x, y: hero.y - hero.h * 0.5, w: hero.h * 0.85, color: [0.9 * g, 0.8 * g, 0.4 * g], add: true }); }
     }
     if (type === 'cast') {
-      // The line goes out, the die falls, and then you see what is on the hook.
-      const many = beat.dice.length;
-      beat.dice.forEach((value, i) => die({ sides: 20, value, need: value === Math.max(...beat.dice) ? 20 : 0, why: 'whirl' }, { x: land.x + (i - (many - 1) / 2) * radius * 1.35, y: land.y - radius * 0.5 }, radius * 0.9, t - i * 120, ms * 0.72, zone, time));
-      const up = ease(0.62, 0.82, p);
-      for (let i = 0; i < 3; i += 1) { const e = clamp(p * 1.7 - i * 0.24); if (e < 1) spot({ x: land.x, y: land.y + radius * 0.72, w: radius * 1.5 * e, h: radius * 0.6 * e, color: [0.5, 0.95, 0.9].map((c) => c * 0.7 * (1 - e)), shape: 2, soft: 0.12, add: true }); }
-      if (up && beat.caught && beat.caught !== 'monster') show({ art: ['item', beat.caught], size: 128 }, { x: land.x, y: land.y + radius * 0.66 }, up, time);
-      if (up && beat.caught === 'monster') things([{ piece: 'fish', flat: true, x: land.x, y: land.y + radius * 0.4, w: radius * 3 * up, h: radius * 3 * up, tone: [0.4, 0.5, 0.6, 0.9 * up] }]);
+      // It pulls, and what it comes to shows at the end: out of the water, or gone.
+      const over = ease(0.82, 1, p);
+      const pull = Math.sin(t * 0.021) * 7 * (1 - over) * ease(0, 0.1, p);
+      rings(land, radius, (p * 2.2) % 1);
+      show({ art: ['item', beat.fish], size: 168 }, { x: land.x + pull, y: land.y + (beat.end === 'snapped' ? over * 44 : beat.end === 'caught' ? -over * 26 : 0) }, beat.end === 'snapped' ? 1 - over : 1, time, 1 + (beat.end === 'caught' ? 0.2 * over : 0));
+    }
+    if (type === 'bait') {
+      // The line goes out, and something comes up out of the dark.
+      rings(land, radius, clamp(p * 1.5));
+      rings(land, radius, clamp(p * 1.5 - 0.35));
+      const up = ease(0.62, 0.86, p);
+      if (up) show({ art: ['item', beat.fish], size: 168 }, { x: land.x, y: land.y + (1 - up) * 30 }, up, time);
+    }
+    if (type === 'knack') {
+      const m = Math.sin(Math.PI * clamp(p * 1.04));
+      show({ art: ['folk', beat.id], size: 150, stands: true }, { x: land.x - radius * 0.8, y: land.y }, ease(0, 0.2, p) * (1 - ease(0.9, 1, p)), time);
+      show({ art: ['item', ITEMS[beat.item].art], size: 100 }, { x: land.x + radius * 0.8, y: land.y }, m, time);
     }
     if (type === 'felled') {
       const { src, wide, high, turned: isTurned } = enemyArt(beat.enemy);

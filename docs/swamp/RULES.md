@@ -1,6 +1,7 @@
 # The Swamp: every table from Little Guys 4.0
 
 Made by a script from `Little Guys 4.0.xlsx` (28 December 2026), so the numbers are exactly the sheet's. Text in the tables is the sheet's own wording.
+The last three parts (the fight of no zone, allies, fishing) were added on 29 December: they are on other tabs of the sheet, and were missed at first.
 What we decide about unclear lines goes in `PLAN.md`, not here.
 
 A zone rolls **1d3** for Fight, Explore or Treasure. Then: **1d3** for which enemy, **1d6** for which Explore result, **1d6** for which Treasure.
@@ -412,3 +413,68 @@ Difficulty Curve: After every Zone 6 clear, increase difficulty by +1
 2. In Levels 4 and 5, Explore passives are rolled twice
 3. All enemies have +10 Power
 6. All enemies have +10 Power
+
+## Fights of no zone
+
+At the foot of the tab with the fights, without a name beside them. The picture of the second is the chest with teeth, so it is what the Mimic badge brings.
+
+| Who | Power | Hearts | Ability | Drop |
+|---|---|---|---|---|
+| Greywolf | 160 | 3 | Gain Adv if injured, Disadv if inflicted dmg last turn | 1d4 Tame Points for friendly Wildlife |
+| Mimic | 500 | 1 | *none* | *x3 Treasure for corresponding zone* |
+
+- Greywolf gains +5 Power each Defeat
+
+## Allies
+
+From the tab Allies. The names are those of the tab Upgrades, by the pictures. One of the ten has no name anywhere in the sheet.
+
+- **Belle**
+  - When selected as an ally, gives explorer a random Milk
+  - (Usable when Exploring a zone in the middle column) Regain 1 HP
+- **Cherry** (Fishing Expert)
+  - The first roll in zone 3-2 is always Explore. Gain +2 Fishing Attempts and +10 Power to a random Rod Roll
+- **Akiza** (Botany)
+  - Gain Advantage on the first quantity roll for obtaining a Flower each cycle
+  - Once per cycle, can choose reward to be a Flower Roll (if applicable)
+- **Averna** (Sigil Smithing)
+  - Gain Advantage on the first quantity roll when obtaining Sigils each cycle
+  - Once per cycle, mayt choose for Explore to be Sigil Dust, if possible
+- **Castalan** (Capitilism)
+  - Gain Advantage on the first quantity roll when obtaining Delc on a cycle
+  - Once per cycle, can choose for a treasure roll to reward Delc, when applicable
+- **Jinney** (Alchemy)
+  - A random Potion is supplied to the Explorer
+- **Angela** (Doctoring)
+  - If knocked out this cycle, may still Explore next cycle. When knocked out, lose 1 Treasure stack for each Level below where the target was Knocked Out
+  - Otherwise, may keep all obtained Treasures
+- **Cat Prince** (Fencing)
+  - Once per cycle, when rolling a loot, may decide to roll to a different loot
+- **The Explorer** (no name)
+  - Once per cycle, when Advancing, may choose the next zone
+- **Joyce** (Itinerary)
+  - Once per cycle, when Advancing, may choose to see the first two rolls of the next zone
+
+Jinney's potions:
+
+1. Rage: Gain +30 Power. Lasts only for one fight
+2. Protection: Prevent 1 dmg sustained outside of Combat
+3. Intuition: Use when Advancing. Select the zone
+4. Sensing: Reroll either the obtained Treasure or Quantity of Treasure
+5. Concealment: Reroll a "Fight" exploration roll
+
+## Fishing
+
+From the tab Fishing, the part "MAIEV SWAMP". The rod has five dice: 1d13, 1d45, 1d66, 1d101, 1d101. BREAK is 3 for every fish.
+The lure of the Swamp is the Maiev Bramblelure: A random dice this cast gets +8 to its Maximum
+
+| Bait Roll | Fish | HP | Dice | Passive |
+|---|---|---|---|---|
+| 0 | Goop Guppy | 6 | 1d60, 1d60, 1d80 | Doesn't lose health unless all three of its dice are beaten |
+| 30 | Goop Grooper | 8 | 1d60, 1d100 | Gains +2 HP for each 10 or below it rolls |
+| 50 | Toxic Trout | 10 | 1d50, 1d60, 1d80 | If dealt 3 dmg in a single cast, Fisherman gains Disadvantage next cast |
+| 65 | Poison Puffer | 5 | 1d80, 1d80 | If Break, next cast a random dice from Fisherman is negated |
+| 75 | Bramble Balloonfish | 6 | 1d80, 1d80, 1d80 | If Break, Fisherman must reroll next cast is Fish desires |
+| 85 | S.Bramble B.Fish | 7 | 1d80, 1d80, 1d80, 1d80 | If Break, Fisherman must reroll next cast is Fish desires |
+| 95 | Kankerous Koi | 2 | 1d690 | After encountering this Fish, can choose next Fish encounter |
+| 100 | Bramble Terror | 20 | 1d80, 1d80, 1d80, 1d80, 1d80 | HP carries over between Attempts If Break, Fisherman must reroll next cast is Fish desires |

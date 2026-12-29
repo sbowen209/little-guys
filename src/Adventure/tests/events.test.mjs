@@ -335,8 +335,8 @@ test('Mire Man: its Motes, or more of them out of the bog', () => {
 
 test('every question has words, and an answer for each option', () => {
   const asked = Object.values(EXPLORE).flat().flatMap(({ does }) => does).map(({ ask }) => ask).filter(Boolean);
-  // These four are asked by a special badge or in the clearing: see badges.test.mjs.
-  const others = ['ally', 'opponent', 'pick_treasure', 'riddle'];
+  // These are asked by a special badge, by an ally or at the lake: see badges.test.mjs and allies.test.mjs.
+  const others = ['ally', 'opponent', 'pick_treasure', 'riddle', 'steer', 'where', 'conceal', 'catch', 'call_fish'];
   assert.deepEqual([...new Set([...asked, 'dare_drop', ...others])].sort(), Object.keys(ASKS).sort());
   const run = { ...inZone('2A'), haul: { delc: 60, red_flower: 1, blue_flower: 1, mount_food: 1, pet_food: 1, motes: 4 } };
   for (const [kind, { title, says, options }] of Object.entries(ASKS).filter(([id]) => !others.includes(id))) {

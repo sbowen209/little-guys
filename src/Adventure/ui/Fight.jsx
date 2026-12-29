@@ -22,7 +22,9 @@ import { aloud, blows, shortName } from './words.js';
 
 /** The breath between two rounds. */
 const BREATH = 340;
-const HERO_CUTS = { last_stand: 'Last Stand', second_life: 'Second Life' };
+const HERO_CUTS = { last_stand: 'Last Stand', second_life: 'Second Life', rage_potion: 'Rage' };
+/** What you can do before the first blow, besides waiting for it. */
+const FIRST = { bloom: ['Draw the blade', 'green', 'Blade'], rage: ['Drink Rage', 'violet', 'Rage'] };
 /** An ability has one name, whichever of its dice is rolling. */
 const abilityOf = (why) => (why === 'overgrowth_heal' ? 'overgrowth' : why);
 
@@ -73,13 +75,14 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, r
 
   /** The last round of this fight. After an ambush the last round was somebody else's. */
   const isMine = isBlow(last?.choice) && last.before.wins === run.wins;
-  const round = isMine && (fight.round > 0 || last.choice === 'bloom') ? blows(last) : null;
+  const round = isMine && (fight.round > 0 || last.choice !== 'attack') ? blows(last) : null;
   const came = isBlow(last?.choice) && !isMine;
   const roll = scene ? scene.roll : round?.attack && lying(round.attack);
   const say = scene?.say || (scene ? '' : round ? round.lines.slice(-2).join(' ') : came ? blows(last).lines.at(-1) : `${name} attacks!`);
 
-  /** Gil may draw his blade first. That is a choice, so the fight waits for it. */
-  const canDraw = choices(run).includes('bloom');
+  /** Gil may draw his blade first, and anybody may drink a potion. That is a choice, so the fight waits for it. */
+  const first = choices(run).filter((choice) => FIRST[choice]);
+  const canDraw = first.length > 0;
   useEffect(() => {
     if (pace.byHand || moment || canDraw) return undefined;
     const timer = setTimeout(() => choose('attack'), (fight.round ? BREATH : OPENING) / pace.speed);
@@ -120,7 +123,7 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, r
           <p className="fi-say" key={say}>{say}</p>
         </Panel>
         <div className={`fi-hand${pace.byHand || canDraw ? '' : ' is-away'}`} aria-hidden={!pace.byHand && !canDraw}>
-          {canDraw && <Plaque color="green" size={isNarrow || isLow ? 18 : 22} aria-disabled={Boolean(moment)} onClick={() => choose('bloom')}>Draw the blade</Plaque>}
+          {first.map((choice) => <Plaque key={choice} color={FIRST[choice][1]} size={isNarrow || isLow ? 18 : 22} aria-disabled={Boolean(moment)} aria-label={FIRST[choice][0]} onClick={() => choose(choice)}>{FIRST[choice][isNarrow && first.length > 1 ? 2 : 0]}</Plaque>)}
           <Plaque color="red" size={isNarrow || isLow ? 22 : 28} className="is-main" tabIndex={pace.byHand || canDraw ? 0 : -1} aria-disabled={Boolean(moment)} onClick={() => choose('attack')}>Attack</Plaque>
         </div>
       </footer>

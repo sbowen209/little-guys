@@ -5,14 +5,15 @@
  * `cry` is for a few words over a fight instead of a card.
  */
 
-import { ALLIES } from '../data/allies.js';
+import { ALLIES, POTIONS } from '../data/allies.js';
 import { ASKS, TAMES, labelsOf } from '../data/asks.js';
 import { BADGES } from '../data/badges.js';
 import { FINDS, PASSIVES } from '../data/finds.js';
+import { fishOf } from '../data/fish.js';
 import { amount } from '../data/items.js';
 import { ZONE_NAMES } from '../data/swamp.js';
 import { HEROES, has } from '../data/heroes.js';
-import { TEMPLE, choices, levelAbove, mayAdvance, unseen } from '../rules/run.js';
+import { KINDS, TEMPLE, choices, levelAbove, mayAdvance, unseen } from '../rules/run.js';
 
 const WHAT = { fight: 'Fight', explore: 'Explore', treasure: 'Treasure' };
 const OUT = 'You are knocked out.';
@@ -46,8 +47,9 @@ export function blow(beat, name) {
     case 'lose':
       if (beat.item) return `${amount(beat.item, beat.n)} ${beat.n === 1 ? 'is' : 'are'} gone.`;
       if (beat.who === 'hero') return costsYou[beat.why](beat.n);
-      return `${{ gale: `The gale costs ${name} `, arrow: `An arrow costs ${name} `, bloom: `The thorns cost ${name} ` }[beat.why] ?? `${name} loses `}${hearts(beat.n)}.`;
+      return `${{ gale: `The gale costs ${name} `, bloom: `The thorns cost ${name} ` }[beat.why] ?? `${name} loses `}${hearts(beat.n)}.`;
     case 'gain': return beat.who === 'hero' ? 'You drink it in, and get a Heart back.' : helpsIt[beat.why](beat.n, name);
+    case 'strong': return `You drink it down: ${beat.power} more Power for this fight.`;
     case 'shell': return 'Your shell takes the blow, and breaks.';
     case 'bloom': return `${beat.value}${beat.bloomed ? ` and ${beat.bloomed} for the flower` : ''}: ${beat.hits ? 'the thorns go in.' : 'the blade finds nothing.'}`;
     case 'revive': return `You fall, and get up again: ${beat.n} Hearts, and ${beat.power} more Power.`;
@@ -80,7 +82,6 @@ const MISSES = {
   toxic: 'You hold out against the toxin.',
   leech: 'Not a drop this time.',
   gale: 'The wind does not rise.',
-  arrow: 'The arrow misses.',
 };
 /** What a chance says when it did not come up. When it did, the harm speaks for itself. */
 export const missed = (why) => MISSES[why];
@@ -139,7 +140,7 @@ const HARM = {
   coin: 'The coin falls against you, and it costs you ',
   riddle: 'Wrong. The Sphinx strikes once, and it costs you ',
 };
-const ESCAPES = { cultivate: null, whirl: null, shell: null, nose: null, coin: null, find: 'You walk into poison, but shake it off.', plants: null, dare: 'This time it does not burn.', poacher: 'Nobody comes back yet.', elemental: 'Nothing minds yet.', season: null, seed: null };
+const ESCAPES = { cultivate: null, whirl: null, shell: null, coin: null, find: 'You walk into poison, but shake it off.', plants: null, dare: 'This time it does not burn.', poacher: 'Nobody comes back yet.', elemental: 'Nothing minds yet.', season: null, seed: null };
 const GIFTS = {
   luck: () => 'You can roll once more whenever you like, but never to get out of a fight.',
   nextTreasure: () => null,
@@ -149,16 +150,26 @@ const GIFTS = {
   shuffle: () => 'The next zone on this level has three rolls you cannot know.',
   abnormal: () => null,
   wax: ({ n }) => `It adds ${n} the next time you fish.`,
-  fish: () => null,
   mustFight: () => 'You are rested. The next roll is a Fight.',
   prize: () => 'The temple keeps one prize more for you.',
   bloom: () => 'A flower opens where you stand.',
   ally: ({ id }) => `${ALLIES[id].name} comes along.`,
+  potion: ({ id }) => `A potion of ${POTIONS[id].name}. ${POTIONS[id].says}`,
   shell: () => 'Your shell has grown back.',
 };
 /** Nobody wants to read the same line twice. */
 const once = (list) => [...new Set(list)];
 const and = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
+
+/** One cast, in a line. */
+function pull({ fish, theirs, beaten, hurt, fed, broke, again, end }) {
+  const many = theirs.length;
+  const did = `${again ? 'It tangles your line, so you roll again. ' : ''}You beat ${many === 1 ? (beaten ? 'its die' : 'nothing') : beaten === many ? `all ${many} of its dice` : beaten ? `${beaten} of its ${many} dice` : `none of its ${many} dice`}`;
+  if (end === 'caught') return `${did}, and the ${fishOf(fish).name} is yours.`;
+  if (end === 'snapped') return `${did}. The line snaps, and it is gone.`;
+  const costs = [...(hurt ? [`it loses ${hurt} HP`] : beaten ? ['it does not tire'] : []), ...(fed ? [`gets ${fed} back`] : []), ...(broke ? [`the line takes ${broke === 1 ? 'a Break' : `${broke} Breaks`}`] : [])];
+  return `${did}: ${and(costs)}.`;
+}
 
 /** What one thing outside a fight says, or null. Loot has pictures, so it says nothing. */
 export function happening(beat, zone) {
@@ -177,14 +188,14 @@ export function happening(beat, zone) {
     case 'heal': {
       if (why === 'plants') return 'That one was sweet. You get a Heart.';
       if (why === 'badge') return `You get ${hearts(n)}.`;
-      if (why === 'ally') return n ? 'A song for the full clear, and you get a Heart back.' : null;
+      if (why === 'milk') return `Cold, and a little sweet. You get ${hearts(n)} back.`;
       if (why === 'home_water') return n ? `Home water. You get ${hearts(n)} back.` : 'Home water. Your Hearts were full.';
       if (why === 'rest') return n ? `You sleep, and get ${hearts(n)} back.` : 'You sleep, but your Hearts were full.';
       if (!n) return passive ? null : 'A safe place to rest, but your Hearts are full.';
       return passive ? 'It is calm here, and you get a Heart back.' : `A safe place to rest. You get ${hearts(n)} back.`;
     }
     case 'power': return n > 0 ? `You feel stronger: ${n} more Power for the rest of the cycle.` : `You feel weaker: ${-n} less Power for the rest of the cycle.`;
-    case 'safe': return why === 'scout' ? 'Your scout knows the safe way.' : why === 'skin' ? 'It does not get through your skin.' : passive || why === 'find' ? 'The poison cannot touch you.' : null;
+    case 'safe': return why === 'potion' ? 'The potion of Protection takes a Heart of it.' : why === 'skin' ? 'It does not get through your skin.' : passive || why === 'find' ? 'The poison cannot touch you.' : null;
     case 'lose': return `You lose ${amount(beat.item, n)}.`;
     case 'double': return `Your ${amount(beat.item, n)} ${n === 1 ? 'becomes' : 'become'} ${(n * 2).toLocaleString('en')}.`;
     case 'void': return `${amount(beat.item, n)}, but it slips through your fingers.`;
@@ -195,12 +206,10 @@ export function happening(beat, zone) {
       if (beat.done) return beat.id === 'lure' ? 'That was the last part. The lure is whole.' : `It trusts you now. The ${name} is yours.`;
       return `${beat.n} ${beat.n === 1 ? 'point' : 'points'}, and now ${beat.total} of ${need}.`;
     }
-    case 'foresee': return `In ${ZONE_NAMES[beat.zone[1]]}, level ${beat.zone[0]}, the first three rolls are known to you.`;
-    case 'cast': {
-      const best = Math.max(...beat.dice);
-      const total = beat.wax ? `${best} and ${beat.wax} for the wax` : `${best}`;
-      return beat.caught ? (beat.caught === 'monster' ? `${total}: the great one is on the line!` : `${total}: something bites.`) : `${total}: it gets away.`;
-    }
+    case 'foresee': return `${ZONE_NAMES[beat.zone[1]]}, level ${beat.zone[0]}: first ${beat.dice.map((die) => WHAT[KINDS[die - 1]]).join(', then ')}.`;
+    case 'knack': return `${ALLIES[beat.id].name} looks twice: ${beat.rolls.join(' or ')}, so ${Math.max(...beat.rolls)}.`;
+    case 'bait': return `${beat.value}${beat.wax ? ` and ${beat.wax} for the wax` : ''}: ${/^[AEIOU]/.test(fishOf(beat.fish).name) ? 'an' : 'a'} ${fishOf(beat.fish).name} bites.`;
+    case 'cast': return pull(beat);
     case 'felled': return `${shortName(beat.enemy)} falls without a fight.`;
     case 'solved': return beat.isRight ? 'Right. The Sphinx steps aside.' : null;
     case 'badge': return beat.away ? `On this level, ${BADGES[beat.id].name} lies in ${ZONE_NAMES[beat.place[1]]}.` : `${BADGES[beat.id].name}. ${BADGES[beat.id].says}`;
@@ -240,6 +249,9 @@ function folded(beats) {
 /** The same thing twice is one thing. */
 const sum = (beats) => { const all = []; for (const { type, item, n } of beats) if (type === 'loot') { const had = all.find((one) => one.item === item); if (had) had.n += n; else all.push({ item, n }); } return all; };
 
+const titleOf = (ask) => (ask.kind === 'catch' ? fishOf(ask.on.fish).name : ASKS[ask.kind].title);
+const BY_ALLY = { milk: 'Moo Moo Milk', tell: 'Joyce knows', fence: 'Another Treasure', sense: 'Another Treasure', sense_more: 'Treasure' };
+
 /** Everything but a round of a fight. */
 export function story({ choice, beats: all, before: was }) {
   if (choice === 'reroll' || choice === 'sacrifice') { const told = story({ choice: all[0].choice, beats: all.slice(1), before: was.undo.run }); return told && { ...told, lines: told.place ? told.lines : [choice === 'reroll' ? 'You try your luck once more.' : 'You pay with a Heart, and roll again.', ...told.lines] }; }
@@ -259,7 +271,7 @@ export function story({ choice, beats: all, before: was }) {
     const odd = entered.as ? ['Something is wrong here. This is no place for this level.'] : entered.slots?.some((what, i) => what !== ['fight', 'explore', 'treasure'][i]) ? [`Three rolls here: ${and(entered.slots.map((what) => WHAT[what]))}.`] : [];
     const met = beats.find(({ type }) => type === 'meet');
     if (met) return { cry: true, title: `${shortName(met.enemy)} attacks!`, lines: [], loot: [] };
-    return { place: true, title: `${ZONE_NAMES[entered.zone]}, level ${entered.level}`, lines: once([...carried, ...(odd.length ? odd : [PASSIVES[entered.zone].says]), ...beats.slice(beats.indexOf(entered) + 1).filter(({ type }) => type !== 'chance' && type !== 'find').map((beat) => happening(beat, entered.zone)).filter(Boolean)]), loot: sum(beats) };
+    return { place: true, title: `${ZONE_NAMES[entered.zone]}, level ${entered.level}`, lines: once([...carried, ...(odd.length ? odd : [PASSIVES[entered.zone].says]), ...(entered.known ? [`You know what comes: ${entered.known.map((what) => WHAT[what]).join(', then ')}.`] : []), ...beats.slice(beats.indexOf(entered) + 1).filter(({ type }) => type !== 'chance' && type !== 'find').map((beat) => happening(beat, entered.zone)).filter(Boolean)]), loot: sum(beats) };
   }
   const { zone } = before;
   const land = beats.find(({ type }) => type === 'land');
@@ -271,7 +283,7 @@ export function story({ choice, beats: all, before: was }) {
   if (cleared && land && !found.length) return { badge: 'clear', place: true, title: 'Zone clear', lines: [`You rolled ${WHAT[land.what]} again, so there is nothing new here.`], loot: [] };
 
   const loot = sum(beats);
-  const lines = [];
+  const lines = choice === 'let_go' ? ['You let it go.'] : [];
   for (const beat of beats) {
     if (beat.type === 'find' && beat.what === 'explore') { const says = saysOf(beat); if (says) lines.push(says); }
     if (beat.type === 'find' && beat.what === 'treasure') { const { says, does } = FINDS.treasure[beat.place][beat.pick - 1]; if (says) lines.push(says); else if (!does.length) lines.push(beat.how ? 'Nothing at all.' : 'There is nothing here.'); }
@@ -281,18 +293,18 @@ export function story({ choice, beats: all, before: was }) {
   }
   if (beats.at(-1)?.type === 'end') { const { how, why: reason } = beats.at(-1); if (how === 'lost') lines.push(OUT); else if (reason === 'detour') lines.push('You take the long way home, with everything you found.'); }
   if (cleared) lines.push('That was all three: a full clear.');
-  const title = land ? WHAT[land.what] : before.ask ? (before.ask.kind === 'ally' ? 'The clearing' : ASKS[before.ask.kind].title) : 'Trader';
+  const title = land ? WHAT[land.what] : before.ask ? (before.ask.kind === 'ally' ? 'The clearing' : titleOf(before.ask)) : BY_ALLY[choice] ?? 'Trader';
   return { badge: land?.what, title, lines: once(lines), loot };
 }
 
 /** A question that waits for an answer. `last` tells what happened just before it. */
 export function question(run, last) {
-  const { title, says } = ASKS[run.ask.kind];
+  const { says } = ASKS[run.ask.kind];
   const labels = labelsOf(run.ask, run);
   const told = last && !last.before.fight ? story(last) : null;
   // The question says what this is. From before it, only harm and gain are worth a line.
   const quiet = [...Object.values(PASSIVE_LINES).map(({ miss }) => miss), ...(last?.beats ?? []).filter(({ type }) => type === 'find').map(saysOf)];
   const just = told && !told.place && !told.cry ? told.lines.filter((line) => !quiet.includes(line)).slice(-1) : [];
   const stack = run.ask.kind === 'season' ? [`${amount(run.ask.stacks[run.ask.at], run.haul[run.ask.stacks[run.ask.at]])}: double or nothing?`] : [];
-  return { title, lines: [...just, ...stack, ...(run.ask.kind === 'season' && last?.before.ask ? [] : [says(run.ask, run, choices(run))].flat())], loot: told?.loot ?? [], labelOf: (id) => labels[id] };
+  return { title: titleOf(run.ask), lines: [...just, ...stack, ...(run.ask.kind === 'season' && last?.before.ask ? [] : [says(run.ask, run, choices(run))].flat())], loot: told?.loot ?? [], labelOf: (id) => labels[id] };
 }

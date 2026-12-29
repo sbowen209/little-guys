@@ -8,6 +8,7 @@ import { TAMES } from '../data/asks.js';
 import { MOST } from '../data/difficulty.js';
 import { HEROES } from '../data/heroes.js';
 import { ITEMS } from '../data/items.js';
+import { FISH } from '../data/fish.js';
 import { HERO_IDS, newBook } from '../rules/book.js';
 import { TEMPLE, newRun } from '../rules/run.js';
 
@@ -15,8 +16,11 @@ const kindOf = (value) => (Array.isArray(value) ? 'list' : value === null ? 'not
 const isObject = (value) => kindOf(value) === 'object';
 const some = (value, keep) => (isObject(value) ? Object.fromEntries(Object.entries(value).filter(([key, one]) => keep(key, one))) : {});
 const isCount = (n) => Number.isFinite(n) && n > 0;
+/** The fish had names of our own before the sheet's were found. From small to large they are the same eight. */
+const RENAMED = Object.fromEntries(['mirepan', 'amber', 'cod', 'char', 'silver', 'pike', 'bog', 'night'].map((old, i) => [`fish_${old}`, FISH[i].id]));
+const renamed = (haul) => { if (!isObject(haul) || !Object.keys(haul).some((id) => RENAMED[id])) return haul; const all = {}; for (const [id, n] of Object.entries(haul)) all[RENAMED[id] ?? id] = (all[RENAMED[id] ?? id] ?? 0) + n; return all; };
 /** A haul with nothing in it but what the game knows. */
-const things = (haul) => some(haul, (id, n) => Object.hasOwn(ITEMS, id) && isCount(n));
+const things = (haul) => some(renamed(haul), (id, n) => Object.hasOwn(ITEMS, id) && isCount(n));
 /** Everything `fresh` has, with what was stored wherever that is of the same kind. Where fresh has nothing, whatever was stored is right. */
 const like = (fresh, stored) => ({ ...stored, ...Object.fromEntries(Object.entries(fresh).map(([key, value]) => [key, stored[key] !== undefined && (value === null || kindOf(stored[key]) === kindOf(value)) ? stored[key] : value])) });
 
@@ -43,7 +47,7 @@ export function mendBook(stored) {
   return {
     ...book, heroes, difficulty,
     chosen: Math.min(difficulty, Math.max(0, Math.floor(book.chosen) || 0)),
-    went: some(book.went, (id, how) => isHero(id) && ['home', 'lost', 'temple'].includes(how)),
+    went: some(book.went, (id, how) => isHero(id) && ['home', 'lost', 'temple', 'saved'].includes(how)),
     out: book.out.filter(isHero),
     rows: book.rows.filter((row) => isObject(row) && isHero(row.hero)).map((row) => ({ top: 0, wins: 0, ...row, haul: things(row.haul), cleared: isObject(row.cleared) ? row.cleared : {} })),
     haul: things(book.haul),

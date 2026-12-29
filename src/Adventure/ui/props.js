@@ -7,6 +7,7 @@
 import { TAMES } from '../data/asks.js';
 import { extraPower } from '../data/difficulty.js';
 import { FINDS } from '../data/finds.js';
+import { FISH } from '../data/fish.js';
 import { ITEMS } from '../data/items.js';
 import { FIGHTS } from '../data/swamp.js';
 import { SWAPS } from '../rules/events.js';
@@ -21,6 +22,7 @@ export const ASK_PICTURES = {
   seed: thing('red_seed', 92), trader: folk('trader', 142), fork: badge('explore'), entropy: enemy('entropy_elemental', 176), prepare: thing('heart', 116), detour: thing('heart', 116),
   stash: folk('chest', 128), final_battle: folk('figure', 158), season: badge('double_treasure'), dare_drop: thing('motes', 112),
   riddle: folk('sphinx', 176), pick_treasure: folk('chest', 128), opponent: null, ally: null,
+  steer: null, where: badge('explore'), conceal: badge('fight'), call_fish: thing('kankerous_koi', 150),
 };
 
 const GIFTS = { luck: badge('luck'), toxicNext: thing('toxic_sludge', 124), immune: thing('poison_thistlevine', 122), vaccine: thing('toxic_thistlevine', 122), shuffle: badge('random_zone'), abnormal: badge('more_difficult'), wax: badge('fishing'), fish: badge('fishing') };
@@ -53,6 +55,8 @@ export const hasPicture = (find) => Boolean(findPicture(find));
 /** What stands on the map while nothing moves: what is asked, or what was found last if there is no loot to show. */
 export function standingPicture(run, last) {
   if (run.ask?.kind === 'season') return thing(ITEMS[run.ask.stacks[run.ask.at]].art, 124);
+  if (run.ask?.kind === 'catch') return thing(run.ask.on.fish, 168);
+  if (run.ask?.kind === 'steer') return run.ask.what === 'treasure' ? folk('chest', 128) : badge('explore');
   if (run.ask) return ASK_PICTURES[run.ask.kind];
   const find = last?.beats.findLast(({ type }) => type === 'find');
   if (!find || last.beats.some(({ type }) => type === 'loot' || type === 'enter')) return null;
@@ -76,6 +80,10 @@ export function cardOf(choice, { ask, haul, difficulty }) {
     if (does[0]?.toxicNext) return { pictures: [itemPicture('toxic_sludge')] };
     return { pictures: does.flatMap(({ loot, oneOf }) => (oneOf ?? [loot]).map(itemPicture)) };
   }
+  if (ask.kind === 'steer' && at) return { pictures: FINDS[ask.what][ask.place][at - 1].does.flatMap(({ loot, oneOf }) => (oneOf ?? [loot]).map(itemPicture)) };
+  if (ask.kind === 'steer') return { pictures: [ask.what === 'treasure' ? ['folk', 'chest'] : ['badge', 'explore']] };
+  if (ask.kind === 'where' && choice !== 'leave') return { pictures: [['zone', choice.slice(3)]], isMap: true };
+  if (ask.kind === 'call_fish') return { pictures: [itemPicture(FISH[at].id)] };
   if (ask.kind === 'trader' && choice === 'buy') return { pictures: [['folk', 'chest']] };
   if (ask.kind === 'trader' && SWAPS[choice]) return { pictures: SWAPS[choice].map(itemPicture), becomes: true, count: haul[SWAPS[choice][0]] };
   return null;

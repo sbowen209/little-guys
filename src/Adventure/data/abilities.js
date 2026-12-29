@@ -7,7 +7,7 @@
 const NAMES = {
   poison: 'Poison', first_strike: 'First Strike', wither: 'Wither', vulnerable: 'Expose', rage: 'Rage', ambush: 'Not Alone', toxic: 'Toxic', regrow: 'Regrowth',
   heavy: 'Crushing Blow', thorns: 'Thorns', acid: 'Burning Blood', backlash: 'Burst', brambles: 'Brambles', sap: 'Power Drain', last_breath: 'Last Breath',
-  rise: 'Rise Again', plague: 'Plague', chaos: 'Chaos', overgrowth: 'Overgrowth',
+  rise: 'Rise Again', plague: 'Plague', chaos: 'Chaos', overgrowth: 'Overgrowth', none: 'No Tricks',
 };
 
 const SAYS = {
@@ -32,8 +32,10 @@ const SAYS = {
   plague: () => 'When it falls you turn Toxic, and a Viralphage from the level below attacks.',
   chaos: () => 'After each round, each of your Hearts is lost 1 time in 8.',
   overgrowth: () => 'After each round, 1 time in 4 it gets a Heart back, and 1 time in 4 you lose one.',
+  none: () => 'Only a great many teeth.',
 };
 
-export const ABILITY_IDS = Object.keys(SAYS);
+/** All that do something. */
+export const ABILITY_IDS = Object.keys(SAYS).filter((id) => id !== 'none');
 export const says = (ability) => SAYS[ability.id](ability);
 export const nameOf = (id) => NAMES[id];

@@ -7,6 +7,8 @@
  */
 
 import { ALLIES } from './allies.js';
+import { FISH, fishOf } from './fish.js';
+import { ZONE_NAMES } from './swamp.js';
 import { RIDDLES } from './badges.js';
 import { FINDS } from './finds.js';
 import { ITEMS } from './items.js';
@@ -41,6 +43,31 @@ export const ASKS = {
     title: "The Sphinx's riddle",
     says: ({ at }) => RIDDLES[at][0],
     options: ({ at, order }) => Object.fromEntries(order.map((which, i) => [`answer_${i}`, RIDDLES[at][which + 1]])),
+  },
+  steer: {
+    title: 'You have a say',
+    says: ({ what }, { ally }) => `${ALLIES[ally].name} can decide what this ${what === 'treasure' ? 'Treasure' : 'Explore'} is, once in this run. Or let the die decide.`,
+    options: ({ what, place, picks }) => ({ ...Object.fromEntries(picks.map((at) => [`steer_${at}`, inWords(FINDS[what][place][at - 1])])), steer_0: 'Roll for it' }),
+  },
+  where: {
+    title: 'Where to?',
+    says: ({ by }) => (by === 'potion' ? 'The potion shows you the way. Choose the next zone.' : 'The Explorer knows every path. Choose the next zone, once in this run.'),
+    options: ({ ways }) => ({ ...Object.fromEntries(ways.map((id) => [`to_${id}`, `${ZONE_NAMES[id[1]]} ${id[0]}`])), leave: 'Not yet' }),
+  },
+  conceal: {
+    title: 'It has not seen you',
+    says: () => 'With the potion of Concealment you can slip away, and roll again.',
+    options: { slip: 'Slip away', face: 'Fight it' },
+  },
+  catch: {
+    title: 'On the line',
+    says: ({ on }) => fishOf(on.fish).says,
+    options: { cast: 'Pull', let_go: 'Let it go' },
+  },
+  call_fish: {
+    title: 'The Koi remembers you',
+    says: () => 'You choose which fish comes next.',
+    options: () => Object.fromEntries(FISH.map(({ name }, i) => [`fish_${i}`, name])),
   },
   bandits: {
     title: 'Bandit outpost',
@@ -131,7 +158,7 @@ export const TAMES = {
   mire_mantis: { name: 'Mire Mantis', need: 12, art: 'mantis' },
   viralmander: { name: 'Viralmander', need: 12, art: 'viralmander' },
   bramble_terrorhound: { name: 'Bramble Terrorhound', need: 20, art: 'bramble_terrorhound' },
-  lure: { name: 'Fishing Lure', need: 10, art: null },
+  lure: { name: 'Maiev Bramblelure', need: 10, art: null },
 };
 
 /** What can be answered, with its words: { id: label } */

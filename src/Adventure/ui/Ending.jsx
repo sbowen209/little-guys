@@ -1,3 +1,4 @@
+import { ALLIES } from '../data/allies.js';
 import { saysAt } from '../data/difficulty.js';
 import { HEROES } from '../data/heroes.js';
 import { Carved, Panel, Plaque } from './kit/Kit.jsx';
@@ -10,6 +11,7 @@ const ENDS = {
   home: { title: 'Home safe', tone: 'gold', text: (name) => `${name} turns back while the going is good, and keeps everything.` },
   catastrophe: { title: 'Swept away', tone: 'gold', text: (name) => `The swamp rises and carries ${name} home, with everything found so far.` },
   detour: { title: 'Home safe', tone: 'gold', text: (name, run) => `${name} takes the detour home. Whoever climbs next starts with ${run.bonus} more ${run.bonus === 1 ? 'Heart' : 'Hearts'}.` },
+  saved: { title: 'Carried home', tone: 'red', text: (name, run) => `${name} is knocked out, but ${ALLIES[run.ally].name} was there. Most of the haul is safe, and ${name} climbs again in the next cycle.` },
   lost: { title: 'Knocked out', tone: 'red', text: (name) => `${name} is out for the next cycle, and the haul is lost to the Swamp.` },
 };
 
@@ -17,9 +19,11 @@ const ENDS = {
 export default function Ending({ run, last, moment, onAgain, onBack }) {
   const { isNarrow, isLow } = useScreen();
   if (moment) return null;
-  const { title, tone, text } = ENDS[run.why ?? run.end];
+  const { title, tone, text } = ENDS[run.saved ? 'saved' : run.why ?? run.end];
   const how = run.end === 'lost' && last ? defeat(last) : null;
-  const haul = Object.entries((run.end === 'lost' ? run.lost : run.haul) ?? {});
+  const isAllLost = run.end === 'lost' && !run.saved;
+  const haul = Object.entries((isAllLost ? run.lost : run.haul) ?? {});
+  const left = run.saved ? Object.entries(run.lost ?? {}) : [];
   const zones = Object.keys(run.cleared).length;
   return (
     <div className={`en-page is-${run.end}`}>
@@ -27,7 +31,8 @@ export default function Ending({ run, last, moment, onAgain, onBack }) {
       <Panel>
         <p>{text(HEROES[run.hero].name, run)}</p>
         {how && <p className="is-note">{how}</p>}
-        {haul.length > 0 && <Loot entries={haul} words crossed={run.end === 'lost'} />}
+        {haul.length > 0 && <Loot entries={haul} words crossed={isAllLost} />}
+        {left.length > 0 && <Loot entries={left} words crossed />}
         {run.news?.levels.map(({ level, power }) => <p key={level} className="en-level">Level {level}, and {power} more Power!</p>)}
         {run.news?.difficulty && <p className="en-harder"><b>Difficulty {run.news.difficulty} is open.</b> {saysAt(run.news.difficulty)}</p>}
         <p><b>{zones}</b> {zones === 1 ? 'zone' : 'zones'} cleared, <b>{run.wins}</b> {run.wins === 1 ? 'fight' : 'fights'} won.</p>

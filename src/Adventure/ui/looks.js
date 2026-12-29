@@ -26,18 +26,20 @@ export const LOOKS = {
   plague: look('#c86bff', 'violet'),
   chaos: look('#d4ff3c', 'green'),
   overgrowth: look('#5fc94e', 'green'),
+  none: look('#d9b47c', 'slate'),
 };
 
 /** The same for what a hero can do. */
 export const HERO_LOOKS = {
   leech: look('#ff2a48', 'red'), sacrifice: look('#ff2a48', 'red'), last_stand: look('#ff5030', 'red'), cultivate: look('#ff8a9a', 'green'), bloom: look('#ff3a34', 'red'),
   gale: look('#9ccaff', 'blue'), whirl: look('#9ccaff', 'blue'), thick_skin: look('#7be07a', 'green'), home_water: look('#7fe6e0', 'blue'), shell: look('#8dff92', 'green'),
-  arrow: look('#ffe2a0', 'gold'), second_life: look('#ffc04a', 'gold'), proud: look('#ffc04a', 'gold'), climber: look('#ffc04a', 'gold'),
+  second_life: look('#ffc04a', 'gold'), proud: look('#ffc04a', 'gold'), climber: look('#ffc04a', 'gold'),
 };
 
 /** Drawn on 24 by 24, as lines. */
 export const ICONS = {
   poison: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9.300 14.300a2.800 2.800 0 0 0 2.700 2.700',
+  none: 'M3 7c6-2.500 12-2.500 18 0M3 17c6 2.500 12 2.500 18 0M5 7.500l2 5 2.500-5.800M9.500 6.700L12 12.500l2.500-5.800M14.500 6.700l2.500 5.800 2-5M6.500 17.500l2.200-4 2 4.500M10.700 18l2.300-4.500 2 4.500',
   first_strike: 'M4 15L14 5M8.500 5H14v5.500M10 20.500l10-10M14.500 10.500H20V16',
   wither: 'M8 21c-.5-7 1-11 6-12.500M16.800 11.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18.500 15.500l1 2.500M14.500 14.500v2.500M8 15c-2-.3-3.500-1.500-4-3.500',
   vulnerable: 'M12 3l7 2.700V11c0 5-3 8-7 10-4-2-7-5-7-10V5.700zM12 3.500L10 9l4 3-3 4 1 4.500',
