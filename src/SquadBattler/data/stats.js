@@ -16,12 +16,13 @@ const pet = (power, hp, atk, physDef, affDef, spc, growth = 1) => ({ power, stat
 
 /**
  * The Little Guys (heroes.js). A team with one wins about 9 in 10 of its fights against pets, so their power is far off the
- * scale of 10. They are measured apart, with tests/heroes.mjs. How much a level gives them has not been measured.
+ * scale of 10. They are measured apart, with tests/heroes.mjs. How much a level gives them has not been measured. The owner gave both 50% more Health
+ * after that (29 December 2026), and wants no measuring for it.
  */
 export const HERO_STATS = {
   /*          power  health attack phys.  aff.   charge */
-  shiva: pet(15,     440,  143,  95,  81, 31),
-  garou: pet(15,     500,  103,  101, 87, 27),
+  shiva: pet(15,     660,  143,  95,  81, 31),
+  garou: pet(15,     750,  103,  101, 87, 27),
 };
 
 /** What Lovey and Dovey should each be worth side by side: D tier apart, C tier together. */

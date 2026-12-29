@@ -1736,7 +1736,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   return {
     seed, winner, rounds: round, actions, beats, puddles,
     /** How everyone came out of it, for a next fight. */
-    after: units.filter((u) => !u.owner && !u.decoy).map((u) => ({ id: u.id, side: u.side, cell: u.cell, alive: u.alive, hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge, status: u.status, memo: u.memo, raised: u.raised ?? [] })),
+    after: units.filter((u) => !u.owner && !u.decoy).map((u) => ({ id: u.id, side: u.side, cell: u.cell, alive: u.alive, ...(u.egg && { egg: true }), hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge, status: u.status, memo: u.memo, raised: u.raised ?? [] })),
     stats: units.filter(isPet).map((u) => ({
       uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, alive: u.alive, hp: u.hp, maxHp: u.maxHp, ...u.stats,
     })),

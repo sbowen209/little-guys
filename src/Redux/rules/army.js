@@ -120,11 +120,12 @@ export const slotOf = (member, gifts = {}) => ({
 export const comeOut = (army, after) => army.map((member) => {
   const now = after.find(({ side, id }) => side === 0 && id === member.id);
   if (!now) return member;
-  if (!now.alive) return { ...member, alive: false, hp: 0, shield: 0, charge: 0, status: {} };
+  // Whoever is still an egg when it is over hatches after all, with 1 health as in a fight (the owner, 29 December 2026).
+  if (!now.alive && !now.egg) return { ...member, alive: false, hp: 0, shield: 0, charge: 0, status: {} };
   const falls = now.memo.falls ?? 0;
   const raised = now.raised ?? [];
   const next = { ...member, falls: unitDef(member.id).hero ? falls : 0, ended: now.cell, shield: now.shield ?? 0, charge: Math.floor(now.charge), raised, status: lasting(now.status, raised) };
-  return { ...next, hp: Math.min(now.hp, fullOf(next)) };
+  return { ...next, hp: Math.max(1, Math.min(now.hp, fullOf(next))) };
 });
 
 export const heal = (member, share) => (member.alive ? { ...member, hp: Math.min(fullOf(member), healthOf(member) + Math.round(fullOf(member) * share)) } : member);

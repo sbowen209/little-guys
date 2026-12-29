@@ -52,7 +52,7 @@ The owner's own:
   A cleanse takes off debuffs only. **Mine:** Celery's tantrum ends with the fight, because it hurts as much as it helps. At the end of a full run Honey has 6 stacks in the middle case, and 28 at the most seen.
 - **Bog Bug** sips instead of attacking, a third of the time, leaning over until its sucker is in a pool. A full special still comes first, and so does a taunt.
 - **Brambles** have 40 health, 20 more a level. "Low-" damage is 60 Attack (it was 88). **Mine.**
-- **Sprinkles**: she hatched in a random free cell without anybody looking whether there was a puddle. Now it goes off. **She has 1 health then, so it is always the end of her**: 118 of 688 hatchings in fights that played themselves, 17%. To be decided whether that is what is wanted.
+- **Sprinkles**: she hatched in a random free cell without anybody looking whether there was a puddle. Now it goes off. **She has 1 health then, so it is always the end of her**: 118 of 688 hatchings in fights that played themselves, 17%. That is how the owner wants it, see below.
 - **Treasure cards** show what they hold as they turn over. **The chest** faces your army, closed and open.
 - **The Immunity Plant** clears Poison and Toxic too.
 - **Supports** have a height of their own. "Otto" is Cherry, who is an otter: she is the smallest, and Averna the tallest. **The numbers are mine** (`size` in `src/Redux/data/things.js`).
@@ -73,7 +73,10 @@ The owner's own:
 | Shiva reaches the end of the beta | 58% | 75% |
 | Garou reaches the end of the beta | 48% | 73% |
 
-**Open**: what is to happen to Sprinkles in a puddle; and that a fight won while she is still an egg loses her for the run (27 of 8,250 fights).
+**Decided after that** (the owner: "1 yes 2 yes. give garou and shiva 50% more health")
+1. A puddle does knock Sprinkles out when she hatches in one.
+2. She survives a fight that is won while she is still an egg. She goes on with 1 health, as when she hatches in a fight. **Mine:** the same after plants knocked her out, which is no fight.
+- **Shiva has 660 Health at level 1 and Garou 750** (it was 440 and 500), so 871 and 990 at their level here. In runs that played themselves Shiva now reaches the end of the beta 83% of the time (75% before) and Garou 81% (73%). A hard fight on level 2 is won 93% of the time.
 
 ## 29 December 2026, the first evening it was online
 

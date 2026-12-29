@@ -241,6 +241,24 @@ test('health, shields, debuffs, buffs and special charge go along to the next fi
   assert.deepEqual([scratched.shield, scratched.hp], [0, 110 - Math.round(fullOf(fuzzy) * 0.05)]);
 });
 
+test('Sprinkles survives a fight that is won while she is an egg, and one that is over for good is gone', () => {
+  let eggs = 0;
+  for (let seed = 1; seed < 900 && eggs < 8; seed += 1) {
+    const cells = { 8: 'shiva', 7: 'birthday_phoenix', 9: 'fuzzy' };
+    const start = { ...runWith('belle', { zone: 2, phase: 'zone', next: 3 }), army: muster(cells, 'shiva', 5).map((member) => (member.id === 'birthday_phoenix' ? { ...member, hp: 1 } : member)), here: { kind: 'combat', stage: 'setup', gifts: {}, against: {}, puddles: [], ground: 'poison', foes: [{ id: 'bramble_elemental', cell: 8, level: 1 }] } };
+    const { run, show } = act(start, 'fight', { seed }, () => 1);
+    if (run.phase === 'end') continue;
+    const last = show.fight.beats.at(-1).units.find(({ id }) => id === 'birthday_phoenix');
+    const after = one(run, 'birthday_phoenix');
+    assert.equal(after.alive, last.alive || Boolean(last.egg));
+    if (!last.egg) continue;
+    eggs += 1;
+    assert.deepEqual([healthOf(after), after.shield, after.status], [1, 0, {}]);
+    assert.ok(living(act(run, 'go', {}, dice(seed).roll).run).some(({ id }) => id === 'birthday_phoenix'));
+  }
+  assert.ok(eggs >= 8, `${eggs} eggs`);
+});
+
 test('after a fight everyone stays where it left them, and in the next zone they stand where you put them', () => {
   let moved = 0;
   for (let seed = 1; seed < 80; seed += 1) {
