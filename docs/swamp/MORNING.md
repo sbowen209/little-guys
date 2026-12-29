@@ -25,7 +25,7 @@ Everything in the brief is built, and the bug hunt is done, and the friend's she
 
 ## Your notes for the big redesign
 
-They are in `REDESIGN.md`. Nothing in it is built.
+They are in `REDESIGN.md`. Nothing in it is built. What to go through with your friend, one by one: `ROLL20-DIFFERENCES.md`.
 
 ## The bug hunt and the sheet, 29 December
 
@@ -112,7 +112,7 @@ What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.m
   - Potions and milk can be used once, and you see them beside your name. A fish that got away is gone, but the Bramble Terror remembers what you took from it.
 - **Heroes** (all in `data/heroes.js` or `rules/`):
   - They start at the level and Power of the sheet, not fresh.
-  - **What a level costs is a guess** from the bars on Roll20: 10 EXP up to level 8, then 20, then 25. A new level brings 1d10 Power, once the sheet has no number for it.
+  - **What a level costs was a guess**: 10 EXP up to level 7, then 20, then 25. You have answered it, and it should be 10, 15, 20 and so on: `ROLL20-DIFFERENCES.md`. Not built yet. A new level brings 1d10 Power, once the sheet has no number for it.
   - Gil's Cultivation Roll works 1 time in 4. The sheet does not say how likely it is.
   - Shiva's second life works once a run. She cannot go up without a fight won on that level, so sometimes she can only go home.
   - Marinska can pay a Heart to roll again, as often as she likes, but never her last one.

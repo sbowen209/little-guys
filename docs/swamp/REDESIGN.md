@@ -14,7 +14,8 @@ Test every screen against that. Well-designed pieces on the screen are welcome, 
 1. **Zoom out.** "Way too zoomed in or tunneled in." When you work out which zone to go to, the view goes out, and you see the rest of the map.
 2. **The badges (affixes) of every zone are visible there.** "That's a key insight that the player needs to actually make their decisions."
    Now: one badge lies on each level, and you only learn where, and which, when you get to that level.
-3. **Click a zone** to see its possible fights, its possible rewards, "things like that".
+3. **Click a zone** to see its possible fights, its possible rolls and its possible rewards, "things like that".
+   **Only levels 1 to 5.** What is in the chest at the temple stays hidden: "the end of map rewards should not be visible to me as the player right now".
    Now: nothing on the map can be clicked. All of it is in `data/swamp.js` and `data/finds.js` already.
 
 ## Rolls, and what they do to you
@@ -48,6 +49,17 @@ Test every screen against that. Well-designed pieces on the screen are welcome, 
     Mine, not confirmed: the level is that of the zone, not of the hero. If the lightning is higher, the enemy loses one Heart, as in the sheet's line for the Plains ("Defeat means suffering 1 dmg"). A tie does nothing.
     Measured against the usual enemies, that is a Heart gone before the fight 39% of the time on level 1, 61% on level 2, 70% on level 3, 75% on level 4 and 78% on level 5.
 
+16. **Levels go on from where they were on Roll20**: Gil 9, Shiva 7, Crocagator and Tornado Werewolf 5, Marinska 4. That is what the game has.
+17. **Each level costs more EXP than the one before.** The owner remembered 5 or 10 more. Roll20 and the sheet both say 5: 10, 15, 20 and so on up to 50. The table, and what is still open about it: `ROLL20-DIFFERENCES.md`, part 3.
+    Now: 10 up to level 7, then 20, then 25 (`expFor` in `data/heroes.js`), so levels come too fast.
+18. **A Catastrophe on level 5 costs you the haul.** "Catastrophe means no."
+    Now: you are sent home and keep it (`finish: true` in `data/finds.js`).
+    Mine, not confirmed: you are not knocked out by it, so that hero can climb in the next cycle.
+19. **Six Bramble Bushes with 1d80 each, one after another, a Heart for each you lose**: right as it is.
+20. **Where Roll20 and the sheet differ, Roll20 is right.** The friend changes the balance there. The owner goes through the list with the friend first: `ROLL20-DIFFERENCES.md`.
+
+**Answered, and ready to be built on their own**, without the redesign: 15, 17 and 18.
+
 ## Supports (the game calls them allies)
 
 11. **They do not go with you.** In the story they support the hero from the home base. So never "comes along" or "goes with": say "rolling for support", or something like it.
@@ -56,6 +68,12 @@ Test every screen against that. Well-designed pieces on the screen are welcome, 
     Now: nothing says it but the small figure behind the hero.
 13. **What each support does is easy to look up**: point at them, and read it. For those you can get, and for the one you have.
     Now: it is told once, when you choose. After that you cannot read it again.
+
+## Later: do not set any of this up yet
+
+- **One shared save for the owner and the friend**, as in the Squad Battler. Now: one on each device.
+- **The friend as GM**, with some admin access to the game. They can write prompts and upload files, and with a button call Claude in the cloud to change or update the game. The owner has had something like it in another project.
+  To think about when it starts: the page is public, so who may use that button has to be checked somewhere the visitor cannot reach, no key may be in the page, and a change should be seen by somebody before it goes live.
 
 ## To ask when the list is done
 
