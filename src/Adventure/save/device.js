@@ -8,6 +8,7 @@ import { mendBook, mendRun } from './mend.js';
 const RUN = 'adventure_run_v2';
 const BOOK = 'adventure_book_v1';
 const PACE = 'adventure_pace_v1';
+const SOUND = 'adventure_sound_v1';
 /** A book that cannot be read at all is put aside here before a new one takes its place. */
 const UNREAD = 'adventure_book_unread';
 
@@ -46,3 +47,7 @@ export function loadPace() {
   return { speed: SPEEDS.includes(pace?.speed) ? pace.speed : 1, byHand: Boolean(pace?.byHand) };
 }
 export const storePace = (pace) => write(PACE, pace);
+
+/** Silent, unless somebody asked for it. */
+export const loadSound = () => read(SOUND) === true;
+export const storeSound = (isOn) => write(SOUND, isOn);

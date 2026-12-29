@@ -7,6 +7,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useClimb } from './ui/useClimb.js';
+import { useSound } from './ui/useSound.js';
 import { isCycleOver } from './rules/book.js';
 import Climb from './ui/Climb.jsx';
 import Cycle from './ui/Cycle.jsx';
@@ -38,18 +39,19 @@ function Game({ onBack }) {
   const pan = useCallback((dx, dy) => stage.current?.pan(dx, dy), []);
 
   const page = !run ? 'pick' : run.fight ? 'fight' : run.end ? 'end' : 'climb';
+  const sound = useSound(moment, page, run?.level ?? 0);
   const told = useMemo(() => ({ page, run, moment, last, picked, looking, book, speed: pace.speed }), [page, run, moment, last, picked, looking, book, pace.speed]);
 
   return (
     <main className="ad-root" data-page={page} data-moment={moment?.kind}>
       <Stage told={told} onReady={onReady} />
-      {page === 'pick' && <HeroPick book={book} picked={picked} setPicked={setPicked} onPick={climb.begin} onDifficulty={climb.setDifficulty} onShow={setShows} onBack={onBack} />}
+      {page === 'pick' && <HeroPick book={book} picked={picked} setPicked={setPicked} onPick={climb.begin} onDifficulty={climb.setDifficulty} onShow={setShows} sound={sound} onBack={onBack} />}
       {page === 'pick' && shows === 'records' && <Records book={book} onClose={() => setShows(null)} />}
       {page === 'pick' && shows !== 'records' && (shows === 'cycle' || isCycleOver(book)) && <Cycle book={book} onNext={() => { climb.turnOver(); setShows(null); }} onClose={() => setShows(null)} />}
       {page === 'end' && <Ending run={run} last={last} moment={moment} onAgain={climb.leave} onBack={onBack} />}
       {/* Another enemy starts a fight of its own, so it comes in like the first one did. */}
-      {page === 'fight' && <Fight key={run.wins} {...climb} onBack={onBack} />}
-      {page === 'climb' && <Climb {...climb} looking={looking} setLooking={setLooking} pan={pan} onBack={onBack} />}
+      {page === 'fight' && <Fight key={run.wins} {...climb} sound={sound} onBack={onBack} />}
+      {page === 'climb' && <Climb {...climb} looking={looking} setLooking={setLooking} pan={pan} sound={sound} onBack={onBack} />}
     </main>
   );
 }

@@ -13,7 +13,7 @@ import { useScreen } from './kit/screen.js';
 import { ICONS, LOOKS } from './looks.js';
 import { choices } from '../rules/run.js';
 import { isBlow } from './moments.js';
-import { Hearts, Power, State, Toxic, Vulnerable } from './Parts.jsx';
+import { Hearts, Power, Sound, State, Toxic, Vulnerable } from './Parts.jsx';
 import { lying, standing } from './scenes.js';
 import { OPENING } from './stage/cave.js';
 import { ringIn } from './stage/layout.js';
@@ -62,7 +62,7 @@ const Log = ({ log, onClose }) => (
   </Panel>
 );
 
-export default function Fight({ run, last, log, moment, pace, setPace, choose, rush, onBack }) {
+export default function Fight({ run, last, log, moment, pace, setPace, choose, rush, sound, onBack }) {
   const { fight } = run;
   const { enemy } = fight;
   const { ability } = enemy;
@@ -116,6 +116,7 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, r
           <button type="button" className="kt-round" aria-label={`Speed ${pace.speed}`} title="How fast it goes" onClick={() => setPace({ ...pace, speed: SPEEDS[(SPEEDS.indexOf(pace.speed) + 1) % SPEEDS.length] })}><Carved size={18}>{pace.speed}×</Carved></button>
           <Round icon="skip" label="Skip to the end of the fight" onClick={rush} />
           <Round icon="log" label="What happened" aria-expanded={showLog} onClick={() => setShowLog(!showLog)} />
+          <Sound sound={sound} />
         </div>
         <Panel className={`fi-ability${isActive ? ' is-active' : ''}`} style={{ '--color': LOOKS[ability.id].color }}>
           <AbilityMedal id={ability.id} size={isLow ? 50 : isNarrow ? 62 : 84} isActive={isActive} />

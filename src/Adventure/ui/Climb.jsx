@@ -14,7 +14,7 @@ import { useScreen } from './kit/screen.js';
 import { Bait, Cast, Line } from './Line.jsx';
 import { isBlow, placeOf } from './moments.js';
 import { cardOf } from './props.js';
-import { Hearts, Loot, Power, State, Vulnerable } from './Parts.jsx';
+import { Hearts, Loot, Power, Sound, State, Vulnerable } from './Parts.jsx';
 import { onScreen, tableIn, wordsIn } from './stage/layout.js';
 import { Clash } from './War.jsx';
 import { aloud, question, story, victory, whyNotUp } from './words.js';
@@ -109,7 +109,7 @@ function Looking({ pan, onClose }) {
   );
 }
 
-export default function Climb({ run, last, moment, choose, hurry, looking, setLooking, pan, onBack }) {
+export default function Climb({ run, last, moment, choose, hurry, looking, setLooking, pan, sound, onBack }) {
   const { isNarrow, isLow, width, height } = useScreen();
   const [isOpen, setOpen] = useState(false);
   /** Going home ends the climb, so it is asked once more. */
@@ -171,6 +171,7 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
           <div className="cl-tools">
             <Round icon="back" label="Menu" onClick={onBack} />
             <Round icon="map" label="Look at the whole map" aria-disabled={isBusy} onClick={() => !isBusy && setLooking(true)} />
+            {!isNarrow && !isLow && <Sound sound={sound} />}
             {isLow && signs}
           </div>
           <div className="cl-hero">

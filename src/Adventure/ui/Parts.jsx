@@ -2,7 +2,7 @@
 
 import { ITEMS, amount } from '../data/items.js';
 import { itemArt } from './art.js';
-import { Carved, Medal } from './kit/Kit.jsx';
+import { Carved, Medal, Round } from './kit/Kit.jsx';
 
 /** His crystal hearts. One that is lost leaves a dark socket. `lost` of them were lost just now, and shatter. */
 export function Hearts({ now, full, whose, lost = 0 }) {
@@ -21,6 +21,9 @@ export const Power = ({ value, size = 68, color = 'blue' }) => (
 export const State = ({ kind, title, children }) => <span className={`ad-state is-${kind}`} title={title}>{children}</span>;
 export const Toxic = () => <State kind="toxic" title="After each round, 1 time in 4 you lose a Heart">Toxic</State>;
 export const Vulnerable = () => <State kind="vulnerable" title="The next harm outside a fight costs 1 more Heart">Vulnerable</State>;
+
+/** On every page that has room for it. `sound` is that of useSound.js. */
+export const Sound = ({ sound: { isOn, toggle } }) => <Round icon={isOn ? 'sound' : 'mute'} label={isOn ? 'Sound off' : 'Sound on'} aria-pressed={isOn} onClick={toggle} />;
 
 export const ItemIcon = ({ id }) => <img src={itemArt(ITEMS[id].art)} alt="" draggable="false" />;
 
