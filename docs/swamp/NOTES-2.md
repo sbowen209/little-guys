@@ -1,7 +1,7 @@
 # The friend's second list
 
 Written 29 December 2026. After playing the redesign the friend wrote his notes again. The first half is the list the redesign was built from, word for word the same (`REDESIGN.md`, part 2). The second half, "After update", is new.
-**All of it is built, with tests.** Where this differs from `REDESIGN.md`, `PLAN.md` or the sheet, this goes first. The new numbers are also in `RULES.md`, in the parts Allies, Sigils, Fishing, Levels and EXP, and Trader.
+**All of it is built, with tests, and online since the same day.** Where this differs from `REDESIGN.md`, `PLAN.md` or the sheet, this goes first. The new numbers are also in `RULES.md`, in the parts Allies, Sigils, Fishing, Levels and EXP, and Trader.
 
 1. The notes, word for word
 2. How each point came out
@@ -167,4 +167,4 @@ His own pictures of the eight fish are in the game, as he asked, in place of the
 
 1. The trader: is it right that you cannot buy a Treasure from him for 50 Delc any more?
 2. Averna: does she also count for Sigil Dust?
-3. Three of the eight fish pictures (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror) look like official art from another game. They are used as he asked. The owner decides whether they stay on a public page: see `HANDOVER.md`.
+3. Three of the eight fish pictures (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror) look like official art from another game. They are used as he asked, and online after the owner's yes. Does he have others he would rather use?

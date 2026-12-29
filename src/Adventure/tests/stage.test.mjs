@@ -14,7 +14,7 @@ import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, beginRun, choices } from '../rules/run.js';
 import { isWide, placeOf, showFor } from '../ui/moments.js';
-import { NUMBERS, PLACES, ZONE, buildBoard, cellNumber, centreOf, feetIn, isNarrowAt, onScreen, pickSpots, restIn, restToPick, smallIn, standIn, wholeIn } from '../ui/stage/layout.js';
+import { LEVELS_AT, NUMBERS, PLACES, SIDE, ZONE, buildBoard, cellNumber, centreOf, feetIn, isNarrowAt, onScreen, pickSpots, restIn, restToPick, roomBeside, smallIn, standIn, wholeIn } from '../ui/stage/layout.js';
 
 const SCREENS = [[1440, 900], [1280, 720], [1920, 1080], [390, 844], [360, 640], [844, 390], [768, 1024]];
 
@@ -109,6 +109,16 @@ test('the whole map is in view at every size, with your hero on it', () => {
     }
     for (const id of PLACES.filter((one) => one !== 'goal' || height >= 480)) { const at = smallIn(id); const { x, y, scale } = onScreen(at, width, height, camera); assert.ok(x > 0 && x < width && y - at.h * scale * 0.8 > 0 && y - at.h * scale * 0.4 < height, `hero in ${id} at ${width}x${height}`); }
   }
+});
+
+test('the list of pets lies beside the whole map where there is room, clear of the names of the levels, and else under a button', () => {
+  for (let width = 700; width <= 2560; width += 20) for (let height = 480; height <= 1440; height += 40) {
+    const room = roomBeside(width, height);
+    // "Level 5" is up to 92 pixels wide, and ends so far left of the map.
+    const names = onScreen({ x: centreOf('5A').x - ZONE.w / 2 - LEVELS_AT, y: 0 }, width, height, wholeIn(width, height)).x - 92;
+    if (room) assert.ok(room >= SIDE.least && room <= SIDE.most && SIDE.from + room <= names, `${width}x${height}: ${SIDE.from + room} and ${names}`);
+  }
+  assert.deepEqual([[1440, 900], [1920, 1080], [1211, 908], [1024, 768], [390, 844], [844, 390], [768, 1024]].map(([width, height]) => roomBeside(width, height) > 0), [true, true, true, false, false, false, false]);
 });
 
 test('held upright, the names above the columns are clear of your name and Hearts', () => {

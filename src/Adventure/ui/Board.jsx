@@ -10,7 +10,7 @@ import { levelAbove, mayAdvance, unseen } from '../rules/run.js';
 import { TINY, TURNED, badgeArt, enemyArt, heroArt } from './art.js';
 import { useScreen } from './kit/screen.js';
 import { heroPicture } from './props.js';
-import { ZONE, centreOf, onScreen, smallIn, wholeIn } from './stage/layout.js';
+import { LEVELS_AT, ZONE, centreOf, onScreen, roomBeside, smallIn, wholeIn } from './stage/layout.js';
 import { useLight } from './useLight.js';
 import { shortName } from './words.js';
 
@@ -27,6 +27,8 @@ const nextFrom = (run) => (run.end ? [] : [...(run.level ? unseen(run).map((zone
 export default function Board({ run, moment, place, reading, onRead, isLeaving }) {
   const { width, height, isNarrow, isLow } = useScreen();
   const camera = wholeIn(width, height);
+  /** Where the side is narrow a number has to do, or it lies under your loot. */
+  const isShort = isNarrow || (!isLow && !roomBeside(width, height));
   const at = (spot) => { const { x, y } = onScreen(spot, width, height, camera); return { left: x, top: y }; };
   const paths = moment?.kind === 'paths' ? moment : null;
   const { on, isStill } = useLight(paths?.ms, paths?.options.length ?? 1, paths?.pick ?? 0, paths?.isSettled);
@@ -38,7 +40,7 @@ export default function Board({ run, moment, place, reading, onRead, isLeaving }
   return (
     <div className={`bd-page${run.helpers ? ' is-new' : ''}${isLeaving ? ' is-leaving' : ''}${paths ? ' is-choosing' : ''}`} style={{ '--ms': `${moment?.ms ?? 0}ms` }}>
       {!isLow && ZONES.map((zone, i) => <span key={zone} className="bd-column" style={at({ x: centreOf(`5${zone}`).x, y: centreOf(`5${zone}`).y - ZONE.h / 2 - (i === 1 ? 26 : 34) })}>{ZONE_NAMES[zone]}</span>)}
-      {Array.from({ length: LEVELS }, (_, i) => i + 1).map((level) => <span key={level} className="bd-level" style={at({ x: centreOf(`${level}A`).x - ZONE.w / 2 - (isNarrow ? -12 : 40), y: centreOf(`${level}A`).y })}>{isNarrow ? level : `Level ${level}`}</span>)}
+      {Array.from({ length: LEVELS }, (_, i) => i + 1).map((level) => <span key={level} className="bd-level" style={at({ x: centreOf(`${level}A`).x - ZONE.w / 2 - (isNarrow ? -12 : LEVELS_AT), y: centreOf(`${level}A`).y })}>{isShort ? level : `Level ${level}`}</span>)}
       {Array.from({ length: LEVELS }, (_, i) => ZONES.map((zone) => `${i + 1}${zone}`)).flat().map((id) => {
         const centre = at(centreOf(id));
         const affix = run.badges?.[id];

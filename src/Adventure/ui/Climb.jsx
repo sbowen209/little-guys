@@ -19,6 +19,7 @@ import { Loot, Plate, Sound } from './Parts.jsx';
 import { Roulette } from './Roulette.jsx';
 import { Affix, Banner, BigHearts, Bush, Chest, Cleared, Defeated, Milk, Mini, Note, Onward, Sheet, Whirl, Won } from './Show.jsx';
 import Side from './Side.jsx';
+import { roomBeside } from './stage/layout.js';
 import Taming from './Taming.jsx';
 import { Handed, Offer } from './Trader.jsx';
 import { War } from './War.jsx';
@@ -134,6 +135,7 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
   const screen = useScreen();
   const { isNarrow, isLow } = screen;
   const isSmall = isNarrow || isLow;
+  const room = roomBeside(screen.width, screen.height);
   const [reading, setReading] = useState(null);
   /** On a phone the pets lie under a button. */
   const [showsPets, setShowsPets] = useState(false);
@@ -193,8 +195,8 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
       {isResting && !run.ask && !wide && <Three key={`${place}${run.done.length}`} run={run} open={open} choose={choose} isFresh={!last} />}
       {isResting && !run.ask && wide && <Ways run={run} open={open} choose={choose} setLeaving={setLeaving} />}
       {isResting && !run.ask && wide && !isReading && !isLow && <p className="cl-hint">Press a zone to see what it can have in store.</p>}
-      {/* On a phone there is nothing free beside the map: see show.css. */}
-      {(isResting || looking) && wide && !run.ask && <Taming run={run} isOpen={showsPets} onClose={() => setShowsPets(false)} />}
+      {/* On a phone, and in a window that is nearly square, there is nothing free beside the map. */}
+      {(isResting || looking) && wide && !run.ask && <Taming run={run} room={room} isOpen={showsPets} onClose={() => setShowsPets(false)} />}
       {isReading && <ZoneSheet key={isReading} id={isReading} run={run} onClose={() => setReading(null)} />}
 
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
@@ -206,7 +208,7 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
       <div className="cl-tools">
         {onBack && <Round icon="back" label="Menu" onClick={onBack} />}
         {!wide && <Round icon="map" label="Look at the whole map" aria-disabled={!isResting && !moment?.waits} onClick={() => { if (isResting) { setReading(null); setLooking(true); } }} />}
-        {isSmall && (isResting || looking) && wide && !run.ask && <Round icon="paw" label="Pets you can tame" aria-expanded={showsPets} onClick={() => setShowsPets(!showsPets)} />}
+        {!room && (isResting || looking) && wide && !run.ask && <Round icon="paw" label="Pets you can tame" aria-expanded={showsPets} onClick={() => setShowsPets(!showsPets)} />}
         <Sound sound={sound} />
       </div>
       <Side run={run} haul={now.haul} exp={now.exp} open={open} onUse={choose} />

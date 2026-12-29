@@ -1,10 +1,10 @@
 # The Swamp: where it stands, for you
 
-**Your friend's second list is built, all of it (29 December 2026). It is not online yet: say so if you want it up.** Everything he asked for, point by point, and what I decided on the way: `NOTES-2.md`.
+**Your friend's second list is built, all of it, and online since 29 December 2026, after your yes.** Same link as before, and a climb that was going on goes on. Everything he asked for, point by point, and what I decided on the way: `NOTES-2.md`.
 
 **What to look at first:** a fight (the light on the ring, and his backdrops), a trader in 2A or 2C, the Fishing Hole, and "Cycles and loot" on the front page.
 
-**One question for you:** three of his fish pictures look like official art from another game (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror), like Venusaur and Vileplume, which are online already. Should those go on a public page?
+**Good to know:** three of his fish pictures look like official art from another game (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror), like Venusaur and Vileplume. They are online with the rest. Say so if you want others in their place.
 
 **What follows is from before that list.** Where it differs, the list goes first: EXP is never lost now, a level costs 50, and the Explorer is gone.
 

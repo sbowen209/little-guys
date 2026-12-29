@@ -181,6 +181,17 @@ export function wholeIn(width, height) {
   const scale = Math.min(width / (right - left), (height - head - foot) / (bottom - top));
   return { x: 0, y: (top + bottom) / 2 + (foot - head) / 2 / scale, scale };
 }
+/** The names of the levels stand so far left of the map, in its own measure, and are so wide on the screen. */
+export const LEVELS_AT = 40;
+const LEVELS_WIDE = 100;
+/** What lies down the left side begins here, is never wider than this, and cannot be read if it is narrower than that. */
+export const SIDE = { from: 24, most: 252, least: 190 };
+/** How wide the list of pets can be beside the whole map, or 0 if it has no room there. */
+export function roomBeside(width, height) {
+  if (isNarrowAt(width, height) || isLowAt(height)) return 0;
+  const room = width / 2 - (STEP.x + ZONE.w / 2 + LEVELS_AT) * wholeIn(width, height).scale - LEVELS_WIDE - SIDE.from;
+  return room < SIDE.least ? 0 : Math.min(SIDE.most, Math.floor(room));
+}
 /** Where your hero stands when the whole map is in view: feet and height, on the board. In a zone at the right, so that its badges stay in sight. */
 export const smallIn = (id) => { const c = centreOf(id); return id === 'start' ? { x: 0, y: c.y + 70, h: 380 } : id === 'goal' ? { x: 0, y: 262, h: 290 } : { x: c.x + 195, y: c.y + 236, h: 340 }; };
 

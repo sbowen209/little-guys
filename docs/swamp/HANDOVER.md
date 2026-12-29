@@ -1,7 +1,7 @@
 # Handover: the Swamp, where it stands
 
 **Newest first: the friend's second list is built (29 December 2026).** His notes word for word, how each point came out, and what was chosen: `NOTES-2.md`. It goes before everything else here.
-**It is not online.** The live page still has the redesign from before it. It goes up when the owner asks. Climbs and books that are stored there go on: `save/mend.js` moves EXP out of the haul, Shiva from level 7 to 5, and gives another support to whoever had the Explorer.
+**It is online** since the same day, after the owner's yes, with everything on this branch up to then. Climbs and books that were stored before go on, tried with a save made by the old version: `save/mend.js` moves EXP out of the haul, Shiva from level 7 to 5, and gives another support to whoever had the Explorer.
 
 Written 29 December 2026, brought up to date the same day after the redesign. Read this first, then `REDESIGN.md`: the friend's list, and part 8 for what was chosen. `MORNING.md` is the short version for the owner. `START-HERE.md` is the original
 brief and its limits still hold (section 1), but how it looks is decided by `REDESIGN.md` now. `PLAN.md`, "How it looks", explains the code.
@@ -19,7 +19,7 @@ Every screen was looked at at 1440x900, 390x844 and 844x390, also with reduced m
 - **The owner's answers** to the questions in `MORNING.md`. The answers that are built meanwhile are in `REDESIGN.md`, part 7.
 - **Answers from the friend**: three in `NOTES-2.md`, part 4, and those in `SHEET-CHECK.md`. Most are one line to change.
 - **`ROLL20-DIFFERENCES.md`** is for the owner to go through with the friend. Change no Hearts before they have.
-- **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those. Three of the friend's fish are like that too (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror). They are in the game as he asked, and not online yet.
+- **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those. Three of the friend's fish are like that too (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror). They are online too: the owner was told, and said to put it up.
 - **Nobody has heard the sound.** It was measured, not listened to. All voices are in `VOICES` in `ui/sound.js`, each with its own loudness.
 - **A real phone**: everything was seen in the built-in browser only, at phone and tablet sizes.
 - **Balance**: `BALANCE.md` is advice, and nothing in it was done.
