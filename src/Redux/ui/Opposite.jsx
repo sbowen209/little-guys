@@ -15,15 +15,18 @@ import { amidThem, picture, thing } from './looks.js';
 import { amount, linesOf, nameOf, pct } from './words.js';
 
 /** In arena units, how tall each of them is drawn. */
-const TALL = { campfire: 215, tent: 168, event: 215, sentinel: 300, trader: 310, whirlpool: 250, chest: 210, plant: 190 };
+const TALL = { campfire: 215, tent: 168, event: 215, whirlpool: 250, chest: 210, plant: 190 };
+/** Whoever is a person is measured by Shiva, next to whom they stand: the merchant with his pack, and the Friendly Sentinel. */
+const PEOPLE = { trader: 1.05, sentinel: 0.97 };
 /** A support of size 1 is as tall as Shiva in the middle of your front, on any screen (the owner: they were a bit too tall next to the heroes). 158 is a unit of size 1, see FightUnit.jsx. */
 const asShiva = (arena) => { const { scale, tallest } = arena.centre(0, 8); return Math.min(158 * unitDef('shiva').size, tallest / scale); };
 
 function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
   const { x, y, scale } = amidThem(arena);
   // Upright, what is said has the top of that side. Whoever supports you comes before there is anything to say.
-  const small = arena.tall && !className.includes('is-support') ? 0.72 : 1;
-  return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side * small, top: y + 52 - lift * small, height: (className.includes('is-support') ? tall : Math.min(tall, arena.tall ? 230 : 999)) * small * scale }} />;
+  const isPerson = /is-support|is-person/.test(className);
+  const small = arena.tall && !isPerson ? 0.72 : 1;
+  return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side * small, top: y + 52 - lift * small, height: (isPerson ? tall : Math.min(tall, arena.tall ? 230 : 999)) * small * scale }} />;
 }
 
 export function Opposite({ arena, run, step, isDone }) {
@@ -38,8 +41,8 @@ export function Opposite({ arena, run, step, isDone }) {
   if (kind === 'event') return <Stands arena={arena} src={thing('event')} tall={TALL.event} lift={34} className={`is-floating ${isDone ? 'is-gone' : ''}`} />;
   if (here.id === 'wandering_buddy') return isDone ? null : <Stands arena={arena} src={picture(shownAs({ id: here.who }).art)} tall={200} />;
   if (kind === 'fishing') return <Stands arena={arena} src={assetUrl('/images/adventure/show/whirlpool.webp')} tall={TALL.whirlpool} lift={-6} className="is-pool" />;
-  if (kind === 'merchant') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/trader.webp')} tall={TALL.trader} className="is-mirrored" />;
-  if (kind === 'sight') return <Stands arena={arena} src={thing(art)} tall={TALL[art] ?? TALL.plant} className={art === 'campfire' ? 'is-fire' : isDone && here.id === 'healthy_herbs' ? 'is-gone' : ''} />;
+  if (kind === 'merchant') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/trader.webp')} tall={asShiva(arena) * PEOPLE.trader} className="is-person is-mirrored" />;
+  if (kind === 'sight') return <Stands arena={arena} src={thing(art)} tall={PEOPLE[art] ? asShiva(arena) * PEOPLE[art] : TALL[art] ?? TALL.plant} className={PEOPLE[art] ? 'is-person' : art === 'campfire' ? 'is-fire' : isDone && here.id === 'healthy_herbs' ? 'is-gone' : ''} />;
   return null;
 }
 
