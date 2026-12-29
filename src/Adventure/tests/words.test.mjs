@@ -11,6 +11,7 @@ import { mimicOn } from '../data/badges.js';
 import { FINDS } from '../data/finds.js';
 import { ITEMS } from '../data/items.js';
 import { FIGHTS } from '../data/swamp.js';
+import { TRADERS } from '../data/traders.js';
 import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { startFight } from '../rules/fight.js';
@@ -58,7 +59,7 @@ test('thousands of rolls and rounds, and words for every one', () => {
       // Never a die, and never a coin: chance is tokens (the friend, 29 December 2026).
       assert.doesNotMatch([...read(moments), ...names].join(' '), /\b(dice|die|coin|\d+d\d+)\b/i);
       // Whatever happens has something to read, or to see.
-      if (!['leave', 'keep', 'let_go'].includes(choice)) assert.ok(moments.length || page || next.ask, `${choice} ${JSON.stringify(beats)}`);
+      if (!['leave', 'keep'].includes(choice)) assert.ok(moments.length || page || next.ask, `${choice} ${JSON.stringify(beats)}`);
       if (next.ask) { const asked = question(next, page); [...asked.lines, ...asked.just].forEach(plain); assert.equal(new Set([...asked.just, ...asked.lines]).size, asked.just.length + asked.lines.length); }
       if (next.end === 'lost') { plain(defeat(last)); assert.doesNotMatch(defeat(last), /knocked out/); }
       run = next;
@@ -84,13 +85,13 @@ test('what a fight was good for, or did to you afterwards, is told as well', () 
   const won = facing('3A', ELEMENTAL, { haul: { motes: 20 } }, { kind: 'entropy' });
   won.fight.enemy.rose = true;
   const { page } = shown(did(won, 'attack', [200, 90], [200, 1], [300, 40])).find(({ waits }) => waits);
-  assert.deepEqual([page.title, page.lines, page.loot], ['Entropy Elemental falls', ['Your 60 Motes become 120.'], [{ item: 'motes', n: 40 }]]);
+  assert.deepEqual([page.title, page.lines, page.loot], ['Entropy Elemental falls', ['Your 60 Motes become 120.'], [{ item: 'exp', n: 4 }, { item: 'motes', n: 40 }]]);
   // A Mimic holds three Treasures, and two of them can be poison.
   const mimic = (hearts) => facing('2A', mimicOn(2), { hearts, badges: { '2A': 'mimic' } }, { kind: 'mimic' });
   const twice = did(mimic(5), 'attack', [200, 90], [500, 1], [6, 1], [2, 1], [6, 1], [2, 1], [6, 5], [200, 1]);
   const all = shown(twice);
   assert.deepEqual([twice.next.hearts, all.filter(({ kind }) => kind === 'harm').map(({ now, text }) => [now.hearts, text])], [3, [[4, 'The poison costs you a Heart.'], [3, 'The poison costs you a Heart.']]]);
-  assert.deepEqual(all.at(-1).page.loot, [{ item: 'motes', n: 1 }]);
+  assert.deepEqual([all.at(-1).page.loot, all.find(({ page }) => page?.kind === 'won').page.loot], [[{ item: 'motes', n: 1 }], [{ item: 'exp', n: 2 }]]);
   const dead = did(mimic(1), 'attack', [200, 90], [500, 1], [6, 1], [2, 1]);
   assert.deepEqual([dead.next.end, defeat(dead.last), shown(dead).at(-1).kind], ['lost', 'The poison costs you a Heart.', 'defeated']);
 });
@@ -119,7 +120,7 @@ test('nobody comes along: a support stays at the home base, and says what is lef
   assert.doesNotMatch(said, /comes? along|goes? with/);
   assert.match(said, /Belle supports you from the home base\./);
   assert.match(supportLeft(run('jinney', { potion: 'rage' })), /^You have a potion of Rage\./);
-  assert.deepEqual([supportLeft(run('jinney')), supportLeft(run('belle', { milk: 1 })), supportLeft(run('joyce')), supportLeft(run('joyce', { used: { tell: true } })), supportLeft(run('cherry'))], ['The potion is used up.', 'The bottle is still full.', 'Not used yet.', 'Used in this climb.', null]);
+  assert.deepEqual([supportLeft(run('jinney')), supportLeft(run('belle')), supportLeft(run('joyce')), supportLeft(run('joyce', { used: { tell: true } })), supportLeft(run('cherry'))], ['The potion is used up.', null, 'Not used yet.', 'Used in this climb.', null]);
 });
 
 test('every enemy and every item has a picture that exists', () => {
@@ -139,9 +140,9 @@ test('an answer you can see has pictures that exist, and says how many', () => {
   const run = { ...newRun('gil'), haul: { delc: 60, red_flower: 7, pet_food: 2 } };
   for (const place of Object.keys(FINDS.treasure)) for (let i = 1; i <= 6; i += 1) for (const [kind, id] of cardOf(`pick_${i}`, { ...run, ask: { kind: 'pick_treasure', place } }).pictures) assert.ok(file(`${kind === 'show' ? kind : `${kind}s`}/${id}`), `${place} ${id}`);
   for (const id of Object.keys(FIGHTS)) for (const at of [0, 1, 2]) assert.match(cardOf(`enemy_${at}`, { ...run, difficulty: 3, ask: { kind: 'opponent', level: id[0], zone: id[1] } }).note, /^\d+ Power\n\d Hearts?$/);
-  const trade = (choice) => cardOf(choice, { ...run, ask: { kind: 'trader', zone: '2A' } });
-  assert.deepEqual(trade('red_to_blue'), { pictures: [['item', 'red_flower'], ['item', 'blue_flower']], becomes: true, count: 7 });
-  assert.equal(trade('leave'), null);
+  assert.equal(cardOf('leave', { ...run, ask: { kind: 'where', ways: ['2A'] } }), null);
+  for (const { art } of Object.values(TRADERS)) assert.ok(file(`folk/${art}`), art);
+  assert.equal(new Set(Object.values(TRADERS).map(({ art }) => art)).size, 3, 'each trader has a picture of his own');
 });
 
 test('a level that does not let you go up says why, and one that does says nothing', () => {

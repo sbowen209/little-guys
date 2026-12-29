@@ -36,14 +36,14 @@ Two sentences to test every screen against: **can the player see what is happeni
 - **What was found waits for a button.** A question is asked on the same treasure map.
 - **You** are in the upper left on every page: name, Hearts, Power, where you are. **What you have** is in the lower left (`ui/Side.jsx`, `ui/belongings.js`): support, what can be used, signs, loot.
 - **A choice and what you see of it**: `ui/moments.js` cuts it into moments with their times. A moment that `waits` stays until its button is pressed. A refresh still cannot undo a bad roll. `ui/words.js` has the words.
-- **The graphics card draws only where you are** (`ui/stage/`, WebGL2): his 17 maps, live from their separate pieces, on one board with forest in between, one camera, and the cave. Everything else lies over it as a page. Without WebGL `Flat.jsx` shows his flat maps, and all the rest is the same.
+- **The graphics card draws only where you are** (`ui/stage/`, WebGL2): his 17 maps, live from their separate pieces, on one board with forest in between, one camera, the place of a fight, and the pond. Everything else lies over it as a page. Without WebGL `Flat.jsx` shows his flat maps, and all the rest is the same.
 - **The kit is made from his own badges** (`tools/kit_art.py`): emptied medallions, his rim rolled out as a frame, his gems, his leather. Letters are carved by `ui/kit/carve.js`.
 - **The pictures of the show** are made by `tools/show_art.py`, from his pieces wherever he has one: his bush, his chest in two halves, his bones, his fire, and a map on his sand. The skull and the tent are drawn.
 
 ### The fight
-- **In his painted cave.** The two are large, and stand still. Whoever is hurt flashes red, and one of their Hearts breaks. Whoever falls fades.
+- **In front of his own pictures**, one for each kind of zone (`NOTES-2.md`). The two are large, and stand still. Whoever is hurt flashes red, and one of their Hearts breaks. Whoever falls fades.
 - **A button starts it.** Then it goes on by itself, with pause, 1x, 2x, 4x and skip, small in the lower right. The choice is kept on the device (`adventure_pace_v1`).
-- **The rolls are two medallions.** The ring is the measure: a full circle of light is all the Power of that side. Red on the ring is where a Mantis crushes, violet where thorns reach you. Both numbers go round, yours stays first, and then theirs.
+- **The rolls are two medallions.** A light goes round each ring at one speed, and no number is there until it stops. Then the ring is the measure: a full circle of light is all the Power of that side. Red on the ring is where a Mantis crushes, violet where thorns reach you. Yours stops first, but when it is about your last Heart, theirs does.
 - **Longer when it matters**: `DRAMA` in `ui/scenes.js`, where all times of a fight are.
 - **What the enemy can do** stands in the middle, a little in front of the two, and lights up when it happens. Each ability has a name and a sign (`ui/looks.js`). The names are ours: the sheet has none.
 
@@ -82,7 +82,7 @@ collected and kept from the start.
 - **Saves** are on the device, behind `save/device.js`: the run in progress in `adventure_run_v2`, everything that stays between runs in `adventure_book_v1`, how fast fights go in `adventure_pace_v1`, and whether there is sound in `adventure_sound_v1`.
   `save/mend.js` makes the best of what is old or damaged, and `ui/Net.jsx` catches what still breaks a page.
   A run is stored the moment you roll, so a refresh does not undo a bad roll.
-- **Pictures** are made by the five scripts in `src/Adventure/tools` (`small_art`, `world_art`, `kit_art`, `cave_art`, `show_art`) from the full-size art on the owner's computer. `sharp`, which racing uses, is blocked by Windows there.
+- **Pictures** are made by the five scripts in `src/Adventure/tools` (`small_art`, `world_art`, `kit_art`, `fight_art`, `show_art`) from the full-size art on the owner's computer. `sharp`, which racing uses, is blocked by Windows there.
 
 ## Live since 29 December 2026
 
@@ -98,9 +98,9 @@ Never `npm run deploy`: it replaces the whole site.
 
 ## What was chosen, not confirmed
 
-- **Fish**: the sheet has their numbers and what each does, and the steps of a cast are ours, see `SHEET-CHECK.md`. The pictures are stand-ins.
+- **Fish, traders, Sigils, EXP**: as the friend's notes have them. What is ours in it: `NOTES-2.md`, part 3.
 - **Which picture stands for which loot**: bone, shell and skull for small, medium and large Monster Parts, the black chest for Delc, the rune stone for Sigil Dust.
-- **EXP is part of the haul**, and lost with it. "Rest and Relaxation" stands for the sheet's "R and R".
+- "Rest and Relaxation" stands for the sheet's "R and R".
 - **Difficulty** 4 and 5 add nothing, as the sheet has nothing there. Going back to an easier step is ours.
 - Everything else that is a guess is in `MORNING.md`, with the file it is in.
 

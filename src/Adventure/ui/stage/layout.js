@@ -31,19 +31,22 @@ const PIECE = Object.fromEntries(KINDS_OF_PIECE.map((name, i) => [name, i]));
 /** These throw a shadow that is not in their picture. */
 const THROWS = ['fern_green', 'fern_violet', 'bramble', 'thistle', 'bud', 'beast', 'bell', 'rose', 'lotus'];
 export const KIND = { plain: 0, smoke: 1, fish: 2, fall: 3, shadow: 4, foam: 5 };
-export const NUMBERS = 15;
+export const NUMBERS = 16;
 
-/** One picture as the numbers a copy is made of. */
-export function copy(at, sheet, { x, y, w, h, turned = false, wait = 0, tone = [1, 1, 1, 1], kind = 0, more = 0 }) {
+/**
+ * One picture as the numbers a copy is made of. `own` is the number of the cell it belongs to: it goes when the camera is close to another zone. Below 0 it is the
+ * other way round: a tree that stands there only then. 0 is always there.
+ */
+export function copy(at, sheet, { x, y, w, h, turned = false, wait = 0, tone = [1, 1, 1, 1], kind = 0, more = 0, own = 0 }) {
   const [u, v, du, dv] = at;
-  return [x, y, turned ? -w : w, h, u / sheet.width, v / sheet.height, (u + du) / sheet.width, (v + dv) / sheet.height, wait, kind, ...tone, more];
+  return [x, y, turned ? -w : w, h, u / sheet.width, v / sheet.height, (u + du) / sheet.width, (v + dv) / sheet.height, wait, kind, ...tone, more, own];
 }
 
 /** A piece of the map: with its shadow, if it throws one. */
 function lay(name, place, tone = 1, colour = [1, 1, 1]) {
-  const { x, y, w, h, turned, wait, more } = place;
+  const { x, y, w, h, turned, wait, more, own = 0 } = place;
   const at = PIECES_SHEET.at[name];
-  const base = { x, y, w, h, turned, wait, more: name === 'smoke' ? more : 0 };
+  const base = { x, y, w, h, turned, wait, more: name === 'smoke' ? more : 0, own };
   const shade = [...colour.map((c) => c * tone), 1];
   const out = [];
   if (name.startsWith('tree')) out.push(copy(PIECES_SHEET.at.tree_shadow, PIECES_SHEET, { ...base, tone: [0, 0, 0, 0.62] }));
@@ -60,7 +63,7 @@ function zonePieces(id) {
   const random = seeded(cellNumber(id) + 40);
   return MAPS[id].pieces.flatMap(([kind, x, y, w, h, turned]) => {
     const name = KINDS_OF_PIECE[kind];
-    return lay(name, { ...onBoard(id, [x, y]), w, h, turned: Boolean(turned), wait: random(), more: isPoison(id, x) ? 1 : 0 });
+    return lay(name, { ...onBoard(id, [x, y]), w, h, turned: Boolean(turned), wait: random(), more: isPoison(id, x) ? 1 : 0, own: cellNumber(id) });
   });
 }
 
@@ -95,8 +98,33 @@ function forest(row) {
       if (random() < 0.3) all.push([foot.y + 14, random() < 0.5 ? 'fern_green' : 'fern_violet', { x: foot.x + between(-60, 60), y: foot.y + 4, w: 38, h: 39, turned: random() < 0.5, wait: random() }, 0.55]);
     }
   }
-  return all.sort((a, b) => a[0] - b[0]).flatMap(([, name, place, dim]) => lay(name, place, dim, [0.82, 0.95, 1]));
+  return all;
 }
+
+/**
+ * The same forest where a zone is, for when the camera is close to another one: then there is nothing but his trees round it (the friend's notes, 29 December
+ * 2026). It also fills the strip below a zone, where otherwise only low things grow.
+ */
+function thicket(id) {
+  const random = seeded(1700 + cellNumber(id));
+  const between = (a, b) => a + random() * (b - a);
+  const { x: cx, y: cy } = centreOf(id);
+  const own = -cellNumber(id);
+  const all = [];
+  for (let y = cy - ZONE.h / 2 - 20; y < cy + ZONE.h / 2 + 84; y += 54) {
+    for (let x = cx - ZONE.w / 2 - 8 + between(0, 50); x < cx + ZONE.w / 2 + 12; x += between(68, 100)) {
+      const foot = { x: x + between(-14, 14), y: y + between(-15, 15) };
+      const size = between(130, 176);
+      const dim = between(0.42, 0.58);
+      all.push([foot.y, random() < 0.78 ? 'tree_dark' : 'tree_light', { x: foot.x, y: foot.y - size * 0.34, w: size, h: size, turned: random() < 0.5, wait: random(), own }, dim]);
+      if (random() < 0.24) { const w = between(60, 100); all.push([foot.y + 10, 'bramble', { x: foot.x + between(-50, 50), y: foot.y - w * 0.2, w, h: w * 0.95, turned: random() < 0.5, wait: random(), own }, dim + 0.1]); }
+      if (random() < 0.3) all.push([foot.y + 14, random() < 0.5 ? 'fern_green' : 'fern_violet', { x: foot.x + between(-60, 60), y: foot.y + 4, w: 38, h: 39, turned: random() < 0.5, wait: random(), own }, 0.55]);
+    }
+  }
+  return all;
+}
+/** All of a row, whoever stands lower in front. */
+const inOrder = (all) => all.sort((a, b) => a[0] - b[0]).flatMap(([, name, place, dim]) => lay(name, place, dim, [0.82, 0.95, 1]));
 
 /** Everything on the board, row by row from the top, and which copies belong to which row. */
 export function buildBoard() {
@@ -108,7 +136,7 @@ export function buildBoard() {
   for (let row = -1; row <= ROWS; row += 1) {
     const from = count;
     for (const id of PLACES) if (cellOf(id)[1] === row) zones[id] = add(zonePieces(id));
-    const trees = add(forest(row));
+    const trees = add(inOrder([...forest(row), ...PLACES.filter((id) => cellOf(id)[1] === row).flatMap(thicket)]));
     rows.push({ row, from, to: count, trees });
   }
   return { data: new Float32Array(numbers), count, rows, zones };
@@ -121,13 +149,17 @@ export const footOf = (data, i) => data[i * NUMBERS + 1] + data[i * NUMBERS + 3]
 export const isNarrowAt = (width, height) => width < 700 || (width < 1000 && height >= width);
 const isLowAt = (height) => height < 480;
 
-/** Where your hero stands on the screen while you are in a zone: feet and height, in pixels. Below there is room for a button, and above for what happens. */
+/** How tall your hero is on the screen while you are in a zone, in pixels, and where they stand once the climb is over: then the words lie below. */
 export const standIn = (width, height, isEnd = false) => (isEnd ? { x: width * (isLowAt(height) ? 0.2 : 0.5), y: height * (isLowAt(height) ? 0.86 : 0.47), tall: height * (isLowAt(height) ? 0.4 : 0.24) } : isLowAt(height) ? { x: width / 2, y: height * 0.8, tall: 96 } : isNarrowAt(width, height) ? { x: width / 2, y: height - 206, tall: Math.min(168, height * 0.18) } : { x: width / 2, y: height * 0.82, tall: height * 0.215 });
 
-/** The camera when you are in a zone. `scale` is pixels for one step on the map, x and y are what lies in the middle of the screen. You see all of the zone, or most of it, and what is around it. */
+/**
+ * The camera when you are in a zone. `scale` is pixels for one step on the map, x and y are what lies in the middle of the screen. That is always the middle of
+ * the zone (the friend's notes, 29 December 2026). You see all of it, or most of it, and round it only trees. At the end of a climb it looks at your hero.
+ */
 export function restIn(id, width, height, isEnd = false) {
   const [across, down] = [width / (ZONE.w + 80), height / (ZONE.h + 60)];
   const scale = Math.sqrt(across * down) * 0.8;
+  if (!isEnd) return { ...centreOf(id), scale };
   const [feet, at] = [feetIn(id), standIn(width, height, isEnd)];
   return { x: feet.x - (at.x - width / 2) / scale, y: feet.y - (at.y - height / 2) / scale, scale };
 }
@@ -199,14 +231,14 @@ export function pickSpots(width, height) {
 export const onScreen = ({ x, y }, width, height, camera) => ({ x: (x - camera.x) * camera.scale + width / 2, y: (y - camera.y) * camera.scale + height / 2, scale: camera.scale });
 
 /**
- * Where the two stand in the cave, in pixels of the screen: feet and height. On a phone held upright the enemy stands further
- * back, above you, so that both can be large. `medals` is the middle between the two rolls, and `medal` how wide one is.
+ * Where the two stand in a fight, in pixels of the screen: feet and height. On a phone held upright the enemy stands further
+ * back, above you, so that both can be large, and the picture behind them ends at `ground`. `medals` is the middle between the two rolls, and `medal` how wide one is.
  */
 export function ringIn(width, height) {
   if (isNarrowAt(width, height) && height > 480) {
     // Everything above the leather and what you have, which are as high on every phone.
     const open = height - 262;
-    return { hero: { x: width * 0.29, y: open * 0.80, tall: open * 0.44 }, enemy: { x: width * 0.69, y: open * 0.585, tall: open * 0.40 }, medals: { x: width / 2, y: open - Math.min(132, width * 0.33) * 0.44 }, medal: Math.min(132, width * 0.33) };
+    return { hero: { x: width * 0.29, y: open * 0.80, tall: open * 0.44 }, enemy: { x: width * 0.69, y: open * 0.66, tall: open * 0.40 }, ground: open * 1.03, medals: { x: width / 2, y: open - Math.min(132, width * 0.33) * 0.44 }, medal: Math.min(132, width * 0.33) };
   }
   if (height <= 480) return { hero: { x: width * 0.25, y: height * 0.84, tall: height * 0.66 }, enemy: { x: width * 0.75, y: height * 0.84, tall: height * 0.66 }, medals: { x: width / 2, y: height * 0.56 }, medal: Math.min(112, width * 0.14) };
   return { hero: { x: width * 0.255, y: height * 0.825, tall: height * 0.62 }, enemy: { x: width * 0.745, y: height * 0.825, tall: height * 0.62 }, medals: { x: width / 2, y: height * 0.645 }, medal: Math.min(214, width * 0.155) };

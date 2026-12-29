@@ -23,18 +23,17 @@ const POTION_USES = { rage: [['rage', 'Drink it']], intuition: [['guide', 'Choos
 
 /** Once in a climb, and then it is gone. */
 function toUse(run) {
-  const { hero, used, ally, potion, milk, luck, traders, level } = run;
+  const { hero, used, ally, potion, luck, traders, level } = run;
   const it = ALLIES[ally];
   const own = (does, medal, label) => { const { name, says } = talent(hero, does); return { id: does, token: icon(does, medal), name, says, uses: [[does, label]] }; };
   const support = (choice, label) => ({ id: choice, token: icon(choice, 'green'), name: it.name, says: it.says, uses: [[choice, label]] });
   return [
     ...(luck > 0 ? [{ id: 'luck', token: badge('luck'), n: luck, name: 'Luck', says: 'Once more, for what you rolled last. Never for a fight.', uses: [['reroll', 'Try it again']] }] : []),
     ...(potion ? [{ id: 'potion', token: item(`potion_${potion}`), name: `Potion of ${POTIONS[potion].name}`, says: POTIONS[potion].says, uses: POTION_USES[potion] ?? [] }] : []),
-    ...(milk > 0 ? [{ id: 'milk', token: item('milk', 'blue'), name: 'Moo Moo Milk', says: 'A Heart back, in the Deep Woods.', uses: [['milk', 'Drink it']] }] : []),
-    ...(it?.guides && !used.guide ? [support('guide', 'Choose the zone')] : []), ...(it?.foresees && !used.tell ? [support('tell', 'Ask what comes')] : []), ...(it?.fences && !used.fence ? [support('fence', 'Another Treasure')] : []),
+    ...(it?.foresees && !used.tell ? [support('tell', 'Ask what comes')] : []), ...(it?.fences && !used.fence ? [support('fence', 'Another Treasure')] : []),
     ...(has(hero, 'bloom') && !used.bloom ? [own('bloom', 'red', 'Draw the blade')] : []), ...(has(hero, 'whirl') && !used.whirl ? [own('whirl', 'blue', 'Let it blow')] : []),
     ...(has(hero, 'sacrifice') ? [own('sacrifice', 'red', 'Give a Heart')] : []),
-    ...(traders.some((id) => id[0] === String(level)) ? [{ id: 'trader', token: folk('trader', 'slate'), name: 'Trader', says: 'He is still on this level.', uses: [['trader', 'Go to him']] }] : []),
+    ...(traders.some((id) => id[0] === String(level)) ? [{ id: 'trader', token: folk('trader', 'slate'), name: 'Trader', says: 'He is still on this level, and so is his offer.', uses: [['trader', 'Go to him']] }] : []),
   ];
 }
 

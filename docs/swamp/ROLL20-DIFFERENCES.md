@@ -26,6 +26,8 @@ SWAMP2 was the page the players were on, so I take it as the newer one. **To ask
 
 ## 3. EXP for a level
 
+**Answered by the friend, 29 December 2026 (`NOTES-2.md`): 50 for every level, for now, and EXP is never lost. Shiva is at level 5.** What follows is how it was read before.
+
 The sheet has no number for heroes. It has one for fishing and for mounts: "At 10/15/20/…/50 EXP" they gain a level.
 On Roll20 the heroes' bars show the same steps, at different times: /10, /15, /20, /25, /30 and /35. Gil was seen at 1/20, then 9/25, then 7/35, and Shiva at 7/10, then 1/20, then 4/30.
 

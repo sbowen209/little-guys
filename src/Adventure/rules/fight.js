@@ -125,7 +125,8 @@ function play(fight, roll, tell, blade = null) {
 
   const heroHits = (value) => {
     lose('enemy', 'attack');
-    if (has(hero.id, 'leech') && hero.hearts < hero.full && check('leech', QUARTER)) { hero.hearts += 1; beat('gain', { who: 'hero', why: 'leech', n: 1 }); }
+    // Also when nothing is missing: it goes past her full number (the friend's notes, 29 December 2026).
+    if (has(hero.id, 'leech') && check('leech', QUARTER)) { hero.hearts += 1; beat('gain', { who: 'hero', why: 'leech', n: 1 }); }
     if (ability.id === 'thorns' && value <= ability.upTo) lose('hero', 'thorns');
     if (ability.id === 'acid' && check('acid', QUARTER)) lose('hero', 'acid');
     if (ability.id === 'backlash' && check('backlash', QUARTER, enemy.full - enemy.hearts)) lose('hero', 'backlash');

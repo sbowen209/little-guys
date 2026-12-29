@@ -1,10 +1,13 @@
 # Handover: the Swamp, where it stands
 
+**Newest first: the friend's second list is built (29 December 2026).** His notes word for word, how each point came out, and what was chosen: `NOTES-2.md`. It goes before everything else here.
+**It is not online.** The live page still has the redesign from before it. It goes up when the owner asks. Climbs and books that are stored there go on: `save/mend.js` moves EXP out of the haul, Shiva from level 7 to 5, and gives another support to whoever had the Explorer.
+
 Written 29 December 2026, brought up to date the same day after the redesign. Read this first, then `REDESIGN.md`: the friend's list, and part 8 for what was chosen. `MORNING.md` is the short version for the owner. `START-HERE.md` is the original
 brief and its limits still hold (section 1), but how it looks is decided by `REDESIGN.md` now. `PLAN.md`, "How it looks", explains the code.
 
 ## Done, committed and pushed on `feat/swamp`
-All eight steps of `PLAN.md`, the bug hunt, the sheet line by line (`SHEET-CHECK.md`), the owner's answers (`REDESIGN.md`, part 5), and **the redesign**: every point of the friend's list and of the owner's notes. 222 tests pass.
+All eight steps of `PLAN.md`, the bug hunt, the sheet line by line (`SHEET-CHECK.md`), the owner's answers (`REDESIGN.md`, part 5), and **the redesign**: every point of the friend's list and of the owner's notes. All tests pass.
 Every screen was looked at at 1440x900, 390x844 and 844x390, also with reduced motion, and the bot has played at all three.
 
 ## It is live
@@ -14,13 +17,11 @@ Every screen was looked at at 1440x900, 390x844 and 844x390, also with reduced m
 
 ## What is open
 - **The owner's answers** to the questions in `MORNING.md`. The answers that are built meanwhile are in `REDESIGN.md`, part 7.
-- **The friend has not seen the redesign.** It follows their list, and what was read into it is in `REDESIGN.md`, part 8.
-- **Answers from the friend**: the questions in `SHEET-CHECK.md`, and the ones about fishing under them. Most are one line to change.
+- **Answers from the friend**: three in `NOTES-2.md`, part 4, and those in `SHEET-CHECK.md`. Most are one line to change.
 - **`ROLL20-DIFFERENCES.md`** is for the owner to go through with the friend. Change no Hearts before they have.
-- **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those.
+- **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those. Three of the friend's fish are like that too (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror). They are in the game as he asked, and not online yet.
 - **Nobody has heard the sound.** It was measured, not listened to. All voices are in `VOICES` in `ui/sound.js`, each with its own loudness.
 - **A real phone**: everything was seen in the built-in browser only, at phone and tablet sizes.
-- **The pictures of the eight fish** are stand-ins, in his colours. His own are inside the spreadsheet, and need his yes.
 - **Balance**: `BALANCE.md` is advice, and nothing in it was done.
 - **Part 6 of `REDESIGN.md`** (one shared save, the friend as GM) is for later, and nothing of it is set up.
 
@@ -34,10 +35,14 @@ Every screen was looked at at 1440x900, 390x844 and 844x390, also with reduced m
   `found` has what it noticed: errors, a page that says something else than what is stored, buttons outside the screen, things over each other, a treasure map that is too full. `still: true` plays with reduced motion. Do not edit a file while it runs, also not one in `docs`: that reloads the page.
   **The browser pane has to be open for it.** In a hidden pane the clocks of a page all but stop. It uses the save of that browser, so clear `localStorage` afterwards.
 - **To look at one instant**: on the dev page, `await import('/little-guys/roll20-art.local/_mockups/show.js?1')` (another number after every reload), then for example `await mom(zone('2A'), 'roll', [0.6, 0.2], 'harm', { ms: 500 })`. The numbers are chances from 0 to 1 in the order they are rolled.
+  A zone in which nothing can be used rolls by itself after a moment. To hold it still, give the run something to choose, such as `traders: ['2A']`.
   Without a name it lists the moments. `rest(run)` shows the page while nothing happens, `did(run, choice, [chances])` the page after a choice, and `fight('3A', 1, {}, { hero: { hearts: 1 } })` makes a run that is in a fight. `over()` says what sticks out of the screen.
 - **Three sizes next to each other**: `/little-guys/roll20-art.local/_mockups/phones.html`, then `await open_()` and ``await all(`await rest(zone('2A'))`)``. `open_(true)` is with reduced motion. Take a small picture first: the first one shows the page as it was before.
   The older helpers beside them (`look.js`, `states.js`, `new.js`, `sweep.js`) are for the look before the redesign.
 - **A new moment** needs: a line in `ui/moments.js` with its time, something in `ui/Climb.jsx` that draws it, and a sound in `ui/sound.js`. `tests/stage.test.mjs` has the list of all kinds, and plays thousands of choices against the rules.
+- **A cast** has its times in `ui/casting.js`, and the rules have decided it before it begins, like everything. **What a trader pays** is `RATES` in `data/traders.js`. **Which lures there are** is `LURES` in `data/fish.js`.
+- **EXP is `run.exp`**, not in the haul. Everything that gives some goes through `put` in `rules/events.js`, or `clearZone`.
+- **When stored books have to be changed**, raise `made` in `newBook` and `MADE` in `save/mend.js`.
 - **A new chance** needs a line in `OUTSIDE` or `INSIDE` in `ui/wheels.js`: what is at stake, both tokens, and what is said. A test checks that there are as many tokens as the rules have chances.
 - The dev server may get another port than 5173 if something else holds it. **Now and then the built-in browser takes a picture that is zoomed in and cut off.** The page is fine: check with `getBoundingClientRect`, or reload.
 - **A special badge** (affix): all five are laid by `layBadges` in `rules/run.js` when a climb begins. `badgeNow` gives the one that takes the place of the roll going on now, and `{}` at every other time, by the kind of `run.slots[run.slot]`. The rules tell it with the beat `instead`.
@@ -46,4 +51,4 @@ Every screen was looked at at 1440x900, 390x844 and 844x390, also with reduced m
 - **Which picture of a hero shows** is decided in one place: `heroPicture(run, moment)` in `ui/props.js`. The full-size red Shiva is number 259, and `tools/small_art.py` makes the small one: `python src/Adventure/tools/small_art.py shiva_risen`.
 - Tests that pick choices at random need `home` among them, or Shiva and a trader talk for ever.
 - Whatever is new in a run or in the book belongs in `newRun` or `newBook`: then `save/mend.js` gives it to older saves by itself.
-- Pictures are made by the five Python scripts in `src/Adventure/tools`. Those of the show (bush, map, chest, skull, tent) by `show_art.py`. `pip` and `sharp` are blocked on this computer, and were not worked around.
+- Pictures are made by the five Python scripts in `src/Adventure/tools`. Those of the show (bush, map, chest, skull, tent) by `show_art.py`, and what is behind a fight by `fight_art.py`. The friend's three backdrops and his eight fish are in `roll20-art.local/backdrops` and `fish`. `pip` and `sharp` are blocked on this computer, and were not worked around.

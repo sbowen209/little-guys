@@ -15,11 +15,11 @@
  *            'trader'   back to a trader you met on this level
  *            'reroll'   once more, what you just rolled. Never a fight. 'sacrifice' is the same, for a Heart instead of luck
  *            'bloom'    Gil's blade, before a fight. 'whirl'    Tornado Werewolf's wind, over what is left of a zone
- *            what an ally gives you: 'rage' before a fight, 'milk' in the Woods, 'guide' to choose the next zone, 'tell' to hear about it, and for the
+ *            what an ally gives you: 'rage' before a fight, 'guide' to choose the next zone, 'tell' to hear about it, and for the
  *            Treasure you just found 'fence' for another one, 'sense' to roll for it again, 'sense_more' to roll for how much of it
  *            an answer  while something is asked: see data/asks.js
  *
- *   run = { hero, power, hearts, full, vulnerable, level, zone, slots, done, clear, cleared, fallen, seen, fight, ask, haul, wins, end, ... }
+ *   run = { hero, power, hearts, full, vulnerable, level, zone, slots, done, clear, cleared, fallen, seen, fight, ask, haul, exp, wins, end, ... }
  *     level   0 is the clearing at the start, 1 to 5 the Swamp, 6 the temple
  *     slots   what the three rolls of this zone are: 'fight', 'explore', 'treasure', unless something changed them
  *     done    which of the three it has had, as numbers: [0, 2]
@@ -35,18 +35,21 @@
  *     spent   the zone whose badge has had its turn already. Only in runs from before 29 December 2026, when it went off as you came in: see save/mend.js
  *     ask     a question that waits for an answer: { kind, ... }
  *     end     null, 'temple', 'home' or 'lost', and `why` if there is more to say: 'detour', 'catastrophe' or 'proud'. A lost run has lost its haul, and keeps it in `lost` to show it. So has one that comes home with nothing: see EMPTY
+ *     exp     what was learned on the way. It is no part of the haul: whatever happens, it comes home (the friend's notes, 29 December 2026)
  *     undo    { choice, run }, how it was before the last roll, if you can roll it again
- *     potion, milk   what an ally gave you, until you use it. `bound` is the zone that somebody told you comes next
+ *     potion  what an ally gave you, until you use it. `bound` is the zone that somebody told you comes next
  *     found   the Treasure you rolled for last: { place, at, run }, with the run as it was before it, for whoever can change it
  *     called  the Koi was here, so you choose the next fish. `scars` the HP of a fish that remembers you
  *     saved   somebody carried you home when you were knocked out: then `lost` is only a part, and the haul is still yours
- *     used    what you can only do once: { bloom, whirl, rise, knack, steer, fence, guide, tell }. `bloomed` flowers of Gil's, `shell` whether the armor is on, `won` levels you won a fight on
- *     luck, nextTreasure, toxicNext, immune, vaccine, mustFight, mustStay, shuffle, abnormal, foresight, traders, prizes, wax, taming, tamed, stash, bonus
+ *     used    what you can only do once: { bloom, whirl, rise, fence, tell }. `bloomed` flowers of Gil's, `shell` whether the armor is on, `won` levels you won a fight on
+ *     traders, offers   the zones on whose level a trader waits, and what he offers there
+ *     luck, nextTreasure, toxicNext, immune, vaccine, mustFight, mustStay, shuffle, abnormal, foresight, prizes, wax, taming, tamed, stash, bonus
  *             what lasts: see rules/events.js, which sets most of them
  *
  *   beats are those of rules/fight.js and rules/events.js, and { type, ...what happened }:
  *     enter { level, zone, slots, as, known }     land { what, slot, die, forced, seen }     meet { enemy, follows }
- *     clear { how }     end { how, why }   reroll { cost }     support { who, pick }     potion { who, pick }   by chance, one of `who`
+ *     clear { how, exp }     end { how, why }   reroll { cost }     support { who, pick }     potion { who, pick }   by chance, one of `who`
+ *     whirl { slots: [{ slot, what, isDone }] }     the wind goes through what is left of a zone
  */
 
 import { ALLIES, POTION_IDS, RAGE } from '../data/allies.js';
@@ -86,6 +89,7 @@ export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming =
   fight: null,
   ask: null,
   haul: {},
+  exp: 0,
   lost: null,
   wins: 0,
   end: null,
@@ -103,6 +107,7 @@ export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming =
   abnormal: false,
   foresight: null,
   traders: [],
+  offers: {},
   prizes: 0,
   wax: 0,
   taming: { ...taming },
@@ -119,7 +124,6 @@ export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming =
   ally: null,
   helpers,
   potion: null,
-  milk: 0,
   bound: null,
   found: null,
   saved: false,
@@ -186,10 +190,8 @@ function waysOn(run) {
 }
 /** Which zone is next can be chosen, or told, on your way out of this one. */
 function help(run) {
-  const ally = ALLIES[run.ally];
-  if (run.level > 0 && !run.clear) return ally?.milk && run.milk && run.zone === 'B' && run.hearts < run.full ? ['milk'] : [];
-  if (!waysOn(run).length) return [];
-  return [...((ally?.guides && !run.used.guide) || run.potion === 'intuition' ? ['guide'] : []), ...(ally?.foresees && !run.used.tell ? ['tell'] : [])];
+  if ((run.level > 0 && !run.clear) || !waysOn(run).length) return [];
+  return [...(run.potion === 'intuition' ? ['guide'] : []), ...(ALLIES[run.ally]?.foresees && !run.used.tell ? ['tell'] : [])];
 }
 /** Whoever can change the Treasure you just rolled for. */
 function second(run) {
@@ -250,7 +252,10 @@ export function act(before, choice, dice) {
   const clearZone = (how) => {
     run.clear = how;
     run.cleared[zoneId(run)] = how;
-    beat('clear', { how });
+    // 1 EXP for each level.
+    const exp = how === 'full' ? run.level : 0;
+    run.exp += exp;
+    beat('clear', { how, ...(exp ? { exp } : {}) });
     if (has(run.hero, 'shell') && !run.shell && events.chance(4, 'shell')) { run.shell = true; beat('gift', { what: 'shell' }); }
   };
   /** Whatever was going on is over, unless it waits for an answer or a fight. */
@@ -321,7 +326,7 @@ export function act(before, choice, dice) {
     run.vulnerable ||= fight.vulnerable;
     if (fight.result === 'lost') { finish('lost'); return; }
 
-    events.winOver(fight.enemy.name);
+    events.winOver(fight.enemy);
     run.fight = null;
     const { drop } = fight.enemy;
     // Its Motes sink into the bog, and you can go after them. Not while something else comes at you.
@@ -361,7 +366,6 @@ export function act(before, choice, dice) {
     const pick = roll(who.length) - 1;
     Object.assign(run, { helpers: null, ally: who[pick] });
     beat('support', { who, pick });
-    if (ALLIES[run.ally].milk) run.milk = 1;
     if (ALLIES[run.ally].potion) { const at = roll(POTION_IDS.length) - 1; run.potion = POTION_IDS[at]; beat('potion', { who: POTION_IDS, pick: at }); }
   } else if (isSecond) {
     const { place, at } = before.found;
@@ -376,11 +380,12 @@ export function act(before, choice, dice) {
   else if (choice === 'home') finish('home', isShamed(run) ? 'proud' : undefined);
   else if (choice === 'whirl') {
     run.used.whirl = true;
-    run.slots.forEach((what, slot) => { if (!run.done.includes(slot) && events.chance(2, 'whirl', 1, { slot, what })) run.done.push(slot); });
+    const slots = run.slots.flatMap((what, slot) => (run.done.includes(slot) ? [] : [{ slot, what, isDone: roll(2) === 1 }]));
+    beat('whirl', { slots });
+    run.done.push(...slots.filter(({ isDone }) => isDone).map(({ slot }) => slot));
     if (run.done.length === run.slots.length) clearZone('full');
   } else if (choice === 'trader') events.visit(tradersHere(run).at(-1));
-  else if (choice === 'milk') { run.milk = 0; events.apply({ heal: 1 }, 'milk'); }
-  else if (choice === 'guide') events.ask('where', { ways: waysOn(run), by: ALLIES[run.ally]?.guides && !run.used.guide ? 'ally' : 'potion' });
+  else if (choice === 'guide') events.ask('where', { ways: waysOn(run) });
   else if (choice === 'tell') {
     run.used.tell = true;
     // Up, if that is where you may go.

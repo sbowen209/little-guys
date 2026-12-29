@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { ASKS, TAMES } from '../data/asks.js';
 import { EXPLORE, FINDS } from '../data/finds.js';
 import { ITEMS } from '../data/items.js';
+import { RATES, TRADERS, amountAt, levelOf, offerFor, traderOf } from '../data/traders.js';
+import { diceFrom, seeded } from '../rules/dice.js';
 import { newBook, record } from '../rules/book.js';
 import { answers } from '../rules/events.js';
 import { TEMPLE, act, choices, newRun } from '../rules/run.js';
@@ -70,9 +72,9 @@ test('a reroll costs one every time, whatever the roll brought, and is only for 
   assert.deepEqual([run.luck, choices(run)], [0, ['roll']]);
   // Nothing in these could fall otherwise.
   const lucky = { luck: 1, haul: { red_flower: 6 } };
-  ({ run } = explore('2A', 4, [], lucky));
+  ({ run } = explore('2A', 4, [[10, 1], [1, 1], [11, 1], [21, 11]], lucky));
   assert.ok(choices(run).includes('reroll'));
-  for (const choice of ['red_to_blue', 'leave']) assert.ok(!choices(step(run, choice).run).includes('reroll'), choice);
+  for (const choice of ['trade', 'leave']) assert.ok(!choices(step(run, choice).run).includes('reroll'), choice);
   ({ run } = explore('4A', 3, [], { luck: 1, hearts: 2 }));
   assert.ok(!choices(step(run, 'rest').run).includes('reroll'));
 });
@@ -171,22 +173,63 @@ test('2A: the spring protects from poison and toxic, everywhere', () => {
   assert.deepEqual([foul.toxicNext, heard.at(-1).type], [false, 'safe']);
 });
 
-test('traders swap one for one, sell a Treasure of their zone, and can be found again', () => {
-  let { run } = explore('2A', 4, [], { haul: { red_flower: 6, delc: 120, pet_food: 3 } });
-  assert.deepEqual(choices(run), ['buy', 'red_to_blue', 'pet_to_mount', 'leave']);
-  ({ run } = step(run, 'red_to_blue'));
-  ({ run } = step(run, 'buy', [6, 5], [200, 150]));
-  assert.deepEqual(run.haul, { blue_flower: 6, delc: 70, pet_food: 3, motes: 150 });
-  ({ run } = step(run, 'leave'));
-  assert.deepEqual([run.done, choices(run)], [[1], ['roll', 'trader']]);
-  ({ run } = step({ ...run, clear: 'clear' }, 'across', [2, 1]));
-  assert.deepEqual([run.zone, choices(run)], ['B', ['roll', 'trader']]);
-  ({ run } = step(run, 'trader'));
-  // His Treasure is still one of the zone he is in.
-  ({ run } = step(run, 'buy', [6, 2], [8, 5]));
-  assert.deepEqual([run.haul.poison_sludge, run.haul.delc], [5, 20]);
-  ({ run } = step(run, 'leave'));
-  assert.deepEqual([run.done, run.ask], [[], null]);
+test('what a trader thinks things are worth is what the Treasures have on average', () => {
+  for (const [place, finds] of Object.entries(FINDS.treasure)) for (const { does } of finds) for (const { loot, d } of does) {
+    // Two kinds of Flowers at once are half of each: there the level is that of the ones that come alone.
+    if (d && does.length === 1) assert.equal(RATES[loot][Number(place[0]) - 1], (d + 1) / 2, `${place} ${loot}`);
+  }
+  const traded = Object.values(FINDS.treasure).flat().flatMap(({ does }) => does).flatMap(({ loot, oneOf }) => oneOf ?? loot ?? []);
+  assert.deepEqual([...new Set(traded)].filter((id) => id !== 'exp').sort(), Object.keys(RATES).sort());
+  for (const item of Object.keys(RATES)) for (const level of [0.3, 1, 1.5, 3.2, 5, 9]) assert.ok(Math.abs(levelOf(item, amountAt(item, level)) - level) < 1e-9, `${item} ${level}`);
+  // In the friend's words: 7 Blue Flowers are between level 1 and 2, and half a level more of Delc is about 50.
+  assert.ok(levelOf('blue_flower', 7) > 1 && levelOf('blue_flower', 7) < 2);
+  assert.ok(Math.abs(amountAt('delc', levelOf('blue_flower', 7) + 0.5) - 50) < 6);
+});
+
+test('three kinds of traders, 60, 30 and 10 in a hundred, and each is better than what he takes', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(traderOf), [...Array(6).fill('basic'), ...Array(3).fill('advanced'), 'rare']);
+  assert.deepEqual(Object.values(TRADERS).map(({ more }) => more), [0.5, 1, 1.5]);
+  const roll = diceFrom(seeded(19));
+  const better = { basic: 0, advanced: 0, rare: 0 };
+  for (let i = 0; i < 6000; i += 1) {
+    const who = Object.keys(TRADERS)[i % 3];
+    const haul = { blue_flower: roll(60), motes: roll(4000), red_seed: roll(3), part_small: 5, sigil_ort: 1 };
+    const { from, n, to, m, worth, gives } = offerFor(haul, who, roll);
+    assert.ok(from !== to && RATES[from] && RATES[to] && n === haul[from] && Number.isInteger(m) && m > 0);
+    assert.ok(Math.abs(gives - worth - TRADERS[who].more) < 1e-9);
+    // A little more or less, but never worse than what you give, but for what a whole number does to a few of something.
+    assert.ok(m >= Math.floor(amountAt(to, worth)) && m <= Math.ceil(amountAt(to, gives) * 1.1), JSON.stringify({ from, n, to, m, worth, gives }));
+    better[who] += amountAt(to, gives) / amountAt(to, worth);
+  }
+  assert.ok(better.basic < better.advanced && better.advanced < better.rare);
+  assert.equal(offerFor({ part_small: 4, sigil_ort: 1 }, 'basic', roll), null);
+});
+
+test('a trade: he takes the whole stack, gives his, and packs up. Whoever says no can come back on the same level', () => {
+  // A trader, one of the two stacks he deals in, one of the eleven other things of which there would be a whole one, and no more and no less than usual.
+  const haul = { blue_flower: 7, delc: 120, part_small: 3 };
+  const { run, beats } = explore('2A', 4, [[10, 1], [2, 1], [11, 5], [21, 11]], { haul });
+  const { from, n, to, m } = run.ask.offer;
+  assert.deepEqual([beats.find(({ type }) => type === 'trader'), from, n, to, m, choices(run)], [{ type: 'trader', who: 'basic', isGift: false }, 'blue_flower', 7, 'delc', Math.round(amountAt('delc', 1.8)), ['trade', 'leave']]);
+  const { run: traded, beats: told } = step(run, 'trade');
+  assert.deepEqual([traded.haul, traded.ask, traded.traders, traded.offers, traded.done, told], [{ delc: 120 + m, part_small: 3 }, null, [], {}, [1], [{ type: 'swap', from, n, to, m }]]);
+  // He waits, with the same offer, as long as you are on his level.
+  let { run: later } = step(run, 'leave');
+  assert.deepEqual([later.done, choices(later)], [[1], ['roll', 'trader']]);
+  ({ run: later } = step({ ...later, clear: 'clear' }, 'across', [2, 1]));
+  assert.deepEqual(step(later, 'trader').run.ask.offer, run.ask.offer);
+  // Unless you no longer have it.
+  assert.deepEqual(choices(step({ ...later, haul: { blue_flower: 6 } }, 'trader').run), ['leave']);
+  assert.ok(!choices(step({ ...later, clear: 'clear' }, 'advance', [3, 1]).run).includes('trader'));
+});
+
+test('whoever has nothing to trade is given a level 1 Treasure of the same kind of zone', () => {
+  // The first of the five that are no poison is Poison Sludge.
+  const { run, beats } = explore('2A', 4, [[10, 10], [5, 1], [4, 3]], { haul: { part_small: 3 } });
+  assert.deepEqual([run.haul, run.ask, run.traders, run.done], [{ part_small: 3, poison_sludge: 3 }, null, [], [1]]);
+  assert.deepEqual(beats.find(({ type }) => type === 'trader'), { type: 'trader', who: 'rare', isGift: true });
+  assert.deepEqual(explore('4B', 4, [[10, 1], [5, 5], [50, 20]]).run.haul, { delc: 20 });
+  assert.deepEqual(explore('2C', 4, [[10, 1], [5, 5], [10, 6]]).run.haul, { pet_food: 6 });
 });
 
 test('2B: the next zone has other rolls, and you have to go and see it', () => {
@@ -278,8 +321,8 @@ test('level 4: rest and owe a fight, retire with Hearts, hide a haul', () => {
   ({ run } = explore('3B', 6, [[4, 1]], { haul: { delc: 5 }, stash: { motes: 10, delc: 2 } }));
   assert.deepEqual([run.haul, run.stash], [{ delc: 7, motes: 10 }, null]);
   // It lies at the lake, also when the lake is like level 5 for once.
-  ({ run } = step(inZone('3B', { as: '5B', stash: { delc: 2 } }), 'roll', [3, 2], [4, 4], [6, 1]));
-  assert.deepEqual([run.haul, run.stash], [{ delc: 2, sigil: 1 }, null]);
+  ({ run } = step(inZone('3B', { as: '5B', stash: { delc: 2 } }), 'roll', [3, 2], [4, 4], [6, 1], [20, 14]));
+  assert.deepEqual([run.haul, run.stash], [{ delc: 2, sigil_ort: 1 }, null]);
 });
 
 test('stacks: lost, doubled, or both at once', () => {
@@ -287,7 +330,9 @@ test('stacks: lost, doubled, or both at once', () => {
   assert.deepEqual(explore('4B', 2, [[2, 2]], { haul: { motes: 9, delc: 3 } }).run.haul, { motes: 9, delc: 6 });
   assert.deepEqual(explore('4C', 3, [[2, 1], [1, 1]], { haul: { motes: 9, delc: 3 } }).run.haul, { motes: 18 });
   assert.deepEqual(explore('4A', 2).run.haul, {});
-  assert.deepEqual(explore('4B', 1, [], { wins: 3 }).run.haul, { exp: 3 });
+  assert.deepEqual([explore('4B', 1, [], { wins: 3 }).run.haul, explore('4B', 1, [], { wins: 3, exp: 2 }).run.exp], [{}, 5]);
+  // What is yours for good is no stack.
+  assert.deepEqual(explore('4A', 2, [], { exp: 8 }).run.exp, 8);
 });
 
 test('level 5: encounters, Motes for clears, windfalls, a challenge, and ways out', () => {
@@ -306,20 +351,20 @@ test('level 5: encounters, Motes for clears, windfalls, a challenge, and ways ou
   assert.deepEqual([out.run.end, out.run.haul, out.run.lost, out.beats.at(-1).why], ['home', {}, { motes: 5 }, 'catastrophe']);
   const { book } = record(newBook(), { ...out.run, hero: 'gil' }, () => 1);
   assert.deepEqual([book.went, book.haul, book.rows[0].isEmpty, book.rows[0].haul], [{ gil: 'home' }, {}, true, { motes: 5 }]);
-  const { run: top } = explore('5B', 2, [[50, 1], [500, 1], [1000, 1], [6, 1]]);
-  assert.deepEqual([top.level, top.end], [TEMPLE, 'temple']);
+  const { run: top } = explore('5B', 2, [[20, 19], [20, 20], [50, 41], [500, 1], [1000, 1], [6, 1]]);
+  assert.deepEqual([top.level, top.end, top.exp, top.haul], [TEMPLE, 'temple', 41, { black_flower: 1, sigil_cham: 1, delc: 1, motes: 1, toxic_tauros: 1 }]);
   let { run } = explore('5A', 6);
   ({ run } = step(run, 'challenge', [5, 1], [3, 2], [3, 3]));
   assert.equal(run.fight.enemy.name, 'Poacher');
   run.fight.enemy.hearts = 1;
   ({ run } = step(run, 'attack', [200, 90], [130, 1], [4, 4], [50, 5]));
   assert.deepEqual([run.prizes, run.done], [1, [1]]);
-  ({ run } = step({ ...run, clear: 'clear' }, 'advance', [50, 1], [500, 1], [1000, 1], [6, 1], [6, 2]));
+  ({ run } = step({ ...run, clear: 'clear' }, 'advance', [20, 1], [50, 1], [500, 1], [1000, 1], [6, 1], [6, 2]));
   assert.deepEqual([run.haul.toxic_tauros, run.haul.swamp_eevee], [1, 1]);
 });
 
 test('5C: double or nothing, stack by stack', () => {
-  let { run } = explore('5C', 6, [], { haul: { motes: 9, delc: 3, exp: 2 } });
+  let { run } = explore('5C', 6, [], { haul: { motes: 9, delc: 3, pet_food: 2 } });
   ({ run } = step(run, 'risk', [2, 2]));
   ({ run } = step(run, 'keep'));
   ({ run } = step(run, 'risk', [2, 1]));
@@ -340,11 +385,11 @@ test('Mire Man: its Motes, or more of them out of the bog', () => {
 test('every question has words, and an answer for each option', () => {
   const asked = Object.values(EXPLORE).flat().flatMap(({ does }) => does).map(({ ask }) => ask).filter(Boolean);
   // These are asked by a special badge, by an ally or at the lake: see badges.test.mjs and allies.test.mjs.
-  const others = ['opponent', 'pick_treasure', 'riddle', 'steer', 'where', 'conceal', 'catch', 'call_fish'];
+  const others = ['opponent', 'pick_treasure', 'riddle', 'where', 'conceal', 'lure', 'catch', 'call_fish'];
   assert.deepEqual([...new Set([...asked, 'dare_drop', ...others])].sort(), Object.keys(ASKS).sort());
-  const run = { ...inZone('2A'), haul: { delc: 60, red_flower: 1, blue_flower: 1, mount_food: 1, pet_food: 1, motes: 4 } };
+  const run = { ...inZone('2A'), haul: { delc: 60, motes: 4 } };
   for (const [kind, { title, says, options }] of Object.entries(ASKS).filter(([id]) => !others.includes(id))) {
-    const ask = { kind, times: 1, stacks: ['motes'], at: 0, d: 75, dare: 150, item: 'motes', zone: '2A' };
+    const ask = { kind, times: 1, stacks: ['motes'], at: 0, d: 75, dare: 150, item: 'motes', zone: '2A', offer: { who: 'basic', from: 'delc', n: 60, to: 'motes', m: 130, worth: 2.4, gives: 2.9 } };
     assert.match(title, /^[A-Z]/);
     assert.doesNotMatch(says(ask, run, answers({ ...run, ask })), /undefined|NaN/, kind);
     // Where both paths are closed there is a third answer, so nobody is stuck.

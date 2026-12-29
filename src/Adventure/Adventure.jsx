@@ -44,9 +44,9 @@ function Game({ onBack }) {
   return (
     <main className="ad-root" data-page={page} data-moment={moment?.kind}>
       <Stage told={told} />
-      {page === 'pick' && <HeroPick book={book} picked={picked} setPicked={setPicked} onPick={climb.begin} onDifficulty={climb.setDifficulty} onShow={setShows} sound={sound} onBack={onBack} />}
+      {page === 'pick' && <HeroPick book={book} picked={picked} setPicked={setPicked} onPick={climb.begin} onDifficulty={climb.setDifficulty} onPardon={climb.forgive} onShow={setShows} sound={sound} onBack={onBack} />}
       {page === 'pick' && shows === 'records' && <Records book={book} onClose={() => setShows(null)} />}
-      {page === 'pick' && shows !== 'records' && (shows === 'cycle' || isCycleOver(book)) && <Cycle book={book} onNext={() => { climb.turnOver(); setShows(null); }} onClose={() => setShows(null)} />}
+      {page === 'pick' && shows !== 'records' && (shows === 'cycle' || isCycleOver(book)) && <Cycle key={book.cycle} book={book} onNext={() => { climb.turnOver(); setShows(null); }} onPardon={climb.forgive} onClose={() => setShows(null)} />}
       {page === 'end' && <Ending run={run} last={last} onAgain={climb.leave} onBack={onBack} />}
       {/* Another enemy starts a fight of its own, so it comes in like the first one did. */}
       {page === 'fight' && <Fight key={run.wins} {...climb} sound={sound} onBack={onBack} />}

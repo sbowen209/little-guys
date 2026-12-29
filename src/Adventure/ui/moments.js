@@ -4,9 +4,9 @@
  * The rules have decided already: a moment only plays towards what they said.
  *
  *   moment = { kind, ms, now, wide, page?, commit?, waits?, ...what it shows }
- *            `now` is { hearts, power, haul, place, done } at this moment, and `wide` whether the whole map is in view
+ *            `now` is { hearts, power, haul, exp, place, done } at this moment, and `wide` whether the whole map is in view
  *            `page` is what lies open meanwhile: the treasure map, the chest, or whoever was beaten. See below
- *            `isRisen` is for Shiva's second life, see heroPicture in props.js
+ *            `isRisen` is for Shiva's second life, see heroPicture in props.js. With `isFishing` you are at the water, see Fishing.jsx
  *            With `commit` the page shows the new run from its start. With `waits` it stays until the button is pressed, and `again` is what can be rolled once more
  *     tokens   { tokens, pick, isClear }      the three giant ones of a zone. The light goes round, and stays on one
  *     roulette { wheel }                      any other chance, see wheels.js
@@ -20,29 +20,37 @@
  *     sheet    { step }                       the treasure map: it opens and fills in, and then it `reads`
  *     chest    { step }                       the same for the chest
  *     won      { step }                       and for an enemy that fell
- *     clash    { beat }, bait { beat }, cast { beat }      brambles and fish, on the treasure map
- *     clear    { how }                        nothing new in this zone, or nothing left
+ *     clash    { beat }                       brambles, on the treasure map
+ *     trader   { step }                       he comes up, large, and gives you something. What he offers is a question
+ *     whirl    { tokens, slots }              the wind goes through the three, and those that are done turn over
+ *     milk     { n }                          a bottle is emptied, and a Heart comes back
+ *     pond     { beat }                       the water stirs, more and more, and a fish jumps out of it
+ *     cast     { beat }                       both sides roll, see casting.js
+ *     landed   { beat }                       it is yours, or it got away. It waits if you could try that cast again
+ *     clear    { how, exp }                   nothing new in this zone, or nothing left
  *     out, paths { options, pick }, walk { from, to }, dive      the camera goes out, the light goes along the zones, you walk there, and the camera goes in
  *     scene    { scene }                      a piece of a round of a fight, see scenes.js
  *     back                                    out of a fight, onto the map
  *     defeated { }                            your hero alone, and everything else goes dark
  *
- *   page = { kind: 'sheet' | 'chest' | 'won', title, picture, intro, lines, loot, tokens }
+ *   page = { kind: 'sheet' | 'chest' | 'won' | 'trader', title, picture, intro, lines, loot, tokens, who }
  */
 
 import { BADGES } from '../data/badges.js';
 import { FINDS, PASSIVES } from '../data/finds.js';
 import { HEROES, has } from '../data/heroes.js';
 import { LEVELS, ZONES, nameOfZone } from '../data/swamp.js';
+import { TRADERS } from '../data/traders.js';
 import { BLOWS, KINDS, SECONDS, TEMPLE, choices } from '../rules/run.js';
+import { castPlan } from './casting.js';
 import { ASK_PICTURES, findPicture } from './props.js';
 import { scenesFor } from './scenes.js';
-import { listOf, threeOf, wheelOf, WHAT } from './wheels.js';
+import { listOf, sexWheel, threeOf, wheelOf, WHAT } from './wheels.js';
 import { bushes, happening, isAfter, saysOf, shortName, titleOfAsk, titleOfFind } from './words.js';
 
 export const TIMES = {
   roulette: 2900, support: 5000, potion: 4600, prize: 4200, mini: 900, harm: 1500, gain: 1500, note: 1700, banner: 1700, affix: 2400, bush: 2800, sheet: 2100, chest: 2700, won: 900,
-  clash: 1300, bait: 2800, cast: 2700, tangled: 3900, clear: 1600, out: 1100, paths: 2800, walk: 1500, dive: 1000, back: 600, defeated: 3400,
+  clash: 1300, whirl: 4000, milk: 3400, trader: 1500, pond: 4800, nextPond: 3600, landed: 1700, sex: 3000, clear: 1600, out: 1100, paths: 2800, walk: 1500, dive: 1000, back: 600, defeated: 3400,
 };
 /** The three giant tokens take a little longer on level 4, and longest on level 5 (the friend, 29 December 2026). */
 export const threeMs = (level) => ({ 4: 4200, 5: 5600 }[level] ?? 3000);
@@ -55,6 +63,12 @@ export const isBlow = (choice) => BLOWS.includes(choice);
 /** What can be rolled once more, while you look at what it was. */
 export const AGAIN = ['reroll', 'sacrifice', ...SECONDS];
 
+/** The questions that are asked at the water. */
+export const AT_WATER = ['lure', 'catch', 'call_fish'];
+export const isFishing = (run, moment) => (moment ? Boolean(moment.isFishing) : AT_WATER.includes(run?.ask?.kind));
+/** These have a page of their own, and no treasure map under them. */
+const OWN_PAGE = [...AT_WATER, 'pick_treasure', 'conceal', 'where', 'opponent'];
+
 /** Where you are. A run that has gone home is back in the clearing. */
 export const placeOf = (run) => (!run || run.level === 0 || run.end === 'home' ? 'start' : run.level >= TEMPLE ? 'goal' : `${run.level}${run.zone}`);
 /** Whether the whole map is in view while nothing happens: before you go, and whenever a zone is clear. */
@@ -64,15 +78,15 @@ const placeFrom = ({ level, zone }) => (level >= TEMPLE ? 'goal' : `${level}${zo
 export const nameOfPlace = (place) => (place === 'start' ? 'The clearing' : place === 'goal' ? 'The Temple' : `Level ${place[0]} - ${nameOfZone(place)}`);
 
 /** What a beat does to what the page shows. */
-function follow(now, { type, item, n, from, to, haul }) {
+function follow(now, { type, item, n, from, to, m, haul }) {
   const all = now.haul;
-  const more = (id, count) => { all[id] = (all[id] ?? 0) + count; if (all[id] <= 0) delete all[id]; };
+  const more = (id, count) => { if (id === 'exp') { now.exp += count; return; } all[id] = (all[id] ?? 0) + count; if (all[id] <= 0) delete all[id]; };
   if (type === 'hurt') now.hearts -= n;
-  if (type === 'heal') now.hearts += n;
+  if (type === 'heal' || type === 'milk') now.hearts += n;
   if (type === 'power') now.power = Math.max(1, now.power + n);
   if (type === 'loot' || type === 'double') more(item, n);
-  if (type === 'lose' || type === 'pay') more(item, -n);
-  if (type === 'swap') { delete all[from]; more(to, n); }
+  if (type === 'lose') more(item, -n);
+  if (type === 'swap') { more(from, -n); more(to, m); }
   if (type === 'stash') now.haul = {};
   if (type === 'recover') for (const [id, count] of Object.entries(haul)) more(id, count);
 }
@@ -86,12 +100,12 @@ export function showFor(choice, beats, before, next, random = Math.random) {
     const [first, ...rest] = beats;
     const run = { ...before.undo.run, hearts: before.undo.run.hearts - (first.cost === 'heart' ? 1 : 0) };
     const show = showFor(first.choice, rest, run, next, random);
-    const now = { hearts: run.hearts, power: run.power, haul: run.haul, place: placeOf(run), done: run.done };
+    const now = { hearts: run.hearts, power: run.power, haul: run.haul, exp: run.exp, place: placeOf(run), done: run.done };
     return { ...show, moments: [{ kind: 'note', ms: TIMES.note, now, wide: isWide(run), title: choice === 'reroll' ? 'Luck' : 'Blood price', text: choice === 'reroll' ? 'You try it once more.' : 'You pay with a Heart, and try it once more.' }, ...show.moments] };
   }
   // What the first Treasure did to you never happened.
   const was = SECONDS.includes(choice) ? before.found.run : before;
-  const now = { hearts: was.hearts, power: was.power, haul: { ...was.haul }, place: placeOf(was), done: was.done };
+  const now = { hearts: was.hearts, power: was.power, haul: { ...was.haul }, exp: was.exp, place: placeOf(was), done: was.done };
   const moments = [];
   let wide = isWide(was);
   let page = null;
@@ -100,7 +114,7 @@ export function showFor(choice, beats, before, next, random = Math.random) {
   let isFighting = isBlow(choice);
   /** Shiva has got up again in this fight, and the run from before it does not know yet. */
   let isRisen = false;
-  const snap = () => (page ? { kind: page.kind, title: page.title, picture: page.picture, intro: page.intro, lines: [...page.lines], loot: page.loot.map((it) => ({ ...it })), tokens: page.tokens } : undefined);
+  const snap = () => (page ? { kind: page.kind, title: page.title, picture: page.picture, intro: page.intro, lines: [...page.lines], loot: page.loot.map((it) => ({ ...it })), tokens: page.tokens, ...(page.who ? { who: page.who } : {}) } : undefined);
   const add = (kind, more = {}, ms = TIMES[kind]) => moments.push({ kind, ms, wide, now: { ...now, haul: { ...now.haul } }, ...(page ? { page: snap() } : {}), ...(isRisen ? { isRisen } : {}), ...more });
 
   /** Something lies open now. It is drawn with all that is known of it before chance has its say. */
@@ -134,7 +148,9 @@ export function showFor(choice, beats, before, next, random = Math.random) {
     // What a second life costs was told in the fight.
     for (const beat of beats) if (beat.type === 'lose' && beat.item) follow(now, beat);
     open('won', { title: `${name} falls`, enemy: before.fight.enemy.name, picture: { art: ['enemy', before.fight.enemy.name] } });
-  } else if (before.ask && !['pick_treasure', 'steer', 'conceal', 'where', 'opponent'].includes(before.ask.kind)) {
+  } else if (before.ask?.kind === 'trader') {
+    open('trader', { title: TRADERS[before.ask.offer.who].name, who: before.ask.offer.who, intro: 'He shakes your hand, and packs up.', isShown: true, isAsk: true });
+  } else if (before.ask && !OWN_PAGE.includes(before.ask.kind)) {
     open('sheet', { title: titleOfAsk(before.ask), picture: ASK_PICTURES[before.ask.kind], isShown: true, isAsk: true });
   }
 
@@ -164,7 +180,6 @@ export function showFor(choice, beats, before, next, random = Math.random) {
       if (isDanger && dangers) wheel.rule = `Once more. ${wheel.rule}`;
       if (isDanger) dangers += 1;
       add('roulette', { wheel, isDanger });
-      if (beat.why === 'whirl' && wheel.isHit) now.done = [...now.done, beat.slot];
       if (beat.why === 'find' && !wheel.isHit) say(wheel.verdict);
     } else if (type === 'safe' && !page) {
       if (beat.why === 'passive' && !dangers) add('banner', { title: PASSIVES[now.place[1]].name });
@@ -186,13 +201,28 @@ export function showFor(choice, beats, before, next, random = Math.random) {
       show();
       add('clash', { beat });
       if (beat.i === beat.count - 1) say(bushes(beats));
-    } else if (type === 'bait' || type === 'cast') {
-      isOpen();
+    } else if (type === 'whirl') {
+      add('whirl', { tokens: threeOf(before, now.place), slots: beat.slots });
+      now.done = [...now.done, ...beat.slots.filter(({ isDone }) => isDone).map(({ slot }) => slot)];
+    } else if (type === 'milk') {
+      follow(now, beat);
+      add('milk', { n: beat.n, text: happening(beat) });
+    } else if (type === 'trader') {
+      if (!beat.isGift) continue;
       show();
-      page.picture = { art: ['item', beat.fish] };
-      page.title = titleOfAsk({ kind: 'catch', on: { fish: beat.fish } });
-      add(type, { beat }, type === 'cast' && beat.again ? TIMES.tangled : TIMES[type]);
-      page.lines = type === 'cast' ? [happening(beat)] : [];
+      open('trader', { title: TRADERS[beat.who].name, who: beat.who, intro: 'You carry nothing that he deals in. He feels for you, and gives you something.' });
+    } else if (type === 'bait') {
+      close();
+      add('pond', { beat, isFishing: true, text: happening(beat) }, beat.nth === 1 ? TIMES.pond : TIMES.nextPond);
+    } else if (type === 'cast') {
+      add('cast', { beat, isFishing: true, text: happening(beat) }, castPlan(beat).ms);
+      const again = beat.end === 'escaped' ? choices(next).filter((one) => AGAIN.includes(one)) : [];
+      if (beat.end) add('landed', { beat, isFishing: true, text: happening(beat), ...(again.length ? { waits: true, again } : {}) }, again.length ? 0 : TIMES.landed);
+    } else if (type === 'sex') {
+      wheel = sexWheel(beat, random);
+      add('roulette', { wheel, isFishing: true }, TIMES.sex);
+    } else if (type === 'fished') {
+      open('sheet', { title: 'Back on land', picture: ASK_PICTURES.fishing, intro: happening(beat), loot: Object.entries(beat.got).map(([item, n]) => ({ item, n })) });
     } else if (type === 'instead') {
       const { kind, name, says, does } = BADGES[beat.id];
       close();
@@ -215,6 +245,8 @@ export function showFor(choice, beats, before, next, random = Math.random) {
       open('won', { title: `${shortName(beat.enemy)} falls`, picture: { art: ['enemy', beat.enemy] }, intro: happening(beat) });
     } else if (type === 'loot') {
       follow(now, beat);
+      // A fish goes to the others in the bottom left, and is told of with all of them at the end.
+      if (beat.quiet) { add('mini', { wheel: { rows: [{ tokens: [{ art: ['item', beat.item.slice(0, -2)] }], pick: 0 }] }, isFishing: true }); continue; }
       const { loot } = isOpen();
       const had = loot.find(({ item }) => item === beat.item);
       if (had) had.n += beat.n; else loot.push({ item: beat.item, n: beat.n });
@@ -241,7 +273,8 @@ export function showFor(choice, beats, before, next, random = Math.random) {
       close();
       leaveFight();
       now.done = next.done;
-      add('clear', { how: beat.how });
+      now.exp += beat.exp ?? 0;
+      add('clear', { how: beat.how, exp: beat.exp ?? 0 });
     } else if (type === 'end') {
       // Whoever has fallen has nothing more to read.
       if (beat.how === 'lost') page = null; else close();
@@ -251,6 +284,7 @@ export function showFor(choice, beats, before, next, random = Math.random) {
       add('note', { title: 'Climber', text: `${beat.n} more Power on every new level.` });
     } else {
       follow(now, beat);
+      if (type === 'swap') page.loot.push({ item: beat.to, n: beat.m });
       if (type === 'foresee') isOpen().tokens = beat.dice.map((die) => KINDS[die - 1]);
       tell(happening(beat, now.place[1]));
     }

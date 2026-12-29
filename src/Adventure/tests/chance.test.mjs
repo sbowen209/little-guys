@@ -17,7 +17,7 @@ import { belongings } from '../ui/belongings.js';
 import { HERO_ICONS, ICONS, SUPPORT_ICONS } from '../ui/looks.js';
 import { threeMs } from '../ui/moments.js';
 import { STAYS, arrange, lightAt, lightPath } from '../ui/roulette.js';
-import { checkOf, listOf, signOf, threeOf, titleOf, wheelOf } from '../ui/wheels.js';
+import { checkOf, listOf, sexWheel, signOf, threeOf, titleOf, wheelOf } from '../ui/wheels.js';
 
 const FOLDERS = { badge: 'badges', item: 'items', folk: 'folk', enemy: 'enemies', show: 'show' };
 /** Everything on a token is there: its picture or its lines, and what it lies on. */
@@ -29,8 +29,8 @@ function isWhole({ medal, art }, what) {
 }
 
 test('the light goes along all of them, slower and slower, and stays on the one that was decided', () => {
-  for (const count of [2, 3, 4, 5, 6, 8, 10]) for (const ms of [1500, 2900, 5000]) for (let pick = 0; pick < count; pick += 1) {
-    // Ten at once are only those who can support you, and that takes its time.
+  for (const count of [2, 3, 4, 5, 6, 8, 9]) for (const ms of [1500, 2900, 5000]) for (let pick = 0; pick < count; pick += 1) {
+    // Nine at once are only those who can support you, and that takes its time.
     if (count > 8 && ms < 4000) continue;
     const path = lightPath(ms, count, pick);
     assert.equal(path.steps.at(-1)[1], pick);
@@ -63,7 +63,7 @@ test('where they lie tells nobody what it will be, and there are as many as ther
 
 /** Every chance outside a fight as the rules tell it: [why, sides, need, how many tokens, how many of them count]. */
 const OUTSIDE = [['passive', 2, 1, 4, 2, 'A'], ['passive', 4, 1, 4, 1, 'B'], ['passive', 4, 1, 4, 1, 'C'], ['find', 2, 1, 4, 2], ['find', 4, 1, 4, 1], ['plants', 2, 1, 4, 2], ['dare', 2, 1, 4, 2], ['dare', 4, 1, 4, 1], ['seed', 6, 4, 6, 4], ['season', 2, 1, 4, 2],
-  ['coin', 2, 1, 4, 2], ['cultivate', 4, 1, 4, 1], ['whirl', 2, 1, 4, 2], ['shell', 4, 1, 4, 1], ...[4, 8, 12, 16, 20].flatMap((need) => [['poacher', 20, need, 5, need / 4], ['elemental', 20, need, 5, need / 4]])];
+  ['coin', 2, 1, 4, 2], ['cultivate', 4, 1, 4, 1], ['shell', 4, 1, 4, 1], ...[4, 8, 12, 16, 20].flatMap((need) => [['poacher', 20, need, 5, need / 4], ['elemental', 20, need, 5, need / 4]])];
 
 test('a chance has as many tokens as the sheet has chances, and lands on what the rules rolled', () => {
   for (const [why, sides, need, all, hits, zone = 'A'] of OUTSIDE) for (let value = 1; value <= sides; value += 1) {
@@ -98,6 +98,15 @@ test('whatever goes off in a fight without a roll of its own has a name and a si
   for (const why of ['last_stand', 'rage_potion', 'second_life', 'shell', 'rage', 'wither', 'sap', 'toxic', 'vulnerable']) { assert.match(titleOf(why), /^[A-Z]/); isWhole(signOf(why), why); }
 });
 
+test('a catch is male or female: two tokens of four for each', () => {
+  for (const sex of ['m', 'f']) for (let i = 0; i < 20; i += 1) {
+    const { rows: [{ tokens, pick }], verdict } = sexWheel({ fish: 'goop_guppy', sex }, seeded(i));
+    assert.deepEqual([tokens.length, tokens.filter(({ say }) => say === 'Male').length, tokens[pick].say], [4, 2, sex === 'm' ? 'Male' : 'Female']);
+    assert.equal(verdict, `A ${sex === 'm' ? 'male' : 'female'} Goop Guppy.`);
+    tokens.forEach((one) => isWhole(one, 'sex'));
+  }
+});
+
 test('supports, potions and prizes: all of them lie there, with their names', () => {
   for (const [type, who] of [['support', ALLY_IDS], ['potion', POTION_IDS], ['prize', PRIZES]]) who.forEach((_, pick) => {
     const { rows, verdict } = listOf({ type, who, pick });
@@ -119,7 +128,7 @@ test('the bottom left: every thing has a picture and words, and can be used exac
   const roll = diceFrom(random);
   const [seen, used] = [new Set(), new Set()];
   /** What is in the bottom left when it can be used. What an answer does lies with the question. */
-  const USABLE = ['reroll', 'sacrifice', 'rage', 'guide', 'sense', 'sense_more', 'milk', 'tell', 'fence', 'bloom', 'whirl', 'trader'];
+  const USABLE = ['reroll', 'sacrifice', 'rage', 'guide', 'sense', 'sense_more', 'tell', 'fence', 'bloom', 'whirl', 'trader'];
   for (let i = 0; i < 2500; i += 1) {
     const id = HERO_IDS[i % 5];
     let run = { ...beginRun(id, 5, keptFor(newBook(), id), roll), ...(i % 2 ? { power: 420 } : {}) };
@@ -141,5 +150,5 @@ test('the bottom left: every thing has a picture and words, and can be used exac
     }
   }
   assert.deepEqual([...used].sort(), [...USABLE].sort());
-  for (const sign of ['shell', 'rise', 'toxic', 'toxicNext', 'vulnerable', 'double', 'lost', 'immune', 'vaccine', 'mustFight', 'shuffle', 'abnormal', 'foresight', 'prizes', 'luck', 'potion', 'milk']) assert.ok(seen.has(sign), sign);
+  for (const sign of ['shell', 'rise', 'toxic', 'toxicNext', 'vulnerable', 'double', 'lost', 'immune', 'vaccine', 'mustFight', 'shuffle', 'abnormal', 'foresight', 'prizes', 'luck', 'potion']) assert.ok(seen.has(sign), sign);
 });

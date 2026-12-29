@@ -36,7 +36,8 @@ function everyState(runs, seed, see) {
 test('a run and a book come back exactly as they were stored, in every state', () => {
   everyState(400, 5, (run, book) => {
     assert.deepEqual(mendRun(again(run)), run);
-    assert.deepEqual(mendBook(again(book)), book);
+    // The book grows with every cycle, and in the middle of a climb hardly changes: later on once for each climb is enough.
+    if (run.end || book.past.length < 4) assert.deepEqual(mendBook(again(book)), book);
   });
 });
 
@@ -66,6 +67,30 @@ test('what cannot be a run is none, and what nobody knows falls out of a haul', 
   for (const bad of [null, 5, 'run', [], {}, { ...run, hero: 'nobody' }, { ...run, level: 9 }, { ...run, zone: null }, { ...run, hearts: null }]) assert.equal(mendRun(bad), null, JSON.stringify(bad)?.slice(0, 60));
   const { haul, lost, stash } = mendRun({ ...run, haul: { motes: 5, moonstone: 2, delc: null, exp: -1 }, lost: { moonstone: 1 }, stash: { delc: 3, moonstone: 1 } });
   assert.deepEqual([haul, lost, stash], [{ motes: 5 }, {}, { delc: 3 }]);
+});
+
+test('a climb and a book from before the notes of 29 December 2026 go on with the new rules', () => {
+  const old = again({ ...newRun('gil', 9), level: 2, zone: 'B', seen: ['2B'], slot: 1, haul: { motes: 5, exp: 9, goop_guppy: 1 }, milk: 1 });
+  delete old.exp;
+  delete old.offers;
+  // EXP was in the haul, and is safe now. A fish without a sex stays as it was.
+  assert.deepEqual([mendRun(old).exp, mendRun(old).haul], [9, { motes: 5, goop_guppy: 1 }]);
+  assert.equal(mendRun(again(mendRun(old))).exp, 9);
+  // Questions that are asked in another way now are over, and the roll that brought them is done.
+  const roll = diceFrom(seeded(3));
+  for (const ask of [{ kind: 'trader', times: 0, zone: '2B' }, { kind: 'catch', times: 0, on: { fish: 'goop_guppy', hp: 3, breaks: 1 }, tries: 0 }, { kind: 'call_fish', times: 0, tries: 1 }, { kind: 'steer', times: 0, what: 'treasure', place: '2B', picks: [2] }]) {
+    const run = mendRun({ ...old, ask, traders: ask.kind === 'trader' ? ['2B'] : [] });
+    assert.deepEqual([run.ask, run.slot, run.done], [null, null, ask.kind === 'steer' ? [] : [1]], ask.kind);
+    assert.equal(choices(run).includes('trader'), ask.kind === 'trader');
+    act(run, 'roll', roll);
+    if (ask.kind === 'trader') assert.equal(act(run, 'trader', roll).run.ask.offer.from, 'motes');
+  }
+  // Shiva goes from level 7 to 5, once, and keeps what she has learned since.
+  const book = again({ ...newBook(), heroes: { ...newBook().heroes, shiva: { level: 8, power: 246, exp: 4 } }, past: [{ cycle: 1, went: { gil: 'home' }, haul: { motes: 3 }, wins: 1, cleared: 1 }] });
+  delete book.made;
+  const mended = mendBook(book);
+  assert.deepEqual([mended.heroes.shiva, mendBook(again(mended)).heroes.shiva, mended.heroes.gil], [{ level: 6, power: 239, exp: 4 }, { level: 6, power: 239, exp: 4 }, newBook().heroes.gil]);
+  assert.deepEqual([mended.past[0].rows, mended.past[0].haul], [undefined, { motes: 3 }]);
 });
 
 test('a book that is damaged in one place keeps everything else', () => {

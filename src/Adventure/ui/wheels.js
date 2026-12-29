@@ -13,6 +13,7 @@ import { BADGES } from '../data/badges.js';
 import { nameOf } from '../data/abilities.js';
 import { PASSIVES } from '../data/finds.js';
 import { PASSIVES as TALENTS } from '../data/heroes.js';
+import { fishOf } from '../data/fish.js';
 import { ITEMS } from '../data/items.js';
 import { arrange } from './roulette.js';
 import { HERO_LOOKS, LOOKS } from './looks.js';
@@ -48,7 +49,6 @@ const OUTSIDE = {
   season: () => ['Doubling season', 'it is gone. The others double it', badge('lose_random'), badge('double_treasure'), 'It is gone.', 'It doubles!'],
   coin: () => ['50/50 Combat', 'your enemy falls. The others cost you 2 Hearts', badge('auto_victory'), badge('less_hearts'), 'It falls!', 'It strikes, and gets away.', true],
   cultivate: () => ['Cultivation', 'a flower blooms, and brings you a Treasure', on('green', 'item', 'pink_iris'), NOTHING, 'A flower blooms!', 'No flower this time.', true],
-  whirl: ({ what }) => [`Whirlwind: ${WHAT[what]}`, `${WHAT[what]} is done here`, sign('whirl'), badge(what), `${WHAT[what]} is done.`, `${WHAT[what]} stays.`, true],
   shell: () => ['Shell armor', 'your shell grows back', sign('shell'), NOTHING, 'Your shell is back.', 'Not yet.', true],
 };
 /** A chance outside of a fight. `zone` is the column you are in. */
@@ -58,6 +58,14 @@ export function wheelOf(beat, zone, random) {
   const chance = share(beat.sides, beat.need);
   const { spots, pick } = arrange(...chance, isHit, random);
   return { title, rule: of(chance, what), rows: [{ tokens: spots.map((is) => (is ? hit : miss)), pick }], verdict: isHit ? yes : no, isHit, isGood };
+}
+
+/** A catch is male or female, one in two. */
+const SEX = { m: on('blue', 'icon', 'male', { say: 'Male' }), f: on('red', 'icon', 'female', { say: 'Female' }) };
+export function sexWheel({ fish, sex }, random) {
+  const { spots, pick } = arrange(4, 2, sex === 'm', random);
+  const { name } = fishOf(fish);
+  return { title: `You have a ${name}!`, rule: 'Male or female?', rows: [{ tokens: spots.map((is) => SEX[is ? 'm' : 'f']), pick }], verdict: `A ${sex === 'm' ? 'male' : 'female'} ${name}.`, isHit: true, isGood: true };
 }
 
 /** The same in a fight: [what a hit does, the token of a hit, the token of a miss, what is said after a hit, whether it is good for you]. With several rolls there is one for each Heart. */

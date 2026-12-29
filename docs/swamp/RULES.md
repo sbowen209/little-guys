@@ -3,6 +3,7 @@
 Made by a script from `Little Guys 4.0.xlsx` (28 December 2026), so the numbers are exactly the sheet's. Text in the tables is the sheet's own wording.
 The last three parts (the fight of no zone, allies, fishing) were added on 29 December: they are on other tabs of the sheet, and were missed at first.
 What we decide about unclear lines goes in `PLAN.md`, not here.
+**What the friend changed later, in his notes of 29 December 2026, is in the parts Allies, Sigils, Fishing, Levels and EXP, and Trader, in his words.** All of the notes: `NOTES-2.md`.
 
 A zone rolls **1d3** for Fight, Explore or Treasure. Then: **1d3** for which enemy, **1d6** for which Explore result, **1d6** for which Treasure.
 The zone's passive goes off each time you Explore there.
@@ -427,22 +428,18 @@ At the foot of the tab with the fights, without a name beside them. The picture 
 
 ## Allies
 
-From the tab Allies. The names are those of the tab Upgrades, by the pictures. One of the ten has no name anywhere in the sheet.
+From the tab Allies. The names are those of the tab Upgrades, by the pictures. Belle, Akiza, Averna and Castalan are as the friend changed them in his notes. The tenth, the Explorer ("Once per cycle, when Advancing, may choose the next zone"), he took out of the game.
 
 - **Belle**
-  - When selected as an ally, gives explorer a random Milk
-  - (Usable when Exploring a zone in the middle column) Regain 1 HP
+  - MooMooMilk - Whenever exploring in the middle column of zones, regain 1 HP (if not full health). This ability is used each time it procs
 - **Cherry** (Fishing Expert)
   - The first roll in zone 3-2 is always Explore. Gain +2 Fishing Attempts and +10 Power to a random Rod Roll
 - **Akiza** (Botany)
-  - Gain Advantage on the first quantity roll for obtaining a Flower each cycle
-  - Once per cycle, can choose reward to be a Flower Roll (if applicable)
+  - Advantage on all flower rolls
 - **Averna** (Sigil Smithing)
-  - Gain Advantage on the first quantity roll when obtaining Sigils each cycle
-  - Once per cycle, mayt choose for Explore to be Sigil Dust, if possible
-- **Castalan** (Capitilism)
-  - Gain Advantage on the first quantity roll when obtaining Delc on a cycle
-  - Once per cycle, can choose for a treasure roll to reward Delc, when applicable
+  - Advantage on Sigil rolls
+- **Lady Castalan** (Capitilism)
+  - Gain advantage on delc rolls
 - **Jinney** (Alchemy)
   - A random Potion is supplied to the Explorer
 - **Angela** (Doctoring)
@@ -450,8 +447,6 @@ From the tab Allies. The names are those of the tab Upgrades, by the pictures. O
   - Otherwise, may keep all obtained Treasures
 - **Cat Prince** (Fencing)
   - Once per cycle, when rolling a loot, may decide to roll to a different loot
-- **The Explorer** (no name)
-  - Once per cycle, when Advancing, may choose the next zone
 - **Joyce** (Itinerary)
   - Once per cycle, when Advancing, may choose to see the first two rolls of the next zone
 
@@ -466,7 +461,8 @@ Jinney's potions:
 ## Fishing
 
 From the tab Fishing, the part "MAIEV SWAMP". The rod has five dice: 1d13, 1d45, 1d66, 1d101, 1d101. BREAK is 3 for every fish.
-The lure of the Swamp is the Maiev Bramblelure: A random dice this cast gets +8 to its Maximum
+The lures: Seres Sapphire: Cannot get the same fish back-to-back. Maiev Bramblelure: A random dice this cast gets +8 to its Maximum. The other two are for the Plains and the Coast.
+How a cast goes, how many fish come, and that males and females are counted apart: the friend's notes, `NOTES-2.md`.
 
 | Bait Roll | Fish | HP | Dice | Passive |
 |---|---|---|---|---|
@@ -478,3 +474,66 @@ The lure of the Swamp is the Maiev Bramblelure: A random dice this cast gets +8 
 | 85 | S.Bramble B.Fish | 7 | 1d80, 1d80, 1d80, 1d80 | If Break, Fisherman must reroll next cast is Fish desires |
 | 95 | Kankerous Koi | 2 | 1d690 | After encountering this Fish, can choose next Fish encounter |
 | 100 | Bramble Terror | 20 | 1d80, 1d80, 1d80, 1d80, 1d80 | HP carries over between Attempts If Break, Fisherman must reroll next cast is Fish desires |
+
+## Sigils
+
+From the friend's notes. Which Sigil it is: roll 1d20.
+
+| Roll | Sigil |
+|---|---|
+| 1-2 | El |
+| 3-4 | Eld |
+| 5-6 | Tir |
+| 7-8 | Nef |
+| 9-10 | Eth |
+| 11 | Ith |
+| 12 | Tal |
+| 13 | Ral |
+| 14 | Ort |
+| 15 | Thul |
+| 16 | Amn |
+| 17 | Sol |
+| 18 | Shael |
+| 19-20 | another 1d20 |
+
+And the other one:
+
+| Roll | Sigil |
+|---|---|
+| 1-2 | Dol |
+| 3 | Hel |
+| 4 | Io |
+| 5 | Lum |
+| 6 | Ko |
+| 7 | Fal |
+| 8 | Lem |
+| 9 | Pul |
+| 10 | Um |
+| 11 | Mal |
+| 12 | Ist |
+| 13 | Gul |
+| 14 | Vex |
+| 15 | Ohm |
+| 16 | Lo |
+| 17 | Sur |
+| 18 | Ber |
+| 19 | Jah |
+| 20 | Cham |
+
+## Levels and EXP
+
+From the friend's notes.
+
+- Levels now: Marinska 4, Gil 9, Tornado Werewolf 5, Crocagator 5, Shiva 5
+- A level costs 50 EXP, always. It brings 1d10 Power for good
+- A full clear gives 1 EXP per level of the Swamp. A won fight gives 1 EXP per level of the opponent, wherever it was met
+- EXP cannot be lost by being defeated
+
+## Trader
+
+From the friend's notes. He picks one stack of yours at random that could have been a Treasure, works out which level of Treasure it is worth, and offers something else from a higher level, a little more or less by chance.
+
+- 60%: half a level better
+- 30%: one level better
+- 10%: one and a half levels better
+- Whoever has nothing of that kind is given a level 1 Treasure of the same kind of zone

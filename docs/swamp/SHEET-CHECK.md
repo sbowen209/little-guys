@@ -1,5 +1,7 @@
 # The friend's sheet against the game
 
+**Since then the friend has written his notes (`NOTES-2.md`), and they go before the sheet:** four allies changed and the Explorer went, a cast goes as he describes it, four fish come at a time, traders trade in another way, Sigils have names, and his own pictures of the fish are used. What is below about those is how it was before.
+
 Checked on 29 December 2026: every filled cell of the tabs Swamp, Fight-Swamp, Heroes, Allies, Fishing and Diff, and the other tabs for whatever says something about the Swamp. Nothing in the sheet was changed, and none of its numbers.
 
 **In short:** the tables were right, all of them. What went wrong is that three other tabs were never read. So the notes said "the sheet does not say" about the allies, the fishing and the Mimic, and the game had guesses in their place. It does say. They are now the sheet's.

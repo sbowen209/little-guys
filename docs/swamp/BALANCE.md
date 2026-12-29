@@ -1,5 +1,19 @@
 # Balance: what the numbers say, as advice
 
+**After the friend's notes of 29 December 2026 (`NOTES-2.md`).** Measured again with `climbs.mjs`, 1,500 climbs each, difficulty 0, never turning back:
+
+| Hero | Reaches level 3 | Level 5 | The temple | Knocked out | EXP a climb | Climbs for a level |
+|---|---|---|---|---|---|---|
+| Marinska | 72% | 25% | 9% | 90% | 6.1 | 8 |
+| Gil | 79% | 28% | 12% | 87% | 7.9 | 6 |
+| Tornado Werewolf | 84% | 38% | 16% | 83% | 9.9 | 5 |
+| Crocagator | 85% | 38% | 15% | 83% | 8.8 | 6 |
+| Shiva, level 5 | 72% | 17% | 4% | 80% | 8.1 | 6 |
+
+So **point 3 below is solved**: a level takes 5 to 8 climbs instead of 10 to 40. Marinska's drinking past her full number makes her a little stronger: 25% see level 5, where it was 21%. The other three points are as they were.
+
+**What follows is from before those notes.**
+
 Measured on 29 December 2026. **Nothing was changed because of it.** White Lightning came later that day, and Tornado Werewolf was measured again: `ODDS.md` is up to date for everybody. All of it is the friend's to decide, and some of it may be just how it should be.
 Each fight by itself: `ODDS.md`. Whole climbs: `node src/Adventure/tools/climbs.mjs`, about 20 seconds. It climbs as fast as it may, takes no risk that is a choice, has no ally and no special badge.
 

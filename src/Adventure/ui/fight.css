@@ -1,4 +1,4 @@
-/* What lies over the cave: plates, the two rolls, and the ability. The fight itself is drawn by stage/cave.js. */
+/* What lies over a fight: plates, the two rolls, and the ability. The fight itself is drawn by stage/arena.js. */
 .fi-page { position: absolute; inset: 0; pointer-events: none; }
 .fi-page button, .fi-log { pointer-events: auto; } .fi-page > .cl-tap { z-index: 1; } .fi-page > header, .fi-page > .fi-ability { z-index: 0; }
 /* Out of the dark, and later back onto the map */
@@ -29,12 +29,17 @@
 .wm svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .wm circle { fill: none; stroke-width: 5; }
 .wm-groove { stroke: rgba(8, 4, 2, .52); }
-.wm-light { stroke: #ffe3a0; transition: stroke-dasharray .16s ease-out; filter: drop-shadow(0 0 2px #ffb23c) drop-shadow(0 0 5px #ff9a1c); } .is-quick .wm-light { transition: none; }
+.wm-light { stroke: #ffe3a0; filter: drop-shadow(0 0 2px #ffb23c) drop-shadow(0 0 5px #ff9a1c); }
 .is-mine .wm-light { stroke: #d6f1ff; filter: drop-shadow(0 0 2px #4fb4ff) drop-shadow(0 0 5px #2a86ff); }
+/* While it rolls: one light with a tail that goes round the ring, always as fast. It is turned as a whole, so it runs smoothly, and it never slows down. */
+.wm-orbit { position: absolute; inset: -4%; border-radius: 50%; will-change: transform; animation: wm-orbit .9s linear infinite; } @keyframes wm-orbit { to { transform: rotate(1turn); } }
+.wm-orbit::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 38%, var(--tail) 74%, var(--light) 97%, #fff 99.5%, transparent 100%); mask: radial-gradient(circle closest-side, transparent 79%, #000 82% 91%, transparent 94%); }
+.wm-orbit::after { content: ""; position: absolute; left: 50%; top: 6.6%; width: 13%; height: 13%; margin: -6.5% 0 0 -6.5%; border-radius: 50%; background: radial-gradient(circle, #fff 12%, var(--light) 34%, transparent 70%); }
+.is-theirs .wm-orbit { --light: #ffd27a; --tail: rgba(255, 140, 30, .55); } .is-mine .wm-orbit { --light: #a8dcff; --tail: rgba(50, 140, 255, .55); }
 .wm-mark { stroke: #d1190c; opacity: .92; stroke-width: 5; }
 .is-mine .wm-mark { stroke: #9a45e6; }
 .wm-mark.is-in { filter: drop-shadow(0 0 4px #ff3a1c) drop-shadow(0 0 8px #ff3a1c); }
-.wm-digits { display: flex; height: var(--h); position: relative; margin-top: 3%; } .wm-digits > i { width: var(--w); height: var(--h); background-size: 100% 1000%; background-repeat: no-repeat; } .is-loose .wm-digits { opacity: .82; }
+.wm-digits { display: flex; height: var(--h); position: relative; margin-top: 3%; } .wm-digits > i { width: var(--w); height: var(--h); background-size: 100% 1000%; background-repeat: no-repeat; }
 .wm-crack { position: absolute; inset: 6%; background-size: 118%; background-position: center; border-radius: 50%; opacity: .95; }
 .wm.is-still > div { animation: wm-stays .3s; } @keyframes wm-stays { from { transform: scale(1.09); } }
 .wm.is-small { align-self: flex-start; margin: -12px -30px 0 -46px; z-index: -1; }

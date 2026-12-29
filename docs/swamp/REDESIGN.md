@@ -1,6 +1,7 @@
 # The redesign of the Swamp
 
 Written 29 December 2026. **It is built, on branch `feat/swamp`, and online since the same day.** The friend gave a list of how everything should go, screen by screen, and the owner asked for it to be built. Before that the owner had given notes of their own. Both are here, and part 8 says how each of them came out.
+**There is a second list since: `NOTES-2.md`. Where the two differ, that one goes first.**
 Where this differs from `PLAN.md`, `START-HERE.md` or `MORNING.md`, this goes first. The rules and numbers of the sheet stay as they are, unless it says so here.
 
 1. The main point

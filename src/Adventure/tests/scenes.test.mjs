@@ -58,7 +58,7 @@ test('Shiva is golden until she gets up again, and red from then on, whatever co
   const step = (run, choice, ...dice) => { const roll = script(...dice); const next = act(run, choice, roll); roll.done(); return next; };
   /** What you see through a round: the picture of each of its scenes, and then of the run that the page shows. */
   const seen = (before, { run, beats }) => { let shown = before; return momentsFor('attack', beats, before, run).map((moment) => { if (moment.commit) shown = run; return [moment.scene?.type ?? moment.kind, heroPicture(shown, moment)]; }); };
-  const start = { ...newRun('shiva'), level: 1, zone: 'A', seen: ['1A'], hearts: 1, haul: { motes: 4, delc: 5, exp: 6 } };
+  const start = { ...newRun('shiva'), level: 1, zone: 'A', seen: ['1A'], hearts: 1, haul: { motes: 4, delc: 5, pet_food: 6 } };
   assert.deepEqual([heroPicture(newRun('shiva')), heroPicture(start), otherPicture('shiva')], ['shiva', 'shiva', 'shiva_risen']);
   const { run: fight } = step(start, 'roll', [3, 1], [3, 2]);
   assert.equal(heroPicture(fight), 'shiva');
@@ -153,6 +153,14 @@ test('a round has a few seconds of rolling, and a few until the next one', () =>
   const mean = lengths.reduce((sum, ms) => sum + ms, 0) / lengths.length;
   assert.ok(mean > 5500 && mean < 8500, `${Math.round(mean)} ms on average`);
   assert.ok(lengths[Math.floor(lengths.length * 0.99)] < 21000, `${lengths[Math.floor(lengths.length * 0.99)]} ms for the slowest 1%`);
+});
+
+test('when it is about your last Heart, theirs stays first. Otherwise yours does', () => {
+  const seen = new Set();
+  everyRound(8, (_, scenes) => {
+    for (const { type, roll, now } of scenes) if (type === 'spin') { assert.equal(roll.first, !roll.label && dramaOf(now.mine, now.theirs) ? 'enemy' : 'hero'); seen.add(`${roll.first} ${roll.label ? 'other' : 'blow'}`); }
+  });
+  assert.deepEqual([...seen].sort(), ['enemy blow', 'hero blow', 'hero other']);
 });
 
 test('with your last Heart the roll takes much longer, and longest when both have one left', () => {

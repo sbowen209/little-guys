@@ -14,7 +14,7 @@ import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, beginRun, choices } from '../rules/run.js';
 import { isWide, placeOf, showFor } from '../ui/moments.js';
-import { PLACES, ZONE, buildBoard, centreOf, feetIn, isNarrowAt, onScreen, pickSpots, restIn, restToPick, smallIn, standIn, wholeIn } from '../ui/stage/layout.js';
+import { NUMBERS, PLACES, ZONE, buildBoard, cellNumber, centreOf, feetIn, isNarrowAt, onScreen, pickSpots, restIn, restToPick, smallIn, standIn, wholeIn } from '../ui/stage/layout.js';
 
 const SCREENS = [[1440, 900], [1280, 720], [1920, 1080], [390, 844], [360, 640], [844, 390], [768, 1024]];
 
@@ -41,7 +41,7 @@ test('thousands of choices, and every show says the same as the rules', () => {
       for (const moment of list) {
         const { kind, waits, ms, now, page } = moment;
         seen.add(kind);
-        assert.ok(waits ? page && ms === 0 : ms > 0 && ms < 6000, `${kind} ${ms}`);
+        assert.ok(waits ? (page || kind === 'landed') && ms === 0 : ms > 0 && ms < 6000, `${kind} ${ms}`);
         assert.ok(now.hearts >= 0 && now.power >= 1 && Object.values(now.haul).every((n) => n > 0), about);
         if (kind === 'tokens') { const land = beats.find(({ type }) => type === 'land'); assert.deepEqual([moment.what, was.slots[moment.pick], moment.isClear], [land.what, land.what, was.done.includes(land.slot)]); }
         if (kind === 'roulette') moment.wheel.rows.forEach(({ tokens, pick }) => assert.ok(tokens[pick]));
@@ -49,13 +49,17 @@ test('thousands of choices, and every show says the same as the rules', () => {
         if (kind === 'clear') assert.equal(moment.how, next.clear);
         if (kind === 'bush') assert.equal(moment.enemy, next.fight.enemy.name);
         if (kind === 'harm') assert.ok(moment.n > 0 && moment.text);
+        if (kind === 'whirl') { const { slots } = beats.find(({ type }) => type === 'whirl'); assert.deepEqual(moment.tokens.map(({ isGone }, i) => [isGone, slots.some(({ slot, isDone }) => slot === i && isDone)]), [0, 1, 2].map((i) => [was.done.includes(i), !was.done.includes(i) && next.done.includes(i)])); }
+        if (kind === 'landed') assert.equal(moment.beat.end, beats.find(({ type }) => type === 'cast').end);
+        // At the water there is only water, from the first ripple until everything was told.
+        assert.equal(Boolean(moment.isFishing), ['pond', 'cast', 'landed'].includes(kind) || (beats.some(({ type }) => type === 'sex') && ['roulette', 'mini'].includes(kind)), kind);
       }
       // Whatever broke or came back is what the rules say, one after the other, and at the end you have what the run has.
       const harm = list.filter(({ kind }) => kind === 'harm').reduce((sum, { n }) => sum + n, 0);
       assert.equal(harm, beats.filter(({ type }) => type === 'hurt').reduce((sum, { n }) => sum + n, 0), about);
       const last = list.at(-1);
       // What is told beside the next question shows with the question.
-      if (last && !next.end && !next.fight) assert.deepEqual([last.now.place, last.wide, ...(told ? [] : [last.now.hearts, last.now.power, last.now.haul])], [placeOf(next), isWide(next), ...(told ? [] : [next.hearts, next.power, next.haul])], about);
+      if (last && !next.end && !next.fight) assert.deepEqual([last.now.place, last.wide, ...(told ? [] : [last.now.hearts, last.now.power, last.now.haul, last.now.exp])], [placeOf(next), isWide(next), ...(told ? [] : [next.hearts, next.power, next.haul, next.exp])], about);
       if (told) assert.ok(next.ask && !told.isAsk, about);
       // You see every step of the way, and the camera is out before you walk.
       const walks = list.filter(({ kind }) => kind === 'walk');
@@ -74,7 +78,7 @@ test('thousands of choices, and every show says the same as the rules', () => {
       run = next;
     }
   }
-  assert.deepEqual([...seen].sort(), ['affix', 'back', 'bait', 'banner', 'bush', 'cast', 'chest', 'clash', 'clear', 'defeated', 'dive', 'gain', 'harm', 'mini', 'note', 'out', 'paths', 'roulette', 'scene', 'sheet', 'tokens', 'walk', 'won']);
+  assert.deepEqual([...seen].sort(), ['affix', 'back', 'banner', 'bush', 'cast', 'chest', 'clash', 'clear', 'defeated', 'dive', 'gain', 'harm', 'landed', 'milk', 'mini', 'note', 'out', 'paths', 'pond', 'roulette', 'scene', 'sheet', 'tokens', 'trader', 'walk', 'whirl', 'won']);
 });
 
 test('all 17 maps are there, and every piece of them is on the sheet', () => {
@@ -84,6 +88,14 @@ test('all 17 maps are there, and every piece of them is on the sheet', () => {
   const { data, count, rows } = buildBoard();
   assert.ok(data.every(Number.isFinite));
   assert.equal(rows.at(-1).to, count);
+  // Every zone has its own pieces, which go when the camera is close to another one, and trees that stand there only then. They leave no gap.
+  const copies = Array.from({ length: count }, (_, i) => ({ x: data[i * NUMBERS], y: data[i * NUMBERS + 1], w: Math.abs(data[i * NUMBERS + 2]), h: data[i * NUMBERS + 3], own: data[i * NUMBERS + NUMBERS - 1] }));
+  for (const id of PLACES) {
+    const trees = copies.filter(({ own }) => own === -cellNumber(id));
+    assert.ok(copies.some(({ own }) => own === cellNumber(id)) && trees.length > 60, id);
+    const c = centreOf(id);
+    for (let dx = -320; dx <= 320; dx += 40) for (let dy = -220; dy <= 220; dy += 40) assert.ok(trees.some(({ x, y, w, h }) => Math.abs(x - c.x - dx) < w / 2 && Math.abs(y - c.y - dy) < h / 2), `${id} is bare at ${dx}, ${dy}`);
+  }
 });
 
 test('the whole map is in view at every size, with your hero on it', () => {
@@ -106,13 +118,13 @@ test('held upright, the names above the columns are clear of your name and Heart
   }
 });
 
-test('in a zone your hero stands where nothing covers him, and most of the zone is in view', () => {
+test('every zone is in the middle of the screen when you are in it, and most of it is in view', () => {
   for (const [width, height] of SCREENS) for (const id of PLACES) {
     const camera = restIn(id, width, height);
-    const { x, y } = onScreen(feetIn(id), width, height, camera);
-    const at = standIn(width, height);
-    assert.ok(Math.abs(x - at.x) < 0.5 && Math.abs(y - at.y) < 0.5, `${id} at ${width}x${height}`);
-    assert.ok(at.y < height - 40 && at.y - at.tall > height * 0.45);
+    const { x, y } = onScreen(centreOf(id), width, height, camera);
+    assert.ok(Math.abs(x - width / 2) < 0.5 && Math.abs(y - height / 2) < 0.5, `${id} at ${width}x${height}`);
+    const feet = onScreen(feetIn(id), width, height, camera);
+    assert.ok(feet.x > 40 && feet.x < width - 40 && feet.y < height - 20 && feet.y - standIn(width, height).tall > 0, `hero in ${id} at ${width}x${height}`);
     assert.ok(camera.scale > wholeIn(width, height).scale * 2, 'closer than the whole map');
     assert.ok(camera.scale * ZONE.w < width * 1.45 && camera.scale * ZONE.h < height * 1.05, 'and not too close');
   }
@@ -138,6 +150,8 @@ test('pictures of the board, the kit and all badges are there, and nobody waits 
     .concat(readdirSync(at('fonts/adventure')).filter((name) => name.endsWith('woff2')).map((name) => `fonts/adventure/${name}`));
   const total = first.reduce((sum, path) => sum + size(path), 0);
   assert.ok(total < 2e6, `${Math.round(total / 1000)} KB`);
+  // One of these comes with the first zone of its kind.
+  for (const zone of ['a', 'b', 'c']) assert.ok(size(`images/adventure/world/fight-${zone}.webp`) < 480e3, zone);
   for (const name of ['bush', 'map', 'map_tall', 'chest_base', 'chest_lid', 'skull_poison', 'skull_toxic', 'camp']) assert.ok(size(`images/adventure/show/${name}.webp`) < 130e3, name);
   for (const name of ['fight', 'explore', 'treasure', 'clear', 'full']) assert.ok(existsSync(at(`images/adventure/badges/${name}.webp`)));
   for (const kind of Object.values(FIGHTS).flat()) assert.ok(kind.name);

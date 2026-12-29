@@ -1,6 +1,15 @@
-/** What can be in a haul: [one, more than one], and its picture in public/images/adventure/items. Which picture is which is a guess for parts, Delc and Sigil Dust. */
+/**
+ * What can be in a haul: [one, more than one], and its picture in public/images/adventure/items. Which picture is which is a guess for parts, Delc and Sigil Dust.
+ * `tag` is for things that share a picture: which Sigil it is, and whether a fish is male or female. It lies on the picture where there is no room for words.
+ */
 
-const item = (one, many, art) => ({ one, many, art });
+import { FISH } from './fish.js';
+import { SIGILS } from './sigils.js';
+
+const item = (one, many, art, tag = null) => ({ one, many, art, ...(tag ? { tag } : {}) });
+/** A catch is written like in the sheet: "Goop Guppy (F)". */
+export const SEXES = { m: 'M', f: 'F' };
+export const caughtAs = (fish, sex) => `${fish}_${sex}`;
 
 export const ITEMS = {
   part_small: item('small Monster Part', 'small Monster Parts', 'part_small'),
@@ -50,5 +59,8 @@ export const ITEMS = {
   maiev_statue: item('Maiev Statue', 'Maiev Statues', 'prize'),
   rare_pet: item('Rare Pet', 'Rare Pets', 'prize'),
 };
+// Those without a name or a sex above are from before the friend's notes of 29 December 2026, and stay in the hauls that have them.
+for (const [id, name] of Object.entries(SIGILS)) ITEMS[id] = item(`${name} Sigil`, `${name} Sigils`, 'sigil', name);
+for (const { id } of FISH) for (const [sex, letter] of Object.entries(SEXES)) ITEMS[caughtAs(id, sex)] = item(`${ITEMS[id].one} (${letter})`, `${ITEMS[id].many} (${letter})`, id, letter);
 
 export const amount = (id, n) => `${n.toLocaleString('en')} ${n === 1 ? ITEMS[id].one : ITEMS[id].many}`;

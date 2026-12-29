@@ -6,8 +6,8 @@
  *   scene = { i, type, ms, now, roll, say, ...what it shows }
  *     now    what the plates say in this moment: { mine, theirs, power, against, toxic, vulnerable, down, risen }
  *            Hearts of both, Power of both, whether the enemy has fallen, and whether your hero has got up again
- *     roll   what lies on the two medallions: { mine, theirs, winner, heavy, landed, label }. `landed` is 0 while both go round, 1 when yours stays, 2 when
- *            both do. `label` says what is being rolled for, if it is not the usual blow
+ *     roll   what lies on the two medallions: { mine, theirs, winner, heavy, landed, first, label }. `landed` is 0 while both go round, 1 when the `first` of them
+ *            stays, 2 when both do. `label` says what is being rolled for, if it is not the usual blow
  *     say    the line under the fight. It stays until another one comes
  *
  *   type   spin, land, verdict, tie       two rolls against each other: the blows, White Lightning, brambles, and Hearts that try to come back
@@ -27,9 +27,12 @@ import { blow, missed, shortName } from './words.js';
 /** Not fast: a few seconds in which the Power rolls, and a few between a blow and the next roll (the friend, 29 December 2026). */
 const TIMES = {
   verdict: 700, tie: 1500, hit: 1900, check: 1500, row: 260, hurt: 1500, gain: 1400, weaken: 1300, afflict: 1500, rage: 1700, brambles: 900,
-  fall: 1300, out: 700, loot: 1300, meet: 1700, shell: 1400, revive: 2400, stand: 1600,
+  fall: 1300, out: 700, loot: 1300, meet: 1700, shell: 1400, revive: 5200, stand: 1600,
 };
-/** How long both roll, and then theirs alone. Much longer with your last Heart, and as long as it can be borne if both have one left. */
+/**
+ * How long both roll, and then one of them alone. Much longer with your last Heart, and as long as it can be borne if both have one left. Then the enemy's
+ * stays first, because yours is the one that matters (the friend's notes, 29 December 2026).
+ */
 export const DRAMA = [{ spin: 2300, land: 1100 }, { spin: 3900, land: 2700 }, { spin: 5200, land: 5000 }];
 /** The rolls that are not a blow. There can be five in a row. */
 const QUICK = { lightning: { spin: 1500, land: 900, verdict: 1100 }, brambles: { spin: 700, land: 400, verdict: 500 }, rise: { spin: 600, land: 400, verdict: 500 } };
@@ -55,9 +58,9 @@ export function scenesFor(beats, fight, random = Math.random) {
     said = say ?? said;
     scenes.push({ i: scenes.length, type, ms, now: { ...now }, roll, say: said, ...more });
   };
-  /** Both roll, yours stays first, and then theirs. */
-  const duel = (rolls, times, { why, before = '', after } = {}) => {
-    roll = { ...rolls, landed: 0 };
+  /** Both roll, one stays, and then the other. */
+  const duel = (rolls, times, { why, before = '', after, first = 'hero' } = {}) => {
+    roll = { ...rolls, first, landed: 0 };
     add('spin', times.spin, { why, say: before });
     roll = { ...roll, landed: 1 };
     add('land', times.land, { why });
@@ -85,7 +88,9 @@ export function scenesFor(beats, fight, random = Math.random) {
     if (beat.type === 'attack') {
       const { mine, theirs, winner, heavy } = beat;
       const first = theirs.rolls.length > 1;
-      duel({ mine, theirs, winner, heavy }, DRAMA[dramaOf(now.mine, now.theirs)], {
+      const drama = dramaOf(now.mine, now.theirs);
+      duel({ mine, theirs, winner, heavy }, DRAMA[drama], {
+        first: drama ? 'enemy' : 'hero',
         why: heavy ? 'heavy' : first ? 'first_strike' : undefined, before: first ? 'It strikes first: two rolls, and the higher one counts.' : '',
         after: winner ? (heavy ? `${theirs.value} is ${ability.from} or more: a crushing blow!` : undefined) : say,
       });

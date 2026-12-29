@@ -127,9 +127,9 @@ test('what a zone came to is kept for the board', () => {
 });
 
 test('after level 5 comes the temple', () => {
-  const { run } = step({ ...inZone(), level: 5, clear: 'clear' }, 'advance', [50, 20], [500, 300], [1000, 700], [6, 5]);
+  const { run } = step({ ...inZone(), level: 5, clear: 'clear' }, 'advance', [20, 14], [50, 20], [500, 300], [1000, 700], [6, 5]);
   assert.deepEqual([run.level, run.end], [TEMPLE, 'temple']);
-  assert.deepEqual(run.haul, { black_flower: 1, sigil: 1, exp: 20, delc: 300, motes: 700, maiev_statue: 1 });
+  assert.deepEqual([run.haul, run.exp], [{ black_flower: 1, sigil_ort: 1, delc: 300, motes: 700, maiev_statue: 1 }, 20]);
 });
 
 test('you can only choose what is on offer', () => {
@@ -148,9 +148,11 @@ test('3,000 runs with random choices all end, and never break a rule', () => {
       const open = choices(run);
       // Going home is less likely, so that runs get to see the higher levels.
       const pool = open.length > 1 && random() < 0.85 ? open.filter((choice) => choice !== 'home') : open;
-      const before = run.hearts;
+      // In a fight the run learns of its Hearts at the end.
+      const heartsOf = ({ fight, hearts }) => fight?.hero.hearts ?? hearts;
+      const before = heartsOf(run);
       ({ run } = act(run, pool[Math.floor(random() * pool.length)], roll));
-      assert.ok(run.hearts >= 0 && run.hearts <= Math.max(5, before + 1) && run.power >= 1, `${before} ${run.hearts}`);
+      assert.ok(heartsOf(run) >= 0 && heartsOf(run) <= Math.max(5, before + 1) && run.power >= 1, `${before} ${heartsOf(run)}`);
       assert.equal(new Set(run.seen).size, run.seen.length);
       assert.equal(new Set(run.done).size, run.done.length);
       assert.ok(run.done.every((slot) => slot >= 0 && slot < 3) && run.slots.length === 3);

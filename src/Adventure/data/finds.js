@@ -42,9 +42,9 @@ const seed = does({ oneOf: ['red_seed', 'blue_seed'] });
 
 const toxicNext = event('Gain Toxic next Battle', 'A foul mist clings to you. You will be Toxic in your next fight.', { toxicNext: true });
 const reroll = event('Gain 1 OOC Reroll', 'You feel lucky: one reroll, for anything but a fight.', { luck: 1 });
-const trader = event('Trader', 'A trader has set up between the trees.', { ask: 'trader' });
+const trader = event('Trader', 'A trader has set up between the trees, and looks at your bag.', { ask: 'trader' });
 const moveOn = event('Immediately Advance to a different Zone in this level', 'The ground gives way and carries you off.', { move: true });
-const fishing = event('Fishing', 'Something large moves under the water.', { fish: true });
+const fishing = event('Fishing', 'Something large moves under the water. Time to fish.', { fish: true });
 const surprise = event('Unexpected Encounter', 'You are not alone here.', { encounter: true });
 const flower = (sheet, item, says, ...effects) => event(`Zone Flower (${sheet}`, says, ...effects, { loot: item, n: 1 });
 /** Picking it stirs up the zone: its own danger comes once more, and only then the flower is yours. */

@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { chooseDifficulty, during, keptFor, nextCycle, record } from '../rules/book.js';
+import { chooseDifficulty, during, keptFor, nextCycle, pardon, record } from '../rules/book.js';
 import { diceFrom } from '../rules/dice.js';
 import { act, beginRun, choices } from '../rules/run.js';
 import { loadBook, loadPace, loadRun, onOtherTab, storeBook, storePace, storeRun } from '../save/device.js';
@@ -117,6 +117,12 @@ export function useClimb() {
     setBook(after);
   }, [book]);
 
+  const forgive = useCallback((id) => {
+    const after = pardon(book, id);
+    storeBook(after);
+    setBook(after);
+  }, [book]);
+
   const setDifficulty = useCallback((step) => {
     const after = chooseDifficulty(book, step);
     storeBook(after);
@@ -182,5 +188,5 @@ export function useClimb() {
     play(moments.filter(({ kind }) => kind !== 'scene'), next, { ...now, page }, rounds);
   }, [run, play, keep]);
 
-  return { run, book, turnOver, setDifficulty, last, log, moment, pace, setPace, choose, hurry, goOn, rush, begin, leave };
+  return { run, book, turnOver, forgive, setDifficulty, last, log, moment, pace, setPace, choose, hurry, goOn, rush, begin, leave };
 }

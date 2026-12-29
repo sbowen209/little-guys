@@ -7,7 +7,7 @@
  */
 
 import { writeFileSync } from 'node:fs';
-import { HEROES, has, powerAt, topLevel } from '../data/heroes.js';
+import { HEROES, has, powerAt, levelNow } from '../data/heroes.js';
 import { FIGHTS } from '../data/swamp.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { playFight } from '../rules/encounters.js';
@@ -24,7 +24,7 @@ const measure = (hero, enemy) => {
   return { win: won / FIGHTS_EACH, cost: won ? 5 - left / won : null };
 };
 
-const heroes = Object.entries(HEROES).map(([id, { name }]) => ({ id, name, level: topLevel(id), power: powerAt(id, topLevel(id)) }));
+const heroes = Object.entries(HEROES).map(([id, { name }]) => ({ id, name, level: levelNow(id), power: powerAt(id, levelNow(id)) }));
 const rows = Object.entries(FIGHTS).flatMap(([zone, fights]) => fights.map((fight) => {
   const each = heroes.map(({ id, power }) => measure({ id, power: power + (has(id, 'climber') ? 10 * Number(zone[0]) : 0) }, { ...fight, level: Number(zone[0]) }));
   const costs = each.map(({ cost }) => cost).filter((cost) => cost !== null);
@@ -36,7 +36,7 @@ const lines = [
   '# How often each hero wins each fight',
   '',
   `Made by \`node src/Adventure/tools/odds.mjs --save\`: ${FIGHTS_EACH.toLocaleString('en')} fights each, give or take 1%.`,
-  'Every fight starts with all 5 Hearts. Heroes have the Power of the level they are at in the sheet, and their own passives as far as they work in a fight. Crocagator starts with his shell, Shiva still has her second life and 10 Power for every level, and Gil does not use his blade.',
+  'Every fight starts with all 5 Hearts. Heroes have the Power of the level they are at now, and their own passives as far as they work in a fight. Crocagator starts with his shell, Shiva still has her second life and 10 Power for every level, and Gil does not use his blade.',
   'Cost is how many Hearts a win takes on average. A Poacher or a Plaguespreader counts as won only if you also beat what comes after it.',
   '',
   `| Zone | Enemy | Power | Hearts | ${heroes.map(({ name, level, power }) => `${name}<br>level ${level}, ${power}`).join(' | ')} | Cost |`,

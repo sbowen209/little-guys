@@ -1,5 +1,5 @@
 /**
- * The fight, in the cave. The stage draws the cave and the two who fight. This is what lies over it: names, Hearts and Power, what the enemy can do,
+ * The fight. The stage draws the place and the two who fight. This is what lies over it: names, Hearts and Power, what the enemy can do,
  * and the two rolls. A button starts it, and then it goes on by itself, or a round at a time if you like. A round comes in as scenes, see scenes.js.
  */
 
@@ -90,7 +90,7 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, h
   const ring = ringIn(width, height);
   const isSmall = isNarrow || isLow;
   const letters = isNarrow ? 19 : isLow ? 20 : 30;
-  const heart = isLow ? 19 : isNarrow ? Math.min(23, (width / 2 - 16) / Math.max(5, enemy.full)) : 30;
+  const heart = isLow ? 19 : isNarrow ? Math.min(23, (width / 2 - 16) / Math.max(5, enemy.full, now.mine)) : 30;
   /** Something of yours or of the enemy's goes off: its name and its sign stand where the rolls were, and what comes of it. */
   const goesOff = GOES_OFF.includes(scene?.type) ? scene : null;
   const hasRolls = roll && !goesOff && !['check', 'loot', 'meet', 'fall'].includes(scene?.type) && !isReady && !['won', 'defeated'].includes(kind);
@@ -128,7 +128,7 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, h
       {kind === 'defeated' && <Defeated picture={heroPicture(run, moment)} inFight ms={moment.ms} />}
       {moment && !moment.waits && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
 
-      <Side run={run} haul={moment?.now?.haul ?? run.haul} open={moment ? [] : choices(run)} onUse={choose} />
+      <Side run={run} haul={moment?.now?.haul ?? run.haul} exp={moment?.now?.exp ?? run.exp} open={moment ? [] : choices(run)} onUse={choose} />
       <div className="cl-tools fi-tools">
         {onBack && <Round icon="back" label="Menu" onClick={onBack} />}
         <Sound sound={sound} />

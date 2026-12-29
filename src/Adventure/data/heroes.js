@@ -2,6 +2,7 @@
  * @file data/heroes.js
  * @description The five heroes, from Little Guys 4.0. `power` is their Power at level 1, 2 and so on, as
  * far as they have been rolled for. PASSIVES is what each can do: `sheet` is the sheet's own wording, and tests hold it there.
+ * Where they stand now, what a level costs and what it brings is from the friend's notes of 29 December 2026: docs/swamp/NOTES-2.md.
  */
 
 export const HEROES = {
@@ -12,15 +13,16 @@ export const HEROES = {
   shiva: { name: 'Shiva', hearts: 5, power: [220, 226, 228, 230, 234, 235, 241] },
 };
 
-/** The highest level a hero has a Power for, which is where they are in the sheet. */
-export const topLevel = (id) => HEROES[id].power.length;
+/** The level each of them has as a new book begins. Shiva is at 5, though the sheet has Power for her up to 7. */
+const NOW = { marinska: 4, gil: 9, tornado_werewolf: 5, crocagator: 5, shiva: 5 };
+export const levelNow = (id) => NOW[id];
 export const powerAt = (id, level) => HEROES[id].power[level - 1];
 
 /** `does` names it in the rules: rules/fight.js, rules/run.js and rules/events.js. */
 const passive = (does, name, says, sheet) => ({ does, name, says, sheet });
 export const PASSIVES = {
   marinska: [
-    passive('leech', 'Blood thirst', 'When you hit, 1 time in 4 you get a Heart back.', 'When dealing dmg, has a 1/4 chance to gain 1 Heart'),
+    passive('leech', 'Blood thirst', 'When you hit, 1 time in 4 you get a Heart, even past your full number.', 'When dealing dmg, has a 1/4 chance to gain 1 Heart'),
     passive('sacrifice', 'Blood price', 'Give a Heart to roll again. Never in a fight, or to get out of one.', "May lose 1 Heart to reroll a dice that isn't a combat roll or a discover roll that leads to combat"),
   ],
   gil: [
@@ -47,10 +49,7 @@ export const PASSIVES = {
 };
 export const has = (hero, does) => PASSIVES[hero]?.some((one) => one.does === does) ?? false;
 
-/**
- * EXP for the next level: 10 for the first, and 5 more for each after it (the owner, 29 December 2026). The bars on Roll20 went from 10 to 35 in
- * steps of 5, and the sheet has "10/15/20/…/50" for fishing and for mounts: docs/swamp/ROLL20-DIFFERENCES.md, part 3. What comes after 50 is open, so it goes on.
- */
-export const expFor = (level) => 5 + 5 * level;
-/** The Power a new level brings, as a die. The sheet has 1 to 10 between any two levels. */
+/** EXP for the next level, the same for every level: "consistent and shouldn't increase for now". */
+export const LEVEL_COST = 50;
+/** The Power a new level brings for good, as a die. */
 export const LEVEL_DIE = 10;

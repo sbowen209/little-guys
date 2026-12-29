@@ -15,7 +15,7 @@
 /* Without a stage, see Flat.jsx */
 .fl-page { position: absolute; inset: 0; background: #0c2108; } .fl-map { position: absolute; background: center / cover; } .fl-page > img { position: absolute; translate: -50% -100%; filter: drop-shadow(6px 9px 5px rgba(0, 0, 0, .7)); } .fl-page > .is-turned { scale: -1 1; }
 .fl-page > img.is-out { filter: grayscale(.7) brightness(.42) drop-shadow(6px 9px 5px rgba(0, 0, 0, .7)); } .fl-page > .is-picked { z-index: 1; }
-.is-fight > .fl-map { filter: brightness(.34) saturate(.7) blur(5px); } .fl-page > .fl-mine { left: 27%; top: 78%; max-height: 62%; max-width: 46%; } .fl-page > .fl-theirs { left: 73%; top: 72%; max-height: 52%; max-width: 42%; }
+.fl-page.is-fight { background: #0a0f0a center / cover; } .fl-page.is-wet { background: radial-gradient(ellipse at 50% 40%, #6f9a12, #2c4a08 60%, #0e1c04); } .fl-page > .fl-mine { left: 27%; top: 78%; max-height: 62%; max-width: 46%; } .fl-page > .fl-theirs { left: 73%; top: 72%; max-height: 52%; max-width: 42%; }
 .ad-hide { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* When something broke, see Net.jsx. Plain letters, because carving them may be what failed */
@@ -34,6 +34,8 @@
 .ad-loot > li { position: relative; display: flex; align-items: center; justify-content: center; }
 .ad-loot img, .ad-loot svg { width: var(--thing, 44px); height: var(--thing, 44px); object-fit: contain; filter: drop-shadow(0 0 5px rgba(255, 214, 140, .30)) drop-shadow(3px 4px 2px rgba(0, 0, 0, .68)); }
 .ad-loot b { position: absolute; right: -4px; bottom: -4px; font-size: 16px; line-height: 1; color: #fdf0d2; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000, 0 0 6px #000; }
+/* What tells apart things that share a picture: the name of a Sigil, and whether a fish is male or female */
+.ad-loot em { position: absolute; left: 50%; top: calc(var(--thing, 44px) * .5); translate: -50% -50%; font: 700 calc(var(--thing, 44px) * .36)/1 "Alegreya Sans", sans-serif; color: #fff; text-shadow: 0 0 3px #1a0428, 0 0 3px #1a0428, 0 0 6px #1a0428, 0 1px 2px #000; } .ad-loot em.is-M, .ad-loot em.is-F { left: 0; top: 0; translate: -10% -10%; min-width: 1.25em; padding: .1em 0; text-align: center; border-radius: 50%; text-shadow: 0 1px 1px #000; font-size: max(10px, calc(var(--thing, 44px) * .24)); box-shadow: 0 1px 3px #000; } .ad-loot em.is-M { background: #1c5fc4; } .ad-loot em.is-F { background: #c0336b; }
 .ad-loot.has-words { gap: 8px 18px; }
 .ad-loot.has-words > li { flex-direction: column; gap: 2px; min-width: 84px; text-align: center; font-weight: 700; line-height: 1.1; }
 .ad-loot.is-crossed > li::before, .ad-loot.is-crossed > li::after { content: ""; position: absolute; left: 50%; top: calc(var(--thing, 44px) / 2); width: calc(var(--thing, 44px) * 1.5); height: calc(var(--thing, 44px) * .27); margin: calc(var(--thing, 44px) * -.135) 0 0 calc(var(--thing, 44px) * -.75); background: url(/images/adventure/kit/stroke-1.webp) center / 100% 100%; rotate: 45deg; z-index: 1; animation: ad-cross .22s calc(.9s + var(--i) * .17s) both cubic-bezier(.3, 0, .5, 1); }

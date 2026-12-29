@@ -142,9 +142,13 @@ test('what an Explore does by itself is not lost: home water, and what lies hidd
 });
 
 test('Fishing and the Riddle wait for an answer, and only then the Explore is done', () => {
-  let { run } = claim('fishing', [[100, 97]]);
-  assert.deepEqual([run.ask.kind, run.ask.on.fish, run.slot, run.done], ['catch', 'kankerous_koi', 1, []]);
-  ({ run } = step(run, 'let_go'));
+  let { run } = claim('fishing');
+  assert.deepEqual([run.ask.kind, run.ask.tries, run.slot, run.done], ['lure', 4, 1, []]);
+  ({ run } = step(run, 'lure_none', [100, 100]));
+  assert.deepEqual([run.ask.kind, run.ask.on.fish, run.slot, run.done], ['catch', 'bramble_terror', 1, []]);
+  const terror = [...[13, 45, 66, 101, 101].map((sides) => [sides, 1]), ...Array(5).fill([80, 80])];
+  for (let i = 0; i < 3; i += 1) ({ run } = step(run, 'cast', ...terror, [100, 100]));
+  ({ run } = step(run, 'cast', ...terror));
   assert.deepEqual([run.ask, run.slot, run.done, choices(run)], [null, null, [1], ['roll']]);
   // As the last of the three it makes a full clear.
   ({ run } = claim('riddle', [[8, 1], [3, 1], [2, 1], [1, 1]], { done: [0, 2] }));
@@ -221,7 +225,7 @@ test('no fight can be rolled away, also not one that a badge decides', () => {
 test('any other badge is a roll like any other, and luck takes it back', () => {
   const again = (run) => choices(run).filter((choice) => ['reroll', 'sacrifice'].includes(choice));
   const lucky = { luck: 1, hero: 'marinska', haul: { motes: 3, delc: 4 } };
-  const dice = { riddle: [[8, 1], [3, 1], [2, 1], [1, 1]], fishing: [[100, 1]], trove: [[6, 6], [20, 1], [6, 6], [20, 2], [6, 5], [200, 9]], double_treasure: [[6, 5], [200, 9]], random_zone: [[5, 1], [3, 1], [6, 5], [100, 9]], lose_random: [[2, 1]], previous_level: [[3, 1]] };
+  const dice = { riddle: [[8, 1], [3, 1], [2, 1], [1, 1]], sigil: [[20, 1]], trove: [[6, 6], [20, 1], [6, 6], [20, 2], [6, 5], [200, 9]], double_treasure: [[6, 5], [200, 9]], random_zone: [[5, 1], [3, 1], [6, 5], [100, 9]], lose_random: [[2, 1]], previous_level: [[3, 1]] };
   for (const id of [...ofKind('explore'), ...ofKind('treasure')].filter((one) => one !== 'mimic')) assert.deepEqual(again(claim(id, dice[id], lucky).run), ['reroll', 'sacrifice'], id);
   // The haul comes back with it.
   const { run } = claim('lose_every', [], lucky);
@@ -233,13 +237,14 @@ test('any other badge is a roll like any other, and luck takes it back', () => {
 });
 
 test('green: what the badge does instead of one of the six', () => {
-  assert.deepEqual(claim('sigil').run.haul, { sigil: 1 });
+  assert.deepEqual(claim('sigil', [[20, 14]]).run.haul, { sigil_ort: 1 });
   assert.deepEqual(claim('trove', [[6, 6], [20, 1], [6, 6], [20, 2], [6, 5], [200, 9]]).run.haul, { mount_food: 3, motes: 9 });
   assert.deepEqual(claim('lose_random', [[2, 1]], { haul: { motes: 3, delc: 4 } }).run.haul, { delc: 4 });
   assert.deepEqual(claim('lose_every', [], { haul: { motes: 3, delc: 4 } }).run.haul, {});
   assert.deepEqual(claim('double_treasure', [[6, 5], [200, 40]]).run.haul, { motes: 80 });
-  assert.deepEqual(claim('random_zone', [[5, 5], [3, 2], [6, 5]]).run.haul, { exp: 15 });
-  for (const id of ['sigil', 'lose_every', 'lose_random']) assert.deepEqual(claim(id).run.done, [2], id);
+  assert.deepEqual([claim('random_zone', [[5, 5], [3, 2], [6, 5]]).run.haul, claim('random_zone', [[5, 5], [3, 2], [6, 5]]).run.exp], [{}, 15]);
+  for (const id of ['lose_every', 'lose_random']) assert.deepEqual(claim(id).run.done, [2], id);
+  assert.deepEqual(claim('sigil', [[20, 1]]).run.done, [2]);
   let { run } = claim('pick_treasure');
   assert.deepEqual(Object.values(labelsOf(run.ask, run)), ['Poison', '1 to 8 Poison Sludge', '1 to 20 Red Flowers', '1 to 20 Blue Flowers', '1 to 200 Motes', '1 to 20 Mount Food']);
   ({ run } = step(run, 'pick_5', [200, 60]));
@@ -251,7 +256,7 @@ test('green: what the badge does instead of one of the six', () => {
 });
 
 test('a sign from before counts for a Sigil and for the first of a trove, and waits if there is no Treasure', () => {
-  assert.deepEqual([claim('sigil', [], { nextTreasure: 'double' }).run.haul, claim('sigil', [], { nextTreasure: 'lost' }).run.haul, claim('sigil', [], { nextTreasure: 'lost' }).run.nextTreasure], [{ sigil: 2 }, {}, null]);
+  assert.deepEqual([claim('sigil', [[20, 1], [20, 14]], { nextTreasure: 'double' }).run.haul, claim('sigil', [], { nextTreasure: 'lost' }).run.haul, claim('sigil', [], { nextTreasure: 'lost' }).run.nextTreasure], [{ sigil_el: 1, sigil_ort: 1 }, {}, null]);
   assert.deepEqual(claim('trove', [[6, 6], [20, 5], [6, 6], [20, 2], [6, 5], [200, 9]], { nextTreasure: 'double' }).run.haul, { mount_food: 12, motes: 9 });
   assert.equal(claim('lose_every', [], { nextTreasure: 'double', haul: { motes: 3 } }).run.nextTreasure, 'double');
 });
@@ -264,13 +269,10 @@ test('x2 Treasure doubles the Treasure roll of its zone, and no other Treasure t
 });
 
 test('where nothing usual is rolled, no ally has a say in it', () => {
-  // Averna in the Woods of level 4, Akiza and Castalan at a Treasure, the Cat Prince and the potion of Sensing after it.
-  assert.equal(step(under('more_power', '4B', { ally: 'averna' }), 'roll', [3, 2], [4, 4]).run.ask, null);
-  assert.equal(step(under('sigil', '4B', { ally: 'averna' }), 'roll', [3, 2], [4, 4]).run.ask.kind, 'steer');
-  for (const ally of ['akiza', 'castalan']) assert.equal(step(under('sigil', '1B', { ally }), 'roll', [3, 3]).run.ask, null, ally);
-  assert.equal(step(under('more_power', '1B', { ally: 'akiza' }), 'roll', [3, 3]).run.ask.kind, 'steer');
+  // The Cat Prince and the potion of Sensing after a Treasure. But a Sigil is a Sigil, and Averna looks twice.
+  assert.deepEqual(claim('sigil', [[20, 1], [20, 14]], { ally: 'averna' }).run.haul, { sigil_ort: 1 });
   const second = (run) => choices(run).filter((choice) => ['fence', 'sense', 'sense_more'].includes(choice));
-  for (const id of ['sigil', 'lose_every']) assert.deepEqual(second(claim(id, [], { ally: 'cat_prince', potion: 'sensing', haul: { motes: 1 } }).run), [], id);
+  for (const id of ['sigil', 'lose_every']) assert.deepEqual(second(claim(id, id === 'sigil' ? [[20, 1]] : [], { ally: 'cat_prince', potion: 'sensing', haul: { motes: 1 } }).run), [], id);
   assert.deepEqual(second(claim('trove', [[6, 5], [200, 1], [6, 5], [200, 1], [6, 5], [200, 1]], { ally: 'cat_prince', potion: 'sensing' }).run), []);
   // Doubled it is still the usual roll. The other one is doubled too.
   const { run } = claim('double_treasure', [[6, 5], [200, 40]], { ally: 'cat_prince', potion: 'sensing' });

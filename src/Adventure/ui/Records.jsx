@@ -3,7 +3,7 @@
 import { TAMES } from '../data/asks.js';
 import { FISH } from '../data/fish.js';
 import { HEROES } from '../data/heroes.js';
-import { ITEMS } from '../data/items.js';
+import { ITEMS, SEXES, caughtAs } from '../data/items.js';
 import { HERO_IDS } from '../rules/book.js';
 import { TEMPLE } from '../rules/run.js';
 import { ENEMY_NAMES, badgeArt, enemyArt, heroArt, itemArt, tokenArt } from './art.js';
@@ -38,7 +38,9 @@ export default function Records({ book, onClose }) {
     ['clear', records.cleared, 'zone cleared', 'zones cleared'], ['full', records.full, 'full clear', 'full clears'], ['figure', records.lost, 'knocked out', 'knocked out'],
   ];
   const beaten = ENEMY_NAMES.filter((name) => records.beaten[name]).length;
-  const caught = FISH.filter(({ id }) => haul[id]).length;
+  /** Male and female are counted apart. Those from before that was so have neither. */
+  const catches = Object.fromEntries(FISH.map(({ id }) => { const [m, f] = Object.keys(SEXES).map((sex) => haul[caughtAs(id, sex)] ?? 0); return [id, { m, f, all: m + f + (haul[id] ?? 0) }]; }));
+  const caught = FISH.filter(({ id }) => catches[id].all).length;
   const picked = FLOWERS.filter((id) => haul[id]).length;
   return (
     <div className="cy-page rb-page" role="dialog" aria-label="The record book">
@@ -56,7 +58,7 @@ export default function Records({ book, onClose }) {
         <Shapes row={6} narrow={3}>{Object.entries(TAMES).map(([id, { name, need, art }]) => <Shape key={id} src={art ? tokenArt(art) : itemArt(ITEMS.fishing_lure.art)} name={name} is={book.tamed.includes(id)} hides={!book.taming[id]} line={book.tamed.includes(id) ? (id === 'lure' ? 'Whole' : 'Tamed') : `${book.taming[id] ?? 0} of ${need}`} />)}</Shapes>
       </Sheet>
       <Sheet title="Fish brought home" note={`${caught} of ${FISH.length}`}>
-        <Shapes>{FISH.map(({ id }) => <Shape key={id} src={itemArt(ITEMS[id].art)} name={ITEMS[id].one} is={Boolean(haul[id])} line={count(haul[id] ?? 0)} />)}</Shapes>
+        <Shapes>{FISH.map(({ id }) => <Shape key={id} src={itemArt(ITEMS[id].art)} name={ITEMS[id].one} is={catches[id].all > 0} line={catches[id].all ? <>{count(catches[id].m)} male, {count(catches[id].f)} female{catches[id].all > catches[id].m + catches[id].f && <>, {count(catches[id].all - catches[id].m - catches[id].f)} not known</>}</> : 'None'} />)}</Shapes>
       </Sheet>
       <Sheet title="Flowers brought home" note={`${picked} of ${FLOWERS.length}`}>
         <Shapes row={6}>{FLOWERS.map((id) => <Shape key={id} src={itemArt(ITEMS[id].art)} name={ITEMS[id].one} is={Boolean(haul[id])} line={count(haul[id] ?? 0)} />)}</Shapes>

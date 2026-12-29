@@ -10,6 +10,8 @@ import { Carved, Plaque } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
 import { Loot } from './Parts.jsx';
 import { onScreen, restIn, feetIn, ringIn, standIn } from './stage/layout.js';
+import { GUST, turnsAt } from './roulette.js';
+import { Token } from './Roulette.jsx';
 import { shortName } from './words.js';
 
 /** "Level 2 - Poison Swamp", or the danger that is in the air. */
@@ -49,7 +51,7 @@ export function Bush({ enemy, ms }) {
 const Lidded = () => <span className="sh-lidded sh-front"><img src={showArt('chest_base')} alt="" draggable="false" /><img src={showArt('chest_lid')} alt="" className="sh-lid" draggable="false" /></span>;
 
 /** Loot, large, with its words. It counts up when it has come into sight, `after` so many milliseconds. */
-const Found = ({ loot, after = 0 }) => loot.length > 0 && <Loot entries={loot.map(({ item, n }) => [item, n])} words counts={after} className={loot.length > 3 ? 'is-many' : ''} />;
+export const Found = ({ loot, after = 0 }) => loot.length > 0 && <Loot entries={loot.map(({ item, n }) => [item, n])} words counts={after} className={loot.length > 3 ? 'is-many' : ''} />;
 
 /** What lies under what was found: one button to go on, and what else can be done about it. */
 export function Onward({ again = [], labelOf, onAgain, onGo, label = 'Go on' }) {
@@ -130,7 +132,53 @@ export function Won({ page: { title, picture, intro, lines, loot }, children }) 
 }
 
 /** CLEAR or FULL CLEAR, as he puts it on his map. */
-export const Cleared = ({ how }) => <div className="sh-affix is-stamp"><img src={badgeArt(how)} alt="" draggable="false" /><p>{how === 'full' ? 'Fight, Explore and Treasure are all done: a full clear.' : 'You had this one already, so this zone is clear.'}</p></div>;
+export const Cleared = ({ how, exp }) => <div className="sh-affix is-stamp"><img src={badgeArt(how)} alt="" draggable="false" /><p>{how === 'full' ? 'Fight, Explore and Treasure are all done: a full clear.' : 'You had this one already, so this zone is clear.'}</p>{exp > 0 && <p className="sh-exp">{`+${exp} EXP`}</p>}</div>;
+
+/** The three lie there, a gust goes through them, and those that are done turn over like a coin, and are clear (the friend's notes, 29 December 2026). */
+export function Whirl({ tokens, slots, ms }) {
+  const { width, height, isNarrow, isLow } = useScreen();
+  const size = Math.round(Math.min((width - (isNarrow ? 16 : 80)) / 3 - (isNarrow ? 8 : 16), 236, height * (isLow ? 0.375 : 0.30)));
+  return (
+    <div className="ro-page sh-whirl" style={{ '--wait': '0ms', '--ms': `${ms}ms`, '--size': `${size}px` }}>
+      <Carved as="h2" size={isNarrow ? 34 : isLow ? 28 : 50}>Whirlwind</Carved>
+      <div className="ro-row" style={{ '--row': tokens.length }}>
+        {tokens.map((token, i) => {
+          const turns = slots.some(({ slot, isDone }) => slot === i && isDone);
+          return <span key={i} className={turns ? 'sh-turns is-turning' : 'sh-turns'} style={{ '--at': `${ms * turnsAt(i)}ms`, '--i': i }}><span><Token token={token} size={size} />{turns && <Token token={{ art: ['badge', 'clear'] }} size={size} />}</span><b>{token.say}</b></span>;
+        })}
+      </div>
+      <svg className="sh-gust" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style={{ '--from': `${ms * (GUST[0] - 0.06)}ms`, '--long': `${ms * (GUST[1] - GUST[0])}ms` }}>
+        {['M-300 70C-60 20 120 120 340 80S700 20 860 90c60 30 50 90 0 92s-70-50-30-66', 'M-360 170C-80 120 160 220 420 170S860 130 1120 190', 'M-260 250C0 210 200 300 480 250s330-20 420 30c50 34 34 84-12 82s-54-46-20-58', 'M-340 330C-60 290 180 370 460 326S900 300 1160 350', 'M-300 20C0-10 260 60 520 16S900 0 1140 30'].map((d, i) => <path key={i} d={d} pathLength="100" style={{ '--i': i }} />)}
+      </svg>
+      <p className="ro-verdict is-good" style={{ animationDelay: `${ms * 0.76}ms` }}>{slots.some(({ isDone }) => isDone) ? 'What turned over is done.' : 'Nothing turned over.'}</p>
+    </div>
+  );
+}
+
+/** A bottle of milk, emptied to the last drop, and the Heart it gives. */
+export function Milk({ n, text, ms }) {
+  return (
+    <div className="sh-note is-good sh-milk" style={{ '--ms': `${ms}ms` }}>
+      <svg viewBox="0 0 200 300" aria-hidden="true">
+        <defs>
+          <clipPath id="milk-in"><path d="M84 66h32v26c0 14 44 26 44 70v88c0 18-10 26-28 26H68c-18 0-28-8-28-26v-88c0-44 44-56 44-70z" /></clipPath>
+          <linearGradient id="milk-glass" x1="0" x2="1"><stop offset="0" stopColor="#dff3ff" stopOpacity=".75" /><stop offset=".22" stopColor="#bfe3f5" stopOpacity=".18" /><stop offset=".75" stopColor="#9fcbe4" stopOpacity=".12" /><stop offset="1" stopColor="#e9f8ff" stopOpacity=".6" /></linearGradient>
+          <linearGradient id="milk-white" x1="0" x2="1"><stop offset="0" stopColor="#e2e4ea" /><stop offset=".3" stopColor="#fffef8" /><stop offset="1" stopColor="#d3d6e2" /></linearGradient>
+          <linearGradient id="milk-cork" x1="0" x2="1"><stop offset="0" stopColor="#7a4a22" /><stop offset=".4" stopColor="#c98f50" /><stop offset="1" stopColor="#6b3d19" /></linearGradient>
+        </defs>
+        <g className="sh-tilts">
+          <path d="M84 66h32v26c0 14 44 26 44 70v88c0 18-10 26-28 26H68c-18 0-28-8-28-26v-88c0-44 44-56 44-70z" fill="#0d2230" fillOpacity=".55" />
+          <g clipPath="url(#milk-in)"><g className="sh-drains"><path d="M-120 100q30-11 60 0t60 0 60 0 60 0 60 0 60 0 60 0v260h-420z" fill="url(#milk-white)" /><path d="M-120 100q30-11 60 0t60 0 60 0 60 0 60 0 60 0 60 0" fill="none" stroke="#fff" strokeWidth="5" /></g></g>
+          <path d="M84 66h32v26c0 14 44 26 44 70v88c0 18-10 26-28 26H68c-18 0-28-8-28-26v-88c0-44 44-56 44-70z" fill="url(#milk-glass)" stroke="#cfeaf8" strokeWidth="4" />
+          <path d="M56 158c4-22 16-32 26-42M52 178v52" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" opacity=".8" />
+          <path d="M78 58h44a7 7 0 0 1 0 14H78a7 7 0 0 1 0-14z" fill="#cfe9f6" fillOpacity=".85" stroke="#eefaff" strokeWidth="2" />
+        </g>
+        <path className="sh-cork" d="M83 34h34l-4 28H87z" fill="url(#milk-cork)" stroke="#3b1d08" strokeWidth="3" strokeLinejoin="round" />
+      </svg>
+      <div className="sh-milked"><BigHearts n={n} isGain /><p>{text}</p></div>
+    </div>
+  );
+}
 
 /** What the light stayed on becomes small, and goes to its place in the bottom left. */
 export function Mini({ token, ms }) {

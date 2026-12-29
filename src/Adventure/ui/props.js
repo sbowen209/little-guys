@@ -7,10 +7,9 @@
 import { TAMES } from '../data/asks.js';
 import { extraPower } from '../data/difficulty.js';
 import { FINDS } from '../data/finds.js';
-import { FISH } from '../data/fish.js';
+import { FISH, LURES } from '../data/fish.js';
 import { ITEMS } from '../data/items.js';
 import { FIGHTS } from '../data/swamp.js';
-import { SWAPS } from '../rules/events.js';
 
 const badge = (id) => ({ art: ['badge', id] });
 const thing = (id) => ({ art: ['item', id] });
@@ -23,7 +22,7 @@ export const ASK_PICTURES = {
   seed: thing('red_seed'), trader: folk('trader'), fork: badge('explore'), entropy: enemy('entropy_elemental'), prepare: show('camp'), detour: thing('heart'),
   stash: folk('chest'), final_battle: folk('figure'), season: badge('double_treasure'), dare_drop: thing('motes'),
   riddle: folk('sphinx'), pick_treasure: folk('chest'), opponent: badge('fight'),
-  steer: badge('explore'), where: badge('explore'), conceal: badge('fight'), call_fish: thing('kankerous_koi'), fishing: badge('fishing'),
+  where: badge('explore'), conceal: badge('fight'), call_fish: thing('kankerous_koi'), lure: badge('fishing'), fishing: badge('fishing'),
 };
 
 const GIFTS = { luck: badge('luck'), toxicNext: show('skull_toxic'), immune: thing('poison_thistlevine'), vaccine: thing('toxic_thistlevine'), shuffle: badge('random_zone'), abnormal: badge('more_difficult'), wax: badge('fishing'), fish: badge('fishing') };
@@ -58,8 +57,6 @@ export function findPicture({ what, pick, place }) {
 /** The picture of a question, where it depends on what is asked. */
 export function askPicture({ ask }) {
   if (ask.kind === 'season') return thing(ITEMS[ask.stacks[ask.at]].art);
-  if (ask.kind === 'catch') return thing(ask.on.fish);
-  if (ask.kind === 'steer') return ask.what === 'treasure' ? folk('chest') : badge('explore');
   return null;
 }
 
@@ -75,10 +72,9 @@ export function heroPicture(run, moment = null) {
 
 const itemPicture = (id) => ['item', ITEMS[id].art];
 /**
- * An answer that is better seen than read: { pictures: [['item', id], ...], count, becomes, note }, or null for words alone. An enemy goes by its name.
- * `becomes` puts an arrow between two pictures.
+ * An answer that is better seen than read: { pictures: [['item', id], ...], note }, or null for words alone. An enemy goes by its name.
  */
-export function cardOf(choice, { ask, haul, difficulty }) {
+export function cardOf(choice, { ask, difficulty }) {
   const at = Number(choice.at(-1));
   if (ask.kind === 'opponent') {
     const { name, power, hearts } = FIGHTS[`${ask.level}${ask.zone}`][at];
@@ -90,11 +86,8 @@ export function cardOf(choice, { ask, haul, difficulty }) {
     if (does[0]?.toxicNext) return { pictures: [['show', 'skull_toxic']] };
     return { pictures: does.flatMap(({ loot, oneOf }) => (oneOf ?? [loot]).map(itemPicture)) };
   }
-  if (ask.kind === 'steer' && at) return { pictures: FINDS[ask.what][ask.place][at - 1].does.flatMap(({ loot, oneOf }) => (oneOf ?? [loot]).map(itemPicture)) };
-  if (ask.kind === 'steer') return { pictures: [ask.what === 'treasure' ? ['folk', 'chest'] : ['badge', 'explore']] };
   if (ask.kind === 'where' && choice !== 'leave') return { pictures: [['zone', choice.slice(3)]], isMap: true };
   if (ask.kind === 'call_fish') return { pictures: [itemPicture(FISH[at].id)] };
-  if (ask.kind === 'trader' && choice === 'buy') return { pictures: [['folk', 'chest']] };
-  if (ask.kind === 'trader' && SWAPS[choice]) return { pictures: SWAPS[choice].map(itemPicture), becomes: true, count: haul[SWAPS[choice][0]] };
+  if (ask.kind === 'lure') { const lure = LURES[choice.slice(5)]; return { pictures: [lure ? ['item', lure.art] : ['badge', 'fishing']], note: lure?.says ?? 'Any fish can come at any time.' }; }
   return null;
 }

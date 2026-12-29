@@ -59,9 +59,10 @@ export const ICONS = {
   chaos: 'M12 2.500v19M2.500 12h19M5.300 5.300l13.400 13.400M18.700 5.300L5.300 18.700M10 4.500l2-2 2 2M10 19.500l2 2 2-2M4.500 10l-2 2 2 2M19.500 10l2 2-2 2',
   overgrowth: 'M6 21.500c0-6 2.500-7.500 6-9.500s5-4.500 5-9.500M12 12c-4.500 0-7-2-7-5.500 4.500 0 7 2 7 5.500zM9.500 15c1.500 3.500 5 4.800 9 3.500-.5-3.500-4.500-5.500-9-3.500z',
 };
-/** What a support can do once: choose the way, tell what comes, and swap a Treasure. */
+/** What a support can do once: tell what comes, and swap a Treasure. And whether a fish is male or female. */
 export const SUPPORT_ICONS = {
-  guide: 'M4 6.500l5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.500v13M15 6.500v13',
+  male: 'M10 20a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM14.300 9.700L20 4M15 4h5v5',
+  female: 'M12 14.500a5.700 5.700 0 1 0 0-11.400 5.700 5.700 0 0 0 0 11.400zM12 14.500V21.500M8.700 18.200h6.600',
   tell: 'M2.500 12c4.500-7 14.500-7 19 0-4.500 7-14.500 7-19 0zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   fence: 'M4 9h14M14 5l4 4-4 4M20 15H6M10 11l-4 4 4 4',
 };

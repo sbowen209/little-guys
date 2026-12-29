@@ -10,7 +10,7 @@ import { diceFrom, seeded } from '../rules/dice.js';
 import { TEMPLE, act, choices, newRun } from '../rules/run.js';
 
 const [many = 3000, difficulty = 0] = process.argv.slice(2).map(Number);
-const FIRST = ['bloom', 'rage', 'milk', 'fork_advance', 'advance', 'roll', 'rest', 'take', 'enemy_1', 'pick_5', 'answer_0', 'cast', 'steer_0', 'face', 'leave', 'attack', 'across', 'home'];
+const FIRST = ['bloom', 'rage', 'trade', 'fork_advance', 'advance', 'roll', 'rest', 'take', 'enemy_1', 'pick_5', 'answer_0', 'lure_seres_sapphire', 'cast', 'fish_7', 'fish_6', 'face', 'leave', 'attack', 'across', 'home'];
 
 /** `careful` is the number of Hearts with which you turn back. 0 is never. */
 function climb(hero, roll, careful) {
@@ -33,7 +33,7 @@ for (const careful of [0, 2]) {
       const run = climb(hero, roll, careful);
       sum[run.end] += 1;
       sum.motes += run.haul.motes ?? 0;
-      sum.exp += run.haul.exp ?? 0;
+      sum.exp += run.exp;
       sum.wins += run.wins;
       for (let level = 1; level <= run.level; level += 1) top[level] += 1;
     }

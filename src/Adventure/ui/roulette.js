@@ -22,6 +22,12 @@ export function lightPath(ms, count, pick) {
 /** Where the light is after `t` milliseconds, and whether it stays there. */
 export const lightAt = (t, { steps, stays }) => ({ on: steps.findLast(([at]) => at <= t)?.[1] ?? 0, isStill: t >= stays });
 
+/** When the wind comes and goes over the three tokens of a whirlwind, as parts of the time, and when it turns over the one at such a place. */
+export const GUST = [0.2, 0.66];
+export const turnsAt = (slot) => GUST[0] + 0.1 + slot * 0.11;
+/** When the fish jumps out of the pond, as a part of the time. */
+export const LEAPS = 0.52;
+
 /** Mixes them, so that nobody can tell from where they lie what it will be. */
 export function arrange(count, hits, isHit, random = Math.random) {
   const spots = Array.from({ length: count }, (_, i) => i < hits);

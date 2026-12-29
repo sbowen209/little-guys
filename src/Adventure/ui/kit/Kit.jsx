@@ -41,6 +41,8 @@ export const Medal = ({ color = 'blue', braided = false, size: wide = 72, classN
 
 const ICONS = {
   back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  paw: 'M12 20c-3.500 0-5-1.300-5-3 0-2.300 2.300-4.500 5-4.500s5 2.200 5 4.500c0 1.700-1.500 3-5 3zM5.500 11.500v-1.500M9.300 8V6M14.700 8V6M18.500 11.500v-1.500',
   map: 'M4 6.500l5-2 6 2 5-2v13l-5 2-6-2-5 2zM9 4.500v13M15 6.500v13',
   close: 'M6 6l12 12M18 6L6 18',
   log: 'M6 5h12M6 10h12M6 15h12M6 20h7',

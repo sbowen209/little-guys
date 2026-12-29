@@ -63,7 +63,8 @@ export function Loot({ entries, words = false, crossed = false, counts = null, c
       {entries.map(([id, n], i) => (
         <li key={id} title={amount(id, n)} style={{ '--i': i }}>
           <ItemIcon id={id} />
-          {words ? <span>{counts === null ? amount(id, n) : <Counted id={id} n={n} after={counts} />}</span> : <><b aria-hidden="true">{n.toLocaleString('en')}</b><span className="ad-hide">{amount(id, n)}</span></>}
+          {ITEMS[id].tag && <em className={ITEMS[id].tag.length > 1 ? 'is-name' : `is-${ITEMS[id].tag}`} aria-hidden="true">{ITEMS[id].tag}</em>}
+          {words ? <span>{counts === null ? amount(id, n) : <Counted id={id} n={n} after={counts} />}</span> : <>{(n !== 1 || !ITEMS[id].tag) && <b aria-hidden="true">{n.toLocaleString('en')}</b>}<span className="ad-hide">{amount(id, n)}</span></>}
         </li>
       ))}
     </ul>

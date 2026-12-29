@@ -17,6 +17,9 @@ export const showArt = (id) => at(`show/${id}`);
 export const TINY = at('world/tokens');
 export const smallZoneArt = (id) => at(`zones/small/${id}`);
 
+/** Behind every fight, one for each kind of zone: the friend's own three pictures. */
+export const backdropArt = (zone) => at(`world/fight-${zone.toLowerCase()}`);
+
 const SOURCES = { badge: badgeArt, item: itemArt, folk: folkArt, show: showArt, enemy: (id) => ENEMIES[id]?.src ?? tokenArt(id) };
 /** A picture as the pages name it: [badge, item, folk, show or enemy, which one]. An enemy goes by its name or by its picture. */
 export const pictureUrl = ([where, id]) => SOURCES[where](id);

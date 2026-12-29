@@ -5,6 +5,7 @@
  *   world.draw(view) with view = { time, camera, width, height, corner, wide, among }
  *     camera   { x, y, scale }        see layout.js
  *     corner   how dark the corners are, and `wide`, from 0 to 1, how much of the map is in view
+ *     only     the number of the zone the camera is close to, and `near`, from 0 to 1, how close: then there are only trees where the other zones are
  *     among    [thing]                stands on the ground, behind whatever stands lower
  *   thing = { src or piece, x, y, w, h, turned, tone, shade, turn }      x and y are its feet, or its middle if `flat`
  */
@@ -16,7 +17,7 @@ import { KIND, NUMBERS, PLACES, buildBoard, cellNumber, cellOf, copy, footOf } f
 import { COPIES, GROUND, LIGHT, PICTURE, SCREEN } from './shaders.js';
 
 const at = (path) => assetUrl(`images/adventure/${path}`);
-const PLACE_PARTS = [[1, 4], [2, 4], [3, 2], [4, 4], [5, 1]];
+const PLACE_PARTS = [[1, 4], [2, 4], [3, 2], [4, 4], [5, 2]];
 /** The fish under the water bends, and everything else is flat. */
 const ACROSS = 4;
 const DOWN = 1;
@@ -72,6 +73,8 @@ export function makeWorld(gl) {
     gl.uniform4fv(pictures.at.u_view, wide());
     gl.uniform1f(pictures.at.u_time, now.time);
     gl.uniform1f(pictures.at.u_turn, 0);
+    gl.uniform1f(pictures.at.u_only, now.only ?? 0);
+    gl.uniform1f(pictures.at.u_near, now.near ?? 0);
     bind(gl, 1, art.water, pictures.at.u_water);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   };
@@ -126,6 +129,8 @@ export function makeWorld(gl) {
     bind(gl, 2, art.shores, ground.at.u_shores);
     gl.uniform1fv(ground.at.u_shore, shoreOf);
     gl.uniform1f(ground.at.u_fine, Math.min(1, view.camera.scale));
+    gl.uniform1i(ground.at.u_only, view.only ?? 0);
+    gl.uniform1f(ground.at.u_near, view.near ?? 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
 
@@ -155,8 +160,6 @@ export function makeWorld(gl) {
 
   return {
     draw, art, picture,
-    /** For drawing things somewhere else than on the board. */
-    look: (view) => { now = view; },
     drawThings: (things) => { beginPictures(); for (const thing of things) drawThing(thing); }, loaded: Promise.all(Object.values(art).map(({ loaded }) => loaded)),
   };
 }

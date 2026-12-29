@@ -6,8 +6,7 @@
  *     ask    what the run keeps while you think: { kind, times, ... }
  */
 
-import { ALLIES } from './allies.js';
-import { FISH, fishOf } from './fish.js';
+import { FISH, LURES } from './fish.js';
 import { nameOfZone } from './swamp.js';
 import { RIDDLES } from './badges.js';
 import { FINDS } from './finds.js';
@@ -39,14 +38,9 @@ export const ASKS = {
     says: ({ at }) => RIDDLES[at][0],
     options: ({ at, order }) => Object.fromEntries(order.map((which, i) => [`answer_${i}`, RIDDLES[at][which + 1]])),
   },
-  steer: {
-    title: 'You have a say',
-    says: ({ what }, { ally }) => `${ALLIES[ally].name} can decide what this ${what === 'treasure' ? 'Treasure' : 'Explore'} is, once in this run. Or leave it to chance.`,
-    options: ({ what, place, picks }) => ({ ...Object.fromEntries(picks.map((at) => [`steer_${at}`, inWords(FINDS[what][place][at - 1])])), steer_0: 'Leave it to chance' }),
-  },
   where: {
     title: 'Where to?',
-    says: ({ by }) => (by === 'potion' ? 'The potion shows you the way. Choose the next zone.' : 'The Explorer knows every path. Choose the next zone, once in this run.'),
+    says: () => 'The potion shows you the way. Choose the next zone.',
     options: ({ ways }) => ({ ...Object.fromEntries(ways.map((id) => [`to_${id}`, `Level ${id[0]} - ${nameOfZone(id)}`])), leave: 'Not yet' }),
   },
   conceal: {
@@ -54,10 +48,15 @@ export const ASKS = {
     says: () => 'With the potion of Concealment you can slip away, and roll again.',
     options: { slip: 'Slip away', face: 'Fight it' },
   },
+  lure: {
+    title: 'Which lure?',
+    says: ({ tries }) => `You will meet ${tries} fish, one after the other. The lure stays on for all of them.`,
+    options: () => ({ ...Object.fromEntries(Object.entries(LURES).map(([id, { name }]) => [`lure_${id}`, name])), lure_none: 'No lure' }),
+  },
   catch: {
     title: 'On the line',
-    says: ({ on }) => fishOf(on.fish).says,
-    options: { cast: 'Pull', let_go: 'Let it go' },
+    says: () => 'Cast until you have it, or until it gets away.',
+    options: { cast: 'Cast' },
   },
   call_fish: {
     title: 'The Koi remembers you',
@@ -96,11 +95,8 @@ export const ASKS = {
   },
   trader: {
     title: 'Trader',
-    says: () => 'He swaps flowers for flowers and food for food, one for one. For 50 Delc he lets you draw a Treasure of this zone.',
-    options: {
-      buy: 'Treasure, 50 Delc', red_to_blue: 'Red to Blue', blue_to_red: 'Blue to Red',
-      mount_to_pet: 'Mount to Pet Food', pet_to_mount: 'Pet to Mount Food', leave: 'Move on',
-    },
+    says: (_, __, open) => (open.includes('trade') ? 'He has looked at what you carry, and makes you an offer.' : 'You no longer have what he asked for.'),
+    options: { trade: 'Trade', leave: 'No, thank you' },
   },
   fork: {
     title: 'Forking paths',
@@ -146,15 +142,16 @@ export const ASKS = {
   },
 };
 
-/** Young ones that can be tamed: how many points it takes, and whose picture it is. */
+/** Young ones that can be tamed: how many points it takes, whose picture it is, and the zone where an Explore can find it. The lure is made in the same way, but is no pet. */
 export const TAMES = {
-  sap_sipper: { name: 'Sap Sipper', need: 10, art: 'bog_bug' },
-  toxic_hydra: { name: 'Toxic Hydra', need: 10, art: 'hydra' },
-  mire_mantis: { name: 'Mire Mantis', need: 12, art: 'mantis' },
-  viralmander: { name: 'Viralmander', need: 12, art: 'viralmander' },
-  bramble_terrorhound: { name: 'Bramble Terrorhound', need: 20, art: 'bramble_terrorhound' },
-  lure: { name: 'Maiev Bramblelure', need: 10, art: null },
+  sap_sipper: { name: 'Sap Sipper', need: 10, art: 'bog_bug', place: '1A' },
+  toxic_hydra: { name: 'Toxic Hydra', need: 10, art: 'hydra', place: '2C' },
+  mire_mantis: { name: 'Mire Mantis', need: 12, art: 'mantis', place: '3A' },
+  viralmander: { name: 'Viralmander', need: 12, art: 'viralmander', place: '4C' },
+  bramble_terrorhound: { name: 'Bramble Terrorhound', need: 20, art: 'bramble_terrorhound', place: '5B' },
+  lure: { name: 'Maiev Bramblelure', need: 10, art: null, place: '3B' },
 };
+export const PETS = Object.keys(TAMES).filter((id) => id !== 'lure');
 
 /** What can be answered, with its words: { id: label } */
 export const labelsOf = (ask, run) => { const { options } = ASKS[ask.kind]; return typeof options === 'function' ? options(ask, run) : options; };

@@ -29,7 +29,7 @@ BADGES = {
     'all_treasure': 251, 'sigil': 252, 'double_treasure': 253, 'lose_random': 254, 'trove': 255, 'pick_treasure': 256, 'random_zone': 258, 'lose_every': 262, 'mimic': 265,
 }
 BRAIDED = {'red': 239}
-GEMS = ('red', 'green', 'slate')
+GEMS = ('red', 'green', 'slate', 'blue')
 
 yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
 RADIUS = np.hypot(xx - C, yy - C)

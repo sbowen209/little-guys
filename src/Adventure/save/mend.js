@@ -33,8 +33,21 @@ const isSound = (run) => isObject(run) && Object.hasOwn(HEROES, run.hero) && Num
 /** Until 29 December 2026 some badges went off as you came in. A run from before that has had the one of its zone, and must not get it twice. */
 const spentIn = (stored) => (stored.spent === undefined && BADGES[stored.badges?.[zoneId(stored)]]?.does ? { spent: zoneId(stored) } : {});
 
-/** Until then you chose one of three who came to the clearing. Whoever has that question open gets support by chance, as everybody does now. */
-const supportOf = (stored) => (stored.ask?.kind === 'ally' ? { ask: null, helpers: [...ALLY_IDS] } : {});
+/**
+ * Until then you chose one of three who came to the clearing. Whoever has that question open gets support by chance, as everybody does now. So does whoever had
+ * the Explorer, who is no longer there: at once, or not at all if a fight or a question is going on.
+ */
+function supportOf({ ask, ally, helpers, fight }) {
+  if (ask?.kind === 'ally') return { ask: null, helpers: [...ALLY_IDS] };
+  if (ally && !Object.hasOwn(ALLIES, ally)) return { ally: null, helpers: ask || fight ? null : [...ALLY_IDS] };
+  return kindOf(helpers) === 'list' ? { helpers: helpers.filter((id) => Object.hasOwn(ALLIES, id)) } : {};
+}
+/** Questions that changed: a trader who had made no offer yet waits, a fish that was on the line without the others is let go, and nobody has a say in a find any more. */
+const GONE = { trader: ({ offer }) => !offer, catch: ({ of, on }) => !of || !on, call_fish: ({ of }) => !of, steer: () => true };
+const askOf = ({ ask, slot, done, slots }) => (!GONE[ask?.kind]?.(ask) ? {} : { ask: null, ...(ask.kind !== 'steer' && Number.isInteger(slot) && !done?.includes(slot) && slots?.length ? { slot: null, done: [...(done ?? []), slot] } : { slot: null }) });
+/** EXP was part of the haul before the friend's notes of 29 December 2026. Now it is yours, whatever becomes of the haul. */
+const expOf = ({ exp, haul }) => ({ exp: (isCount(exp) ? exp : 0) + (isObject(haul) && isCount(haul.exp) ? haul.exp : 0) });
+const withoutExp = ({ exp, ...haul }) => { void exp; return haul; };
 /** And then the badge of a level was laid when you got there. The others are laid now, and the same ones each time until the run is stored again. */
 function badgesOf({ hero, badges, level, seen }) {
   if (!isObject(badges)) return {};
@@ -46,35 +59,49 @@ function badgesOf({ hero, badges, level, seen }) {
 /** The run, or null if nobody could go on with it. */
 export function mendRun(stored) {
   if (!isSound(stored)) return null;
-  const run = { ...like(newRun(stored.hero), stored), ...spentIn(stored), ...supportOf(stored), ...badgesOf(stored) };
+  const run = { ...like(newRun(stored.hero), stored), ...spentIn(stored), ...supportOf(stored), ...askOf(stored), ...expOf(stored), ...badgesOf(stored) };
   // How it was before the last roll, and before the last Treasure, are runs as well.
   // With the same badges, or a reroll would change what lies on the levels to come.
   const same = (it) => { const mended = it && mendRun(it.run); return mended && { ...mended, badges: run.badges }; };
   const [before, found] = [same(run.undo), same(run.found)];
-  return { ...run, haul: things(run.haul), lost: run.lost && things(run.lost), stash: run.stash && things(run.stash), undo: before ? { ...run.undo, run: before } : null, found: found ? { ...run.found, run: found } : null };
+  return { ...run, haul: withoutExp(things(run.haul)), lost: run.lost && things(run.lost), stash: run.stash && things(run.stash), undo: before ? { ...run.undo, run: before } : null, found: found ? { ...run.found, run: found } : null };
 }
+
+const isHero = (id) => HERO_IDS.includes(id);
+const mendRows = (rows) => rows.filter((row) => isObject(row) && isHero(row.hero)).map((row) => ({ top: 0, wins: 0, exp: 0, ...row, haul: things(row.haul), cleared: isObject(row.cleared) ? row.cleared : {} }));
+/**
+ * Shiva began at level 7 in every book from before the friend's notes of 29 December 2026, and he has her at 5. So she goes back two levels, with the Power they
+ * had brought her, and keeps whatever she has learned since. A book that knows what it is made of has had this.
+ */
+const MADE = 2;
+const SHIVA_WAS = { levels: 2, power: 7 };
+const younger = (hero) => ({ ...hero, level: Math.max(1, hero.level - SHIVA_WAS.levels), power: Math.max(1, hero.power - SHIVA_WAS.power) });
 
 /** The book. One hero or one row that is broken does not cost you the others. */
 export function mendBook(stored) {
   const fresh = newBook();
   if (!isObject(stored)) return fresh;
   const book = like(fresh, stored);
-  const isHero = (id) => HERO_IDS.includes(id);
-  const heroes = Object.fromEntries(HERO_IDS.map((id) => { const hero = book.heroes[id]; return [id, isObject(hero) && isCount(hero.level) && isCount(hero.power) && Number.isFinite(hero.exp) ? hero : fresh.heroes[id]]; }));
+  const isOld = !(stored.made >= MADE);
+  const heroes = Object.fromEntries(HERO_IDS.map((id) => {
+    const hero = book.heroes[id];
+    if (!isObject(hero) || !isCount(hero.level) || !isCount(hero.power) || !Number.isFinite(hero.exp)) return [id, fresh.heroes[id]];
+    return [id, isOld && id === 'shiva' ? younger(hero) : hero];
+  }));
   const stash = things(book.stash);
   const difficulty = Math.min(MOST, Math.max(0, Math.floor(book.difficulty) || 0));
   return {
-    ...book, heroes, difficulty,
+    ...book, made: fresh.made, heroes, difficulty,
     chosen: Math.min(difficulty, Math.max(0, Math.floor(book.chosen) || 0)),
     went: some(book.went, (id, how) => isHero(id) && ['home', 'lost', 'temple', 'saved'].includes(how)),
     out: book.out.filter(isHero),
     supported: some(book.supported, (id, ally) => isHero(id) && Object.hasOwn(ALLIES, ally)),
-    rows: book.rows.filter((row) => isObject(row) && isHero(row.hero)).map((row) => ({ top: 0, wins: 0, ...row, haul: things(row.haul), cleared: isObject(row.cleared) ? row.cleared : {} })),
+    rows: mendRows(book.rows),
     haul: things(book.haul),
     taming: some(book.taming, (id, n) => Object.hasOwn(TAMES, id) && isCount(n)),
     tamed: book.tamed.filter((id) => Object.hasOwn(TAMES, id)),
     stash: Object.keys(stash).length ? stash : null,
-    past: book.past.filter((cycle) => isObject(cycle) && isObject(cycle.went)).map((cycle) => ({ wins: 0, cleared: 0, haul: {}, ...cycle })),
+    past: book.past.filter((cycle) => isObject(cycle) && isObject(cycle.went)).map((cycle) => ({ wins: 0, cleared: 0, ...cycle, haul: things(cycle.haul), ...(Array.isArray(cycle.rows) ? { rows: mendRows(cycle.rows) } : {}) })),
     records: like(fresh.records, isObject(book.records) ? book.records : {}),
   };
 }

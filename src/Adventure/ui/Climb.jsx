@@ -4,21 +4,23 @@
  */
 
 import { useEffect, useState } from 'react';
-import { ALLIES } from '../data/allies.js';
 import { HEROES } from '../data/heroes.js';
 import { LEVELS } from '../data/swamp.js';
 import { choices, isShamed, levelAbove, mayAdvance, unseen } from '../rules/run.js';
 import { pictureUrl, smallZoneArt } from './art.js';
 import Board from './Board.jsx';
+import { Casting, FishChoice, LureChoice, OnTheLine, Pond } from './Fishing.jsx';
 import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
-import { Bait, Cast, Line } from './Line.jsx';
-import { AGAIN, isWide, nameOfPlace, placeOf } from './moments.js';
+import { AGAIN, isFishing, isWide, nameOfPlace, placeOf } from './moments.js';
+
 import { ASK_PICTURES, askPicture, cardOf, heroPicture } from './props.js';
 import { Loot, Plate, Sound } from './Parts.jsx';
 import { Roulette } from './Roulette.jsx';
-import { Affix, Banner, BigHearts, Bush, Chest, Cleared, Defeated, Mini, Note, Onward, Sheet, Won } from './Show.jsx';
+import { Affix, Banner, BigHearts, Bush, Chest, Cleared, Defeated, Milk, Mini, Note, Onward, Sheet, Whirl, Won } from './Show.jsx';
 import Side from './Side.jsx';
+import Taming from './Taming.jsx';
+import { Handed, Offer } from './Trader.jsx';
 import { War } from './War.jsx';
 import { threeOf } from './wheels.js';
 import { question, whyNotUp } from './words.js';
@@ -34,8 +36,7 @@ const labelOf = (choice, run) => ({
   home: 'Return home',
   trader: 'Back to the trader',
   whirl: 'Whirlwind',
-  milk: 'Drink the milk',
-  guide: run.potion === 'intuition' && !(ALLIES[run.ally]?.guides && !run.used.guide) ? 'Drink Intuition' : 'Choose the zone',
+  guide: 'Drink Intuition',
   tell: 'Ask Joyce',
   fence: 'Another Treasure',
   sense: 'Sense another',
@@ -44,43 +45,43 @@ const labelOf = (choice, run) => ({
   reroll: run.luck > 1 ? `Try your luck (${run.luck})` : 'Try your luck',
   advance: run.level === 0 ? 'Embark' : levelAbove(run) > LEVELS ? 'To the temple' : 'Explore deeper',
 }[choice]);
-const COLOR = { roll: 'green', across: 'slate', home: 'slate', advance: 'green', trader: 'brown', reroll: 'gold', sacrifice: 'red', whirl: 'blue', milk: 'blue', guide: 'brown', tell: 'violet', cast: 'green', let_go: 'slate', slip: 'slate', face: 'red', steer_0: 'slate', leave: 'slate', keep: 'slate', take: 'green', buy: 'green', rest: 'green', hide: 'green', retire: 'green', fork_across: 'slate', fork_advance: 'green' };
+const COLOR = { roll: 'green', across: 'slate', home: 'slate', advance: 'green', trader: 'brown', reroll: 'gold', sacrifice: 'red', whirl: 'blue', guide: 'brown', tell: 'violet', slip: 'slate', face: 'red', leave: 'slate', keep: 'slate', take: 'green', rest: 'green', hide: 'green', retire: 'green', fork_across: 'slate', fork_advance: 'green' };
 /** Among these no answer is the first one. */
-const EQUAL = ['opponent', 'pick_treasure', 'riddle', 'trader', 'steer', 'where', 'call_fish'];
+const EQUAL = ['opponent', 'pick_treasure', 'riddle', 'where'];
 
 /** One answer: words on a plaque, or a card with what it is about. */
 function Answer({ label, card, color, size, onClick }) {
   if (!card) return <Plaque size={size} color={color} onClick={onClick}>{label}</Plaque>;
-  const { pictures, becomes, count, note, isMap } = card;
+  const { pictures, note, isMap } = card;
   return (
     <button type="button" className="kt-plaque is-brown cl-card" onClick={onClick}>
-      <span className={`cl-pics${isMap ? ' is-map' : ''}`}>{pictures.map(([kind, id], i) => <span key={kind + id}>{becomes && i > 0 && <i aria-hidden="true" />}<img src={kind === 'zone' ? smallZoneArt(id) : pictureUrl([kind, id])} alt="" draggable="false" />{count > 0 && <em aria-hidden="true">{count}</em>}</span>)}</span>
+      <span className={`cl-pics${isMap ? ' is-map' : ''}`}>{pictures.map(([kind, id]) => <span key={kind + id}><img src={kind === 'zone' ? smallZoneArt(id) : pictureUrl([kind, id])} alt="" draggable="false" /></span>)}</span>
       <b>{label}</b>{note && <small>{note}</small>}
     </button>
   );
 }
-
-/** Five in a row have to fit on a phone. */
-const castSize = (width, isSmall) => Math.min(isSmall ? 56 : 84, (width - 60) / 5 - 8);
 
 /** What lies open: the treasure map, the chest, or whoever fell. There is one treasure map on the page, by its key: so it stays open when a question follows on it. */
 function openOf({ page, step, waits, again }, run, choose, goOn) {
   const foot = waits ? <Onward again={again} labelOf={(choice) => labelOf(choice, run)} onAgain={choose} onGo={goOn} /> : null;
   if (page.kind === 'chest') return <Chest key="chest" page={page} isOpen={step === 'reads' || !step}>{foot}</Chest>;
   if (page.kind === 'won') return <Won key="won" page={page}>{foot}</Won>;
+  if (page.kind === 'trader') return <Handed key="trader" page={page} isNew={page.loot.length > 0 && !page.lines.length}>{foot}</Handed>;
   return <Sheet key="map" page={page}>{foot}</Sheet>;
 }
 
 /** A question, on the treasure map. */
-function askingOf(run, last, open, choose, { width, isNarrow, isLow }) {
+function askingOf(run, last, open, choose, { isNarrow, isLow }) {
   const { ask } = run;
+  if (ask.kind === 'lure') return <LureChoice run={run} open={open} choose={choose} />;
+  if (ask.kind === 'call_fish') return <FishChoice open={open} choose={choose} />;
+  if (ask.kind === 'catch') return <OnTheLine key={`${ask.on.fish}${ask.tries}${ask.on.hp}${ask.on.breaks}`} run={run} last={last} choose={choose} />;
   const { title, just, lines, loot, labelOf: answerOf } = question(run, last?.page);
   const size = isNarrow || isLow ? 17 : 20;
   const again = open.filter((choice) => AGAIN.includes(choice));
+  if (ask.kind === 'trader') return <Offer run={run} open={open} choose={choose}>{again.map((choice) => <Plaque key={choice} size={size} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}</Offer>;
   return (
     <Sheet key="map" isAsking className={`is-${ask.kind}`} just={just} page={{ title, picture: askPicture(run) ?? ASK_PICTURES[ask.kind], intro: null, lines, loot }}>
-      {ask.kind === 'catch' && <Line on={ask.on} />}
-      {ask.kind === 'catch' && ask.last && <div className="sh-cast"><Cast cast={ask.last} size={castSize(width, isNarrow || isLow) * 0.8} /></div>}
       <div className="cl-answers">
         {open.filter((choice) => !again.includes(choice)).map((choice, i) => <Answer key={choice} label={answerOf(choice)} card={cardOf(choice, run)} size={size} color={COLOR[choice] ?? (i || EQUAL.includes(ask.kind) ? 'brown' : 'green')} onClick={() => choose(choice)} />)}
         {again.map((choice) => <Plaque key={choice} size={size} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}
@@ -131,9 +132,11 @@ function Ways({ run, open, choose, setLeaving }) {
 
 export default function Climb({ run, last, moment, choose, hurry, goOn, looking, setLooking, sound, onBack }) {
   const screen = useScreen();
-  const { width, isNarrow, isLow } = screen;
+  const { isNarrow, isLow } = screen;
   const isSmall = isNarrow || isLow;
   const [reading, setReading] = useState(null);
+  /** On a phone the pets lie under a button. */
+  const [showsPets, setShowsPets] = useState(false);
   /** Going home ends the climb, so it is asked once more. */
   const [isLeaving, setLeaving] = useState(false);
   const all = choices(run);
@@ -157,16 +160,18 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
   const haul = Object.entries(run.haul);
   const isBusy = Boolean(moment) && !moment.waits;
   const hasBoard = (wide && kind !== 'out') || kind === 'dive';
-  const isDark = kind && !['out', 'dive', 'paths', 'walk', 'banner', 'back', 'defeated'].includes(kind);
+  /** At the water the stage draws the pond, and nothing lies over it but the fish and you. */
+  const isWet = isFishing(run, moment);
+  const isDark = kind && !isWet && !['out', 'dive', 'paths', 'walk', 'banner', 'back', 'defeated'].includes(kind);
 
   return (
     <div className={`cl-page${wide ? ' is-wide' : ''}`} data-kind={kind}>
       {hasBoard && <Board run={run} moment={moment} place={kind === 'dive' ? moment.to : place} reading={isReading} onRead={isResting || looking ? setReading : null} isLeaving={kind === 'dive'} />}
-      {(isDark || (isResting && (run.ask || !wide))) && <div className={`sh-veil${isResting && !run.ask ? ' is-light' : ''}`} />}
+      {(isDark || (isResting && !isWet && (run.ask || !wide))) && <div className={`sh-veil${isResting && !run.ask ? ' is-light' : ''}`} />}
 
       {/* What lies open stays there while chance has its say, or a Heart breaks. */}
-      {page && !['bait', 'cast'].includes(kind) && openOf(moment, run, choose, goOn)}
-      {page && !moment.step && !['bait', 'cast'].includes(kind) && <div className="sh-veil is-over" />}
+      {page && openOf(moment, run, choose, goOn)}
+      {page && !moment.step && <div className="sh-veil is-over" />}
       {kind === 'tokens' && <Roulette key={moment.nth} wheel={{ rows: [{ tokens: moment.tokens, pick: moment.pick }], rule: moment.why }} ms={moment.ms} isSettled={moment.isSettled} caption />}
       {kind === 'roulette' && <Roulette key={moment.nth} wheel={wheel} ms={moment.ms} isSettled={moment.isSettled} caption />}
       {kind === 'mini' && <Mini token={wheel.rows[0].tokens[wheel.rows[0].pick]} ms={moment.ms} />}
@@ -176,29 +181,35 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
       {kind === 'banner' && <Banner key={moment.nth} {...moment} />}
       {kind === 'affix' && <Affix id={moment.id} />}
       {kind === 'bush' && <Bush enemy={moment.enemy} ms={moment.ms} />}
-      {kind === 'clear' && <Cleared how={moment.how} />}
+      {kind === 'clear' && <Cleared how={moment.how} exp={moment.exp} />}
+      {kind === 'whirl' && <Whirl key={moment.nth} {...moment} />}
+      {kind === 'milk' && <Milk key={moment.nth} {...moment} />}
+      {kind === 'pond' && <Pond key={moment.nth} {...moment} />}
+      {(kind === 'cast' || kind === 'landed') && <Casting key={moment.nth} run={run} moment={moment} labelOf={(choice) => labelOf(choice, run)} choose={choose} goOn={goOn} />}
       {kind === 'defeated' && <Defeated picture={heroPicture(run, moment)} place={place} ms={moment.ms} />}
       {kind === 'clash' && <div className="ro-page is-small" key={moment.nth}><Carved as="h2" size={isSmall ? 26 : 36}>{`Bramble ${moment.beat.i + 1} of ${moment.beat.count}`}</Carved><War roll={{ ...moment.beat, winner: moment.beat.lost ? 'enemy' : 'hero' }} ms={moment.ms} size={isSmall ? 96 : 150} /></div>}
-      {(kind === 'bait' || kind === 'cast') && <Sheet key="map" page={{ ...page, picture: kind === 'bait' ? ASK_PICTURES.fishing : page.picture, title: kind === 'bait' ? 'Fishing' : page.title, lines: [], intro: null }}><div className="sh-cast" key={moment.nth}>{kind === 'bait' ? <Bait {...moment.beat} size={isSmall ? 90 : 128} ms={moment.ms} /> : <Cast cast={moment.beat} size={castSize(width, isSmall)} ms={moment.ms} />}</div></Sheet>}
 
       {isResting && run.ask && askingOf(run, last, open, choose, screen)}
       {isResting && !run.ask && !wide && <Three key={`${place}${run.done.length}`} run={run} open={open} choose={choose} isFresh={!last} />}
       {isResting && !run.ask && wide && <Ways run={run} open={open} choose={choose} setLeaving={setLeaving} />}
       {isResting && !run.ask && wide && !isReading && !isLow && <p className="cl-hint">Press a zone to see what it can have in store.</p>}
+      {/* On a phone there is nothing free beside the map: see show.css. */}
+      {(isResting || looking) && wide && !run.ask && <Taming run={run} isOpen={showsPets} onClose={() => setShowsPets(false)} />}
       {isReading && <ZoneSheet key={isReading} id={isReading} run={run} onClose={() => setReading(null)} />}
 
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
 
       {/* Held upright the map has the names of the zones right below this, and your hero on it. */}
       <header className="cl-top">
-        <Plate who="mine" name={hero.name} hearts={now.hearts} full={run.full} power={now.power} lost={kind === 'harm' ? moment.n : 0} gained={kind === 'gain' ? moment.n : 0} size={isNarrow ? 20 : isLow ? 20 : 30}>{!(hasBoard && isNarrow && !isLow) && <span className="cl-where">{nameOfPlace(place)}</span>}</Plate>
+        <Plate who="mine" name={hero.name} hearts={now.hearts} full={run.full} power={now.power} lost={kind === 'harm' ? moment.n : 0} gained={['gain', 'milk'].includes(kind) ? moment.n : 0} size={isNarrow ? 20 : isLow ? 20 : 30}>{!((hasBoard || isWet) && isNarrow && !isLow) && <span className="cl-where">{nameOfPlace(place)}</span>}</Plate>
       </header>
       <div className="cl-tools">
         {onBack && <Round icon="back" label="Menu" onClick={onBack} />}
         {!wide && <Round icon="map" label="Look at the whole map" aria-disabled={!isResting && !moment?.waits} onClick={() => { if (isResting) { setReading(null); setLooking(true); } }} />}
+        {isSmall && (isResting || looking) && wide && !run.ask && <Round icon="paw" label="Pets you can tame" aria-expanded={showsPets} onClick={() => setShowsPets(!showsPets)} />}
         <Sound sound={sound} />
       </div>
-      <Side run={run} haul={now.haul} open={open} onUse={choose} />
+      <Side run={run} haul={now.haul} exp={now.exp} open={open} onUse={choose} />
       {looking && <Plaque color="green" size={isSmall ? 20 : 24} className="cl-return" onClick={() => setLooking(false)}>Back</Plaque>}
 
       {isLeaving && isResting && (

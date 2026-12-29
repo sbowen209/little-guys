@@ -8,9 +8,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DIFFICULTY, MOST, extraPower, saysAt } from '../data/difficulty.js';
-import { HEROES, expFor, powerAt, topLevel } from '../data/heroes.js';
+import { HEROES, LEVEL_COST, LEVEL_DIE, levelNow, powerAt } from '../data/heroes.js';
 import { FIGHTS } from '../data/swamp.js';
-import { HERO_IDS, chooseDifficulty, isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
+import { HERO_IDS, chooseDifficulty, isCycleOver, keptFor, newBook, nextCycle, pardon, record, standing, totals } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { fightRound, heroPower, startFight } from '../rules/fight.js';
 import { act, choices, isShamed, mayAdvance, newRun } from '../rules/run.js';
@@ -38,10 +38,15 @@ const HOUND = FIGHTS['2A'][2];
 const VIRALMANDER = FIGHTS['2C'][0];
 const BUG = FIGHTS['1A'][0];
 
-test('Marinska gets a Heart back 1 time in 4 when she hits, up to her full number', () => {
+test('Marinska gets a Heart 1 time in 4 when she hits, also past her full number', () => {
   assert.equal(round('marinska', HOUND, { hearts: 3 }, [200, 90], [165, 1], [165, 2], [4, 1]).fight.hero.hearts, 4);
   assert.equal(round('marinska', HOUND, { hearts: 3 }, [200, 90], [165, 1], [165, 2], [4, 2]).fight.hero.hearts, 3);
-  assert.equal(round('marinska', HOUND, {}, [200, 90], [165, 1], [165, 2]).fight.hero.hearts, 5);
+  assert.equal(round('marinska', HOUND, {}, [200, 90], [165, 1], [165, 2], [4, 1]).fight.hero.hearts, 6);
+  assert.equal(round('marinska', HOUND, { hearts: 7 }, [200, 90], [165, 1], [165, 2], [4, 1]).fight.hero.hearts, 8);
+  // She takes them along.
+  let { run } = step(at('marinska', '1A'), 'roll', [3, 1], [3, 1]);
+  for (const dice of [[4, 1], [4, 1]]) ({ run } = step(run, 'attack', [180, 90], [130, 1], dice));
+  assert.deepEqual([run.fight, run.hearts], [null, 7]);
   assert.equal(round('marinska', HOUND, { hearts: 3 }, [200, 1], [165, 1], [165, 90]).fight.hero.hearts, 2);
 });
 
@@ -113,10 +118,15 @@ test('White Lightning: 1d100 for every level of the Swamp against the roll of th
 });
 
 test('Tornado Werewolf: the whirlwind, once a run, over what is left of a zone', () => {
-  let { run } = step(at('tornado_werewolf', '1A', { done: [2] }), 'whirl', [2, 1], [2, 2]);
+  const before = at('tornado_werewolf', '1A', { done: [2] });
+  let { run, beats } = step(before, 'whirl', [2, 1], [2, 2]);
   assert.deepEqual([run.done, run.clear, choices(run)], [[2, 0], null, ['roll']]);
-  ({ run } = step(at('tornado_werewolf', '1A', { done: [2] }), 'whirl', [2, 1], [2, 1]));
-  assert.deepEqual([run.clear, run.haul], ['full', {}]);
+  // One gust over all three, and no light that goes round. What is done turns over, and nothing says so before.
+  assert.deepEqual(beats, [{ type: 'whirl', slots: [{ slot: 0, what: 'fight', isDone: true }, { slot: 1, what: 'explore', isDone: false }] }]);
+  const { moments } = showFor('whirl', beats, before, run);
+  assert.deepEqual([moments.map(({ kind }) => kind), moments[0].tokens.map(({ isGone }) => isGone)], [['whirl'], [false, false, true]]);
+  ({ run } = step(before, 'whirl', [2, 1], [2, 1]));
+  assert.deepEqual([run.clear, run.haul, run.exp], ['full', {}, 1]);
 });
 
 test('Crocagator: nothing outside a fight costs a Heart, and the lake heals', () => {
@@ -137,14 +147,14 @@ test('Crocagator: the shell takes the first blow, all of it, and may come back',
 });
 
 test('Shiva falls once, and gets up with 3 Hearts and more Power, for two stacks', () => {
-  let { run } = step(at('shiva', '1A', { hearts: 1, haul: { motes: 4, delc: 5, exp: 6 } }), 'roll', [3, 1], [3, 2]);
+  let { run } = step(at('shiva', '1A', { hearts: 1, haul: { motes: 4, delc: 5, pet_food: 6 }, exp: 9 }), 'roll', [3, 1], [3, 2]);
   let beats;
   ({ run, beats } = step(run, 'attack', [220, 1], [145, 90], [145, 2], [3, 1], [2, 2]));
   assert.deepEqual([run.fight.hero.hearts, run.fight.hero.power, run.power, run.haul, run.end], [3, 250, 250, { delc: 5 }, null]);
   assert.deepEqual(beats.map(({ type }) => type), ['attack', 'lose', 'revive', 'lose', 'lose']);
   for (let i = 0; i < 2; i += 1) ({ run } = step(run, 'attack', [250, 1], [145, 90]));
   ({ run } = step(run, 'attack', [250, 1], [145, 90]));
-  assert.deepEqual([run.end, run.lost], ['lost', { delc: 5 }]);
+  assert.deepEqual([run.end, run.lost, run.exp], ['lost', { delc: 5 }, 9]);
   // If the enemy falls in the same moment, it is a win after all.
   const both = round('shiva', VIRALMANDER, { hearts: 1 }, [200, 90], [150, 1], [4, 1]);
   assert.equal(both.fight.hero.hearts, 3);
@@ -183,22 +193,49 @@ test('Shiva goes home with nothing where her pride leaves her no way on, and wit
   assert.deepEqual([enter(['2A', '2B'], [1]), enter(['2A'], [1]), enter(['2A', '2B'], [1, 2])], [true, false, false]);
 });
 
-test('EXP makes levels: first the Power the sheet has, then a die', () => {
-  const book = { ...newBook(), heroes: { ...newBook().heroes, marinska: { level: 3, power: 194, exp: 8 } } };
-  const run = { ...newRun('marinska'), level: 2, zone: 'A', end: 'home', haul: { exp: 38, motes: 5 }, cleared: { '1A': 'full' }, wins: 2 };
-  const roll = script([10, 7]);
+test('where everybody stands now, and what a level costs and brings, are those of the notes', () => {
+  const notes = readFileSync(new URL('../../../docs/swamp/RULES.md', import.meta.url), 'utf8').split('## Levels and EXP')[1];
+  for (const id of HERO_IDS) assert.ok(notes.includes(`${HEROES[id].name} ${levelNow(id)}`), id);
+  assert.ok(notes.includes(`A level costs ${LEVEL_COST} EXP, always. It brings 1d${LEVEL_DIE} Power`));
+  assert.deepEqual([newBook().heroes.shiva, newBook().heroes.gil], [{ level: 5, power: 234, exp: 0 }, { level: 9, power: 244, exp: 0 }]);
+});
+
+test('EXP: 1 for each level of whoever you beat, 1 for each level of a full clear, and nothing can take it', () => {
+  const won = (id, enemy, more = {}, ...dice) => { let { run } = step({ ...at('gil', id, more), hero: 'nobody' }, 'roll', [3, 1], [3, enemy]); run.fight.enemy.hearts = 1; ({ run } = step(run, 'attack', [run.fight.hero.power, 90], [run.fight.enemy.power, 1], ...dice)); return run; };
+  assert.deepEqual([won('1A', 1).exp, won('3A', 3, {}, [4, 1]).exp], [1, 3]);
+  // Whoever it is counts, not where you are: a badge that brings somebody from one level up, a zone that is like level 5, a challenge.
+  assert.equal(won('2A', 3, { badges: { '2A': 'more_difficult' } }, [4, 1]).exp, 3);
+  assert.equal(won('3A', 1, { as: '5A' }).exp, 5);
+  let { run } = step({ ...at('gil', '5A'), hero: 'nobody' }, 'roll', [3, 2], [2, 2], [6, 6]);
+  ({ run } = step(run, 'challenge', [5, 2], [3, 2], [3, 3]));
+  run.fight.enemy.hearts = 1;
+  assert.equal(step(run, 'attack', [200, 90], [220, 1], [100, 5]).run.exp, 2);
+  // The last of the three makes it a full clear: 3 for the enemy, and 3 for the zone.
+  assert.deepEqual([won('3A', 3, { done: [1, 2] }, [4, 1]).exp, won('3A', 3, { done: [1, 2] }, [4, 1]).clear], [6, 'full']);
+  assert.equal(step({ ...at('gil', '3A', { done: [1], exp: 4 }), hero: 'nobody' }, 'roll', [3, 2]).run.exp, 4);
+  // Knocked out, swept away or too proud: it comes home.
+  const swept = step({ ...at('gil', '5C', { exp: 7, haul: { motes: 5 } }), hero: 'nobody' }, 'roll', [3, 2], [4, 4], [6, 3]).run;
+  const fell = step({ ...at('gil', '1A', { exp: 7, hearts: 1, haul: { motes: 5 } }), hero: 'nobody' }, 'roll', [3, 2], [2, 1]).run;
+  for (const one of [swept, fell]) { const { book, news } = record(newBook(), { ...one, hero: 'gil' }, () => 1); assert.deepEqual([one.haul, one.exp, book.heroes.gil.exp, news.exp, book.haul, book.rows[0].exp], [{}, 7, 7, 7, { exp: 7 }, 7]); }
+  // No find that takes, doubles or hides a stack knows it.
+  assert.deepEqual(step({ ...at('gil', '4A', { exp: 7 }), hero: 'nobody' }, 'roll', [3, 2], [2, 2], [6, 2]).run.exp, 7);
+});
+
+test('EXP makes levels: 50 for each, and a die for the Power', () => {
+  const book = { ...newBook(), heroes: { ...newBook().heroes, marinska: { level: 4, power: 198, exp: 8 } } };
+  const run = { ...newRun('marinska'), level: 2, zone: 'A', end: 'home', haul: { motes: 5 }, exp: 93, cleared: { '1A': 'full' }, wins: 2 };
+  const roll = script([10, 7], [10, 2]);
   const { book: after, news } = record(book, run, roll);
   roll.done();
-  assert.deepEqual(after.heroes.marinska, { level: 5, power: 205, exp: 1 });
-  assert.deepEqual(news, { exp: 38, levels: [{ level: 4, power: 4 }, { level: 5, power: 7 }] });
-  assert.deepEqual([after.haul, after.went, after.rows.length], [{ exp: 38, motes: 5 }, { marinska: 'home' }, 1]);
-  assert.equal(newRun('marinska', 5, keptFor(after, 'marinska')).power, 205);
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(expFor), [10, 15, 20, 25, 30, 35, 40, 45, 50]);
+  assert.deepEqual(after.heroes.marinska, { level: 6, power: 207, exp: 1 });
+  assert.deepEqual(news, { exp: 93, levels: [{ level: 5, power: 7 }, { level: 6, power: 2 }] });
+  assert.deepEqual([after.haul, after.went, after.rows.length], [{ exp: 93, motes: 5 }, { marinska: 'home' }, 1]);
+  assert.equal(newRun('marinska', 6, keptFor(after, 'marinska')).power, 207);
 });
 
 test('a cycle: one run each, and whoever is knocked out sits out the next one', () => {
   let book = newBook();
-  assert.deepEqual(HERO_IDS.map((id) => [book.heroes[id].level, book.heroes[id].power]), HERO_IDS.map((id) => [topLevel(id), powerAt(id, topLevel(id))]));
+  assert.deepEqual(HERO_IDS.map((id) => [book.heroes[id].level, book.heroes[id].power]), HERO_IDS.map((id) => [levelNow(id), powerAt(id, levelNow(id))]));
   const end = (id, how, more = {}) => ({ ...newRun(id), level: 1, zone: 'A', end: how, haul: how === 'lost' ? {} : { motes: 10 }, lost: how === 'lost' ? { delc: 3 } : null, ...more });
   const roll = () => 5;
   HERO_IDS.forEach((id, i) => { assert.equal(isCycleOver(book), false); ({ book } = record(book, end(id, i === 1 ? 'lost' : 'home'), roll)); });
@@ -215,12 +252,40 @@ test('a cycle: one run each, and whoever is knocked out sits out the next one', 
   assert.deepEqual(nextCycle(all).out, []);
 });
 
+test('whoever was knocked out can climb after all, if the story allows it', () => {
+  const over = { ...newBook(), went: Object.fromEntries(HERO_IDS.map((id) => [id, id === 'gil' ? 'lost' : 'home'])) };
+  const book = nextCycle(over);
+  assert.deepEqual([standing(book, 'gil'), book.out], ['out', ['gil']]);
+  const eased = pardon(book, 'gil');
+  assert.deepEqual([standing(eased, 'gil'), eased.out, book.out, pardon(eased, 'shiva').out], ['ready', [], ['gil'], []]);
+  // Also when all the others have been: then the cycle is not over yet.
+  const late = { ...book, went: Object.fromEntries(HERO_IDS.filter((id) => id !== 'gil').map((id) => [id, 'home'])) };
+  assert.deepEqual([isCycleOver(late), isCycleOver(pardon(late, 'gil'))], [true, false]);
+});
+
+test('past cycles keep a row for everybody, and what each has brought home adds up over all of them', () => {
+  let book = newBook();
+  const end = (id, how, haul, exp) => ({ ...newRun(id), level: 2, zone: 'A', end: how, haul: how === 'lost' ? {} : haul, lost: how === 'lost' ? haul : null, exp });
+  for (const cycle of [1, 2]) {
+    for (const id of HERO_IDS) if (standing(book, id) === 'ready') ({ book } = record(book, end(id, id === 'shiva' ? 'lost' : 'home', { motes: 10 * cycle, delc: 1 }, 3), () => 1));
+    book = nextCycle(book);
+  }
+  assert.deepEqual([book.past.map(({ rows }) => rows.length), book.past[0].rows[0].haul, book.past[1].rows.some(({ hero }) => hero === 'shiva')], [[5, 4], { motes: 10, delc: 1 }, false]);
+  const { heroes, before } = totals(book);
+  // Shiva was knocked out: what she lost is not hers, but what she learned is.
+  assert.deepEqual([heroes.gil, heroes.shiva, before], [{ climbs: 2, haul: { motes: 30, delc: 2, exp: 6 } }, { climbs: 1, haul: { exp: 3 } }, {}]);
+  assert.deepEqual(book.haul, { motes: 120, delc: 8, exp: 27 });
+  // What came home before the rows were kept is there too, and nobody's.
+  const old = { ...book, haul: { ...book.haul, motes: 1000, sigil: 2 }, past: [{ cycle: 0, went: {}, haul: {}, wins: 0, cleared: 0 }, ...book.past] };
+  assert.deepEqual(totals(old).before, { motes: 880, sigil: 2 });
+});
+
 test('what lies hidden and half tamed stays, and a detour helps the next one', () => {
   const book = newBook();
   const run = { ...newRun('gil'), level: 4, zone: 'A', end: 'home', bonus: 3, taming: { sap_sipper: 4 }, tamed: [], stash: { motes: 9 } };
   const { book: after } = record(book, run, () => 1);
   assert.deepEqual([after.taming, after.stash, after.bonus], [{ sap_sipper: 4 }, { motes: 9 }, 3]);
-  assert.equal(newRun('shiva', 7, keptFor(after, 'shiva')).hearts, HEROES.shiva.hearts + 3);
+  assert.equal(newRun('shiva', 5, keptFor(after, 'shiva')).hearts, HEROES.shiva.hearts + 3);
 });
 
 test('difficulty: each step is one of the sheet, and does what it says', () => {

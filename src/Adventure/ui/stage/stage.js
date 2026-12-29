@@ -1,6 +1,6 @@
 /**
  * @file ui/stage/stage.js
- * @description One canvas and one camera: the friend's map with your hero on it, and the cave for a fight. React tells it how things are and what
+ * @description One canvas and one camera: the friend's map with your hero on it, his picture behind a fight, and the pond. React tells it how things are and what
  * moment it is. What happens by chance, what you find and what you can choose lies over it, in React: this draws only where you are.
  *
  *   stage.tell({ page, run, moment, picked, looking, book })
@@ -12,13 +12,14 @@
 
 import { badgeArt, heroArt, kitArt } from '../art.js';
 import { standing } from '../../rules/book.js';
-import { isWide, placeOf } from '../moments.js';
+import { isFishing, isWide, placeOf } from '../moments.js';
 import { heroPicture, otherPicture } from '../props.js';
-import { makeCave } from './cave.js';
-import { buffer, clamp, ease, mix, openGL, program } from './gl.js';
+import { LEAPS } from '../roulette.js';
+import { makeArena } from './arena.js';
+import { bind, buffer, clamp, ease, mix, openGL, program } from './gl.js';
 import { flash } from './flash.js';
-import { buildGlows, feetIn, pickSpots, restIn, restToPick, standIn, wholeIn } from './layout.js';
-import { GLOW, GLOWS, SPOT, SPOT_AT } from './shaders.js';
+import { buildGlows, cellNumber, feetIn, pickSpots, restIn, restToPick, standIn, wholeIn } from './layout.js';
+import { GLOW, GLOWS, POND, SCREEN, SPOT, SPOT_AT } from './shaders.js';
 import { makeWorld } from './world.js';
 
 /** So long the camera takes, in or out. The moments `out` and `dive` are as long. */
@@ -33,6 +34,8 @@ export function makeStage(canvas, onFail = () => {}) {
   const world = makeWorld(gl);
   const spots = program(gl, SPOT_AT, SPOT);
   const glows = program(gl, GLOWS, GLOW);
+  const pond = program(gl, SCREEN, POND);
+  const screen = buffer(gl, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [[0, 2]]);
   const unit = buffer(gl, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), [[0, 2]]);
   const glowing = buildGlows();
   const glowBuffer = buffer(gl, glowing, [[1, 4], [2, 4]], { each: 1 });
@@ -67,13 +70,15 @@ export function makeStage(canvas, onFail = () => {}) {
     gl.uniform1f(spots.at.u_shape, shape);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
-  const shine = () => {
+  const shine = (only, near) => {
     gl.useProgram(glows.made);
     for (let i = 3; i < 6; i += 1) gl.disableVertexAttribArray(i);
     unit.point();
     glowBuffer.point();
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.uniform4fv(glows.at.u_view, from);
+    gl.uniform1i(glows.at.u_only, only);
+    gl.uniform1f(glows.at.u_near, near);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, glowing.length / 8);
   };
   const seenBy = (width, height) => { from = [camera.x, camera.y, width / 2 / camera.scale, height / 2 / camera.scale]; };
@@ -100,11 +105,37 @@ export function makeStage(canvas, onFail = () => {}) {
       const hurt = moment?.kind === 'harm' ? (isStill() ? 0.5 : flash(performance.now() - began)) : 0;
       among.push({ src: heroArt(heroPicture(run, moment)), ...feetIn(place), h: standIn(width, height, isEnd).tall / near, shade: 0.62, tone: [1 + 0.8 * hurt, 1 - 0.55 * hurt, 1 - 0.6 * hurt, alpha] });
     }
-    world.draw({ time, width, height, camera, among, corner: mix(0.72, 0.3, out), wide: out });
-    shine();
+    const [only, close] = [cellNumber(place), 1 - ease(0.10, 0.70, out)];
+    world.draw({ time, width, height, camera, among, corner: mix(0.72, 0.3, out), wide: out, only, near: close });
+    shine(only, close);
   }
 
-  const cave = makeCave(gl, world, { spot, view: (view) => { from = view; } });
+  const arena = makeArena(gl, world, { spot, view: (view) => { from = view; } });
+
+  /** At the water. It stirs until something jumps out of it, and lies dark and quiet under everything else. `t` is how long this moment has been there. */
+  function drawPond(width, height, time, t) {
+    const { moment } = told;
+    const isStirred = moment?.kind === 'pond';
+    const p = isStirred ? clamp(t / moment.ms) : 0;
+    const since = isStirred && p > LEAPS ? ((p - LEAPS) * moment.ms) / 1000 : 0;
+    camera = { x: 0, y: 0, scale: 1 };
+    trip = null;
+    gl.disable(gl.BLEND);
+    gl.useProgram(pond.made);
+    for (let i = 1; i < 6; i += 1) gl.disableVertexAttribArray(i);
+    screen.point();
+    gl.uniform4f(pond.at.u_view, 0, 0, width / 2, height / 2);
+    gl.uniform1f(pond.at.u_time, time);
+    gl.uniform1f(pond.at.u_shape, width / height);
+    gl.uniform1f(pond.at.u_power, !isStirred ? 0.06 : since ? Math.max(0.1, 1 - since) : ease(0, LEAPS, p));
+    gl.uniform1f(pond.at.u_burst, since);
+    gl.uniform1f(pond.at.u_fish, isStirred && !since ? 1 : 0);
+    gl.uniform1f(pond.at.u_dark, isStirred ? 1 : 0.55);
+    gl.uniform2f(pond.at.u_middle, 0, isStirred ? 0 : 0.5);
+    bind(gl, 0, world.art.water, pond.at.u_water);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.enable(gl.BLEND);
+  }
 
   function drawPick(width, height, time) {
     camera = restToPick(width, height);
@@ -118,8 +149,9 @@ export function makeStage(canvas, onFail = () => {}) {
       return { src: heroArt(id), x: mix(at.x, at.front.x, s), y: mix(at.y, at.front.y, s), h: at.h * (1 + 0.24 * s), shade: 0.62, tone: how === 'ready' ? [mix(0.98, 1.08, s), mix(0.97, 1.06, s), mix(0.96, 1.02, s), 1] : [mix(0.30, 0.6, s), mix(0.32, 0.6, s), mix(0.38, 0.66, s), 1], id, how };
     });
     seenBy(width, height);
-    world.draw({ time, width, height, camera, among: list, corner: 0.95 });
-    shine();
+    const only = cellNumber('start');
+    world.draw({ time, width, height, camera, among: list, corner: 0.95, only, near: 1 });
+    shine(only, 1);
     // Who had their turn has a badge at their feet. Who was knocked out has a red X, as on his page.
     for (const { x, y, h, how, id } of list) {
       if (how === 'out' || told.book?.went[id] === 'lost') world.drawThings([0.72, -0.72].map((turn, i) => ({ src: strokes[i], x, y: y - h * 0.5, w: h * 1.15, h: h * 0.18, flat: true, turn, tone: [1, 1, 1, 0.92] })));
@@ -147,7 +179,8 @@ export function makeStage(canvas, onFail = () => {}) {
     gl.viewport(0, 0, w, h);
     try {
       if (told.page === 'pick' || !told.run) drawPick(width, height, time);
-      else if (told.page === 'fight') cave.draw({ width, height, time, told, t: isStill() ? told.moment?.ms * 0.12 : now - began });
+      else if (told.page === 'fight') arena.draw({ width, height, time, told, t: isStill() ? told.moment?.ms * (told.moment?.scene?.type === 'revive' ? 0.75 : 0.12) : now - began });
+      else if (told.page === 'climb' && isFishing(told.run, told.moment)) drawPond(width, height, time, isStill() ? told.moment?.ms * 0.4 : now - began);
       else drawClimb(width, height, time);
       failed = 0;
     } catch (error) {
@@ -165,7 +198,8 @@ export function makeStage(canvas, onFail = () => {}) {
       if (next.page !== told.page && told.page === 'fight') trip = null;
       if (next.page !== told.page && told.page === 'pick') trip = { key: 'pick' };
       if (next.page === 'pick') trip = null;
-      if (next.page === 'climb') cave.load();
+      const kind = next.page === 'climb' && placeOf(next.run)[1];
+      if ('ABC'.includes(kind || '-')) arena.load(kind);
       const other = next.run && otherPicture(next.run.hero);
       if (other) world.picture(heroArt(other));
       told = next;
