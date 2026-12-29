@@ -26,6 +26,8 @@ const POISON = on('green', 'show', 'skull_poison');
 const TOXIC = on('violet', 'show', 'skull_toxic');
 const badge = (id, more) => ({ art: ['badge', id], ...more });
 const sign = (id) => on((LOOKS[id] ?? HERO_LOOKS[id]).medal, 'icon', id);
+/** The sign of an ability, or of what a hero can do. A potion looks like what it is. */
+export const signOf = (why) => (why === 'rage_potion' ? on('slate', 'item', 'potion_rage') : sign(why));
 
 /** How many tokens stand for a chance of `need` in `sides`: [all of them, those that count]. */
 const TOKENS = { 2: 4, 4: 4, 6: 6, 8: 8, 20: 5 };
@@ -68,7 +70,7 @@ const INSIDE = {
 };
 const talent = (id) => Object.values(TALENTS).flat().find(({ does }) => does === id)?.name;
 /** The name of an ability or of what a hero can do. Rising and its healing go by one name each. */
-export const titleOf = (why) => talent(why) ?? nameOf(why === 'overgrowth_heal' ? 'overgrowth' : why);
+export const titleOf = (why) => (why === 'rage_potion' ? `Potion of ${POTIONS.rage.name}` : null) ?? talent(why) ?? nameOf(why === 'overgrowth_heal' ? 'overgrowth' : why);
 /** `rolls` as the rules rolled them, `need` or less is a hit. */
 export function checkOf({ why, sides, rolls, need = 1 }, random) {
   const [what, hit, miss, yes, isGood = false] = INSIDE[why];

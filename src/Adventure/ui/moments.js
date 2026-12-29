@@ -148,7 +148,7 @@ export function showFor(choice, beats, before, next, random = Math.random) {
     const { type } = beat;
     if (type === 'land') {
       const { level } = before;
-      const why = beat.forced ? (beat.what === 'fight' ? 'You rested, so now it is a Fight.' : 'Cherry knows the lake, so first you Explore.') : beat.seen ? 'You knew this one.' : null;
+      const why = beat.forced ? (beat.what === 'fight' ? 'You rested, so now it is a Fight.' : 'Cherry knows this water, so first you Explore.') : beat.seen ? 'You knew this one.' : null;
       add('tokens', { tokens: threeOf(before, now.place), pick: beat.slot, what: beat.what, isClear: before.done.includes(beat.slot), why }, threeMs(level));
     } else if (type === 'support' || type === 'potion' || type === 'prize') {
       show();

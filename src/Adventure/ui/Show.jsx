@@ -3,6 +3,7 @@
  * When each of them comes is in moments.js. How it moves is in show.css, and with reduced motion it is there at once.
  */
 
+import { useEffect, useState } from 'react';
 import { BADGES } from '../data/badges.js';
 import { TURNED, badgeArt, enemyArt, heroArt, kitArt, pictureUrl, showArt } from './art.js';
 import { Carved, Plaque } from './kit/Kit.jsx';
@@ -47,8 +48,8 @@ export function Bush({ enemy, ms }) {
 /** The chest and its lid, one over the other in the same frame. */
 const Lidded = () => <span className="sh-lidded sh-front"><img src={showArt('chest_base')} alt="" draggable="false" /><img src={showArt('chest_lid')} alt="" className="sh-lid" draggable="false" /></span>;
 
-/** Loot, large, with its words. */
-const Found = ({ loot }) => loot.length > 0 && <Loot entries={loot.map(({ item, n }) => [item, n])} words className={loot.length > 3 ? 'is-many' : ''} />;
+/** Loot, large, with its words. It counts up when it has come into sight, `after` so many milliseconds. */
+const Found = ({ loot, after = 0 }) => loot.length > 0 && <Loot entries={loot.map(({ item, n }) => [item, n])} words counts={after} className={loot.length > 3 ? 'is-many' : ''} />;
 
 /** What lies under what was found: one button to go on, and what else can be done about it. */
 export function Onward({ again = [], labelOf, onAgain, onGo, label = 'Go on' }) {
@@ -62,12 +63,17 @@ export function Onward({ again = [], labelOf, onAgain, onGo, label = 'Go on' }) 
   );
 }
 
+/** So long the treasure map takes to unfold. The styles have the same. */
+const UNFOLDS = 1700;
 /** The treasure map. It unfolds, blank, and then what there is to know appears on it. `children` is the button at its foot, or a question. */
 export function Sheet({ page, just = [], children, isAsking, className = '' }) {
   const { isNarrow } = useScreen();
+  /** While it unfolds nothing is on it. What comes later is there at once. */
+  const [isNew, setNew] = useState(true);
+  useEffect(() => { const timer = setTimeout(() => setNew(false), UNFOLDS); return () => clearTimeout(timer); }, []);
   const { title, picture, intro, lines, loot, tokens } = page;
   return (
-    <div className={`sh-sheet${isNarrow ? ' is-tall' : ''}${isAsking ? ' is-asking' : ''} ${className}`}>
+    <div className={`sh-sheet${isNew ? ' is-new' : ''}${isNarrow ? ' is-tall' : ''}${isAsking ? ' is-asking' : ''} ${className}`}>
       <div className="sh-paper" aria-hidden="true" style={{ '--paper': `url(${showArt(isNarrow ? 'map_tall' : 'map')})` }}><i /><i /><i /></div>
       <div className="sh-ink">
         {/* What is asked is new each time, and appears like the first did. */}
@@ -78,7 +84,7 @@ export function Sheet({ page, just = [], children, isAsking, className = '' }) {
           {intro && <p>{intro}</p>}
           {lines.map((line) => <p key={line}>{line}</p>)}
           {tokens && <div className="sh-comes">{tokens.map((kind, i) => <img key={i} src={badgeArt(kind)} alt="" draggable="false" />)}</div>}
-          <Found loot={loot} />
+          <Found loot={loot} after={isNew ? 1300 : 0} />
         </div>
         {children}
       </div>
@@ -95,7 +101,7 @@ export function Chest({ page, children, isOpen }) {
         <span className="sh-glow" />
         <Lidded />
         <div className="sh-got">
-          {loot.length ? <Found loot={loot} /> : picture && <img src={pictureUrl(picture.art)} alt="" draggable="false" className="sh-picture" />}
+          {loot.length ? <Found loot={loot} after={1800} /> : picture && <img src={pictureUrl(picture.art)} alt="" draggable="false" className="sh-picture" />}
         </div>
       </div>
       <div className="sh-words">

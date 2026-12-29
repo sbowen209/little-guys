@@ -42,7 +42,7 @@ export default function Cycle({ book, onNext, onClose }) {
         <Panel className="cy-kept">
           {kept.length > 0 && <><h2>Everything brought home</h2><Loot entries={kept} /></>}
           {taming.length > 0 && <p>{taming.map(([id, n]) => `${TAMES[id].name} ${book.tamed.includes(id) ? (id === 'lure' ? 'whole' : 'tamed') : `${n} of ${TAMES[id].need}`}`).join(' · ')}</p>}
-          {book.stash && <p>Hidden at the lake on level 3: {Object.keys(book.stash).length} {Object.keys(book.stash).length === 1 ? 'kind of thing' : 'kinds of things'}.</p>}
+          {book.stash && <p>Hidden at the Fishing Hole: {Object.keys(book.stash).length} {Object.keys(book.stash).length === 1 ? 'kind of thing' : 'kinds of things'}.</p>}
           {book.bonus > 0 && <p>Whoever climbs next starts with {book.bonus} more {book.bonus === 1 ? 'Heart' : 'Hearts'}.</p>}
         </Panel>
       )}

@@ -1,6 +1,6 @@
 # The redesign of the Swamp
 
-Written 29 December 2026. **It has started.** The friend gave a list of how everything should go, screen by screen, and the owner asked for it to be built. Before that the owner had given notes of their own. Both are here.
+Written 29 December 2026. **It is built, on branch `feat/swamp`, since the same day. Not online yet.** The friend gave a list of how everything should go, screen by screen, and the owner asked for it to be built. Before that the owner had given notes of their own. Both are here, and part 8 says how each of them came out.
 Where this differs from `PLAN.md`, `START-HERE.md` or `MORNING.md`, this goes first. The rules and numbers of the sheet stay as they are, unless it says so here.
 
 1. The main point
@@ -10,6 +10,7 @@ Where this differs from `PLAN.md`, `START-HERE.md` or `MORNING.md`, this goes fi
 5. Rules the owner has answered
 6. Later: do not set any of this up yet
 7. Questions
+8. How it came out, and what I chose
 
 ## 1. The main point
 
@@ -100,8 +101,6 @@ Chances in a fight (poison of the Bog Bug, the Hydra's Toxic, and so on) are tok
 - **What each support does is easy to look up**, whenever you like.
 - "There's too much over-designed nonsense right now." Nothing moves that does not tell the player something.
 
-**Built already, before the friend's list came** (29 December), and to be replaced where the list says otherwise: every die outside a fight says in words whose it is, what its sides mean and what it was (`rolled` in `ui/words.js`, `Rolled` in `ui/Climb.jsx`); supports stay at home and have a button in the bar (`ui/Support.jsx`); fights last more than twice as long, and nobody sways; the coin is shorter and lower; on the front page only whoever is done is dark.
-
 ## 5. Rules the owner has answered
 
 Built, with tests:
@@ -127,9 +126,58 @@ Not built, waiting for the friend: **where Roll20 and the sheet differ, Roll20 i
 
 ## 7. Questions
 
-Do not stop for these. The answer in brackets is what is built until there is another.
+Nothing waited for these. The answer in brackets is what is built until there is another.
 - Support: once for every climb, or once for a whole cycle? (every climb)
 - Does the player choose the zone of a level, or only the level? (only the level)
 - Can an affix lie on level 1 to 3 with "Full Zone ..."? (yes)
 - Shiva: does she also lose everything if she goes home while another zone on that level is still open? (no)
 - Does EXP stay when a hero is knocked out? With the new costs this matters a lot: see `BALANCE.md`, point 3. (it is lost with the haul)
+- Should the light on the three tokens start by itself? (yes, unless there is something you could use first: then a button waits)
+- After a find, a Treasure or a fight that was won: does a button go on, or should it go on by itself? (a button, so that nobody misses what it was, and because luck can be used there)
+
+## 8. How it came out, and what I chose
+
+Every point of parts 3 and 4 is built. What is **mine** and nobody has confirmed:
+
+**The light**
+- **One in two is two tokens of four, one in four is one of four**, as the friend has it for poison and toxic. The Swamp Seed has six tokens, with the seed on two. The Poacher and the Entropy Elemental have five, and one more is theirs each time you look again.
+- Where the good and the bad ones lie changes every time.
+- **A tap while the light goes round** puts it where it stays, for a moment. The next tap goes on.
+- On levels 1 to 3 the three tokens take 3 seconds, on level 4 about 4, on level 5 between 5 and 6.
+- The affix of a zone lies small on the token of its colour, so that you see what that token would bring.
+- A find has no light of its own: the map simply fills in. The same for which enemy it is: the bush hides that.
+
+**The map**
+- It stands as on Roll20: the temple on top, level 1 at the bottom. All of it fits on a phone too. Lying down, a phone shows only the edge of the temple and of the clearing.
+- The zones that chance can take you to have a thin golden edge.
+- The three enemies are there until a zone is clear. After that lies there whoever you beat, with a red X.
+- What a zone can have in store says what each find **does**, not only its name. The temple says nothing.
+- "Look at the whole map" is still there while you are in a zone.
+
+**Finds**
+- A Treasure from Gil's flower, a trader, a trove, a windfall or a Mimic comes out of the chest as well. Several Treasures at once lie in it together.
+- An enemy that falls shows what it left, with a red X over it, and a button goes on.
+- An affix that is red shows itself first, large, with what it does. Then comes the bush.
+- For a Mimic the bush is a chest.
+- The prize at the temple is a light over all six.
+
+**The fight**
+- A round takes about 6 seconds. With one Heart left the roll alone takes 6 to 7 seconds, and if both have one about 10, darker round the two medallions.
+- The numbers that go by are any numbers: nothing can be read from them.
+- What goes off without a roll (Last stand, Second life, Rage, Toxic and so on) shows its sign, its name and what comes of it, where the rolls are.
+- Brambles, White Lightning and the Hearts of an Entropy Elemental are rolled on the same two medallions, quicker, with a line that says what it is.
+- After another enemy comes, a button starts that fight as well. After a refresh in the middle of a fight a button goes on.
+- Gone, because it moved without telling anything: the sway, the lunges, the blood and sludge effects, the names that crossed the screen, how each enemy arrived, the wind in the trees, the lights in the air, the slow camera. Water and smoke still move, slowly.
+
+**The bottom left**
+- One press shows what a thing does, and a second one uses it. With a mouse it is enough to point to read it.
+- Under a support stands one short sentence. Press it for all of it, and for what is left of it.
+- Toxic, Vulnerable and the shell are signs there, and no longer words beside the name.
+
+**The rules**
+- The book remembers who supported whom in this cycle, the moment it is decided. In the next cycle all ten can be picked again.
+- Climbs that were stored before go on: whoever was being asked for an ally gets support by chance, and the levels that had no affix yet get one, by the same rule.
+
+**Not built**
+- Nothing of part 6.
+- `ROLL20-DIFFERENCES.md` waits for the owner.

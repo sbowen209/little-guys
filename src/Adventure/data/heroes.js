@@ -36,7 +36,7 @@ export const PASSIVES = {
   ],
   crocagator: [
     passive('thick_skin', 'Thick skin', 'Nothing outside a fight can cost you a Heart.', 'Cannot lose Hearts outside of combat'),
-    passive('home_water', 'Home water', 'Exploring at the lake on level 3 gives all your Hearts back.', 'Recover all Hearts if exploring in the designated fishing zone'),
+    passive('home_water', 'Home water', 'Exploring at the Fishing Hole gives all your Hearts back.', 'Recover all Hearts if exploring in the designated fishing zone'),
     passive('shell', 'Shell armor', 'Takes the first blow of a fight for you. When it is gone, clearing a zone brings it back 1 time in 4.', 'Shell Armor negates the first dmg taken in Combat. After Clearing a Zone, has a 25% chance to regain Shell Armor'),
   ],
   shiva: [

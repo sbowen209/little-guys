@@ -45,6 +45,7 @@
 .fi-page > .fi-rolls { transition: scale 1.2s; } .fi-page::before { transition: background-color 1.2s; } .fi-page[data-drama="1"]::before { background-color: rgba(0, 0, 0, .28); } .fi-page[data-drama="2"]::before { background-color: rgba(0, 0, 0, .5); } .fi-page[data-drama="1"] > .fi-rolls { scale: 1.08; } .fi-page[data-drama="2"] > .fi-rolls { scale: 1.18; }
 
 .fi-begin { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; display: grid; justify-items: center; gap: 10px; z-index: 2; } .fi-begin > .is-main { min-width: 250px; min-height: 92px; } .fi-begin > span { display: flex; gap: 8px; }
+.fi-told { position: absolute; left: 50%; top: var(--y); translate: -50% -58%; width: min(560px, 94vw); display: grid; justify-items: center; gap: 8px; text-align: center; animation: sh-in .2s both; } .fi-told::before { content: ""; position: absolute; inset: -30px -60px; background: radial-gradient(ellipse at center, rgba(1, 5, 4, .82), rgba(1, 5, 4, .5) 50%, transparent 74%); z-index: -1; } .fi-told > p { font-weight: 700; font-size: 23px; color: #ffe6b4; text-wrap: balance; text-shadow: 0 0 5px #000, 0 1px 3px #000; }
 .fi-next { position: absolute; left: 0; right: 0; top: 36%; display: grid; place-items: center; animation: sh-in .4s .5s both; } .fi-left { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; display: grid; justify-items: center; animation: sh-in .3s both; } .fi-left > img { width: 130px; } .fi-left > p { font: 700 30px/1 "Alegreya Sans", sans-serif; text-shadow: 0 0 5px #000, 0 1px 3px #000; }
 
 /* Chance lies where the two rolls do */
@@ -74,6 +75,7 @@
   .fi-page .ad-plate { gap: 5px; flex-direction: column; align-items: flex-start; } .fi-page .ad-plate.is-theirs { align-items: flex-end; } .fi-page .ad-plate > .ad-power { order: 2; width: 50px !important; height: 50px !important; }
   .fi-page > .fi-ability { left: 8px; right: 8px; bottom: 136px; translate: none; width: auto; min-height: 104px; } .fi-ability { padding: 3px 8px 5px 6px; gap: 0 9px; } .fi-ability p { font-size: 15.500px; line-height: 1.14; } .fi-ability > div { gap: 3px; } .fi-say { margin-top: 2px !important; padding-top: 3px; font-size: 16.500px !important; }
   .fi-begin { top: calc(100vh - 306px); } .fi-begin > .is-main { min-width: 170px; min-height: 66px; } .fi-begin > span > .kt-plaque { min-width: 0; min-height: 46px; padding: 0 8px; }
+  .fi-told { gap: 5px; } .fi-told > p { font-size: 18px; }
   .fi-tools { width: 132px; flex-wrap: wrap; justify-content: flex-end; } .fi-page .sd-page { --tools: 138px; } .fi-page .sd-things, .fi-page .sd-loot { max-width: calc(100% - 136px); }
   .fi-page .ro-page { inset: 90px 0 254px; }
   .fi-log.kt-panel { top: 90px; bottom: 100px; right: 10px; width: calc(100vw - 42px); }
@@ -81,6 +83,7 @@
 @media (max-height: 479px) {
   .fi-page > header { inset: 8px 12px auto; } .ad-plate { gap: 8px; } .ad-plate > div { gap: 4px; }
   .fi-page > .fi-ability { bottom: 6px; width: calc(100vw - 470px); min-width: 300px; min-height: 0; } .fi-ability { padding: 0 8px; gap: 0 8px; } .fi-ability > div { gap: 1px; } .fi-ability p { font-size: 13.500px; line-height: 1.08; } .fi-say { padding: 1px 0 0; margin-top: 1px !important; font-size: 14px !important; }
+  .fi-told { gap: 3px; } .fi-told > p { font-size: 16px; }
   .fi-begin { gap: 5px; } .fi-begin > .is-main { min-width: 160px; min-height: 58px; } .fi-begin > span > .kt-plaque { min-width: 0; min-height: 40px; padding: 0 8px; }
   .fi-page .ro-page { inset: 30px 0 88px; gap: 4px; } .fi-tools { width: 126px; flex-wrap: wrap; justify-content: flex-end; }
   .fi-log.kt-panel { top: 10px; bottom: 60px; }

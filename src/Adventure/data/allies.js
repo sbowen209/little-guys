@@ -19,7 +19,7 @@ const FLOWERS = ['red_flower', 'blue_flower', 'yellow_flower', 'green_flower', '
 export const ALLIES = {
   belle: ally('Belle', 103, 'Milk for a Heart, in the Deep Woods.', 'Gives you a bottle of Moo Moo Milk, for a Heart. You can drink it in the Deep Woods.', { milk: true },
     'When selected as an ally, gives explorer a random Milk', '(Usable when Exploring a zone in the middle column) Regain 1 HP'),
-  cherry: ally('Cherry', 138, 'Two more fish, and a stronger rod.', 'Your first roll at the lake is Explore. You fish two more times, with one roll 10 stronger.', { angler: { tries: 2, points: 10 } },
+  cherry: ally('Cherry', 138, 'Two more fish, and a stronger rod.', 'Your first roll at the Fishing Hole is Explore. You fish two more times, with one roll 10 stronger.', { angler: { tries: 2, points: 10 } },
     'The first roll in zone 3-2 is always Explore. Gain +2 Fishing Attempts and +10 Power to a random Rod Roll'),
   akiza: ally('Akiza', 168, 'The first Flowers are rolled twice, and once a Treasure can be Flowers.', 'The first Flowers you find are rolled twice, and the higher counts. Once, a Treasure can be Flowers.', { knack: FLOWERS, steer: 'treasure' },
     'Gain Advantage on the first quantity roll for obtaining a Flower each cycle', 'Once per cycle, can choose reward to be a Flower Roll (if applicable)'),

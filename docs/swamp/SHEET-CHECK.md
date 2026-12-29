@@ -81,7 +81,7 @@ With this a Guppy is caught 6 times in 10, a Puffer 8 in 10, a Trout or a Groope
 ### About the allies
 
 - The names come from the tab Upgrades, by comparing the pictures. **One has no name anywhere**: the one with the goggles and the horns who may "choose the next zone". The game says "The Explorer".
-- In the sheet an ally is chosen. In the game three of the ten come to the clearing and one goes along, which is ours. Should all ten be there every time?
+- In the sheet an ally is chosen. **Answered by the friend's list (29 December):** chance decides, among those who have not supported anybody yet in this cycle.
 - Belle gives "a random Milk", and there is only one kind, so it is always that one.
 - Angela: "lose 1 Treasure stack for each Level below". On level 3 that is two.
 - Joyce tells you where you will go next. If you then go somewhere else, that is allowed.

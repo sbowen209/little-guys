@@ -35,7 +35,9 @@ function sizeOf(count, rows, isSmall, { width, height, isNarrow, isLow }) {
   const inRow = count > 6 || (count > 4 && isNarrow && count % 2 === 0) ? Math.ceil(count / 2) : count;
   const room = (width - (isNarrow ? 16 : 80)) / inRow - (isNarrow ? 8 : 16);
   const lines = Math.ceil(count / inRow);
-  const most = count === 3 ? [236, 0.30] : isSmall ? [rows > 1 ? 58 : 84, rows > 1 ? 0.075 : 0.14] : count > 6 ? [128, 0.17] : [164, 0.23];
+  // One row for every Heart: they share the height there is.
+  if (rows > 1) return Math.round(Math.min(room, 58, (isLow ? 172 : height * 0.4) / rows - 6));
+  const most = count === 3 ? [236, 0.30] : isSmall ? [84, 0.14] : count > 6 ? [128, 0.17] : [164, 0.23];
   return Math.round(Math.min(room, most[0], height * most[1] * (isLow ? 1.25 / (lines > 1 ? 1.35 : 1) : 1)));
 }
 

@@ -28,8 +28,6 @@
 
 .ad-power { flex-direction: column; }
 .ad-power > small { font: 700 11px/1 "Alegreya Sans", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #dff1ff; text-shadow: 0 1px 2px #000, 0 0 4px #000; margin-top: 1px; }
-.ad-state { display: inline-block; padding: 1px 9px 2px; border-radius: 4px; font-size: 14px; font-weight: 700; color: #fbeed3; border: 1px solid #b98d53; box-shadow: 0 2px 4px rgba(0, 0, 0, .7), inset 0 0 8px rgba(0, 0, 0, .6); text-shadow: 0 1px 2px #000; }
-.ad-state.is-toxic { background: #5b2286; } .ad-state.is-shell { background: #24601c; } .ad-state.is-vulnerable { background: #8f3a10; }
 
 /* Loot, in rows as he lays it out */
 .ad-loot { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
@@ -42,4 +40,5 @@
 .ad-loot.is-crossed > li::after { background-image: url(/images/adventure/kit/stroke-2.webp); rotate: -45deg; animation-delay: calc(1.03s + var(--i) * .17s); }
 @keyframes ad-cross { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
-@media (prefers-reduced-motion: reduce) { .ad-root *, .ad-root *::before, .ad-root *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
+/* One still picture for each moment. What would fade out again stays. */
+@media (prefers-reduced-motion: reduce) { .ad-root .sh-banner { animation: none !important; } .ad-root *, .ad-root *::before, .ad-root *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }

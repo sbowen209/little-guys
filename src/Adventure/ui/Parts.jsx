@@ -1,5 +1,6 @@
 /** Pieces that more than one page uses. */
 
+import { useEffect, useState } from 'react';
 import { ITEMS, amount } from '../data/items.js';
 import { itemArt } from './art.js';
 import { Carved, Medal, Round } from './kit/Kit.jsx';
@@ -32,23 +33,37 @@ export function Plate({ who, name, hearts, full, power, lost, gained, size, chil
   );
 }
 
-export const State = ({ kind, title, children }) => <span className={`ad-state is-${kind}`} title={title}>{children}</span>;
-export const Toxic = () => <State kind="toxic" title="After each round, 1 time in 4 you lose a Heart">Toxic</State>;
-export const Vulnerable = () => <State kind="vulnerable" title="The next harm outside a fight costs 1 more Heart">Vulnerable</State>;
-
 /** On every page that has room for it. `sound` is that of useSound.js. */
 export const Sound = ({ sound: { isOn, toggle } }) => <Round icon={isOn ? 'sound' : 'mute'} label={isOn ? 'Sound off' : 'Sound on'} aria-pressed={isOn} onClick={toggle} />;
 
 export const ItemIcon = ({ id }) => <img src={itemArt(ITEMS[id].art)} alt="" draggable="false" />;
 
-/** Things you found, in rows as he lays them out. `entries` are [item, n]. `crossed` draws a red X over each, one after the other. */
-export function Loot({ entries, words = false, crossed = false, className = '' }) {
+/** How long an amount counts up, and in how many steps. */
+const COUNTS = 900;
+const STEPS = 18;
+const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** An amount that chance decided counts up to what it is. `after` is when it comes into sight. */
+function Counted({ id, n, after }) {
+  const [step, setStep] = useState(0);
+  // It counts once, whatever the page does meanwhile.
+  const [late] = useState(after);
+  const isOver = n < 2 || isStill();
+  useEffect(() => {
+    if (isOver) return undefined;
+    const timers = Array.from({ length: STEPS }, (_, i) => setTimeout(() => setStep(i + 1), late + COUNTS * ((i + 1) / STEPS) ** 1.5));
+    return () => timers.forEach(clearTimeout);
+  }, [isOver, late]);
+  return <><span aria-hidden="true">{amount(id, isOver ? n : Math.max(1, Math.round((n * step) / STEPS)))}</span><span className="ad-hide">{amount(id, n)}</span></>;
+}
+
+/** Things you found, in rows as he lays them out. `entries` are [item, n]. `crossed` draws a red X over each, one after the other. With `counts` they count up, after so many milliseconds. */
+export function Loot({ entries, words = false, crossed = false, counts = null, className = '' }) {
   return (
     <ul className={`ad-loot${words ? ' has-words' : ''}${crossed ? ' is-crossed' : ''} ${className}`}>
       {entries.map(([id, n], i) => (
         <li key={id} title={amount(id, n)} style={{ '--i': i }}>
           <ItemIcon id={id} />
-          {words ? <span>{amount(id, n)}</span> : <><b aria-hidden="true">{n.toLocaleString('en')}</b><span className="ad-hide">{amount(id, n)}</span></>}
+          {words ? <span>{counts === null ? amount(id, n) : <Counted id={id} n={n} after={counts} />}</span> : <><b aria-hidden="true">{n.toLocaleString('en')}</b><span className="ad-hide">{amount(id, n)}</span></>}
         </li>
       ))}
     </ul>

@@ -1,20 +1,20 @@
 /**
  * Plays whole climbs with a simple plan, to see how far each hero gets: node src/Adventure/tools/climbs.mjs [how many] [difficulty]
  * The plan: up as soon as that is allowed, past every risk that is a choice, and home once the zone is clear and there are too few Hearts left.
- * Nobody plays exactly like that, so compare the heroes with each other, not with your own table.
+ * Without support and without affixes, as docs/swamp/BALANCE.md has it. Nobody plays exactly like that, so compare the heroes with each other, not with your own table.
  */
 
 import { HEROES } from '../data/heroes.js';
 import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
-import { TEMPLE, act, beginRun, choices } from '../rules/run.js';
+import { TEMPLE, act, choices, newRun } from '../rules/run.js';
 
 const [many = 3000, difficulty = 0] = process.argv.slice(2).map(Number);
-const FIRST = ['support', 'bloom', 'rage', 'milk', 'fork_advance', 'advance', 'roll', 'rest', 'take', 'enemy_1', 'pick_5', 'answer_0', 'cast', 'steer_0', 'face', 'leave', 'attack', 'across', 'home'];
+const FIRST = ['bloom', 'rage', 'milk', 'fork_advance', 'advance', 'roll', 'rest', 'take', 'enemy_1', 'pick_5', 'answer_0', 'cast', 'steer_0', 'face', 'leave', 'attack', 'across', 'home'];
 
 /** `careful` is the number of Hearts with which you turn back. 0 is never. */
 function climb(hero, roll, careful) {
-  let run = beginRun(hero, 1, { ...keptFor(newBook(), hero), difficulty }, roll);
+  let run = newRun(hero, 1, { ...keptFor(newBook(), hero), helpers: null, difficulty });
   while (!run.end) {
     const open = choices(run);
     const isTired = run.hearts <= careful && open.includes('home');

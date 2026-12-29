@@ -1,6 +1,6 @@
 # The new Swamp: plan
 
-Written 28 December 2026, brought up to date on 29 December. **All eight steps are built, on branch `feat/swamp`, and it is live.** Nothing marked "my guess" is confirmed.
+Written 28 December 2026, brought up to date on 29 December. **All eight steps are built, on branch `feat/swamp`, and a first version is live.** The redesign after the friend's list is built as well, and not online yet: `REDESIGN.md`. Nothing marked "my guess" is confirmed.
 
 The owner's brief: scrap the current Adventure draft and redo it. Follow the mechanics of Little Guys 4.0. Stay close to what
 the owner's friend built on Roll20, keep its feel, and improve on it a lot.
@@ -10,13 +10,13 @@ the owner's friend built on Roll20, keep its feel, and improve on it a lot.
 
 ## What it is
 
-One hero climbs the Swamp: 5 levels with 3 zones each (Swamp, Woods, Poison), from the clearing at the bottom to the temple at the top.
+One hero climbs the Swamp: 5 levels with 3 zones each (Poison Swamp, Deep Woods, Toxic Bog, and the Fishing Hole in the middle of level 3), from the clearing at the bottom to the temple at the top.
 
-1. **Enter a zone** on the next level. Which of the three is random, unless something lets you choose.
-2. **Roll 1d3**: Fight, Explore or Treasure. An even chance for each, as in the Roll20 table.
+1. **Chance decides who supports you** from the home base. Nobody does it twice in one cycle. The whole map lies open, with every affix.
+2. **Embark**, to a zone on the next level. Which of the three is random, unless something lets you choose. There a light goes round **three tokens**: Fight, Explore or Treasure, an even chance for each, as in the Roll20 table.
 3. **It happens.** 1d3 for which enemy, 1d6 for which Explore result, 1d6 for which Treasure. Exploring also sets off the zone's passive.
-   Then its token moves to the right side of the zone, as on Roll20.
-4. **Roll again.** Something new happens until you roll one you already had. Then the zone is **Clear**. All three done is a **Full Clear**.
+   Then its token is grey, and says Clear.
+4. **Again.** Something new happens until you roll one you already had. Then the zone is **Clear**. All three done is a **Full Clear**.
 5. **Move on**: another zone on this level, the next level, or go home with everything you found.
 6. **The temple** gives the Final Treasure. **Losing your last Heart** ends the run and costs the haul.
 
@@ -26,35 +26,30 @@ One hero climbs the Swamp: 5 levels with 3 zones each (Swamp, Woods, Poison), fr
 
 ## How it looks
 
-**Decided (the owner, 2026-12-29):** it must look like the friend's Roll20 maps, not like the battlers. How that was done is ours, and not confirmed piece by piece.
-Three words to test every screen against: **dark, rich, carved**.
+**Since the redesign of 29 December 2026.** The friend's list decides, screen by screen: `REDESIGN.md`, part 2 and 3. What is ours in it: part 8.
+Two sentences to test every screen against: **can the player see what is happening, and why?** And: **does anything move that tells the player nothing?** It still has to look like his Roll20 maps: dark, rich, carved.
 
-- **You are on his map.** All 17 zones are drawn live from the separate pieces of his pages (`tools/world_art.py` makes them and `data/maps.js`), on one board with
-  forest in between, and one camera moves over it. Water slides under the holes in the grass, plants bend in the wind, smoke curls. It gets darker, colder and mistier up to level 5.
-  Unseen zones lie in mist, which tears open when you arrive. Whoever you beat lies there with a red X, and CLEAR lands in the corner, as he does it.
-- **The graphics card draws it** (`ui/stage/`, WebGL2). React only lays the bar, the words and the rolls over it. Without WebGL `Flat.jsx` shows his flat map and whoever is there.
-  `stage.js` is the show on the map, `cave.js` the fight, `arrivals.js` how each enemy comes in, `layout.js` where everything is (no pictures, so it is tested), `throw.js` and `poses.js` how things move.
+- **Chance is shown in one way everywhere**: tokens in a row, and a light that goes along them, slower and slower, until it stays on one. Never a die, never a coin. `ui/roulette.js` has the sums, `ui/wheels.js` what lies on the tokens and what is said about them,
+  and `ui/Roulette.jsx` draws them. The rules have decided before the light starts, and tests hold the two against each other.
+- **The whole map** (`ui/Board.jsx`) is in view before you go and whenever a zone is clear: every affix, the three enemies of every zone, your hero, and what became of each zone. Press a zone to read all it can have in store (`ui/ZoneSheet.jsx`).
+- **In a zone** the three tokens lie in the middle, giant, and everything that happens shows itself there, one thing at a time (`ui/Show.jsx`): large words, the bush, the treasure map, the chest, Hearts that break.
+- **What was found waits for a button.** A question is asked on the same treasure map.
+- **You** are in the upper left on every page: name, Hearts, Power, where you are. **What you have** is in the lower left (`ui/Side.jsx`, `ui/belongings.js`): support, what can be used, signs, loot.
+- **A choice and what you see of it**: `ui/moments.js` cuts it into moments with their times. A moment that `waits` stays until its button is pressed. A refresh still cannot undo a bad roll. `ui/words.js` has the words.
+- **The graphics card draws only where you are** (`ui/stage/`, WebGL2): his 17 maps, live from their separate pieces, on one board with forest in between, one camera, and the cave. Everything else lies over it as a page. Without WebGL `Flat.jsx` shows his flat maps, and all the rest is the same.
 - **The kit is made from his own badges** (`tools/kit_art.py`): emptied medallions, his rim rolled out as a frame, his gems, his leather. Letters are carved by `ui/kit/carve.js`.
-- **Fight, Explore or Treasure** is one thick coin that gathers from the three badges, tumbles, slows down and slams into the grass. The rules have decided before it is thrown, and a test
-  holds the coin against them. Which zone, enemy or find is a light that jumps and stays. A tap finishes a moment.
-- **A special badge** comes down in the middle when you arrive, and goes to its corner. When its colour is rolled it rises from there, slams down over the coin, and what it does happens while it lies there.
-- **Dice and coins say what they mean.** A die has all its numbers, and lands on the one that was rolled. A coin has what each side stands for: the sign of the danger, or a whole Heart.
-- **A question lies on leather**, and answers that are better seen than read are cards with a picture: who you can fight, what a trader swaps, which Treasure (`cardOf` in `ui/props.js`).
-- **On a phone held upright** the words about what happened go where they cover neither you, nor what was found, nor a large badge (`wordsIn` in `ui/stage/layout.js`, with a test).
-- **A choice and what you see of it**: `ui/moments.js` cuts it into moments with their times. A refresh still cannot undo a bad roll.
+- **The pictures of the show** are made by `tools/show_art.py`, from his pieces wherever he has one: his bush, his chest in two halves, his bones, his fire, and a map on his sand. The skull and the tent are drawn.
 
 ### The fight
-- **In his painted cave**, with depth, water, beams, lamps and mist, and its own light for every kind of zone and level. The two are large and lit by the crystal. An enemy comes out of the dark.
-- **It plays by itself**, with pause, 1x, 2x, 4x and skip. Paused, you start each round with Attack. The choice is kept on the device (`adventure_pace_v1`).
-- **The rolls are two war medallions.** The ring is the measure: a full circle of light is all the Power of that side. Red on the ring is where a Mantis crushes, violet where thorns reach
-  you. Yours lands first, then theirs, then they ram each other, and the blow of whoever won lands in the same instant. Rolls within 5 grind first.
-- **A round is cut into scenes** (`ui/scenes.js`, with all times), about 2 seconds at 1x. Dice are real dice of bone, and a one is a hit.
-- **Every ability has a name, a sign and an effect of its own** (`ui/looks.js`, `ui/stage/effects.js`), made of his sludge, brambles, smoke and plants. The names are ours: the sheet has none.
-- **Nothing covers a face**, except for the instant of a blow.
+- **In his painted cave.** The two are large, and stand still. Whoever is hurt flashes red, and one of their Hearts breaks. Whoever falls fades.
+- **A button starts it.** Then it goes on by itself, with pause, 1x, 2x, 4x and skip, small in the lower right. The choice is kept on the device (`adventure_pace_v1`).
+- **The rolls are two medallions.** The ring is the measure: a full circle of light is all the Power of that side. Red on the ring is where a Mantis crushes, violet where thorns reach you. Both numbers go round, yours stays first, and then theirs.
+- **Longer when it matters**: `DRAMA` in `ui/scenes.js`, where all times of a fight are.
+- **What the enemy can do** stands in the middle, a little in front of the two, and lights up when it happens. Each ability has a name and a sign (`ui/looks.js`). The names are ours: the sheet has none.
 
 ### Sound and motion
 - **Sound** is off until somebody turns it on. `ui/sound.js` makes all of it with Web Audio, and says for every moment what is heard when.
-- **With reduced motion** each moment is one still picture, for a little shorter. Nothing flies, shakes or repeats.
+- **With reduced motion** each moment is one still picture, for a little shorter. The light is there already.
 
 ## Building it, in steps
 
@@ -66,8 +61,8 @@ Each step ended with something the owner can open and try.
 3. **Done: the fight.** The full fight screen, every enemy, every ability shown and explained.
 4. **Done: Explore and Treasure.** All 90 results of each, the zone passives, poison and toxic, traders, taming, seeds, the Final Treasure. A real choice where the sheet has one.
 5. **Done: the five heroes and cycles.** Their 4.0 passives, levels and Power, who is knocked out, and the haul of a whole cycle in rows. White Lightning works since the owner's answer to question 6.
-6. **Done: the 27 special badges.** One lies on every level, and takes the place of the roll of its colour, as the owner said on 29 December. What each does there is mostly a guess. The Sphinx came with them, and the Mimic, which is the sheet's.
-7. **Done, after the sheet: allies and fishing.** Three of his ten allies offer to come along, and one does. The fishing hole has his eight fish. The first version was a guess: his tabs Allies and Fishing had been missed.
+6. **Done: the 27 special badges.** One lies on every level, all five are known from the start, and each takes the place of the roll of its colour, as the owner said on 29 December. What each does there is mostly a guess. The Sphinx came with them, and the Mimic, which is the sheet's.
+7. **Done, after the sheet: allies and fishing.** One of his ten allies supports you, by chance. The fishing hole has his eight fish. The first version was a guess: his tabs Allies and Fishing had been missed.
 8. **Done: difficulty, the record book, the menu.** You choose any difficulty that is open beside Climb, and reaching the temple at the highest one opens the next. The record book is on the front page.
    The Adventure card opens the new Swamp, and the old draft is gone. It is live, see below.
 
@@ -87,7 +82,7 @@ collected and kept from the start.
 - **Saves** are on the device, behind `save/device.js`: the run in progress in `adventure_run_v2`, everything that stays between runs in `adventure_book_v1`, how fast fights go in `adventure_pace_v1`, and whether there is sound in `adventure_sound_v1`.
   `save/mend.js` makes the best of what is old or damaged, and `ui/Net.jsx` catches what still breaks a page.
   A run is stored the moment you roll, so a refresh does not undo a bad roll.
-- **Pictures** are made by the four scripts in `src/Adventure/tools` (`small_art`, `world_art`, `kit_art`, `cave_art`) from the full-size art on the owner's computer. `sharp`, which racing uses, is blocked by Windows there.
+- **Pictures** are made by the five scripts in `src/Adventure/tools` (`small_art`, `world_art`, `kit_art`, `cave_art`, `show_art`) from the full-size art on the owner's computer. `sharp`, which racing uses, is blocked by Windows there.
 
 ## Live since 29 December 2026
 
@@ -154,6 +149,9 @@ The step in brackets is where the answer belongs. **All but the second half of q
 **Decided (the owner, 29 December 2026):** a badge takes the place of the Fight or the Explore of its zone. In their words: "if I roll explore with a blue affix, I roll whatever features that explore region has like toxic then instead of the usual explore roll i get +30 power".
 So the colour says which roll: red is Fight, blue is Explore. When you come in, a badge does nothing by itself. An Explore still brings the danger of the zone first (twice from difficulty 2 on, on levels 4 and 5), Crocagator's Hearts at the lake, and a haul that is hidden there. Then comes the badge, and no 1d6.
 
+**Decided (the friend, 29 December 2026):** all five are known from the start. Levels 1, 2 and 3 have one red, one blue and one green, in random order. Levels 4 and 5 have any.
+On level 1 there is no Previous Level and no -1 Difficulty, and on level 5 no +1 Difficulty, because they would do nothing there: that is mine.
+
 **Chosen by me, not confirmed:**
 - **Green is the same for Treasure.** The owner did not mention green.
 - **Red that only changes a number** (+30 Enemy Power, +50 Player Power, +1 Enemy Heart) counts for the Fight you roll, and for whoever comes straight after it, such as a second Poacher. It does not count for a fight that an Explore finds.
@@ -163,7 +161,6 @@ So the colour says which roll: red is Fight, blue is Explore. When you come in, 
 - **"Next Treasure is doubled" or "lost"** counts for the 1 Sigil badge, and for the first Treasure of a Trove. It waits if the badge takes something instead of giving it.
 - **Allies**: Averna, Akiza, Castalan, the Cat Prince and the potion of Sensing have no say where a badge leaves nothing to roll. With x2 Treasure, Random Zone and Pick Treasure they do what they did.
 - **Rerolls**: what a blue or green badge did can be rolled again, with luck you had before. A fight still never.
-- **+1 Difficulty on level 5 and -1 Difficulty on level 1** change nothing, because there is no such level.
 
 What each of them does in its place:
 
@@ -176,5 +173,5 @@ What each of them does in its place:
 | +50 Player Power | In that Fight | -2 Hearts | Lose 2 | Pick Treasure | Choose instead of rolling |
 | +1 Enemy Heart | In that Fight | +1 Luck | One reroll | Random Zone | Treasure from any zone |
 | Pick Opponent | Choose which enemy | Fishing | Fish here | Lose Random | Lose one stack |
-| 50/50 Combat | A coin decides it: won, or 2 Hearts lost | Previous Level | Go down a level | Lose Every | Lose the whole haul |
+| 50/50 Combat | Half the time won, half the time 2 Hearts lost | Previous Level | Go down a level | Lose Every | Lose the whole haul |
 | Auto Victory | Win without a roll | Sphinx's Riddle | Right: a Treasure and a reroll. Wrong: a Heart | Mimic | The chest fights back (the sheet has its numbers) |

@@ -186,8 +186,8 @@ export function happening(beat, zone) {
     case 'felled': return `${shortName(beat.enemy)} falls without a fight.`;
     case 'solved': return beat.isRight ? 'Right. The Sphinx steps aside.' : null;
     case 'stuck': return { temple: 'But the temple stays shut until you win a fight up here.', haul: 'But you carry nothing it could take.', hearts: 'But you have too few Hearts left for that.' }[why] ?? 'But there is nowhere left to go.';
-    case 'stash': return n ? 'Everything you carried lies hidden at the lake.' : 'But you have nothing to hide.';
-    case 'recover': return 'What was hidden at the lake is yours again.';
+    case 'stash': return n ? 'Everything you carried lies hidden at the Fishing Hole.' : 'But you have nothing to hide.';
+    case 'recover': return 'What was hidden here is yours again.';
     default: return null;
   }
 }

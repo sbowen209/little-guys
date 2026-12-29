@@ -15,19 +15,22 @@ import { ITEMS } from '../data/items.js';
 import { choices } from '../rules/run.js';
 import { isBlow } from './moments.js';
 import { heroPicture } from './props.js';
-import { Plate, Sound, Toxic, Vulnerable, State } from './Parts.jsx';
-import { Roulette } from './Roulette.jsx';
+import { Plate, Sound } from './Parts.jsx';
+import { Roulette, Token } from './Roulette.jsx';
 import { dramaOf, lying, standing } from './scenes.js';
 import { Defeated, Onward, Won } from './Show.jsx';
 import Side from './Side.jsx';
 import { ringIn } from './stage/layout.js';
 import { War } from './War.jsx';
+import { signOf, titleOf } from './wheels.js';
 import { aloud, blows, shortName } from './words.js';
 
 /** Between a blow that has been shown and the next roll. */
 const BREATH = 500;
 /** What you can do before the first blow. */
 const FIRST = { bloom: ['Draw the blade', 'red'], rage: ['Drink Rage', 'violet'] };
+/** These have no roll of their own, so they say what they are. */
+const GOES_OFF = ['stand', 'revive', 'shell', 'rage', 'weaken', 'afflict'];
 /** An ability has one name, whatever it does. */
 const abilityOf = (why) => (why === 'overgrowth_heal' ? 'overgrowth' : why);
 
@@ -88,21 +91,22 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, h
   const isSmall = isNarrow || isLow;
   const letters = isNarrow ? 19 : isLow ? 20 : 30;
   const heart = isLow ? 19 : isNarrow ? Math.min(23, (width / 2 - 16) / Math.max(5, enemy.full)) : 30;
-  const hasRolls = roll && !['check', 'loot', 'meet', 'fall'].includes(scene?.type) && !isReady && !['won', 'defeated'].includes(kind);
+  /** Something of yours or of the enemy's goes off: its name and its sign stand where the rolls were, and what comes of it. */
+  const goesOff = GOES_OFF.includes(scene?.type) ? scene : null;
+  const hasRolls = roll && !goesOff && !['check', 'loot', 'meet', 'fall'].includes(scene?.type) && !isReady && !['won', 'defeated'].includes(kind);
   /** With few Hearts left everything round the two rolls goes darker. */
   const drama = scene && ['spin', 'land'].includes(scene.type) && !roll.label ? dramaOf(scene.now.mine, scene.now.theirs) : 0;
 
   return (
     <div className="fi-page" data-scene={scene?.type} data-kind={kind} data-drama={drama} style={{ '--ms': `${moment?.ms ?? 0}ms`, '--x': `${ring.medals.x}px`, '--y': `${ring.medals.y}px`, '--heart': `${heart}px` }}>
       <header>
-        <Plate who="mine" name={HEROES[run.hero].name} hearts={now.mine} full={HEROES[run.hero].hearts} power={now.power} lost={loses('hero')} gained={gains('hero')} size={letters}>
-          {(now.toxic || now.vulnerable || run.vulnerable || fight.hero.shell) && <>{fight.hero.shell && scene?.type !== 'shell' && <State kind="shell" title="Takes the first blow of a fight for you">Shell</State>}{now.toxic && <Toxic />}{(now.vulnerable || run.vulnerable) && <Vulnerable />}</>}
-        </Plate>
+        <Plate who="mine" name={HEROES[run.hero].name} hearts={now.mine} full={HEROES[run.hero].hearts} power={now.power} lost={loses('hero')} gained={gains('hero')} size={letters} />
         <Plate who="theirs" name={isSmall ? name : enemy.name} hearts={now.theirs} full={enemy.full} power={now.against} lost={loses('enemy')} gained={gains('enemy')} size={letters} />
       </header>
 
       {hasRolls && <div className="fi-rolls">{roll.label && <Carved size={isSmall ? 24 : 38}>{roll.label}</Carved>}<War now={now} roll={roll} ability={ability} size={ring.medal * (roll.label ? 0.86 : 1)} ms={moment?.ms ?? 0} /></div>}
       {scene?.type === 'check' && <><div className="sh-veil is-light" /><Roulette key={scene.i} wheel={scene.wheel} ms={moment.ms} isSmall><p className={`ro-verdict${scene.hits ? (scene.wheel.isGood ? ' is-good' : ' is-bad') : ''}`}>{scene.wheel.verdict ?? scene.say}</p></Roulette></>}
+      {goesOff && <div className="fi-told" key={goesOff.i}><Token token={signOf(goesOff.why)} size={isSmall ? 74 : 124} /><Carved as="h2" size={isSmall ? 28 : 46}>{titleOf(goesOff.why)}</Carved><p>{goesOff.say}</p></div>}
       {scene?.type === 'loot' && <div className="fi-left"><img src={itemArt(ITEMS[scene.item].art)} alt="" /><p>{scene.n > 1 ? scene.n : ''}</p></div>}
       {scene?.type === 'meet' && <div className="fi-next"><Carved size={isSmall ? 34 : 60}>{`${shortName(scene.enemy)}!`}</Carved></div>}
 
@@ -117,7 +121,7 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, h
         <Panel className={`fi-ability${isActive ? ' is-active' : ''}`} style={{ '--color': LOOKS[ability.id].color }}>
           <AbilityMedal id={ability.id} size={isLow ? 46 : isNarrow ? 54 : 84} isActive={isActive} />
           <div><Carved as="h3" size={isSmall ? 19 : 25}>{nameOf(ability.id)}</Carved><p>{says(ability)}</p></div>
-          <p className="fi-say" key={say}>{say}</p>
+          <p className="fi-say" key={say}>{goesOff ? '' : say}</p>
         </Panel>
       )}
       {kind === 'won' && <><div className="sh-veil" /><Won page={moment.page}>{moment.waits && <Onward onGo={goOn} />}</Won></>}

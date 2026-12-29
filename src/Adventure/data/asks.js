@@ -126,7 +126,7 @@ export const ASKS = {
   },
   stash: {
     title: 'A hollow tree',
-    says: () => 'Hide everything you carry at the lake on level 3. It stays there, even if you fall, until somebody explores the lake again.',
+    says: () => 'Hide everything you carry at the Fishing Hole on level 3. It stays there, even if you fall, until somebody explores it again.',
     options: { hide: 'Hide it all', leave: 'Keep it' },
   },
   final_battle: {

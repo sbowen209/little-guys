@@ -63,23 +63,22 @@ function Answer({ label, card, color, size, onClick }) {
 /** Five in a row have to fit on a phone. */
 const castSize = (width, isSmall) => Math.min(isSmall ? 56 : 84, (width - 60) / 5 - 8);
 
-/** What lies open: the treasure map, the chest, or whoever fell. */
-function Open({ moment: { page, step, waits, again }, run, choose, goOn }) {
+/** What lies open: the treasure map, the chest, or whoever fell. There is one treasure map on the page, by its key: so it stays open when a question follows on it. */
+function openOf({ page, step, waits, again }, run, choose, goOn) {
   const foot = waits ? <Onward again={again} labelOf={(choice) => labelOf(choice, run)} onAgain={choose} onGo={goOn} /> : null;
-  if (page.kind === 'chest') return <Chest page={page} isOpen={step === 'reads' || !step}>{foot}</Chest>;
-  if (page.kind === 'won') return <Won page={page}>{foot}</Won>;
-  return <Sheet page={page}>{foot}</Sheet>;
+  if (page.kind === 'chest') return <Chest key="chest" page={page} isOpen={step === 'reads' || !step}>{foot}</Chest>;
+  if (page.kind === 'won') return <Won key="won" page={page}>{foot}</Won>;
+  return <Sheet key="map" page={page}>{foot}</Sheet>;
 }
 
 /** A question, on the treasure map. */
-function Asking({ run, last, open, choose }) {
-  const { width, isNarrow, isLow } = useScreen();
+function askingOf(run, last, open, choose, { width, isNarrow, isLow }) {
   const { ask } = run;
   const { title, just, lines, loot, labelOf: answerOf } = question(run, last?.page);
   const size = isNarrow || isLow ? 17 : 20;
   const again = open.filter((choice) => AGAIN.includes(choice));
   return (
-    <Sheet isAsking className={`is-${ask.kind}`} just={just} page={{ title, picture: askPicture(run) ?? ASK_PICTURES[ask.kind], intro: null, lines, loot }}>
+    <Sheet key="map" isAsking className={`is-${ask.kind}`} just={just} page={{ title, picture: askPicture(run) ?? ASK_PICTURES[ask.kind], intro: null, lines, loot }}>
       {ask.kind === 'catch' && <Line on={ask.on} />}
       {ask.kind === 'catch' && ask.last && <div className="sh-cast"><Cast cast={ask.last} size={castSize(width, isNarrow || isLow) * 0.8} /></div>}
       <div className="cl-answers">
@@ -166,7 +165,7 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
       {(isDark || (isResting && (run.ask || !wide))) && <div className={`sh-veil${isResting && !run.ask ? ' is-light' : ''}`} />}
 
       {/* What lies open stays there while chance has its say, or a Heart breaks. */}
-      {page && !['bait', 'cast'].includes(kind) && <Open moment={moment} run={run} choose={choose} goOn={goOn} />}
+      {page && !['bait', 'cast'].includes(kind) && openOf(moment, run, choose, goOn)}
       {page && !moment.step && !['bait', 'cast'].includes(kind) && <div className="sh-veil is-over" />}
       {kind === 'tokens' && <Roulette key={moment.nth} wheel={{ rows: [{ tokens: moment.tokens, pick: moment.pick }], rule: moment.why }} ms={moment.ms} isSettled={moment.isSettled} caption />}
       {kind === 'roulette' && <Roulette key={moment.nth} wheel={wheel} ms={moment.ms} isSettled={moment.isSettled} caption />}
@@ -180,9 +179,9 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
       {kind === 'clear' && <Cleared how={moment.how} />}
       {kind === 'defeated' && <Defeated picture={heroPicture(run, moment)} place={place} ms={moment.ms} />}
       {kind === 'clash' && <div className="ro-page is-small" key={moment.nth}><Carved as="h2" size={isSmall ? 26 : 36}>{`Bramble ${moment.beat.i + 1} of ${moment.beat.count}`}</Carved><War roll={{ ...moment.beat, winner: moment.beat.lost ? 'enemy' : 'hero' }} ms={moment.ms} size={isSmall ? 96 : 150} /></div>}
-      {(kind === 'bait' || kind === 'cast') && <Sheet page={{ ...page, picture: kind === 'bait' ? ASK_PICTURES.fishing : page.picture, title: kind === 'bait' ? 'Fishing' : page.title, lines: [], intro: null }}><div className="sh-cast" key={moment.nth}>{kind === 'bait' ? <Bait {...moment.beat} size={isSmall ? 90 : 128} ms={moment.ms} /> : <Cast cast={moment.beat} size={castSize(width, isSmall)} ms={moment.ms} />}</div></Sheet>}
+      {(kind === 'bait' || kind === 'cast') && <Sheet key="map" page={{ ...page, picture: kind === 'bait' ? ASK_PICTURES.fishing : page.picture, title: kind === 'bait' ? 'Fishing' : page.title, lines: [], intro: null }}><div className="sh-cast" key={moment.nth}>{kind === 'bait' ? <Bait {...moment.beat} size={isSmall ? 90 : 128} ms={moment.ms} /> : <Cast cast={moment.beat} size={castSize(width, isSmall)} ms={moment.ms} />}</div></Sheet>}
 
-      {isResting && run.ask && <Asking run={run} last={last} open={open} choose={choose} />}
+      {isResting && run.ask && askingOf(run, last, open, choose, screen)}
       {isResting && !run.ask && !wide && <Three key={`${place}${run.done.length}`} run={run} open={open} choose={choose} isFresh={!last} />}
       {isResting && !run.ask && wide && <Ways run={run} open={open} choose={choose} setLeaving={setLeaving} />}
       {isResting && !run.ask && wide && !isReading && !isLow && <p className="cl-hint">Press a zone to see what it can have in store.</p>}

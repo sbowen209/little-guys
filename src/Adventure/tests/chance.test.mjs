@@ -17,7 +17,7 @@ import { belongings } from '../ui/belongings.js';
 import { HERO_ICONS, ICONS, SUPPORT_ICONS } from '../ui/looks.js';
 import { threeMs } from '../ui/moments.js';
 import { STAYS, arrange, lightAt, lightPath } from '../ui/roulette.js';
-import { checkOf, listOf, threeOf, wheelOf } from '../ui/wheels.js';
+import { checkOf, listOf, signOf, threeOf, titleOf, wheelOf } from '../ui/wheels.js';
 
 const FOLDERS = { badge: 'badges', item: 'items', folk: 'folk', enemy: 'enemies', show: 'show' };
 /** Everything on a token is there: its picture or its lines, and what it lies on. */
@@ -92,6 +92,10 @@ test('and in a fight: one row for every Heart it is about', () => {
   // The flower that bloomed is one token more for Gil's blade.
   const thorns = (bloomed) => checkOf({ why: 'bloom', sides: 4, rolls: [1], need: 1 + bloomed }, seeded(1)).rule;
   assert.deepEqual([thorns(0), thorns(1)], ['1 of 4: it loses 2 Hearts.', '2 of 4: it loses 2 Hearts.']);
+});
+
+test('whatever goes off in a fight without a roll of its own has a name and a sign', () => {
+  for (const why of ['last_stand', 'rage_potion', 'second_life', 'shell', 'rage', 'wither', 'sap', 'toxic', 'vulnerable']) { assert.match(titleOf(why), /^[A-Z]/); isWhole(signOf(why), why); }
 });
 
 test('supports, potions and prizes: all of them lie there, with their names', () => {

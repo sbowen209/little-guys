@@ -97,7 +97,7 @@ export function makeStage(canvas, onFail = () => {}) {
     const alpha = 1 - ease(0.35, 0.85, out);
     const among = [];
     if (alpha > 0.01 && !(isEnd && run.end === 'lost')) {
-      const hurt = moment?.kind === 'harm' ? flash(performance.now() - began) : 0;
+      const hurt = moment?.kind === 'harm' ? (isStill() ? 0.5 : flash(performance.now() - began)) : 0;
       among.push({ src: heroArt(heroPicture(run, moment)), ...feetIn(place), h: standIn(width, height, isEnd).tall / near, shade: 0.62, tone: [1 + 0.8 * hurt, 1 - 0.55 * hurt, 1 - 0.6 * hurt, alpha] });
     }
     world.draw({ time, width, height, camera, among, corner: mix(0.72, 0.3, out), wide: out });

@@ -52,7 +52,7 @@
 .sh-paper > i:nth-child(1) { left: 0; transform-origin: 100% 50%; animation: sh-left .55s .28s both ease-out; } .sh-paper > i:nth-child(2) { left: 33.3%; background-position-x: 50%; animation: sh-in .22s both; } .sh-paper > i:nth-child(3) { right: 0; background-position-x: 100%; transform-origin: 0 50%; animation: sh-right .55s .55s both ease-out; }
 @keyframes sh-left { from { transform: rotateY(172deg); filter: brightness(.55); } } @keyframes sh-right { from { transform: rotateY(-172deg); filter: brightness(.55); } }
 .sh-ink { position: absolute; inset: 11% 11% 12%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: #3a1c08; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #8b6033 transparent; pointer-events: auto; }
-.sh-ink > * { margin-block: 0; animation: sh-in .5s 1.15s both; } .sh-ink > :first-child { margin-top: auto !important; } .sh-ink > :last-child { margin-bottom: auto !important; }
+.sh-ink > * { margin-block: 0; animation: sh-in .4s .05s both; } .is-new > .sh-ink > * { animation-delay: 1.15s; } .sh-ink > :first-child { margin-top: auto !important; } .sh-ink > :last-child { margin-bottom: auto !important; }
 .sh-told { display: grid; justify-items: center; gap: 8px; } .sh-told > p { font-weight: 700; font-size: 23px; line-height: 1.22; max-width: 660px; text-wrap: balance; } .sh-told > .is-just { color: #7c1d08; }
 .sh-told > h2 { font: 44px/1.05 "Modern Antiqua", serif !important; color: #4a2008; text-shadow: 0 1px 0 rgba(255, 236, 190, .5); }
 .sh-picture { width: 132px; height: 132px; object-fit: contain; filter: drop-shadow(3px 5px 4px rgba(40, 18, 4, .6)); }
