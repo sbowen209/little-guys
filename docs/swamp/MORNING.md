@@ -1,6 +1,9 @@
 # Good morning: the Swamp, what happened tonight
 
-**A question for you first:** the pictures your friend made or collected are in this public repo now. Are they fine with that? Some also look like official art from other games (Venusaur as the Veggiesaur, Vileplume). Nobody has answered this yet.
+**Answered on 29 December:** your friend is fine with their art on a public page. That is not yet a yes to going live: see "Not live yet" below.
+
+**Still a question for you:** some of the pictures look like official art from other games (Venusaur as the Veggiesaur, Vileplume as the Corpse Flower). Those are not your friend's to give away. Should they stay?
+
 Sixteen more came in on 29 December, from the Roll20 pages: nine of the ten allies, five potions, the milk, and another trader. Nine went out. The pictures that are only inside the spreadsheet were left there.
 
 ## Where I am now
@@ -68,7 +71,7 @@ What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.m
 ## Not live yet
 
 The build for the live page is tested and works. I did not put it online, because these are yours to decide:
-1. **Is your friend fine with their art on a public page?** The question at the top. This is the main one.
+1. **Do you want it online now?** Your friend is fine with their art being public. The pictures that look like official art are the open point, see the top.
 2. **What should the page have in it?** The build has all five games in it. A second Squad Battler online would write to the same shared save as the one you already have there. My advice: leave the others out, or link to the live one.
 3. The bug hunt is done, so that no longer stands in the way.
 

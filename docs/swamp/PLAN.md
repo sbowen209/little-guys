@@ -92,7 +92,7 @@ collected and kept from the start.
 
 It gets a folder of its own, `swamp/`, on the `gh-pages` branch, next to the Squad Battler's. On 29 December the build for it was made and tried on the owner's computer, up to the first zone: it works, and no file is missing.
 **It was not published**, for these reasons:
-- Nobody has said yet whether the friend is fine with the art being public (question 9). A live page is a step further than a repo.
+- The owner has not said yes to it yet. The friend is fine with their art being public (question 9), but some pictures look like official art from other games.
 - The build has all five games in it, so `swamp/` would hold a second copy of the Squad Battler, and that one writes to the same shared save as the live one. Leave it out of that build, or keep both up to date.
 
 How, once the owner says yes: "Publishing" in `docs/squad-battler-prototype/DECISIONS.md`, with `swamp` in place of `squad-battler`. In Git Bash: `MSYS_NO_PATHCONV=1 npx vite build --base=/little-guys/swamp/`, check out
@@ -130,7 +130,7 @@ How often each hero wins each fight, with their own passives: `ODDS.md`. It was 
 
 ## Questions for the owner and their friend
 
-The step in brackets is where the answer belongs. **None has been answered yet**: until then the game does what "my guess" says. The questions about single lines of the sheet, 14 more, are in `SHEET-CHECK.md`.
+The step in brackets is where the answer belongs. **Only question 9 has been answered**: until then the game does what "my guess" says. The questions about single lines of the sheet, 14 more, are in `SHEET-CHECK.md`.
 
 1. **What do the 27 special badges do?** (6) They are on Roll20 but not in the sheet. One sits on each level of the board, so I think they are its
    "Affixes": 9 red, 9 blue and 9 green. My guesses are in the table below.
@@ -144,7 +144,7 @@ The step in brackets is where the answer belongs. **None has been answered yet**
    It does nothing for now, and the game does not show it. A proposal: `SHEET-CHECK.md`, question 1.
 7. **Catastrophe - End Run** on level 5: do you keep the haul? (4) My guess: yes, you are sent home with it.
 8. **Hearts that differ**: Scourge Strand on level 5 has 4 in the sheet and 3 on Roll20. (1) The sheet also draws four Hearts beside it, so four it is.
-9. **Is your friend happy for the art to be in a public project?** (2) Some of it also looks like official art from other games, such as Venusaur as the Veggiesaur.
+9. **Answered: the friend is fine with their art being public** (the owner, 29 December). (2) Still open: some of it looks like official art from other games, such as Venusaur as the Veggiesaur.
 
 ### The special badges, my guesses
 

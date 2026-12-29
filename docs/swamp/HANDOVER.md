@@ -7,7 +7,7 @@ brief and its limits still hold (section 1). `PLAN.md`, "How it looks", explains
 All eight steps of `PLAN.md`, except going live. The bug hunt. The sheet, line by line: `SHEET-CHECK.md`. Sound, arrivals, reduced motion, tablets. 195 tests pass.
 
 ## Going live waits for the owner
-Everything about it is in `PLAN.md`, "Going live". Do not do it without a yes: whether the friend is fine with the art being public is still not answered.
+Everything about it is in `PLAN.md`, "Going live". Do not do it without a yes. The friend is fine with their art being public (the owner said so on 29 December). Open is what to do with pictures that look like official art from other games.
 
 ## What is open
 - **Answers from the friend**: 14 questions in `SHEET-CHECK.md`, and the ones about fishing and allies under them. Then the nine in `PLAN.md`. Most are one line to change.
