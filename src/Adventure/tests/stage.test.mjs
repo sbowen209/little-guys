@@ -15,6 +15,7 @@ import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
 import { enemiesAt, momentsFor, placeOf } from '../ui/moments.js';
 import { PLACES, ZONE, buildBoard, centreOf, feetIn, onScreen, pickSpots, restIn, restToPick, tableIn, windowIn, wordsIn } from '../ui/stage/layout.js';
+import { ARRIVING, arrivalOf, poseAt, surround } from '../ui/stage/arrivals.js';
 import { solidFor } from '../ui/stage/metal.js';
 import { LANDS_AT, THROW_MS, TURNS, coinAt, faceAt, lightAt } from '../ui/stage/throw.js';
 
@@ -50,6 +51,27 @@ test('a light that chooses ends on what was chosen, and stays there', () => {
       assert.deepEqual([on, still], [pick, true]);
       assert.equal(lightAt(0, 1000, count, pick).on, 0);
     }
+  }
+});
+
+test('every enemy arrives in a way of its own kind, and stands as always when it is there', () => {
+  const art = readFileSync(new URL('../ui/art.js', import.meta.url), 'utf8');
+  for (const [, name] of art.matchAll(/: enemy\('(\w+)'/g)) assert.ok(ARRIVING.includes(name), name);
+  for (const name of ARRIVING) {
+    const way = arrivalOf(name);
+    const check = (it) => { for (const value of [it.x, it.y, it.w ?? it.h, ...(it.color ?? it.tone ?? [])]) assert.ok(Number.isFinite(value), name); };
+    let drawn = 0;
+    const tools = { spot: (it) => { drawn += 1; check(it); }, things: (list) => list.forEach((it) => { drawn += 1; check(it); }), folk: String };
+    for (let came = 0; came < 1; came += 0.02) {
+      const pose = poseAt(way, came);
+      assert.ok(Object.values(pose).every(Number.isFinite) && pose.alpha >= 0 && pose.alpha <= 1 && pose.dark >= 0 && pose.dark <= 1 && pose.grow > 0 && pose.shake < 2, `${name} ${came}`);
+      surround(way, tools, { came, time: came, enemy: { x: 900, y: 700, w: 300, h: 400 } });
+    }
+    assert.ok(way.length === 1 || drawn > 0, name);
+    // No jump at the end: just before it is there, it is as good as there.
+    const [near, there] = [poseAt(way, 0.999), poseAt(way, 1)];
+    assert.deepEqual(there, { alpha: 1, dark: 0, lean: 0, dx: 0, up: 0, grow: 1, shake: 0 });
+    for (const key of Object.keys(there)) assert.ok(Math.abs(near[key] - there[key]) < 0.01, `${name} ${key} ${near[key]}`);
   }
 });
 

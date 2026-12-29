@@ -6,6 +6,7 @@
 
 import { ITEMS } from '../../data/items.js';
 import { assetUrl } from '../../../utils/assets.js';
+import { arrivalOf, poseAt, surround } from './arrivals.js';
 import { ALLIES_RIGHT, enemyArt, floats, folkArt, heroArt, itemArt, kitArt, TURNED } from '../art.js';
 import { HERO_ICONS, HERO_LOOKS, ICONS, LOOKS } from '../looks.js';
 import { placeOf } from '../moments.js';
@@ -133,15 +134,16 @@ export function makeCave(gl, world, metal, tools) {
     const isFloating = floats(fight.enemy.name);
     const enemy = make(ring.enemy, art.src, art.wide, art.high, mix(0.66, 1.06, clamp((art.tall - 34) / 30)), { isHero: false, turned: art.turned, loose: isFloating ? 1.7 : 1 });
     if (isFloating) enemy.up = height * (isTall ? 0.02 : 0.035) + Math.sin(time * 1.1) * 5;
+    const way = arrivalOf(art.token);
+    const coming = isNew ? poseAt(way, came) : null;
     const gap = { x: Math.abs(enemy.x - hero.x) - (hero.w + enemy.w) * 0.22, y: enemy.y - hero.y };
     hero.reach = { x: gap.x, y: gap.y * 0.62 };
     enemy.reach = { x: gap.x, y: -gap.y * 0.62 };
 
     const poses = posesOf(scene, now);
     if (isNew) {
-      Object.assign(poses.enemy, { dark: 1 - ease(0.44, 0.80, came), lean: 0.06 * (1 - ease(0.3, 0.9, came)) });
-      enemy.alpha = ease(0.14, 0.36, came);
-      enemy.dx = (1 - ease(0.10, 0.62, came)) * width * 0.10;
+      Object.assign(poses.enemy, { dark: coming.dark, lean: coming.lean, shake: coming.shake });
+      Object.assign(enemy, { alpha: coming.alpha, dx: coming.dx * width, up: enemy.up + coming.up * enemy.h, w: enemy.w * coming.grow, h: enemy.h * coming.grow });
       hero.dx = -(1 - ease(0, 0.42, came)) * width * 0.16;
       poses.hero.dark = 0.75 * (1 - ease(0.10, 0.5, came));
     }
@@ -226,6 +228,7 @@ export function makeCave(gl, world, metal, tools) {
 
     // What it does to you stays to be seen.
     if (toxic) things([0, 1, 2].map((i) => ({ piece: 'smoke', flat: true, x: hero.x + (i - 1) * hero.w * 0.26, y: hero.y - hero.h * (0.10 + 0.07 * i), w: hero.h * 0.26, h: hero.h * 0.26, kind: 1, more: 1, wait: i * 0.37, tone: [1, 1, 1, 0.8] })));
+    if (isNew) surround(way, { ...small, folk: folkArt }, { came, time, enemy: { ...enemy, x: enemy.x + (enemy.dx ?? 0), y: enemy.y } });
     if (isNew && came > 0.1 && came < 0.75) for (const side of [-1, 1]) spot({ x: enemy.x + (enemy.dx ?? 0) + side * enemy.w * 0.1, y: enemy.y - enemy.h * 0.55, w: enemy.w * 0.5, h: enemy.h * 0.5, color: rimHero.map((c) => c * 0.10 * Math.sin((came - 0.1) * 4.8)), add: true });
 
     if (scene) act({ scene, p, now, hero, enemy, small, view, time, ring, width, hot });
