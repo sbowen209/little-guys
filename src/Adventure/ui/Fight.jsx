@@ -111,7 +111,7 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, r
 
       <footer>
         <div className="fi-tools">
-          <Round icon="back" label="Menu" onClick={onBack} />
+          {onBack && <Round icon="back" label="Menu" onClick={onBack} />}
           <Round icon={pace.byHand ? 'play' : 'pause'} label={pace.byHand ? 'Play' : 'Pause, and start each round yourself'} onClick={() => setPace({ ...pace, byHand: !pace.byHand })} />
           <button type="button" className="kt-round" aria-label={`Speed ${pace.speed}`} title="How fast it goes" onClick={() => setPace({ ...pace, speed: SPEEDS[(SPEEDS.indexOf(pace.speed) + 1) % SPEEDS.length] })}><Carved size={18}>{pace.speed}×</Carved></button>
           <Round icon="skip" label="Skip to the end of the fight" onClick={rush} />

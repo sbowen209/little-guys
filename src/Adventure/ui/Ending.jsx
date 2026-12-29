@@ -37,7 +37,7 @@ export default function Ending({ run, last, moment, onHurry, onAgain, onBack }) 
         {run.news?.difficulty && <p className="en-harder"><b>Difficulty {run.news.difficulty} is open.</b> {saysAt(run.news.difficulty)}</p>}
         <p><b>{zones}</b> {zones === 1 ? 'zone' : 'zones'} cleared, <b>{run.wins}</b> {run.wins === 1 ? 'fight' : 'fights'} won.</p>
       </Panel>
-      <nav className="cl-actions"><Plaque size={20} onClick={onBack}>Menu</Plaque><Plaque color="red" size={26} className="is-main" autoFocus onClick={onAgain}>Who is next?</Plaque></nav>
+      <nav className="cl-actions">{onBack && <Plaque size={20} onClick={onBack}>Menu</Plaque>}<Plaque color="red" size={26} className="is-main" autoFocus onClick={onAgain}>Who is next?</Plaque></nav>
     </div>
   );
 }

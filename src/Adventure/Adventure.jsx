@@ -22,7 +22,7 @@ import './ui/base.css';
 import './ui/climb.css';
 import './ui/fight.css';
 
-/** The net is under everything, so that a run that breaks the page can always be let go. */
+/** The net is under everything, so that a run that breaks the page can always be let go. Without `onBack` there is no menu to go to: see src/swamp.jsx. */
 export default function Adventure({ onBack }) {
   return <Net onBack={onBack}><Game onBack={onBack} /></Net>;
 }

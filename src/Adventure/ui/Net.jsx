@@ -31,7 +31,7 @@ export default class Net extends Component {
           <p>{name ? `Something in this climb is broken, and ${name} cannot go on.` : 'Something is broken here.'}</p>
           <p>Levels and everything brought home are safe.{name ? ` Try again first. If this comes back, let the climb go: ${name} may start a new one.` : ''}</p>
           <nav>
-            <button type="button" className="kt-plaque is-slate" onClick={onBack}>Menu</button>
+            {onBack && <button type="button" className="kt-plaque is-slate" onClick={onBack}>Menu</button>}
             {run && <button type="button" className="kt-plaque is-brown" onClick={this.letGo}>Let this climb go</button>}
             <button type="button" className="kt-plaque is-red" onClick={this.again}>Try again</button>
           </nav>

@@ -170,7 +170,7 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
       {looking ? <Looking pan={pan} onClose={() => setLooking(false)} /> : (
         <footer className="cl-bar">
           <div className="cl-tools">
-            <Round icon="back" label="Menu" onClick={onBack} />
+            {onBack && <Round icon="back" label="Menu" onClick={onBack} />}
             <Round icon="map" label="Look at the whole map" aria-disabled={isBusy} onClick={() => !isBusy && setLooking(true)} />
             {!isNarrow && !isLow && <Sound sound={sound} />}
             {isLow && signs}
