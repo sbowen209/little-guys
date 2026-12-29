@@ -1,8 +1,7 @@
 /** Puts the stage under everything else, and tells it what goes on. What it draws is in stage/. */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { smallZoneArt } from './art.js';
-import { placeOf } from './moments.js';
+import Flat from './Flat.jsx';
 import { makeStage } from './stage/stage.js';
 
 /** A graphics card that takes the picture away so soon, so many times in a row, will not keep the next one either. */
@@ -55,6 +54,6 @@ export default function Stage({ told, onReady }) {
 
   useEffect(() => { stage.current?.tell(told); }, [told, turn]);
 
-  // Without WebGL his maps still show, only they do not move.
-  return <div ref={place} className={`ad-stage${isFlat ? ' is-flat' : ''}`} aria-hidden="true" style={isFlat ? { backgroundImage: `url(${smallZoneArt(placeOf(told.run))})` } : undefined} />;
+  // Without WebGL his maps still show, only nothing moves.
+  return <div ref={place} className={`ad-stage${isFlat ? ' is-flat' : ''}`} aria-hidden="true">{isFlat && <Flat told={told} />}</div>;
 }

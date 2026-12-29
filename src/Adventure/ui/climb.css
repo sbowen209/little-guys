@@ -60,7 +60,7 @@
 .cl-looking > .kt-plaque { position: absolute; left: 50%; bottom: 18px; translate: -50%; }
 .cl-over { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(1, 4, 2, .72); padding: 20px; }
 .cl-over > .kt-panel { max-width: 620px; max-height: calc(100vh - 60px); overflow: auto; display: grid; gap: 18px; justify-items: center; padding: 18px 22px; }
-.cl-over .ad-loot { --thing: 66px; }
+.cl-over .ad-loot { --thing: 66px; } .cl-over p { text-align: center; text-wrap: balance; }
 
 /* Choosing a hero */
 .pk-page > header { position: absolute; inset: 14px 18px auto; display: flex; justify-content: center; pointer-events: none; }

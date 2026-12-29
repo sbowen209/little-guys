@@ -15,6 +15,7 @@ import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
 import { enemiesAt, momentsFor, placeOf } from '../ui/moments.js';
 import { PLACES, ZONE, buildBoard, centreOf, feetIn, onScreen, pickSpots, restIn, restToPick, tableIn, windowIn, wordsIn } from '../ui/stage/layout.js';
+import { solidFor } from '../ui/stage/metal.js';
 import { LANDS_AT, THROW_MS, TURNS, coinAt, faceAt, lightAt } from '../ui/stage/throw.js';
 
 const SCREENS = [[1440, 900], [1280, 720], [1920, 1080], [390, 844], [360, 640], [844, 390], [768, 1024]];
@@ -49,6 +50,14 @@ test('a light that chooses ends on what was chosen, and stays there', () => {
       assert.deepEqual([on, still], [pick, true]);
       assert.equal(lightAt(0, 1000, count, pick).on, 0);
     }
+  }
+});
+
+test('there is a shape for every die, and its numbers fit on it', () => {
+  for (let sides = 3; sides <= 20; sides += 1) {
+    const shape = solidFor(sides);
+    assert.ok([4, 6, 8, 20].includes(shape) && shape >= sides, `d${sides}`);
+    if (sides <= 6 && sides !== 4 && sides !== 5) assert.equal(shape % sides, 0, `d${sides} has every number equally often`);
   }
 });
 

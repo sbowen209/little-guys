@@ -20,6 +20,10 @@ import { isBlow, momentsFor } from './moments.js';
 const roll = diceFrom(() => Math.random());
 /** What was rolled is stored before it is shown, so a show that fails must not hold up the game. */
 const showOf = (...what) => { try { return momentsFor(...what); } catch (error) { console.error(error); return []; } };
+/** One picture of each moment does not need as long as the show of it. */
+const STILL = 0.6;
+/** Whoever taps to get on taps once too often, and that tap must not choose anything. */
+const TOO_SOON = 350;
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function useClimb() {
@@ -36,6 +40,7 @@ export function useClimb() {
   const timer = useRef(null);
   /** What is being shown and what comes after it: { next, now, step }, or null when nothing is. */
   const ahead = useRef(null);
+  const tapped = useRef(-TOO_SOON);
   useEffect(() => () => clearTimeout(timer.current), []);
   // While building: puts the page in any moment, to look at it.
   useEffect(() => { if (import.meta.env?.DEV) Object.assign(window, { climb: { setRun, setMoment, setLast, setBook } }); }, []);
@@ -64,7 +69,7 @@ export function useClimb() {
 
   /** Plays the moments one after the other. The new run shows from the first that says so, or at the end. */
   const play = useCallback((queue, next, now, rounds, isFight) => {
-    const still = isStill() ? 0.45 : 1;
+    const still = isStill() ? STILL : 1;
     let shown = false;
     const show = () => { if (!shown) commit(next, now, rounds); shown = true; };
     const step = () => {
@@ -117,7 +122,7 @@ export function useClimb() {
   }, []);
 
   const choose = useCallback((choice) => {
-    if (ahead.current || !choices(run).includes(choice)) return;
+    if (ahead.current || performance.now() - tapped.current < TOO_SOON || !choices(run).includes(choice)) return;
     let done;
     try { done = act(run, choice, roll); keep(done.run); } catch (error) { setBroken(error); return; }
     const { run: next, beats } = done;
@@ -126,7 +131,7 @@ export function useClimb() {
   }, [run, play, keep]);
 
   /** On to the next moment at once. */
-  const hurry = useCallback(() => ahead.current?.step(), []);
+  const hurry = useCallback(() => { tapped.current = performance.now(); ahead.current?.step(); }, []);
 
   /** Straight to the end of the fight, and of whatever comes after it. */
   const rush = useCallback(() => {

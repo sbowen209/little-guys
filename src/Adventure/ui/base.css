@@ -12,6 +12,11 @@
 .ad-stage { position: absolute; inset: 0; background: #050a08 center / cover; }
 .ad-stage > canvas { display: block; width: 100%; height: 100%; }
 .ad-stage.is-flat > canvas { display: none; }
+/* Without a stage, see Flat.jsx */
+.fl-page { position: absolute; inset: 0; } .fl-map { position: absolute; inset: 0; background: center / cover; } .fl-page > img { position: absolute; translate: -50% -100%; filter: drop-shadow(6px 9px 5px rgba(0, 0, 0, .7)); } .fl-page > .is-turned { scale: -1 1; }
+.fl-page:has(.is-picked) > img:not(.is-picked) { filter: brightness(.6) drop-shadow(6px 9px 5px rgba(0, 0, 0, .7)); } .fl-page > .is-picked { z-index: 1; }
+.fl-page > .fl-hero { left: 66%; top: 64%; height: 24%; } .fl-page > .fl-friend { left: calc(66% - 9vh); top: 65%; height: 14%; } .fl-page > .fl-found { left: 46%; top: 56%; height: 22%; max-width: 40%; object-fit: contain; }
+.is-fight > .fl-map { filter: brightness(.34) saturate(.7) blur(5px); } .fl-page > .fl-mine { left: 27%; top: 78%; max-height: 62%; max-width: 46%; } .fl-page > .fl-theirs { left: 73%; top: 72%; max-height: 52%; max-width: 42%; }
 .ad-hide { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* When something broke, see Net.jsx. Plain letters, because carving them may be what failed */
@@ -38,4 +43,4 @@
 .ad-loot.is-crossed > li::after { background-image: url(/images/adventure/kit/stroke-2.webp); rotate: -45deg; animation-delay: calc(1.03s + var(--i) * .17s); }
 @keyframes ad-cross { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
-@media (prefers-reduced-motion: reduce) { .ad-root *, .ad-root *::before, .ad-root *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { .ad-root *, .ad-root *::before, .ad-root *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }

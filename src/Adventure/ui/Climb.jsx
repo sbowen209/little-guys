@@ -112,6 +112,8 @@ function Looking({ pan, onClose }) {
 export default function Climb({ run, last, moment, choose, hurry, looking, setLooking, pan, onBack }) {
   const { isNarrow, isLow, width, height } = useScreen();
   const [isOpen, setOpen] = useState(false);
+  /** Going home ends the climb, so it is asked once more. */
+  const [isLeaving, setLeaving] = useState(false);
   /** You come back here from a fight you won. */
   const won = isBlow(last?.choice);
   const { ask } = run;
@@ -145,8 +147,11 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const cast = beat?.type === 'cast' ? beat : line?.last;
   /** The special badge that lies here, null without one, and undefined where there are none: in the clearing. */
   const zoneBadge = run.level > 0 ? run.badges?.[placeOf(run)] ?? null : undefined;
-  const isTight = isSmall && rest.length > 0;
-  const button = (choice) => ({ color: COLOR[choice], 'aria-disabled': isBusy, 'aria-label': labelOf(choice, run), onClick: () => choose(choice), children: isTight ? SHORT[choice] : labelOf(choice, run) });
+  /** Words need room. Without it what waits at the side is a sign, and what goes on is one word. */
+  const hasRoom = !isSmall && width >= 1180;
+  const asSigns = !hasRoom || (width < 1700 && aside.length + moves.length > 3);
+  const isTight = !hasRoom && rest.length > 0;
+  const button = (choice) => ({ color: COLOR[choice], 'aria-disabled': isBusy, 'aria-label': labelOf(choice, run), onClick: () => (choice === 'home' ? !isBusy && setLeaving(true) : choose(choice)), children: isTight ? SHORT[choice] : labelOf(choice, run) });
   const letters = isNarrow ? (width < 380 ? 20 : 22) * (rest.length > 1 && aside.length ? 0.86 : 1) : isLow ? 20 : 24;
   const signs = aside.map((choice) => <Round key={choice} icon={ASIDE[choice]} isOn={choice === 'sacrifice'} label={labelOf(choice, run)} aria-disabled={isBusy} onClick={() => choose(choice)} />);
 
@@ -173,8 +178,8 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
             <div><span className="cl-name"><Carved as="h1" size={isNarrow || isLow ? 20 : 25}>{hero.name}</Carved>{run.level > 0 && <span className="cl-where">{ZONE_NAMES[run.zone]} {run.level}</span>}{(run.vulnerable || run.shell || run.potion || run.milk > 0) && <span className="cl-states">{run.potion && <State kind="potion" title={POTIONS[run.potion].says}>{POTIONS[run.potion].name}</State>}{run.milk > 0 && <State kind="milk" title="A Heart back, in the Woods">Milk</State>}{run.vulnerable && <Vulnerable />}{run.shell && <State kind="shell" title="Takes the first blow of a fight for you">Shell</State>}</span>}</span><Hearts now={now.hearts} full={run.full} lost={moment?.beat?.type === 'hurt' ? moment.beat.n : 0} whose={hero.name} /></div>
           </div>
           <nav className="cl-actions" aria-label="What to do">
-            {isNarrow && signs}
-            {!isSmall && aside.map((choice) => <Plaque key={choice} size={letters * 0.8} {...button(choice)} />)}
+            {asSigns && !isLow && signs}
+            {!asSigns && aside.map((choice) => <Plaque key={choice} size={letters * 0.8} {...button(choice)} />)}
             {rest.map((choice) => <Plaque key={choice} size={letters * 0.86} {...button(choice)} />)}
             {main && <Plaque key="main" size={letters * 1.12} className="is-main" autoFocus {...button(main)} />}
           </nav>
@@ -182,6 +187,16 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
             {haul.length ? <Loot entries={haul} /> : <span className="cl-none">Nothing found yet</span>}
           </button>
         </footer>
+      )}
+      {isLeaving && !isBusy && (
+        <div className="cl-over" role="dialog" aria-label="Go home?" onClick={() => setLeaving(false)}>
+          <Panel onClick={(e) => e.stopPropagation()}>
+            <Carved as="h2" size={30}>Go home?</Carved>
+            <p>{haul.length ? `${hero.name} keeps everything, and this climb is over.` : `${hero.name} has found nothing yet, and this climb would be over.`}</p>
+            {haul.length > 0 && <Loot entries={haul} />}
+            <div className="cl-answers"><Plaque color="slate" size={22} onClick={() => setLeaving(false)}>Not yet</Plaque><Plaque color="red" size={22} onClick={() => { setLeaving(false); choose('home'); }}>Go home</Plaque></div>
+          </Panel>
+        </div>
       )}
       {isOpen && (
         <div className="cl-over" role="dialog" aria-label="Your haul" onClick={() => setOpen(false)}>

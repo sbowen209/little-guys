@@ -33,6 +33,9 @@ const COLOR = { fight: [1, 0.16, 0.08], explore: [0.22, 0.48, 1], treasure: [0.2
 const TALL = { hero: 122 };
 const itemPicture = (id) => itemArt(ITEMS[id].art);
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Whoever wants no motion sees one picture of each moment: where it comes to, or while it shows what happens. */
+const PICTURE_AT = { event: 0.66, scene: 0.6, plunge: 0.5 };
+const stillAt = ({ kind, ms }) => ms * (PICTURE_AT[kind] ?? 0.98);
 
 /** One picture that fails is a hiccup. So many in a row, and it will not come back. */
 const HICCUPS = 30;
@@ -71,7 +74,9 @@ export function makeStage(canvas, onFail = () => {}) {
   let failed = 0;
   let from = null;            // the view that this frame is drawn with
 
-  const elapsed = () => held ?? performance.now() - began;
+  const elapsed = () => held ?? (told.moment && isStill() ? stillAt(told.moment) : performance.now() - began);
+  /** How long ago something began that is not a moment. Without motion it is long over. */
+  const ago = (then) => (isStill() ? 1e6 : performance.now() - then);
 
   // Small tools, all in the measure of the map.
   const spot = ({ x, y, w, h = w, color, turn = 0, soft = 1, shape = 0, seed = 0, add = false }) => {
@@ -343,7 +348,7 @@ export function makeStage(canvas, onFail = () => {}) {
     // At the end of a run the camera stands closer, and higher, so that the page below it hides nobody.
     if (told.page === 'end' && !['flight', 'surface'].includes(kind)) {
       const near = here === 'goal' ? { x: centreOf('goal').x - 14, y: centreOf('goal').y + 66 } : { x: hero.x, y: hero.y - 58 };
-      const come = kind === 'chest' ? ease(0, 700, t) : moment ? 0 : here === 'goal' ? 1 : ease(0, 900, performance.now() - endBegan);
+      const come = kind === 'chest' ? ease(0, 700, t) : moment ? 0 : here === 'goal' ? 1 : ease(0, 900, ago(endBegan));
       const scale = rest.scale * (here === 'goal' ? 1.5 : 1.28);
       // On a phone lying down the words stand beside it instead of below.
       const aside = height < 480 ? { x: width * 0.29, y: height * 0.02 } : { x: 0, y: height * 0.15 };
@@ -352,7 +357,7 @@ export function makeStage(canvas, onFail = () => {}) {
     }
 
     // The board from far away, for who wants to look around.
-    const look = ease(0, 460, performance.now() - looked);
+    const look = ease(0, 460, ago(looked));
     const seen = looking ? look : 1 - look;
     if (seen > 0.001 && !moment) {
       const wide = wholeBoard(width, height, { x: rest.x + panned.x, y: rest.y + panned.y });
@@ -423,7 +428,7 @@ export function makeStage(canvas, onFail = () => {}) {
     for (const it of lying) { things([it]); redX(it.x, it.y - it.high / 2, Math.min(it.w, it.high) * 1.12 + 12, ...it.cross); }
 
     // His badges.
-    const slide = kind === 'throw' ? 0 : ease(0, 420, performance.now() - slidBegan);
+    const slide = kind === 'throw' ? 0 : ease(0, 420, ago(slidBegan));
     const drawBadge = (src, x, y, size, lift = 0, tone = [1, 1, 1, 1]) => {
       spot({ x: x + 3 + lift * 0.6, y: y + 4 + lift * 0.4, w: size * 0.51, color: [0, 0, 0, 0.62 * tone[3] * (1 - Math.min(0.5, lift / 160))], shape: 1, soft: 0.10 + lift * 0.006 });
       things([flat(src, x, y - lift, size * (1 + lift * 0.004), { tone })]);
@@ -535,7 +540,7 @@ export function makeStage(canvas, onFail = () => {}) {
       });
     }
     if (run.end === 'lost') {
-      const cross = kind === 'surface' && !moment.onMap ? 0 : performance.now() - endBegan;
+      const cross = kind === 'surface' && !moment.onMap ? 0 : ago(endBegan);
       redX(hero.x, hero.y - 56, 128, ease(500, 780, cross), ease(900, 1180, cross));
     }
     veil(dark);
@@ -591,7 +596,7 @@ export function makeStage(canvas, onFail = () => {}) {
     const { page, run, moment } = told;
     try {
       if (page === 'pick' || !run) drawPick(width, height);
-      else if (page === 'fight') cave.draw({ width, height, time: ambient, told, t, since: held ?? now - enteredAt });
+      else if (page === 'fight') cave.draw({ width, height, time: ambient, told, t, since: held ?? ago(enteredAt) });
       else drawClimb(width, height, t, moment);
       failed = 0;
     } catch (error) {
