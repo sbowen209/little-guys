@@ -30,3 +30,5 @@ With a picture of the page "Lost in the mist", and this line on it: `can't acces
   It took the place of the 25% chance of double damage. Not confirmed, says that chat: which square it is, how much a bump hurts, that only basic attacks do it, and slightly lower stats for Garou to stay as strong (`LITTLE-GUYS.md` on that branch).
   In 2,000 fights of the beta that played themselves he wins 47% (49% before), blows an enemy away 4.6 times a fight and into another one 1.6 times. Shiva wins 58%, as before.
 - **Everybody faces your army: done.** Akiza, Belle, Lady Castalan, Phaethon and Cherry are turned round, and so is the merchant. The others looked that way already, or straight ahead (Jinny Fey). A new picture that looks to the right needs `looks: 'right'` in `src/Redux/data/things.js`.
+- **New tornadoes and a stronger Shiva: in the beta** (the owner asked the other chat for them, and then to put them online). A sweep has power 12 instead of 7, Garou's Tornado 48 instead of 32, and both have new animations. Shiva has 10% more of every stat.
+  In fights of the beta that played themselves Shiva wins 65% (58% before) and Garou 49% (47% before).

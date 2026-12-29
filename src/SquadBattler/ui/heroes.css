@@ -12,32 +12,85 @@
 
 /* ── GAROU ───────────────────────────────────────────────────────── */
 
-.hr-twister { position: absolute; width: 0; height: 0; animation: hrSweep calc(0.86s / var(--sp)) ease-in-out both; }
-.hr-twister svg { position: absolute; left: calc(-104px * var(--k)); top: calc(-184px * var(--k)); width: calc(208px * var(--k)); height: calc(200px * var(--k)); overflow: visible; }
-@keyframes hrSweep { 0% { opacity: 0; transform: scale(0.4); } 16% { opacity: 1; transform: none; } 84% { opacity: 1; transform: translate(var(--tx), var(--ty)); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.6, 1.1); } }
-.hr-twister.is-standing { animation: hrStand calc(0.5s / var(--sp)) ease-out both; }
-@keyframes hrStand { 0% { opacity: 0; transform: scale(0.2, 0.05); } 60% { opacity: 1; transform: scale(1.08, 1.1); } 100% { opacity: 1; transform: none; } }
-.hr-twister.is-leaving { animation: hrLeave calc(0.8s / var(--sp)) ease-in both; }
-@keyframes hrLeave { 0%, 40% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.5, 1.3); } }
-.hr-hoop { transform-box: fill-box; transform-origin: 50% 50%; animation: hrHoop calc(0.17s + var(--n) * 0.03s) linear infinite alternate; }
-.hr-hoop:nth-of-type(2n) { animation-direction: alternate-reverse; }
-@keyframes hrHoop { from { transform: translateX(-9px) scaleX(0.94); } to { transform: translateX(9px) scaleX(1.05); } }
+/* The outer span goes places, and the inner one leans and grows. */
+.hr-twister { position: absolute; width: 0; height: 0; animation: hrSweep calc(1.12s / var(--sp)) linear both; }
+.hr-twister > span { position: absolute; left: 0; top: 0; animation: hrTouch calc(1.12s / var(--sp)) ease-out both; }
+.hr-twister svg { position: absolute; left: calc(-130px * var(--k)); top: calc(-250px * var(--k)); width: calc(260px * var(--k)); height: calc(280px * var(--k)); overflow: visible; }
+@keyframes hrSweep { 0% { transform: none; } 100% { transform: translate(var(--tx), var(--ty)); } }
+@keyframes hrTouch { 0% { opacity: 0; transform: scale(0.25, 0.1); } 16% { opacity: 1; transform: rotate(var(--lean, 0deg)) scale(1.1, 1.06); } 26%, 78% { opacity: 1; transform: rotate(var(--lean, 0deg)); } 100% { opacity: 0; transform: rotate(var(--lean, 0deg)) translateY(-26px) scale(0.45, 1.1); } }
+/* The great one comes down, stays, and later pulls itself up again. */
+.hr-twister.is-standing, .hr-twister.is-leaving { animation: none; }
+.hr-twister.is-standing > span { animation: hrStand calc(0.62s / var(--sp)) cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes hrStand { 0% { opacity: 0; transform: scale(0.2, 0.05); } 45% { opacity: 1; transform: scale(0.86, 1.16); } 70% { transform: scale(1.1, 0.96); } 100% { opacity: 1; transform: none; } }
+.hr-twister.is-leaving > span { animation: hrLeave calc(0.92s / var(--sp)) ease-in both; }
+@keyframes hrLeave { 0% { opacity: 1; transform: none; } 14% { transform: scale(1.22, 0.9); } 40% { opacity: 1; transform: scale(0.94, 1.08); } 100% { opacity: 0; transform: translateY(-90px) scale(0.35, 1.35); } }
 
-/* Drawn in, round and round, and held there until it lets go. */
-.is-swept > .sq-unit__body { animation: hrSwept calc(1.3s / var(--sp)) both; transform-origin: 50% 55%; }
+/* The bands sway one after the other, and the wind runs round each: fastest at the foot. */
+.hr-band { animation: hrSway 0.62s calc(var(--n) * -0.13s) ease-in-out infinite alternate; }
+@keyframes hrSway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
+.hr-streaks { animation: hrSpin calc(0.24s + var(--n) * 0.035s) linear infinite; }
+@keyframes hrSpin { from { transform: none; } to { transform: translateX(var(--lap)); } }
+.hr-eye { animation: hrEye 0.4s linear infinite; }
+@keyframes hrEye { to { stroke-dashoffset: -94; } }
+.hr-puff { transform-box: fill-box; transform-origin: 50% 60%; opacity: 0; animation: hrPuff 0.66s calc(var(--n) * -0.094s) ease-out infinite; }
+@keyframes hrPuff { 0% { opacity: 0; transform: scale(0.35); } 20% { opacity: 0.95; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.35); } }
+
+/* In front: wind that whips past, and whatever it has picked up. Two swings a quarter apart make a ring. */
+.hr-whip path { stroke-dasharray: 0.34 0.9; animation: hrWhip 0.5s calc(var(--n) * -0.17s) linear infinite; }
+@keyframes hrWhip { from { stroke-dashoffset: 0.36; } to { stroke-dashoffset: -1; } }
+.hr-orbit { animation: hrAcross calc(0.36s + var(--n) * 0.03s) calc(var(--n) * -0.21s) ease-in-out infinite alternate; }
+.hr-orbit > g { animation: hrNear calc(0.36s + var(--n) * 0.03s) calc(var(--n) * -0.21s - 0.18s - var(--n) * 0.015s) ease-in-out infinite alternate; }
+@keyframes hrAcross { from { transform: translateX(calc(var(--r) * -1)); } to { transform: translateX(var(--r)); } }
+@keyframes hrNear { from { transform: translateY(calc(var(--r) * -0.2)); } to { transform: translateY(calc(var(--r) * 0.2)); } }
+
+/* Flat on the sand, under all of them. */
+.hr-whirl { position: absolute; width: 0; height: 0; }
+.hr-whirl svg { position: absolute; left: -200px; top: -200px; width: 400px; height: 400px; overflow: visible; animation: hrWhirl calc(1.7s / var(--sp)) ease-in both; }
+@keyframes hrWhirl { 0% { opacity: 0; transform: rotate(0) scale(0.3); } 22% { opacity: 0.9; transform: rotate(-150deg) scale(1); } 84% { opacity: 0.9; } 100% { opacity: 0; transform: rotate(-1080deg) scale(0.8); } }
+
+/* Up, round and down again, as the small one goes by. Keep in step with SWEEP_STEP in winds.js. */
+[class*="is-whisked-"] > .sq-unit__body { animation: hrWhisked calc(0.66s / var(--sp)) calc((0.14s + var(--turn, 0) * 0.2s) / var(--sp)) both; transform-origin: 50% 55%; }
+.is-whisked-1 { --turn: 1; }
+.is-whisked-2 { --turn: 2; }
+@keyframes hrWhisked {
+  0% { transform: none; }
+  12% { transform: translateX(calc(var(--dir) * -10px)) scale(1.08, 0.86); filter: brightness(1.5); }
+  42% { transform: translate(16px, -66px) rotate(calc(var(--dir) * -170deg)) scale(0.94); filter: none; }
+  66% { transform: translate(-12px, -58px) rotate(calc(var(--dir) * -330deg)) scale(0.96); }
+  84% { transform: rotate(calc(var(--dir) * -360deg)) scale(1.14, 0.8); }
+  100% { transform: rotate(calc(var(--dir) * -360deg)); }
+}
+
+/* Dragged over the sand, up into it, round and round, and held there until it lets go. */
+.is-swept > .sq-unit__body { animation: hrSwept calc(1.66s / var(--sp)) both; transform-origin: 50% 55%; }
 @keyframes hrSwept {
-  0%, 14% { transform: none; }
-  24% { transform: translate(calc(var(--ax) - 6px), -8px) rotate(-7deg); filter: brightness(1.4); }
-  50% { transform: translate(calc(var(--bx) * 0.55 + 54px), calc(var(--by) * 0.55 - 34px)) rotate(160deg) scale(0.86); filter: none; }
-  74% { transform: translate(calc(var(--bx) - 44px), calc(var(--by) - 62px)) rotate(400deg) scale(0.72); }
-  100% { transform: translate(var(--bx), calc(var(--by) - 84px)) rotate(720deg) scale(0.6); }
+  0%, 12% { transform: none; }
+  20% { transform: translate(calc(var(--bx) * -0.08), 0) scale(1.08, 0.9) rotate(-6deg); filter: brightness(1.5); }
+  38% { transform: translate(calc(var(--bx) * 0.6), calc(var(--by) * 0.6 - 22px)) rotate(-120deg) scale(0.92); filter: none; }
+  50% { transform: translate(calc(var(--bx) + 84px), calc(var(--by) - 44px)) rotate(-250deg) scale(0.84); }
+  60% { transform: translate(var(--bx), calc(var(--by) - 34px)) rotate(-380deg) scale(0.88); }
+  70% { transform: translate(calc(var(--bx) - 84px), calc(var(--by) - 84px)) rotate(-520deg) scale(0.76); }
+  80% { transform: translate(var(--bx), calc(var(--by) - 122px)) rotate(-640deg) scale(0.68); }
+  90% { transform: translate(calc(var(--bx) + 60px), calc(var(--by) - 118px)) rotate(-780deg) scale(0.68); }
+  100% { transform: translate(var(--bx), calc(var(--by) - 110px)) rotate(-900deg) scale(0.66); }
 }
 /* It stands in its new cell at once, and its body comes flying after it. */
 .sq-unit.is-spat { transition: none; }
-.is-spat > .sq-unit__body { animation: hrSpat calc(0.78s / var(--sp)) both; transform-origin: 50% 55%; }
-@keyframes hrSpat { 0% { transform: translate(var(--ax), calc(var(--ay) - 84px)) rotate(0) scale(0.6); } 62% { transform: translate(0, -26px) rotate(calc(var(--dir) * -360deg)) scale(1.02); } 76% { transform: rotate(calc(var(--dir) * -360deg)) scale(1.16, 0.78); } 100% { transform: rotate(calc(var(--dir) * -360deg)); } }
+.is-spat > .sq-unit__body { animation: hrSpat calc(0.88s / var(--sp)) both; transform-origin: 50% 55%; }
+@keyframes hrSpat {
+  0%, 10% { transform: translate(var(--ax), calc(var(--ay) - 110px)) rotate(-180deg) scale(0.66); }
+  36% { transform: translate(calc(var(--ax) * 0.5), calc(var(--ay) * 0.5 - 128px)) rotate(-420deg) scale(0.9); filter: brightness(1.3); }
+  58% { transform: translate(0, 4px) rotate(-720deg) scale(1.22, 0.72); filter: none; }
+  72% { transform: translateY(-20px) rotate(-720deg) scale(0.96, 1.06); }
+  84% { transform: rotate(-720deg) scale(1.07, 0.92); }
+  100% { transform: rotate(-720deg); }
+}
+
+/* A phone does with half of what flies. */
+.is-light .hr-orbit:nth-of-type(2n), .is-light .hr-puff:nth-of-type(2n) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hr-hoop, .hr-cut, .is-swept > .sq-unit__body, .is-spat > .sq-unit__body { animation: none; }
+  .hr-band, .hr-streaks, .hr-eye, .hr-cut, .hr-whirl svg, .is-swept > .sq-unit__body, .is-spat > .sq-unit__body, [class*="is-whisked-"] > .sq-unit__body { animation: none; }
+  .hr-puff, .hr-whip, .hr-orbit { display: none; }
   .hr-cut { opacity: 1; }
 }

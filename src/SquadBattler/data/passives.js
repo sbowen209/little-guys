@@ -115,7 +115,7 @@ const COMEBACKS = [0.5, 1];
 const CLIMB = 0.02;
 const comebacksOf = (self) => COMEBACKS.length - (self.memo.falls ?? 0);
 /** Garou: the power of a sweep, and of a bump when a gale sends an enemy into another one. */
-const SWEEP = 7;
+const SWEEP = 12;
 const BUMP = T.ATTACK_POWER / 3;
 /** Punchadillo Creed: how many times its usual damage it does to someone who is stunned. */
 const LIGHTS_OUT = 3;
@@ -451,7 +451,7 @@ export const PASSIVES = {
 
   master_of_the_winds: {
     name: 'Master of the Winds',
-    text: 'Every round starts with a tornado that sweeps one row of the enemy grid, and then one column, both at random. Each does a little air damage to everyone there and adds 1 Stun Counter.',
+    text: 'Every round starts with a tornado that sweeps one row of the enemy grid, and then one column, both at random. Each does air damage to everyone there and adds 1 Stun Counter.',
     legendary: true,
     onRoundStart: ({ self, battle }) => {
       const foes = 1 - self.side;

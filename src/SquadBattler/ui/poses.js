@@ -7,6 +7,7 @@ import { unitDef } from '../rules/simulate.js';
 import { PASSIVES, tagsOf } from '../data/passives.js';
 import { isHit } from './describe.js';
 import { LOOKS } from './looks.js';
+import { sweepOf } from './winds.js';
 
 /** Poses that carry a unit to whoever it hits. */
 const GOING = ['lunge', 'ram', 'pounce', 'leap', 'swoop', 'slam', 'spin', 'brawl', 'haymaker'];
@@ -32,7 +33,7 @@ export const shownAs = ({ id, status = {} }) => {
 };
 
 /** What a unit does in a beat that is about itself, by the name of the beat. */
-const OWN = { 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
+const OWN = { 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
 /** And what is done to it, by the word on its hit. */
 const DONE = { banished: 'sink', dragged: 'sink', sunk: 'sink', surfaced: 'surface', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
 /** The cell a pose carries a unit to, or null when it stays where it is. */
@@ -48,7 +49,9 @@ export const flightOf = (unit, pose, beat, byUid, arena) => {
   // Into the tornado in the middle of its squad, and out of it again.
   if (['swept', 'spat'].includes(pose)) {
     const eye = arena.centre(unit.side, 5);
-    const there = [eye.x - home.x, eye.y - home.y];
+    // Each has a place of its own in there, by the cell it began the fight in, or they would all be on top of each other.
+    const turn = (Number(unit.uid.at(-1)) / 9) * Math.PI * 2;
+    const there = [eye.x - home.x + Math.cos(turn) * 74 * eye.scale, eye.y - home.y + Math.sin(turn) * 40 * eye.scale];
     return [...(pose === 'swept' ? [0, 0, ...there] : [...there, 0, 0])].map((n) => n.toFixed(1)).join(' ');
   }
   if (![...Object.values(THROWN), 'crash', 'spent', 'slammed'].includes(pose)) return '';
@@ -81,6 +84,8 @@ export const poseOf = (unit, beat) => {
   if (beat.type === 'effect' && beat.name === 'Spat out' && hit?.statuses.includes('moved')) return 'spat';
   // Knocked out, with a last turn to come.
   if (!unit.alive) return unit.fading ? 'felled' : 'gone';
+  // Up, round and down again, when it gets there.
+  if (beat.type === 'effect' && beat.name === 'Master of the Winds' && hit) return `whisked-${sweepOf(beat.cells).indexOf(unit.cell)}`;
   if (beat.type === 'impact' && beat.move.scatters && hit && beat.cellSide === unit.side && (hit.damage || hit.blocked)) return 'swept';
   if (beat.actor === unit.uid) {
     if (beat.type === 'windup') return beat.special ? 'charge' : 'ready';

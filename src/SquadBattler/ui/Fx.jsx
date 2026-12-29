@@ -17,6 +17,7 @@ import { LOOKS } from './looks.js';
 import Moments from './Moments.jsx';
 import { Passage, Strike } from './Strikes.jsx';
 import { waitOf } from './timing.js';
+import { SWEEP_STEP, sweepOf } from './winds.js';
 import { HEART, KI, LIGHT, PARTY, SPARKLE, around, lightning, range, star } from './shapes.js';
 
 /** Fire on screen is orange. The colour of its type is closer to pink. */
@@ -295,7 +296,7 @@ export const Numbers = memo(function Numbers({ arena, beat, after }) {
   const hits = beat.hits.filter((h) => !gone.includes(h.uid));
   const byUid = new Map(beat.units.map((u) => [u.uid, u]));
   /** Lightning ripples from cell to cell, and the numbers go with it. */
-  const lateOf = (unit) => waitOf(beat) + (bolts && type === 'storm' ? Math.max(0, bolts.indexOf(unit.cell)) * 0.055 : 0);
+  const lateOf = (unit) => waitOf(beat) + (beat.name === 'Master of the Winds' ? sweepOf(beat.cells).indexOf(unit.cell) * SWEEP_STEP : 0) + (bolts && type === 'storm' ? Math.max(0, bolts.indexOf(unit.cell)) * 0.055 : 0);
   return <div className="sq-layer sq-numbers">{(type === 'stunned' || type === 'miss') && !gone.includes(beat.actor) && <Said arena={arena} beat={beat} byUid={byUid} />}{hits.map((h) => <Pop key={h.uid} arena={arena} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} late={lateOf(byUid.get(h.uid))} />)}</div>;
 });
 

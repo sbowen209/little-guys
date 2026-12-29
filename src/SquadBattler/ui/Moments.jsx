@@ -8,6 +8,8 @@
 import { sideOf } from './layout.js';
 import { BeeSwarm, Crackle, Flower, HoneyPot, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
+import Twister from './Twister.jsx';
+import { GREAT, sweepOf, wayOf } from './winds.js';
 import { PASSIVES } from '../data/passives.js';
 import { BRICK, CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SPARKLE, TUFT, VENOM, WIND, WRATH, range, star } from './shapes.js';
 
@@ -123,7 +125,8 @@ const MOMENTS = {
     </>
   ),
   /** Garou: what the wind takes along from whoever it goes over. */
-  'Master of the Winds': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[WIND.light, WIND.body, WIND.dust]} count={6} wide={66} high={64} shape={LEAF} edge={WIND.edge} late={0.16} />),
+  'Master of the Winds': ({ cellAt, beat }) => <Twister {...wayOf(sweepOf(beat.cells).map(cellAt))} front />,
+  'Spat out': ({ cellAt, struck }) => <><Twister at={cellAt(5)} size={GREAT} className="is-leaving" front />{struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[WIND.light, WIND.body, WIND.dust]} count={6} wide={70} high={50} shape={LEAF} edge={WIND.edge} late={0.42} />)}</>,
   'Blown into': ({ cellAt, beat }) => { const [a, b] = beat.cells.map(cellAt); const between = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; return <><Crash at={{ x: between.x, y: between.y + 12 }} tone={WIND.light} /><Petals at={between} tones={[WIND.light, WIND.body, WIND.dust]} count={7} wide={80} high={60} shape={LEAF} edge={WIND.edge} late={0.1} /></>; },
   /** Between whoever flew and whoever was in the way. */
   'Knocked into': ({ cellAt, beat }) => { const [a, b] = beat.cells.map(cellAt); return <><Crash at={{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 12 }} tone="#fff27a" /><Petals at={{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }} tones={['#fff27a', '#fffaf0']} count={7} wide={80} high={60} shape={SPARKLE} late={0.1} /></>; },
@@ -224,6 +227,8 @@ const Missed = ({ at }) => range(5).map((i) => <i key={i} className="sq-dust" st
 const CASTS = {
   /** Scruffy: the howl raises a low wall in front of everyone. */
   howl: ({ struck }) => <Walls struck={struck} late={0.14} />,
+  /** Garou: the wind that passes in front of whoever is in the great one. */
+  tornado: ({ cellAt }) => <Twister at={cellAt(5)} size={GREAT} className="is-standing" front />,
   /** Honey Buddy Bear: honey for everyone over there. It hurts nobody, and the bees come after it. */
   hunny: ({ at, struck }) => (
     <>

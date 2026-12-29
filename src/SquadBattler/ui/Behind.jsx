@@ -9,7 +9,9 @@ import { memo } from 'react';
 import { sideOf } from './layout.js';
 import { LOOKS } from './looks.js';
 import { Lightning, Uprush } from './Sky.jsx';
-import { CHUNK, CRYSTAL, FIRE, FLAME, FLAME_IN, HEX, HONEY, ICE, INK, KI, PARTY, QUILL, VENOM, WIND, WRATH, around, lightning, range } from './shapes.js';
+import Twister, { Trail, Whirl } from './Twister.jsx';
+import { GREAT, sweepOf, wayOf } from './winds.js';
+import { CRYSTAL, FIRE, FLAME, FLAME_IN, HEX, HONEY, ICE, INK, KI, PARTY, QUILL, VENOM, WIND, WRATH, around, lightning, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -43,25 +45,6 @@ const Arch = ({ place: { x, y, scale }, size = 1, late = 0 }) => (
   <svg className="fm-arch" viewBox="-170 -166 340 170" width={340 * scale * size} height={170 * scale * size} style={{ left: x - 170 * scale * size, top: y + 50 * scale - 166 * scale * size }} fill="none">
     {[{ hex: INK, r: 160, wide: 8 }, ...PARTY.map((hex, i) => ({ hex, r: 149 - i * 14, wide: 15 })), { hex: INK, r: 70, wide: 8 }].map(({ hex, r, wide }, i) => <path key={i} d={`M${-r} 0A${r} ${r} 0 0 1 ${r} 0`} pathLength="1" stroke={hex} strokeWidth={wide} style={{ '--late': `${late + i * 0.025}s` }} />)}
   </svg>
-);
-/**
- * A tornado that stands on its foot. Its hoops go round at speeds of their own, so it seems to turn. `size` is 1 for one as
- * wide as a cell. With `to` it goes there in the course of the beat.
- */
-const HOOPS = [[24, 0], [38, -34], [52, -70], [70, -108], [88, -148], [104, -190]];
-const Twister = ({ at: { x, y, scale }, to, size = 1, className = '' }) => (
-  <span className={`hr-twister ${className}`} style={{ left: x, top: y + 48, '--k': scale * size, ...(to && { '--tx': `${to.x - x}px`, '--ty': `${to.y - y}px` }) }}>
-    <svg viewBox="-130 -230 260 250" strokeLinejoin="round" strokeLinecap="round">
-      <ellipse cx="0" cy="6" rx="58" ry="13" fill={WIND.dust} opacity="0.75" />
-      <path d="M-15 2C-26-52-52-96-104-196 -60-214 60-214 104-196 52-96 26-52 15 2 6 8-6 8-15 2Z" fill={WIND.dark} fillOpacity="0.72" stroke={WIND.edge} strokeWidth="5" />
-      {HOOPS.map(([rx, cy], i) => (
-        <g key={cy} className="hr-hoop" style={{ '--n': i }}>
-          <ellipse cx="0" cy={cy} rx={rx} ry={rx * 0.24} fill={i % 2 ? WIND.body : WIND.light} fillOpacity="0.8" stroke={WIND.edge} strokeWidth="5" strokeDasharray={`${rx * 1.6} ${rx * 0.7}`} />
-          <path d={CHUNK} transform={`translate(${i % 2 ? rx * 0.8 : -rx * 0.8} ${cy - 8}) scale(0.7)`} fill="#8f6a39" stroke={INK} strokeWidth="3" />
-        </g>
-      ))}
-    </svg>
-  </span>
 );
 /** Light from behind someone, in turning rays. */
 const Rays = ({ at, tones, late = 0 }) => <span className="fm-rays" style={{ left: at.x, top: at.y - 20, '--late': `${late}s` }}><svg viewBox="-260 -260 520 520">{range(12).map((i) => <path key={i} transform={`rotate(${i * 30})`} d="M0 0-34-252H34Z" fill={tones[i % tones.length]} />)}</svg></span>;
@@ -162,7 +145,11 @@ const GROUNDS = {
     return range(6).map((i) => { const t = 0.12 + i * 0.13; const off = i % 2 ? 15 : -15; return <svg key={i} className="fx-ember" viewBox="-13 -20 26 38" style={{ left: at.x + dx * t - (dy / long) * off, top: at.y + dy * t + (dx / long) * off * 0.6 + 34, '--late': `${0.1 + i * 0.03}s` }}><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="2" /><path d={FLAME_IN} fill={FIRE.inner} /></svg>; });
   },
   /** Garou: one tornado in the middle of them all, and they are drawn into it. */
-  twister: ({ arena, beat }) => <Twister at={arena.centre(beat.cellSide, 5)} size={1.75} className="is-standing" />,
+  twister: ({ arena, beat, places }) => {
+    const [xs, ys] = ['x', 'y'].map((key) => places.map((place) => place[key]));
+    const eye = arena.centre(beat.cellSide, 5);
+    return <><Whirl at={eye} wide={(Math.max(...xs) - Math.min(...xs)) * 1.55} tall={(Math.max(...ys) - Math.min(...ys)) * 1.3} /><Twister at={eye} size={GREAT} className="is-standing" /></>;
+  },
   /** Thunder Mane: lightning on whoever it bites, and once, as Thunder Lion, on every enemy. */
   bolts: ({ arena, beat }) => <Lightning arena={arena} side={beat.cellSide} cells={beat.cells.filter((cell) => beat.units.some((u) => u.side === beat.cellSide && u.cell === cell))} />,
   /** Squash, when it was Fruit Punch: the ground splits all along the column. */
@@ -258,12 +245,12 @@ const MOMENTS = {
   'Not Done Yet': ({ at }) => <><Pillar place={at} tall={1.3} tone={KI} slow /><Rings at={at} tone="#f2b441" count={3} flat /></>,
   Transformed: ({ at }) => <><Rays at={at} tones={['rgb(225 29 46 / 0.8)', 'rgb(255 138 92 / 0.65)']} /><Pillar place={at} tall={1.85} tone={WRATH} slow />{range(4).map((i) => <i key={i} className="sq-shock hr-shock" style={{ left: at.x, top: at.y + 44, '--late': `${i * 0.24}s` }} />)}</>,
   /** Garou: a small one goes along the row or the column, from end to end. */
-  'Master of the Winds': ({ places }) => <Twister at={places[0]} to={places.at(-1)} size={1.3} />,
+  'Master of the Winds': ({ arena, beat }) => { const path = sweepOf(beat.cells).map((cell) => arena.centre(beat.cellSide, cell)); return <><Trail places={path} /><Twister {...wayOf(path)} /></>; },
   /** Garou: a gust behind every blow. It takes them along, or throws them against whoever is next to them. */
   'Blown away': ({ places: [place], moved }) => <>{moved && <><Tracks from={moved} to={place} kind="scuff" /><Rings at={moved} tone={WIND.body} count={2} flat /></>}<Rings at={place} tone={WIND.light} count={1} flat /></>,
   'Blown into': ({ places }) => places.map((place, i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: place.x, top: place.y + 44, borderColor: WIND.dark, '--late': `${i * 0.06}s` }} />),
   /** The large one lets go of them. */
-  'Spat out': ({ arena, beat, places }) => <><Twister at={arena.centre(beat.cellSide, 5)} size={1.75} className="is-leaving" />{places.map((place, i) => <Rings key={i} at={place} tone={WIND.body} count={1} flat />)}</>,
+  'Spat out': ({ arena, beat, places }) => <><Twister at={arena.centre(beat.cellSide, 5)} size={GREAT} className="is-leaving" />{places.map((place, i) => <Rings key={i} at={place} tone={WIND.body} count={1} flat />)}</>,
   /** Man Boar Pig: up to the front, and later whoever it threw hops once on the sand on the way back. */
   'Comes forward': ({ at, moved }) => moved && <Tracks from={moved} to={at} kind="hooves" />,
   'Bounces back': ({ places: [place], struck }) => <Rings at={{ x: place.x + (struck[0].place.x - place.x) * 0.52, y: place.y + (struck[0].place.y - place.y) * 0.52 }} tone="#e9cf9c" count={2} flat />,

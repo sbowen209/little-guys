@@ -6,7 +6,7 @@
  *   node src/SquadBattler/tests/heroes.mjs               each of them, against each other, and both in one team
  *   node src/SquadBattler/tests/heroes.mjs --fights 9000 more fights for each line (3000)
  *
- *   wins    the owner wants them much stronger than any pet. The target is about 80%, where Squash has 66%
+ *   wins    the owner wants them much stronger than any pet. About 90% since the owner had both made stronger (2026-12-29), where Squash has 66%
  *   power   the same on the scale of the tier list
  *
  * Where they stand is borrowed from a pet that fights like them, and not learned.

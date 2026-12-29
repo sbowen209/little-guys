@@ -22,6 +22,7 @@ import { STATUSES, isDebuff } from '../data/statuses.js';
 import { moveEffects } from '../ui/describe.js';
 import { LOOKS } from '../ui/looks.js';
 import { flightOf, poseOf, shownAs } from '../ui/poses.js';
+import { sweepOf } from '../ui/winds.js';
 import { mixer } from './mixed.mjs';
 
 /** Fights with `hero` in the first team, and `foe` in the other when there is one. */
@@ -103,7 +104,7 @@ test('Shiva gets up at half health, then transformed in full health, and the thi
     });
     if (falls === 2) seen.twice += 1;
   }
-  assert.ok(seen.up > 60 && seen.risen > 30 && seen.out > 5, JSON.stringify(seen));
+  assert.ok(seen.up > 45 && seen.risen > 25 && seen.out > 5, JSON.stringify(seen));
   assert.ok(STATUSES.risen.kept);
 });
 
@@ -142,6 +143,9 @@ test('Garou sweeps one row and then one column at the start of every round, with
       sweeps.forEach(({ beat, i }, n) => {
         assert.equal(beat.cells.length, 3);
         assert.equal(new Set(beat.cells.map(n ? depthOf : rowOf)).size, 1, n ? 'a column' : 'a row');
+        const path = sweepOf(beat.cells);
+        assert.equal(depthOf(path[0]), n ? depthOf(path[2]) : 2, 'a row is swept from its front');
+        for (const hit of beat.hits) { const foe = unitIn(beat, hit.uid); if (foe.alive) assert.equal(poseOf(foe, beat), `whisked-${path.indexOf(foe.cell)}`); }
         assert.equal(beat.cellSide, 1);
         for (const foe of beats[i - 1].units.filter((u) => u.side === 1 && u.alive && !u.away && beat.cells.includes(u.cell))) {
           const hit = beat.hits.find((h) => h.uid === foe.uid);
@@ -173,7 +177,10 @@ test('the Tornado damages everyone, and spits each one out in another cell', () 
         if (unit.id === 'jackalope') { assert.equal(now.cell, unit.cell, 'too quick for it'); spared += 1; continue; }
         assert.notEqual(now.cell, unit.cell, unit.id);
         assert.equal(poseOf(now, beat), 'spat');
-        assert.equal(flightOf(now, 'spat', beat, new Map(beat.units.map((u) => [u.uid, u])), { centre: () => ({ x: 5, y: 5 }), unit: () => ({ x: 2, y: 1 }) }), '3.0 4.0 0.0 0.0');
+        // From its own place in the tornado, where it was held a beat ago, to the cell it stands in now.
+        const arena = { centre: () => ({ x: 5, y: 5, scale: 0 }), unit: () => ({ x: 2, y: 1 }) };
+        const byUid = new Map(beat.units.map((u) => [u.uid, u]));
+        assert.deepEqual(['swept', 'spat'].map((pose) => flightOf(now, pose, beat, byUid, arena)), ['0.0 0.0 3.0 4.0', '3.0 4.0 0.0 0.0']);
         moved += 1;
       }
     });

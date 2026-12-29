@@ -26,7 +26,7 @@ const KITS = {
     about: 'Melee stunner whose tornadoes sweep a row and a column of the enemy squad every round. The special pulls in every enemy, and spits them out in other cells.',
     reach: 'melee', passives: ['master_of_the_winds', 'gale', 'pounce'], size: 1.3,
     look: { vfx: 'windclaw', tint: '#60a5fa' },
-    special: { name: 'Tornado', attack: 'hybrid', shape: 'all', power: 32, scatters: true, vfx: 'tornado' },
+    special: { name: 'Tornado', attack: 'hybrid', shape: 'all', power: 48, scatters: true, vfx: 'tornado' },
   }],
 };
 
