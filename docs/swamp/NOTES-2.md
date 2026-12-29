@@ -5,7 +5,7 @@ Written 29 December 2026. After playing the redesign the friend wrote his notes 
 
 1. The notes, word for word
 2. How each point came out
-3. What I chose, and nobody has confirmed
+3. What I chose, and what has been confirmed since
 4. Questions for him
 
 ## 1. The notes, word for word
@@ -128,15 +128,17 @@ Written 29 December 2026. After playing the redesign the friend wrote his notes 
 
 His own pictures of the eight fish are in the game, as he asked, in place of the stand-ins.
 
-## 3. What I chose, and nobody has confirmed
+## 3. What I chose, and what has been confirmed since
+
+Only what says **Confirmed** is. The rest is still mine.
 
 **Supports**
 - The new line of Akiza, Averna and Castalan takes the place of all they could do before. So "once, a Treasure can be Flowers" and the like are gone.
-- For Averna, Sigil Dust counts as a Sigil roll. With only the named Sigils she would do nothing in most climbs.
+- **Confirmed (29 December 2026):** for Averna, Sigil Dust counts as a Sigil roll too.
 - Belle's milk comes after the zone's own Rest and Relaxation.
 
 **The trader**
-- His old offers (swapping one for one, a Treasure for 50 Delc) are gone.
+- **Confirmed (29 December 2026):** the trader of these notes is the only one there is. His old offers (swapping one for one, a Treasure for 50 Delc) are gone for good.
 - One trade each. Whoever says no can go back to him on the same level, and the offer is still the same.
 - What counts as "level 1.5" is counted exactly: 7 Blue Flowers are level 1.3, and half a level more of Delc is about 46.
 - The little more or less is up to 10%. It never makes his offer worth less than your stack.
@@ -165,6 +167,6 @@ His own pictures of the eight fish are in the game, as he asked, in place of the
 
 ## 4. Questions for him
 
-1. The trader: is it right that you cannot buy a Treasure from him for 50 Delc any more?
-2. Averna: does she also count for Sigil Dust?
-3. Three of the eight fish pictures (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror) look like official art from another game. They are used as he asked, and online after the owner's yes. Does he have others he would rather use?
+Two are answered, both with yes: no more Treasures for 50 Delc, and Averna counts for Sigil Dust. One is left:
+
+- Three of the eight fish pictures (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror) look like official art from another game. They are used as he asked, and online after the owner's yes. Does he have others he would rather use?

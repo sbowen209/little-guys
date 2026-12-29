@@ -59,7 +59,7 @@ The game does what the last column says until there is an answer. Each is a smal
 | 8 | Entropy Elemental on level 4: "must roll an Attack vs 100 Power for each Heart. He then recovers for each success" | Who has to succeed | You roll, and he gets back each one you lose |
 | 9 | "Shell Armor negates the first dmg taken in Combat" | Also what comes with that hit, such as poison or Toxic? | Only the Hearts of the blow |
 | 10 | "Toxic Swamp Plants", and "Immune to all Poison / Toxic" | Is a plant that costs a Heart poison? | No: being immune does not help there |
-| 11 | Trader: "Can swap Blue/Red Flowers, can swap Mount/Pet Food" | For what, and how many | Whole stacks, one for one |
+| 11 | Trader: "Can swap Blue/Red Flowers, can swap Mount/Pet Food" | **Answered, 29 December: neither.** The trader of `NOTES-2.md` took his place | One stack for something better |
 | 12 | Shiva has a red mane in the sheet. On Roll20 the golden one stands on every board, and the red one now and then | **Answered by the owner, 29 December: both.** | Golden, and red once she has used her second life, until that climb is over |
 | 13 | Stash: "stash all loot at the fishing hole in 3-3" | The fishing hole is 3-2 everywhere else | The lake, 3-2 |
 | 14 | Entropy (level 3): "may fight an Entropy Elemental" | The one of level 4 or of level 5 | Level 4: 200 Power |

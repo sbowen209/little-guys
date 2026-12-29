@@ -17,7 +17,7 @@ Every screen was looked at at 1440x900, 390x844 and 844x390, also with reduced m
 
 ## What is open
 - **The owner's answers** to the questions in `MORNING.md`. The answers that are built meanwhile are in `REDESIGN.md`, part 7.
-- **Answers from the friend**: three in `NOTES-2.md`, part 4, and those in `SHEET-CHECK.md`. Most are one line to change.
+- **Answers from the friend**: one in `NOTES-2.md`, part 4, and those in `SHEET-CHECK.md`. Most are one line to change.
 - **`ROLL20-DIFFERENCES.md`** is for the owner to go through with the friend. Change no Hearts before they have.
 - **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those. Three of the friend's fish are like that too (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror). They are online too: the owner was told, and said to put it up.
 - **Nobody has heard the sound.** It was measured, not listened to. All voices are in `VOICES` in `ui/sound.js`, each with its own loudness.

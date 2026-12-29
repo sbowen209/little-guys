@@ -99,7 +99,7 @@ What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.m
 - **Questions the sheet leaves open** (each is one line to change, in `rules/events.js` or `data/finds.js`):
   - Six Bramble Bushes roll 1d80 each against your Power, one after another, a Heart for each you lose.
   - The Bandit Outpost and Mote City: the first look is safe, then 20%, 40%, 60% and so on that something comes.
-  - A trader swaps whole stacks, one for one. You can go back to him as long as you are on his level.
+  - The trader is your friend's own now: `NOTES-2.md`. You can go back to him as long as you are on his level.
   - "Next Treasure" counts for the next Treasure of a zone, not for one you buy.
   - A reroll takes back your last roll outside a fight and rolls it again. It never undoes a fight.
   - The spring in 2A also protects from the Bog Bug's poison.

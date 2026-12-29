@@ -147,7 +147,7 @@ The zone's passive goes off each time you Explore there.
 - Zone Specific 2-2: The next zone on this level has all three rolls replaced with a random roll (fight/explore/treasure)
 - Must venture to another zone on this level after this, if possible
 - Zone Specific 2-3: Toxic Hydra Pet - Gain 1d4 Venomancer Points. At 10, becomes Tame
-- Trader - Can swap Blue/Red Flowers, can swap Mount/Pet Food. Will exchange 50 Delc for a treasure roll
+- (No longer so, see the part Trader at the end) Trader - Can swap Blue/Red Flowers, can swap Mount/Pet Food. Will exchange 50 Delc for a treasure roll
 - corresponding to zone he's currently in. Stays on zone and zone can be traveled back to if still on same level
 - Poison Swamp - Can roll 50/50 for 1 dmg, with each time rewarding 1 Poison Sludge
 - Toxic Swamp - Can roll 25/75 for 2 dmg, with each time rewarding 1 Toxic Sludge
@@ -531,7 +531,7 @@ From the friend's notes.
 
 ## Trader
 
-From the friend's notes. He picks one stack of yours at random that could have been a Treasure, works out which level of Treasure it is worth, and offers something else from a higher level, a little more or less by chance.
+From the friend's notes, and the only trader there is (confirmed on 29 December 2026). He picks one stack of yours at random that could have been a Treasure, works out which level of Treasure it is worth, and offers something else from a higher level, a little more or less by chance.
 
 - 60%: half a level better
 - 30%: one level better
