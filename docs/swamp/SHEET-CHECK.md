@@ -9,7 +9,7 @@ Checked on 29 December 2026: every filled cell of the tabs Swamp, Fight-Swamp, H
 | What | How it was checked |
 |---|---|
 | 45 fights: name, Power, Hearts, ability, drop | Cell by cell against `RULES.md`, and also against the Hearts he drew beside each enemy: all 45 agree. Tests hold the game against `RULES.md` |
-| The picture of each enemy, hero and ally | Compared with the pictures beside them in the sheet. All are the same, but for Shiva (question 12) |
+| The picture of each enemy, hero and ally | Compared with the pictures beside them in the sheet. All are the same. Shiva has two: golden, and red after her second life (question 12) |
 | 90 Explore and 90 Treasure results, in his order | Cell by cell. Each of them has a test |
 | The passives of the zones, Toxic, the reroll | The same |
 | The notes beside the levels: Zone Specific, Trader, Poison and Toxic Swamp, Entropy, Swamp Seed, Forking Paths, Abnormality, Preparation, Shakeup, Mote City, Windfalls, Unexpected Encounter | The same, where they can be read in one way only |
@@ -59,7 +59,7 @@ The game does what the last column says until there is an answer. Each is a smal
 | 9 | "Shell Armor negates the first dmg taken in Combat" | Also what comes with that hit, such as poison or Toxic? | Only the Hearts of the blow |
 | 10 | "Toxic Swamp Plants", and "Immune to all Poison / Toxic" | Is a plant that costs a Heart poison? | No: being immune does not help there |
 | 11 | Trader: "Can swap Blue/Red Flowers, can swap Mount/Pet Food" | For what, and how many | Whole stacks, one for one |
-| 12 | Shiva has a red mane in the sheet. On Roll20 the golden one stands on every board, and the red one now and then | Which is she now? | The golden one |
+| 12 | Shiva has a red mane in the sheet. On Roll20 the golden one stands on every board, and the red one now and then | **Answered by the owner, 29 December: both.** | Golden, and red once she has used her second life, until that climb is over |
 | 13 | Stash: "stash all loot at the fishing hole in 3-3" | The fishing hole is 3-2 everywhere else | The lake, 3-2 |
 | 14 | Entropy (level 3): "may fight an Entropy Elemental" | The one of level 4 or of level 5 | Level 4: 200 Power |
 

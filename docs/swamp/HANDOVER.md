@@ -4,16 +4,16 @@ Written 29 December 2026, after the bug hunt and the check against the friend's 
 brief and its limits still hold (section 1). `PLAN.md`, "How it looks", explains the code.
 
 ## Done, committed and pushed on `feat/swamp`
-All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHECK.md`. Sound, arrivals, reduced motion, tablets. **The special badges, as the owner said**: each takes the place of the roll of its colour. 210 tests pass.
+All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHECK.md`. Sound, arrivals, reduced motion, tablets. **The special badges, as the owner said**: each takes the place of the roll of its colour. **Shiva is red after her second life.** 212 tests pass.
 
 ## It is live
 **https://sbowen209.github.io/little-guys/swamp/**, since 29 December 2026, after the owner's yes. The Swamp alone, without the other games. How to put a new version online: `PLAN.md`, "Live since 29 December 2026". Only when the owner asks.
-**The new rule for the badges is not on that page yet.** It waits for the owner's yes.
+**The new rule for the badges, and the red Shiva, are not on that page yet.** They wait for the owner's yes.
 `feat/swamp` is not merged into `main`, and that has not been asked for.
 
 ## What is open
 - **A big redesign is coming. The owner's notes for it are in `REDESIGN.md`**, and they are still adding to them. Do not build any of it until they say so. New notes go in that list.
-- **Smaller fixes** the owner names one by one are done as they come. The badges were the first.
+- **Smaller fixes** the owner names one by one are done as they come. The badges were the first, the red Shiva the second.
 - **Three questions about the badges**, in `MORNING.md`: green, the three Full Zone badges, and red with a fight that an Explore finds. What was chosen meanwhile: `PLAN.md`, "The special badges".
 - **Answers from the friend**: 14 questions in `SHEET-CHECK.md`, and the ones about fishing and allies under them. Then the nine in `PLAN.md`. Most are one line to change.
 - **White Lightning** does nothing until question 1 is answered.
@@ -39,6 +39,7 @@ All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHEC
 - **A special badge**: `badgeNow` in `rules/run.js` gives the one that takes the place of the roll going on now, and `{}` at every other time, by the kind of `run.slots[run.slot]`. The rules tell it with the beat `instead`, and `ui/moments.js` makes the moment `claim` of it.
   `spent` in a run is only for climbs stored before that, whose badge had gone off on arrival: `save/mend.js` sets it.
 - To look at a badge: `mom(run, 'roll', [0.6, 0.9], 'claim', 700)` with the badge in `run.badges`, such as `{ '2A': 'more_power' }`. The first die is the roll: 0.2 is Fight, 0.6 Explore, 0.99 Treasure. The second is the poison in the air, which misses.
+- **Which picture of a hero shows** is decided in one place: `heroPicture(run, scene)` in `ui/props.js`. The full-size red Shiva is number 259, and `tools/small_art.py` makes the small one: `python src/Adventure/tools/small_art.py shiva_risen`.
 - Tests that pick choices at random need `home` among them, or Shiva and a trader talk for ever.
 - Whatever is new in a run or in the book belongs in `newRun` or `newBook`: then `save/mend.js` gives it to older saves by itself.
 - Pictures are made by the four Python scripts in `src/Adventure/tools`. `pip` and `sharp` are blocked on this computer, and were not worked around.

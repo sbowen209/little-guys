@@ -4,8 +4,8 @@
  * All times of a fight are here.
  *
  *   scene = { i, type, ms, now, roll, say, ...what it shows }
- *     now    what the plates say in this moment: { mine, theirs, power, against, toxic, vulnerable, down }
- *            Hearts of both, Power of both, and whether the enemy lies on the ground
+ *     now    what the plates say in this moment: { mine, theirs, power, against, toxic, vulnerable, down, risen }
+ *            Hearts of both, Power of both, whether the enemy lies on the ground, and whether your hero has got up again
  *     roll   the attack roll, with `landed`: 0 while both spin, 1 when yours lies, 2 when both do
  *     say    the line under the fight. It stays until another one comes
  *     cut    an ability so big that its name crosses the screen
@@ -36,7 +36,7 @@ const BRISK = 0.82;
 
 /** What the plates say when nothing is moving. */
 export const standing = (fight) => ({
-  mine: fight.hero.hearts, theirs: fight.enemy.hearts, power: heroPower(fight), against: enemyPower(fight), toxic: fight.hero.toxic, vulnerable: fight.vulnerable, down: false,
+  mine: fight.hero.hearts, theirs: fight.enemy.hearts, power: heroPower(fight), against: enemyPower(fight), toxic: fight.hero.toxic, vulnerable: fight.vulnerable, down: false, risen: fight.hero.risen,
 });
 
 /** `fight` is how it stood before the round. */
@@ -108,7 +108,7 @@ export function scenesFor(beats, fight) {
     if (beat.type === 'strong') { now.power += beat.power; add('stand', TIMES.stand, { cut: 'rage_potion', why: 'last_stand', say }); }
     if (beat.type === 'shell') add('shell', TIMES.shell, { why: 'shell', say });
     if (beat.type === 'bloom') add('bloom', TIMES.bloom, { why: 'bloom', value: beat.value, hits: beat.hits, say });
-    if (beat.type === 'revive') { now.mine = beat.n; now.power += beat.power; add('revive', TIMES.revive, { cut: 'second_life', why: 'second_life', n: beat.n, say }); }
+    if (beat.type === 'revive') { now.mine = beat.n; now.power += beat.power; now.risen = true; add('revive', TIMES.revive, { cut: 'second_life', why: 'second_life', n: beat.n, say }); }
     if (beat.type === 'brambles') add('brambles', TIMES.brambles, { why: 'brambles', count: beat.count, say });
     if (beat.type === 'clash') add('clash', beat.why === 'rise' ? TIMES.heart : TIMES.clash, { why: beat.why, mine: beat.mine, theirs: beat.theirs, lost: beat.lost, say });
     if (beat.type === 'fall') {

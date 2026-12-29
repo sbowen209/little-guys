@@ -20,7 +20,7 @@ Test every screen against that. Well-designed pieces on the screen are welcome, 
 ## Rolls, and what they do to you
 
 4. **Show each roll and what came of it.** The example: exploring a zone in the right column. You should understand that you are making a toxic or a poison roll, see what was rolled, and see whether you are affected.
-   Now: a die or a coin falls, and a line says it afterwards. No number, and not what was needed.
+   Now: a die or a coin falls, and lies there for half a second. Afterwards a line says what came of it, but not what was rolled, or what was needed.
 5. **Show the options.** The example: Jinney comes along. You should see which potions there are, and which one you got at random.
    Now: you are only told the one you got.
 

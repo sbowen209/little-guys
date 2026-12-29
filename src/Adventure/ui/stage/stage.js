@@ -19,7 +19,7 @@ import { standing } from '../../rules/book.js';
 import { KINDS } from '../../rules/run.js';
 import { LETTERS } from '../kit/carve.js';
 import { enemiesAt, placeOf } from '../moments.js';
-import { findPicture, standingPicture } from '../props.js';
+import { findPicture, heroPicture, otherPicture, standingPicture } from '../props.js';
 import { makeCave } from './cave.js';
 import { makeEvents } from './events.js';
 import { bind, buffer, clamp, ease, mix, openGL, program, texture } from './gl.js';
@@ -271,7 +271,7 @@ export function makeStage(canvas, onFail = () => {}) {
     const known = new Float32Array(21);
     for (const id of ['start', here, ...run.seen, ...(run.level > 5 ? ['goal'] : [])]) known[cellNumber(id)] = 1;
     const view = { time: ambient, width, height, known, corner: 0.72, among: [], over: [] };
-    const hero = { src: heroArt(run.hero), h: TALL.hero, ...table.feet, shade: 0.62, turned: false, tone: [1, 1, 1, 1], sway: 0.9, lift: 0 };
+    const hero = { src: heroArt(heroPicture(run)), h: TALL.hero, ...table.feet, shade: 0.62, turned: false, tone: [1, 1, 1, 1], sway: 0.9, lift: 0 };
     let camera = { ...rest };
     let shake = 0;
     let dark = 0;
@@ -635,6 +635,8 @@ export function makeStage(canvas, onFail = () => {}) {
       }
       if (next.looking !== told.looking) { looked = now; if (next.looking) panned = { x: 0, y: 0 }; }
       if (next.page === 'climb') cave.load();
+      const other = next.run && otherPicture(next.run.hero);
+      if (other) world.picture(heroArt(other));
       if (next.page === 'fight' && next.run.wins !== told.run?.wins) enteredAt = now;
       if (next.page !== told.page) { enteredAt = now; if (next.page === 'end') endBegan = now; }
       if (next.run?.zone && next.run.zone !== told.run?.zone) for (const { name } of enemiesAt(next.run, placeOf(next.run))) world.picture(enemyArt(name).src);

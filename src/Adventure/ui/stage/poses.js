@@ -90,6 +90,9 @@ export function posesOf(scene, at) {
   return { hero, enemy };
 }
 
+/** How far a second life has changed who gets up: 0 before the flash, 1 after it. */
+export const risenAt = (p) => ease(0.36, 0.54, p);
+
 /** How dark the cave is for the great moments, and how much it closes in. */
 export function gloomOf(scene, at) {
   if (!scene?.cut) return 0;

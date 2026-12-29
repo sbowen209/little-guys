@@ -54,6 +54,8 @@ SEEDS = {
     'mount_food_seed': ((214, 168, 98), (62, 32, 8)), 'pet_food_seed': ((240, 138, 74), (86, 26, 6)),
 }
 HEROES = {'gil': 'Gil', 'marinska': 'Marinska', 'tornado_werewolf': 'Tornadowerewolf', 'crocagator': 'Crocagator', 'shiva': 'shiva'}
+# Shiva once she has got up again: the red one, which stands on his boards now and then.
+RISEN = {'shiva_risen': 259}
 ZONES = ['start', 'goal'] + [f'{level}{zone}' for level in range(1, 6) for zone in 'ABC']
 
 
@@ -182,6 +184,7 @@ def main():
         files = {int(row['number']): f"{FROM}/{row['file']}" for row in csv.DictReader(sheet)}
     jobs = [(cut, files[n], (720, 640), f'enemies/{i}') for i, n in ENEMIES.items()]
     jobs += [(cut, f'public/images/characters/{n}.webp', (760, 680), f'heroes/{i}') for i, n in HEROES.items()]
+    jobs += [(cut, files[n], (760, 680), f'heroes/{i}') for i, n in RISEN.items()]
     jobs += [(cut, files[n], (208, 208), f'items/{i}', 84) for i, n in ITEMS.items()]
     jobs += [(cut, files[n], (560, 560), f'folk/{i}') for i, n in FOLK.items()]
     jobs += [(fish, files[TABLE], i, *how) for i, how in FISH.items()]

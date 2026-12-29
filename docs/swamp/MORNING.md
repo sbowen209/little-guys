@@ -19,6 +19,14 @@ Everything in the brief is built, and the bug hunt is done, and the friend's she
 - A climb that was stored before goes on as it was, and does not get the badge of its zone a second time.
 - A small bug went with it: if a badge won the last of the three rolls for you, the page said you had rolled something twice, instead of "full clear".
 
+## Shiva turns red
+
+**Not online yet either.** Once her second life is used, she is the red Shiva from your friend's Roll20 pages. She changes in the flash as she gets up, and stays red until that climb is over: in the fight, on the map, in later fights and at the end. The next climb begins with the golden one. No rule changed.
+
+## Your notes for the big redesign
+
+They are in `REDESIGN.md`. Nothing in it is built.
+
 ## The bug hunt and the sheet, 29 December
 
 **The biggest find: three tabs of the friend's sheet had never been read.** The game had guesses where the sheet has answers. Now it is his:

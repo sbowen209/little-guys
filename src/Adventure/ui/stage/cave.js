@@ -10,11 +10,12 @@ import { arrivalOf, poseAt, surround } from './arrivals.js';
 import { ALLIES_RIGHT, enemyArt, floats, folkArt, heroArt, itemArt, kitArt, TURNED } from '../art.js';
 import { HERO_ICONS, HERO_LOOKS, ICONS, LOOKS } from '../looks.js';
 import { placeOf } from '../moments.js';
+import { heroPicture } from '../props.js';
 import { EFFECTS, HERO_EFFECTS } from './effects.js';
 import { bind, buffer, clamp, ease, mix, program, texture } from './gl.js';
 import { ringIn, isNarrowAt } from './layout.js';
 import { turned } from './metal.js';
-import { gloomOf, posesOf } from './poses.js';
+import { gloomOf, posesOf, risenAt } from './poses.js';
 import { CAVE, CAVE_AT, FIGHTER, FIGHTER_AT, MOTE, SPORES, VEIL } from './shaders.js';
 
 /** The side of a coin that means nothing happens. */
@@ -129,8 +130,12 @@ export function makeCave(gl, world, metal, tools) {
       if (w > most) { h *= most / w; w = most; }
       return { src, x: spot.x, y: spot.y, w, h, up: 0, loose: 1, ...more };
     };
-    const picture = world.picture(heroArt(run.hero));
-    const hero = make(ring.hero, heroArt(run.hero), picture.width, picture.height, 1, { isHero: true, turned: TURNED.includes(run.hero) });
+    const dressed = (id) => { const { width: wide, height: high } = world.picture(heroArt(id)); return make(ring.hero, heroArt(id), wide, high, 1, { isHero: true, turned: TURNED.includes(run.hero) }); };
+    // With her second life Shiva becomes another picture of herself, in the flash. Two of the same shape, so one comes through the other.
+    const later = dressed(heroPicture(run, scene));
+    const change = scene?.type !== 'revive' ? 1 : world.picture(later.src).ready ? risenAt(p) : 0;
+    const hero = change < 1 ? { ...dressed(run.hero), alpha: 1 - ease(0.5, 1, change) } : later;
+    const over = change > 0 && change < 1 ? { ...later, alpha: ease(0, 0.6, change), isOver: true } : null;
     const isFloating = floats(fight.enemy.name);
     const enemy = make(ring.enemy, art.src, art.wide, art.high, mix(0.66, 1.06, clamp((art.tall - 34) / 30)), { isHero: false, turned: art.turned, loose: isFloating ? 1.7 : 1 });
     if (isFloating) enemy.up = height * (isTall ? 0.02 : 0.035) + Math.sin(time * 1.1) * 5;
@@ -139,6 +144,7 @@ export function makeCave(gl, world, metal, tools) {
     const gap = { x: Math.abs(enemy.x - hero.x) - (hero.w + enemy.w) * 0.22, y: enemy.y - hero.y };
     hero.reach = { x: gap.x, y: gap.y * 0.62 };
     enemy.reach = { x: gap.x, y: -gap.y * 0.62 };
+    if (over) over.reach = hero.reach;
 
     const poses = posesOf(scene, now);
     if (isNew) {
@@ -208,14 +214,15 @@ export function makeCave(gl, world, metal, tools) {
       drawFighter(one, { ...posesOf(null, 0).hero, dark: poses.hero.dark }, view, { ...shared, rim: rimHero.map((c) => c * 0.8) });
     }
     // The one further away first.
-    const order = [enemy, hero];
+    const order = [enemy, hero, ...(over ? [over] : [])];
     for (const one of order) {
       const pose = one.isHero ? poses.hero : poses.enemy;
       const alpha = one.alpha ?? 1;
       const x = one.x + (one.isHero ? 1 : -1) * (pose.go * one.reach.x - (pose.back / 100) * one.h) + (one.dx ?? 0);
       const y = one.y + pose.go * one.reach.y;
       drawFighter(one, pose, view, { ...shared, rim: rimHero, mirror: true, alpha: alpha * (1 - pose.gone) * (1 - Math.min(1, Math.abs(pose.roll))) });
-      const solid = alpha * (1 - pose.gone * 0.9);
+      if (one.isOver) continue;
+      const solid = (one.isHero ? 1 : alpha) * (1 - pose.gone * 0.9);
       const wide = one.w * (one.up ? 0.30 : 0.40) * (1 + Math.abs(pose.roll) * 0.7);
       spot({ x: x + 5 + (one.isHero ? 1 : -1) * pose.roll * -one.h * 0.28, y: y + 3, w: wide * 1.25, h: Math.max(9, one.h * 0.045), color: [0, 0, 0, 0.62 * solid], shape: 1, soft: 0.95 });
       spot({ x: x + 2 + (one.isHero ? 1 : -1) * pose.roll * -one.h * 0.28, y: y + 1, w: wide * 0.86, h: Math.max(6, one.h * 0.026), color: [0, 0, 0, 0.75 * solid], shape: 1, soft: 0.7 });

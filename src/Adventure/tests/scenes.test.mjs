@@ -16,8 +16,14 @@ import { followUp } from '../rules/encounters.js';
 import { PASSIVES } from '../data/heroes.js';
 import { HERO_ICONS, HERO_LOOKS, ICONS, LOOKS } from '../ui/looks.js';
 import { EFFECTS, EFFECT_IDS, HERO_EFFECTS } from '../ui/stage/effects.js';
-import { gloomOf, posesOf } from '../ui/stage/poses.js';
+import { gloomOf, posesOf, risenAt } from '../ui/stage/poses.js';
 import { scenesFor, standing } from '../ui/scenes.js';
+import { act, choices, newRun } from '../rules/run.js';
+import { mendRun } from '../save/mend.js';
+import { momentsFor } from '../ui/moments.js';
+import { heroPicture, otherPicture } from '../ui/props.js';
+import { existsSync } from 'node:fs';
+import { script } from './script.mjs';
 
 /** Plays every fight many times, and hands over each round: how it stood, its scenes, and how it stands. */
 function everyRound(times, see) {
@@ -46,6 +52,56 @@ test('the last scene of a round shows how things stand after it', () => {
     const real = standing(after);
     assert.deepEqual([mine, theirs, power, toxic, vulnerable], [real.mine, real.theirs, real.power, real.toxic, real.vulnerable]);
     if (after.enemy.hearts) assert.equal(against, real.against);
+  });
+});
+
+test('Shiva is golden until she gets up again, and red from then on, whatever comes', () => {
+  const step = (run, choice, ...dice) => { const roll = script(...dice); const next = act(run, choice, roll); roll.done(); return next; };
+  /** What you see through a round: the picture of each of its scenes, and then of the run that the page shows. */
+  const seen = (before, { run, beats }) => { let shown = before; return momentsFor('attack', beats, before, run).map(({ kind, scene, commit }) => { if (commit) shown = run; return [scene?.type ?? kind, heroPicture(shown, scene)]; }); };
+  const start = { ...newRun('shiva'), level: 1, zone: 'A', seen: ['1A'], hearts: 1, haul: { motes: 4, delc: 5, exp: 6 } };
+  assert.deepEqual([heroPicture(newRun('shiva')), heroPicture(start), otherPicture('shiva')], ['shiva', 'shiva', 'shiva_risen']);
+  const { run: fight } = step(start, 'roll', [3, 1], [3, 2]);
+  assert.equal(heroPicture(fight), 'shiva');
+  const last = step(fight, 'attack', [220, 1], [145, 90], [145, 2], [3, 1], [2, 2]);
+  assert.deepEqual(seen(fight, last), [['spin', 'shiva'], ['land', 'shiva'], ['verdict', 'shiva'], ['hit', 'shiva'], ['revive', 'shiva_risen']]);
+  // The fight goes on, also after a refresh. She wins it, and is red on the map, in the next fight and at home.
+  let { run } = last;
+  assert.equal(heroPicture(mendRun(JSON.parse(JSON.stringify(run)))), 'shiva_risen');
+  run.fight.enemy.hearts = 1;
+  const won = step(run, 'attack', [250, 90], [145, 1]);
+  assert.ok(seen(run, won).every(([, picture]) => picture === 'shiva_risen'));
+  assert.equal(heroPicture(won.run), 'shiva_risen');
+  assert.equal(heroPicture(step(won.run, 'roll', [3, 3], [6, 5], [100, 5]).run), 'shiva_risen');
+  assert.equal(heroPicture(step({ ...won.run, done: [] }, 'roll', [3, 1], [3, 1]).run), 'shiva_risen');
+  assert.equal(heroPicture(step({ ...won.run, clear: 'clear' }, 'home').run), 'shiva_risen');
+  // She falls for good, and is still red. The next climb begins with the golden one.
+  run = { ...last.run, fight: { ...last.run.fight, hero: { ...last.run.fight.hero, hearts: 1 } } };
+  const lost = step(run, 'attack', [250, 1], [145, 90]);
+  assert.deepEqual([lost.run.end, heroPicture(lost.run), heroPicture(newRun('shiva', 7))], ['lost', 'shiva_risen', 'shiva']);
+  // If the enemy falls in the same moment, the page goes back to the map, and she is red there too.
+  const both = { ...start, level: 2, zone: 'C', seen: ['2C'], power: 200 };
+  const { run: acid } = step(both, 'roll', [3, 1], [3, 1]);
+  acid.fight.enemy.hearts = 1;
+  const over = step(acid, 'attack', [200, 90], [150, 1], [4, 1], [3, 1], [2, 1]);
+  assert.deepEqual([over.run.fight, over.run.wins], [null, 1]);
+  const pictures = seen(acid, over);
+  const from = pictures.findIndex(([type]) => type === 'revive');
+  assert.ok(from > 0 && pictures.some(([type]) => type === 'surface'));
+  assert.ok(pictures.every(([, picture], i) => picture === (i < from ? 'shiva' : 'shiva_risen')), JSON.stringify(pictures));
+  assert.ok(choices(over.run).length);
+});
+
+test('the others look as they always do, and every picture of a hero is there', () => {
+  for (const id of HERO_IDS) {
+    if (id !== 'shiva') assert.deepEqual([heroPicture({ ...newRun(id), used: { rise: true } }), otherPicture(id)], [id, null]);
+    for (const picture of [id, otherPicture(id)].filter(Boolean)) assert.ok(existsSync(new URL(`../../../public/images/adventure/heroes/${picture}.webp`, import.meta.url)), picture);
+  }
+  // She changes in the flash: not while she lies there, and before the one picture that shows with reduced motion, at 0.6.
+  assert.deepEqual([risenAt(0), risenAt(0.35), risenAt(0.55), risenAt(1)], [0, 0, 1, 1]);
+  everyRound(2, (before, scenes) => {
+    const from = scenes.findIndex(({ type }) => type === 'revive');
+    scenes.forEach(({ now }, i) => assert.equal(now.risen, before.hero.risen || (from >= 0 && i >= from)));
   });
 });
 

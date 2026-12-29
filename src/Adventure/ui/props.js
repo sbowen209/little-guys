@@ -1,7 +1,7 @@
 /**
  * @file ui/props.js
  * @description Which of the friend's pictures stands for what you find: for every find of data/finds.js that is not simply loot,
- * and for every question while it waits. A picture is { art, size, stands }: `size` in the measure of the map, `stands` on its feet.
+ * and for every question while it waits. And which picture of the hero. A picture is { art, size, stands }: `size` in the measure of the map, `stands` on its feet.
  */
 
 import { TAMES } from '../data/asks.js';
@@ -61,6 +61,16 @@ export function standingPicture(run, last) {
   const find = last?.beats.findLast(({ type }) => type === 'find');
   if (!find || last.beats.some(({ type }) => type === 'loot' || type === 'enter')) return null;
   return findPicture(find);
+}
+
+/** Shiva is golden, and red from the moment she gets up again until this climb is over (the owner, 29 December 2026). Everybody else has one picture. */
+const RISEN = { shiva: 'shiva_risen' };
+/** The other picture of a hero, to fetch before it is needed, or null. */
+export const otherPicture = (hero) => RISEN[hero] ?? null;
+/** Which picture of the hero a run shows. In the round of her second life the page still has the run from before it, so there the scene says it. */
+export function heroPicture(run, scene = null) {
+  const isRisen = scene ? scene.now.risen : run.used?.rise || run.fight?.hero.risen;
+  return (isRisen && RISEN[run.hero]) || run.hero;
 }
 
 const itemPicture = (id) => ['item', ITEMS[id].art];

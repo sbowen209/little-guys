@@ -302,6 +302,9 @@ export const HERO_EFFECTS = {
   // Gold, from the ground up: she is not done.
   second_life({ spot, things }, { p, from }) {
     const much = inOut(p, 0.2, 0.84);
+    // The flash that she comes out of as another: see risenAt in poses.js.
+    const flash = Math.exp(-(((p - 0.44) / 0.075) ** 2));
+    for (const [w, k] of [[2.2, 0.55], [1.1, 1]]) spot({ ...chest(from), w: from.h * w * 0.5, color: lit([1, 0.42, 0.14], k * flash), add: true });
     things([{ piece: 'roots', flat: true, x: from.x, y: from.y - 2, w: from.w * 1.4 * ease(0, 0.4, p), h: from.h * 0.22 * ease(0, 0.4, p), tone: [1.1, 0.8, 0.4, 1 - ease(0.85, 1, p)] }]);
     for (const [w, k] of [[0.8, 0.55], [0.4, 0.8]]) spot({ x: from.x, y: from.y - from.h * 0.62, w: from.w * w, h: from.h * 0.76, color: lit([1, 0.68, 0.20], k * much), shape: 5, seed: w * 9, add: true });
     for (let i = 0; i < 26; i += 1) { const t = (chance(i) + p * 1.3) % 1; spot({ x: from.x + (chance(i + 5) - 0.5) * from.w * 1.2, y: from.y - t * from.h * 1.2, w: 6 + 8 * chance(i + 3), color: lit([1, 0.78, 0.35], much * Math.sin(t * Math.PI) * 1.5), add: true }); }
