@@ -34,12 +34,12 @@ export const TIMES = { stalk: 1000, plunge: 850, seek: 950, reveal: 620, surface
 /** From the third roll in a zone on, the coin goes a third faster. */
 const PATIENCE = 2;
 /** What gets a moment of its own on the map. Loot does not: it lies there when everything is over. */
-export const EVENTS = { chance: 1150, hurt: 760, heal: 760, power: 820, clash: 720, lose: 900, double: 860, void: 1000, tame: 1150, gift: 860, safe: 700, unclear: 760, stuck: 600, foresee: 1500, stash: 900, recover: 900, swap: 620, reroll: 760, bait: 1900, cast: 2500, knack: 1300, felled: 1050, solved: 620 };
+export const EVENTS = { chance: 2300, hurt: 760, heal: 760, power: 820, clash: 720, lose: 900, double: 860, void: 1000, tame: 1150, gift: 860, safe: 700, unclear: 760, stuck: 600, foresee: 1500, stash: 900, recover: 900, swap: 620, reroll: 760, bait: 1900, cast: 2500, knack: 1300, felled: 1050, solved: 620 };
 
 /** What shows itself where the coin came down. A special badge that lies there goes back to its corner first. */
 const ON_THE_SPOT = ['chance', 'lose', 'double', 'void', 'felled', 'bait', 'cast'];
-/** A line that got tangled is thrown twice. */
-const TANGLED = 1200;
+/** A line that got tangled is thrown twice, and five potions are more to read than one thing. */
+const longer = ({ again, what }) => (again ? 1200 : what === 'potion' ? 2600 : 0);
 
 /** What you do in a fight. Everything else is on the map. */
 export const isBlow = (choice) => BLOWS.includes(choice);
@@ -119,7 +119,7 @@ export function momentsFor(choice, beats, before, next) {
       if (type === 'heal') now.hearts += beat.n;
       if (type === 'power') now.power += beat.n;
       if (ON_THE_SPOT.includes(type)) over = null;
-      if (type !== 'heal' || beat.n) add('event', { beat }, EVENTS[type] + (beat.again ? TANGLED : 0));
+      if (type !== 'heal' || beat.n) add('event', { beat }, EVENTS[type] + longer(beat));
     }
   }
   return list;

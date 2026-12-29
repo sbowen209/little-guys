@@ -6,7 +6,7 @@
  *   book = { cycle, went, out, rows, heroes, haul, taming, tamed, scars, stash, bonus, past }
  *     went    who has had their run in this cycle, and how it ended: { gil: 'home' }, or 'temple', 'lost', and 'saved': knocked out, but carried home
  *     out     who sits this cycle out
- *     rows    the haul of this cycle, a row for each run: { hero, end, haul, cleared, wins, top }
+ *     rows    the haul of this cycle, a row for each run: { hero, end, haul, cleared, wins, top, isEmpty }. With `isEmpty` that haul is what was lost on the way
  *     heroes  { gil: { level, power, exp } }
  *     haul    everything brought home so far
  *     past    one line for every cycle that is over: { cycle, went, haul, wins, cleared }
@@ -18,6 +18,7 @@
 import { MOST } from '../data/difficulty.js';
 import { HEROES, LEVEL_DIE, expFor, powerAt, topLevel } from '../data/heroes.js';
 import { LEVELS } from '../data/swamp.js';
+import { isEmptyHanded } from './run.js';
 
 export const HERO_IDS = Object.keys(HEROES);
 
@@ -59,7 +60,7 @@ export function record(before, run, roll) {
   const book = structuredClone(during(before, run));
   book.went[run.hero] = run.saved ? 'saved' : run.end;
   book.bonus = run.bonus ?? 0;
-  book.rows.push({ hero: run.hero, end: run.saved ? 'saved' : run.end, haul: run.end === 'lost' && !run.saved ? run.lost ?? {} : run.haul, cleared: run.cleared, wins: run.wins, top: Math.min(LEVELS, run.level) });
+  book.rows.push({ hero: run.hero, end: run.saved ? 'saved' : run.end, isEmpty: isEmptyHanded(run), haul: isEmptyHanded(run) ? run.lost ?? {} : run.haul, cleared: run.cleared, wins: run.wins, top: Math.min(LEVELS, run.level) });
   book.haul = add(book.haul, run.haul);
   const { records } = book;
   records.climbs += 1;
@@ -94,7 +95,7 @@ export function nextCycle(before) {
   if (!isCycleOver(before)) throw new Error('Somebody has not climbed yet.');
   const book = structuredClone(before);
   const lost = Object.keys(book.went).filter((id) => book.went[id] === 'lost');
-  const home = book.rows.filter(({ end }) => end !== 'lost');
+  const home = book.rows.filter(({ end, isEmpty }) => end !== 'lost' && !isEmpty);
   book.past.push({ cycle: book.cycle, went: book.went, haul: home.reduce((sum, { haul }) => add(sum, haul), {}), wins: book.rows.reduce((sum, { wins }) => sum + wins, 0), cleared: book.rows.reduce((sum, { cleared }) => sum + Object.keys(cleared).length, 0) });
   // If all of them were knocked out, nobody would be left to climb: then nobody sits out.
   Object.assign(book, { cycle: book.cycle + 1, went: {}, rows: [], out: lost.length === HERO_IDS.length ? [] : lost });

@@ -6,13 +6,14 @@
 
 import { clamp, ease, mix, span } from './gl.js';
 
-export const THROW = { gather: 300, fly: 900, slow: 430, land: 210, settle: 420 };
+/** Short and low: the owner found the long flight much too showy. */
+export const THROW = { gather: 160, fly: 420, slow: 280, land: 160, settle: 260 };
 export const LANDS_AT = THROW.gather + THROW.fly + THROW.slow;
 export const THROW_MS = LANDS_AT + THROW.land + THROW.settle;
 /** When the special badge of a zone is down on the coin. */
 export const CLAIMS_AT = 480;
 /** Half turns until it lies. Every half turn another side is up. */
-export const TURNS = 13;
+export const TURNS = 7;
 
 /** Which of the three is up after that many half turns: the other two go by before the one that stays. */
 export function faceAt(turn, slot) {
@@ -42,10 +43,10 @@ export function coinAt(t) {
   // Up quickly, hangs, and then falls as something heavy does.
   const rise = ease(0, 0.42, at);
   const fall = clamp((at - 0.62) / 0.38);
-  const high = after ? Math.max(0, 0.10 * Math.sin(span(0, 150, after) * Math.PI)) : 1.55 * rise * (1 - fall ** 2.6) + 0.04;
+  const high = after ? Math.max(0, 0.05 * Math.sin(span(0, 150, after) * Math.PI)) : 0.62 * rise * (1 - fall ** 2.6) + 0.04;
   const way = ease(0, 0.8, at);
   const rock = after ? 0.20 * Math.exp(-after / 150) * (after < 640 ? 1 : 0) : 0;
-  return { way, high, turn, lean: mix(-0.5, 0, ease(0.55, 1, at)), rock, round: after / 38, blur: at < 1 ? clamp((spun(t + 16) - spun(t)) * TURNS * 2.6) : 0, after };
+  return { way, high, turn, lean: mix(-0.22, 0, ease(0.55, 1, at)), rock, round: after / 38, blur: at < 1 ? clamp((spun(t + 16) - spun(t)) * TURNS * 2.6) : 0, after };
 }
 
 /** The special badge at `t` milliseconds, on its way from its corner to the coin: `way` from 0 to 1, and `high` above the ground. It falls as the coin does. */

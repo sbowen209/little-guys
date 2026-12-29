@@ -17,7 +17,8 @@ import { startFight } from '../rules/fight.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
 import { isBlow, momentsFor } from '../ui/moments.js';
 import { cardOf } from '../ui/props.js';
-import { blows, defeat, question, story, victory, whyNotUp } from '../ui/words.js';
+import { blows, defeat, question, rolled, story, supportLeft, victory, whyNotUp } from '../ui/words.js';
+import { ALLIES } from '../data/allies.js';
 import { script } from './script.mjs';
 
 const plain = (line) => {
@@ -85,10 +86,10 @@ test('what a fight was good for, or did to you afterwards, is told as well', () 
   // A Mimic holds two Treasures, and both can be poison.
   const mimic = (hearts) => facing('2A', mimicOn(2), { hearts, badges: { '2A': 'mimic' } }, { kind: 'mimic' });
   const twice = did(mimic(5), 'attack', [200, 90], [500, 1], [6, 1], [2, 1], [6, 1], [2, 1], [6, 5], [200, 1]);
-  assert.deepEqual([twice.next.hearts, victory(twice.last).lines], [3, ['90 beats 1.', 'You walk straight into poison, and it costs you 2 Hearts.']]);
+  assert.deepEqual([twice.next.hearts, victory(twice.last).lines], [3, ['90 beats 1.', 'Poison: a 1 on 1d2.', 'You walk straight into poison, and it costs you 2 Hearts.']]);
   assert.deepEqual(momentsFor('attack', twice.last.beats, twice.last.before, twice.next).filter(({ beat }) => beat?.type === 'hurt').map(({ now }) => now.hearts), [4, 3]);
   const dead = did(mimic(1), 'attack', [200, 90], [500, 1], [6, 1], [2, 1]);
-  assert.deepEqual([dead.next.end, defeat(dead.last)], ['lost', 'Mimic falls. You walk straight into poison, and it costs you a Heart.']);
+  assert.deepEqual([dead.next.end, defeat(dead.last)], ['lost', 'Mimic falls. Poison: a 1 on 1d2. You walk straight into poison, and it costs you a Heart.']);
 });
 
 test('harm that comes twice is told once, with all it cost', () => {
@@ -96,9 +97,27 @@ test('harm that comes twice is told once, with all it cost', () => {
   const passive = (first, second) => story(did(run, 'roll', [3, 2], [2, first], [2, second], [6, 4]).last).lines.filter((line) => line.includes('poison'));
   assert.deepEqual(passive(1, 1), ['The poison in the air costs you 2 Hearts.']);
   assert.deepEqual(passive(2, 1), ['The poison in the air costs you a Heart.']);
-  assert.deepEqual(passive(2, 2), ['The poison in the air passes you by.']);
+  assert.deepEqual(passive(2, 2), ['Poison Swamp: a 2 on 1d2. The poison in the air passes you by.']);
   const { lines } = blows(did({ ...facing('3B', { ...FIGHTS['3B'][0], level: 3 }), fight: startFight({ power: 200, hearts: 5 }, { ...FIGHTS['3B'][0], level: 3 }) }, 'attack', [200, 90], [200, 1], [4, 3], [200, 1], [80, 9], [200, 90], [80, 2], [200, 1], [80, 9]).last);
   assert.ok(lines.includes('The brambles strike back and cost you 2 Hearts.'), lines.join(' '));
+});
+
+test('every die outside a fight says whose it is, what its sides mean, and what came of it', () => {
+  const chance = (why, sides, value, need = 1, more = {}) => rolled({ type: 'chance', why, sides, value, need, ...more }, 'C');
+  assert.deepEqual(chance('passive', 4, 3), { name: 'Toxic Bog', rule: 'Rolling 1d4: a 1 costs you 2 Hearts.', value: 3, isHit: false, verdict: 'The bog lets you pass.' });
+  assert.deepEqual([chance('cultivate', 4, 1).verdict, chance('cultivate', 4, 2).verdict], ['A flower blooms where you stand, and brings a Treasure.', 'No flower this time.']);
+  for (const [why, sides, need, more] of [['find', 2, 1], ['find', 4, 1], ['plants', 2, 1], ['dare', 2, 1], ['dare', 4, 1], ['seed', 6, 4], ['poacher', 20, 8], ['elemental', 20, 4], ['season', 2, 1], ['coin', 2, 1], ['whirl', 2, 1, { what: 'fight' }], ['shell', 4, 1]]) {
+    for (const value of [1, sides]) { const { name, rule, verdict } = chance(why, sides, value, need, more); assert.ok(name); plain(rule); plain(verdict); }
+  }
+});
+
+test('nobody comes along: a support stays at the home base, and says what is left of it', () => {
+  const run = (ally, more = {}) => ({ ...newRun('gil'), ally, ...more });
+  const said = Object.values(ALLIES).map(({ says }) => says).join(' ') + story({ choice: 'belle', beats: [{ type: 'gift', what: 'ally', id: 'belle' }], before: { ...newRun('gil'), ask: { kind: 'ally', who: ['belle'] } } }).lines.join(' ');
+  assert.doesNotMatch(said, /comes? along|goes? with/);
+  assert.match(said, /Belle supports you from the home base\./);
+  assert.match(supportLeft(run('jinney', { potion: 'rage' })), /^You have a potion of Rage\./);
+  assert.deepEqual([supportLeft(run('jinney')), supportLeft(run('belle', { milk: 1 })), supportLeft(run('joyce')), supportLeft(run('joyce', { used: { tell: true } })), supportLeft(run('cherry'))], ['The potion is used up.', 'The bottle is still full.', 'Not used yet.', 'Used in this climb.', null]);
 });
 
 test('every enemy and every item has a picture that exists', () => {

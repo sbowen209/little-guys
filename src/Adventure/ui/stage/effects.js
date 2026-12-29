@@ -260,6 +260,25 @@ export const HERO_EFFECTS = {
     things(each(12, (i, r, q, s) => { const angle = r * 6.28 + p * 11; return { piece: i % 2 ? 'fern_green' : 'rose', flat: true, x: b.x + Math.cos(angle) * to.w * (0.34 + 0.3 * q), y: to.y - to.h * ((s + p * 0.8) % 1) + Math.sin(angle) * 14, w: 13 + 12 * q, turn: angle * 2, tone: [0.7, 0.75, 0.9, much] }; }));
     spot({ x: to.x, y: to.y - 5, w: to.w * 0.7, h: to.h * 0.10, turn: p * 8, color: lit([0.5, 0.7, 1], 0.7 * much), shape: 2, soft: 0.3, add: true });
   },
+  // White Lightning. It gathers over the enemy, and if it is the higher roll it comes down.
+  lightning({ spot }, { p, from, to, hits = true, time = 0 }) {
+    const b = chest(to, 0.5);
+    const top = { x: b.x + to.w * 0.1, y: to.y - to.h * 1.35 };
+    const gathers = inOut(p, 0.3, 0.7) * (hits ? 1 : 0.6);
+    for (let i = 0; i < 6; i += 1) spot({ x: top.x + (chance(i) - 0.5) * to.w * 1.1, y: top.y + (chance(i + 9) - 0.5) * to.h * 0.2, w: to.h * (0.12 + 0.1 * chance(i + 4)), h: to.h * 0.03, turn: (chance(i + 2) - 0.5) * 1.2, color: lit([0.55, 0.72, 1], gathers * (0.5 + 0.5 * Math.sin(time * 21 + i * 2.1))), shape: 4, seed: i, add: true });
+    spot({ ...top, w: to.h * 0.6, h: to.h * 0.26, color: lit([0.3, 0.42, 0.75], gathers * 0.7), add: true });
+    spot({ ...chest(from), w: from.h * 0.42, color: lit([0.35, 0.5, 0.9], gathers * 0.45), add: true });
+    if (!hits) return;
+    // Down, and once more.
+    for (const [at, wide] of [[0.42, 1], [0.56, 0.7]]) {
+      const much = Math.exp(-(((p - at) / 0.045) ** 2));
+      if (much < 0.02) continue;
+      const long = Math.hypot(top.x - b.x, top.y - b.y);
+      const turn = Math.atan2(b.y - top.y, b.x - top.x);
+      for (const [thick, k] of [[0.16, 1], [0.34, 0.45]]) spot({ x: (top.x + b.x) / 2, y: (top.y + b.y) / 2, w: long * 0.56, h: to.h * thick * wide, turn, color: lit([0.72, 0.85, 1], 1.7 * k * much), shape: 4, seed: at * 10, add: true });
+      spot({ ...b, w: to.h * 0.62 * wide, color: lit([0.75, 0.86, 1], 1.2 * much), add: true });
+    }
+  },
   // One arrow, from behind you.
   arrow({ spot }, { p, from, to }) {
     const a = { x: from.x - from.w * 0.42, y: from.y - from.h * 0.42 };

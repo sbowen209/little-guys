@@ -13,7 +13,8 @@ import { FIGHTS } from '../data/swamp.js';
 import { HERO_IDS, chooseDifficulty, isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { fightRound, heroPower, startFight } from '../rules/fight.js';
-import { act, choices, mayAdvance, newRun } from '../rules/run.js';
+import { act, choices, isShamed, mayAdvance, newRun } from '../rules/run.js';
+import { story, whyNotUp } from '../ui/words.js';
 import { script } from './script.mjs';
 
 const step = (run, choice, ...dice) => {
@@ -84,12 +85,30 @@ test('Gil can draw his blade once, before the first blow', () => {
 });
 
 test('Tornado Werewolf: a gale before the first round, and it can end a fight at once', () => {
-  const { fight } = round('tornado_werewolf', HOUND, {}, [4, 1], [200, 90], [165, 1], [165, 2]);
+  // The lightning after it misses here: 1d100 against the roll of the Hound.
+  const { fight } = round('tornado_werewolf', HOUND, {}, [4, 1], [100, 9], [165, 9], [200, 90], [165, 1], [165, 2]);
   assert.deepEqual([fight.enemy.hearts, fight.round], [1, 1]);
   const { fight: over, beats } = round('tornado_werewolf', BUG, {}, [4, 1]);
   assert.deepEqual([over.result, over.hero.hearts], ['won', 5]);
   assert.deepEqual(beats.map(({ type }) => type), ['check', 'lose', 'fall']);
-  assert.equal(round('tornado_werewolf', HOUND, {}, [4, 2], [200, 90], [165, 1], [165, 2]).fight.enemy.hearts, 3);
+  assert.equal(round('tornado_werewolf', HOUND, {}, [4, 2], [100, 9], [165, 9], [200, 90], [165, 1], [165, 2]).fight.enemy.hearts, 3);
+});
+
+test('White Lightning: 1d100 for every level of the Swamp against the roll of the enemy, before every fight', () => {
+  // Higher costs a Heart, and equal does not.
+  const { fight, beats } = round('tornado_werewolf', HOUND, {}, [4, 2], [100, 64], [165, 31], [200, 90], [165, 1], [165, 2]);
+  assert.equal(fight.enemy.hearts, 2);
+  assert.deepEqual(beats.slice(1, 3), [{ type: 'clash', round: 1, hearts: [5, 4], why: 'lightning', mine: { power: 100, value: 64 }, theirs: { power: 165, value: 31 }, lost: false }, { type: 'lose', round: 1, hearts: [5, 3], who: 'enemy', why: 'lightning', n: 1 }]);
+  // The level is where you are, not who comes: on level 5 it is 1d500, and also for what follows a fight.
+  for (const level of [1, 2, 3, 4, 5]) assert.equal(round('tornado_werewolf', BUG, { level }, [4, 2], [100 * level, 1], [130, 1], [200, 90], [130, 1]).fight.enemy.hearts, 1);
+  let { run } = step(at('tornado_werewolf', '1B'), 'roll', [3, 1], [3, 3]);
+  run.fight.enemy.hearts = 1;
+  ({ run } = step(run, 'attack', [4, 2], [100, 50], [130, 9], [4, 1], [50, 5], [3, 1], [3, 1]));
+  assert.deepEqual([run.fight.enemy.name, run.fight.hero.level, run.wins], ['Bog Bug', 1, 1]);
+  assert.equal(step(run, 'attack', [4, 2], [100, 99], [130, 9], [210, 9], [130, 90], [2, 2]).run.fight.enemy.hearts, 1);
+  // Once in a fight, and nobody else has it.
+  assert.equal(round('gil', BUG, {}, [200, 90], [130, 1]).beats.some(({ why }) => why === 'lightning'), false);
+  assert.equal(step(step(at('tornado_werewolf', '4A'), 'roll', [3, 1], [3, 3]).run, 'attack', [4, 2], [400, 1], [220, 9], [210, 9], [220, 5]).run.fight.round, 1);
 });
 
 test('Tornado Werewolf: the whirlwind, once a run, over what is left of a zone', () => {
@@ -145,17 +164,35 @@ test('Shiva goes up only after winning a fight, and is stronger on every level',
   assert.deepEqual([up.run.level, up.run.zone, up.run.power], [2, 'C', 240]);
 });
 
+test('Shiva goes home with nothing where her pride leaves her no way on, and with everything where it does', () => {
+  const haul = { motes: 5, sigil: 1 };
+  const shiva = (more) => at('shiva', '2A', { clear: 'clear', haul, seen: ['2A', '2B', '2C'], won: [1], ...more });
+  // Every zone of the level is known, and no fight won on it.
+  assert.deepEqual([choices(shiva()), isShamed(shiva())], [['home'], true]);
+  const { run, beats } = step(shiva(), 'home');
+  assert.deepEqual([run.end, run.why, run.haul, run.lost, beats.at(-1)], ['home', 'proud', {}, haul, { type: 'end', how: 'home', why: 'proud' }]);
+  assert.match(whyNotUp(shiva()), /no other zone here\. That leaves the way home, with nothing\.$/);
+  // She is not knocked out, so she climbs in the next cycle, and nothing of it reaches the haul.
+  const { book } = record(newBook(), run, () => 1);
+  assert.deepEqual([book.went, book.haul, book.heroes.shiva.exp, standing({ ...book, went: {} }, 'shiva')], [{ shiva: 'home' }, {}, 0, 'ready']);
+  // With a zone left, or a fight won here, she takes it all home. So does everybody else.
+  for (const other of [shiva({ seen: ['2A', '2B'] }), shiva({ won: [1, 2] }), { ...shiva(), hero: 'gil' }]) assert.deepEqual([step(other, 'home').run.haul, step(other, 'home').run.why], [haul, null]);
+  // She hears it in the last zone, while there is a fight to win, and not before.
+  const enter = (seen, won) => { const before = shiva({ seen, won }); const { beats: came } = step(before, 'across', [3 - seen.length, 1]); return story({ choice: 'across', beats: came, before }).lines.some((line) => line.includes('with nothing')); };
+  assert.deepEqual([enter(['2A', '2B'], [1]), enter(['2A'], [1]), enter(['2A', '2B'], [1, 2])], [true, false, false]);
+});
+
 test('EXP makes levels: first the Power the sheet has, then a die', () => {
   const book = { ...newBook(), heroes: { ...newBook().heroes, marinska: { level: 3, power: 194, exp: 8 } } };
-  const run = { ...newRun('marinska'), level: 2, zone: 'A', end: 'home', haul: { exp: 13, motes: 5 }, cleared: { '1A': 'full' }, wins: 2 };
+  const run = { ...newRun('marinska'), level: 2, zone: 'A', end: 'home', haul: { exp: 38, motes: 5 }, cleared: { '1A': 'full' }, wins: 2 };
   const roll = script([10, 7]);
   const { book: after, news } = record(book, run, roll);
   roll.done();
   assert.deepEqual(after.heroes.marinska, { level: 5, power: 205, exp: 1 });
-  assert.deepEqual(news, { exp: 13, levels: [{ level: 4, power: 4 }, { level: 5, power: 7 }] });
-  assert.deepEqual([after.haul, after.went, after.rows.length], [{ exp: 13, motes: 5 }, { marinska: 'home' }, 1]);
+  assert.deepEqual(news, { exp: 38, levels: [{ level: 4, power: 4 }, { level: 5, power: 7 }] });
+  assert.deepEqual([after.haul, after.went, after.rows.length], [{ exp: 38, motes: 5 }, { marinska: 'home' }, 1]);
   assert.equal(newRun('marinska', 5, keptFor(after, 'marinska')).power, 205);
-  for (let level = 1; level < 14; level += 1) assert.ok(expFor(level + 1) >= expFor(level));
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(expFor), [10, 15, 20, 25, 30, 35, 40, 45, 50]);
 });
 
 test('a cycle: one run each, and whoever is knocked out sits out the next one', () => {

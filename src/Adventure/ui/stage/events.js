@@ -125,7 +125,7 @@ export function makeEvents({ spot, things, metal, numbers, side, rim, picture, v
       const id = GIFT[beat.what];
       const m = ease(0, 0.4, p);
       if (beat.what === 'potion') show({ art: ['item', `potion_${beat.id}`], size: 104 }, { x: mix(land.x, hero.x, ease(0.55, 1, p) * 0.8), y: mix(land.y, hero.y - hero.h * 0.5, ease(0.55, 1, p) * 0.8) }, m, time, 1 - 0.5 * ease(0.6, 1, p));
-      else if (beat.what === 'ally') show({ art: ['folk', beat.id], size: 120, stands: true }, { x: mix(land.x, hero.x - 60, ease(0.3, 1, p)), y: mix(land.y, hero.y - 44, ease(0.3, 1, p)) }, 1, time);
+      else if (beat.what === 'ally') show({ art: ['folk', beat.id], size: 150, stands: true }, land, ease(0, 0.25, p) * (1 - ease(0.8, 1, p)), time);
       else if (id) show({ art: ['badge', id], size: 116 }, { x: mix(land.x, hero.x, ease(0.55, 1, p) * 0.8), y: mix(land.y, hero.y - hero.h * 0.5, ease(0.55, 1, p) * 0.8) }, m, time, 1 - 0.5 * ease(0.6, 1, p));
       else if (beat.what === 'toxicNext') EFFECTS.toxic(tools, { p, from: you, to: you, time });
       else { const g = Math.sin(Math.PI * p); spot({ x: hero.x, y: hero.y - hero.h * 0.5, w: hero.h * 0.85, color: [0.9 * g, 0.8 * g, 0.4 * g], add: true }); }

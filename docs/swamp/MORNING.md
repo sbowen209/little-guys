@@ -19,13 +19,18 @@ Everything in the brief is built, and the bug hunt is done, and the friend's she
 - A climb that was stored before goes on as it was, and does not get the badge of its zone a second time.
 - A small bug went with it: if a badge won the last of the three rolls for you, the page said you had rolled something twice, instead of "full clear".
 
+## Built after your answers, 29 December
+
+**Not online yet.** White Lightning, the new XP costs, Catastrophe takes the haul, and Shiva goes home with nothing if she won no fight on a level and has no zone left there. She is warned when she enters the last one.
+And the easy ones from your notes: fights take more than twice as long and nobody sways, the coin is quicker and lower, only whoever is done is dark on the front page, every die outside a fight says what it is for and what it was, and supports stay at the home base, with a button that says what they do.
+
 ## Shiva turns red
 
 **Not online yet either.** Once her second life is used, she is the red Shiva from your friend's Roll20 pages. She changes in the flash as she gets up, and stays red until that climb is over: in the fight, on the map, in later fights and at the end. The next climb begins with the golden one. No rule changed.
 
 ## Your notes for the big redesign
 
-They are in `REDESIGN.md`. Nothing in it is built. What to go through with your friend, one by one: `ROLL20-DIFFERENCES.md`.
+They are in `REDESIGN.md`, together with your friend's list, which goes screen by screen. What to go through with your friend, one by one: `ROLL20-DIFFERENCES.md`.
 
 ## The bug hunt and the sheet, 29 December
 
@@ -112,7 +117,7 @@ What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.m
   - Potions and milk can be used once, and you see them beside your name. A fish that got away is gone, but the Bramble Terror remembers what you took from it.
 - **Heroes** (all in `data/heroes.js` or `rules/`):
   - They start at the level and Power of the sheet, not fresh.
-  - **What a level costs was a guess**: 10 EXP up to level 7, then 20, then 25. You have answered it, and it should be 10, 15, 20 and so on: `ROLL20-DIFFERENCES.md`. Not built yet. A new level brings 1d10 Power, once the sheet has no number for it.
+  - **What a level costs was a guess**: 10 EXP up to level 7, then 20, then 25. You have answered it: 10, 15, 20 and so on (`ROLL20-DIFFERENCES.md`). A new level brings 1d10 Power, once the sheet has no number for it.
   - Gil's Cultivation Roll works 1 time in 4. The sheet does not say how likely it is.
   - Shiva's second life works once a run. She cannot go up without a fight won on that level, so sometimes she can only go home.
   - Marinska can pay a Heart to roll again, as often as she likes, but never her last one.
@@ -126,5 +131,5 @@ What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.m
 
 ## What did not work
 
-- **White Lightning** (Tornado Werewolf) does nothing yet. You have answered how strong it is, 1d100 for every level: `REDESIGN.md`, point 15.
+- **White Lightning** (Tornado Werewolf) did nothing at first. Since your answer it works: 1d100 for every level.
 

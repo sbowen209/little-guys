@@ -21,8 +21,8 @@ import { Clash, War } from './War.jsx';
 import { aloud, blows, shortName } from './words.js';
 
 /** The breath between two rounds. */
-const BREATH = 340;
-const HERO_CUTS = { last_stand: 'Last Stand', second_life: 'Second Life', rage_potion: 'Rage' };
+const BREATH = 1000;
+const HERO_CUTS = { lightning: 'White Lightning', last_stand: 'Last Stand', second_life: 'Second Life', rage_potion: 'Rage' };
 /** What you can do before the first blow, besides waiting for it. */
 const FIRST = { bloom: ['Draw the blade', 'green', 'Blade'], rage: ['Drink Rage', 'violet', 'Rage'] };
 /** An ability has one name, whichever of its dice is rolling. */

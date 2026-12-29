@@ -29,11 +29,11 @@
  *     as      the zone whose enemies and finds this one has, if not its own
  *     beaten  how many of each enemy: { 'Bog Bug': 2 }
  *     difficulty  0 to 6, see data/difficulty.js
- *     ally    who goes along, see data/allies.js
+ *     ally    who supports you from the home base, see data/allies.js
  *     badges  the special badges you know of: { '2A': 'sigil' }. null if this run has none, as in most tests
  *     spent   the zone whose badge has had its turn already. Only in runs from before 29 December 2026, when it went off as you came in: see save/mend.js
  *     ask     a question that waits for an answer: { kind, ... }
- *     end     null, 'temple', 'home' or 'lost', and `why` if you did not choose it: 'detour' or 'catastrophe'. A lost run has lost its haul, and keeps it in `lost` to show it
+ *     end     null, 'temple', 'home' or 'lost', and `why` if there is more to say: 'detour', 'catastrophe' or 'proud'. A lost run has lost its haul, and keeps it in `lost` to show it. So has one that comes home with nothing: see EMPTY
  *     undo    { choice, run }, how it was before the last roll, if you can roll it again
  *     potion, milk   what an ally gave you, until you use it. `bound` is the zone that somebody told you comes next
  *     found   the Treasure you rolled for last: { place, at, run }, with the run as it was before it, for whoever can change it
@@ -156,6 +156,12 @@ const canSacrifice = (run) => Boolean(run.undo) && has(run.hero, 'sacrifice') &&
 export const isTempleOpen = (run) => !needsAFight(run.difficulty) || run.won.some((level) => level >= 4);
 /** Shiva does not walk away from a level without a fight won. */
 export const mayAdvance = (run) => (run.level === 0 || !has(run.hero, 'proud') || run.won.includes(run.level)) && (levelAbove(run) < TEMPLE || isTempleOpen(run));
+/** Home, but with nothing: a Catastrophe, and Shiva where her pride leaves her no way on (the owner, 29 December 2026). They are not knocked out. */
+export const EMPTY = ['catastrophe', 'proud'];
+/** Whether everything that was found is gone. */
+export const isEmptyHanded = (run) => EMPTY.includes(run.why) || (run.end === 'lost' && !run.saved);
+/** No fight won on this level, no zone left to win one in: then the only way is home. */
+export const isShamed = (run) => run.level > 0 && Boolean(run.clear) && has(run.hero, 'proud') && !run.won.includes(run.level) && !unseen(run).length;
 /** Nobody has been on this level yet. A badge can lead you back to one you know. */
 const isNewLevel = (run, level) => !run.seen.some((id) => id[0] === String(level));
 
@@ -220,6 +226,7 @@ export function act(before, choice, dice) {
     run.fight = null;
     run.ask = null;
     run.slot = null;
+    if (EMPTY.includes(why)) { run.lost = run.haul; run.haul = {}; }
     if (how === 'lost') {
       const all = { ...run.haul };
       // Whoever has a doctor along loses a stack for every level below, and no more.
@@ -280,7 +287,7 @@ export function act(before, choice, dice) {
     const badge = badgeNow(run);
     const enemy = { ...one, power: one.power + (badge.enemy?.power ?? 0) + extraPower(run.difficulty), hearts: one.hearts + (badge.enemy?.hearts ?? 0) };
     run.fight = {
-      ...startFight({ id: run.hero, power: run.power + (run.vaccine && enemy.viralphage ? 50 : 0) + (badge.power ?? 0), hearts: run.hearts, full: run.full, toxic: toxic || (run.toxicNext && !run.immune), immune: run.immune, shell: run.shell, risen: run.used.rise }, enemy),
+      ...startFight({ id: run.hero, level: run.level, power: run.power + (run.vaccine && enemy.viralphage ? 50 : 0) + (badge.power ?? 0), hearts: run.hearts, full: run.full, toxic: toxic || (run.toxicNext && !run.immune), immune: run.immune, shell: run.shell, risen: run.used.rise }, enemy),
       then,
     };
     run.toxicNext = false;
@@ -353,7 +360,7 @@ export function act(before, choice, dice) {
   else if (run.ask) { events.answer(choice); settle(); } else if (choice === 'roll') rollZone();
   else if (choice === 'across') enter(run.level);
   else if (choice === 'advance') enter(levelAbove(run));
-  else if (choice === 'home') finish('home');
+  else if (choice === 'home') finish('home', isShamed(run) ? 'proud' : undefined);
   else if (choice === 'whirl') {
     run.used.whirl = true;
     run.slots.forEach((what, slot) => { if (!run.done.includes(slot) && events.chance(2, 'whirl', 1, { slot, what })) run.done.push(slot); });

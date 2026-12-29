@@ -65,7 +65,7 @@ Each step ended with something the owner can open and try.
 2. **Done: the board and the climb.** The 17 maps, the badges, the dice, moving through the levels, going home, the temple.
 3. **Done: the fight.** The full fight screen, every enemy, every ability shown and explained.
 4. **Done: Explore and Treasure.** All 90 results of each, the zone passives, poison and toxic, traders, taming, seeds, the Final Treasure. A real choice where the sheet has one.
-5. **Done: the five heroes and cycles.** Their 4.0 passives, levels and Power, who is knocked out, and the haul of a whole cycle in rows. White Lightning is the one passive that does nothing yet (question 6).
+5. **Done: the five heroes and cycles.** Their 4.0 passives, levels and Power, who is knocked out, and the haul of a whole cycle in rows. White Lightning works since the owner's answer to question 6.
 6. **Done: the 27 special badges.** One lies on every level, and takes the place of the roll of its colour, as the owner said on 29 December. What each does there is mostly a guess. The Sphinx came with them, and the Mimic, which is the sheet's.
 7. **Done, after the sheet: allies and fishing.** Three of his ten allies offer to come along, and one does. The fishing hole has his eight fish. The first version was a guess: his tabs Allies and Fishing had been missed.
 8. **Done: difficulty, the record book, the menu.** You choose any difficulty that is open beside Climb, and reaching the temple at the highest one opens the next. The record book is on the front page.
@@ -133,19 +133,19 @@ How often each hero wins each fight, with their own passives: `ODDS.md`. It was 
 
 ## Questions for the owner and their friend
 
-The step in brackets is where the answer belongs. **All but the second half of question 1 have been answered** (the owner, 29 December). What the answers change is not built yet: `REDESIGN.md`, points 15 to 20. The questions about single lines of the sheet, 14 more, are in `SHEET-CHECK.md`.
+The step in brackets is where the answer belongs. **All but the second half of question 1 have been answered** (the owner, 29 December). What the answers changed is built, but for the Hearts of question 8: `REDESIGN.md`, part 5. The questions about single lines of the sheet, 14 more, are in `SHEET-CHECK.md`.
 
 1. **What do the 27 special badges do?** (6) They are on Roll20 but not in the sheet. One sits on each level of the board, so I think they are its
    "Affixes": 9 red, 9 blue and 9 green. **When they count is answered** (the owner, 29 December): see "The special badges" below. What each of them does is still my guess.
 2. **Do heroes start fresh or where they are now?** (5) The sheet has Gil at level 9 with 244 Power, Shiva at 7, Crocagator and Tornado Werewolf at 5, Marinska at 4.
    **Answered: where they are now.** That is what the game does.
 3. **How does a hero level up?** (5) The sheet gives EXP and shows Power going up by 1 to 10 a level, but not the cost of a level. Roll20 shows bars such as 9/25.
-   **Answered: each level costs more than the one before.** By 5, as Roll20 and the sheet show: `ROLL20-DIFFERENCES.md`, part 3. The game still has my first guess: 10 EXP up to level 7, then 20, then 25.
+   **Answered: each level costs more than the one before.** By 5, as Roll20 and the sheet show: `ROLL20-DIFFERENCES.md`, part 3. Built.
 4. **One save for both of you, or one each?** (5) **Answered: one shared save, as in the Squad Battler, but not to be set up yet.** For now it is one on each device.
 5. **Fight 6d80 Bramble Bushes**: do six bushes roll 1d80 each against you, one after another, a Heart for each you lose? (4) **Answered: yes.**
 6. **White Lightning in the Swamp**: what does Tornado Werewolf's enemy have to take? (5) The sheet explains it only for the Plains.
-   **Answered (the owner, 29 December):** 1d100 for every level, against the enemy's roll. Not built yet: `REDESIGN.md`, point 15.
-7. **Catastrophe - End Run** on level 5: do you keep the haul? (4) **Answered: no.** The game still lets you keep it.
+   **Answered (the owner, 29 December):** 1d100 for every level, against the enemy's roll. Built.
+7. **Catastrophe - End Run** on level 5: do you keep the haul? (4) **Answered: no.** Built.
 8. **Hearts that differ**: Scourge Strand on level 5 has 4 in the sheet and 3 on Roll20. (1) **Answered: where they differ, assume Roll20 is right.** The owner asks the friend about each one first: `ROLL20-DIFFERENCES.md`. The game still has 4.
 9. **Answered: the friend is fine with their art being public** (the owner, 29 December). (2) Still open: some of it looks like official art from other games, such as Venusaur as the Veggiesaur.
 

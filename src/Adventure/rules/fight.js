@@ -9,7 +9,7 @@
  *   - If both fall at once, you are knocked out.
  *
  *   fight = { hero, enemy, round, withered, vulnerable, calls, result }
- *     hero        { power, hearts, toxic, weakened }    weakened: Power lost for this fight only
+ *     hero        { power, hearts, toxic, weakened, level }    weakened: Power lost for this fight only. level: of the Swamp, for White Lightning
  *     withered    Power lost for the rest of the cycle
  *     vulnerable  the next harm outside a fight costs 1 more Heart
  *     calls       'level1' or 'viralphage': another fight follows a win. rules/encounters.js finds it
@@ -18,7 +18,7 @@
  *   beat = { type, round, hearts: [yours, the enemy's], ...what happened }
  *     attack   { mine: {power, rolls, value}, theirs: {...}, winner: 'hero' | 'enemy' | null, heavy }   null is a tie
  *     check    { why, sides, rolls, hits }     dice that decide a chance. Each 1 is a hit
- *     clash    { why, mine: {power, value}, theirs: {power, value}, lost }     brambles, and Hearts that try to come back
+ *     clash    { why, mine: {power, value}, theirs: {power, value}, lost }     brambles, Hearts that try to come back, and White Lightning, which is `mine`
  *     lose     { who, why, n }
  *     gain     { who, why, n }
  *     weaken   { why, power }                  you lose Power
@@ -40,6 +40,8 @@ const CHAOS = 8;
 export const LAST_STAND = 50;
 const THORNS = 4;
 const SECOND_LIFE = { hearts: 3, power: 30 };
+/** White Lightning is a die with so many sides for every level: 1d100 on level 1, 1d500 on level 5 (the owner, 29 December 2026). */
+export const LIGHTNING = 100;
 
 export const heroPower = ({ hero, withered }) => Math.max(1, hero.power - hero.weakened - withered + (hero.hearts === 1 && has(hero.id, 'last_stand') ? LAST_STAND : 0));
 export const enemyPower = ({ enemy }) => enemy.power + (enemy.ability.id === 'rage' && enemy.hearts === 1 ? enemy.ability.power : 0);
@@ -47,7 +49,7 @@ export const enemyPower = ({ enemy }) => enemy.power + (enemy.ability.id === 'ra
 /** `hero` is { power, hearts, full?, toxic?, immune? }, `enemy` a fight from data/swamp.js. Immune is to poison and toxic. */
 export function startFight(hero, enemy) {
   return {
-    hero: { id: hero.id ?? null, power: hero.power, hearts: hero.hearts, full: hero.full ?? hero.hearts, toxic: Boolean(hero.toxic), immune: Boolean(hero.immune), shell: Boolean(hero.shell), risen: Boolean(hero.risen), weakened: 0 },
+    hero: { id: hero.id ?? null, power: hero.power, hearts: hero.hearts, full: hero.full ?? hero.hearts, toxic: Boolean(hero.toxic), immune: Boolean(hero.immune), shell: Boolean(hero.shell), risen: Boolean(hero.risen), weakened: 0, level: hero.level ?? enemy.level ?? 1 },
     enemy: { ...enemy, full: enemy.hearts, rose: false },
     round: 0,
     withered: 0,
@@ -188,9 +190,17 @@ function play(fight, roll, tell, blade = null) {
     isOver();
     return fight;
   }
-  if (fight.round === 1 && has(hero.id, 'gale') && check('gale', QUARTER)) {
-    lose('enemy', 'gale', 2);
-    if (!enemy.hearts) { enemyFalls(); if (isOver()) return fight; }
+  /** Before the first blow. True if that was the end of it. */
+  const strike = (why, n) => { lose('enemy', why, n); if (enemy.hearts) return false; enemyFalls(); return isOver(); };
+  if (fight.round === 1 && has(hero.id, 'gale') && check('gale', QUARTER) && strike('gale', 2)) return fight;
+  if (fight.round === 1 && has(hero.id, 'lightning')) {
+    const sides = LIGHTNING * (hero.level ?? enemy.level ?? 1);
+    const against = enemyPower(fight);
+    const [mine, theirs] = [{ power: sides, value: roll(sides) }, { power: against, value: roll(against) }];
+    // Like everything that strikes an enemy it has to be higher. The sheet has 1 dmg for it, on the Plains.
+    const lost = mine.value <= theirs.value;
+    beat('clash', { why: 'lightning', mine, theirs, lost });
+    if (!lost && strike('lightning', 1)) return fight;
   }
 
   let hit = attack();

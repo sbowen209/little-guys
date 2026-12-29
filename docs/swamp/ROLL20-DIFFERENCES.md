@@ -34,9 +34,8 @@ On Roll20 the heroes' bars show the same steps, at different times: /10, /15, /2
 | From level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
 | EXP for the next | 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 50 |
-| In the game now | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 20 | 20 |
 
-The steps are certain. That level 1 is the one that costs 10 is what I make of it: no picture shows a level and a bar together.
+The game has these costs since 29 December. The steps are certain. That level 1 is the one that costs 10 is what I make of it: no picture shows a level and a bar together.
 
 **To ask:**
 - Is Shiva on her way to 40? If so, the whole table is right. That she is at level 7 is confirmed by the owner (29 December), so only the 40 is open.

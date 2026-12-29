@@ -24,15 +24,14 @@ import { has } from '../data/heroes.js';
 import { LAST_STAND, enemyPower, heroPower } from '../rules/fight.js';
 import { blow, missed, shortName } from './words.js';
 
+/** How long it takes to read what happens. The owner found 1x much too fast, so everything lasts so much longer than its number below. */
+const CALM = 1.7;
 const TIMES = {
   spin: 560, land: 430, verdict: 640, grind: 420, strike: 860, cut: 1150, tie: 760, hit: 560, dice: 690, die: 45, hurt: 700, gain: 800, weaken: 760, afflict: 880,
-  brambles: 560, clash: 700, heart: 520, fall: 720, out: 1500, loot: 880, meet: 900, shell: 760, revive: 1500, stand: 1000, bloom: 1150,
+  brambles: 560, clash: 700, lightning: 1500, heart: 520, fall: 720, out: 1500, loot: 880, meet: 900, shell: 760, revive: 1500, stand: 1000, bloom: 1150,
 };
 /** So near to each other that the two rolls grind before one gives way. */
 const CLOSE = 5;
-/** After two rounds you know what is coming, and it goes a little faster. */
-const CALM_ROUNDS = 2;
-const BRISK = 0.82;
 
 /** What the plates say when nothing is moving. */
 export const standing = (fight) => ({
@@ -43,7 +42,6 @@ export const standing = (fight) => ({
 export function scenesFor(beats, fight) {
   const { ability } = fight.enemy;
   const name = shortName(fight.enemy.name);
-  const pace = fight.round < CALM_ROUNDS ? 1 : BRISK;
   const goesOn = beats.some(({ type }) => type === 'meet');
   const now = standing(fight);
   const scenes = [];
@@ -52,7 +50,7 @@ export function scenesFor(beats, fight) {
 
   const add = (type, ms, { say, ...more } = {}) => {
     said = say ?? said;
-    scenes.push({ i: scenes.length, type, ms: Math.round(ms * pace), now: { ...now }, roll, say: said, ...more });
+    scenes.push({ i: scenes.length, type, ms: Math.round(ms * CALM), now: { ...now }, roll, say: said, ...more });
   };
 
   /** Gil has more Power at his last Heart, and no longer once he has two again. */
@@ -110,7 +108,7 @@ export function scenesFor(beats, fight) {
     if (beat.type === 'bloom') add('bloom', TIMES.bloom, { why: 'bloom', value: beat.value, hits: beat.hits, say });
     if (beat.type === 'revive') { now.mine = beat.n; now.power += beat.power; now.risen = true; add('revive', TIMES.revive, { cut: 'second_life', why: 'second_life', n: beat.n, say }); }
     if (beat.type === 'brambles') add('brambles', TIMES.brambles, { why: 'brambles', count: beat.count, say });
-    if (beat.type === 'clash') add('clash', beat.why === 'rise' ? TIMES.heart : TIMES.clash, { why: beat.why, mine: beat.mine, theirs: beat.theirs, lost: beat.lost, say });
+    if (beat.type === 'clash') add('clash', beat.why === 'rise' ? TIMES.heart : TIMES[beat.why] ?? TIMES.clash, { cut: beat.why === 'lightning' ? 'lightning' : undefined, why: beat.why, mine: beat.mine, theirs: beat.theirs, lost: beat.lost, say });
     if (beat.type === 'fall') {
       now.down = beat.who === 'enemy';
       const breath = beat.who === 'enemy' && ability.id === 'last_breath';

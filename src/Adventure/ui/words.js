@@ -11,7 +11,7 @@ import { BADGES } from '../data/badges.js';
 import { FINDS, PASSIVES } from '../data/finds.js';
 import { fishOf } from '../data/fish.js';
 import { amount } from '../data/items.js';
-import { ZONE_NAMES } from '../data/swamp.js';
+import { ZONES, ZONE_NAMES } from '../data/swamp.js';
 import { HEROES, has } from '../data/heroes.js';
 import { KINDS, TEMPLE, choices, levelAbove, mayAdvance, unseen } from '../rules/run.js';
 
@@ -47,7 +47,7 @@ export function blow(beat, name) {
     case 'lose':
       if (beat.item) return `${amount(beat.item, beat.n)} ${beat.n === 1 ? 'is' : 'are'} gone.`;
       if (beat.who === 'hero') return costsYou[beat.why](beat.n);
-      return `${{ gale: `The gale costs ${name} `, bloom: `The thorns cost ${name} ` }[beat.why] ?? `${name} loses `}${hearts(beat.n)}.`;
+      return `${{ gale: `The gale costs ${name} `, bloom: `The thorns cost ${name} `, lightning: `The lightning costs ${name} ` }[beat.why] ?? `${name} loses `}${hearts(beat.n)}.`;
     case 'gain': return beat.who === 'hero' ? 'You drink it in, and get a Heart back.' : helpsIt[beat.why](beat.n, name);
     case 'strong': return `You drink it down: ${beat.power} more Power for this fight.`;
     case 'shell': return 'Your shell takes the blow, and breaks.';
@@ -58,6 +58,7 @@ export function blow(beat, name) {
     case 'afflict': return beat.why === 'toxic' ? 'You are Toxic now.' : 'You are Vulnerable now.';
     case 'clash': {
       const [mine, theirs] = [beat.mine.value, beat.theirs.value];
+      if (beat.why === 'lightning') return beat.lost ? `White Lightning: your ${mine} does not beat its ${theirs}.` : `White Lightning: your ${mine} beats its ${theirs}.`;
       if (beat.why === 'rise') return beat.lost ? `${theirs} beats your ${mine}: a Heart comes back.` : `Your ${mine} holds against ${theirs}: that Heart stays down.`;
       return beat.lost ? `The bramble's ${theirs} beats your ${mine}.` : `Your ${mine} cuts down a bramble with ${theirs}.`;
     }
@@ -94,7 +95,7 @@ const aftermath = (beat, zone) => (beat.type === 'find' ? saysOf(beat) : happeni
 /** One round of a fight. `attack` is the roll that counted. */
 export function blows({ beats, before }) {
   const name = shortName(before.fight.enemy.name);
-  const lines = once(folded(beats).filter(({ type }) => type !== 'clash').map((beat) => blow(beat, name) ?? (isAfter(beat) ? aftermath(beat, before.zone) : null)).filter(Boolean));
+  const lines = once(folded(beats).filter(({ type, why }) => type !== 'clash' || why === 'lightning').map((beat) => blow(beat, name) ?? (isAfter(beat) ? aftermath(beat, before.zone) : null)).filter(Boolean));
   return { attack: beats.findLast(({ type }) => type === 'attack') ?? null, lines, loot: sum(beats) };
 }
 
@@ -120,16 +121,43 @@ export function defeat(last) {
 export function whyNotUp(run) {
   if (!run.clear || run.end || mayAdvance(run)) return null;
   const isLast = !unseen(run).length;
-  if (has(run.hero, 'proud') && !run.won.includes(run.level)) return `${HEROES[run.hero].name} does not go up without winning a fight on this level.${isLast ? ' And there is no other zone here.' : ''}`;
+  if (has(run.hero, 'proud') && !run.won.includes(run.level)) return `${HEROES[run.hero].name} does not go up without winning a fight on this level${isLast ? ', and there is no other zone here. That leaves the way home, with nothing.' : '.'}`;
   return levelAbove(run) === TEMPLE ? `The temple is shut. It opens after a fight won on level 4 or 5${isLast ? ', and there is no other zone here.' : '.'}` : null;
 }
 
 /** For people who listen instead of look. */
 export const aloud = ({ title, lines }) => [/[.!?]$/.test(title) ? title : `${title}.`, ...lines].join(' ');
 
-const PASSIVE_LINES = {
-  A: { hit: 'The poison in the air costs you ', miss: 'The poison in the air passes you by.' },
-  C: { hit: 'The bog costs you ', miss: 'The bog lets you pass.' },
+const PASSIVE_HARM = { A: 'The poison in the air costs you ', C: 'The bog costs you ' };
+const costs = (sides) => (sides === 2 ? 'a 1 costs you a Heart' : 'a 1 costs you 2 Hearts');
+/** Every die outside a fight: whose it is, what its sides mean, and what is said if it comes up and if it does not. Coins are dice with two sides. */
+const ROLLS = {
+  A: () => [PASSIVES.A.name, 'a 1 costs you a Heart', 'The poison gets you.', 'The poison in the air passes you by.'],
+  B: () => [PASSIVES.B.name, 'a 1 gives you a Heart', 'It is calm here.', 'No rest for you this time.'],
+  C: () => [PASSIVES.C.name, 'a 1 costs you 2 Hearts', 'The bog gets you.', 'The bog lets you pass.'],
+  find: ({ sides }) => ['Poison', costs(sides), 'It gets you.', 'You walk into it, but shake it off.'],
+  plants: () => ['Toxic plant', 'a 1 costs you a Heart, a 2 gives you one', 'That one was poison.', 'That one was sweet.'],
+  dare: ({ sides }) => [sides === 2 ? 'Poison Swamp' : 'Toxic Swamp', costs(sides), 'It burns.', 'This time it does not burn.'],
+  seed: () => ['Swamp Seed', 'a 5 or 6 gets the seed, anything lower costs you 2 Hearts', 'The mud bites back.', 'You have it.'],
+  poacher: ({ need }) => ['Bandit outpost', `${need} or less, and a Poacher comes back`, 'Somebody is home.', 'Nobody comes back yet.'],
+  elemental: ({ need }) => ['Mote City', `${need} or less, and an Entropy Elemental comes`, 'Something minds.', 'Nothing minds yet.'],
+  season: () => ['Doubling season', 'with a 1 it is gone, with a 2 it doubles', 'It is gone.', 'It doubles.'],
+  coin: () => ['50/50 Combat', 'with a 1 your enemy falls, a 2 costs you 2 Hearts', 'It falls.', 'It gets away.'],
+  cultivate: () => ['Cultivation', 'with a 1 a flower blooms, and brings a Treasure', 'A flower blooms where you stand, and brings a Treasure.', 'No flower this time.'],
+  whirl: ({ what }) => [`Whirlwind: ${WHAT[what]}`, 'with a 1 it is done', 'Done.', 'It stays.'],
+  shell: () => ['Shell armor', 'with a 1 your shell grows back', 'It grows back.', 'It does not grow back yet.'],
+};
+/** One of those dice, in words, for while it rolls: { name, rule, value, isHit, verdict }. */
+export function rolled(beat, zone) {
+  const [name, rule, hit, miss] = ROLLS[beat.why === 'passive' ? zone : beat.why](beat);
+  const isHit = beat.value <= beat.need;
+  return { name, rule: `Rolling 1d${beat.sides}: ${rule}.`, value: beat.value, isHit, verdict: isHit ? hit : miss };
+}
+/** And once it lies there. What a harm costs has a line of its own, and so has what a coin or the wind did. */
+const lay = (beat, zone) => {
+  const { name, value, isHit, verdict } = rolled(beat, zone);
+  if (beat.why === 'whirl') return null;
+  return `${name}: a ${value} on 1d${beat.sides}.${isHit && beat.why !== 'cultivate' ? '' : ` ${verdict}`}`;
 };
 const HARM = {
   find: 'You walk straight into poison, and it costs you ',
@@ -140,7 +168,6 @@ const HARM = {
   coin: 'The coin falls against you, and it costs you ',
   riddle: 'Wrong. The Sphinx strikes once, and it costs you ',
 };
-const ESCAPES = { cultivate: null, whirl: null, shell: null, coin: null, find: 'You walk into poison, but shake it off.', plants: null, dare: 'This time it does not burn.', poacher: 'Nobody comes back yet.', elemental: 'Nothing minds yet.', season: null, seed: null };
 const GIFTS = {
   luck: () => 'You can roll once more whenever you like, but never to get out of a fight.',
   nextTreasure: () => null,
@@ -152,8 +179,9 @@ const GIFTS = {
   wax: ({ n }) => `It adds ${n} the next time you fish.`,
   mustFight: () => 'You are rested. The next roll is a Fight.',
   prize: () => 'The temple keeps one prize more for you.',
-  bloom: () => 'A flower opens where you stand.',
-  ally: ({ id }) => `${ALLIES[id].name} comes along.`,
+  // The die said it already.
+  bloom: () => null,
+  ally: ({ id }) => `${ALLIES[id].name} supports you from the home base.`,
   potion: ({ id }) => `A potion of ${POTIONS[id].name}. ${POTIONS[id].says}`,
   shell: () => 'Your shell has grown back.',
 };
@@ -176,17 +204,14 @@ export function happening(beat, zone) {
   const { type, why, n } = beat;
   const passive = why === 'passive';
   switch (type) {
-    case 'chance': {
-      if (beat.value <= beat.need) return null;
-      return passive ? PASSIVE_LINES[zone]?.miss ?? null : ESCAPES[why] ?? null;
-    }
+    case 'chance': return lay(beat, zone);
     case 'hurt': {
       if (why === 'bush') return null;
       const worse = beat.vulnerable ? ' Being Vulnerable made it worse.' : '';
-      return `${passive ? PASSIVE_LINES[zone].hit : HARM[why]}${hearts(n)}.${worse}`;
+      return `${passive ? PASSIVE_HARM[zone] : HARM[why]}${hearts(n)}.${worse}`;
     }
     case 'heal': {
-      if (why === 'plants') return 'That one was sweet. You get a Heart.';
+      if (why === 'plants') return 'You get a Heart.';
       if (why === 'badge') return `You get ${hearts(n)}.`;
       if (why === 'milk') return `Cold, and a little sweet. You get ${hearts(n)} back.`;
       if (why === 'home_water') return n ? `Home water. You get ${hearts(n)} back.` : 'Home water. Your Hearts were full.';
@@ -272,7 +297,11 @@ export function story({ choice, beats: all, before: was }) {
     const odd = entered.as ? ['Something is wrong here. This is no place for this level.'] : entered.slots?.some((what, i) => what !== ['fight', 'explore', 'treasure'][i]) ? [`Three rolls here: ${and(entered.slots.map((what) => WHAT[what]))}.`] : [];
     const met = beats.find(({ type }) => type === 'meet');
     if (met) return { cry: true, title: `${shortName(met.enemy)} attacks!`, lines: [], loot: [] };
-    return { place: true, title: `${ZONE_NAMES[entered.zone]}, level ${entered.level}`, lines: once([...carried, ...(odd.length ? odd : [PASSIVES[entered.zone].says]), ...(entered.known ? [`You know what comes: ${entered.known.map((what) => WHAT[what]).join(', then ')}.`] : []), ...beats.slice(beats.indexOf(entered) + 1).filter(({ type }) => type !== 'chance' && type !== 'find').map((beat) => happening(beat, entered.zone)).filter(Boolean)]), loot: sum(beats) };
+    // Whoever may be sent home with nothing hears it while there is still a fight to win.
+    const known = [...before.seen, ...beats.filter(({ type }) => type === 'enter').map(({ level, zone }) => `${level}${zone}`)];
+    const isLastChance = has(before.hero, 'proud') && !before.won.includes(entered.level) && ZONES.every((zone) => known.includes(`${entered.level}${zone}`));
+    const warning = isLastChance ? [`The last zone of this level, and ${HEROES[before.hero].name} has won no fight on it. Without one it is home, with nothing.`] : [];
+    return { place: true, title: `${ZONE_NAMES[entered.zone]}, level ${entered.level}`, lines: once([...carried, ...(odd.length ? odd : [PASSIVES[entered.zone].says]), ...(entered.known ? [`You know what comes: ${entered.known.map((what) => WHAT[what]).join(', then ')}.`] : []), ...beats.slice(beats.indexOf(entered) + 1).filter(({ type }) => type !== 'find').map((beat) => happening(beat, entered.zone)).filter(Boolean), ...warning]), loot: sum(beats) };
   }
   const { zone } = before;
   const land = beats.find(({ type }) => type === 'land');
@@ -298,13 +327,23 @@ export function story({ choice, beats: all, before: was }) {
   return { badge: land?.what, title, lines: once(lines), loot };
 }
 
+/** What your support still has for you, or null if there is nothing to keep count of. */
+export function supportLeft({ ally, used, potion, milk }) {
+  const it = ALLIES[ally];
+  if (it.potion) return potion ? `You have a potion of ${POTIONS[potion].name}. ${POTIONS[potion].says}` : 'The potion is used up.';
+  if (it.milk) return milk ? 'The bottle is still full.' : 'The bottle is empty.';
+  if (it.steer) return `${used.knack ? 'The first amount was rolled twice.' : 'The first amount is still to come.'} ${used.steer ? 'Your choice is used.' : 'Your choice is still to come.'}`;
+  if (it.fences || it.guides || it.foresees) return used.fence || used.guide || used.tell ? 'Used in this climb.' : 'Not used yet.';
+  return null;
+}
+
 /** A question that waits for an answer. `last` tells what happened just before it. */
 export function question(run, last) {
   const { says } = ASKS[run.ask.kind];
   const labels = labelsOf(run.ask, run);
   const told = last && !last.before.fight ? story(last) : null;
   // The question says what this is. From before it, only harm and gain are worth a line.
-  const quiet = [...Object.values(PASSIVE_LINES).map(({ miss }) => miss), ...(last?.beats ?? []).filter(({ type }) => type === 'find' || type === 'instead').map((beat) => (beat.type === 'find' ? saysOf(beat) : happening(beat)))];
+  const quiet = (last?.beats ?? []).filter(({ type, why }) => type === 'find' || type === 'instead' || why === 'passive').map((beat) => (beat.type === 'find' ? saysOf(beat) : beat.type === 'hurt' || beat.type === 'heal' ? null : happening(beat, last.before.zone)));
   const just = told && !told.place && !told.cry ? told.lines.filter((line) => !quiet.includes(line)).slice(-1) : [];
   const stack = run.ask.kind === 'season' ? [`${amount(run.ask.stacks[run.ask.at], run.haul[run.ask.stacks[run.ask.at]])}: double or nothing?`] : [];
   return { title: titleOf(run.ask), lines: [...just, ...stack, ...(run.ask.kind === 'season' && last?.before.ask ? [] : [says(run.ask, run, choices(run))].flat())], loot: told?.loot ?? [], labelOf: (id) => labels[id] };

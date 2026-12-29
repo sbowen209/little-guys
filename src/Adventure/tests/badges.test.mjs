@@ -303,7 +303,7 @@ test('what you read: on arrival when it counts, and at the roll that it took ove
     assert.ok(slots || says.includes({ fight: 'Fight', explore: 'Explore', treasure: 'Treasure' }[kind]) || id === 'mimic', `${id} does not say which roll it belongs to`);
   }
   const told = (badge, dice, more) => { const run = under(badge, '2A', more); const { run: next, beats } = step(run, 'roll', ...ROLLS[BADGES[badge].kind], ...dice); const last = { choice: 'roll', beats, before: run }; return next.ask ? question(next, last).lines : story(last).lines; };
-  assert.deepEqual(told('more_power', []), ['The poison in the air passes you by.', 'The badge takes its place: +30 Power.', 'You feel stronger: 30 more Power for the rest of the cycle.']);
+  assert.deepEqual(told('more_power', []), ['Poison Swamp: a 2 on 1d2. The poison in the air passes you by.', 'The badge takes its place: +30 Power.', 'You feel stronger: 30 more Power for the rest of the cycle.']);
   assert.deepEqual(told('lose_every', []), ['The badge takes its place: Lose Every.', 'But you carry nothing it could take.']);
   assert.deepEqual(told('less_hearts', [], { hearts: 1 }).at(-1), 'But you have too few Hearts left for that.');
   assert.deepEqual(told('auto_victory', [[3, 1]]), ['The badge takes its place: Auto Victory.', 'Mire Mantis falls without a fight.']);

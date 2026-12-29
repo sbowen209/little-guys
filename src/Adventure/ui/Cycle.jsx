@@ -24,13 +24,14 @@ export default function Cycle({ book, onNext, onClose }) {
           const row = book.rows.find(({ hero }) => hero === id);
           const how = standing(book, id);
           const lost = row?.end === 'lost';
+          const isEmpty = lost || row?.isEmpty;
           const things = Object.entries(row?.haul ?? {});
           return (
             <section key={id} className={`${lost ? 'is-lost' : ''}${row ? '' : ' is-waiting'}`}>
               <span className="cy-hero"><img src={heroArt(id)} alt="" /></span>
               <div>
-                <h2>{HEROES[id].name}<small>{row ? `${ENDS[row.end]}, level ${row.top}, ${row.wins} ${row.wins === 1 ? 'fight' : 'fights'} won` : SAYS[how]}</small></h2>
-                {things.length > 0 && <Loot entries={things} crossed={lost} />}
+                <h2>{HEROES[id].name}<small>{row ? `${row.isEmpty && !lost ? 'Came home with nothing' : ENDS[row.end]}, level ${row.top}, ${row.wins} ${row.wins === 1 ? 'fight' : 'fights'} won` : SAYS[how]}</small></h2>
+                {things.length > 0 && <Loot entries={things} crossed={isEmpty} />}
               </div>
               {row && !lost && <img className="cy-badge" src={badgeArt(row.end === 'temple' ? 'full' : 'clear')} alt="" />}
             </section>

@@ -31,8 +31,8 @@ export const PASSIVES = {
   tornado_werewolf: [
     passive('gale', 'Gale', '1 time in 4 the enemy loses 2 Hearts before the fight begins.', 'Has a 1/4 chance to deal 2 dmg at the start of a Fight'),
     passive('whirl', 'Whirlwind', 'Once a run: every roll left in this zone is done half the time.', 'Once per cycle may roll a 50/50 for each exploration possibility (fight/explore/treasure). If passed, they are marked as complete'),
-    // Nobody knows yet what it does in the Swamp: see the questions in docs/swamp/PLAN.md.
-    passive(null, 'White Lightning', 'Not in the Swamp yet.', 'At the start of Combat, the opponent must take a White Lightning'),
+    // How strong it is, the owner said: 1d100 for every level. That it costs one Heart is what the sheet has for the Plains.
+    passive('lightning', 'White Lightning', 'Before every fight, lightning rolls against your enemy: 1d100 on level 1, 1d200 on level 2, up to 1d500 on level 5. If it is higher than what your enemy rolls, that costs it a Heart.', 'At the start of Combat, the opponent must take a White Lightning'),
   ],
   crocagator: [
     passive('thick_skin', 'Thick skin', 'Nothing outside a fight can cost you a Heart.', 'Cannot lose Hearts outside of combat'),
@@ -41,16 +41,16 @@ export const PASSIVES = {
   ],
   shiva: [
     passive('second_life', 'Second life', 'Once a run, when you fall in a fight: 3 Hearts, 30 more Power, and two stacks of your haul are gone.', 'After being defeated in Combat, lose 2 random Treasure Stacks, return to 3 Hearts, and gain +30 Power'),
-    passive('proud', 'Proud', 'You only go up after winning a fight on this level.', 'Cannot Advance to a new level unless has won at least one combat on the current level'),
+    passive('proud', 'Proud', 'You only go up after winning a fight on this level. If you have none, and there is no other zone left on it, you go home with nothing.', 'Cannot Advance to a new level unless has won at least one combat on the current level'),
     passive('climber', 'Climber', '10 more Power on every new level.', 'Gain +10 Power for each Level'),
   ],
 };
 export const has = (hero, does) => PASSIVES[hero]?.some((one) => one.does === does) ?? false;
 
 /**
- * EXP for the next level. A guess: the sheet does not say. The bars on Roll20 read 0/10, 2/10, 3/10 and 7/10 for the heroes at level
- * 4, 5, 5 and 7, and 1/20 for Gil at level 9. One once stood at 9/25.
+ * EXP for the next level: 10 for the first, and 5 more for each after it (the owner, 29 December 2026). The bars on Roll20 went from 10 to 35 in
+ * steps of 5, and the sheet has "10/15/20/…/50" for fishing and for mounts: docs/swamp/ROLL20-DIFFERENCES.md, part 3. What comes after 50 is open, so it goes on.
  */
-export const expFor = (level) => (level < 8 ? 10 : level < 10 ? 20 : 25);
+export const expFor = (level) => 5 + 5 * level;
 /** The Power a new level brings, as a die. The sheet has 1 to 10 between any two levels. */
 export const LEVEL_DIE = 10;

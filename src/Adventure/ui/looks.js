@@ -33,7 +33,7 @@ export const LOOKS = {
 export const HERO_LOOKS = {
   leech: look('#ff2a48', 'red'), sacrifice: look('#ff2a48', 'red'), last_stand: look('#ff5030', 'red'), cultivate: look('#ff8a9a', 'green'), bloom: look('#ff3a34', 'red'),
   gale: look('#9ccaff', 'blue'), whirl: look('#9ccaff', 'blue'), thick_skin: look('#7be07a', 'green'), home_water: look('#7fe6e0', 'blue'), shell: look('#8dff92', 'green'),
-  second_life: look('#ffc04a', 'gold'), proud: look('#ffc04a', 'gold'), climber: look('#ffc04a', 'gold'),
+  lightning: look('#d6e6ff', 'blue'), second_life: look('#ffc04a', 'gold'), proud: look('#ffc04a', 'gold'), climber: look('#ffc04a', 'gold'),
 };
 
 /** Drawn on 24 by 24, as lines. */
@@ -71,6 +71,7 @@ export const HERO_ICONS = {
   home_water: 'M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0',
   shell: 'M12 4c5 0 8.500 4 8.500 9.500 0 2-1 3.500-2.500 4.500H6c-1.500-1-2.500-2.500-2.500-4.500C3.500 8 7 4 12 4zM12 4v14M8 5.500L6.500 18M16 5.500L17.500 18M4 12h16',
   second_life: 'M12 20.500C7 16.500 3.700 13.500 3.700 9.700A4.200 4.200 0 0 1 12 8a4.200 4.200 0 0 1 8.300 1.700c0 3.800-3.300 6.800-8.300 10.800zM12 17v-5.500M9.500 13.500L12 11l2.500 2.500',
+  lightning: 'M13.500 2.500L5 13.500h6L9.500 21.500 19 10h-6.500z',
   proud: 'M4 18h16M5 18L3.500 7.500 8.500 11 12 5l3.500 6 5-3.500L19 18',
   climber: 'M3 20l6-9 4 5 3-4 5 8zM9 11V4l4 1.800L9 7.500',
 };

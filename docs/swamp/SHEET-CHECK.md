@@ -14,7 +14,7 @@ Checked on 29 December 2026: every filled cell of the tabs Swamp, Fight-Swamp, H
 | The passives of the zones, Toxic, the reroll | The same |
 | The notes beside the levels: Zone Specific, Trader, Poison and Toxic Swamp, Entropy, Swamp Seed, Forking Paths, Abnormality, Preparation, Shakeup, Mote City, Windfalls, Unexpected Encounter | The same, where they can be read in one way only |
 | The temple: five things and one of six treasures | The same |
-| Heroes: Hearts, the Power of every level, 14 passives | The same, but White Lightning does nothing yet (question 1, answered) |
+| Heroes: Hearts, the Power of every level, 14 passives | The same, White Lightning since the owner's answer to question 1 |
 | Difficulty 1, 2, 3 and 6 | The same. 4 and 5 are empty in the sheet, and so are 7 to 10, so the game stops at 6 |
 
 ## What was wrong, and is now as in the sheet
@@ -37,7 +37,6 @@ The other bugs, which have nothing to do with the sheet, are in `MORNING.md`.
 
 ## What is in the sheet, and not in the game
 
-- **White Lightning**, question 1.
 - **The Greywolf**: 160 Power, 3 Hearts, "Gain Adv if injured, Disadv if inflicted dmg last turn", drops 1d4 Tame Points for friendly Wildlife, and gets 5 more Power each time he is beaten. He stands beside the Mimic. The sheet does not say where you meet him in the Swamp. On the Coast there is "Hunted - Begin a random Wolf fight". Question 2.
 - **What everything is for**: the farm, planting (10 Motes and 1 Sludge for a zone flower), interest on Delc, breeding fish and their EXP, mounts, sigils, and the upgrades of the allies. All of that is "later" in `PLAN.md`. The haul collects what it needs.
 - **Plains and Coast**: also later.
@@ -48,7 +47,7 @@ The game does what the last column says until there is an answer. Each is a smal
 
 | # | The sheet says | It can mean | Now |
 |---|---|---|---|
-| 1 | Tornado Werewolf: "At the start of Combat, the opponent must take a White Lightning". Plains: "must fight against 1d(Level). Defeat means suffering 1 dmg" | The enemy rolls its Power against one die, and loses a Heart if it is lower. How large is that die? **Answered by the owner, 29 December: 1d100 for every level, so 1d100 to 1d500** | Not built yet: nothing happens, and the game does not show it. See `REDESIGN.md`, point 15 |
+| 1 | Tornado Werewolf: "At the start of Combat, the opponent must take a White Lightning". Plains: "must fight against 1d(Level). Defeat means suffering 1 dmg" | The enemy rolls its Power against one die, and loses a Heart if it is lower. How large is that die? **Answered by the owner, 29 December: 1d100 for every level, so 1d100 to 1d500** | Built: the enemy loses a Heart if the lightning is higher |
 | 2 | The Greywolf | Does he come in the Swamp, and where? | He does not |
 | 3 | Shiva: "After being defeated in Combat, lose 2 random Treasure Stacks, return to 3 Hearts, and gain +30 Power" | Once a run, or every time, as long as she has two stacks to lose? Read like that she hardly ever stops | Once a run, also without stacks |
 | 4 | Shiva: "+10 Power for each Level" | Each level of the Swamp she reaches, or each of her own (70 at once) | Each level of the Swamp |

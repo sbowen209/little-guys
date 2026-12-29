@@ -14,7 +14,7 @@
 
 import { BADGES } from '../../data/badges.js';
 import { ITEMS } from '../../data/items.js';
-import { ALLIES_RIGHT, badgeArt, enemyArt, folkArt, heroArt, itemArt, kitArt } from '../art.js';
+import { badgeArt, enemyArt, folkArt, heroArt, itemArt, kitArt } from '../art.js';
 import { standing } from '../../rules/book.js';
 import { KINDS } from '../../rules/run.js';
 import { LETTERS } from '../kit/carve.js';
@@ -31,6 +31,8 @@ import { makeWorld } from './world.js';
 
 const COLOR = { fight: [1, 0.16, 0.08], explore: [0.22, 0.48, 1], treasure: [0.25, 0.95, 0.22], clear: [0.6, 0.68, 0.8], full: [1, 0.78, 0.18] };
 const TALL = { hero: 122 };
+/** How much people and creatures move while they stand there. A little is enough: the owner found more too much. */
+const STIRS = 0.3;
 /** How large a special badge lies on the coin, measured by the coin's radius. A little more than all of it. */
 const CLAIMED = 2.16;
 const itemPicture = (id) => itemArt(ITEMS[id].art);
@@ -271,7 +273,7 @@ export function makeStage(canvas, onFail = () => {}) {
     const known = new Float32Array(21);
     for (const id of ['start', here, ...run.seen, ...(run.level > 5 ? ['goal'] : [])]) known[cellNumber(id)] = 1;
     const view = { time: ambient, width, height, known, corner: 0.72, among: [], over: [] };
-    const hero = { src: heroArt(heroPicture(run)), h: TALL.hero, ...table.feet, shade: 0.62, turned: false, tone: [1, 1, 1, 1], sway: 0.9, lift: 0 };
+    const hero = { src: heroArt(heroPicture(run)), h: TALL.hero, ...table.feet, shade: 0.62, turned: false, tone: [1, 1, 1, 1], sway: STIRS, lift: 0 };
     let camera = { ...rest };
     let shake = 0;
     let dark = 0;
@@ -339,7 +341,7 @@ export function makeStage(canvas, onFail = () => {}) {
     const landed = thrown !== null ? thrown - LANDS_AT : ['stalk', 'seek', 'claim'].includes(kind) || (kind === 'plunge' && !moment.bare) ? 9999 : -1;
     const what = moment?.what ?? (kind === 'stalk' || kind === 'plunge' ? 'fight' : null);
     if (landed >= 0 && landed < 900) {
-      shake = Math.max(shake, 9 * Math.exp(-landed / 90));
+      shake = Math.max(shake, 4 * Math.exp(-landed / 90));
       view.ring = [table.land.x, table.land.y, table.radius + landed * 0.62, Math.max(0, 1 - landed / 620)];
       light = { x: table.land.x, y: table.land.y, size: 330, color: COLOR[what].map((c) => c * 1.5), much: 0.9 * Math.exp(-landed / 330) };
       view.flash = 0.42 * Math.exp(-landed / 260);
@@ -374,7 +376,7 @@ export function makeStage(canvas, onFail = () => {}) {
       camera.x += Math.sin(ambient * 0.23) * 3.2;
       camera.y += Math.cos(ambient * 0.19) * 2.2;
     }
-    // The question about who comes along is long. On a phone lying down it stands beside the three, and on a short one they stand lower.
+    // The question about who supports you is long. On a phone lying down it stands beside the three, and on a short one they stand lower.
     steps.beside = (steps.beside ?? 0) + ((run.ask?.kind === 'ally' && !moment ? 1 : 0) - (steps.beside ?? 0)) * (isStill() ? 1 : 0.12);
     if (height < 480) camera.x += (steps.beside * width * 0.2) / camera.scale;
     else if (table.isNarrow && height < 760) camera.y -= (steps.beside * Math.max(0, height - 126 - ((table.feet.y + 74 - rest.y) * rest.scale + height / 2))) / camera.scale;
@@ -392,17 +394,12 @@ export function makeStage(canvas, onFail = () => {}) {
         const goal = { x: mix(at.x, table.land.x - Math.sign(table.land.x - at.x) * 40, 0.5), y: mix(at.y, table.land.y + 66, 0.6) };
         const [, , wide, high] = tokenAt(enemyArt(name).token);
         const place = { x: mix(at.x, goal.x, step), y: mix(at.y, goal.y, step), w: (TOKEN * Math.min(1, wide / high) * (wide > high ? 1.12 : 1)) * (1 + step * 1.5 + (hot && !out ? 0.08 : 0)) };
-        view.among.push({ token: enemyArt(name).token, ...place, turned: enemyArt(name).turned !== (id[1] === 'A'), shade: 0.6, sway: 0.7, wait: i / 3, tone: hot || out ? [1.5, 1.3, 1.2, 1] : beaten === name ? [0.42, 0.42, 0.48, 1] : [1.3, 1.3, 1.3, 1] });
+        view.among.push({ token: enemyArt(name).token, ...place, turned: enemyArt(name).turned !== (id[1] === 'A'), shade: 0.6, sway: STIRS, wait: i / 3, tone: hot || out ? [1.5, 1.3, 1.2, 1] : beaten === name ? [0.42, 0.42, 0.48, 1] : [1.3, 1.3, 1.3, 1] });
       });
     }
     if (run.end === 'lost') { hero.tone = [0.62, 0.62, 0.66, 1]; hero.sway = 0; }
-    // Whoever came along keeps a step behind.
-    if (run.ally) {
-      const back = hero.turned ? 1 : -1;
-      const friend = { src: folkArt(run.ally), h: 72, x: hero.x + back * 62, y: hero.y + 9, shade: 0.6, turned: ALLIES_RIGHT.includes(run.ally) === hero.turned, sway: 0.9, wait: 0.4, lift: hero.lift > 4 ? hero.lift * 0.8 : 0, tone: hero.tone };
-      if (friend.lift) view.over.push(friend); else view.among.push(friend);
-    }
-    if (run.ask?.kind === 'ally' && !moment) run.ask.who.forEach((id, i) => view.among.push({ src: folkArt(id), h: 96, x: table.feet.x + (i - 1) * (table.isNarrow ? 92 : 132), y: table.feet.y + 74 - Math.abs(i - 1) * 16, shade: 0.6, turned: false, sway: 1, wait: i / 3, tone: [1.08, 1.04, 1, 1] }));
+    // Those who offer their support stand here once. Whoever it is stays at the home base, and has a button in the bar: see Support.jsx.
+    if (run.ask?.kind === 'ally' && !moment) run.ask.who.forEach((id, i) => view.among.push({ src: folkArt(id), h: 96, x: table.feet.x + (i - 1) * (table.isNarrow ? 92 : 132), y: table.feet.y + 74 - Math.abs(i - 1) * 16, shade: 0.6, turned: false, sway: STIRS, wait: i / 3, tone: [1.08, 1.04, 1, 1] }));
     // On the way he is above the mist.
     if (hero.lift > 4) view.over.push(hero); else view.among.push(hero);
     view.camera = camera;
@@ -575,7 +572,7 @@ export function makeStage(canvas, onFail = () => {}) {
       steps[id] += (goal - steps[id]) * (isStill() ? 1 : 0.11);
       const s = steps[id];
       const how = told.book ? standing(told.book, id) : 'ready';
-      return { src: heroArt(id), x: mix(at.x, at.front.x, s), y: mix(at.y, at.front.y, s), h: at.h * (1 + 0.24 * s), turned: false, shade: 0.62, sway: 0.9, wait: at.x / 700, tone: how === 'ready' ? [mix(0.60, 1.08, s), mix(0.62, 1.06, s), mix(0.70, 1.02, s), 1] : [mix(0.30, 0.6, s), mix(0.32, 0.6, s), mix(0.38, 0.66, s), 1], id, how };
+      return { src: heroArt(id), x: mix(at.x, at.front.x, s), y: mix(at.y, at.front.y, s), h: at.h * (1 + 0.24 * s), turned: false, shade: 0.62, sway: STIRS, wait: at.x / 700, tone: how === 'ready' ? [mix(0.98, 1.08, s), mix(0.97, 1.06, s), mix(0.96, 1.02, s), 1] : [mix(0.30, 0.6, s), mix(0.32, 0.6, s), mix(0.38, 0.66, s), 1], id, how };
     });
     const chosen = list.find(({ id }) => id === told.picked) ?? list[0];
     const camera = { ...rest, x: rest.x + Math.sin(ambient * 0.23) * 3, y: rest.y + Math.cos(ambient * 0.19) * 2 };

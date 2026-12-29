@@ -14,8 +14,8 @@
 .ad-stage.is-flat > canvas { display: none; }
 /* Without a stage, see Flat.jsx */
 .fl-page { position: absolute; inset: 0; } .fl-map { position: absolute; inset: 0; background: center / cover; } .fl-page > img { position: absolute; translate: -50% -100%; filter: drop-shadow(6px 9px 5px rgba(0, 0, 0, .7)); } .fl-page > .is-turned { scale: -1 1; }
-.fl-page:has(.is-picked) > img:not(.is-picked) { filter: brightness(.6) drop-shadow(6px 9px 5px rgba(0, 0, 0, .7)); } .fl-page > .is-picked { z-index: 1; }
-.fl-page > .fl-hero { left: 66%; top: 64%; height: 24%; } .fl-page > .fl-friend { left: calc(66% - 9vh); top: 65%; height: 14%; } .fl-page > .fl-found { left: 46%; top: 56%; height: 22%; max-width: 40%; object-fit: contain; }
+.fl-page > img.is-out { filter: grayscale(.7) brightness(.42) drop-shadow(6px 9px 5px rgba(0, 0, 0, .7)); } .fl-page > .is-picked { z-index: 1; }
+.fl-page > .fl-hero { left: 66%; top: 64%; height: 24%; } .fl-page > .fl-found { left: 46%; top: 56%; height: 22%; max-width: 40%; object-fit: contain; }
 .is-fight > .fl-map { filter: brightness(.34) saturate(.7) blur(5px); } .fl-page > .fl-mine { left: 27%; top: 78%; max-height: 62%; max-width: 46%; } .fl-page > .fl-theirs { left: 73%; top: 72%; max-height: 52%; max-width: 42%; }
 .ad-hide { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

@@ -25,9 +25,9 @@ const inWords = ({ does, says }) => {
 
 export const ASKS = {
   ally: {
-    title: 'Who comes along?',
+    title: 'Rolling for support',
     says: ({ who }) => who.map((id) => `${ALLIES[id].name}: ${ALLIES[id].says}`),
-    options: ({ who }) => ({ ...Object.fromEntries(who.map((id) => [id, ALLIES[id].name])), leave: 'Go alone' }),
+    options: ({ who }) => ({ ...Object.fromEntries(who.map((id) => [id, ALLIES[id].name])), leave: 'No support' }),
   },
   opponent: {
     title: 'Pick your opponent',

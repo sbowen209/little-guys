@@ -7,7 +7,7 @@
 import { ITEMS } from '../../data/items.js';
 import { assetUrl } from '../../../utils/assets.js';
 import { arrivalOf, poseAt, surround } from './arrivals.js';
-import { ALLIES_RIGHT, enemyArt, floats, folkArt, heroArt, itemArt, kitArt, TURNED } from '../art.js';
+import { enemyArt, floats, folkArt, heroArt, itemArt, kitArt, TURNED } from '../art.js';
 import { HERO_ICONS, HERO_LOOKS, ICONS, LOOKS } from '../looks.js';
 import { placeOf } from '../moments.js';
 import { heroPicture } from '../props.js';
@@ -18,6 +18,8 @@ import { turned } from './metal.js';
 import { gloomOf, posesOf, risenAt } from './poses.js';
 import { CAVE, CAVE_AT, FIGHTER, FIGHTER_AT, MOTE, SPORES, VEIL } from './shaders.js';
 
+/** How much the two move while they wait: not at all ("do not have any swaying animations", the friend, 29 December 2026). */
+const STIRS = 0;
 /** The side of a coin that means nothing happens. */
 const SAFE = { medal: 'slate', heart: true };
 const at = (path) => assetUrl(`images/adventure/${path}`);
@@ -81,7 +83,7 @@ export function makeCave(gl, world, metal, tools) {
     gl.uniform1f(u.u_time, time);
     gl.uniform1f(u.u_lean, side * pose.lean);
     gl.uniform1f(u.u_sway, pose.sway * one.loose);
-    gl.uniform1f(u.u_breath, pose.sway);
+    gl.uniform1f(u.u_breath, pose.sway * STIRS);
     gl.uniform1f(u.u_wait, one.isHero ? 0 : 2.2);
     gl.uniform1f(u.u_roll, side * pose.roll);
     gl.uniform1f(u.u_mirror, mirror ? 1 : 0);
@@ -128,7 +130,7 @@ export function makeCave(gl, world, metal, tools) {
       let w = (h * wide) / high;
       const most = width * (isTall ? 0.56 : 0.40);
       if (w > most) { h *= most / w; w = most; }
-      return { src, x: spot.x, y: spot.y, w, h, up: 0, loose: 1, ...more };
+      return { src, x: spot.x, y: spot.y, w, h, up: 0, loose: STIRS, ...more };
     };
     const dressed = (id) => { const { width: wide, height: high } = world.picture(heroArt(id)); return make(ring.hero, heroArt(id), wide, high, 1, { isHero: true, turned: TURNED.includes(run.hero) }); };
     // With her second life Shiva becomes another picture of herself, in the flash. Two of the same shape, so one comes through the other.
@@ -137,8 +139,8 @@ export function makeCave(gl, world, metal, tools) {
     const hero = change < 1 ? { ...dressed(run.hero), alpha: 1 - ease(0.5, 1, change) } : later;
     const over = change > 0 && change < 1 ? { ...later, alpha: ease(0, 0.6, change), isOver: true } : null;
     const isFloating = floats(fight.enemy.name);
-    const enemy = make(ring.enemy, art.src, art.wide, art.high, mix(0.66, 1.06, clamp((art.tall - 34) / 30)), { isHero: false, turned: art.turned, loose: isFloating ? 1.7 : 1 });
-    if (isFloating) enemy.up = height * (isTall ? 0.02 : 0.035) + Math.sin(time * 1.1) * 5;
+    const enemy = make(ring.enemy, art.src, art.wide, art.high, mix(0.66, 1.06, clamp((art.tall - 34) / 30)), { isHero: false, turned: art.turned, loose: STIRS });
+    if (isFloating) enemy.up = height * (isTall ? 0.02 : 0.035);
     const way = arrivalOf(art.token);
     const coming = isNew ? poseAt(way, came) : null;
     const gap = { x: Math.abs(enemy.x - hero.x) - (hero.w + enemy.w) * 0.22, y: enemy.y - hero.y };
@@ -160,7 +162,7 @@ export function makeCave(gl, world, metal, tools) {
     const toxic = scene ? scene.now.toxic : fight.hero.toxic;
 
     // The camera leans towards whoever strikes, and comes closer for the great moments.
-    const isHeros = ['stand', 'revive'].includes(scene?.type);
+    const isHeros = ['stand', 'revive'].includes(scene?.type) || scene?.why === 'lightning';
     const lean = poses.hero.go * 0.4 - poses.enemy.go * 0.4 + (scene?.cut && scene.type !== 'hit' ? (isHeros ? -0.5 : 0.5) * gloom : 0);
     const zoom = style.zoom * (1 + 0.22 * (1 - ease(0, 0.6, open)) + 0.05 * gloomOf(scene, now)) * (isTall ? 1 : 1);
     const scale = Math.max(width / 1600, height / 900) * zoom;
@@ -205,14 +207,6 @@ export function makeCave(gl, world, metal, tools) {
     const shared = { time, light: crystal, tint: style.tint.map((c) => c * mix(0.78, 1, night)), hot };
     const rimHero = style.light.map((c, i) => c * [0.95, 0.86, 0.66][i] * (0.55 + 0.35 * day));
     const rimEnemy = raging ? [1.5, 0.30, 0.10] : rimHero;
-    // Your ally stands behind you, and keeps out of it.
-    const friend = run.ally && world.picture(folkArt(run.ally));
-    if (friend) {
-      const h = hero.h * (isTall ? 0.40 : 0.44);
-      const one = { src: folkArt(run.ally), isHero: true, turned: !ALLIES_RIGHT.includes(run.ally), x: Math.max(h * 0.34, hero.x - hero.w * (isTall ? 0.42 : 0.56)), y: hero.y - height * 0.028, w: (h * friend.width) / friend.height, h, up: 0, loose: 1, reach: { x: 0, y: 0 }, dx: hero.dx };
-      spot({ x: one.x + (one.dx ?? 0) + 3, y: one.y + 1, w: one.w * 0.36, h: Math.max(6, h * 0.05), color: [0, 0, 0, 0.6], shape: 1, soft: 0.9 });
-      drawFighter(one, { ...posesOf(null, 0).hero, dark: poses.hero.dark }, view, { ...shared, rim: rimHero.map((c) => c * 0.8) });
-    }
     // The one further away first.
     const order = [enemy, hero, ...(over ? [over] : [])];
     for (const one of order) {
@@ -315,7 +309,8 @@ export function makeCave(gl, world, metal, tools) {
     if (type === 'meet') effect(why === 'plague' ? 'plague' : 'ambush');
     if (type === 'clash') {
       const e = ease(0, 0.4, p);
-      if (why === 'brambles') {
+      if (why === 'lightning') own('lightning', { hits: false, p: p * 0.72 });
+      else if (why === 'brambles') {
         effect('brambles', { p: 0.5 + p * 0.2, count: 1 });
         things([{ piece: 'bramble', x: hero.x + hero.w * mix(0.62, scene.lost ? 0.18 : 0.62, e), y: hero.y + 12, w: hero.h * 0.44, h: hero.h * 0.46 * (scene.lost ? 1 : 1 - 0.75 * ease(0.45, 0.8, p)), sway: 7, shade: 0.6, tone: scene.lost ? [1.3, 0.9, 1.3, 1] : [0.7, 0.7, 0.7, 1 - ease(0.6, 1, p)] }]);
       } else {

@@ -146,13 +146,13 @@ test('every ability has a name, a sign, a look and an effect of its own', () => 
   assert.equal(new Set(ABILITY_IDS.map(nameOf)).size, ABILITY_IDS.length);
 });
 
-test('a round takes 1.5 to 3 seconds at 1x, and hardly ever more than 7', () => {
+test('a round takes 4 to 6 seconds at 1x, so that it can be read, and hardly ever more than 13', () => {
   const lengths = [];
   everyRound(20, (_, scenes) => lengths.push(scenes.reduce((sum, { ms }) => sum + ms, 0)));
   lengths.sort((a, b) => a - b);
   const mean = lengths.reduce((sum, ms) => sum + ms, 0) / lengths.length;
-  assert.ok(mean > 1500 && mean < 3000, `${Math.round(mean)} ms on average`);
-  assert.ok(lengths[Math.floor(lengths.length * 0.99)] < 7000, `${lengths[Math.floor(lengths.length * 0.99)]} ms for the slowest 1%`);
+  assert.ok(mean > 4000 && mean < 6000, `${Math.round(mean)} ms on average`);
+  assert.ok(lengths[Math.floor(lengths.length * 0.99)] < 13000, `${lengths[Math.floor(lengths.length * 0.99)]} ms for the slowest 1%`);
 });
 
 test('what only a hero can do is seen too, and has a sign of its own', () => {

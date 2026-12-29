@@ -1,83 +1,135 @@
-# Notes for the big redesign of the Swamp
+# The redesign of the Swamp
 
-Started 29 December 2026. **These are notes. Nothing here is to be built yet:** the owner is still adding to the list, and says when it starts.
-Where they differ from `PLAN.md`, `START-HERE.md` or `MORNING.md`, these notes go first. Quotes are the owner's words. Everything under "Now" and "To ask" is mine.
+Written 29 December 2026. **It has started.** The friend gave a list of how everything should go, screen by screen, and the owner asked for it to be built. Before that the owner had given notes of their own. Both are here.
+Where this differs from `PLAN.md`, `START-HERE.md` or `MORNING.md`, this goes first. The rules and numbers of the sheet stay as they are, unless it says so here.
 
-## The main point
+1. The main point
+2. The friend's list, word for word
+3. The same, screen by screen, with what I make of it
+4. The owner's notes that go with it
+5. Rules the owner has answered
+6. Later: do not set any of this up yet
+7. Questions
 
-**The player has to see enough to understand what is happening, and to decide.**
-"As a player, I can't see enough of what's happening and have enough information to know."
-Test every screen against that. Well-designed pieces on the screen are welcome, as long as they give the player more insight. "There's too much over-designed nonsense right now."
+## 1. The main point
 
-## The map and choosing where to go
+**The player has to see enough to understand what is happening, and to decide.** "As a player, I can't see enough of what's happening and have enough information to know." (the owner)
+And what happens by chance is shown in **one way everywhere: tokens that light up one after the other until one stays lit.** No dice, no coins.
 
-1. **Zoom out.** "Way too zoomed in or tunneled in." When you work out which zone to go to, the view goes out, and you see the rest of the map.
-2. **The badges (affixes) of every zone are visible there.** "That's a key insight that the player needs to actually make their decisions."
-   Now: one badge lies on each level, and you only learn where, and which, when you get to that level.
-3. **Click a zone** to see its possible fights, its possible rolls and its possible rewards, "things like that".
-   **Only levels 1 to 5.** What is in the chest at the temple stays hidden: "the end of map rewards should not be visible to me as the player right now".
-   Now: nothing on the map can be clicked. All of it is in `data/swamp.js` and `data/finds.js` already.
+## 2. The friend's list, word for word
 
-## Rolls, and what they do to you
+> When cycle starts, have a roulette that picks a single unpicked support this cycle at random
+> They should then be made minitature and displayed in the bottom left, with a brief 1 sentence explanation of what they do
+> Usable items should also be displayed down in the bottom left, and can be selected and used when appropriate
+>
+> At start map should be fully zoomed out, and the player can see every zone before hitting "embark"
+> The affixes of the zones should be on display
+> levels 1 2 and 3 should all have a different type of affix, namely combat/explore/treasure, chosen randomly
+> levels 4 and 5 each have 1 affix, can be any time
+> When zoomed out, the zones should each feature 3 tiny sprites illustrating the enemies in that zone, so the player can see in advance
+>
+> After embarking, while zoomed out, the player moves to that zone, then the camera zooms in
+> For a brief pause it should say something in big text like "Level X - Poison Swamp". The levels are 1-5, and the zones are "Poison Swamp", "Toxic Bog", and "Deep Woods". Zone 3-2 should specifically be "Fishing Hole"
+>
+> Now that the banner fades and the camera is more zoomed in, it then displays the remaining 3 tokens (fight/explore/treasure) as big emblems in the middle of the screen. Some sort of glowing cycle animation that after a few seconds rests on one. This cycle animation should take a bit longer and 4 and even longer on level 5, to build suspense. Once the cycle animation selects the outcome, the following could happen
+>
+> Fight: The tokens fade and a giant bush comes in the center of the screen. The bush shakes a bit, before revealing the enemy behind. It transitions to the fight screen, more on that later
+> Explore: The tokens fade and we have to roll for the zone specific pentalty. Display a large text banner that says either "Poison Swamp", "Toxic Bog", or "Rest and Relaxation".
+> For the poison, display 4 circle tokens, 2 randomly with a poison skull crossbone and two that are safe, then glow cycle between them to choose. For toxic bog, it should be 4 circular tokens with one having a purple toxic skull crossbone, and it cycles. These cycle animations should all be consistent btw, similar to selecting the fight/explore/treasure when the zone was entered. For R+R, same thing, but one token should have a relaxing tent and campfire. These fade and we transition to the explore mechanic
+> A large map (like pirate treasure map) should unfold across the screen, blank. After a short duration the map should fill in with the effect of the explore. It should say the effect, with a button at the bottom to move on. Items obtained should auto be added to the inventories or supplies, etc. For random occurences, try to use the same roulette animation and style as the other things
+> Treasure: A large treasure chest should appear on the screen and after a short duration open, revealing a glow from inside that eventually fades into the item obtained. If the treasure is negative (like the poison), should then transition to the same roulette system to see what happens
+>
+> After the token is decided, it again should bring back the 3 tokens giant like before. any that have alrdy been selected should now say "Clear" and be gray. The roulette with the glow cycles between them and rinse/repeat. If the zone is cleared, the map zooms out again to reveal everything, and players are offered the choice to return home, to stay on same level, or to "explore deeper"
+>
+> As players accumulate loot, it should be displayed in the bottom left (tiny).Usable items and emblems for buffs/debuffs should be displayed tiny in the bottom left, above the image and sentence for the support
+>
+> When fights begin, they fade into the battle screen. The character is on the left, the creature on the right. the animation and size u had before is pretty good, but dont auto begin the fight. Have a button that says to begin. The passive of the creature should be displayed promimently in the middle, slightly before the fighters (like u had it). Do not have any swaying animations, nor move the creatures in odd ways when they attack or die. After you roll the power, simple have the one who took dmg flash red a bit and have their heart break. Then roll again. This process does not need to be fast. For tension, there should be a few seconds where the power rolls, and a few seconds between dmg and the next roll. Not too long, but not too short. This time, esp the roll, should be extended in "dramatic moments". when the player has 1 hp the combat rolls should "cycle" for awhile b4 settling, and if its 1 heart vs 1 heart really tease out the roll as long as possible. When i say roll i dont mean a literal dice. never animate an actual dice. Use the combat power display u were using before - it looked good. When the player dies, they should be moved to the middle of the screen as everything else around them fades away into a black background as it says "defeated". Then some ui about their loot lost.
 
-4. **Show each roll and what came of it.** The example: exploring a zone in the right column. You should understand that you are making a toxic or a poison roll, see what was rolled, and see whether you are affected.
-   Now: a die or a coin falls, and lies there for half a second. Afterwards a line says what came of it, but not what was rolled, or what was needed.
-5. **Show the options.** The example: Jinney is your support. You should see which potions there are, and which one you got at random.
-   Now: you are only told the one you got.
-14. **A hero's passive says clearly that it goes off, and what comes of it.** The example: Gil walks into a new zone and gets his 1 in 4 roll for a flower to bloom. "As a player, I couldn't really follow what was happening." The same for the other heroes, "things like that".
-    Now: a die with four sides falls beside him as he arrives. Nothing says that it is his Cultivation, or what he needs. If it misses, there is no word about it at all. If it hits, "A flower opens where you stand", and a Treasure lies there without a word that it came from the flower.
+## 3. Screen by screen, with what I make of it
 
-## Less show
+What is marked **Mine** is my reading, not the friend's word.
 
-6. **The coin flip is "way too extra".** The die with four sides does not matter either. Find another way to show that a roll is going on.
-7. **Fighters sway too much.** Little wobbles to show movement are fine. "Characters randomly swaying in fights" is too much.
-8. **Combat is "way too fast".**
-   Now: a round takes about 2 seconds at 1x, and goes on by itself. All times are in `ui/scenes.js`.
+**A. Support.** A roulette over the ten supports, without those who already supported somebody in this cycle. It lands on one. No choosing. This takes the place of choosing one of three.
+**Mine:** "when cycle starts" is before every hero's climb, because "unpicked this cycle" only makes sense if there is more than one pick in a cycle. So the book has to remember who supported whom. Jinney's potion is a second, small roulette over the five.
 
-## The opening screen
+**B. Bottom left**, from the bottom up, always in the same place: the support as a miniature with one sentence; above it the usable items (potion, milk, luck, and whatever else can be used now) and the signs for what is good or bad for you (Toxic, Vulnerable, Shell, "next Treasure doubled" and the like); and the loot, tiny. An item that can be used now is pressed there, and one that cannot is dim. Point at any of them to read what it does.
+**Mine:** what a hero can do once (Gil's blade, Tornado Werewolf's whirlwind, Marinska's Heart for another roll) sits with the usable items.
 
-9. **Only whoever is dead, or has cleared it already, is grey.** Everybody else has their normal art.
-   Now: all but the one you picked are dark (`drawPick` in `ui/stage/stage.js`).
+**C. The map before you go.** All 15 zones and the temple in one view, no mist. In every zone its affix, if it has one, and three tiny enemies. One button: **Embark**. Press a zone to read its possible fights, rolls and rewards (part 4).
 
-## Rules
+**D. Affixes.** One zone on each level has one, and all five are known from the start. Levels 1, 2 and 3 have one red, one blue and one green, in random order. Levels 4 and 5 have any.
+**Mine:** "any time" means any type. Which zone of the level has it stays random. No "Previous Level" or "-1 Difficulty" on level 1, and no "+1 Difficulty" on level 5, because they do nothing there.
 
-10. **Shiva's passive that sends her home is a punishment**, because she is a strong unit. She goes home and keeps none of her stuff.
-    Now: she may not go up without a fight won on that level. If no other zone is left there, she can only go home, and keeps everything.
+**E. Walking.** While zoomed out, the zones of the level light up one after the other, one stays lit, the hero walks there, and the camera goes in.
+**Mine:** which zone it is stays random, as in the sheet. You choose the level, not the zone, except with what lets you choose.
 
-15. **White Lightning is 1dX00, where X is the level.** "On level 1 he rolls a d100 against his enemy dice." So 1d100 on level 1, up to 1d500 on level 5, against the enemy's own roll, at the start of every fight of Tornado Werewolf.
-    Now: it does nothing, and the game says "Not in the Swamp yet". This one stands on its own, and does not have to wait for the redesign.
-    Mine, not confirmed: the level is that of the zone, not of the hero. If the lightning is higher, the enemy loses one Heart, as in the sheet's line for the Plains ("Defeat means suffering 1 dmg"). A tie does nothing.
-    Measured against the usual enemies, that is a Heart gone before the fight 39% of the time on level 1, 61% on level 2, 70% on level 3, 75% on level 4 and 78% on level 5.
+**F. The banner.** "Level 2 - Poison Swamp", large, then it fades. Zones: Poison Swamp (left), Deep Woods (middle), Toxic Bog (right), and 3-2 is the **Fishing Hole**. These names take the place of "Swamp", "Woods" and "Poison" everywhere.
 
-16. **Levels go on from where they were on Roll20**: Gil 9, Shiva 7, Crocagator and Tornado Werewolf 5, Marinska 4. That is what the game has.
-17. **Each level costs more EXP than the one before.** The owner remembered 5 or 10 more. Roll20 and the sheet both say 5: 10, 15, 20 and so on up to 50. The table, and what is still open about it: `ROLL20-DIFFERENCES.md`, part 3.
-    Now: 10 up to level 7, then 20, then 25 (`expFor` in `data/heroes.js`), so levels come too fast.
-18. **A Catastrophe on level 5 costs you the haul.** "Catastrophe means no."
-    Now: you are sent home and keep it (`finish: true` in `data/finds.js`).
-    Mine, not confirmed: you are not knocked out by it, so that hero can climb in the next cycle.
-19. **Six Bramble Bushes with 1d80 each, one after another, a Heart for each you lose**: right as it is.
-20. **Where Roll20 and the sheet differ, Roll20 is right.** The friend changes the balance there. The owner goes through the list with the friend first: `ROLL20-DIFFERENCES.md`.
+**G. The three tokens**, giant, in the middle. A light goes round, slows down, and stays on one. A little longer on level 4, and longest on level 5. This takes the place of the coin. One that was done is grey and says **Clear**, and the light can still land on it: then the zone is clear, as now.
 
-**Answered, and ready to be built on their own**, without the redesign: 15, 17 and 18.
+**H. Fight.** The tokens fade. A giant bush, it shakes, and the enemy is behind it. Then the fight fades in.
 
-## Supports (the game calls them allies)
+**I. Explore.** Banner with the name of the danger: Poison Swamp, Toxic Bog, or Rest and Relaxation. Four round tokens, and the light goes round them.
+Poison: two of four have a skull and crossbones. Toxic: one of four, in purple. Rest: one of four has a tent and a campfire. Those are the chances of the sheet. It comes twice from difficulty 2 on, on levels 4 and 5.
+Then a blank treasure map unfolds over the screen, and fills in with what you found and what it does. One button at the bottom goes on. Questions (trader, forks, traps) are asked on that map. With a blue affix the map shows the affix instead of a find.
 
-11. **They do not go with you.** In the story they support the hero from the home base. So never "comes along" or "goes with": say "rolling for support", or something like it.
-    Now: the question is "Who comes along?", with "Go alone" as the way out, and then "Jinney comes along." The ending says "but Angela was there". The support also walks behind the hero on the map, and stands behind them in the cave (`run.ally` in `ui/stage/stage.js`, `ui/stage/cave.js` and `ui/Flat.jsx`), which does not fit this either.
-12. **The map shows who your support is**, as a piece of the screen of its own.
-    Now: nothing says it but the small figure behind the hero.
-13. **What each support does is easy to look up**: point at them, and read it. For those you can get, and for the one you have.
-    Now: it is told once, when you choose. After that you cannot read it again.
+**J. Treasure.** A large chest, a short wait, it opens, light comes out and fades into what you got. If that is poison, the roulette follows, two of four.
 
-## Later: do not set any of this up yet
+**K. Again.** The three tokens come back, and so on.
+
+**L. The zone is clear.** The camera goes out until everything is in view. Three choices: **Return home**, **Stay on this level**, **Explore deeper**. One that is not open says why.
+
+**M. The fight.** Fades in. Hero left, enemy right, the size they have now. What the enemy can do stands in the middle, a little in front of them. A button starts it.
+Then by itself: the two medallions roll for a few seconds and settle; whoever lost flashes red, and one of their Hearts breaks; a few seconds; the next roll. Nobody sways, nobody lunges, nobody is thrown back or falls over.
+**Longer when it matters:** much longer if you have one Heart left, and as long as it can be borne if both have one.
+Chances in a fight (poison of the Bog Bug, the Hydra's Toxic, and so on) are tokens as well, small and quick.
+**Mine:** pause and faster stay, small, for who wants them. What can be used before a fight waits beside the button. White Lightning uses the medallions already.
+
+**N. Defeated.** The hero goes to the middle, everything round them fades to black, and it says **Defeated**. Then what was lost.
+
+**Never an actual die, anywhere.** An amount ("1d100 Motes") counts up to its number.
+
+## 4. The owner's notes that go with it
+
+- **Zoom out to choose**, and see the affixes there. "That's a key insight that the player needs to actually make their decisions."
+- **Click a zone** to see its possible fights, its possible rolls and its possible rewards. **Only levels 1 to 5.** What is in the chest at the temple stays hidden.
+- **Show each roll and what came of it**: whose it is, what was at stake, and whether you are affected.
+- **Show the options** of a random pick, such as Jinney's five potions, and which one it was.
+- **A hero's passive says clearly that it goes off, and what comes of it.** Gil in a new zone: 1 in 4 that a flower blooms. So: four tokens, one with a flower. The same for the others.
+- **Supports do not go with you.** They support from the home base. Say "rolling for support", never "comes along".
+- **What each support does is easy to look up**, whenever you like.
+- "There's too much over-designed nonsense right now." Nothing moves that does not tell the player something.
+
+**Built already, before the friend's list came** (29 December), and to be replaced where the list says otherwise: every die outside a fight says in words whose it is, what its sides mean and what it was (`rolled` in `ui/words.js`, `Rolled` in `ui/Climb.jsx`); supports stay at home and have a button in the bar (`ui/Support.jsx`); fights last more than twice as long, and nobody sways; the coin is shorter and lower; on the front page only whoever is done is dark.
+
+## 5. Rules the owner has answered
+
+Built, with tests:
+- **An affix takes the place of the roll of its colour**: `PLAN.md`, "The special badges".
+- **White Lightning is 1dX00, where X is the level** of the Swamp, against the roll of the enemy, before every fight. If it is higher, the enemy loses a Heart. That it is one Heart is from the sheet's line for the Plains.
+- **Each level costs 5 EXP more than the one before**: 10, 15, 20 and so on. What is still open about it: `ROLL20-DIFFERENCES.md`, part 3.
+- **A Catastrophe on level 5 costs you the haul.** You are not knocked out by it, so that hero climbs in the next cycle.
+- **Shiva goes home with nothing** if she has won no fight on a level and there is no other zone left on it. She is told so when she enters the last one. If she goes home while a zone is still open, she keeps everything: that part is mine.
+- **Shiva is red after her second life**, until that climb is over.
+- Heroes go on from the levels they had on Roll20. Six Bramble Bushes with 1d80 each, one after another.
+
+Not built, waiting for the friend: **where Roll20 and the sheet differ, Roll20 is right.** The owner goes through `ROLL20-DIFFERENCES.md` with them first.
+
+## 6. Later: do not set any of this up yet
 
 - **One shared save for the owner and the friend**, as in the Squad Battler. Now: one on each device.
-- **The friend as GM**, with some admin access to the game. They can write prompts and upload files, and with a button call Claude in the cloud to change or update the game. The owner has had something like it in another project.
-  To think about when it starts: the page is public, so who may use that button has to be checked somewhere the visitor cannot reach, no key may be in the page, and a change should be seen by somebody before it goes live.
+- **The friend as GM**, who can ask Claude for changes and upload files. Four ways, from the least work to the most:
+  1. **Their own Claude account**, connected to this repository. They type what they want, Claude makes a branch, the owner looks and says yes. Nothing to build.
+  2. **A form on GitHub.** They fill in a request with pictures in a private repository, and that starts a Claude routine by itself, on their account or on one made for the game. A day's test shows whether it is enough.
+  3. **A page in the game** with a box, an upload and a list of what was asked. It is stored in the database, and a small function starts the same routine. It says "waiting", "working" or "ready to look at".
+  4. **A page for numbers only**: Power, Hearts and chances, changed without Claude. Useful beside any of the three, because balance is what the friend changes most.
+  For all: a plan account, never the paid API. No key in the page, because the page is public. Whoever may use it is checked on the server. Claude works on a branch, and a person puts it live.
 
-## To ask when the list is done
+## 7. Questions
 
-- **Rolling for support** (11): does a roll decide who supports you, or do you still choose one of three? The sheet says "selected".
-- **Zones and chance** (1, 2): the sheet picks the next zone at random, unless something lets you choose. Should the player choose the zone from now on, or see the map and still be sent somewhere?
-- **Badges** (2): the whole Swamp from the start, or only the level you are on and the next one?
-- **Shiva** (10): does she also lose everything if she goes home while another zone on that level is still open, so by her own choice?
+Do not stop for these. The answer in brackets is what is built until there is another.
+- Support: once for every climb, or once for a whole cycle? (every climb)
+- Does the player choose the zone of a level, or only the level? (only the level)
+- Can an affix lie on level 1 to 3 with "Full Zone ..."? (yes)
+- Shiva: does she also lose everything if she goes home while another zone on that level is still open? (no)
+- Does EXP stay when a hero is knocked out? With the new costs this matters a lot: see `BALANCE.md`, point 3. (it is lost with the haul)

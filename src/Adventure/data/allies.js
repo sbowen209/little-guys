@@ -1,7 +1,8 @@
 /**
  * @file data/allies.js
  * @description One ally per run. The ten are those of the Allies tab of Little Guys 4.0, with what it says they do: docs/swamp/RULES.md has it word
- * for word, and a test holds this against it. That three of them come to the clearing, and one goes with you, is ours.
+ * for word, and a test holds this against it. That three of them offer themselves, and one is yours, is ours. They do not go with you: they support you
+ * from the home base (the owner, 29 December 2026). So nothing says that they "come along", and nobody stands beside you.
  *
  *   ally = { name, says, number, sheet, ...what they do }     number is their picture, see tools/small_art.py
  *     milk     a bottle to drink in a Woods zone                    potion   one of POTIONS, by a die
@@ -16,7 +17,7 @@ const ally = (name, number, says, what, ...sheet) => ({ name, number, says, shee
 const FLOWERS = ['red_flower', 'blue_flower', 'yellow_flower', 'green_flower', 'black_flower'];
 
 export const ALLIES = {
-  belle: ally('Belle', 103, 'Brings a bottle of Moo Moo Milk, for a Heart. You can drink it in the Woods.', { milk: true },
+  belle: ally('Belle', 103, 'Gives you a bottle of Moo Moo Milk, for a Heart. You can drink it in the Woods.', { milk: true },
     'When selected as an ally, gives explorer a random Milk', '(Usable when Exploring a zone in the middle column) Regain 1 HP'),
   cherry: ally('Cherry', 138, 'Your first roll at the lake is Explore. You fish two more times, with one die 10 stronger.', { angler: { tries: 2, points: 10 } },
     'The first roll in zone 3-2 is always Explore. Gain +2 Fishing Attempts and +10 Power to a random Rod Roll'),

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { ASKS, TAMES } from '../data/asks.js';
 import { EXPLORE, FINDS } from '../data/finds.js';
 import { ITEMS } from '../data/items.js';
+import { newBook, record } from '../rules/book.js';
 import { answers } from '../rules/events.js';
 import { TEMPLE, act, choices, newRun } from '../rules/run.js';
 import { script } from './script.mjs';
@@ -301,7 +302,10 @@ test('level 5: encounters, Motes for clears, windfalls, a challenge, and ways ou
   assert.deepEqual([swept.run.end, types(swept).at(-1)], ['lost', 'end']);
   assert.deepEqual(explore('5A', 4, [[6, 5], [100, 1], [6, 5], [200, 2], [6, 5], [300, 3], [6, 5], [500, 4]]).run.haul, { motes: 10 });
   const out = explore('5C', 3, [], { haul: { motes: 5 } });
-  assert.deepEqual([out.run.end, out.run.haul, out.beats.at(-1).why], ['home', { motes: 5 }, 'catastrophe']);
+  // Home, but with nothing. Nobody is knocked out, so the next cycle is open to them.
+  assert.deepEqual([out.run.end, out.run.haul, out.run.lost, out.beats.at(-1).why], ['home', {}, { motes: 5 }, 'catastrophe']);
+  const { book } = record(newBook(), { ...out.run, hero: 'gil' }, () => 1);
+  assert.deepEqual([book.went, book.haul, book.rows[0].isEmpty, book.rows[0].haul], [{ gil: 'home' }, {}, true, { motes: 5 }]);
   const { run: top } = explore('5B', 2, [[50, 1], [500, 1], [1000, 1], [6, 1]]);
   assert.deepEqual([top.level, top.end], [TEMPLE, 'temple']);
   let { run } = explore('5A', 6);

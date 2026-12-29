@@ -6,8 +6,6 @@ const at = (path) => assetUrl(`images/adventure/${path}.webp`);
 
 export const badgeArt = (id) => at(`badges/${id}`);
 export const itemArt = (id) => at(`items/${id}`);
-/** Allies who look to the right in their pictures. */
-export const ALLIES_RIGHT = ['cherry', 'castalan', 'angela'];
 export const folkArt = (id) => at(`folk/${id}`);
 /** An enemy by the name of its picture. */
 export const tokenArt = (id) => at(`enemies/${id}`);

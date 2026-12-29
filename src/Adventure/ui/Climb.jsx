@@ -7,7 +7,7 @@ import { useRef, useState } from 'react';
 import { ALLIES, POTIONS } from '../data/allies.js';
 import { HEROES } from '../data/heroes.js';
 import { LEVELS, ZONE_NAMES } from '../data/swamp.js';
-import { choices, levelAbove } from '../rules/run.js';
+import { choices, isShamed, levelAbove } from '../rules/run.js';
 import { badgeArt, enemyArt, folkArt, itemArt, smallZoneArt } from './art.js';
 import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
@@ -16,8 +16,9 @@ import { isBlow, placeOf } from './moments.js';
 import { cardOf } from './props.js';
 import { Hearts, Loot, Power, Sound, State, Vulnerable } from './Parts.jsx';
 import { onScreen, tableIn, wordsIn } from './stage/layout.js';
+import { Potions, Support } from './Support.jsx';
 import { Clash } from './War.jsx';
-import { aloud, question, story, victory, whyNotUp } from './words.js';
+import { aloud, question, rolled, story, victory, whyNotUp } from './words.js';
 
 const labelOf = (choice, run) => ({
   roll: run.done.length ? 'Roll again' : 'Roll',
@@ -82,6 +83,15 @@ const Tale = ({ title, lines, note, big, atTop, hasCards, spot, children }) => (
   </Panel>
 );
 
+/** A die that decides something: whose it is, what its sides mean, and, once it lies still, what it was and what that means for you. */
+const Rolled = ({ name, rule, value, isHit, verdict, ms, spot }) => (
+  <Panel className={`cl-tale cl-rolled${isHit ? ' is-hit' : ''}${spot ? ` is-${spot.at}` : ''}`} style={{ '--ms': `${ms}ms`, ...(spot?.y ? { top: spot.y } : {}) }}>
+    <Carved as="h2" size={24}>{name}</Carved>
+    <p>{rule}</p>
+    <p className="cl-result"><b>{value}</b>{verdict}</p>
+  </Panel>
+);
+
 /** Five in a row have to fit on a phone. */
 const castSize = (width, isSmall) => Math.min(isSmall ? 62 : 84, (width - 24) / 5 - 8);
 
@@ -143,6 +153,10 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const isSmall = isNarrow || isLow;
   const beat = moment?.kind === 'event' ? moment.beat : null;
   const clash = beat?.type === 'clash' ? beat : null;
+  /** On a phone held upright words go where they cover the least. */
+  const spotOf = () => (isNarrow && run.level > 0 ? wordsIn(placeOf(run), width, height, Boolean(run.clear || zoneBadge)) : null);
+  /** The five potions, while one is rolled for, and until you go on. */
+  const potion = beat?.what === 'potion' ? beat.id : !moment && !looking ? last?.beats.find(({ what }) => what === 'potion')?.id : null;
   const line = moment ? null : ask?.kind === 'catch' ? ask : null;
   // On a phone lying down the badges lie where it would stand, so there it shows beside the fish, and only while it is thrown.
   const cast = beat?.type === 'cast' ? beat : line?.last;
@@ -160,7 +174,9 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
     <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}${isAsking ? ' is-asking' : ''}${run.vulnerable || run.shell || run.potion || run.milk ? ' has-states' : ''}`}>
       {shut && !(note && tale) && <p className="cl-shut">{shut}</p>}
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
-      {tale && !(isPlain && !note) && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'} spot={isNarrow && !ask && zoneBadge !== undefined ? wordsIn(placeOf(run), width, height, Boolean(run.clear || zoneBadge)) : null} hasCards={answers.some((choice) => cardOf(choice, run))}>{line && <Line on={line.on} />}{ask && <div className="cl-answers">{answers.map((choice, i) => <Answer key={choice} label={tale.labelOf(choice)} card={cardOf(choice, run)} size={letters * 0.8} color={COLOR[choice] ?? (i || EQUAL.includes(ask.kind) ? 'brown' : 'red')} onClick={() => choose(choice)} />)}{isNarrow && waiting.map((choice) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}</div>}</Tale>)}
+      {tale && !(isPlain && !note) && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'} spot={isNarrow && !ask && zoneBadge !== undefined ? wordsIn(placeOf(run), width, height, Boolean(run.clear || zoneBadge)) : null} hasCards={answers.some((choice) => cardOf(choice, run))}>{line && <Line on={line.on} />}{potion && <Potions got={potion} />}{ask && <div className="cl-answers">{answers.map((choice, i) => <Answer key={choice} label={tale.labelOf(choice)} card={cardOf(choice, run)} size={letters * 0.8} color={COLOR[choice] ?? (i || EQUAL.includes(ask.kind) ? 'brown' : 'red')} onClick={() => choose(choice)} />)}{isNarrow && waiting.map((choice) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}</div>}</Tale>)}
+      {beat?.type === 'chance' && <Rolled key={moment.id ?? JSON.stringify(beat)} {...rolled(beat, run.zone)} ms={moment.ms} spot={spotOf()} />}
+      {beat?.what === 'potion' && <Panel className="cl-tale cl-rolled"><Carved as="h2" size={24}>{`${ALLIES.jinney.name} rolls 1d5`}</Carved><Potions got={potion} ms={moment.ms} /></Panel>}
       {clash && <div className="cl-clash" key={clash.i} style={clashAt(run, width, height)}><Clash {...clash} size={isNarrow || isLow ? 74 : 104} /><p>{clash.i + 1} of {clash.count}</p></div>}
       {beat?.type === 'bait' && <div className="cl-clash" style={clashAt(run, width, height)}><Bait {...beat} size={isSmall ? 78 : 112} ms={moment.ms} /></div>}
       {cast && !looking && !(isLow && line) && <div className={`cl-clash is-line${moment ? '' : ' is-rest'}`} key={line ? 'rest' : 'cast'} style={isLow ? { left: '66%', top: '64%' } : clashAt(run, width, height)}><Cast cast={cast} size={castSize(width, isSmall)} ms={moment?.ms} /></div>}
@@ -173,6 +189,7 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
             {onBack && <Round icon="back" label="Menu" onClick={onBack} />}
             <Round icon="map" label="Look at the whole map" aria-disabled={isBusy} onClick={() => !isBusy && setLooking(true)} />
             {!isNarrow && !isLow && <Sound sound={sound} />}
+            {run.ally && <Support key={run.ally} run={run} size={isLow ? 42 : isNarrow ? 40 : 54} />}
             {isLow && signs}
           </div>
           <div className="cl-hero">
@@ -194,8 +211,8 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
         <div className="cl-over" role="dialog" aria-label="Go home?" onClick={() => setLeaving(false)}>
           <Panel onClick={(e) => e.stopPropagation()}>
             <Carved as="h2" size={30}>Go home?</Carved>
-            <p>{haul.length ? `${hero.name} keeps everything, and this climb is over.` : `${hero.name} has found nothing yet, and this climb would be over.`}</p>
-            {haul.length > 0 && <Loot entries={haul} />}
+            <p>{!haul.length ? `${hero.name} has found nothing yet, and this climb would be over.` : isShamed(run) ? `${hero.name} won no fight on this level, so everything stays behind.` : `${hero.name} keeps everything, and this climb is over.`}</p>
+            {haul.length > 0 && <Loot entries={haul} crossed={isShamed(run)} />}
             <div className="cl-answers"><Plaque color="slate" size={22} onClick={() => setLeaving(false)}>Not yet</Plaque><Plaque color="red" size={22} onClick={() => { setLeaving(false); choose('home'); }}>Go home</Plaque></div>
           </Panel>
         </div>

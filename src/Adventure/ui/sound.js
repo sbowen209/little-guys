@@ -112,7 +112,7 @@ const SCENES = {
   verdict: ({ ms, scene }) => [[0, 'clank', { pitch: 210 }], ...(scene.close ? [[ms * 0.3, 'grind']] : []), ...(scene.cut ? [[60, 'dread']] : [])], tie: () => [[60, 'grind']],
   hit: ({ scene }) => [[0, 'blow', { much: scene.heavy ? 0.75 : 0.55 }], [70, 'crystal']], dice: ({ ms }) => [[0, 'bone'], [ms * 0.62, 'tick', { pitch: 300 }]],
   hurt: ({ ms }) => [[ms * 0.3, 'harm'], [ms * 0.36, 'crystal']], gain: ({ scene }) => [[40, scene.cut ? 'dread' : 'warm']], leech: () => [[40, 'warm']], weaken: () => [[40, 'gone']], afflict: () => [[40, 'harm']],
-  brambles: () => [[0, 'brush'], [130, 'brush'], [250, 'brush']], clash: ({ ms, scene }) => [[ms * 0.3, scene.lost ? 'blow' : 'snap', { much: 0.34 }]], shell: () => [[0, 'blow', { much: 0.35 }], [30, 'snap']],
+  brambles: () => [[0, 'brush'], [130, 'brush'], [250, 'brush']], clash: ({ ms, scene }) => (scene.why === 'lightning' ? [[0, 'dread'], [ms * 0.5, 'clank', { pitch: 300 }]] : [[ms * 0.3, scene.lost ? 'blow' : 'snap', { much: 0.34 }]]), shell: () => [[0, 'blow', { much: 0.35 }], [30, 'snap']],
   fall: ({ ms, scene }) => [...(scene.cut ? [[0, 'dread']] : []), [ms * 0.45, 'thud']], loot: () => [[60, 'shine']], meet: () => [[40, 'dread']], stand: () => [[0, 'dread']], revive: () => [[0, 'dread'], [500, 'warm']], bloom: ({ ms, scene }) => [[ms * 0.2, 'brush'], ...(scene.hits ? [[ms * 0.5, 'blow']] : [])], rage: () => [[0, 'dread']],
 };
 

@@ -1,6 +1,6 @@
 # Balance: what the numbers say, as advice
 
-Measured on 29 December 2026. **Nothing was changed.** All of it is the friend's to decide, and some of it may be just how it should be.
+Measured on 29 December 2026. **Nothing was changed because of it.** White Lightning came later that day, and Tornado Werewolf was measured again: `ODDS.md` is up to date for everybody. All of it is the friend's to decide, and some of it may be just how it should be.
 Each fight by itself: `ODDS.md`. Whole climbs: `node src/Adventure/tools/climbs.mjs`, about 20 seconds. It climbs as fast as it may, takes no risk that is a choice, has no ally and no special badge.
 
 ## How far a climb goes
@@ -11,7 +11,7 @@ At difficulty 0, never turning back:
 |---|---|---|---|---|---|
 | Marinska | 69% | 21% | 8% | 91% | 2.2 |
 | Gil | 77% | 29% | 12% | 86% | 3.4 |
-| Tornado Werewolf | 74% | 28% | 11% | 87% | 3.0 |
+| Tornado Werewolf, with White Lightning | 79% | 36% | 17% | 81% | 4.3 |
 | Crocagator | 83% | 38% | 17% | 81% | 4.5 |
 | Shiva | 71% | 17% | 3% | 80% | 1.0 |
 
@@ -26,7 +26,7 @@ At difficulty 2, where the friend's table seems to be, the temple is about half 
    There is one reading that changes everything: "he has a 1/8 chance for each Player Heart to destroy it". If "it" is a Heart of *his*, Gil wins 46%. Worth asking.
    *If they should be bosses,* they are fine, but nobody can choose to avoid them: one Fight in three in those zones is one of them. A way to back out, or a warning, would help.
 
-3. **Levels come slowly.** With 10 EXP for a level, which is our guess, a hero needs two to ten climbs for one, and gets about 5 Power for it. The enemies get 20 stronger with every level of the Swamp.
+3. **Levels come very slowly.** Since 29 December a level costs 10, 15, 20 and so on up to 50. A climb brings home 1 to 4 EXP on average. So Marinska needs about 10 climbs for her next level, Gil about 17, and Shiva more than 40. Before that, with 10 EXP for every level, a hero needed two to ten climbs for one, and gets about 5 Power for it. The enemies get 20 stronger with every level of the Swamp.
    *If that feels slow at your table:* let EXP stay when somebody is knocked out. That is where most of it goes now.
 
 4. **It ends on level 3 or 4.** Four climbs in five end with being knocked out, and what hurts is less one great enemy than one fight after another without getting Hearts back. There are few ways to heal: 1 in 4 in the Woods, and a handful of finds.

@@ -4,19 +4,18 @@ Written 29 December 2026, after the bug hunt and the check against the friend's 
 brief and its limits still hold (section 1). `PLAN.md`, "How it looks", explains the code.
 
 ## Done, committed and pushed on `feat/swamp`
-All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHECK.md`. Sound, arrivals, reduced motion, tablets. **The special badges, as the owner said**: each takes the place of the roll of its colour. **Shiva is red after her second life.** 212 tests pass.
+All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHECK.md`. Sound, arrivals, reduced motion, tablets. **The special badges, as the owner said**: each takes the place of the roll of its colour. **Shiva is red after her second life.** 216 tests pass.
 
 ## It is live
 **https://sbowen209.github.io/little-guys/swamp/**, since 29 December 2026, after the owner's yes. The Swamp alone, without the other games. How to put a new version online: `PLAN.md`, "Live since 29 December 2026". Only when the owner asks.
-**The new rule for the badges, and the red Shiva, are not on that page yet.** They wait for the owner's yes.
+**Nothing built after the first version is on that page yet**: the new rule for the badges, the red Shiva, White Lightning and the rest. It waits for the owner's yes.
 `feat/swamp` is not merged into `main`, and that has not been asked for.
 
 ## What is open
-- **A big redesign is coming. The owner's notes for it are in `REDESIGN.md`**, and they are still adding to them. Do not build any of it until they say so. New notes go in that list.
-- **Smaller fixes** the owner names one by one are done as they come. The badges were the first, the red Shiva the second.
+- **The redesign has started: `REDESIGN.md`.** The friend's list, screen by screen, and the owner's notes. Read it before anything else.
 - **Three questions about the badges**, in `MORNING.md`: green, the three Full Zone badges, and red with a fight that an Explore finds. What was chosen meanwhile: `PLAN.md`, "The special badges".
 - **Answers from the friend**: 14 questions in `SHEET-CHECK.md`, and the ones about fishing and allies under them. Then the nine in `PLAN.md`. Most are one line to change.
-- **Rules the owner has answered, not built yet**: White Lightning, EXP for a level, and Catastrophe. `REDESIGN.md`, points 15, 17 and 18.
+- **White Lightning, EXP for a level, Catastrophe, and Shiva going home with nothing are built**: `REDESIGN.md`, part 5.
 - **`ROLL20-DIFFERENCES.md`** is for the owner to go through with the friend. Change no Hearts before they have.
 - **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those.
 - **Nobody has heard the sound.** It was measured, not listened to. All voices are in `VOICES` in `ui/sound.js`, each with its own loudness.
