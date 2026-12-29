@@ -50,7 +50,7 @@ import { bushes, happening, isAfter, saysOf, shortName, titleOfAsk, titleOfFind 
 
 export const TIMES = {
   roulette: 2900, support: 5000, potion: 4600, prize: 4200, mini: 900, harm: 1500, gain: 1500, note: 1700, banner: 1700, affix: 2400, bush: 2800, sheet: 2100, chest: 2700, won: 900,
-  clash: 1300, whirl: 4000, milk: 3400, trader: 1500, pond: 4400, nextPond: 3600, landed: 1700, sex: 3000, rod: 3200, grow: 2700, clear: 1600, out: 1100, paths: 2800, walk: 1500, dive: 1000, back: 600, defeated: 3400,
+  clash: 1300, whirl: 4000, milk: 3400, trader: 1500, pond: 4800, nextPond: 4100, landed: 2300, sex: 3000, rod: 3200, grow: 2700, clear: 1600, out: 1100, paths: 2800, walk: 1500, dive: 1000, back: 600, defeated: 3400,
 };
 /** The three giant tokens take a little longer on level 4, and longest on level 5 (the friend, 29 December 2026). */
 export const threeMs = (level) => ({ 4: 4200, 5: 5600 }[level] ?? 3000);

@@ -15,12 +15,17 @@ import { MOST, armyOf, benchOf, join, place, sendHome, whyNot } from '../rules/a
 import { picture, backOf } from './looks.js';
 
 const NOTHING = { cells: {}, ace: null };
+/** From this size on whoever you look at has a column of their own, that is always there. In redux.css as well. */
+const WIDE = [1200, 640];
 export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
-  const { isNarrow, isLow } = useScreen();
+  const { width, height, isNarrow, isLow } = useScreen();
+  const hasColumn = width >= WIDE[0] && height >= WIDE[1];
   const { armies } = book;
   const [picked, setPicked] = useState(null);
   const [hovered, setHovered] = useState(null);
   const [notice, setNotice] = useState(null);
+  /** Where the pointer is, so that a card that floats is on the other side. */
+  const [isLeft, setLeft] = useState(true);
   const bench = benchOf(armies);
   const levelOf = (id) => (HEROES[id] ? book.heroes[id].level : unitDef(id).level);
   const settle = ({ armies: next, why }) => { setNotice(why ?? null); if (next) { onChange(next); setPicked(null); } };
@@ -30,18 +35,22 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
     else if (there) { setPicked(picked === there ? null : there); setNotice(null); }
   };
   const why = whyNot(armies);
-  const about = hovered ?? picked;
+  // Without a column the card lies over the page, so it is gone while you choose a square.
+  const about = hasColumn ? hovered ?? picked : isNarrow || isLow || picked ? null : hovered;
   const home = about && armyOf(armies, about);
   const cell = home ? Number(Object.keys(armies[home].cells).find((at) => armies[home].cells[at] === about)) : null;
+  const pickedHome = picked && armyOf(armies, picked);
+  const canLeave = Boolean(pickedHome) && !HEROES[picked];
+  const card = about && <UnitCard key={about} focus={{ id: about, side: 0, cell }} cells={home ? armies[home].cells : {}} ace={null} team={NOTHING} home={null} known={levelOf(about)} swamp />;
   return (
     <div className="rx-page rx-armies">
       <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Your armies</Carved><p>{notice ?? why ?? (picked ? `Choose a square for ${unitDef(picked).name}, or somebody to trade places with.` : 'Press a pet and then a square, or drag it. The armies must be within 1 of each other in size.')}</p></header>
-      <main>
+      <main onPointerMove={(e) => setLeft(e.clientX < width / 2)}>
         <div className="rx-armies__grids">
           {Object.entries(armies).map(([hero, { cells, locked }]) => (
             <section key={hero} className={locked ? 'is-locked' : ''} aria-label={`${HEROES[hero].name}'s army`}>
               <h2><img src={picture(HEROES[hero].art)} alt="" />{HEROES[hero].name}<small>{locked ? 'sits this cycle out' : `${sizeOf(cells)} of ${MOST}`}</small></h2>
-              <Grid side={0} cells={cells} levelOf={levelOf} selected={picked && cells[cell] === picked && home === hero ? { id: picked } : null} waiting={picked && !locked ? 'all' : null} onCell={(at) => press(hero, at)} onHover={(what) => setHovered(what?.id ?? null)} onDrop={(id, at) => { if (unitDef(id)) settle(place(armies, id, hero, at)); }} />
+              <Grid side={0} cells={cells} levelOf={levelOf} selected={pickedHome === hero ? { id: picked } : null} waiting={picked && !locked ? 'all' : null} onCell={(at) => press(hero, at)} onHover={(what) => setHovered(what?.id ?? null)} onDrop={(id, at) => { if (unitDef(id)) settle(place(armies, id, hero, at)); }} />
             </section>
           ))}
         </div>
@@ -55,12 +64,14 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
             ))}
           </div>
         </div>
-        {!isNarrow && !isLow && about && <aside className="rx-about"><UnitCard key={about} focus={{ id: about, side: 0, cell }} cells={home ? armies[home].cells : {}} ace={null} team={NOTHING} home={null} /></aside>}
+        {hasColumn && <div className="rx-about"><div>{card ?? <aside className="sq-panel sq-panel--empty"><h2>Who is who</h2><p>Point at anyone to read what they can do.</p></aside>}</div></div>}
+        {!hasColumn && card && <div className={`rx-about is-floating ${isLeft ? 'is-right' : ''}`}>{card}</div>}
       </main>
       <footer>
         <Plaque size={isNarrow || isLow ? 17 : 20} onClick={onBack}>Back</Plaque>
         <Plaque size={isNarrow || isLow ? 17 : 20} onClick={onDeal}>Deal again</Plaque>
-        {picked && !HEROES[picked] && armyOf(armies, picked) && <Plaque size={isNarrow || isLow ? 17 : 20} color="brown" onClick={() => settle(sendHome(armies, picked))}>Leave at home</Plaque>}
+        {/* Always there, or the others would jump aside when somebody is picked. */}
+        <Plaque size={isNarrow || isLow ? 17 : 20} color="brown" disabled={!canLeave} onClick={() => settle(sendHome(armies, picked))}>Leave at home</Plaque>
         <Plaque color="green" size={isNarrow || isLow ? 22 : 32} className="is-main" disabled={Boolean(why)} onClick={onConfirm}>Ready</Plaque>
       </footer>
     </div>

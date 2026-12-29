@@ -9,7 +9,8 @@ import { LEVELS } from '../data/swamp.js';
 import { choices, isShamed, levelAbove, mayAdvance, unseen } from '../rules/run.js';
 import { pictureUrl, smallZoneArt } from './art.js';
 import Board from './Board.jsx';
-import { Casting, FishChoice, LureChoice, OnTheLine, Pond, RodChoice } from './Fishing.jsx';
+import { nthOf } from './casting.js';
+import { FishChoice, LureChoice, OnTheLine, Pond, RodChoice } from './Fishing.jsx';
 import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
 import { AGAIN, isFishing, isWide, nameOfPlace, placeOf } from './moments.js';
@@ -77,7 +78,8 @@ function askingOf(run, last, open, choose, { isNarrow, isLow }) {
   if (ask.kind === 'lure') return <LureChoice tries={ask.tries} open={open} choose={choose} />;
   if (ask.kind === 'rod') return <RodChoice fish={ask.fish} rods={ask.rods} choose={(i) => choose(`rod_${i}`)} />;
   if (ask.kind === 'call_fish') return <FishChoice open={open} choose={choose} />;
-  if (ask.kind === 'catch') return <OnTheLine key={`${ask.on.fish}${ask.tries}${ask.on.hp}${ask.on.breaks}`} run={run} last={last} choose={choose} />;
+  // That one has a place of its own on the page.
+  if (ask.kind === 'catch') return null;
   const { title, just, lines, loot, labelOf: answerOf } = question(run, last?.page);
   const size = isNarrow || isLow ? 17 : 20;
   const again = open.filter((choice) => AGAIN.includes(choice));
@@ -188,7 +190,8 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
       {kind === 'whirl' && <Whirl key={moment.nth} {...moment} />}
       {kind === 'milk' && <Milk key={moment.nth} {...moment} />}
       {kind === 'pond' && <Pond key={moment.nth} {...moment} />}
-      {(kind === 'cast' || kind === 'landed') && <Casting key={moment.nth} run={run} moment={moment} labelOf={(choice) => labelOf(choice, run)} choose={choose} goOn={goOn} />}
+      {/* The same one for all casts at a fish, so that nothing is gone between them. */}
+      {(['cast', 'landed'].includes(kind) || (isResting && run.ask?.kind === 'catch')) && <OnTheLine key={`fish${nthOf(run, moment)}`} run={run} last={last} moment={moment} labelOf={(choice) => labelOf(choice, run)} choose={choose} goOn={goOn} />}
       {kind === 'defeated' && <Defeated picture={heroPicture(run, moment)} place={place} ms={moment.ms} />}
       {kind === 'clash' && <div className="ro-page is-small" key={moment.nth}><Carved as="h2" size={isSmall ? 26 : 36}>{`Bramble ${moment.beat.i + 1} of ${moment.beat.count}`}</Carved><War roll={{ ...moment.beat, winner: moment.beat.lost ? 'enemy' : 'hero' }} ms={moment.ms} size={isSmall ? 96 : 150} /></div>}
 

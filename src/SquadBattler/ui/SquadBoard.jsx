@@ -186,14 +186,15 @@ function HowItWorks() {
   );
 }
 
-export function UnitCard({ focus, cells, ace, team, home, free = false, children }) {
+/** `known` is its level where that is not the one of its card, and `swamp` for the Redux, where some things last longer. */
+export function UnitCard({ focus, cells, ace, team, home, free = false, known = null, swamp = false, children }) {
   const { id, side, cell } = focus;
   const def = unitDef(id);
   /** Its level and Ace come from a team, and not from your farm. */
   const inTeam = side === 1 || free;
   const placed = cell !== null;
   const isAce = inTeam ? placed && cell === aceCellOf(team) : ace === id;
-  const level = inTeam ? levelIn(team, id) : def.level;
+  const level = known ?? (inTeam ? levelIn(team, id) : def.level);
   const stats = statsAt(def, level, isAce);
   const ground = side === 0 && placed ? groundUnder(home, cell) : null;
   const stat = (label, value) => <div><dt>{label}</dt><dd>{value}</dd></div>;
@@ -223,7 +224,7 @@ export function UnitCard({ focus, cells, ace, team, home, free = false, children
       <section>
         <h3>{def.passives.length > 1 ? 'Passives' : 'Passive'}</h3>
         {def.passives.map((key) => (
-          <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, stats.might)}</p>
+          <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, stats.might, swamp)}</p>
         ))}
         <p className="sq-panel__role"><strong>{ROLES[def.role].label}.</strong> {roleText(def, stats.might)}</p>
       </section>

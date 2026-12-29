@@ -1,7 +1,8 @@
 /**
  * @file ui/casting.js
  * @description When what happens in one cast, in milliseconds from its beginning. No React, so it can be tested. After the friend's notes of 29 December 2026:
- * both sides show their rolls at the same time, from left to right and fairly quickly. Then yours are laid under the ones they beat, and one after the other
+ * both sides show their rolls at the same time, from left to right. It was "fairly quickly" at first, and is about a third slower since the owner asked for that the same
+ * evening. It begins with a moment in which what lies there from the last cast clears away. Then yours are laid under the ones they beat, and one after the other
  * the fish loses HP or a Break. Nothing is decided before the last of them.
  *
  *   castPlan(cast) = { shows, again, lays, tells, ms }
@@ -13,7 +14,12 @@
 
 import { ROD } from '../data/fish.js';
 
-const [FIRST, NEXT, BREATH, LAYS, TELLS, HOLDS, WAITS] = [250, 170, 400, 560, 270, 900, 800];
+const [FIRST, NEXT, BREATH, LAYS, TELLS, HOLDS, WAITS] = [650, 210, 480, 700, 350, 1150, 950];
+
+/** Between two casts there is a breath, and the next one goes by itself. The first one for every fish has a button. */
+export const PAUSE = 600;
+/** Which fish it is, while one is on the line or a cast is shown: the key of its page. */
+export const nthOf = (run, moment) => (moment ? moment.beat.nth : run.ask.of - run.ask.tries);
 
 export function castPlan({ theirs, again }) {
   const places = Math.max(ROD.length, theirs.length);

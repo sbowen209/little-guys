@@ -15,6 +15,7 @@ import { armyOf, benchOf, comeOut, dealArmies, fullOf, healthOf, hurt, join, mus
 import { beginCycle, confirmArmies, nextCycle, newBook, record, sendOff } from '../rules/book.js';
 import { act, captainOf, choices, living, newRun } from '../rules/run.js';
 import { play, rollFrom } from '../tools/bot.mjs';
+import { shownMember } from '../ui/looks.js';
 
 const dice = (seed) => { const rng = createRng(seed); return { rng, roll: rollFrom(rng) }; };
 /** A roll that gives these, one after the other, and 1 after that. */
@@ -238,6 +239,24 @@ test('health, shields, debuffs, buffs and special charge go along to the next fi
   assert.deepEqual(Object.keys(wash(fuzzy).status).sort(), ['block', 'lifebloom', 'strength']);
   const scratched = hurt({ ...fuzzy, hp: 100, shield: 10 }, 0.05);
   assert.deepEqual([scratched.shield, scratched.hp], [0, 110 - Math.round(fullOf(fuzzy) * 0.05)]);
+});
+
+test('after a fight everyone stays where it left them, and in the next zone they stand where you put them', () => {
+  let moved = 0;
+  for (let seed = 1; seed < 80; seed += 1) {
+    const foes = [{ id: 'viralmander', cell: 8, level: 1 }];
+    const puddles = [];
+    const start = { ...runWith('belle', { zone: 2, phase: 'zone', next: 3 }), here: { kind: 'combat', stage: 'setup', gifts: {}, against: {}, puddles, ground: 'poison', foes } };
+    const { run, show } = act(start, 'fight', { seed }, () => 1);
+    if (run.phase === 'end') continue;
+    const last = show.fight.beats.at(-1).units.filter(({ side, alive }) => side === 0 && alive);
+    const shown = living(run).map((member) => shownMember(member));
+    assert.deepEqual(shown.map(({ id, cell }) => `${id}${cell}`).sort(), last.map(({ id, cell }) => `${id}${cell}`).sort());
+    moved += Number(living(run).some(({ cell, ended }) => cell !== ended));
+    const { run: next } = act(run, 'go', {}, dice(seed).roll);
+    for (const member of living(next)) { assert.equal(member.ended, undefined); assert.equal(member.cell, one(start, member.id).cell); assert.equal(shownMember(member).cell, member.cell); }
+  }
+  assert.ok(moved > 10, `${moved} fights moved somebody`);
 });
 
 test('a Super Simian stays one for the run, and is not raised twice', () => {

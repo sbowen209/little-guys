@@ -349,7 +349,8 @@ test('a cast is told step by step: rolls from left to right, then one roll of th
     const { cast, on: after } = castLine(on, roll);
     const it = { on, ...cast };
     const plan = castPlan(it);
-    assert.ok(plan.ms < 6000 && plan.shows.at(-1) < 1200, 'fairly quickly');
+    // "Slow down the game a bit" (the owner): between a quarter and a half longer than it was.
+    assert.ok(plan.ms < 8200 && plan.shows.at(-1) < 1600, 'not too slow');
     const all = [...plan.shows, ...(plan.again?.shows ?? []), plan.lays, ...plan.tells];
     assert.deepEqual(all, [...all].sort((a, b) => a - b));
     // Nothing is decided before the last one, and then it is what the rules say.

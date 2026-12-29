@@ -4,6 +4,7 @@
  *
  *   armies = { heroId: { cells: { cell: unitId }, locked } }     `locked` for a hero who sits this cycle out: its pets cannot go with anyone else
  *   member = { id, cell, level, hp, shield, charge, status, raised, falls, alive, captain, guest, warded, lost }     one of a run. `hp` is null while it is unhurt.
+ *            `cell` is where you put it, and `ended` where the last fight left it, until it walks off to the next zone.
  *            `raised` is all that raised its stats for good, in that order: [[status, share], ...], as simulate() has it
  */
 import { statsAt } from '../../SquadBattler/rules/levels.js';
@@ -115,20 +116,23 @@ export const slotOf = (member, gifts = {}) => ({
     ...(raisedOf(member).length && { raised: raisedOf(member) }),
   },
 });
-/** And how it comes out. Everyone goes back to where they were placed. */
+/** And how it comes out. It stays where the fight left it until it walks off. In the next zone it stands where it was placed. */
 export const comeOut = (army, after) => army.map((member) => {
   const now = after.find(({ side, id }) => side === 0 && id === member.id);
   if (!now) return member;
   if (!now.alive) return { ...member, alive: false, hp: 0, shield: 0, charge: 0, status: {} };
   const falls = now.memo.falls ?? 0;
   const raised = now.raised ?? [];
-  const next = { ...member, falls: unitDef(member.id).hero ? falls : 0, shield: now.shield ?? 0, charge: Math.floor(now.charge), raised, status: lasting(now.status, raised) };
+  const next = { ...member, falls: unitDef(member.id).hero ? falls : 0, ended: now.cell, shield: now.shield ?? 0, charge: Math.floor(now.charge), raised, status: lasting(now.status, raised) };
   return { ...next, hp: Math.min(now.hp, fullOf(next)) };
 });
 
 export const heal = (member, share) => (member.alive ? { ...member, hp: Math.min(fullOf(member), healthOf(member) + Math.round(fullOf(member) * share)) } : member);
 /** `what` is true for every debuff, or a list. */
 export const wash = (member, what = true) => ({ ...member, status: Object.fromEntries(Object.entries(member.status).filter(([key]) => (what === true ? !isDebuff(key) : !what.includes(key)))) });
+/** On the way to the next zone, everyone takes the place again that you gave them. */
+export const lineUp = (army) => army.map((member) => { const { ended, ...rest } = member; return ended === undefined ? member : rest; });
+
 /** Takes health off outside a fight. A shield takes it first, as in one. */
 export const hurt = (member, share) => {
   const harm = Math.round(fullOf(member) * share);

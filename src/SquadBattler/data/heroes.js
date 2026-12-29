@@ -12,17 +12,20 @@
 import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
 import { unitFromCard } from './cards.js';
 
-const card = (id, name, role, type) => ({ id, name, species: name, role, typing: { offensive: ELEMENT.PHYSICAL, defensive: type }, art: `/images/heroes/${id}.webp`, facing: 'Right' });
+/** Every hero defends as Shadow, those who are still to come too (the owner, 29 December 2026). What they attack with is `strikes` in their kit. */
+const card = (id, name, role) => ({ id, name, species: name, role, typing: { offensive: ELEMENT.PHYSICAL, defensive: ELEMENT.SHADOW }, art: `/images/heroes/${id}.webp`, facing: 'Right' });
 
 const KITS = {
-  shiva: [card('shiva', 'Shiva', ROLE.ATTACKER, ELEMENT.EARTH), {
+  shiva: [card('shiva', 'Shiva', ROLE.ATTACKER), {
+    strikes: ELEMENT.EARTH,
     about: 'Melee attacker that gets up again twice, and the second time she is transformed: in full health and stronger. She goes for the enemy with the most Attack, and her special cuts through a row.',
     reach: 'melee', passives: ['not_done_yet', 'looking_for_trouble', 'climber'], size: 1.24,
     forms: { risen: { name: 'Transformed', art: '/images/heroes/shiva_risen.webp', faces: 'right', size: 1.32 } },
     look: { vfx: 'cleaver', tint: '#f2b441' },
     special: { name: 'Cleave', attack: 'melee', shape: 'pierce', pick: 'widest', power: 105, risen: { shape: 'row', tint: '#ef3340' }, vfx: 'cleave' },
   }],
-  garou: [card('garou', 'Garou', ROLE.STUNNER, ELEMENT.AIR), {
+  garou: [card('garou', 'Garou', ROLE.STUNNER), {
+    strikes: ELEMENT.AIR,
     about: 'Melee stunner whose tornadoes sweep a row and a column of the enemy squad every round. The special pulls in every enemy, and spits them out in other cells.',
     reach: 'melee', passives: ['master_of_the_winds', 'gale', 'pounce'], size: 1.3,
     look: { vfx: 'windclaw', tint: '#60a5fa' },

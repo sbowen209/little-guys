@@ -17,8 +17,11 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **Pictures**: the three new fish take the place of the Bramble Balloonfish, the S. Bramble Balloonfish and the Bramble Terror, in any order. The big purple sac is the Toxic Cluster. Healthy Herb and Pricklethorn get any plant picture for now, "we'll replace later".
 - **It is a page of its own.** The Swamp that is online stays as it is, apart from the fishing and the merchant.
 - **The two random pets of an army are only a starting point**, and can be moved. An army is five at most, and a Wandering Buddy can be a sixth.
-- **No special home squares** in these fights, and **buffs do not carry over** from one fight to the next. Health, debuffs and special charge do.
-- Toxic does twice what Poison does. Angela makes a Rest heal 30% instead of 20%. Skip Ahead still stops at a Rest on the way. Phaethon has the picture of the Cat Prince.
+- **No special home squares** in these fights. Health, debuffs and special charge go along to the next fight, and **so do buffs and shields** since the balance notes (`NOTES.md`). Only what a thing gives for one fight does not.
+- **Damage and healing over time go by full health** (the balance notes): Poison 1%, Toxic 2%, Ingrain 20% and 1% a stack.
+- **Enemies are at the level of the zone**, 2, 3 or 4 of them, and one is an Ace a level higher.
+- **All heroes defend as Shadow**, those still to come too. What they attack with stays their own.
+- Angela makes a Rest heal 30% instead of 20%. Skip Ahead still stops at a Rest on the way. Phaethon has the picture of the Cat Prince.
 - **Treasure**: all rolls of a level in one pool, without the poison and toxic ones. "Nothing" can still come up.
 - **Not answered yet**: what a won fight gives. Built meanwhile: 1 EXP for each level of the fight, for the hero, and nothing else (as suggested to the owner).
 
@@ -35,6 +38,7 @@ Both are in the Swamp that is online too.
 > For the merchant, I'll attach a new sprite. Let's always use him, but still roll to determine if hes a common/rare/super rare merchant in terms of the trade value markup he offers
 
 - A new fish that is also perfect gives both upgrades (the owner). The rods stand at 13, 45, 66, 101 and 101, and the friend's sheet has those three catches in them already.
+- Later the same evening: what a fish does stands right under it, casts are a third slower, and one flows into the next (`NOTES.md`).
 - Mine: a caught fish that is not perfect goes in the haul without a sex. The log and the rods stay, also when the hero is defeated.
 
 ## Where it stands (29 December 2026)
@@ -48,7 +52,7 @@ Not built, on purpose: levels 3 and 4, the Temple, Virgil, Renekton and Marinska
 ## Working on it
 - Rules in `src/Redux/rules`, what there is to find and fight in `src/Redux/data`, pages in `src/Redux/ui`. Dev page: `/little-guys/#redux`. Everything is kept in the browser, under `swamp_redux_book_v1` and `swamp_redux_run_v1`.
 - It fights with the Squad Battler's engine and shows it on the Squad Battler's fight screen, and fishes with the Swamp's pages. A change to any of those reaches the beta too, once it is built again.
-- Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
+- Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for one thing: there they still defend as Earth and Air, and here as Shadow. What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
 - Tests: `node --test src/Redux/tests/*.test.mjs`, a few seconds. `src/Redux/tools/runs.mjs` plays many runs, and `bot.mjs` is who plays them.
 - **Before anything goes online**: `node src/Redux/tools/draws.mjs`, 20 seconds. It draws every card, bar, log and effect of many fights without a browser. The tests only know the rules, and never saw a page break.
 - **The long test of the Squad Battler** (`src/SquadBattler/tests/rules.test.mjs`) runs out of memory on a computer with 8 GB when it is cut into many pieces. Keep every test that uses `fights()` or `eachBeat()` in one process, and put the others in two more: about a minute and a half.

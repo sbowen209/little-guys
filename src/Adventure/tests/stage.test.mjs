@@ -41,7 +41,7 @@ test('thousands of choices, and every show says the same as the rules', () => {
       for (const moment of list) {
         const { kind, waits, ms, now, page } = moment;
         seen.add(kind);
-        assert.ok(waits ? (page || kind === 'landed') && ms === 0 : ms > 0 && ms < 6000, `${kind} ${ms}`);
+        assert.ok(waits ? (page || kind === 'landed') && ms === 0 : ms > 0 && ms < (kind === 'cast' ? 8200 : 6000), `${kind} ${ms}`);
         assert.ok(now.hearts >= 0 && now.power >= 1 && Object.values(now.haul).every((n) => n > 0), about);
         if (kind === 'tokens') { const land = beats.find(({ type }) => type === 'land'); assert.deepEqual([moment.what, was.slots[moment.pick], moment.isClear], [land.what, land.what, was.done.includes(land.slot)]); }
         if (kind === 'roulette') moment.wheel.rows.forEach(({ tokens, pick }) => assert.ok(tokens[pick]));

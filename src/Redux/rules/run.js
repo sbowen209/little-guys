@@ -22,7 +22,7 @@ import '../data/creatures.js';
 import { BERRIES, BUDDIES, DUST, EXPLORES, KINDS, LAST, POOLS, RELAX, RESTS, REST_HEALS, TAMES, TREASURES, barredIn, levelOf } from '../data/finds.js';
 import { GRADE_DIE, GROUNDS, GROUND_IDS, PLANT_LEVEL, PUDDLES, TEAMS, aceOn, foeOn, gradeOf } from '../data/teams.js';
 import { BRIBE_FADES, SENTINEL, SUPPORTS, THINGS, TOXINS } from '../data/things.js';
-import { comeOut, debuffsOf, draw, heal, hurt, muster, slotOf, wash } from './army.js';
+import { comeOut, debuffsOf, draw, heal, hurt, lineUp, muster, slotOf, wash } from './army.js';
 import * as water from './water.js';
 
 const pickFrom = (roll) => (list) => list[roll(list.length) - 1];
@@ -264,7 +264,8 @@ const ACTS = {
   },
 
   /** On to the next zone, past a Rest if there is one on the way that has not been used. */
-  go(run, _, roll) {
+  go(before, _, roll) {
+    const run = { ...before, army: lineUp(before.army) };
     const rest = RESTS.find((zone) => run.zone < zone && zone <= run.next && !run.rested.includes(zone));
     if (rest) return { run: { ...run, phase: 'rest', here: { kind: 'rest', at: rest, ground: 'poison', stage: rest > LAST ? 'beta' : 'asks' }, count: run.count + 1 } };
     return { run: arrive(run, run.next, roll) };

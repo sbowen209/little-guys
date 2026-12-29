@@ -36,6 +36,11 @@ const fightsWith = (hero, count, { foe, pool = WILD_IDS } = {}) => {
 };
 const unitIn = (beat, uid) => beat.units.find((u) => u.uid === uid);
 
+test('every hero defends as Shadow, and still attacks as before', () => {
+  for (const id of HERO_IDS) assert.equal(HEROES[id].defenceType, 'SHADOW', id);
+  assert.deepEqual([HEROES.shiva, HEROES.garou].map(({ attack, special }) => [attack.type, special.type]), [['EARTH', 'EARTH'], ['AIR', 'AIR']]);
+});
+
 test('the Little Guys have a whole card, and are in no squad, team or list that is not made for them', () => {
   assert.deepEqual(HERO_IDS, Object.keys(HERO_STATS));
   const { drawTeams } = mixer(3);

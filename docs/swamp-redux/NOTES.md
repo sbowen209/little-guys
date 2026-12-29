@@ -2,6 +2,79 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 29 December 2026, late: the balance notes
+
+A file with notes about the beta, and what the owner added while they were being built.
+
+> -comments about little guys beta:
+>
+> When it comes to dots and hots, we want to swap to % scaling, that way they scale up accordingly. So for example:
+> Poison - 1% dmg at the end of each round per stack (1% max hp that is), then each stack has a 25% chance to remove itself
+> Toxic - 2% dmg at the end of each round per stack, then each stack has a 33% chance to remove itself
+> Ingrain - 20% healing at the end of each round, +1% for each stack of Ingrain on the target
+>
+> Burn and lifebloom should similarly be swapped to % as well.
+>
+> Sprinkles needs its egg logic checked. We saw it revive, then shift onto toxic puddle, and it didn't activate it.
+>
+> All battles, for now, should have enemies set to have their levels = the level of the adventure. So for the beta zones 1-3 will make armies be level 1. Zones 4-6 will have enemies be levels 2. The easy/medium/hard should roll to determine army size. An easy army should have roughly 2 units, medium 3, and hard 4. Furthermore, each team should have an "Ace", who has +1 level and the ace buff from pet battling. Maybe mark an "Ace" above them during setup
+>
+> Buffs that typically end after fights should persist in adventure mode. These include super simian, as well as all the +honey buff stacks given by Honey. Shields should persist too.
+>
+> Fix on the bog bug for his passive:
+> (Swamp Sipper) Each turn has a 33% chance to Sip Swamp instead of attacking. This should make him do an animation where he tilts forward to put his sucker to the ground and begins "sipping up poison", gaining 1 stack of Swamp Sipper. Each stack increases the dmg of his next basic attack by 150% and increases the amount of poison stacks it adds by 150% as well
+>
+> When treasure cards flip around, have the values of the treasure roll displayed as opposed to ticking up the number at that point.
+>
+> The bramble bushes should have 40 hp at level 1, and scale up 20 hp per level. Their dmg should be lowered as well. They should be considered to have low- level dmg as far ass the pet battle mechanic is concerned.
+
+The owner's own:
+> add note that immunity plant should remove any current poison the unit has
+
+> also the supports need to be size balanced so they are all reasonable to how tall they should be given what they are otto small averna big for example
+
+> chest is facing the wrong way
+
+> also on the team build screen the ui bugs out cause the element on the right appears when something highlighted. fixed this so it doesn't do that
+
+> shiva, garou and all the heroes are shadow defensive typing
+
+> the fishing minigame needs some ui improvements. we want the passive of each fish to be under the finish easy to read. also slow down the game a bit. also between casts everything blips out. we want something more smooth
+
+> At the end of fights, the good guy unit should just stay in the position that they ended in and then walk off the map that way. So just have that kind of continuity carryover.
+
+**What came of them**
+- **Damage and healing over time go by full health**, in the Redux only (`SWAMP` in `src/SquadBattler/rules/tuning.js`, and `swamp: true` for `simulate`). The Squad Battler keeps its numbers: 1,200 of its fights were the same, beat for beat, before and after.
+  Poison 1% and a 25% chance to go, Toxic 2% and 33%, Ingrain 20% and 1% for each stack. **Mine:** Burn 3% and Lifebloom 2%, with the chances they had, and Bleed 1% that never goes, as Poison and Bleed did the same before. Still 8 stacks of Poison or Toxic at most.
+- **Fights**: 2, 3 or 4 enemies for easy, medium and hard, at level 1 in zones 1 to 3 and level 2 in zones 4 to 6. Each team has one Ace, a level higher and with the 15% more Health and Attack of the Squad Battler's Ace, and "Ace" over it while you set up. All 36 teams were put together anew. **Mine:** the Ace is
+  the one of the highest tier, a lone Sap Sipper is its own Ace, the Brambles of a thicket come on top and are never the Ace, and the plants of an event stay as strong as they were, because that is no fight.
+- **Buffs and shields last the run**: Super Simian, Honey's stacks, Sprinkles' presents, Shiva's transformation, Block, Strength, Lifebloom, Energized, Heal Charges and shields. What a thing gives for one fight still ends with it, and so do Zaptap and Celery's sharp blades, which only ever last a round or two.
+  A cleanse takes off debuffs only. **Mine:** Celery's tantrum ends with the fight, because it hurts as much as it helps. At the end of a full run Honey has 6 stacks in the middle case, and 28 at the most seen.
+- **Bog Bug** sips instead of attacking, a third of the time, leaning over until its sucker is in a pool. A full special still comes first, and so does a taunt.
+- **Brambles** have 40 health, 20 more a level. "Low-" damage is 60 Attack (it was 88). **Mine.**
+- **Sprinkles**: she hatched in a random free cell without anybody looking whether there was a puddle. Now it goes off. **She has 1 health then, so it is always the end of her**: 118 of 688 hatchings in fights that played themselves, 17%. To be decided whether that is what is wanted.
+- **Treasure cards** show what they hold as they turn over. **The chest** faces your army, closed and open.
+- **The Immunity Plant** clears Poison and Toxic too.
+- **Supports** have a height of their own. "Otto" is Cherry, who is an otter: she is the smallest, and Averna the tallest. **The numbers are mine** (`size` in `src/Redux/data/things.js`).
+- **The army screen** stands still: the card of whoever you point at has a column that is always there, or lies over the page where there is no room. "Leave at home" is always there too.
+- **All heroes defend as Shadow.** Shiva still attacks as Earth and Garou as Air. Everything in the swamp attacks as Earth, which is strong against Air, so this helps Garou most.
+- **After a fight** everyone stays on the square where it left them, and walks off from there. In the next zone they stand where you put them, as the guide says (`ended` and `cell` in `src/Redux/rules/army.js`).
+- **Fishing**: what makes a fish different is on a plate right under it. Each fish has one page from the first cast to the last (`Duel` in `src/Adventure/ui/Fishing.jsx`): between two casts the numbers fade and the rolls slide back, and nothing else moves. It used to be built anew twice for every cast. When a
+  fish is caught or gone its page fades, and so does the pond. A cast takes about a third longer. **Mine:** the times (`src/Adventure/ui/casting.js`). The Swamp uses the same pages, so it has all of this the next time it goes online.
+- **The creatures were fitted to the friend's tiers again**, because the new rules moved them by up to three points: Corpse Flower and Mire Man had become far too strong, and Bog Bug far too weak.
+
+**How hard it is now**, in runs that played themselves (1,500 before and after). It is a good deal easier, because enemies are fewer and at a lower level, as the notes ask:
+
+| | before | now |
+|---|---|---|
+| Hard fight on level 1, won | 90% | 96% |
+| Medium fight on level 2, won | 81% | 96% |
+| Hard fight on level 2, won | 51% | 89% |
+| Shiva reaches the end of the beta | 58% | 75% |
+| Garou reaches the end of the beta | 48% | 73% |
+
+**Open**: what is to happen to Sprinkles in a puddle; and that a fight won while she is still an egg loses her for the run (27 of 8,250 fights).
+
 ## 29 December 2026, the first evening it was online
 
 > few bugs. I think this happened after we gave the hammer to someone. also all the text for the items and things like that face the wrong way. also we couldn't use the coin before we got treasures. save these notes

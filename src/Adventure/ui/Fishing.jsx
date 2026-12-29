@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { BREAK, FISH, LURES, fishOf } from '../data/fish.js';
 import { ITEMS } from '../data/items.js';
 import { TURNED, badgeArt, heroArt, itemArt, kitArt, showArt } from './art.js';
-import { castPlan, stateAt } from './casting.js';
+import { PAUSE, castPlan, nthOf, stateAt } from './casting.js';
 import { Carved, Panel, Plaque } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
 import { heroPicture } from './props.js';
@@ -22,27 +22,38 @@ const pictureOf = (fish) => itemArt(ITEMS[fish].art);
 
 /** How far this cast is. Every step of it is one time in the plan, so the page only draws when something happens. */
 function useCast(cast, ms) {
-  const [t, setT] = useState(0);
+  // The page stays for all casts at one fish, so this says of which cast it is.
+  const [{ of, t }, setT] = useState({ of: null, t: 0 });
   useEffect(() => {
     if (!cast || !ms || isStill()) return undefined;
     const plan = castPlan(cast);
     // Pressing 2x elsewhere, or a slower show, stretches all of it alike.
     const share = ms / plan.ms;
     const times = [...plan.shows, ...(plan.again ? [plan.again.from, ...plan.again.shows] : []), plan.lays, ...plan.tells];
-    const timers = times.map((at) => setTimeout(() => setT(at), at * share));
+    const timers = times.map((at) => setTimeout(() => setT({ of: cast, t: at }), at * share));
     return () => timers.forEach(clearTimeout);
   }, [cast, ms]);
   if (!cast) return null;
   const plan = castPlan(cast);
-  return stateAt(cast, isStill() || !ms ? plan.ms : t, plan);
+  return stateAt(cast, isStill() || !ms ? plan.ms : of === cast ? t : 0, plan);
+}
+
+/** What was there last stays until there is something new, so that it can fade instead of being gone. */
+function useHeld(value) {
+  const [held, setHeld] = useState(value);
+  if (value && value !== held) setHeld(value);
+  return value || held;
 }
 
 /** One roll, in a circle. It is empty until its turn comes, swells, shows its number, and is as before. */
-const Roll = ({ value, isShown, size, sides, state = '', isNumb, x = 0 }) => (
-  <span className={`fs-roll${isShown ? ' is-shown' : ''}${state ? ` is-${state}` : ''}${isNumb ? ' is-numb' : ''}`} style={{ '--size': `${size}px`, transform: x ? `translateX(${x}px)` : undefined }}>
-    <i>{isShown && !isNumb && <b>{value}</b>}</i><small>{isNumb ? 'missing' : `1 to ${sides}`}</small>
-  </span>
-);
+function Roll({ value, isShown, size, sides, state = '', isNumb }) {
+  const held = useHeld(isShown && !isNumb ? value : null);
+  return (
+    <span className={`fs-roll${isShown ? ' is-shown' : ''}${state ? ` is-${state}` : ''}${isNumb ? ' is-numb' : ''}`} style={{ '--size': `${size}px` }}>
+      <i><b>{held}</b></i><small>{isNumb ? 'missing' : `1 to ${sides}`}</small>
+    </span>
+  );
+}
 
 /** Both rows. Yours move under the ones they beat once all of them are there. */
 function Rolls({ fish, cast, at, size, rods }) {
@@ -84,10 +95,11 @@ function State({ fish, hp, breaks }) {
 }
 
 /**
- * The fish and you: `hero` is { src, isTurned }, and `rods` how high each of your five rolls. Without a cast nobody has rolled yet. With `isHeld` a cast is
- * over, and only stays in sight until the next one: nothing in it moves, or the numbers would seem to be rolled again.
+ * The fish and you: `hero` is { src, isTurned }, and `rods` how high each of your five rolls. Without a cast nobody has rolled yet. Without a `moment` nothing
+ * happens, and the last cast lies there until the next one. There is one of these for each fish, by its key, from the first cast to the last: then nothing on it
+ * is ever gone between two casts. The rolls fade and go back to their places, and everything else stays.
  */
-export function Duel({ hero, rods, moment, on, cast, nth, of, isHeld = false, children }) {
+export function Duel({ hero, rods, moment, on, cast, nth, of, children }) {
   const { width, height, isNarrow, isLow } = useScreen();
   const at = useCast(moment?.kind === 'cast' ? cast : null, moment?.ms) ?? (cast ? stateAt(cast, Infinity, castPlan(cast)) : null);
   const { fish } = on;
@@ -95,16 +107,20 @@ export function Duel({ hero, rods, moment, on, cast, nth, of, isHeld = false, ch
   const size = Math.round(Math.min(isLow ? 50 : isNarrow ? 60 : 88, (width - (isNarrow ? 24 : 80)) / rods.length / 1.14, height * 0.115));
   const isOver = at && at.told === cast.pairs.length;
   const end = moment?.kind === 'landed' ? cast.end : null;
-  const flash = at && at.told > 0 && !isOver ? (cast.pairs[at.told - 1] >= 0 ? ' is-hit' : ' is-broken') : '';
+  // Two names for one flash, so that a second one straight after the first still plays.
+  const flash = at?.told > 0 ? `${cast.pairs[at.told - 1] >= 0 ? ' is-hit' : ' is-broken'}${at.told % 2 ? ' is-odd' : ''}` : '';
+  const line = at?.isFirst && at.shown === rods.length ? 'It makes you roll again.' : isOver ? happening({ type: 'cast', ...cast, fish }) : '';
+  const said = useHeld(line);
   return (
-    <div className={`fs-page${end ? ` has-${end}` : ''}${isHeld ? ' is-held' : ''}`}>
+    <div className={`fs-page${end ? ` has-${end}` : ''}${end && !moment.waits ? ' is-leaving' : ''}`} style={end ? { '--ms': `${moment.ms}ms` } : undefined}>
       <div className="fs-fish">
         <State fish={fish} hp={at?.hp ?? on.hp} breaks={at?.breaks ?? on.breaks} />
-        <span className={`fs-body${flash}`} key={at?.told ?? 'rests'}><img src={pictureOf(fish)} alt="" draggable="false" /></span>
+        <span className={`fs-body${flash}`}><img src={pictureOf(fish)} alt="" draggable="false" /></span>
       </div>
-      <div className="fs-name"><Carved as="h2" size={(isLow ? 22 : isNarrow ? 26 : 34) * (name.length > 15 && !isNarrow ? 0.78 : 1)}>{name}</Carved><small>{`Fish ${nth} of ${of}`}</small><p>{says}</p></div>
+      <div className="fs-name"><Carved as="h2" size={(isLow ? 22 : isNarrow ? 26 : 34) * (name.length > 15 && !isNarrow ? 0.78 : 1)}>{name}</Carved><small>{`Fish ${nth} of ${of}`}</small></div>
+      <p className="fs-trait">{says}</p>
       <Rolls fish={fish} cast={cast} at={at} size={size} rods={rods} />
-      <p className={`fs-says${end === 'caught' ? ' is-good' : end ? ' is-bad' : ''}`}>{at?.isFirst && at.shown === rods.length ? 'It makes you roll again.' : isOver ? happening({ type: 'cast', ...cast, fish }) : ''}</p>
+      <p className={`fs-says${end === 'caught' ? ' is-good' : end ? ' is-bad' : ''}${line ? '' : ' is-quiet'}`} aria-hidden={!line}>{said}</p>
       <img src={hero.src} alt="" className={`fs-hero${hero.isTurned ? ' is-turned' : ''}`} draggable="false" />
       {children}
     </div>
@@ -177,34 +193,21 @@ export function FishChoice({ open, choose }) {
   );
 }
 
-/** Between two casts there is a breath, and the next one goes by itself. The first one for every fish has a button. */
-const BREATH = 450;
-
-/** Nobody has rolled: the fish is on the line, and waits for you. */
-export function OnTheLine({ run, last, choose }) {
+/** A fish on the line, from the first cast to the last: nobody has rolled yet, a cast is on its way, or this is what came of the last one. */
+export function OnTheLine({ run, last, moment, labelOf, choose, goOn }) {
   const { isNarrow, isLow } = useScreen();
-  const { on, tries, of } = run.ask;
-  const cast = last?.beats.findLast(({ type }) => type === 'cast');
-  const goesOn = Boolean(cast) && !cast.end;
+  const cast = moment?.beat ?? last?.beats.findLast(({ type }) => type === 'cast');
+  const on = moment ? cast.on : run.ask.on;
+  const goesOn = !moment && Boolean(cast) && !cast.end;
   useEffect(() => {
     if (!goesOn) return undefined;
-    const timer = setTimeout(() => choose('cast'), BREATH);
+    const timer = setTimeout(() => choose('cast'), PAUSE);
     return () => clearTimeout(timer);
   }, [goesOn, on, choose]);
   return (
-    <Duel hero={heroOf(run)} rods={run.fishing.rods} on={on} cast={goesOn ? cast : null} nth={of - tries} of={of} isHeld={goesOn}>
-      {!goesOn && <nav className="fs-go"><Plaque color="green" size={isNarrow || isLow ? 26 : 34} className="is-main" autoFocus onClick={() => choose('cast')}>Cast</Plaque></nav>}
-    </Duel>
-  );
-}
-
-/** A cast, or what came of the last one. */
-export function Casting({ run, moment, labelOf, choose, goOn }) {
-  const { isNarrow, isLow } = useScreen();
-  const { beat, waits, again, kind } = moment;
-  return (
-    <Duel hero={heroOf(run)} rods={run.fishing.rods} moment={moment} on={beat.on} cast={beat} nth={beat.nth} of={beat.of} isHeld={kind === 'landed'}>
-      {kind === 'landed' && <div className="fs-end"><Carved as="h2" size={isNarrow ? 54 : isLow ? 44 : 96} tone={beat.end === 'caught' ? 'gold' : 'red'}>{beat.end === 'caught' ? 'Caught!' : 'It got away'}</Carved>{waits && <Onward again={again} labelOf={labelOf} onAgain={choose} onGo={goOn} />}</div>}
+    <Duel hero={heroOf(run)} rods={run.fishing.rods} moment={moment} on={on} cast={moment || goesOn ? cast : null} nth={nthOf(run, moment)} of={moment ? cast.of : run.ask.of}>
+      {!moment && !goesOn && <nav className="fs-go"><Plaque color="green" size={isNarrow || isLow ? 26 : 34} className="is-main" autoFocus onClick={() => choose('cast')}>Cast</Plaque></nav>}
+      {moment?.kind === 'landed' && <div className="fs-end"><Carved as="h2" size={isNarrow ? 54 : isLow ? 44 : 96} tone={cast.end === 'caught' ? 'gold' : 'red'}>{cast.end === 'caught' ? 'Caught!' : 'It got away'}</Carved>{moment.waits && <Onward again={moment.again} labelOf={labelOf} onAgain={choose} onGo={goOn} />}</div>}
     </Duel>
   );
 }
