@@ -14,7 +14,7 @@ Checked on 29 December 2026: every filled cell of the tabs Swamp, Fight-Swamp, H
 | The passives of the zones, Toxic, the reroll | The same |
 | The notes beside the levels: Zone Specific, Trader, Poison and Toxic Swamp, Entropy, Swamp Seed, Forking Paths, Abnormality, Preparation, Shakeup, Mote City, Windfalls, Unexpected Encounter | The same, where they can be read in one way only |
 | The temple: five things and one of six treasures | The same |
-| Heroes: Hearts, the Power of every level, 14 passives | The same, but White Lightning does nothing (question 1) |
+| Heroes: Hearts, the Power of every level, 14 passives | The same, but White Lightning does nothing yet (question 1, answered) |
 | Difficulty 1, 2, 3 and 6 | The same. 4 and 5 are empty in the sheet, and so are 7 to 10, so the game stops at 6 |
 
 ## What was wrong, and is now as in the sheet
@@ -48,7 +48,7 @@ The game does what the last column says until there is an answer. Each is a smal
 
 | # | The sheet says | It can mean | Now |
 |---|---|---|---|
-| 1 | Tornado Werewolf: "At the start of Combat, the opponent must take a White Lightning". Plains: "must fight against 1d(Level). Defeat means suffering 1 dmg" | The enemy rolls its Power against one die, and loses a Heart if it is lower. How large is that die? Against a real 1d3 nobody would ever lose. **My proposal: 1d50 for every level, so 1d50 to 1d250.** An enemy then loses a Heart before the fight 19% of the time on level 1, 41% on level 3 and 56% on level 5 | Nothing happens, and the game does not show it |
+| 1 | Tornado Werewolf: "At the start of Combat, the opponent must take a White Lightning". Plains: "must fight against 1d(Level). Defeat means suffering 1 dmg" | The enemy rolls its Power against one die, and loses a Heart if it is lower. How large is that die? **Answered by the owner, 29 December: 1d100 for every level, so 1d100 to 1d500** | Not built yet: nothing happens, and the game does not show it. See `REDESIGN.md`, point 15 |
 | 2 | The Greywolf | Does he come in the Swamp, and where? | He does not |
 | 3 | Shiva: "After being defeated in Combat, lose 2 random Treasure Stacks, return to 3 Hearts, and gain +30 Power" | Once a run, or every time, as long as she has two stacks to lose? Read like that she hardly ever stops | Once a run, also without stacks |
 | 4 | Shiva: "+10 Power for each Level" | Each level of the Swamp she reaches, or each of her own (70 at once) | Each level of the Swamp |

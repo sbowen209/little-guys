@@ -133,7 +133,7 @@ How often each hero wins each fight, with their own passives: `ODDS.md`. It was 
 
 ## Questions for the owner and their friend
 
-The step in brackets is where the answer belongs. **Only question 9 has been answered, and half of question 1**: until then the game does what "my guess" says. The questions about single lines of the sheet, 14 more, are in `SHEET-CHECK.md`.
+The step in brackets is where the answer belongs. **Only questions 6 and 9 have been answered, and half of question 1**: until then the game does what "my guess" says. The questions about single lines of the sheet, 14 more, are in `SHEET-CHECK.md`.
 
 1. **What do the 27 special badges do?** (6) They are on Roll20 but not in the sheet. One sits on each level of the board, so I think they are its
    "Affixes": 9 red, 9 blue and 9 green. **When they count is answered** (the owner, 29 December): see "The special badges" below. What each of them does is still my guess.
@@ -144,7 +144,7 @@ The step in brackets is where the answer belongs. **Only question 9 has been ans
 4. **One save for both of you, or one each?** (5) My guess: one shared save, as in the Squad Battler. For now it is one on each device, because a shared one needs the database.
 5. **Fight 6d80 Bramble Bushes**: do six bushes roll 1d80 each against you, one after another, a Heart for each you lose? (4) My guess: yes.
 6. **White Lightning in the Swamp**: what does Tornado Werewolf's enemy have to take? (5) The sheet explains it only for the Plains.
-   It does nothing for now, and the game does not show it. A proposal: `SHEET-CHECK.md`, question 1.
+   **Answered (the owner, 29 December):** 1d100 for every level, against the enemy's roll. Not built yet: `REDESIGN.md`, point 15.
 7. **Catastrophe - End Run** on level 5: do you keep the haul? (4) My guess: yes, you are sent home with it.
 8. **Hearts that differ**: Scourge Strand on level 5 has 4 in the sheet and 3 on Roll20. (1) The sheet also draws four Hearts beside it, so four it is.
 9. **Answered: the friend is fine with their art being public** (the owner, 29 December). (2) Still open: some of it looks like official art from other games, such as Venusaur as the Veggiesaur.

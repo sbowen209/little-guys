@@ -126,5 +126,5 @@ What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.m
 
 ## What did not work
 
-- **White Lightning** (Tornado Werewolf) does nothing yet. The sheet explains it only for the Plains, and not how strong it is. My proposal is question 1 in `SHEET-CHECK.md`.
+- **White Lightning** (Tornado Werewolf) does nothing yet. You have answered how strong it is, 1d100 for every level: `REDESIGN.md`, point 15.
 

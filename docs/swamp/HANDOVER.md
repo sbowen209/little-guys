@@ -16,7 +16,7 @@ All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHEC
 - **Smaller fixes** the owner names one by one are done as they come. The badges were the first, the red Shiva the second.
 - **Three questions about the badges**, in `MORNING.md`: green, the three Full Zone badges, and red with a fight that an Explore finds. What was chosen meanwhile: `PLAN.md`, "The special badges".
 - **Answers from the friend**: 14 questions in `SHEET-CHECK.md`, and the ones about fishing and allies under them. Then the nine in `PLAN.md`. Most are one line to change.
-- **White Lightning** does nothing until question 1 is answered.
+- **White Lightning** does nothing yet, but the owner has answered it: 1d100 for every level against the enemy's roll. `REDESIGN.md`, point 15.
 - **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those.
 - **Nobody has heard the sound.** It was measured, not listened to. All voices are in `VOICES` in `ui/sound.js`, each with its own loudness.
 - **A real phone**: everything was seen in the built-in browser only, at phone and tablet sizes.

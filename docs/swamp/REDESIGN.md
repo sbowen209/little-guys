@@ -43,6 +43,11 @@ Test every screen against that. Well-designed pieces on the screen are welcome, 
 10. **Shiva's passive that sends her home is a punishment**, because she is a strong unit. She goes home and keeps none of her stuff.
     Now: she may not go up without a fight won on that level. If no other zone is left there, she can only go home, and keeps everything.
 
+15. **White Lightning is 1dX00, where X is the level.** "On level 1 he rolls a d100 against his enemy dice." So 1d100 on level 1, up to 1d500 on level 5, against the enemy's own roll, at the start of every fight of Tornado Werewolf.
+    Now: it does nothing, and the game says "Not in the Swamp yet". This one stands on its own, and does not have to wait for the redesign.
+    Mine, not confirmed: the level is that of the zone, not of the hero. If the lightning is higher, the enemy loses one Heart, as in the sheet's line for the Plains ("Defeat means suffering 1 dmg"). A tie does nothing.
+    Measured against the usual enemies, that is a Heart gone before the fight 39% of the time on level 1, 61% on level 2, 70% on level 3, 75% on level 4 and 78% on level 5.
+
 ## Supports (the game calls them allies)
 
 11. **They do not go with you.** In the story they support the hero from the home base. So never "comes along" or "goes with": say "rolling for support", or something like it.
