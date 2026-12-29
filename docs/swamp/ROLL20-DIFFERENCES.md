@@ -39,7 +39,7 @@ On Roll20 the heroes' bars show the same steps, at different times: /10, /15, /2
 The steps are certain. That level 1 is the one that costs 10 is what I make of it: no picture shows a level and a bar together.
 
 **To ask:**
-- Is Shiva, at level 7, on her way to 40? If so, the whole table is right.
+- Is Shiva on her way to 40? If so, the whole table is right. That she is at level 7 is confirmed by the owner (29 December), so only the 40 is open.
 - How much EXP does each hero have now, towards the next level? The sheet has the levels, not the bars.
 - What comes after level 10: 55 and on, or is that the end?
 - Does a hero who is knocked out keep the EXP of that climb? On Roll20 the red X lies on the loot, and never on the EXP badge. In the game EXP is lost with the haul.
