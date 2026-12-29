@@ -51,7 +51,7 @@ test('thousands of choices, and every show says the same as the rules', () => {
         if (kind === 'harm') assert.ok(moment.n > 0 && moment.text);
       }
       // Whatever broke or came back is what the rules say, one after the other, and at the end you have what the run has.
-      const harm = list.filter(({ kind }) => kind === 'harm' || kind === 'clash').reduce((sum, { n, lost }) => sum + (n ?? lost), 0);
+      const harm = list.filter(({ kind }) => kind === 'harm').reduce((sum, { n }) => sum + n, 0);
       assert.equal(harm, beats.filter(({ type }) => type === 'hurt').reduce((sum, { n }) => sum + n, 0), about);
       const last = list.at(-1);
       // What is told beside the next question shows with the question.
@@ -70,6 +70,7 @@ test('thousands of choices, and every show says the same as the rules', () => {
       if (next.fight && !list.some(({ kind }) => kind === 'scene')) assert.equal(from, -1);
       assert.equal(list.some(({ kind }) => kind === 'clear'), beats.some(({ type }) => type === 'clear'));
       assert.equal(list.some(({ kind }) => kind === 'defeated'), next.end === 'lost');
+      if (next.end === 'lost' && !run.fight) assert.notEqual(list.at(-2)?.waits, true, 'nobody reads on after the last Heart');
       run = next;
     }
   }

@@ -26,7 +26,7 @@ export const inWords = ({ does, says }) => {
 export const ASKS = {
   opponent: {
     title: 'Pick your opponent',
-    says: () => 'They stand beside the zone, and wait for you to point.',
+    says: () => 'You choose who you fight.',
     options: ({ who }) => Object.fromEntries(who.map((name, i) => [`enemy_${i}`, name.replace(/ (Strand )?Viralphage$/, '')])),
   },
   pick_treasure: {

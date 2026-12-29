@@ -75,8 +75,8 @@ export function heroPicture(run, moment = null) {
 
 const itemPicture = (id) => ['item', ITEMS[id].art];
 /**
- * An answer that is better seen than read: { pictures: [['item', id], ...], count, becomes, note }, or null for words alone. An enemy goes by its name. `becomes` puts an arrow between two
- * pictures, `isHarm` makes a dark Heart of it.
+ * An answer that is better seen than read: { pictures: [['item', id], ...], count, becomes, note }, or null for words alone. An enemy goes by its name.
+ * `becomes` puts an arrow between two pictures.
  */
 export function cardOf(choice, { ask, haul, difficulty }) {
   const at = Number(choice.at(-1));
@@ -86,8 +86,8 @@ export function cardOf(choice, { ask, haul, difficulty }) {
   }
   if (ask.kind === 'pick_treasure') {
     const { does } = FINDS.treasure[ask.place][at - 1];
-    if (does[0]?.hurt) return { pictures: [['item', 'heart']], isHarm: true };
-    if (does[0]?.toxicNext) return { pictures: [itemPicture('toxic_sludge')] };
+    if (does[0]?.hurt) return { pictures: [['show', 'skull_poison']] };
+    if (does[0]?.toxicNext) return { pictures: [['show', 'skull_toxic']] };
     return { pictures: does.flatMap(({ loot, oneOf }) => (oneOf ?? [loot]).map(itemPicture)) };
   }
   if (ask.kind === 'steer' && at) return { pictures: FINDS[ask.what][ask.place][at - 1].does.flatMap(({ loot, oneOf }) => (oneOf ?? [loot]).map(itemPicture)) };

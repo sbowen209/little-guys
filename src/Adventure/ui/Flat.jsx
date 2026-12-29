@@ -40,7 +40,7 @@ export default function Flat({ told: { page, run, moment, looking, picked, book 
     return <div className="fl-page is-fight"><Maps camera={restIn(place, width, height)} />{moment?.kind !== 'defeated' && <img src={mine} alt="" className={`fl-mine${TURNED.includes(run.hero) ? ' is-turned' : ''}`} />}{!['won', 'defeated'].includes(moment?.kind) && !moment?.scene?.now.down && <img src={src} alt="" className={`fl-theirs${turned ? ' is-turned' : ''}`} />}</div>;
   }
   const wide = looking || (moment ? moment.wide : isWide(run));
-  const camera = wide ? wholeIn(width, height) : restIn(place, width, height);
+  const camera = wide ? wholeIn(width, height) : restIn(place, width, height, page === 'end');
   const at = onScreen(feetIn(place), width, height, camera);
-  return <div className="fl-page"><Maps camera={camera} />{!wide && run.end !== 'lost' && <img src={mine} alt="" className={TURNED.includes(run.hero) ? 'is-turned' : ''} style={{ left: at.x, top: at.y, height: standIn(width, height).tall }} />}</div>;
+  return <div className="fl-page"><Maps camera={camera} />{!wide && run.end !== 'lost' && <img src={mine} alt="" className={TURNED.includes(run.hero) ? 'is-turned' : ''} style={{ left: at.x, top: at.y, height: standIn(width, height, page === 'end').tall }} />}</div>;
 }

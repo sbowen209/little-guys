@@ -63,11 +63,11 @@ export function Onward({ again = [], labelOf, onAgain, onGo, label = 'Go on' }) 
 }
 
 /** The treasure map. It unfolds, blank, and then what there is to know appears on it. `children` is the button at its foot, or a question. */
-export function Sheet({ page, just = [], children, isAsking }) {
+export function Sheet({ page, just = [], children, isAsking, className = '' }) {
   const { isNarrow } = useScreen();
   const { title, picture, intro, lines, loot, tokens } = page;
   return (
-    <div className={`sh-sheet${isNarrow ? ' is-tall' : ''}${isAsking ? ' is-asking' : ''}`}>
+    <div className={`sh-sheet${isNarrow ? ' is-tall' : ''}${isAsking ? ' is-asking' : ''} ${className}`}>
       <div className="sh-paper" aria-hidden="true" style={{ '--paper': `url(${showArt(isNarrow ? 'map_tall' : 'map')})` }}><i /><i /><i /></div>
       <div className="sh-ink">
         {/* What is asked is new each time, and appears like the first did. */}
@@ -136,7 +136,7 @@ export function Defeated({ picture, place, inFight, ms }) {
   const { width, height, isNarrow, isLow } = useScreen();
   const from = inFight ? ringIn(width, height).hero : { ...onScreen(feetIn(place), width, height, restIn(place, width, height)), tall: standIn(width, height).tall };
   return (
-    <div className="sh-defeated" style={{ '--ms': `${ms}ms`, '--x': `${from.x - width / 2}px`, '--y': `${from.y - height * 0.72}px`, '--from': from.tall / (height * 0.42) }}>
+    <div className="sh-defeated" style={{ '--ms': `${ms}ms`, '--x': `${from.x - width / 2}px`, '--y': `${from.y - height * 0.54}px`, '--from': from.tall / (height * 0.36) }}>
       <img src={heroArt(picture)} alt="" className={TURNED.includes(picture) ? 'is-turned' : ''} draggable="false" />
       <Carved as="h1" tone="red" size={isNarrow ? 60 : isLow ? 56 : 120}>Defeated</Carved>
     </div>

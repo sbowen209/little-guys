@@ -1,7 +1,7 @@
 """
 Makes the pictures of the show in public/images/adventure/show: the bush an enemy hides behind, the treasure map that unfolds, the
-chest in two pieces so that it can open, the skull and crossbones, and the tent with its fire. They are made from the friend's own
-pieces (roll20-art.local, only on the owner's computer) wherever he has one: bush 55, chest 311, sand 217, bone 223, fire 281, wood 56.
+chest in two pieces so that it can open, what a lost Heart leaves behind, the skull and crossbones, and the tent with its fire. They are made from the friend's own
+pieces (roll20-art.local, only on the owner's computer) wherever he has one: bush 55, chest 311, sand 217, bone 223, fire 281, wood 56, heart 51.
 The skull, the canvas of the tent and the ink on the map are drawn. Needs Python with Pillow, NumPy and OpenCV. At the top of the repo:
 
     python src/Adventure/tools/show_art.py            all of them, a few seconds
@@ -221,11 +221,15 @@ def chest(name):
     patch = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     moved = whole.transform((w, h), Image.AFFINE, (1, 0, -.215 * w, 0, 1, .026 * h))
     patch.paste(moved, (0, 0), Image.fromarray((np.asarray(hole).astype(np.float32) * np.asarray(below) / 255).astype(np.uint8)))
-    # The inside: a dark mouth with a rim of light.
-    mouth = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(mouth)
+    # The inside is full of light. While it is shut the lid lies on it.
     back = [(.985, .438), (.80, .335), (.055, .425), (.0, .452)]
-    d.polygon([(int(x * w), int(y * h)) for x, y in seam + back], fill=(18, 8, 3, 255))
+    inside = Image.new('L', (w, h), 0)
+    ImageDraw.Draw(inside).polygon([(int(x * w), int(y * h)) for x, y in seam + back], fill=255)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    lit = np.exp(-(((xx / w - .47) / .36) ** 2 + ((yy / h - .455) / .085) ** 2))[..., None]
+    gold = np.array((92, 40, 6), np.float32) * (1 - lit) + np.array((255, 226, 128), np.float32) * lit
+    mouth = Image.fromarray(np.dstack([gold, np.asarray(inside).astype(np.float32)]).clip(0, 255).astype(np.uint8), 'RGBA')
+    d = ImageDraw.Draw(mouth)
     d.line([(int(x * w), int(y * h)) for x, y in [(0, .452), (.055, .425), (.80, .335), (.985, .438)]], fill=(96, 62, 30, 255), width=12)
     out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     out.alpha_composite(mouth)
@@ -234,6 +238,14 @@ def chest(name):
     for picture, end in ((out, 'base'), (top, 'lid')):
         picture = picture.resize((720, int(720 * h / w)), Image.LANCZOS)
         save(picture, f'{name}_{end}')
+
+
+def socket(name):
+    """What a Heart leaves behind: his crystal, dark and empty."""
+    heart = trim(solid(piece(51))).resize((160, 160), Image.LANCZOS)
+    a = np.asarray(heart).astype(np.float32)
+    grey = (a[..., :3] @ np.array([.3, .55, .15], np.float32))[..., None]
+    save(Image.fromarray(np.dstack([grey * .17 + np.array((9, 7, 6)), a[..., 3]]).clip(0, 255).astype(np.uint8), 'RGBA'), name)
 
 
 def treasure_map(name):
@@ -295,7 +307,7 @@ def treasure_map(name):
     save(out.rotate(90, expand=True).resize((760, 1204), Image.LANCZOS), f'{name}_tall', 78)
 
 
-JOBS = [(skull, 'skull_poison'), (skull, 'skull_toxic'), (camp, 'camp'), (bush, 'bush'), (chest, 'chest'), (treasure_map, 'map')]
+JOBS = [(skull, 'skull_poison'), (skull, 'skull_toxic'), (camp, 'camp'), (bush, 'bush'), (chest, 'chest'), (treasure_map, 'map'), (socket, 'heart_gone')]
 
 
 def main():

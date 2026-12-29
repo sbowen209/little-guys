@@ -137,7 +137,7 @@ test('every enemy and every item has a picture that exists', () => {
 test('an answer you can see has pictures that exist, and says how many', () => {
   const file = (path) => existsSync(new URL(`../../../public/images/adventure/${path}.webp`, import.meta.url));
   const run = { ...newRun('gil'), haul: { delc: 60, red_flower: 7, pet_food: 2 } };
-  for (const place of Object.keys(FINDS.treasure)) for (let i = 1; i <= 6; i += 1) for (const [kind, id] of cardOf(`pick_${i}`, { ...run, ask: { kind: 'pick_treasure', place } }).pictures) assert.ok(file(`${kind}s/${id}`), `${place} ${id}`);
+  for (const place of Object.keys(FINDS.treasure)) for (let i = 1; i <= 6; i += 1) for (const [kind, id] of cardOf(`pick_${i}`, { ...run, ask: { kind: 'pick_treasure', place } }).pictures) assert.ok(file(`${kind === 'show' ? kind : `${kind}s`}/${id}`), `${place} ${id}`);
   for (const id of Object.keys(FIGHTS)) for (const at of [0, 1, 2]) assert.match(cardOf(`enemy_${at}`, { ...run, difficulty: 3, ask: { kind: 'opponent', level: id[0], zone: id[1] } }).note, /^\d+ Power\n\d Hearts?$/);
   const trade = (choice) => cardOf(choice, { ...run, ask: { kind: 'trader', zone: '2A' } });
   assert.deepEqual(trade('red_to_blue'), { pictures: [['item', 'red_flower'], ['item', 'blue_flower']], becomes: true, count: 7 });

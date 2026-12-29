@@ -102,7 +102,7 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, h
       </header>
 
       {hasRolls && <div className="fi-rolls">{roll.label && <Carved size={isSmall ? 24 : 38}>{roll.label}</Carved>}<War now={now} roll={roll} ability={ability} size={ring.medal * (roll.label ? 0.86 : 1)} ms={moment?.ms ?? 0} /></div>}
-      {scene?.type === 'check' && <><div className="sh-veil is-light" /><Roulette key={scene.i} wheel={scene.wheel} ms={moment.ms} isSmall><p className={`ro-verdict${scene.hits ? (scene.wheel.isGood ? ' is-good' : ' is-bad') : ''}`}>{scene.hits ? scene.wheel.rows.length > 1 ? `${scene.hits} of ${scene.wheel.rows.length}!` : 'It does!' : scene.say}</p></Roulette></>}
+      {scene?.type === 'check' && <><div className="sh-veil is-light" /><Roulette key={scene.i} wheel={scene.wheel} ms={moment.ms} isSmall><p className={`ro-verdict${scene.hits ? (scene.wheel.isGood ? ' is-good' : ' is-bad') : ''}`}>{scene.wheel.verdict ?? scene.say}</p></Roulette></>}
       {scene?.type === 'loot' && <div className="fi-left"><img src={itemArt(ITEMS[scene.item].art)} alt="" /><p>{scene.n > 1 ? scene.n : ''}</p></div>}
       {scene?.type === 'meet' && <div className="fi-next"><Carved size={isSmall ? 34 : 60}>{`${shortName(scene.enemy)}!`}</Carved></div>}
 

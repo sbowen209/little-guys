@@ -83,8 +83,10 @@ export function makeStage(canvas, onFail = () => {}) {
     const { run, moment, looking } = told;
     const place = moment?.now?.place ?? placeOf(run);
     const wide = looking || (moment ? Boolean(moment.wide) : isWide(run));
-    const goal = wide ? wholeIn(width, height) : restIn(place, width, height);
-    const key = wide ? 'whole' : place;
+    // At the end the words lie below, so your hero stands higher.
+    const isEnd = told.page === 'end';
+    const goal = wide ? wholeIn(width, height) : restIn(place, width, height, isEnd);
+    const key = wide ? 'whole' : `${place}${isEnd}`;
     if (trip?.key !== key) trip = { key, from: trip && camera ? camera : goal, since: performance.now() };
     const there = isQuick || isStill() ? 1 : ease(0, TRAVELS, performance.now() - trip.since);
     camera = there >= 1 ? goal : { x: mix(trip.from.x, goal.x, there), y: mix(trip.from.y, goal.y, there), scale: Math.exp(mix(Math.log(trip.from.scale), Math.log(goal.scale), there)) };
@@ -94,9 +96,9 @@ export function makeStage(canvas, onFail = () => {}) {
     // While all of it is in view the page draws the small ones, see Board.jsx.
     const alpha = 1 - ease(0.35, 0.85, out);
     const among = [];
-    if (alpha > 0.01 && !(told.page === 'end' && run.end === 'lost')) {
+    if (alpha > 0.01 && !(isEnd && run.end === 'lost')) {
       const hurt = moment?.kind === 'harm' ? flash(performance.now() - began) : 0;
-      among.push({ src: heroArt(heroPicture(run, moment)), ...feetIn(place), h: standIn(width, height).tall / near, shade: 0.62, tone: [1 + 0.8 * hurt, 1 - 0.55 * hurt, 1 - 0.6 * hurt, alpha] });
+      among.push({ src: heroArt(heroPicture(run, moment)), ...feetIn(place), h: standIn(width, height, isEnd).tall / near, shade: 0.62, tone: [1 + 0.8 * hurt, 1 - 0.55 * hurt, 1 - 0.6 * hurt, alpha] });
     }
     world.draw({ time, width, height, camera, among, corner: mix(0.72, 0.3, out), wide: out });
     shine();

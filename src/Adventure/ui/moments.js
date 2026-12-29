@@ -20,7 +20,7 @@
  *     sheet    { step }                       the treasure map: it opens and fills in, and then it `reads`
  *     chest    { step }                       the same for the chest
  *     won      { step }                       and for an enemy that fell
- *     clash    { beat, lost }, bait { beat }, cast { beat }      brambles and fish, on the treasure map
+ *     clash    { beat }, bait { beat }, cast { beat }      brambles and fish, on the treasure map
  *     clear    { how }                        nothing new in this zone, or nothing left
  *     out, paths { options, pick }, walk { from, to }, dive      the camera goes out, the light goes along the zones, you walk there, and the camera goes in
  *     scene    { scene }                      a piece of a round of a fight, see scenes.js
@@ -30,7 +30,6 @@
  *   page = { kind: 'sheet' | 'chest' | 'won', title, picture, intro, lines, loot, tokens }
  */
 
-import { ASKS } from '../data/asks.js';
 import { BADGES } from '../data/badges.js';
 import { FINDS, PASSIVES } from '../data/finds.js';
 import { HEROES, has } from '../data/heroes.js';
@@ -145,9 +144,8 @@ export function showFor(choice, beats, before, next, random = Math.random) {
   let dangers = 0;
   let seen = before.seen;
 
-  after.forEach((beat, at) => {
+  for (const beat of after) {
     const { type } = beat;
-    if (type === 'hurt' && beat.why === 'bush') return;                       // Told with the bramble it came from.
     if (type === 'land') {
       const { level } = before;
       const why = beat.forced ? (beat.what === 'fight' ? 'You rested, so now it is a Fight.' : 'Cherry knows the lake, so first you Explore.') : beat.seen ? 'You knew this one.' : null;
@@ -176,7 +174,8 @@ export function showFor(choice, beats, before, next, random = Math.random) {
       follow(now, beat);
       show();
       add('harm', { n: beat.n, text: happening(beat, now.place[1]), wheel });
-      if (page) { if (beat.why !== 'passive') say(happening(beat, now.place[1])); wheel = null; }
+      // Six brambles are told in one line, when the last of them is done.
+      if (page) { if (!['passive', 'bush'].includes(beat.why)) say(happening(beat, now.place[1])); wheel = null; }
     } else if (type === 'heal') {
       follow(now, beat);
       const line = happening(beat, now.place[1]);
@@ -185,10 +184,8 @@ export function showFor(choice, beats, before, next, random = Math.random) {
       else tell(line);
     } else if (type === 'clash') {
       show();
-      const harm = after[at + 1]?.type === 'hurt' ? after[at + 1] : null;
-      if (harm) follow(now, harm);
-      add('clash', { beat, lost: harm?.n ?? 0 });
-      if (beat.i === beat.count - 1 || !now.hearts) say(bushes(beats));
+      add('clash', { beat });
+      if (beat.i === beat.count - 1) say(bushes(beats));
     } else if (type === 'bait' || type === 'cast') {
       isOpen();
       show();
@@ -246,7 +243,8 @@ export function showFor(choice, beats, before, next, random = Math.random) {
       now.done = next.done;
       add('clear', { how: beat.how });
     } else if (type === 'end') {
-      close();
+      // Whoever has fallen has nothing more to read.
+      if (beat.how === 'lost') page = null; else close();
       if (beat.how === 'lost') { add('defeated'); } else if (beat.how === 'home') { goOut(); add('walk', { from: now.place, to: 'start' }); now.place = 'start'; wide = false; add('dive', { to: 'start' }); }
     } else if (type === 'power' && !page) {
       follow(now, beat);
@@ -256,7 +254,7 @@ export function showFor(choice, beats, before, next, random = Math.random) {
       if (type === 'foresee') isOpen().tokens = beat.dice.map((die) => KINDS[die - 1]);
       tell(happening(beat, now.place[1]));
     }
-  });
+  }
   close(true);
   if (!next.end || next.end === 'temple') leaveFight();
   if (isWide(next)) goOut();
@@ -286,6 +284,3 @@ function commit(moments, next) {
     if (waits || kind === 'out') { moments[i].commit = true; if (waits) return; }
   }
 }
-
-/** The question a page is about, or null. */
-export const asksOn = (run) => (run.ask ? ASKS[run.ask.kind] : null);

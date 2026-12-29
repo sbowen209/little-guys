@@ -16,7 +16,7 @@ export function Token({ token: { medal, art, say, isGone, affix }, size, state =
   const lines = where === 'icon' && (ICONS[id] ?? HERO_ICONS[id] ?? SUPPORT_ICONS[id]);
   return (
     <span className={`ro-token${state ? ` is-${state}` : ''}${isGone ? ' is-gone' : ''}`} style={{ '--size': `${size}px` }}>
-      <i style={{ backgroundImage: `url(${where === 'badge' ? badgeArt(id) : kitArt(`medal-${medal}`)})` }}>
+      <i className={where === 'folk' ? 'is-folk' : ''} style={{ backgroundImage: `url(${where === 'badge' ? badgeArt(id) : kitArt(`medal-${medal}`)})` }}>
         {lines ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d={lines} /><path d={lines} /></svg> : where && where !== 'badge' && <img src={pictureUrl(art)} alt="" draggable="false" />}
       </i>
       {affix && <em><img src={badgeArt(affix)} alt="" draggable="false" />{BADGES[affix].name}</em>}

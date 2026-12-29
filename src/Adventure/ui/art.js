@@ -23,10 +23,6 @@ export const pictureUrl = ([where, id]) => SOURCES[where](id);
 
 /** Heroes look to the right, and enemies to the left. These pictures do not. */
 export const TURNED = ['crocagator'];
-/** Wings and tails need more room, so that everyone is about as tall. */
-const WIDE = { marinska: 1.32, crocagator: 1.24 };
-export const wideOf = (hero) => WIDE[hero];
-
 /** The measure of each picture, so that nothing has to wait for it to load. */
 const SIZE = {
   mimic: [534, 640],
@@ -61,7 +57,7 @@ const ENEMIES = {
   Mimic: enemy('mimic', 52),
 };
 export const enemyArt = (name) => ENEMIES[name];
-/** These hang in the air. Everyone else stands and breathes. */
+/** These hang in the air. */
 const FLOATS = ['bog_bug', 'mantis', 'sars_strand', 'scourge_strand', 'devastation_strand', 'plaguespreader'];
 export const floats = (name) => FLOATS.some((art) => ENEMIES[name].src.includes(`/${art}.`));
 export const ENEMY_NAMES = Object.keys(ENEMIES);

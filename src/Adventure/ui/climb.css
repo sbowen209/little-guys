@@ -29,7 +29,7 @@
 .cl-card.kt-plaque { flex-direction: column; gap: 2px; width: 132px; min-height: 0; padding: 4px 3px 7px; justify-content: flex-start; white-space: normal; box-shadow: 4px 6px 8px rgba(0, 0, 0, .6), inset 0 0 16px rgba(0, 0, 0, .5); line-height: 1.08; text-align: center; border-width: 12px 13px; } .cl-card > b { font-size: 16px; text-shadow: 0 1px 2px #000; } .cl-card > small { font-size: 14px; color: #dcc295; white-space: pre-line; }
 .cl-pics { display: flex; justify-content: center; align-items: center; height: 60px; } .cl-pics > span { position: relative; display: flex; align-items: center; } .cl-pics img { max-height: 60px; max-width: 74px; filter: drop-shadow(2px 4px 2px rgba(0, 0, 0, .7)); } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 42px; max-height: 46px; }
 .cl-pics.is-map img { max-width: 100px; border-radius: 5px; border: 1px solid #a97c45; }
-.cl-pics em { position: absolute; right: -2px; bottom: -5px; font: 700 15px/1 "Alegreya Sans", sans-serif; color: #fdf0d2; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; } .cl-pics i { width: 0; height: 0; margin: 0 6px 0 8px; border: 7px solid transparent; border-left: 10px solid #d9b47c; border-right: 0; filter: drop-shadow(0 1px 1px #000); } .cl-pics.is-harm img { filter: grayscale(1) brightness(.22) drop-shadow(0 0 1px #d9b47c); }
+.cl-pics em { position: absolute; right: -2px; bottom: -5px; font: 700 15px/1 "Alegreya Sans", sans-serif; color: #fdf0d2; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; } .cl-pics i { width: 0; height: 0; margin: 0 6px 0 8px; border: 7px solid transparent; border-left: 10px solid #d9b47c; border-right: 0; filter: drop-shadow(0 1px 1px #000); }
 /* A fish on the line: its dice above, yours below, each under the one it beats */
 .ln-cast { display: flex; gap: 8px; align-items: flex-end; } .ln-cast > div { position: relative; display: grid; justify-items: center; gap: 6px; } .ln-cast img { position: absolute; bottom: calc(var(--size) * .14); width: calc(var(--size) * .72); filter: drop-shadow(0 2px 3px #000); animation: wm-thud .3s both; }
 .ln-cast .is-spare, .ln-cast .is-free > .is-mine { opacity: .6; } .ln-cast > .is-beaten > .is-mine { animation: ln-ram .4s both cubic-bezier(.5, 0, .3, 1); } @keyframes ln-ram { 40% { transform: translateY(-26%); } 60% { transform: translateY(-30%); } }
@@ -95,7 +95,7 @@
 /* The end of a run */
 .en-level { font-weight: 700; font-size: 22px; color: #e9b6ff; text-shadow: 0 0 8px rgba(170, 70, 240, .8), 0 1px 2px #000; }
 .en-page { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 20px 16px 18px; box-sizing: border-box; gap: 12px; background: linear-gradient(rgba(2, 5, 3, .55), transparent 30%, transparent 46%, rgba(2, 5, 3, .8)); animation: cl-come .6s both; }
-.en-page.is-lost { background: #000; animation: none; } .en-fallen { position: absolute; left: 50%; bottom: 28%; height: 42%; max-width: 90vw; object-fit: contain; translate: -50%; filter: brightness(.75) saturate(.8); } .en-page.is-lost > :not(img) { z-index: 1; animation: cl-come .6s both; }
+.en-page.is-lost { background: #000; animation: none; } .en-fallen { position: absolute; left: 50%; bottom: 46%; height: 36%; max-width: 90vw; object-fit: contain; translate: -50%; filter: brightness(.75) saturate(.8); } .en-page.is-lost > :not(img) { z-index: 1; animation: cl-come .6s both; }
 .en-page > .kt-panel { margin-top: auto; max-width: 860px; text-align: center; display: grid; gap: 8px; justify-items: center; padding: 8px 22px; }
 .en-page .ad-loot { --thing: 58px; gap: 6px 14px; }
 
@@ -103,12 +103,12 @@
   .ad-root { --heart: 23px; }
   .cl-top { left: 8px; top: 8px; } .cl-where { font-size: 15px; } .cl-tools { right: 8px; bottom: 8px; gap: 4px; } .cl-tools > .kt-round { width: 40px; height: 40px; }
   .cl-hint { display: none; }
-  .cl-ways { left: 8px; right: 8px; bottom: 138px; width: auto; grid-template-columns: 1fr 1fr; gap: 6px; } .cl-ways > .kt-carved, .cl-ways > p, .cl-ways > .is-main { grid-column: 1 / 3; } .cl-ways > .is-main { min-height: 56px; order: 1; } .cl-ways > .kt-plaque { min-height: 48px; min-width: 0; padding: 0 4px; border-width: 11px 12px; order: 1; } .cl-ways > .kt-carved { margin: 0; }
+  .cl-ways { left: 8px; right: 8px; bottom: 146px; width: auto; grid-template-columns: 1fr 1fr; gap: 6px; } .cl-ways > .kt-carved { display: none; } .cl-ways > p, .cl-ways > .is-main, .cl-ways > .is-aside:nth-child(1 of .is-aside):nth-last-child(1 of .is-aside) { grid-column: 1 / 3; } .cl-ways > .is-main { min-height: 56px; order: 1; } .cl-ways > .kt-plaque { min-height: 48px; min-width: 0; padding: 0 4px; border-width: 11px 12px; order: 1; } .cl-ways > .kt-plaque.is-aside { min-height: 42px; }
   .cl-ways.is-start > .is-main { min-height: 66px; }
   .cl-ways > p { background: rgba(2, 5, 3, .72); border-radius: 8px; padding: 3px 8px; line-height: 1.15; }
   .cl-below { bottom: 140px; flex-wrap: wrap; gap: 6px; padding: 0 8px; } .cl-below > .kt-plaque { min-height: 48px; min-width: 0; padding: 0 8px; } .cl-below > .is-main { min-width: 130px; min-height: 52px; }
   .cl-return { bottom: 146px; }
-  .cl-card.kt-plaque { width: calc((100% - 16px) / 3); border-width: 9px 10px; padding: 2px 0 6px; } .cl-card > b { font-size: 14.500px; } .cl-card > small { font-size: 12.500px; } .cl-pics { height: 46px; } .cl-pics img { max-height: 46px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 32px; }
+  .cl-card.kt-plaque { width: calc((100% - 16px) / 3); border-width: 9px 10px; padding: 2px 0 6px; } .cl-card > b { font-size: 14.500px; } .cl-card > small { font-size: 12.500px; } .cl-pics { height: 46px; } .cl-pics img { max-height: 46px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 30px; } .cl-pics i { margin: 0 3px 0 4px; border-width: 5px; border-left-width: 8px; }
   .cl-answers .kt-plaque { min-height: 46px; padding: 0 5px; }
   .cl-bar { padding: 0 10px 10px; background: linear-gradient(transparent, rgba(3, 6, 4, .84) 22%, rgba(2, 4, 3, .97)); } .cl-hero { grid-area: 1 / 1; gap: 8px; } .cl-hero > div { gap: 4px; }
   .cl-actions .kt-plaque { min-width: 0; min-height: 54px; padding: 0 6px; flex: 1 1 auto; border-width: 12px 13px; } .cl-actions .is-main { min-height: 58px; }
@@ -124,7 +124,7 @@
   .ad-root { --heart: 21px; } .kt-round { width: 38px; height: 38px; }
   .cl-top { left: 10px; top: 6px; } .cl-where { font-size: 14px; } .cl-tools { right: 8px; bottom: 6px; gap: 3px; }
   .cl-ways { right: 10px; bottom: 50px; width: 260px; gap: 5px; } .cl-ways > .kt-plaque { min-height: 44px; border-width: 11px 12px; } .cl-ways > .is-main, .cl-ways.is-start > .is-main { min-height: 52px; } .cl-ways > p { font-size: 14.500px; line-height: 1.15; }
-  .cl-below { bottom: 8px; } .cl-below > .kt-plaque { min-height: 44px; min-width: 0; padding: 0 8px; } .cl-below > .is-main { min-width: 120px; min-height: 46px; }
+  .cl-below { left: 240px; right: 134px; bottom: 6px; flex-wrap: wrap; gap: 4px 6px; } .cl-below > .kt-plaque { min-height: 40px; min-width: 0; padding: 0 6px; border-width: 10px 11px; } .cl-below > .is-main { min-width: 110px; min-height: 42px; }
   .cl-return { bottom: 6px; }
   .cl-answers { gap: 5px 7px; margin-top: 2px; } .cl-answers .kt-plaque { min-height: 40px; border-width: 10px 11px; }
   .cl-card.kt-plaque { width: 98px; border-width: 9px 10px; padding: 0 0 3px; } .cl-card > b { font-size: 13.500px; } .cl-card > small { font-size: 12px; } .cl-pics { height: 32px; } .cl-pics img { max-height: 32px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 28px; max-height: 30px; }
@@ -132,6 +132,7 @@
   .cl-actions .kt-plaque, .cl-actions .is-main { min-height: 46px; min-width: 0; border-width: 11px 12px; padding: 0 8px; } .cl-actions .kt-carved { transform: none; }
   .df-says { gap: 4px; font-size: 14px; line-height: 1.15; bottom: calc(100% + 6px); }
   .en-page { padding: 8px 12px; display: grid; grid-template: auto 1fr auto / 40% 1fr; justify-items: center; background: linear-gradient(90deg, transparent 40%, rgba(2, 5, 3, .72)); }
+  .en-fallen { left: 20%; animation: en-aside .5s both; } @keyframes en-aside { from { left: 50%; } }
   .en-page > h1 { grid-area: 1 / 1; } .en-page > .kt-panel { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 0; max-width: 100%; max-height: 100%; box-sizing: border-box; overflow: auto; padding: 6px 12px; gap: 4px; } .en-page > nav { grid-area: 3 / 2; } .en-page .ad-loot { --thing: 38px; gap: 5px 8px; font-size: 14px; }
   .pk-page > header { inset: 6px 12px auto; } .pk-bar .cl-hero > div { gap: 1px; } .pk-bar { --heart: 18px; }
 }

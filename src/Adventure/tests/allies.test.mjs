@@ -34,7 +34,7 @@ test('the ten allies are those of the sheet, word for word, and each has a pictu
   assert.deepEqual(Object.values(ALLIES).map(({ name, sheet: lines }) => [name, lines]), told);
   assert.equal(ALLY_IDS.length, 10);
   assert.deepEqual(Object.values(POTIONS).map(({ name, sheet: line }) => `${name}: ${line}`), [...potions.matchAll(/^\d\. (.+)$/gm)].map(([, line]) => line));
-  for (const id of ALLY_IDS) { assert.ok(file(`folk/${id}`), id); assert.match(ALLIES[id].says, /^[A-Z].*\.$/); }
+  for (const id of ALLY_IDS) { assert.ok(file(`folk/${id}`), id); for (const line of [ALLIES[id].says, ALLIES[id].brief]) assert.match(line, /^[A-Z].*\.$/); assert.ok(ALLIES[id].brief.length <= 78, id); }
   for (const id of [...POTION_IDS.map((potion) => `potion_${potion}`), 'milk']) assert.ok(file(`items/${id}`), id);
 });
 

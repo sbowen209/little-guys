@@ -28,7 +28,8 @@ BADGES = {
     'all_explore': 242, 'riddle': 243, 'fishing': 244, 'less_power': 245, 'previous_level': 246, 'more_power': 247, 'less_hearts': 248, 'more_hearts': 249, 'luck': 250,
     'all_treasure': 251, 'sigil': 252, 'double_treasure': 253, 'lose_random': 254, 'trove': 255, 'pick_treasure': 256, 'random_zone': 258, 'lose_every': 262, 'mimic': 265,
 }
-BRAIDED = {'red': 239, 'blue': 242, 'green': 251}
+BRAIDED = {'red': 239}
+GEMS = ('red', 'green', 'slate')
 
 yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
 RADIUS = np.hypot(xx - C, yy - C)
@@ -258,14 +259,13 @@ def main():
     for color, number in COLORS.items():
         if wants('medal'):
             save(*empty(number, detail), f'medal-{color}', 512)
-        if wants('gem') and color != 'gold':
+        if wants('gem') and color in GEMS:
             gem(color, number)
     for color, number in BRAIDED.items():
         if wants('braided'):
             save(*empty(number, detail, True), f'braided-{color}', 512)
-    if wants('frame', 'plaque', 'rim'):
+    if wants('frame', 'plaque'):
         strip = rim_strip()
-        save(strip[:44], np.ones(strip[:44].shape[:2], np.float32), 'rim', (1024, 32))
         frame(strip, 480, 200, 26, 34, 'plaque')
         frame(strip, 480, 200, 16, 19, 'frame', .86)
     for name, number in BADGES.items():

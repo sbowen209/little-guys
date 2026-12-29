@@ -5,7 +5,7 @@
  * A, B and C, the seven rows are the temple, levels 5 to 1, and the clearing. Between the zones lies forest.
  */
 
-import { KINDS_OF_PIECE, MAPS, PIECES_SHEET, TOKENS_SHEET } from '../../data/maps.js';
+import { KINDS_OF_PIECE, MAPS, PIECES_SHEET } from '../../data/maps.js';
 import { seeded } from '../../rules/dice.js';
 
 export const ZONE = { w: 700, h: 490 };
@@ -38,7 +38,6 @@ export function copy(at, sheet, { x, y, w, h, turned = false, wait = 0, tone = [
   const [u, v, du, dv] = at;
   return [x, y, turned ? -w : w, h, u / sheet.width, v / sheet.height, (u + du) / sheet.width, (v + dv) / sheet.height, wait, kind, ...tone, more];
 }
-export const tokenAt = (name) => TOKENS_SHEET.at[name];
 
 /** A piece of the map: with its shadow, if it throws one. */
 function lay(name, place, tone = 1, colour = [1, 1, 1]) {
@@ -123,13 +122,13 @@ export const isNarrowAt = (width, height) => width < 700 || (width < 1000 && hei
 const isLowAt = (height) => height < 480;
 
 /** Where your hero stands on the screen while you are in a zone: feet and height, in pixels. Below there is room for a button, and above for what happens. */
-export const standIn = (width, height) => (isLowAt(height) ? { x: width / 2, y: height * 0.8, tall: 96 } : isNarrowAt(width, height) ? { x: width / 2, y: height - 206, tall: Math.min(168, height * 0.18) } : { x: width / 2, y: height * 0.82, tall: height * 0.215 });
+export const standIn = (width, height, isEnd = false) => (isEnd ? { x: width * (isLowAt(height) ? 0.2 : 0.5), y: height * (isLowAt(height) ? 0.86 : 0.47), tall: height * (isLowAt(height) ? 0.4 : 0.24) } : isLowAt(height) ? { x: width / 2, y: height * 0.8, tall: 96 } : isNarrowAt(width, height) ? { x: width / 2, y: height - 206, tall: Math.min(168, height * 0.18) } : { x: width / 2, y: height * 0.82, tall: height * 0.215 });
 
 /** The camera when you are in a zone. `scale` is pixels for one step on the map, x and y are what lies in the middle of the screen. You see all of the zone, or most of it, and what is around it. */
-export function restIn(id, width, height) {
+export function restIn(id, width, height, isEnd = false) {
   const [across, down] = [width / (ZONE.w + 80), height / (ZONE.h + 60)];
   const scale = Math.sqrt(across * down) * 0.8;
-  const [feet, at] = [feetIn(id), standIn(width, height)];
+  const [feet, at] = [feetIn(id), standIn(width, height, isEnd)];
   return { x: feet.x - (at.x - width / 2) / scale, y: feet.y - (at.y - height / 2) / scale, scale };
 }
 

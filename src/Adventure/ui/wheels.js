@@ -58,23 +58,24 @@ export function wheelOf(beat, zone, random) {
   return { title, rule: of(chance, what), rows: [{ tokens: spots.map((is) => (is ? hit : miss)), pick }], verdict: isHit ? yes : no, isHit, isGood };
 }
 
-/** The same in a fight: [what a hit does, the token of a hit, the token of a miss, whether it is good for you]. With several rolls there is one for each Heart. */
+/** The same in a fight: [what a hit does, the token of a hit, the token of a miss, what is said after a hit, whether it is good for you]. With several rolls there is one for each Heart. */
 const INSIDE = {
-  poison: ['you lose another Heart', POISON, HEART], toxic: ['you lose a Heart', TOXIC, HEART], acid: ['its blood costs you a Heart', sign('acid'), HEART],
-  backlash: ['it bursts, and you lose a Heart', sign('backlash'), HEART], last_breath: ['you lose that Heart', sign('last_breath'), HEART], chaos: ['you lose that Heart', sign('chaos'), HEART],
-  overgrowth: ['its vines cost you a Heart', sign('overgrowth'), HEART], rise: ['it gets that Heart back', sign('rise'), NOTHING], regrow: ['it grows back', sign('regrow'), NOTHING],
-  overgrowth_heal: ['it gets a Heart back', sign('regrow'), NOTHING], ambush: ['another one attacks', sign('ambush'), NOTHING],
-  leech: ['you get a Heart back', on('red', 'item', 'heart'), NOTHING, true], gale: ['it loses 2 Hearts', sign('gale'), NOTHING, true], bloom: ['it loses 2 Hearts', sign('bloom'), NOTHING, true],
+  poison: ['you lose another Heart', POISON, HEART, 'Poisoned!'], toxic: ['you lose a Heart', TOXIC, HEART, 'The toxin bites!'], acid: ['its blood costs you a Heart', sign('acid'), HEART, 'It burns you!'],
+  backlash: ['it bursts, and you lose a Heart', sign('backlash'), HEART, 'It bursts!'], last_breath: ['you lose that Heart', sign('last_breath'), HEART, 'It takes you along!'], chaos: ['you lose that Heart', sign('chaos'), HEART, 'Chaos!'],
+  overgrowth: ['its vines cost you a Heart', sign('overgrowth'), HEART, 'Its vines get you!'], rise: ['it gets that Heart back', sign('rise'), NOTHING, 'It rises!'], regrow: ['it grows back', sign('regrow'), NOTHING, 'It grows back!'],
+  overgrowth_heal: ['it gets a Heart back', sign('regrow'), NOTHING, 'It grows back!'], ambush: ['another one attacks', sign('ambush'), NOTHING, 'Somebody comes!'],
+  leech: ['you get a Heart back', on('red', 'item', 'heart'), NOTHING, 'You drink it in!', true], gale: ['it loses 2 Hearts', sign('gale'), NOTHING, 'The wind rises!', true], bloom: ['it loses 2 Hearts', sign('bloom'), NOTHING, 'The thorns go in!', true],
 };
 const talent = (id) => Object.values(TALENTS).flat().find(({ does }) => does === id)?.name;
 /** The name of an ability or of what a hero can do. Rising and its healing go by one name each. */
 export const titleOf = (why) => talent(why) ?? nameOf(why === 'overgrowth_heal' ? 'overgrowth' : why);
 /** `rolls` as the rules rolled them, `need` or less is a hit. */
 export function checkOf({ why, sides, rolls, need = 1 }, random) {
-  const [what, hit, miss, isGood = false] = INSIDE[why];
+  const [what, hit, miss, yes, isGood = false] = INSIDE[why];
   const chance = share(sides, need);
   const rows = rolls.map((value) => { const { spots, pick } = arrange(...chance, value <= need, random); return { tokens: spots.map((is) => (is ? hit : miss)), pick }; });
-  return { title: titleOf(why), rule: of(chance, what), rows, isHit: rolls.some((value) => value <= need), isGood };
+  const hits = rolls.filter((value) => value <= need).length;
+  return { title: titleOf(why), rule: of(chance, what), rows, verdict: !hits ? null : rolls.length > 1 ? `${hits} of ${rolls.length} Hearts!` : yes, isHit: hits > 0, isGood };
 }
 
 /** One of a list, all of them different: who supports you, which potion it is, and which prize the temple has. */

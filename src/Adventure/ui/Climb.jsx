@@ -51,10 +51,10 @@ const EQUAL = ['opponent', 'pick_treasure', 'riddle', 'trader', 'steer', 'where'
 /** One answer: words on a plaque, or a card with what it is about. */
 function Answer({ label, card, color, size, onClick }) {
   if (!card) return <Plaque size={size} color={color} onClick={onClick}>{label}</Plaque>;
-  const { pictures, becomes, count, note, isHarm, isMap } = card;
+  const { pictures, becomes, count, note, isMap } = card;
   return (
     <button type="button" className="kt-plaque is-brown cl-card" onClick={onClick}>
-      <span className={`cl-pics${isHarm ? ' is-harm' : ''}${isMap ? ' is-map' : ''}`}>{pictures.map(([kind, id], i) => <span key={kind + id}>{becomes && i > 0 && <i aria-hidden="true" />}<img src={kind === 'zone' ? smallZoneArt(id) : pictureUrl([kind, id])} alt="" draggable="false" />{count > 0 && <em aria-hidden="true">{count}</em>}</span>)}</span>
+      <span className={`cl-pics${isMap ? ' is-map' : ''}`}>{pictures.map(([kind, id], i) => <span key={kind + id}>{becomes && i > 0 && <i aria-hidden="true" />}<img src={kind === 'zone' ? smallZoneArt(id) : pictureUrl([kind, id])} alt="" draggable="false" />{count > 0 && <em aria-hidden="true">{count}</em>}</span>)}</span>
       <b>{label}</b>{note && <small>{note}</small>}
     </button>
   );
@@ -79,7 +79,7 @@ function Asking({ run, last, open, choose }) {
   const size = isNarrow || isLow ? 17 : 20;
   const again = open.filter((choice) => AGAIN.includes(choice));
   return (
-    <Sheet isAsking just={just} page={{ title, picture: askPicture(run) ?? ASK_PICTURES[ask.kind], intro: null, lines, loot }}>
+    <Sheet isAsking className={`is-${ask.kind}`} just={just} page={{ title, picture: askPicture(run) ?? ASK_PICTURES[ask.kind], intro: null, lines, loot }}>
       {ask.kind === 'catch' && <Line on={ask.on} />}
       {ask.kind === 'catch' && ask.last && <div className="sh-cast"><Cast cast={ask.last} size={castSize(width, isNarrow || isLow) * 0.8} /></div>}
       <div className="cl-answers">
@@ -103,7 +103,7 @@ function Three({ run, open, choose, isFresh }) {
   return (
     <>
       <Roulette wheel={{ rows: [{ tokens: threeOf(run, placeOf(run)), pick: 0 }] }} caption />
-      {waits && <nav className="cl-below">{more.map((choice) => <Plaque key={choice} color={COLOR[choice]} size={isNarrow || isLow ? 18 : 20} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}<Plaque color="green" size={isNarrow || isLow ? 22 : 26} className="is-main" autoFocus onClick={() => choose('roll')}>{labelOf('roll', run)}</Plaque></nav>}
+      {waits && <nav className="cl-below">{more.map((choice) => <Plaque key={choice} color={COLOR[choice]} size={isLow ? 16 : isNarrow ? 18 : 20} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}<Plaque color="green" size={isLow ? 19 : isNarrow ? 22 : 26} className="is-main" autoFocus onClick={() => choose('roll')}>{labelOf('roll', run)}</Plaque></nav>}
     </>
   );
 }
@@ -113,8 +113,8 @@ function Ways({ run, open, choose, setLeaving }) {
   const { isNarrow, isLow } = useScreen();
   const size = isNarrow || isLow ? 19 : 25;
   const button = (choice, more) => <Plaque key={choice} color={COLOR[choice]} size={size} onClick={() => choose(choice)} {...more}>{labelOf(choice, run)}</Plaque>;
-  const aside = open.filter((choice) => !['advance', 'across', 'home'].includes(choice) && !AGAIN.includes(choice));
-  if (run.level === 0) return <nav className="cl-ways is-start">{aside.map((choice) => button(choice, { size: size * 0.85 }))}{button('advance', { size: size * 1.3, className: 'is-main', autoFocus: true })}</nav>;
+  const aside = open.filter((choice) => !['advance', 'across', 'home'].includes(choice) && !AGAIN.includes(choice)).map((choice) => button(choice, { size: size * 0.85, className: 'is-aside' }));
+  if (run.level === 0) return <nav className="cl-ways is-start">{aside}{button('advance', { size: size * 1.3, className: 'is-main', autoFocus: true })}</nav>;
   const shut = whyNotUp(run);
   const stays = run.mustStay && unseen(run).length ? 'The paths ahead have shifted: first you have to see another zone of this level.' : null;
   const why = shut ?? stays ?? (unseen(run).length ? null : 'You have seen all three zones of this level.');
@@ -122,7 +122,7 @@ function Ways({ run, open, choose, setLeaving }) {
     <nav className="cl-ways" aria-label="What next?">
       {!isLow && <Carved as="h2" size={isNarrow ? 26 : 34}>{run.clear === 'full' ? 'Full clear' : 'Zone clear'}</Carved>}
       {why && <p>{why}</p>}
-      {aside.map((choice) => button(choice, { size: size * 0.85 }))}
+      {aside}
       {button('advance', { className: 'is-main', 'aria-disabled': !open.includes('advance'), autoFocus: mayAdvance(run) })}
       {button('across', { 'aria-disabled': !open.includes('across') })}
       {button('home', { 'aria-disabled': !open.includes('home'), onClick: () => open.includes('home') && setLeaving(true) })}
@@ -179,7 +179,7 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
       {kind === 'bush' && <Bush enemy={moment.enemy} ms={moment.ms} />}
       {kind === 'clear' && <Cleared how={moment.how} />}
       {kind === 'defeated' && <Defeated picture={heroPicture(run, moment)} place={place} ms={moment.ms} />}
-      {kind === 'clash' && <div className="ro-page is-small" key={moment.nth}><Carved as="h2" size={isSmall ? 26 : 36}>{`Bramble ${moment.beat.i + 1} of ${moment.beat.count}`}</Carved><War roll={{ ...moment.beat, winner: moment.beat.lost ? 'enemy' : 'hero' }} ms={moment.ms} size={isSmall ? 96 : 150} />{moment.lost > 0 && <BigHearts n={moment.lost} />}</div>}
+      {kind === 'clash' && <div className="ro-page is-small" key={moment.nth}><Carved as="h2" size={isSmall ? 26 : 36}>{`Bramble ${moment.beat.i + 1} of ${moment.beat.count}`}</Carved><War roll={{ ...moment.beat, winner: moment.beat.lost ? 'enemy' : 'hero' }} ms={moment.ms} size={isSmall ? 96 : 150} /></div>}
       {(kind === 'bait' || kind === 'cast') && <Sheet page={{ ...page, picture: kind === 'bait' ? ASK_PICTURES.fishing : page.picture, title: kind === 'bait' ? 'Fishing' : page.title, lines: [], intro: null }}><div className="sh-cast" key={moment.nth}>{kind === 'bait' ? <Bait {...moment.beat} size={isSmall ? 90 : 128} ms={moment.ms} /> : <Cast cast={moment.beat} size={castSize(width, isSmall)} ms={moment.ms} />}</div></Sheet>}
 
       {isResting && run.ask && <Asking run={run} last={last} open={open} choose={choose} />}
@@ -191,7 +191,7 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
 
       <header className="cl-top">
-        <Plate who="mine" name={hero.name} hearts={now.hearts} full={run.full} power={now.power} lost={['harm', 'clash'].includes(kind) ? moment.n ?? moment.lost : 0} gained={kind === 'gain' ? moment.n : 0} size={isNarrow ? 20 : isLow ? 20 : 30}><span className="cl-where">{nameOfPlace(place)}</span></Plate>
+        <Plate who="mine" name={hero.name} hearts={now.hearts} full={run.full} power={now.power} lost={kind === 'harm' ? moment.n : 0} gained={kind === 'gain' ? moment.n : 0} size={isNarrow ? 20 : isLow ? 20 : 30}><span className="cl-where">{nameOfPlace(place)}</span></Plate>
       </header>
       <div className="cl-tools">
         {onBack && <Round icon="back" label="Menu" onClick={onBack} />}

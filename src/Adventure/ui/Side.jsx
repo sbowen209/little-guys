@@ -45,7 +45,7 @@ export default function Side({ run, haul, open, onUse }) {
           })}
         </div>
       )}
-      {support && <button type="button" className="sd-support" aria-label={`Your support: ${support.name}. ${support.says}`} aria-expanded={shown === 'support'} onClick={() => toggle('support')}><Token token={{ medal: 'green', art: ['folk', run.ally] }} size={isLow ? 34 : isNarrow ? 42 : 58} /><span><b>{support.name}</b>{support.says}</span></button>}
+      {support && <button type="button" className="sd-support" aria-label={`Your support: ${support.name}. ${support.brief}`} aria-expanded={shown === 'support'} onClick={() => toggle('support')}><Token token={{ medal: 'green', art: ['folk', run.ally] }} size={isLow ? 34 : isNarrow ? 42 : 58} /><span><b>{support.name}</b>{support.brief}</span></button>}
       {read && (
         <Panel className="sd-says" role="dialog" aria-label={read.name}>
           <Carved as="h3" size={24}>{read.name}</Carved>
