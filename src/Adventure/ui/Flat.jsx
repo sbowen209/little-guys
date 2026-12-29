@@ -28,7 +28,7 @@ export default function Flat({ told: { page, run, moment, last, picked } }) {
     return <div className="fl-page is-fight">{map}<img src={heroArt(run.hero)} alt="" className={`fl-mine${TURNED.includes(run.hero) ? ' is-turned' : ''}`} /><img src={src} alt="" className={`fl-theirs${turned ? ' is-turned' : ''}`} /></div>;
   }
   const picture = moment?.kind === 'reveal' ? findPicture(moment.find) : moment ? null : standingPicture(run, last);
-  const badge = moment?.what ?? (moment?.kind === 'stamp' ? moment.id : moment?.kind === 'slam' ? moment.how : null);
+  const badge = moment?.over ?? moment?.what ?? (moment?.kind === 'stamp' ? moment.id : moment?.kind === 'slam' ? moment.how : null);
   return (
     <div className="fl-page">
       {map}

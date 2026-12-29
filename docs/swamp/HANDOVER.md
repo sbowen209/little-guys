@@ -1,16 +1,19 @@
 # Handover: the Swamp, where it stands
 
-Written 29 December 2026, after the bug hunt and the check against the friend's sheet. Read this first, then the top of `MORNING.md` (what was found and chosen). `START-HERE.md` is the original
+Written 29 December 2026, after the bug hunt and the check against the friend's sheet, and brought up to date the same day after the special badges. Read this first, then the top of `MORNING.md` (what was found and chosen). `START-HERE.md` is the original
 brief and its limits still hold (section 1). `PLAN.md`, "How it looks", explains the code.
 
 ## Done, committed and pushed on `feat/swamp`
-All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHECK.md`. Sound, arrivals, reduced motion, tablets. 195 tests pass.
+All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHECK.md`. Sound, arrivals, reduced motion, tablets. **The special badges, as the owner said**: each takes the place of the roll of its colour. 210 tests pass.
 
 ## It is live
 **https://sbowen209.github.io/little-guys/swamp/**, since 29 December 2026, after the owner's yes. The Swamp alone, without the other games. How to put a new version online: `PLAN.md`, "Live since 29 December 2026". Only when the owner asks.
+**The new rule for the badges is not on that page yet.** It waits for the owner's yes.
 `feat/swamp` is not merged into `main`, and that has not been asked for.
 
 ## What is open
+- **The owner has more things to fix**, and names them one by one. The badges were the first.
+- **Three questions about the badges**, in `MORNING.md`: green, the three Full Zone badges, and red with a fight that an Explore finds. What was chosen meanwhile: `PLAN.md`, "The special badges".
 - **Answers from the friend**: 14 questions in `SHEET-CHECK.md`, and the ones about fishing and allies under them. Then the nine in `PLAN.md`. Most are one line to change.
 - **White Lightning** does nothing until question 1 is answered.
 - **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those.
@@ -26,12 +29,15 @@ All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHEC
   the long file takes over 2 GB, and this computer has 8. Cutting it in pieces makes that worse, because every piece builds its own fights.
   Six of the Squad Battler's fail, and did before: see `START-HERE.md` section 7.
 - **To let it play itself**: open `/little-guys/roll20-art.local/_mockups/bot.html` on the dev server, and in its console `tour(25, { power: 460 })`: 25 seconds at each of the three sizes, with strong heroes.
-  `found` has what it noticed: errors, a page that says something else than what is stored, buttons outside the screen, words over each other. `still: true` plays with reduced motion. Do not edit a file while it runs: that reloads the page.
+  `found` has what it noticed: errors, a page that says something else than what is stored, buttons outside the screen, words over each other. `still: true` plays with reduced motion. Do not edit a file while it runs, also not one in `docs`: that reloads the page.
   It uses the save of that browser, so clear `localStorage` afterwards.
 - **To look at one instant**: on the dev page, `await import('/little-guys/roll20-art.local/_mockups/look.js?1')` (another number after every reload), then `scene(...)`, `ability('poison')`, `herofight(...)`,
   `happen('1A', 6, [0.6])`, `still(ms)`. `states.js` in the same folder has whole screens (`U.trader()`, `U.ally()`, `U.swept()` and more) and `mom(run, choice, [dice from 0 to 1], 'event:cast', 500)`, which stops any moment of a real choice.
   `new.js` has the allies, the fishing, the Mimic and every arrival (`N.come('5C', 0, 700)`). `window.stage`, `window.climb` exist only in the dev version.
 - The dev server may get another port than 5173 if something else holds it. **Now and then the built-in browser takes a picture that is zoomed in and cut off.** The page is fine: check with `getBoundingClientRect`, or reload.
+- **A special badge**: `badgeNow` in `rules/run.js` gives the one that takes the place of the roll going on now, and `{}` at every other time, by the kind of `run.slots[run.slot]`. The rules tell it with the beat `instead`, and `ui/moments.js` makes the moment `claim` of it.
+  `spent` in a run is only for climbs stored before that, whose badge had gone off on arrival: `save/mend.js` sets it.
+- To look at a badge: `mom(run, 'roll', [0.6, 0.9], 'claim', 700)` with the badge in `run.badges`, such as `{ '2A': 'more_power' }`. The first die is the roll: 0.2 is Fight, 0.6 Explore, 0.99 Treasure. The second is the poison in the air, which misses.
 - Tests that pick choices at random need `home` among them, or Shiva and a trader talk for ever.
 - Whatever is new in a run or in the book belongs in `newRun` or `newBook`: then `save/mend.js` gives it to older saves by itself.
 - Pictures are made by the four Python scripts in `src/Adventure/tools`. `pip` and `sharp` are blocked on this computer, and were not worked around.

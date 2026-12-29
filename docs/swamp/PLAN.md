@@ -37,6 +37,7 @@ Three words to test every screen against: **dark, rich, carved**.
 - **The kit is made from his own badges** (`tools/kit_art.py`): emptied medallions, his rim rolled out as a frame, his gems, his leather. Letters are carved by `ui/kit/carve.js`.
 - **Fight, Explore or Treasure** is one thick coin that gathers from the three badges, tumbles, slows down and slams into the grass. The rules have decided before it is thrown, and a test
   holds the coin against them. Which zone, enemy or find is a light that jumps and stays. A tap finishes a moment.
+- **A special badge** comes down in the middle when you arrive, and goes to its corner. When its colour is rolled it rises from there, slams down over the coin, and what it does happens while it lies there.
 - **Dice and coins say what they mean.** A die has all its numbers, and lands on the one that was rolled. A coin has what each side stands for: the sign of the danger, or a whole Heart.
 - **A question lies on leather**, and answers that are better seen than read are cards with a picture: who you can fight, what a trader swaps, which Treasure (`cardOf` in `ui/props.js`).
 - **On a phone held upright** the words about what happened go where they cover neither you, nor what was found, nor a large badge (`wordsIn` in `ui/stage/layout.js`, with a test).
@@ -65,7 +66,7 @@ Each step ended with something the owner can open and try.
 3. **Done: the fight.** The full fight screen, every enemy, every ability shown and explained.
 4. **Done: Explore and Treasure.** All 90 results of each, the zone passives, poison and toxic, traders, taming, seeds, the Final Treasure. A real choice where the sheet has one.
 5. **Done: the five heroes and cycles.** Their 4.0 passives, levels and Power, who is knocked out, and the haul of a whole cycle in rows. White Lightning is the one passive that does nothing yet (question 6).
-6. **Done, as guesses: the 27 special badges.** One lies on every level. The Sphinx came with them, and the Mimic, which is the sheet's.
+6. **Done: the 27 special badges.** One lies on every level, and takes the place of the roll of its colour, as the owner said on 29 December. What each does there is mostly a guess. The Sphinx came with them, and the Mimic, which is the sheet's.
 7. **Done, after the sheet: allies and fishing.** Three of his ten allies offer to come along, and one does. The fishing hole has his eight fish. The first version was a guess: his tabs Allies and Fishing had been missed.
 8. **Done: difficulty, the record book, the menu.** You choose any difficulty that is open beside Climb, and reaching the temple at the highest one opens the next. The record book is on the front page.
    The Adventure card opens the new Swamp, and the old draft is gone. It is live, see below.
@@ -132,10 +133,10 @@ How often each hero wins each fight, with their own passives: `ODDS.md`. It was 
 
 ## Questions for the owner and their friend
 
-The step in brackets is where the answer belongs. **Only question 9 has been answered**: until then the game does what "my guess" says. The questions about single lines of the sheet, 14 more, are in `SHEET-CHECK.md`.
+The step in brackets is where the answer belongs. **Only question 9 has been answered, and half of question 1**: until then the game does what "my guess" says. The questions about single lines of the sheet, 14 more, are in `SHEET-CHECK.md`.
 
 1. **What do the 27 special badges do?** (6) They are on Roll20 but not in the sheet. One sits on each level of the board, so I think they are its
-   "Affixes": 9 red, 9 blue and 9 green. My guesses are in the table below.
+   "Affixes": 9 red, 9 blue and 9 green. **When they count is answered** (the owner, 29 December): see "The special badges" below. What each of them does is still my guess.
 2. **Do heroes start fresh or where they are now?** (5) The sheet has Gil at level 9 with 244 Power, Shiva at 7, Crocagator and Tornado Werewolf at 5, Marinska at 4.
    My guess: where they are now.
 3. **How does a hero level up?** (5) The sheet gives EXP and shows Power going up by 1 to 10 a level, but not the cost of a level. Roll20 shows bars such as 9/25.
@@ -148,16 +149,32 @@ The step in brackets is where the answer belongs. **Only question 9 has been ans
 8. **Hearts that differ**: Scourge Strand on level 5 has 4 in the sheet and 3 on Roll20. (1) The sheet also draws four Hearts beside it, so four it is.
 9. **Answered: the friend is fine with their art being public** (the owner, 29 December). (2) Still open: some of it looks like official art from other games, such as Venusaur as the Veggiesaur.
 
-### The special badges, my guesses
+### The special badges
+
+**Decided (the owner, 29 December 2026):** a badge takes the place of the Fight or the Explore of its zone. In their words: "if I roll explore with a blue affix, I roll whatever features that explore region has like toxic then instead of the usual explore roll i get +30 power".
+So the colour says which roll: red is Fight, blue is Explore. When you come in, a badge does nothing by itself. An Explore still brings the danger of the zone first (twice from difficulty 2 on, on levels 4 and 5), Crocagator's Hearts at the lake, and a haul that is hidden there. Then comes the badge, and no 1d6.
+
+**Chosen by me, not confirmed:**
+- **Green is the same for Treasure.** The owner did not mention green.
+- **Red that only changes a number** (+30 Enemy Power, +50 Player Power, +1 Enemy Heart) counts for the Fight you roll, and for whoever comes straight after it, such as a second Poacher. It does not count for a fight that an Explore finds.
+- **x2 Treasure** doubles the Treasure you roll, and no longer one that an Explore or Gil's flower finds in that zone.
+- **Full Zone Combat, Explore and Treasure** cannot take the place of one roll, so they still make all three rolls the same, and those are usual rolls.
+- **If the paths shifted** and a zone has two Explores, a blue badge counts for both. If it has none, the badge does nothing.
+- **"Next Treasure is doubled" or "lost"** counts for the 1 Sigil badge, and for the first Treasure of a Trove. It waits if the badge takes something instead of giving it.
+- **Allies**: Averna, Akiza, Castalan, the Cat Prince and the potion of Sensing have no say where a badge leaves nothing to roll. With x2 Treasure, Random Zone and Pick Treasure they do what they did.
+- **Rerolls**: what a blue or green badge did can be rolled again, with luck you had before. A fight still never.
+- **+1 Difficulty on level 5 and -1 Difficulty on level 1** change nothing, because there is no such level.
+
+What each of them does in its place:
 
 | Fight | My guess | Explore | My guess | Treasure | My guess |
 |---|---|---|---|---|---|
 | Full Zone Combat | All three rolls are Fights | Full Zone Explore | All three rolls are Explores | Full Zone Treasure | All three rolls are Treasures |
-| +1 Difficulty | Enemies from one level up | +30 Power | For the rest of the run | 1 Sigil | Find one |
-| -1 Difficulty | Enemies from one level down | -30 Power | For the rest of the run | x2 Treasure | Treasure here counts double |
-| +30 Enemy Power | In this zone | +2 Hearts | Gain 2 | Treasure Trove | Several Treasure rolls |
-| +50 Player Power | In this zone | -2 Hearts | Lose 2 | Pick Treasure | Choose instead of rolling |
-| +1 Enemy Heart | In this zone | +1 Luck | One reroll | Random Zone | Treasure from any zone |
+| +1 Difficulty | An enemy from one level up | +30 Power | For the rest of the run | 1 Sigil | Find one |
+| -1 Difficulty | An enemy from one level down | -30 Power | For the rest of the run | x2 Treasure | The Treasure counts double |
+| +30 Enemy Power | In that Fight | +2 Hearts | Gain 2 | Treasure Trove | Three Treasure rolls |
+| +50 Player Power | In that Fight | -2 Hearts | Lose 2 | Pick Treasure | Choose instead of rolling |
+| +1 Enemy Heart | In that Fight | +1 Luck | One reroll | Random Zone | Treasure from any zone |
 | Pick Opponent | Choose which enemy | Fishing | Fish here | Lose Random | Lose one stack |
-| 50/50 Combat | A coin decides the fight | Previous Level | Go down a level | Lose Every | Lose the whole haul |
-| Auto Victory | Win without a roll | Sphinx's Riddle | ? | Mimic | The chest fights back (the sheet has its numbers) |
+| 50/50 Combat | A coin decides it: won, or 2 Hearts lost | Previous Level | Go down a level | Lose Every | Lose the whole haul |
+| Auto Victory | Win without a roll | Sphinx's Riddle | Right: a Treasure and a reroll. Wrong: a Heart | Mimic | The chest fights back (the sheet has its numbers) |

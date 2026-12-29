@@ -5,12 +5,13 @@
  */
 
 import { TAMES } from '../data/asks.js';
+import { BADGES } from '../data/badges.js';
 import { MOST } from '../data/difficulty.js';
 import { HEROES } from '../data/heroes.js';
 import { ITEMS } from '../data/items.js';
 import { FISH } from '../data/fish.js';
 import { HERO_IDS, newBook } from '../rules/book.js';
-import { TEMPLE, newRun } from '../rules/run.js';
+import { TEMPLE, newRun, zoneId } from '../rules/run.js';
 
 const kindOf = (value) => (Array.isArray(value) ? 'list' : value === null ? 'nothing' : typeof value);
 const isObject = (value) => kindOf(value) === 'object';
@@ -27,12 +28,16 @@ const like = (fresh, stored) => ({ ...stored, ...Object.fromEntries(Object.entri
 const isSound = (run) => isObject(run) && Object.hasOwn(HEROES, run.hero) && Number.isInteger(run.level) && run.level >= 0 && run.level <= TEMPLE && [run.power, run.hearts].every(Number.isFinite)
   && (run.level === 0 || run.level === TEMPLE || ['A', 'B', 'C'].includes(run.zone));
 
+/** Until 29 December 2026 some badges went off as you came in. A run from before that has had the one of its zone, and must not get it twice. */
+const spentIn = (stored) => (stored.spent === undefined && BADGES[stored.badges?.[zoneId(stored)]]?.does ? { spent: zoneId(stored) } : {});
+
 /** The run, or null if nobody could go on with it. */
 export function mendRun(stored) {
   if (!isSound(stored)) return null;
-  const run = like(newRun(stored.hero), stored);
-  const before = run.undo && mendRun(run.undo.run);
-  return { ...run, haul: things(run.haul), lost: run.lost && things(run.lost), stash: run.stash && things(run.stash), undo: before ? { ...run.undo, run: before } : null };
+  const run = { ...like(newRun(stored.hero), stored), ...spentIn(stored) };
+  // How it was before the last roll, and before the last Treasure, are runs as well.
+  const [before, found] = [run.undo && mendRun(run.undo.run), run.found && mendRun(run.found.run)];
+  return { ...run, haul: things(run.haul), lost: run.lost && things(run.lost), stash: run.stash && things(run.stash), undo: before ? { ...run.undo, run: before } : null, found: found ? { ...run.found, run: found } : null };
 }
 
 /** The book. One hero or one row that is broken does not cost you the others. */

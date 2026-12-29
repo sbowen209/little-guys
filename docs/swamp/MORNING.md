@@ -10,6 +10,15 @@ Sixteen more came in on 29 December, from the Roll20 pages: nine of the ten alli
 
 Everything in the brief is built, and the bug hunt is done, and the friend's sheet is checked line by line. It is live too: see "It is live" below.
 
+## The special badges, after what you said on 29 December
+
+**Not online yet.** The page your friend has still plays the old way. It goes online when you say so.
+- **A badge takes the place of the roll of its colour, and does nothing when you walk in.** Roll Explore where a blue one lies: first the danger of the zone, such as Toxic, and then +30 Power instead of a find.
+- **You see it.** On arrival it says when it counts. When its roll comes up, it rises from its corner and slams down over the coin.
+- **Three questions for you**: is green the same for Treasure? What should the three Full Zone badges do? Should a red badge also count for a fight that an Explore finds? What I chose meanwhile, and the smaller choices: `PLAN.md`, "The special badges".
+- A climb that was stored before goes on as it was, and does not get the badge of its zone a second time.
+- A small bug went with it: if a badge won the last of the three rolls for you, the page said you had rolled something twice, instead of "full clear".
+
 ## The bug hunt and the sheet, 29 December
 
 **The biggest find: three tabs of the friend's sheet had never been read.** The game had guesses where the sheet has answers. Now it is his:
@@ -62,7 +71,7 @@ What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.m
   - **One real bug: after going home, refreshing the page left it blank.** Fixed, with a test.
 - **Step 4, Explore and Treasure.** All 90 results of each now do what the sheet says: traders, taming, forks, seeds, the deep swamps, hiding a haul, double or nothing. Where the sheet has a choice, you get one. Every rule has a test.
 - **Step 5, heroes and cycles.** Everybody has their passives from the sheet, each with its own effect in a fight. Levels, EXP and Power stay. All five get one run in a cycle, then a page shows the haul in rows, with a red X over what was lost. Whoever was knocked out sits out the next cycle. The odds are measured again in `ODDS.md`.
-- **Step 6, the special badges.** All 27. One lies on every level, and you see where when you get there. It comes down huge, and goes to its corner. The Mimic is an enemy, and the Sphinx asks riddles.
+- **Step 6, the special badges.** All 27. One lies on every level, and you see where when you get there. It comes down huge, and goes to its corner until its colour is rolled. The Mimic is an enemy, and the Sphinx asks riddles.
 - **Step 7, allies and fishing.** Three allies wait in the clearing, and one goes with you, on the map and in the cave. The fishing hole has eight fish. Both were redone after the sheet, see above.
 - **Step 8, difficulty and the record book.** Reaching the temple at the highest difficulty that is open opens the next one, up to 6, and you can always go back to an easier one. When the temple is shut, the game says why. The record book counts climbs, temples, fights, and every enemy, fish, flower and creature. What nobody has beaten or found yet is a dark shape.
 - **The menu.** The Adventure card opens the new Swamp. The old draft is out, in one commit of its own, so it can be brought back.
@@ -100,7 +109,7 @@ What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.m
   - Shiva's second life works once a run. She cannot go up without a fight won on that level, so sometimes she can only go home.
   - Marinska can pay a Heart to roll again, as often as she likes, but never her last one.
 - **All guesses, nobody has confirmed any of these**, each in one place:
-  - What the badges do, all but the Mimic: `data/badges.js`, after the table in `PLAN.md`. 50/50 Combat costs 2 Hearts if the coin falls against you, instead of ending the run.
+  - What each badge does when its colour is rolled, all but the Mimic: `data/badges.js`, after the table in `PLAN.md`. When they count is yours now. 50/50 Combat costs 2 Hearts if the coin falls against you, instead of ending the run.
   - The Sphinx: a right answer gives a Treasure and a reroll, a wrong one costs a Heart. The riddles are mine.
   - How a cast goes, step by step: `rules/fishing.js`. The numbers are the sheet's.
   - That three of the ten allies come to the clearing, and you take one: `data/allies.js`.

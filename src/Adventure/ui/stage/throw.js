@@ -9,6 +9,8 @@ import { clamp, ease, mix, span } from './gl.js';
 export const THROW = { gather: 300, fly: 900, slow: 430, land: 210, settle: 420 };
 export const LANDS_AT = THROW.gather + THROW.fly + THROW.slow;
 export const THROW_MS = LANDS_AT + THROW.land + THROW.settle;
+/** When the special badge of a zone is down on the coin. */
+export const CLAIMS_AT = 480;
 /** Half turns until it lies. Every half turn another side is up. */
 export const TURNS = 13;
 
@@ -44,6 +46,12 @@ export function coinAt(t) {
   const way = ease(0, 0.8, at);
   const rock = after ? 0.20 * Math.exp(-after / 150) * (after < 640 ? 1 : 0) : 0;
   return { way, high, turn, lean: mix(-0.5, 0, ease(0.55, 1, at)), rock, round: after / 38, blur: at < 1 ? clamp((spun(t + 16) - spun(t)) * TURNS * 2.6) : 0, after };
+}
+
+/** The special badge at `t` milliseconds, on its way from its corner to the coin: `way` from 0 to 1, and `high` above the ground. It falls as the coin does. */
+export function claimAt(t) {
+  const at = clamp(t / CLAIMS_AT);
+  return { way: ease(0.12, 0.86, at), high: at < 1 ? ease(0, 0.42, at) * (1 - clamp((at - 0.6) / 0.4) ** 2.6) : 0 };
 }
 
 /** From one to the next along a list, quickly and then slower, and it stops on `pick`. For which zone, which enemy and which find. */

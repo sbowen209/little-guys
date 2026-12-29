@@ -8,6 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { BADGES } from '../data/badges.js';
 import { KINDS_OF_PIECE, MAPS, PIECES_SHEET, TOKENS_SHEET } from '../data/maps.js';
 import { FIGHTS } from '../data/swamp.js';
 import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
@@ -17,7 +18,7 @@ import { enemiesAt, momentsFor, placeOf } from '../ui/moments.js';
 import { PLACES, ZONE, buildBoard, centreOf, feetIn, isNarrowAt, onScreen, pickSpots, restIn, restToPick, tableIn, windowIn, wordsIn } from '../ui/stage/layout.js';
 import { ARRIVING, arrivalOf, poseAt, surround } from '../ui/stage/arrivals.js';
 import { solidFor } from '../ui/stage/metal.js';
-import { LANDS_AT, THROW_MS, TURNS, coinAt, faceAt, lightAt } from '../ui/stage/throw.js';
+import { CLAIMS_AT, LANDS_AT, THROW_MS, TURNS, claimAt, coinAt, faceAt, lightAt } from '../ui/stage/throw.js';
 
 const SCREENS = [[1440, 900], [1280, 720], [1920, 1080], [390, 844], [360, 640], [844, 390], [768, 1024]];
 
@@ -27,6 +28,14 @@ test('the coin lies still with what was rolled on top, and shows the other two j
     assert.equal(new Set([0, 1, 2].map((back) => faceAt(TURNS - back, slot))).size, 3);
     for (let t = LANDS_AT; t <= THROW_MS; t += 10) assert.equal(coinAt(t).turn, TURNS);
   }
+});
+
+test('a special badge rises from its corner, and lies flat on the coin when it slams down', () => {
+  assert.deepEqual(claimAt(0), { way: 0, high: 0 });
+  for (const t of [CLAIMS_AT, CLAIMS_AT + 1, 5000]) assert.deepEqual(claimAt(t), { way: 1, high: 0 });
+  let before = 0;
+  for (let t = 0; t <= CLAIMS_AT; t += 10) { const { way, high } = claimAt(t); assert.ok(way >= before && high >= 0 && high <= 1); before = way; }
+  assert.ok(claimAt(CLAIMS_AT * 0.5).high > 0.9);
 });
 
 test('the coin slows down, and never turns back', () => {
@@ -106,6 +115,7 @@ test('thousands of choices, and every show says the same as the rules', () => {
         if (moment.kind === 'throw') { const land = beats.find(({ type }) => type === 'land'); assert.deepEqual([moment.what, moment.slots[moment.slot]], [land.what, land.what]); }
         if (moment.kind === 'stalk') assert.equal(moment.enemies[moment.pick], next.fight.enemy.name);
         if (moment.kind === 'stamp') assert.equal(moment.id, next.badges[moment.now.place]);
+        if (moment.kind === 'claim') { assert.equal(moment.id, next.badges[moment.now.place]); assert.equal(BADGES[moment.id].kind, moment.what); assert.ok(CLAIMS_AT < moment.ms * 0.6); }
         if (moment.kind === 'seek') assert.equal(moment.pick + 1, beats.find(({ type }) => type === 'find').pick);
         if (moment.kind === 'paths') assert.ok(beats.some(({ type, level, zone }) => type === 'enter' && `${level}${zone}` === moment.options[moment.pick]));
         if (moment.kind === 'event') assert.ok(moment.now.hearts >= 0 && moment.now.power >= 0, moment.beat.type);
@@ -121,7 +131,7 @@ test('thousands of choices, and every show says the same as the rules', () => {
       run = next;
     }
   }
-  assert.deepEqual([...seen].sort(), ['chest', 'cross', 'event', 'flight', 'paths', 'plunge', 'reveal', 'scene', 'seek', 'slam', 'stalk', 'stamp', 'surface', 'throw']);
+  assert.deepEqual([...seen].sort(), ['chest', 'claim', 'cross', 'event', 'flight', 'paths', 'plunge', 'reveal', 'scene', 'seek', 'slam', 'stalk', 'stamp', 'surface', 'throw']);
 });
 
 test('every place can say who lives beside it, also where nobody does', () => {

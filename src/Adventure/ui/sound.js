@@ -8,7 +8,7 @@
  *   VOICES             each is (make, options), and makes itself out of the four things in `makerFor`
  */
 
-import { LANDS_AT, THROW_MS, coinAt, lightAt } from './stage/throw.js';
+import { CLAIMS_AT, LANDS_AT, THROW_MS, coinAt, lightAt } from './stage/throw.js';
 
 /** From rest to loud to nothing, on one gain. */
 function shape(gain, at, long, much, attack = 0.004) {
@@ -119,7 +119,7 @@ const SCENES = {
 const MOMENTS = {
   throw: ({ ms }) => { const pace = ms / THROW_MS; const turns = changes(LANDS_AT, (t) => Math.round(coinAt(t)?.turn ?? 0)).slice(-5); return [[150 * pace, 'throw'], ...turns.map((at, i) => [at * pace, 'turn', { much: 0.09 + i * 0.03 }]), [LANDS_AT * pace, 'slam']]; },
   stalk: ({ ms, enemies, pick }) => jumps(ms * 0.62, enemies.length, pick, 2), seek: ({ ms, pick }) => jumps(ms, 6, pick, 2), paths: ({ ms, options, pick }) => jumps(ms, options.length, pick),
-  plunge: () => [[0, 'down']], reveal: () => [[80, 'shine']], stamp: () => [[390, 'slam']], surface: () => [[0, 'up']], cross: ({ ms }) => [[ms * 0.1, 'brush'], [ms * 0.48, 'brush']], slam: () => [[210, 'slam']],
+  plunge: () => [[0, 'down']], reveal: () => [[80, 'shine']], stamp: () => [[390, 'slam']], claim: () => [[40, 'throw'], [CLAIMS_AT, 'slam']], surface: () => [[0, 'up']], cross: ({ ms }) => [[ms * 0.1, 'brush'], [ms * 0.48, 'brush']], slam: () => [[210, 'slam']],
   flight: ({ ms }) => [[0, 'wind', { long: (ms / 1000) * 0.9 }], [ms * 0.66, 'step']], chest: () => [[200, 'chest']],
   event: (moment) => EVENTS[moment.beat.type]?.(moment) ?? [],
   scene: (moment) => SCENES[moment.scene.type]?.(moment) ?? [],

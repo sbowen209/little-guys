@@ -147,7 +147,7 @@
   .has-clear .cl-tale:not(.has-answers) { left: 50%; right: auto; translate: -50%; bottom: auto; top: 8px; max-width: 350px; } .cl-tale.at-top { max-width: 370px; }
   .cl-tale.at-top { top: 6px; padding: 2px 10px 4px; font-size: 14.500px; line-height: 1.16; } .cl-tale.at-top .cl-answers { margin-top: 0; gap: 5px; } .cl-tale.at-top .kt-plaque { min-height: 42px; } .cl-tale.has-cards { max-width: 490px; padding: 4px 10px 6px; } .cl-answers { gap: 6px 8px; } .ln-state > span { gap: 5px; }
   .cl-card.kt-plaque { width: 104px; border-width: 9px 10px; padding: 0 0 3px; } .cl-card > b { font-size: 14px; } .cl-card > small { font-size: 12.500px; } .cl-pics { height: 38px; } .cl-pics img { max-height: 38px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 32px; max-height: 34px; }
-  .cl-arrival { top: 12px; gap: 4px; }
+  .cl-arrival { top: 12px; gap: 4px; width: min(560px, 66vw); }
   .cl-actions .kt-carved { transform: none; } .cl-where { display: none; }
   .cl-haul .ad-loot { --thing: 32px; }
   .en-page { padding: 8px 12px; display: grid; grid-template: auto 1fr auto / 40% 1fr; justify-items: center; background: linear-gradient(90deg, transparent 40%, rgba(2, 5, 3, .72)); }

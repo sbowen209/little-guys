@@ -16,6 +16,7 @@
  *     bait   { value, wax, total, fish }     cast   { fish, ...cast }, see rules/fishing.js         felled { enemy }     solved { isRight, at }
  *     knack  { item, rolls, id }             an ally rolls the amount twice
  *     badge  { id, place, away }             a special badge, here or in another zone of this level. rules/run.js tells it
+ *     instead { id }                         that badge takes the place of what this roll usually brings
  *     ask    { kind }        stash { n }     recover { haul }               safe { why }   nothing could hurt you
  *   `why` is 'passive', the zone's own danger, 'find', or the kind of a question
  */
@@ -125,7 +126,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     if (effect.hurt) hurt(effect.hurt, why);
     if (effect.heal) heal(effect.heal, why, effect.over);
     // Never the last one, and being Vulnerable makes it one worse.
-    if (effect.drain) { const n = Math.min(effect.drain, run.hearts - 1 - (run.vulnerable ? 1 : 0)); if (n > 0) hurt(n, 'badge'); }
+    if (effect.drain) { const n = Math.min(effect.drain, run.hearts - 1 - (run.vulnerable ? 1 : 0)); if (n > 0) hurt(n, 'badge'); else beat('stuck', { why: 'hearts' }); }
     if (effect.power) { run.power = Math.max(1, run.power + effect.power); beat('power', { n: effect.power }); }
     if (effect.passive) passive();
     if (effect.luck) { run.luck += effect.luck; gift('luck'); }
@@ -140,7 +141,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     if (effect.perWin) gather(effect.perWin, run.wins);
     if (effect.perFull) gather('motes', effect.perFull * clears('full'));
     if (effect.perClear) { const n = Math.min(run.haul.motes ?? 0, -effect.perClear * clears()); if (n) { drop('motes', n); beat('lose', { item: 'motes', n }); } }
-    if (effect.stack) shake(effect.stack);
+    if (effect.stack) { if (why === 'badge' && !stacks().length) beat('stuck', { why: 'haul' }); else shake(effect.stack); }
     if (effect.windfall) for (let level = 1; level < run.level; level += 1) treasure(`${level}${effect.windfall}`, 'windfall');
     if (effect.encounter) {
       const fought = Object.keys(run.fallen).some((id) => id[0] === '4' || id[0] === '5');
@@ -247,9 +248,20 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     ask('riddle', { at, order: [3, 2, 1].map((n) => left.splice(roll(n) - 1, 1)[0]) });
   }
 
+  /** The special badge of this roll, if there is one, and it shows itself. Those that made all three rolls the same have done their part. */
+  const takesOver = () => { const it = badge(); if (it.id && !it.slots) beat('instead', { id: it.id }); return it; };
+  /** All that is found is what the badge does. A Sigil is a Treasure like any other, so a sign from before counts for it. */
+  const instead = ({ does }) => { for (const effect of does) apply(effect, 'badge', effect.loot ? readSign() : {}); };
+  /** A sign from before says what becomes of the next Treasure, once. */
+  function readSign() {
+    const sign = run.nextTreasure;
+    run.nextTreasure = null;
+    return { twice: sign === 'double', lost: sign === 'lost' };
+  }
+
   /** The zone's own Fight. A special badge can change how it goes. */
   function duel() {
-    const it = badge();
+    const it = takesOver();
     const [level, zone] = place();
     const from = Math.min(LEVELS, Math.max(1, Number(level) + (it.level ?? 0)));
     if (it.fight === 'pick') { ask('opponent', { level: from, zone, who: FIGHTS[`${from}${zone}`].map(({ name }) => name) }); return; }
@@ -275,8 +287,9 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
   const steers = (what, place) => (ALLIES[run.ally]?.steer !== what || run.used.steer ? [] : FINDS[what][place].flatMap(({ does }, i) => (does.some(({ loot }) => ALLIES[run.ally].knack.includes(loot)) ? [i + 1] : [])));
   /** The zone's own Treasure, the same. */
   function chest() {
-    const it = badge();
-    if (it.treasure === 'pick') ask('pick_treasure', { place: place() });
+    const it = takesOver();
+    if (it.does) instead(it);
+    else if (it.treasure === 'pick') ask('pick_treasure', { place: place() });
     else if (it.treasure === 'any') treasure(`${roll(LEVELS)}${ZONES[roll(ZONES.length) - 1]}`);
     else if (it.treasure === 'mimic') meet(mimicOn(run.level), { then: { kind: 'mimic' } });
     else if (steers('treasure', place()).length) ask('steer', { what: 'treasure', place: place(), picks: steers('treasure', place()) });
@@ -292,18 +305,20 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     if (!how) run.found.at = at;
     beat('find', { what: 'treasure', pick: at, place, ...(how ? { how } : {}) });
     // A sign from before counts for the next Treasure of a zone, not for one you buy.
-    const sign = how === 'trader' || how === 'bloom' ? null : run.nextTreasure;
-    if (sign) run.nextTreasure = null;
-    const twice = sign === 'double' || (badge().treasure === 'double' && how !== 'trader');
-    for (const effect of table[at - 1].does) apply(effect, 'find', { twice, lost: sign === 'lost' });
+    const { twice, lost } = how === 'trader' || how === 'bloom' ? {} : readSign();
+    const isDouble = badge().treasure === 'double';
+    for (const effect of table[at - 1].does) apply(effect, 'find', { twice: twice || isDouble, lost });
   }
 
+  /** What an Explore does by itself, and then the badge, or one of the six. */
   const explore = (place) => {
     passive();
     if (run.end) return;
     if (run.level === 3 && run.zone === 'B' && has(run.hero, 'home_water')) heal(run.full, 'home_water');
     // What was hidden lies at the lake itself, whatever you find there this time.
     if (run.stash && run.level === 3 && run.zone === 'B') { const haul = run.stash; run.stash = null; for (const [item, n] of Object.entries(haul)) run.haul[item] = (run.haul[item] ?? 0) + n; beat('recover', { haul }); }
+    const it = takesOver();
+    if (it.does) { instead(it); return; }
     const picks = steers('explore', place);
     if (picks.length) ask('steer', { what: 'explore', place, picks }); else discover(place);
   };

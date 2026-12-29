@@ -89,7 +89,7 @@ With this a Guppy is caught 6 times in 10, a Puffer 8 in 10, a Trout or a Groope
 
 ## What is still a guess
 
-Nothing in the sheet helps with these: 26 of the 27 special badges (it calls them Affixes, one on each level, which fits), what a level costs in EXP, how likely Gil's Cultivation Roll is (now 1 in 4), the riddles, and which picture stands for Delc, Sigil Dust and the Monster Parts.
+Nothing in the sheet helps with these: what 26 of the 27 special badges do (it calls them Affixes, one on each level, which fits; the owner said on 29 December that each takes the place of the roll of its colour), what a level costs in EXP, how likely Gil's Cultivation Roll is (now 1 in 4), the riddles, and which picture stands for Delc, Sigil Dust and the Monster Parts.
 Each is in one place, see `MORNING.md`.
 
 One more thing the sheet knows: beside the difficulties he has written where the table is now. As I read it, **the Swamp stands at 2**, the Coast at 1, the Plains at 3. The game starts at 0.

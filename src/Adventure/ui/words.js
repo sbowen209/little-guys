@@ -136,7 +136,7 @@ const HARM = {
   plants: 'That one was poison. It costs you ',
   dare: 'It burns, and costs you ',
   seed: 'The mud bites back, and costs you ',
-  badge: 'The badge is as good as its word, and costs you ',
+  badge: 'It is as good as its word, and costs you ',
   coin: 'The coin falls against you, and it costs you ',
   riddle: 'Wrong. The Sphinx strikes once, and it costs you ',
 };
@@ -213,7 +213,8 @@ export function happening(beat, zone) {
     case 'felled': return `${shortName(beat.enemy)} falls without a fight.`;
     case 'solved': return beat.isRight ? 'Right. The Sphinx steps aside.' : null;
     case 'badge': return beat.away ? `On this level, ${BADGES[beat.id].name} lies in ${ZONE_NAMES[beat.place[1]]}.` : `${BADGES[beat.id].name}. ${BADGES[beat.id].says}`;
-    case 'stuck': return why === 'temple' ? 'But the temple stays shut until you win a fight up here.' : 'But there is nowhere left to go.';
+    case 'instead': return `The badge takes its place: ${BADGES[beat.id].name}.`;
+    case 'stuck': return { temple: 'But the temple stays shut until you win a fight up here.', haul: 'But you carry nothing it could take.', hearts: 'But you have too few Hearts left for that.' }[why] ?? 'But there is nowhere left to go.';
     case 'stash': return n ? 'Everything you carried lies hidden at the lake.' : 'But you have nothing to hide.';
     case 'recover': return 'What was hidden at the lake is yours again.';
     default: return null;
@@ -266,7 +267,7 @@ export function story({ choice, beats: all, before: was }) {
   const why = entered && beats.slice(0, beats.indexOf(entered)).find(({ type, how }) => type === 'find' && !how);
   if (entered) {
     if (entered.level === TEMPLE) return { title: 'The temple', lines: [], loot: sum(beats) };
-    const led = beats.slice(0, beats.indexOf(entered)).find(({ type, away }) => type === 'badge' && !away);
+    const led = beats.slice(0, beats.indexOf(entered)).find(({ type }) => type === 'instead');
     const carried = [...(why ? [saysOf(why)] : []), ...(led ? [`${BADGES[led.id].name}: the path led back down.`] : [])];
     const odd = entered.as ? ['Something is wrong here. This is no place for this level.'] : entered.slots?.some((what, i) => what !== ['fight', 'explore', 'treasure'][i]) ? [`Three rolls here: ${and(entered.slots.map((what) => WHAT[what]))}.`] : [];
     const met = beats.find(({ type }) => type === 'meet');
@@ -278,9 +279,9 @@ export function story({ choice, beats: all, before: was }) {
   const met = beats.find(({ type }) => type === 'meet');
   if (met) return { cry: true, title: `${shortName(met.enemy)} attacks!`, lines: [], loot: [] };
 
-  const found = beats.filter(({ type }) => type === 'find');
   const cleared = beats.find(({ type }) => type === 'clear');
-  if (cleared && land && !found.length) return { badge: 'clear', place: true, title: 'Zone clear', lines: [`You rolled ${WHAT[land.what]} again, so there is nothing new here.`], loot: [] };
+  // A badge that ends the third roll clears the zone too, and there is no find then either.
+  if (cleared?.how === 'clear' && land) return { badge: 'clear', place: true, title: 'Zone clear', lines: [`You rolled ${WHAT[land.what]} again, so there is nothing new here.`], loot: [] };
 
   const loot = sum(beats);
   const lines = choice === 'let_go' ? ['You let it go.'] : [];
@@ -303,7 +304,7 @@ export function question(run, last) {
   const labels = labelsOf(run.ask, run);
   const told = last && !last.before.fight ? story(last) : null;
   // The question says what this is. From before it, only harm and gain are worth a line.
-  const quiet = [...Object.values(PASSIVE_LINES).map(({ miss }) => miss), ...(last?.beats ?? []).filter(({ type }) => type === 'find').map(saysOf)];
+  const quiet = [...Object.values(PASSIVE_LINES).map(({ miss }) => miss), ...(last?.beats ?? []).filter(({ type }) => type === 'find' || type === 'instead').map((beat) => (beat.type === 'find' ? saysOf(beat) : happening(beat)))];
   const just = told && !told.place && !told.cry ? told.lines.filter((line) => !quiet.includes(line)).slice(-1) : [];
   const stack = run.ask.kind === 'season' ? [`${amount(run.ask.stacks[run.ask.at], run.haul[run.ask.stacks[run.ask.at]])}: double or nothing?`] : [];
   return { title: titleOf(run.ask), lines: [...just, ...stack, ...(run.ask.kind === 'season' && last?.before.ask ? [] : [says(run.ask, run, choices(run))].flat())], loot: told?.loot ?? [], labelOf: (id) => labels[id] };

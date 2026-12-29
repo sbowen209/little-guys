@@ -26,11 +26,13 @@ import { bind, buffer, clamp, ease, mix, openGL, program, texture } from './gl.j
 import { PLACES, TOKEN, besideOf, buildGlows, cellNumber, centreOf, feetIn, pickSpots, restIn, restToPick, tableIn, tokenAt, wholeBoard } from './layout.js';
 import { makeMetal, turned } from './metal.js';
 import { DEBRIS, DEBRIS_AT, GLOW, GLOWS, SPOT, SPOT_AT } from './shaders.js';
-import { LANDS_AT, THROW, THROW_MS, coinAt, faceAt, lightAt } from './throw.js';
+import { CLAIMS_AT, LANDS_AT, THROW, THROW_MS, claimAt, coinAt, faceAt, lightAt } from './throw.js';
 import { makeWorld } from './world.js';
 
 const COLOR = { fight: [1, 0.16, 0.08], explore: [0.22, 0.48, 1], treasure: [0.25, 0.95, 0.22], clear: [0.6, 0.68, 0.8], full: [1, 0.78, 0.18] };
 const TALL = { hero: 122 };
+/** How large a special badge lies on the coin, measured by the coin's radius. A little more than all of it. */
+const CLAIMED = 2.16;
 const itemPicture = (id) => itemArt(ITEMS[id].art);
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Whoever wants no motion sees one picture of each moment: where it comes to, or while it shows what happens. */
@@ -334,7 +336,7 @@ export function makeStage(canvas, onFail = () => {}) {
 
     const quick = kind === 'throw' ? (moment.ms / THROW_MS) : 1;
     const thrown = kind === 'throw' ? t / quick : null;
-    const landed = thrown !== null ? thrown - LANDS_AT : ['stalk', 'seek'].includes(kind) || (kind === 'plunge' && !moment.bare) ? 9999 : -1;
+    const landed = thrown !== null ? thrown - LANDS_AT : ['stalk', 'seek', 'claim'].includes(kind) || (kind === 'plunge' && !moment.bare) ? 9999 : -1;
     const what = moment?.what ?? (kind === 'stalk' || kind === 'plunge' ? 'fight' : null);
     if (landed >= 0 && landed < 900) {
       shake = Math.max(shake, 9 * Math.exp(-landed / 90));
@@ -343,6 +345,7 @@ export function makeStage(canvas, onFail = () => {}) {
       view.flash = 0.42 * Math.exp(-landed / 260);
     }
     if (kind === 'stamp') { const since = t - 390; if (since > 0) { shake = 9 * Math.exp(-since / 90); view.ring = [table.land.x, table.land.y, table.big * 0.5 + since * 0.6, Math.max(0, 1 - since / 520)]; } }
+    if (kind === 'claim') { const since = t - CLAIMS_AT; if (since > 0) { shake = 9 * Math.exp(-since / 90); view.ring = [table.land.x, table.land.y, table.radius + since * 0.6, Math.max(0, 1 - since / 520)]; light = { x: table.land.x, y: table.land.y, size: 330, color: COLOR[what].map((c) => c * 1.5), much: 0.9 * Math.exp(-since / 330) }; } }
     if (kind === 'slam') { const since = t - 210; if (since > 0) { shake = 8 * Math.exp(-since / 80); view.ring = [table.clear.x, table.clear.y, table.big * 0.5 + since * 0.6, Math.max(0, 1 - since / 420)]; } }
 
     // At the end of a run the camera stands closer, and higher, so that the page below it hides nobody.
@@ -461,6 +464,18 @@ export function makeStage(canvas, onFail = () => {}) {
         spot({ x: table.land.x, y: table.land.y, w: table.radius * 1.5, color: COLOR[what].map((c) => c * 0.35 * (0.8 + 0.2 * Math.sin(ambient * 3))), add: true });
         drawBadge(badgeArt(what), table.land.x, table.land.y + cracked * cracked * 60, table.radius * 2 * (1 - cracked * 0.5), 0, [1, 1, 1, 1 - ease(0.4, 0.8, cracked)]);
       }
+      // On the way through, the page does not know the badge yet that lies here.
+      const special = kind === 'stamp' ? moment.id : run.badges?.[here];
+      // Its turn: it lies on the coin, and what it does happens on top of it.
+      if (moment?.over) {
+        const { way, high } = kind === 'claim' ? claimAt(t) : { way: 1, high: 0 };
+        const since = kind === 'claim' ? t - CLAIMS_AT : 9999;
+        const sinks = kind === 'plunge' ? t / moment.ms : 0;
+        const [x, y] = [mix(table.special.x, table.land.x, way), mix(table.special.y, table.land.y, way) + sinks * sinks * 60];
+        drawBadge(badgeArt(moment.over), x, y - high * 30, mix(table.big, table.radius * CLAIMED, way) * (1 + high * 0.1) * (1 - sinks * 0.5), high * 60, [1, 1, 1, 1 - ease(0.4, 0.8, sinks)]);
+        dust(table.land.x, table.land.y, table.radius, since / 1000, { much: 1.1 });
+        if (since > 0 && since < 800) spot({ x, y, w: table.radius * 2.2, color: COLOR[BADGES[moment.over].kind].map((c) => c * 0.6 * (1 - since / 800)), add: true });
+      }
       if (kind === 'seek') {
         const go = lightAt(t, moment.ms, 6, moment.pick, 2);
         const color = what === 'explore' ? 'blue' : 'green';
@@ -483,16 +498,16 @@ export function makeStage(canvas, onFail = () => {}) {
         const crossed = events.draw({ beat: moment.beat, t, ms: moment.ms, hero, land: table.land, radius: table.radius, zone: run.zone, time: ambient, before: run });
         if (crossed) redX(...crossed);
       }
-      // On the way through, the page does not know the badge yet that lies here.
-      const special = kind === 'stamp' ? moment.id : run.badges?.[here];
-      if (special) {
+      if (special && !moment?.over) {
         const fall = kind === 'stamp' ? clamp((t - 160) / 230) : 1;
         const since = kind === 'stamp' ? t - 390 : 9999;
         const high = 1 - fall * fall;
         // It is new, so for a moment it lies in the middle of everything, and then goes to its corner.
-        const go = kind === 'stamp' ? ease(moment.ms * 0.68, moment.ms, t) : 1;
+        // After its turn it goes back there.
+        const isBack = kind !== 'stamp' && steps.left?.place === here;
+        const go = kind === 'stamp' ? ease(moment.ms * 0.68, moment.ms, t) : isBack ? ease(0, 420, ago(steps.left.at)) : 1;
         const [x, y] = [mix(table.land.x, table.special.x, go), mix(table.land.y, table.special.y, go)];
-        drawBadge(badgeArt(special), x, y - high * 60, table.big * mix(1.12, 1, go) * (1 + high * 1.1), high * 110 + Math.sin(go * Math.PI) * 24, [1, 1, 1, ease(0, 0.4, fall)]);
+        drawBadge(badgeArt(special), x, y - high * 60, (isBack ? mix(table.radius * CLAIMED, table.big, go) : table.big * mix(1.12, 1, go)) * (1 + high * 1.1), high * 110 + Math.sin(go * Math.PI) * 24, [1, 1, 1, ease(0, 0.4, fall)]);
         dust(table.land.x, table.land.y, table.big * 0.5, since / 1000, { much: 1.1 });
         if (since > 0 && since < 800) spot({ x, y, w: table.big * 1.1, color: COLOR[BADGES[special].kind].map((c) => c * 0.6 * (1 - since / 800)), add: true });
       }
@@ -614,6 +629,7 @@ export function makeStage(canvas, onFail = () => {}) {
       if (next.moment !== told.moment) {
         // The badge that was rolled lies there until its moment is over.
         if (next.moment?.kind === 'throw') steps.lying = { slot: next.moment.slot, what: next.moment.what, place: placeOf(told.run) };
+        if (told.moment?.over && !next.moment?.over) steps.left = { place: placeOf(told.run), at: now };
         if (!next.moment) slidBegan = now;
         began = now;
       }

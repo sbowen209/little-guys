@@ -3,8 +3,9 @@
  * @description What you see between a choice and its result, as a list of moments with their times. No React, so it can be tested.
  * The rules have decided already: a moment only plays towards what they said.
  *
- *   moment = { kind, ms, now?, commit?, ...what it shows }
+ *   moment = { kind, ms, now?, commit?, over?, ...what it shows }
  *            `now` is { hearts, power, place } at this moment. With `commit`, the page shows the new run from its start
+ *            `over` is the special badge that lies where the coin came down, from its `claim` until something else needs that spot, or until the end
  *     throw    { slot, slots, quick }     the coin. Its sides are what the three rolls of this zone are
  *     stalk    { place, enemies, pick }   the light jumps along the three who live here, and one steps forward
  *     plunge   { place, bare }            the ground cracks, and down into the cave. `bare` without the badge
@@ -12,6 +13,7 @@
  *     reveal   { find }                   what it is comes out of the badge
  *     event    { beat }                   one thing that happens to you, see EVENTS
  *     stamp    { id }                     the special badge of a zone comes down in its corner
+ *     claim    { id, what }               its kind was rolled: it rises from its corner and slams down over the coin
  *     scene    { scene }                  a piece of a round, see scenes.js
  *     surface  { lost }                   back up, onto the map
  *     cross    { place }                  a red X over whoever was beaten
@@ -21,18 +23,21 @@
  *     chest    { items }                  the black chest at the top opens
  */
 
+import { BADGES } from '../data/badges.js';
 import { FIGHTS, ZONES } from '../data/swamp.js';
 import { BLOWS, SECONDS, TEMPLE } from '../rules/run.js';
 import { hasPicture } from './props.js';
 import { scenesFor } from './scenes.js';
 import { THROW_MS } from './stage/throw.js';
 
-export const TIMES = { stalk: 1000, plunge: 850, seek: 950, reveal: 620, surface: 750, cross: 760, slam: 640, paths: 1150, flight: 1450, chest: 3000, event: 700, stamp: 1250 };
+export const TIMES = { stalk: 1000, plunge: 850, seek: 950, reveal: 620, surface: 750, cross: 760, slam: 640, paths: 1150, flight: 1450, chest: 3000, event: 700, stamp: 1250, claim: 1150 };
 /** From the third roll in a zone on, the coin goes a third faster. */
 const PATIENCE = 2;
 /** What gets a moment of its own on the map. Loot does not: it lies there when everything is over. */
 export const EVENTS = { chance: 1150, hurt: 760, heal: 760, power: 820, clash: 720, lose: 900, double: 860, void: 1000, tame: 1150, gift: 860, safe: 700, unclear: 760, stuck: 600, foresee: 1500, stash: 900, recover: 900, swap: 620, reroll: 760, bait: 1900, cast: 2500, knack: 1300, felled: 1050, solved: 620 };
 
+/** What shows itself where the coin came down. A special badge that lies there goes back to its corner first. */
+const ON_THE_SPOT = ['chance', 'lose', 'double', 'void', 'felled', 'bait', 'cast'];
 /** A line that got tangled is thrown twice. */
 const TANGLED = 1200;
 
@@ -59,7 +64,8 @@ export function momentsFor(choice, beats, before, next) {
   const list = [];
   /** Once you have arrived for good, the page shows the zone you are in. */
   let arrived = false;
-  const add = (kind, more = {}, ms = TIMES[kind]) => { list.push({ kind, ms, now: { ...now }, ...(arrived ? { commit: true } : {}), ...more }); arrived = false; };
+  let over = null;
+  const add = (kind, more = {}, ms = TIMES[kind]) => { list.push({ kind, ms, now: { ...now }, ...(arrived ? { commit: true } : {}), ...(over ? { over } : {}), ...more }); arrived = false; };
   const lastEntered = beats.findLast(({ type }) => type === 'enter');
   let seen = before.seen;
   const home = () => add('flight', { from, to: 'start', options: ['start'] }, TIMES.flight * 1.25);
@@ -88,9 +94,14 @@ export function momentsFor(choice, beats, before, next) {
       add('plunge', { place: from, bare: !names.length });
     } else if (type === 'find') {
       if (isFirst && !beat.how && before.ask?.kind !== 'pick_treasure') add('seek', { what: beat.what, pick: beat.pick - 1 });
+      over = null;
       if (hasPicture(beat)) add('reveal', { find: beat, what: beat.what });
       isFirst = false;
+    } else if (type === 'instead') {
+      over = beat.id;
+      add('claim', { id: beat.id, what: BADGES[beat.id].kind });
     } else if (type === 'enter') {
+      over = null;
       const to = placeFrom(beat);
       const options = to === 'goal' ? ['goal'] : ZONES.map((zone) => `${beat.level}${zone}`).filter((id) => !seen.includes(id));
       if (options.length > 1) add('paths', { from, options, pick: options.indexOf(to) });
@@ -107,6 +118,7 @@ export function momentsFor(choice, beats, before, next) {
       if (type === 'hurt') now.hearts -= beat.n;
       if (type === 'heal') now.hearts += beat.n;
       if (type === 'power') now.power += beat.n;
+      if (ON_THE_SPOT.includes(type)) over = null;
       if (type !== 'heal' || beat.n) add('event', { beat }, EVENTS[type] + (beat.again ? TANGLED : 0));
     }
   }
