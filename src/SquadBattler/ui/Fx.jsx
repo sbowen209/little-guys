@@ -15,9 +15,10 @@ import { DiceCut, Fit, Saber, Severed, Shards, Sharpening, SliceCut } from './Bl
 import { Flash } from './Sky.jsx';
 import { LOOKS } from './looks.js';
 import Moments from './Moments.jsx';
+import { RedFlash } from './Blood.jsx';
 import { Passage, Strike } from './Strikes.jsx';
 import { waitOf } from './timing.js';
-import { SWEEP_STEP, sweepOf } from './winds.js';
+import { SWEEP_STEP, WAVE_STEP, sweepOf, waveAt } from './winds.js';
 import { HEART, KI, LIGHT, PARTY, SPARKLE, around, lightning, range, star } from './shapes.js';
 
 /** Fire on screen is orange. The colour of its type is closer to pink. */
@@ -296,7 +297,7 @@ export const Numbers = memo(function Numbers({ arena, beat, after }) {
   const hits = beat.hits.filter((h) => !gone.includes(h.uid));
   const byUid = new Map(beat.units.map((u) => [u.uid, u]));
   /** Lightning ripples from cell to cell, and the numbers go with it. */
-  const lateOf = (unit) => waitOf(beat) + (beat.name === 'Master of the Winds' ? sweepOf(beat.cells).indexOf(unit.cell) * SWEEP_STEP : 0) + (bolts && type === 'storm' ? Math.max(0, bolts.indexOf(unit.cell)) * 0.055 : 0);
+  const lateOf = (unit) => waitOf(beat) + (beat.flow && type === 'impact' ? waveAt(beat.flow, unit.cell) * WAVE_STEP : 0) + (beat.name === 'Master of the Winds' ? sweepOf(beat.cells).indexOf(unit.cell) * SWEEP_STEP : 0) + (bolts && type === 'storm' ? Math.max(0, bolts.indexOf(unit.cell)) * 0.055 : 0);
   return <div className="sq-layer sq-numbers">{(type === 'stunned' || type === 'miss') && !gone.includes(beat.actor) && <Said arena={arena} beat={beat} byUid={byUid} />}{hits.map((h) => <Pop key={h.uid} arena={arena} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} late={lateOf(byUid.get(h.uid))} />)}</div>;
 });
 
@@ -327,9 +328,9 @@ function Fx({ arena, beat, fallen, lives }) {
       {look?.dust && (move.vfx === 'wave' ? beat.cells : [byUid.get(beat.target).cell]).map((cell, i) => <Dust key={cell} arena={arena} side={beat.cellSide} cell={cell} late={0.2 + i * 0.07} />)}
       {look?.travel && beat.target !== beat.actor && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
       {look?.passage && <Passage kind={look.passage} arena={arena} beat={beat} byUid={byUid} />}
-      {(look?.mark || look?.strike) && struck.filter((h) => !h.statuses.includes('dodged')).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
+      {(look?.mark || look?.strike) && struck.filter((h) => !['dodged', 'shrugged'].some((word) => h.statuses.includes(word))).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
 
-      {(type === 'storm' || (landing && move.attack === 'storm')) && <Flash strong={beat.full || landing} />}
+      {(type === 'storm' || (landing && move.attack === 'storm')) && (beat.lances || move?.storm.blood ? <RedFlash /> : <Flash strong={beat.full || landing} />)}
 
       {honed && <Sharpening arena={arena} unit={actor} result={honed} />}
       {(type === 'fit' || honed === 'blunt') && <Fit arena={arena} unit={actor} small={type !== 'fit'} />}

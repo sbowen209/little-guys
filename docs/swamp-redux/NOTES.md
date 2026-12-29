@@ -2,14 +2,70 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 30 December 2026, later: Renekton, Marinska and Remielle
+
+> I want you to add 3 units to our little guys adventure mode (this is what Im calling the one with the heros)
+>
+> Reneketon: HP DFense very high. tank. off type melee water. def type shadow.
+> legendary passive, start combat by summoning two sea mines in open enemy squares (up to 2 if not enough unoccupied) they explode for massive dmg if they hit somebody
+> passive: immune to debuffs and gain a block each turn
+> passive: attacks knock an enemy in a vector based on their relationship to reneckton
+> special tidal wave. wave moves a random cardinal direction, doing dmg to all enemies. move all sea mines in that direction until hit enemy or boundry. then summon another sea mine
+>
+> Marinkska
+> aff range dmg dealer shadow
+> legendary passive, start combat by making a pool of blood that does low dmg to all enemies with full life steal
+> passive: lfie steal basic attacks recover some health back
+> passive: airborne, when in the backrow, 5/6 chance to dodge melee.  1/6 to dodge range and aoe
+> special, blood rain (it's like the elephants but cooler. figure it out)
+>
+> Remielle
+> Tank or Aff Tank. Im not sure. decide whats better. Shadow Def. Earth Offense 400 health
+>
+> Legendary Passive: Ram Force. (start of combat show her go from her normal sprite to her levitating sprite) when attacking, move to an unoccupied square on enemy field (if possible) make attack against all adjacent enemies and knock them in vector.  then return to ally field (in front of unit if possible (prio lower health)) ignore the first 2 attacks against her (melee, range, or specials or aoe) each turn. (whole passive stops when remielle falls below 100 health)
+> Passive: Sorrow melee attackers attacking remielle have 1/6 chance of being grabbed by sorrow (this roll is applied after the ignores from ram force are spent). They stay next to remielle and have perma stun until remielle falls below 100 health. then they return to their side of the field as normal (have this as a cool ghostly arm carrying them around remielle) sorrow can only carry up to 2 enemies at once. these enemies cannot be targeted. if these enemies are last remaining, fight is won
+> passive head maid: once per turn, clean yourself and a neighboring ally
+>
+> So ideally i want these five balanced around the same level with remielle then shiva being the strongest. I don't want to do a big balance test right now tho, so just give ur best first guess at this. obv remielle is a unit with low hp but all other stats are amazing. renekton should have at least 1200 hp
+>
+> We want the animations and design for all these units and their abilities to be high quality as well
+
+And while they were being built:
+
+> she goes back to her normal sprite when below 100hp fyi. she can't regain her ramforce until the next fight (assuming she starts it above 100hp)
+
+> move those ignoring the first 2 attacks against her to the sorrow passive
+
+> actually, have ramielle be 500 hp
+
+> oh, remielle also prios moving to a square to hit most enemies
+
+> 1/4 chance of grab by sorrow
+
+> (she still takes the dmg from the melee attack)
+
+> u can buff him a bit then.
+
+(Garou, who won 29% of the hard fights on level 2.)
+
+> do you have marinska facing the wrong way?
+
+**What came of it**
+- All three are in, and what each does is in `HEROES.md`, with what is mine in it.
+- **Marinska did face the wrong way**: her picture looks to the right. Turned round.
+- **Garou** has a third more Health and about a tenth more of the rest.
+- A save from before keeps its levels and its loot, and a cycle that has begun goes on with the heroes it began with.
+- **The army screen** has three armies in a row on a wide screen, so that five of them are in view.
+- **For the owner to say**: what Remielle's special is. There was none in the list.
+
 ## 30 December 2026: the home screen, and the supports once more
 
 > i think in general the supports are a bit too tall in comparison to the heroes. also the home screen needs to be fixed so the units are the same height. replace Gil with Remielle. order Marin, Garou, Renek, Shiva, Rem
 
 **What came of it**
-- **Supports** are measured by Shiva now, on every screen: Lady Castalan is as tall as she is, the others a bit less, Averna a bit more, and Cherry is still the smallest. **The numbers are mine** (`size` in `src/Redux/data/things.js`). The merchant and the Friendly Sentinel are as they were.
+- **Supports** are measured by Shiva now, on every screen: Lady Castalan is as tall as she is, the others a bit less, Averna a bit more, and Cherry is still the smallest. **The numbers are mine** (`size` in `src/Redux/data/things.js`). **The merchant and the Friendly Sentinel** too, a little later ("shrink the merchant and sentinel too"): he is a bit taller than Shiva with his pack, and she a bit less (`PEOPLE` in `src/Redux/ui/Opposite.jsx`).
 - **The home screen**: Marinska, Garou, Renekton, Shiva and Remielle, all equally tall. Those who are not ready were drawn smaller, and wide pictures were squeezed into a column.
-- **Remielle takes the place of Virgil** in the Redux (`src/Redux/data/heroes.js`). She is not ready yet, like Marinska and Renekton: no role, no card and no level has been decided. The Swamp that is online still has Gil.
+- **Remielle takes the place of Virgil** in the Redux (`src/Redux/data/heroes.js`). She was not ready then, like Marinska and Renekton. The Swamp that is online still has Gil.
 
 ## 29 December 2026, late: the balance notes
 

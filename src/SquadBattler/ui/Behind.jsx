@@ -10,8 +10,11 @@ import { sideOf } from './layout.js';
 import { LOOKS } from './looks.js';
 import { Lightning, Uprush } from './Sky.jsx';
 import Twister, { Trail, Whirl } from './Twister.jsx';
+import { Blast, Splash, Wake, Wet } from './Sea.jsx';
+import { Crown, Wings } from './Blood.jsx';
+import { Horns, Landing, Lift, Streaks } from './Sorrow.jsx';
 import { GREAT, sweepOf, wayOf } from './winds.js';
-import { CRYSTAL, FIRE, FLAME, FLAME_IN, HEX, HONEY, ICE, INK, KI, PARTY, QUILL, VENOM, WIND, WRATH, around, lightning, range } from './shapes.js';
+import { BLOOD, CRYSTAL, FIRE, FLAME, FLAME_IN, GHOST, HEX, HONEY, ICE, INK, KI, PARTY, QUILL, SEA, VENOM, WIND, WRATH, around, lightning, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -157,6 +160,12 @@ const GROUNDS = {
     const eye = arena.centre(beat.cellSide, 5);
     return <><Whirl at={eye} wide={(Math.max(...xs) - Math.min(...xs)) * 1.55} tall={(Math.max(...ys) - Math.min(...ys)) * 1.3} /><Twister at={eye} size={GREAT} className="is-standing" /></>;
   },
+  /** Renekton: what the wave leaves on the sand. */
+  wet: ({ places }) => <Wet places={places} />,
+  /** Marinska: wings of blood behind her, and it springs up under everyone it comes down on. */
+  bloodwings: ({ at, struck }) => <><Wings at={at} />{struck.filter(({ place }) => place !== at).map(({ place }, i) => <Crown key={i} at={place} late={0.5 + i * 0.05} />)}</>,
+  /** Remielle: in the middle of them, with the horns of something far larger behind her. */
+  landing: ({ at, arena, actor }) => <><Streaks from={arena.centre(actor.side, actor.cell)} to={at} /><Landing at={at} /><Horns at={at} size={1.12} /></>,
   /** Thunder Mane: lightning on whoever it bites, and once, as Thunder Lion, on every enemy. */
   bolts: ({ arena, beat }) => <Lightning arena={arena} side={beat.cellSide} cells={beat.cells.filter((cell) => beat.units.some((u) => u.side === beat.cellSide && u.cell === cell))} />,
   /** Squash, when it was Fruit Punch: the ground splits all along the column. */
@@ -255,6 +264,22 @@ const MOMENTS = {
   'Master of the Winds': ({ arena, beat }) => { const path = sweepOf(beat.cells).map((cell) => arena.centre(beat.cellSide, cell)); return <><Trail places={path} /><Twister {...wayOf(path)} /></>; },
   /** Garou: a gust behind every blow. It takes them along, or throws them against whoever is next to them. */
   'Blown away': ({ places: [place], moved }) => <>{moved && <><Tracks from={moved} to={place} kind="scuff" /><Rings at={moved} tone={WIND.body} count={2} flat /></>}<Rings at={place} tone={WIND.light} count={1} flat /></>,
+  /** Renekton: up they come, and there they go. */
+  Minefield: ({ places, at }) => <>{places.map((place, i) => <Splash key={i} at={place} late={0.12 + i * 0.12} />)}{[0, 1].map((i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: at.x, top: at.y + 44, borderColor: SEA.light, '--late': `${i * 0.1}s` }} />)}</>,
+  'One more mine': ({ places }) => places.map((place, i) => <Splash key={i} at={place} late={0.08} />),
+  'Carried by the tide': ({ places }) => places.map((place, i) => <Wake key={i} at={place} late={0.2} />),
+  'Sea Mine': ({ places }) => places.map((place, i) => <Blast key={i} at={place} />),
+  'Knocked back': ({ places: [place], moved }) => <>{moved && <><Tracks from={moved} to={place} kind="skid" /><Rings at={moved} tone={SEA.light} count={2} flat /></>}</>,
+  /** Marinska: everybody has something to give. */
+  'Pool of Blood': ({ at }) => <><Wings at={at} /><Rings at={at} tone={BLOOD.bright} count={3} flat /></>,
+  'The pool drinks': ({ at, struck }) => struck.filter(({ place }) => place !== at).map(({ place }, i) => <Crown key={i} at={place} size={0.74} late={0.04 + i * 0.04} />),
+  /** Remielle: off the ground, down again, and through the lot of them. */
+  'Ram Force': ({ at }) => <><Rays at={at} tones={['rgb(217 208 255 / 0.7)', 'rgb(244 237 226 / 0.6)']} late={0.7} /><Lift at={at} /><Horns at={at} size={1.3} className="is-slow" /></>,
+  'Comes down': ({ at }) => <Rings at={at} tone={GHOST.light} count={3} flat />,
+  'Thrown aside': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#e9cf9c" count={2} flat />),
+  'Back to her place': ({ places: [place] }) => <Rings at={place} tone={GHOST.light} count={1} flat />,
+  Sorrow: ({ places: [place] }) => <Rings at={place} tone={GHOST.body} count={3} flat />,
+  'Sorrow lets go': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#e9cf9c" count={2} flat />),
   'Blown into': ({ places }) => places.map((place, i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: place.x, top: place.y + 44, borderColor: WIND.dark, '--late': `${i * 0.06}s` }} />),
   /** The large one lets go of them. */
   'Spat out': ({ arena, beat, places }) => <><Twister at={arena.centre(beat.cellSide, 5)} size={GREAT} className="is-leaving" />{places.map((place, i) => <Rings key={i} at={place} tone={WIND.body} count={1} flat />)}</>,
@@ -327,7 +352,7 @@ function Behind({ arena, beat, moved }) {
   const Piece = look ? GROUNDS[look.behind] : type === 'effect' ? MOMENTS[name] : null;
   const sprung = type === 'impact' ? beat.hits.filter((h) => h.statuses.includes('sprung')) : [];
   /** Peanut calls its storm with a bolt that goes up. */
-  const calls = type === 'impact' && beat.move.attack === 'storm';
+  const calls = type === 'impact' && beat.move.attack === 'storm' && !beat.move.storm.blood;
   /** Lightning that helps strikes its own squad, and whoever called it hardest. */
   const helping = type === 'effect' && beat.cellSide === sideOf(beat.actor);
   if (!Piece && !sprung.length && !bolts && !calls) return null;
@@ -337,7 +362,7 @@ function Behind({ arena, beat, moved }) {
     <div className="sq-layer sq-behind">
       {bolts && <Lightning arena={arena} side={beat.cellSide} cells={bolts} warm={helping} main={type === 'storm'} blessed={actor.alive && helping ? [actor.cell] : []} />}
       {calls && <Uprush arena={arena} unit={actor} />}
-      {Piece && <Piece arena={arena} beat={beat} at={at} dir={actor.side === 0 ? 1 : -1} to={target ? arena.unit(target) : at} places={(beat.cells ?? []).map(centre)} struck={struck} tone={look?.tone ?? (actor.status.simian ? KI.outer : beat.move?.tint)} away={target?.away} moved={moved && centre(moved)} />}
+      {Piece && <Piece arena={arena} beat={beat} actor={actor} at={at} dir={actor.side === 0 ? 1 : -1} to={target ? arena.unit(target) : at} places={(beat.cells ?? []).map(centre)} struck={struck} tone={look?.tone ?? (actor.status.simian ? KI.outer : beat.move?.tint)} away={target?.away} moved={moved && centre(moved)} />}
       {sprung.map((h) => <Quills key={h.uid} at={arena.unit(byUid.get(h.uid))} burst />)}
     </div>
   );

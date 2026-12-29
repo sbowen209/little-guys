@@ -72,9 +72,9 @@ function FrostSign({ units, names }) {
 
 /** Whose sky the storm hangs in, how many times it still strikes, and whether it is a full one. */
 function StormSign({ weather, names }) {
-  return weather.map(({ side, left, full }) => (
-    <div key={side} className={`sq-stagnation sq-stagnation--storm ${full ? 'is-full' : ''}`} role="status">
-      <strong><StatusIcon of="zaptap" /> {full ? 'Full storm' : 'Storm'}</strong>
+  return weather.map(({ side, left, full, blood }) => (
+    <div key={side} className={`sq-stagnation sq-stagnation--storm ${full ? 'is-full' : ''} ${blood ? 'is-blood' : ''}`} role="status">
+      <strong><StatusIcon of={blood ? 'bleed' : 'zaptap'} /> {blood ? 'Blood Rain' : full ? 'Full storm' : 'Storm'}</strong>
       <span>over {names[side]}</span>
       <Pips count={left} of={STORM_ROUNDS} label="Strikes left:" />
     </div>
@@ -95,7 +95,7 @@ function RoadSign({ roads, names }) {
 /* ── TOP: WHO IS WINNING ─────────────────────────────────────────── */
 
 const Face = memo(function Face({ def, side, state }) {
-  const said = { 'is-down': 'knocked out', 'is-elsewhere': 'in Perdition until the end of the round', 'is-acting': 'acting now', 'has-acted': 'has acted this round' }[state] ?? 'still to act this round';
+  const said = { 'is-down': 'knocked out', 'is-elsewhere': 'off the field for now', 'is-acting': 'acting now', 'has-acted': 'has acted this round' }[state] ?? 'still to act this round';
   return <span className={`sq-face sq-face--${SIDE[side]} ${state}`} title={`${def.name}: ${said}`}><Sprite def={def} side={side} /></span>;
 });
 
@@ -158,7 +158,7 @@ const LINES = {
   stunned: (beat) => (beat.bribed ? 'Counts its coins, and skips its turn' : beat.petrified ? 'Turned to stone, and loses its turn' : beat.frozen ? 'Frozen solid, and loses its turn' : beat.shunted ? 'Shunted: no special, and half its charge is gone' : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
   fit: () => 'Nobody there! It throws a fit',
   surrender: () => 'Nobody left to knight. It surrenders',
-  storm: ({ full }) => (full ? 'The storm strikes everywhere' : 'The storm strikes'),
+  storm: ({ full, lances }) => (lances ? (full ? 'It rains blood, and a lance for everyone' : 'It rains blood') : full ? 'The storm strikes everywhere' : 'The storm strikes'),
   roundEnd: () => 'End of the round',
   calm: () => '',
   end: (beat) => (beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down'),
@@ -176,6 +176,10 @@ const TITLES = {
     const [thrown, target] = [units.find((u) => u.uid === hits[0].uid), units.find((u) => u.side === cellSide && u.cell === cells[0] && (u.alive || u.fading))];
     return `Throws ${unitDef(thrown.id).name} ${target === thrown ? 'into the ground' : `at ${unitDef(target.id).name}`}`;
   },
+  Minefield: () => 'Minefield: sea mines among the enemies',
+  'Ram Force': () => 'Ram Force: up she goes',
+  'Comes down': () => 'Below 100 health: she comes down',
+  Sorrow: ({ units, hits }) => `Sorrow carries off ${unitDef(units.find((u) => u.uid === hits[0].uid).id).name}`,
   Outfoxed: ({ units, fooled }) => `Outfoxed: ${unitDef(units.find((u) => u.uid === fooled).id).name} hits a friend`,
 };
 const titleOf = (beat) => LINES[beat.type]?.(beat) ?? (livesOf(beat) ? `Nine Lives: ${livesOf(beat)} left` : null) ?? (beat.type === 'effect' ? TITLES[beat.name]?.(beat) : null) ?? (beat.astray ? 'Goes astray' : beat.feel && beat.move ? 'Swings in the dark' : beat.move?.name) ?? (beat.shuffle ? `${beat.name}: everyone moves to a random cell` : beat.name);

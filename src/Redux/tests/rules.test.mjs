@@ -56,8 +56,9 @@ test('a hero who sits out keeps two pets, and does not count for the sizes', () 
   const [pet] = Object.values(armies.garou.cells).filter((id) => id !== 'garou');
   assert.ok(place(armies, pet, 'shiva', 1).why);
   let next = armies;
-  for (const id of benchOf(armies).slice(0, 2)) next = join(next, id, 'shiva').armies;
-  assert.equal(sizeOf(next.shiva.cells), 5);
+  const more = benchOf(armies).slice(0, 2);
+  for (const id of more) next = join(next, id, 'shiva').armies;
+  assert.equal(sizeOf(next.shiva.cells), 3 + more.length);
   assert.equal(whyNot(next), null);
 });
 

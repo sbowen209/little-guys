@@ -5,6 +5,7 @@
  */
 
 import { memo } from 'react';
+import { Moon } from './Blood.jsx';
 import { LIGHT, range } from './shapes.js';
 
 /** A number from 0 to 1 that is always the same for the same seed. */
@@ -81,14 +82,15 @@ export function Uprush({ arena, unit }) {
 const PUFFS = [[0, 0, 78], [-70, 14, 58], [74, 12, 62], [-128, 26, 40], [134, 25, 42], [-34, -30, 52], [40, -28, 56]];
 
 /** One heap of cloud, lit from inside now and then. The light is a picture of its own, so only it changes. */
-const Cloud = memo(function Cloud({ seed }) {
+const [GREY, RED] = [['#1b2136', '#39425f', '#5d6a90'], ['#2b0410', '#6d1026', '#a32a42']];
+const Cloud = memo(function Cloud({ seed, tones = GREY }) {
   const puffs = PUFFS.map(([x, y, r], i) => [190 + x, 100 + y, r * (0.86 + chance(seed + i) * 0.3)]);
   return (
     <>
       <svg viewBox="0 0 380 190" width="380" height="190">
-        <g fill="#1b2136">{puffs.map(([x, y, r], i) => <circle key={i} cx={x} cy={y + 9} r={r} />)}</g>
-        <g fill="#39425f">{puffs.map(([x, y, r], i) => <circle key={i} cx={x - 3} cy={y} r={r * 0.93} />)}</g>
-        <g fill="#5d6a90">{puffs.map(([x, y, r], i) => <circle key={i} cx={x - 9} cy={y - r * 0.24} r={r * 0.6} />)}</g>
+        <g fill={tones[0]}>{puffs.map(([x, y, r], i) => <circle key={i} cx={x} cy={y + 9} r={r} />)}</g>
+        <g fill={tones[1]}>{puffs.map(([x, y, r], i) => <circle key={i} cx={x - 3} cy={y} r={r * 0.93} />)}</g>
+        <g fill={tones[2]}>{puffs.map(([x, y, r], i) => <circle key={i} cx={x - 9} cy={y - r * 0.24} r={r * 0.6} />)}</g>
       </svg>
       <div className="sq-cloud__lit" style={{ '--wait': `${(chance(seed + 5) * 3).toFixed(2)}s` }}>
         <svg viewBox="0 0 380 190" width="380" height="190">{puffs.slice(0, 5).map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r * 0.74} />)}</svg>
@@ -106,17 +108,18 @@ const overhead = (arena, side) => {
 };
 
 /** Clouds and the dark under them, behind the squad. Mounted for as long as the storm lasts, so it rolls in once. */
-export const Clouds = memo(function Clouds({ arena, side, full }) {
+export const Clouds = memo(function Clouds({ arena, side, full, blood = false }) {
   const { left, top, width, height } = overhead(arena, side);
   const count = full ? 7 : 5;
   const size = Math.max(0.8, width / 760);
   return (
-    <div className={`sq-storm ${full ? 'is-full' : ''}`} style={{ left, top, width, height, '--from': side === 0 ? '-1' : '1' }}>
+    <div className={`sq-storm ${full ? 'is-full' : ''} ${blood ? 'is-blood' : ''}`} style={{ left, top, width, height, '--from': side === 0 ? '-1' : '1' }}>
       <div className="sq-storm__dark" />
+      {blood && <Moon tall={arena.tall} side={side} />}
       {/* High enough for the back row to stand out against the wall under it, unless the enemy stands there. */}
       <div className="sq-storm__bank" style={{ top: arena.tall && side === 0 ? 0 : -46 }}>
         {range(count).map((i) => (
-          <div key={i} className="sq-cloud" style={{ left: `${((i + 0.5) / count) * 100}%`, top: -58 + (i % 2) * 24 - (full ? 14 : 0), '--s': size * (0.78 + chance(i + 2) * 0.34), '--pace': `${7 + (i % 3) * 2.2}s`, '--sway': `${i % 2 ? 26 : -26}px` }}><Cloud seed={i * 4 + side * 17} /></div>
+          <div key={i} className="sq-cloud" style={{ left: `${((i + 0.5) / count) * 100}%`, top: -58 + (i % 2) * 24 - (full ? 14 : 0), '--s': size * (0.78 + chance(i + 2) * 0.34), '--pace': `${7 + (i % 3) * 2.2}s`, '--sway': `${i % 2 ? 26 : -26}px` }}><Cloud seed={i * 4 + side * 17} tones={blood ? RED : GREY} /></div>
         ))}
       </div>
     </div>
@@ -124,7 +127,7 @@ export const Clouds = memo(function Clouds({ arena, side, full }) {
 });
 
 /** Rain in front of the squad. Two sheets of it that slide past each other. */
-export const Rain = memo(function Rain({ arena, side, full }) {
+export const Rain = memo(function Rain({ arena, side, full, blood = false }) {
   const { left, top, width, height } = overhead(arena, side);
-  return <div className={`sq-rain ${full ? 'is-full' : ''}`} style={{ left, top: top - 40, width, height: height + 40 }}><i /><i /></div>;
+  return <div className={`sq-rain ${full ? 'is-full' : ''} ${blood ? 'is-blood' : ''}`} style={{ left, top: top - 40, width, height: height + 40 }}><i /><i /></div>;
 });

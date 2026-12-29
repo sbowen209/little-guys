@@ -10,7 +10,7 @@
  *   returnsCounters true            Stun Counters meant for it go to whoever gave them
  *   ignoresShields true             its damage goes past shields
  *   softensAreas   number           multiplies an attack that hits it and someone else, for all of them
- *   dodge          number           its chance to take nothing from an attack
+ *   dodge          number           its chance to take nothing from an attack, or a function of ({ self, move })
  *   unfazed        true             no Tank gives it disadvantage
  *   actsFirst      true             takes its turn before anyone else in the round
  *   leads          true             while it stands, its whole squad takes its turns before anyone in the other one
@@ -38,6 +38,9 @@
  *   onHit          ({ self, target, main, basic, battle })  after a hit that leaves an enemy standing; main = it was the target
  *   onFelled       ({ self, target, battle })         its attack knocked an enemy out
  *   onStruck       ({ self, attacker, move, amount, battle })  after surviving a hit of that much
+ *   onAimed        ({ self, attack, battle })         an attack is about to hit it. Can return { ignores: true }: nothing of that attack does anything
+ *                                                     to it. `attack` is a number of its own for every attack, however often that one strikes
+ *   onHurt         ({ self, battle })                 it lost health to anything, and is still up
  *   onHeart        ({ self, battle })                 it gained a Heal Charge
  *   onTurn         ({ self, battle })                 it is about to make its basic attack, and nobody taunted it. Can return { rests: true }: it does
  *                                                     something else with its turn
@@ -56,7 +59,7 @@
  *   onPuddle       ({ self, battle })                 it moved into a small puddle that was made for it
  *   onGone         ({ self, killer, battle })         it was knocked out, also when that ended the fight. onKO comes after it
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
- *   onAttacked     ({ self, basic, done, battle })    after the whole action, whatever became of the target. `done` is the damage it did
+ *   onAttacked     ({ self, basic, target, done, battle })  after the whole action, whatever became of the target, if there was one. `done` is the damage it did
  *   onHearts       ({ self, patient, battle })        its Heal Charges just healed the patient, and itself
  *   onFightStart   ({ self, battle })
  *   onRoundStart   ({ self, round, battle })
@@ -118,6 +121,16 @@ const comebacksOf = (self) => COMEBACKS.length - (self.memo.falls ?? 0);
 /** Garou: the power of a sweep, and of a bump when a gale sends an enemy into another one. */
 const SWEEP = 12;
 const BUMP = T.ATTACK_POWER / 3;
+/** Renekton: how many mines he lays as a fight begins (the owner). */
+const MINES = 2;
+/** Marinska: the power of her pool on everyone, the share of a basic attack that heals her, and her chances to dodge in the backline: a melee attack on her alone, and anything else (the owner). */
+const POOL = 8;
+const DRINKS = 0.35;
+const [ALOOF, WARY] = [5 / 6, 1 / 6];
+/** Remielle: the chance that Sorrow takes hold of whoever hits her (the owner). */
+const SEIZES = 1 / 4;
+/** In the air, and not on her way down. */
+const isAloft = ({ status, memo }) => Boolean(status.aloft) && !memo.grounded;
 /** Punchadillo Creed: how many times its usual damage it does to someone who is stunned. */
 const LIGHTS_OUT = 3;
 /** Clay Pigeon: what is left of the damage from whoever it taunted, and how much more it does to whoever hurt it, for each share of its health that took. */
@@ -484,6 +497,103 @@ export const PASSIVES = {
     scatters: true,
     onStun: ({ self }) => { self.memo.pounces = true; },
     swings: ({ self }) => { const twice = self.memo.pounces; self.memo.pounces = false; return twice ? 2 : 1; },
+  },
+
+  /* Renekton's */
+  minefield: {
+    name: 'Minefield',
+    text: `Starts the fight by laying ${MINES} sea mines in free enemy cells. One goes off for massive damage when an enemy is moved into it, or when the tide carries it into one.`,
+    legendary: true,
+    onFightStart: ({ self, battle }) => battle.sow(self, MINES, 'Minefield'),
+  },
+
+  thick_hide: {
+    name: 'Thick Hide', lasts: true,
+    text: 'No debuff sticks to him, not even a stun. Every round starts with 1 Block for him.',
+    debuffImmune: true,
+    onRoundStart: ({ self, battle }) => battle.effect(self, 'Thick Hide', () => battle.inflict(self, self, { status: 'block' }), [self.cell], self.side, { quick: true }),
+  },
+
+  shove_off: {
+    name: 'Shove Off',
+    text: 'Basic attacks knock the target one cell away from him: straight back, or at an angle when it stands in another row. Where that way is blocked it goes as far along it as it can. A sea mine in its way goes off.',
+    attack: { shove: 'vector' },
+  },
+
+  /* Marinska's */
+  pool_of_blood: {
+    name: 'Pool of Blood',
+    text: 'Starts the fight by raising a pool of blood under the whole enemy team. Every round starts with a little damage from it to all of them, and all of that heals her. It is there as long as she stands.',
+    legendary: true,
+    onFightStart: ({ self, battle }) => battle.effect(self, 'Pool of Blood', () => battle.flood(self), CELLS, 1 - self.side, { always: true }),
+    onRoundStart: ({ self, battle }) => battle.effect(self, 'The pool drinks', () => {
+      const before = self.stats.damage;
+      for (const foe of battle.foesOf(self)) battle.echo(self, foe, POOL);
+      battle.drink(self, self.stats.damage - before);
+    }, CELLS, 1 - self.side),
+  },
+
+  blood_drinker: {
+    name: 'Blood Drinker',
+    text: `Basic attacks heal her for ${percent(DRINKS)} of the damage they did.`,
+    onAttacked: ({ self, basic, target, done, battle }) => { if (basic && done > 0) battle.effect(self, 'Blood Drinker', () => battle.drink(self, done * DRINKS), [self.cell], self.side, { quick: true, from: target }); },
+  },
+
+  airborne: {
+    name: 'Airborne',
+    text: 'In the backline she is up in the air: she dodges 5 in 6 melee attacks on her alone, and 1 in 6 of all others, from afar or on an area.',
+    tag: { icon: 'airborne', title: 'Airborne: dodges 5 in 6 melee attacks, and 1 in 6 others', when: ({ self }) => depthOf(self.cell) === 0 },
+    dodge: ({ self, move }) => (depthOf(self.cell) !== 0 ? 0 : move.attack === 'melee' && (move.shape ?? 'single') === 'single' ? ALOOF : WARY),
+  },
+
+  /* Remielle's */
+  ram_force: {
+    name: 'Ram Force',
+    text: `As the fight starts she rises into the air, if she has at least ${T.GROUNDED} health. Her basic attacks carry her to the free enemy cell with the most enemies next to it. She hits all of those and knocks them a cell away from her, where there is room, and then she is back on her side, in front of the ally with the least health that has room there. Below ${T.GROUNDED} health she comes down, and stays down until the next fight.`,
+    legendary: true,
+    attack: { aloft: { shape: 'splash', gap: 'widest', rams: true, vfx: 'ramforce' } },
+    onFightStart: ({ self, battle }) => {
+      if (self.hp < T.GROUNDED) { self.memo.grounded = true; return; }
+      battle.effect(self, 'Ram Force', () => battle.inflict(self, self, { status: 'aloft' }), [self.cell], self.side);
+    },
+    onHurt: ({ self, battle }) => {
+      if (!isAloft(self) || self.hp >= T.GROUNDED) return;
+      self.memo.grounded = true;
+      battle.after(() => {
+        if (self.alive) battle.effect(self, 'Comes down', () => { battle.clear(self, 'aloft'); battle.mark(self, 'grounded'); }, [self.cell], self.side);
+        battle.letGo(self);
+      });
+    },
+  },
+
+  sorrow: {
+    name: 'Sorrow',
+    text: `While she is in the air, the first ${T.SORROW_IGNORES} attacks on her every round do nothing at all. After those, whoever hits her with a melee attack has a 1 in ${Math.round(1 / SEIZES)} chance to be seized by a ghostly arm. It is carried around with her, does nothing, and nobody can target it. Sorrow holds ${T.SORROW_HOLDS} at most, and lets go when she comes down. A team with nobody else left has lost.`,
+    tally: { icon: 'ward', hex: '#7c6cc4', label: 'Sorrow', most: T.SORROW_IGNORES, count: (self) => (isAloft(self) ? self.memo.wards ?? 0 : 0), say: (n) => `The next ${n === 1 ? 'attack' : `${n} attacks`} on her this round will do nothing` },
+    onRoundStart: ({ self }) => { self.memo.wards = T.SORROW_IGNORES; },
+    onAimed: ({ self, attack }) => {
+      if (!isAloft(self)) return {};
+      if (self.memo.shrugged !== attack) {
+        if (!self.memo.wards) return {};
+        self.memo.wards -= 1;
+        self.memo.shrugged = attack;
+      }
+      return { ignores: true };
+    },
+    onStruck: ({ self, attacker, move, battle }) => { if (move.attack === 'melee' && isAloft(self) && attacker.side !== self.side && battle.rng.float() < SEIZES) battle.seize(self, attacker); },
+    onKO: ({ self, battle }) => battle.letGo(self),
+  },
+
+  head_maid: {
+    name: 'Head Maid',
+    text: 'At the start of each of her turns she clears every debuff but a stun off herself, and off the ally next to her who has the most.',
+    onTurnStart: ({ self, battle }) => {
+      const beside = battle.besideOf(self).filter((ally) => !ally.decoy && battle.stainsOn(ally));
+      const most = Math.max(0, ...beside.map(battle.stainsOn));
+      const ally = battle.rng.pick(beside.filter((one) => battle.stainsOn(one) === most));
+      const cells = [self, ally].filter(Boolean).map(({ cell }) => cell);
+      battle.effect(self, 'Head Maid', () => { battle.cleanse(self); if (ally) battle.cleanse(ally); }, cells, self.side);
+    },
   },
 
   /* ── Wild pets ──────────────────────────────────────────────────── */

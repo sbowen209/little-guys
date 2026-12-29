@@ -9,9 +9,12 @@ import { sideOf } from './layout.js';
 import { BeeSwarm, Crackle, Flower, HoneyPot, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import Twister from './Twister.jsx';
-import { GREAT, sweepOf, wayOf } from './winds.js';
+import { Shrapnel, Tide } from './Sea.jsx';
+import { Crown, Downpour, Drunk, Lance, Sip } from './Blood.jsx';
+import { Barrier, Duster, Gone } from './Sorrow.jsx';
+import { GREAT, WAVE_STEP, sweepOf, waveAt, wayOf } from './winds.js';
 import { PASSIVES } from '../data/passives.js';
-import { BRICK, CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SPARKLE, TUFT, VENOM, WIND, WRATH, range, star } from './shapes.js';
+import { BRICK, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SEA, SPARKLE, TUFT, VENOM, WIND, WOOL, WRATH, range, star } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -46,6 +49,7 @@ const Blossom = ({ at, count = 5, late = 0 }) => range(count).map((i) => (
 
 const HEARTS = ['#ff9fd2', '#ffd6ea', '#f0559f'];
 const HEART_EDGE = '#8a1f57';
+const byCell = (beat, uid) => beat.units.find((u) => u.uid === uid).cell;
 const NINE = PASSIVES.nine_lives.tally.most;
 
 /** A low wall in front of everyone here, two courses of what a Block looks like. */
@@ -126,6 +130,19 @@ const MOMENTS = {
   ),
   /** Garou: what the wind takes along from whoever it goes over. */
   'Master of the Winds': ({ cellAt, beat }) => <Twister {...wayOf(sweepOf(beat.cells).map(cellAt))} front />,
+  /** Renekton: welcome to the swamp. */
+  Minefield: ({ at }) => <><Shout at={at} word="MIND YOUR STEP!" tone={SEA.light} small /><Petals at={at} tones={[SEA.body, SEA.light, SEA.foam]} count={10} wide={120} high={56} shape={DROPLET} edge={SEA.edge} spin={false} late={0.12} /></>,
+  'Sea Mine': ({ cellAt, beat }) => beat.cells.map((cell) => <Shrapnel key={cell} at={cellAt(cell)} />),
+  'Knocked back': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={['#e9cf9c', SEA.light, '#c79a5c']} count={6} wide={80} high={36} shape={TUFT} late={0.06} />),
+  /** Marinska: out of every one of them, and into her. */
+  'The pool drinks': ({ at, beat, struck }) => <>{struck.filter(({ uid }) => uid !== beat.actor).map(({ uid, place }, i) => <Sip key={uid} from={place} to={at} count={4} late={0.12 + i * 0.05} />)}<Drunk at={at} late={0.24} /></>,
+  'Blood Drinker': ({ at, beat, arena, byUid }) => <>{byUid.has(beat.from) && <Sip from={arena.unit(byUid.get(beat.from))} to={at} />}<Drunk at={at} late={0.1} /></>,
+  /** Remielle: from now on nobody touches her. */
+  'Ram Force': ({ at }) => <><Shout at={{ ...at, y: at.y - 34 }} word="RAM FORCE!" tone={GHOST.light} />{[0.2, 0.7, 1.15].map((late, n) => <Petals key={late} at={at} tones={[WOOL.body, WOOL.shade, GHOST.light]} count={9} wide={100 + n * 22} high={120} shape={CURL} edge={WOOL.edge} late={late} />)}</>,
+  'Comes down': ({ at }) => <Petals at={at} tones={[WOOL.body, WOOL.shade]} count={10} wide={110} high={54} shape={CURL} edge={WOOL.edge} late={0.5} />,
+  'Thrown aside': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={['#e9cf9c', '#c79a5c']} count={6} wide={80} high={40} shape={TUFT} late={0.3} />),
+  'Head Maid': ({ struck }) => struck.map(({ uid, place }, i) => <Duster key={uid} at={place} late={i * 0.1} />),
+  'Sorrow lets go': ({ arena, beat, byUid }) => { const by = byUid.get(beat.actor); return beat.hits.map(({ uid }, i) => <Gone key={uid} at={arena.unit({ held: { side: by.side, cell: by.cell, hand: i % 2 } })} late={i * 0.06} />); },
   'Spat out': ({ cellAt, struck }) => <><Twister at={cellAt(5)} size={GREAT} className="is-leaving" front />{struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[WIND.light, WIND.body, WIND.dust]} count={6} wide={70} high={50} shape={LEAF} edge={WIND.edge} late={0.42} />)}</>,
   'Blown into': ({ cellAt, beat }) => { const [a, b] = beat.cells.map(cellAt); const between = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; return <><Crash at={{ x: between.x, y: between.y + 12 }} tone={WIND.light} /><Petals at={between} tones={[WIND.light, WIND.body, WIND.dust]} count={7} wide={80} high={60} shape={LEAF} edge={WIND.edge} late={0.1} /></>; },
   /** Between whoever flew and whoever was in the way. */
@@ -229,6 +246,10 @@ const CASTS = {
   howl: ({ struck }) => <Walls struck={struck} late={0.14} />,
   /** Garou: the wind that passes in front of whoever is in the great one. */
   tornado: ({ cellAt }) => <Twister at={cellAt(5)} size={GREAT} className="is-standing" front />,
+  /** Renekton: one wave, over all of them. */
+  tidalwave: ({ arena, beat, struck }) => <><Tide arena={arena} side={beat.cellSide} flow={beat.flow} />{struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[SEA.body, SEA.light, SEA.foam]} count={7} wide={96} high={76} shape={DROPLET} edge={SEA.edge} spin={false} late={0.3 + waveAt(beat.flow, byCell(beat, uid)) * WAVE_STEP} />)}</>,
+  /** Marinska: the sky opens. */
+  bloodrain: ({ arena, at, beat }) => <><Downpour arena={arena} side={beat.cellSide} />{beat.hits.filter(({ uid }) => sideOf(uid) === beat.cellSide).map(({ uid }, i) => <Sip key={uid} from={arena.unit(beat.units.find((u) => u.uid === uid))} to={at} count={4} late={0.66 + i * 0.05} />)}</>,
   /** Honey Buddy Bear: honey for everyone over there. It hurts nobody, and the bees come after it. */
   hunny: ({ at, struck }) => (
     <>
@@ -291,6 +312,8 @@ const ANSWERS = {
   doused: ({ place }) => <Petals at={place} tones={['#e2e8f0', '#94a3b8']} count={5} wide={56} high={60} shape={TUFT} edge="#475569" late={0.16} />,
   /** Poison Barbs: the thorns come out all round it. */
   barbed: ({ place }) => <svg className="fx-guard" viewBox="-110 -110 220 220" style={{ left: place.x - 112, top: place.y - 118, width: 224, height: 224 }} fill="none" strokeLinejoin="round">{[[INK, 13], [VENOM.dark, 7]].map(([tone, wide]) => <circle key={tone} r="84" stroke={tone} strokeWidth={wide} strokeDasharray="62 26" />)}{range(12).map((i) => <path key={i} transform={`rotate(${i * 30 + 8}) translate(0 -88)`} d="M-9 6 0-20 9 6Z" fill={i % 2 ? VENOM.body : VENOM.light} stroke={VENOM.edge} strokeWidth="4" />)}</svg>,
+  /** Remielle: Sorrow holds up a hand, and that is that. */
+  shrugged: ({ place, dir }) => <Barrier at={place} dir={dir} />,
   /** Double damage. */
   crit: ({ mouth }) => <Shout at={mouth} word="CRUNCH!" tone="#ff5a5a" small />,
 };
@@ -315,6 +338,18 @@ export default function Moments({ arena, beat, byUid, look, lives }) {
   if (type === 'stunned') return <Lost at={at} beat={beat} />;
   if (type === 'miss') return <Missed at={cellAt(beat.cells[0])} />;
   if (type === 'surrender') return <><svg className="fx-flag" viewBox="0 0 96 130" style={{ left: at.x + rearOf(actor.uid) * 50, top: at.y + 20 }} stroke={INK} strokeWidth="5" strokeLinejoin="round"><path d="M16 4H24V128H16Z" fill="#8f6a39" /><path d="M24 8C46-2 62 22 92 10V62C62 74 46 50 24 60Z" fill="#fff" /></svg><Shout at={at} word="I YIELD!" tone="#fff" /></>;
+  /** What falls from the red clouds, on everyone, and goes to whoever drinks it. */
+  const drinkers = beat.lances ? beat.hits.filter((hit) => hit.heal > 0 && sideOf(hit.uid) !== beat.cellSide) : [];
+  if (beat.lances) {
+    const bled = beat.hits.filter((hit) => sideOf(hit.uid) === beat.cellSide).map(({ uid }) => ({ uid, place: arena.unit(byUid.get(uid)) }));
+    return (
+      <>
+        {beat.lances.map((cell, i) => <Lance key={cell} at={cellAt(cell)} late={i * 0.06} />)}
+        {bled.map(({ uid, place }, i) => <Crown key={uid} at={place} size={0.8} late={0.24 + i * 0.05} />)}
+        {drinkers.map((hit, n) => { const to = arena.unit(byUid.get(hit.uid)); return <span key={hit.uid}>{bled.map(({ uid, place }, i) => <Sip key={uid} from={place} to={to} count={n ? 2 : 4} late={0.42 + i * 0.05} />)}<Drunk at={to} late={0.5} /></span>; })}
+      </>
+    );
+  }
   const struck = beat.hits.map((hit) => ({ uid: hit.uid, hit, place: hit.uid === beat.actor ? at : arena.unit(byUid.get(hit.uid)) }));
   const Moment = type === 'effect' || type === 'hearts' ? MOMENTS[beat.name] : type === 'impact' && beat.special ? CASTS[beat.move.vfx] : null;
   const onSide = struck.filter(({ uid }) => sideOf(uid) === beat.cellSide);
@@ -324,7 +359,7 @@ export default function Moments({ arena, beat, byUid, look, lives }) {
     <>
       {Moment && <Moment arena={arena} byUid={byUid} beat={beat} cells={beat.cells ?? []} at={at} cellAt={cellAt} before={lives} struck={type === 'impact' ? onSide : struck} />}
       {type === 'impact' && look?.word && <Shout at={['swoop', 'haymaker'].includes(look.pose) ? mouth : at} word={look.word} />}
-      {type === 'impact' && struck.flatMap(({ uid, hit, place }) => [...new Set(hit.statuses)].filter((word) => ANSWERS[word]).map((word) => { const Answer = ANSWERS[word]; return <Answer key={`${uid}${word}`} place={place} at={at} mouth={mouth} />; }))}
+      {type === 'impact' && struck.flatMap(({ uid, hit, place }) => [...new Set(hit.statuses)].filter((word) => ANSWERS[word]).map((word) => { const Answer = ANSWERS[word]; return <Answer key={`${uid}${word}`} place={place} at={at} mouth={mouth} dir={-rearOf(uid)} />; }))}
     </>
   );
 }

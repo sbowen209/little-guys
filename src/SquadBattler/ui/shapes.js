@@ -24,6 +24,14 @@ export const KI = { edge: '#8a4b00', outer: '#ffb300', inner: '#ffe259', core: '
 export const WRATH = { edge: '#5c0610', outer: '#e11d2e', inner: '#ff8a5c', core: '#ffe9dc' };
 /** One kind of wind, with dust in it. */
 export const WIND = { edge: '#1e3a5f', dark: '#7fb2dd', body: '#c4e2f8', light: '#f4fbff', dust: '#d9b77a' };
+/** Renekton's sea, with foam on it. */
+export const SEA = { edge: '#0b2f4d', deep: '#14608f', body: '#2b97cf', light: '#8ed8fb', foam: '#f4fcff' };
+/** One kind of blood, for Marinska. */
+export const BLOOD = { edge: '#33030d', deep: '#5e0818', body: '#a3112b', bright: '#dc2443', light: '#ff8c9c' };
+/** What Sorrow is made of, and Remielle's wool, with a curl of it. */
+export const GHOST = { edge: '#2a1f4d', deep: '#5b4a9c', body: '#9c8be0', light: '#d9d0ff', core: '#ffffff' };
+export const WOOL = { edge: '#4d453c', body: '#f4ede2', shade: '#d3c6b4' };
+export const CURL = 'M-12 4C-15-3-9-9-4-7-3-13 6-13 7-7 13-8 16 0 11 4 12 10 3 13 0 9-5 13-13 11-12 4Z';
 /** Every colour of a party. */
 export const PARTY = ['#f472b6', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa'];
 /** Bricks for Block. */

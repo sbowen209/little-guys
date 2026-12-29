@@ -6,7 +6,7 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
 ## What the owner decided (29 December 2026)
-- **Only Shiva and Garou** are in this build, at **their Swamp level** (5 for both). The other three heroes are shown as not ready, and take no pets.
+- **All five heroes** can go since 30 December 2026, at **their Swamp level**: 5, and 4 for Marinska. What each does, and what of that is mine: `HEROES.md`. Until then only Shiva and Garou could.
 - **The five are Marinska, Garou, Renekton, Shiva and Remielle**, in that order. Remielle takes the place of Virgil (30 December 2026).
 - **All 11 farm pets** of the Squad Battler can join, at their levels there. Some can stay at home.
 - **A pet that falls, or gets lost in the woods,** is gone for that run and back in the next cycle.
@@ -22,7 +22,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **Damage and healing over time go by full health** (the balance notes): Poison 1%, Toxic 2%, Ingrain 20% and 1% a stack.
 - **Enemies are at the level of the zone**, 2, 3 or 4 of them, and one is an Ace a level higher.
 - **Sprinkles** sets off a puddle she hatches in, and that is the end of her. If a fight is won while she is still an egg, she goes on with 1 health.
-- **All heroes defend as Shadow**, those still to come too. What they attack with stays their own.
+- **All heroes defend as Shadow**. What they attack with stays their own.
 - Angela makes a Rest heal 30% instead of 20%. Skip Ahead still stops at a Rest on the way. Phaethon has the picture of the Cat Prince.
 - **Treasure**: all rolls of a level in one pool, without the poison and toxic ones. "Nothing" can still come up.
 - **Not answered yet**: what a won fight gives. Built meanwhile: 1 EXP for each level of the fight, for the hero, and nothing else (as suggested to the owner).
@@ -45,7 +45,7 @@ Both are in the Swamp that is online too.
 
 ## Where it stands (29 December 2026)
 Built: the camp, the armies, the biome screen, zones 1 to 6 with both Rests, all fights, plants, events, treasure, the merchant, fishing, taming, and the end of a run and of a cycle. After zone 6 the beta ends and everything goes home.
-Not built, on purpose: levels 3 and 4, the Temple, Remielle, Renekton and Marinska, and what a hero can put together from what they find.
+Not built, on purpose: levels 3 and 4, the Temple, a special for Remielle, and what a hero can put together from what they find.
 
 **Mine, and not confirmed**: every stat of the swamp creatures (`src/Redux/data/creatures.js`), the numbers under "Only in the Redux" in `src/SquadBattler/rules/tuning.js`, and what a won fight gives.
 
@@ -54,7 +54,7 @@ Not built, on purpose: levels 3 and 4, the Temple, Remielle, Renekton and Marins
 ## Working on it
 - Rules in `src/Redux/rules`, what there is to find and fight in `src/Redux/data`, pages in `src/Redux/ui`. Dev page: `/little-guys/#redux`. Everything is kept in the browser, under `swamp_redux_book_v1` and `swamp_redux_run_v1`.
 - It fights with the Squad Battler's engine and shows it on the Squad Battler's fight screen, and fishes with the Swamp's pages. A change to any of those reaches the beta too, once it is built again.
-- Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for two things: there they still defend as Earth and Air, and here as Shadow, and here they have 50% more Health (the owner). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
+- Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for two things: there they still defend as Earth and Air, and here as Shadow, and here they have more Health, and Garou more of everything (`HEROES.md`). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
 - Tests: `node --test src/Redux/tests/*.test.mjs`, a few seconds. `src/Redux/tools/runs.mjs` plays many runs, and `bot.mjs` is who plays them.
 - **Before anything goes online**: `node src/Redux/tools/draws.mjs`, 20 seconds. It draws every card, bar, log and effect of many fights without a browser. The tests only know the rules, and never saw a page break.
 - **The long test of the Squad Battler** (`src/SquadBattler/tests/rules.test.mjs`) runs out of memory on a computer with 8 GB when it is cut into many pieces. Keep every test that uses `fights()` or `eachBeat()` in one process, and put the others in two more: about a minute and a half.

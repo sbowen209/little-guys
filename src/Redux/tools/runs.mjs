@@ -1,6 +1,6 @@
 /**
  * @file tools/runs.mjs
- * @description How hard it is, before anybody plays it. Two tables: how often a fresh army wins each kind of fight and what it costs, and how whole runs
+ * @description How hard it is, before anybody plays it. How each hero does, and two tables: how often a fresh army wins each kind of fight and what it costs, and how whole runs
  * end when a simple bot plays them. About half a minute.
  *
  *   node src/Redux/tools/runs.mjs [runs, 1500]
@@ -9,7 +9,7 @@ import { isMainThread, parentPort, workerData, Worker } from 'node:worker_thread
 import os from 'node:os';
 import { createRng } from '../../Pets/engine/rng.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
-import { READY } from '../data/heroes.js';
+import { HEROES, READY } from '../data/heroes.js';
 import { TEAMS } from '../data/teams.js';
 import { comeOut, dealArmies, draw, fullOf, healthOf, join, benchOf, muster, slotOf } from '../rules/army.js';
 import { captainOf } from '../rules/run.js';
@@ -33,13 +33,14 @@ function work({ from, runs }) {
   for (let i = 0; i < runs; i += 1) {
     const armies = armiesOf(rng);
     for (const hero of READY) {
-      const army = muster(armies[hero].cells, hero, 5);
+      const army = muster(armies[hero].cells, hero, HEROES[hero].level);
       const level = 1 + (i % 2);
       for (const grade of ['easy', 'medium', 'hard']) {
         const { foes } = TEAMS[level][grade][roll(TEAMS[level][grade].length) - 1];
         const fight = simulate({ teamA: army.map((one) => slotOf(one)), teamB: foes, seed: roll(2 ** 31), record: false, swamp: true });
         const after = comeOut(army, fight.after);
         const sum = (of) => after.reduce((n, one) => n + of(one), 0);
+        add(table, `hero ${hero} ${grade} ${level}`, { won: fight.winner === 0, hero: healthOf(after.find((one) => one.captain)) / fullOf({ ...after.find((one) => one.captain), falls: 0, raised: [] }), rounds: fight.rounds });
         add(table, `fight ${level} ${grade}`, { won: fight.winner === 0, health: sum(healthOf) / sum((one) => fullOf({ ...one, falls: 0, raised: [] })), pets: after.filter((one) => !one.alive).length, rounds: fight.rounds });
       }
     }
@@ -58,5 +59,5 @@ if (isMainThread) {
   const parts = await Promise.all(Array.from({ length: threads }, (_, i) => new Promise((resolve, reject) => { const worker = new Worker(new URL(import.meta.url), { workerData: { from: 77 + i * 7919, runs: Math.ceil(all / threads) } }); worker.on('message', resolve); worker.on('error', reject); })));
   const table = {};
   for (const part of parts) for (const [key, row] of Object.entries(part)) for (const [k, v] of Object.entries(row)) (table[key] ??= {})[k] = (table[key][k] ?? 0) + v;
-  for (const key of Object.keys(table).sort()) { const { n, ...rest } = table[key]; console.log(key.padEnd(18), String(n).padStart(5), Object.entries(rest).map(([k, v]) => `${k} ${(v / n).toFixed(2)}`).join('  ')); }
+  for (const key of Object.keys(table).sort()) { const { n, ...rest } = table[key]; console.log(key.padEnd(24), String(n).padStart(5), Object.entries(rest).map(([k, v]) => `${k} ${(v / n).toFixed(2)}`).join('  ')); }
 } else if (workerData) parentPort.postMessage(work(workerData));

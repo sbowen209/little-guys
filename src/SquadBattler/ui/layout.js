@@ -21,6 +21,10 @@ export const SCREEN_ORDER = {
 };
 
 export const sideOf = (uid) => (uid[0] === 'a' ? 0 : 1);
+/** Where Sorrow holds whoever it carries, from the middle of Remielle, for the first hand and the second: before her, and behind her above her badges. */
+export const HANDS = [{ x: 98, y: -104 }, { x: -104, y: -116 }];
+/** How small whoever is carried is drawn. */
+export const CARRIED = 0.74;
 export const cellName = ({ side, cell }) => `${side === 0 ? 'a' : 'b'}${cell}`;
 
 const clamp = (low, value, high) => Math.max(low, Math.min(high, value));
@@ -148,5 +152,13 @@ const tallArena = ({ width, height, top, bottom }) => {
 export const arenaFor = (screen) => {
   const arena = (screen.height >= screen.width ? tallArena : wideArena)(screen);
   // Where a unit stands now. Its uid keeps the cell it started in, and it can be moved.
-  return { ...arena, unit: (unit) => arena.centre(unit.side, unit.cell) };
+  const unit = ({ side, cell, out, held }) => {
+    // Among the enemies for a moment, or carried around by one of them.
+    if (out) return arena.centre(1 - side, out);
+    if (!held) return arena.centre(side, cell);
+    const by = unit(held);
+    const { x, y } = HANDS[held.hand];
+    return { ...by, x: by.x + (held.side === 0 ? x : -x) * by.scale, y: by.y + y * by.scale };
+  };
+  return { ...arena, unit };
 };

@@ -5,8 +5,8 @@
  */
 
 /** Moments that need longer than others of their kind to be seen. */
-const LONG = { 'Out of the swamp': 1250, 'Gone for good': 1500, 'Paralyzed Prey': 850, 'Toxic Burst': 900, 'Corpse Plant': 900, 'Toxic Clusterbomb': 900, 'Super Simian': 2100, Transformed: 2100, 'Not Done Yet': 1250, 'Master of the Winds': 1250, 'Spat out': 950, 'Blown away': 600, 'Blown into': 750, 'Surprise Party': 2100, 'Rainbow Reincarnation': 1700, 'Back from Perdition': 1150, 'Fight Never Ends': 950, 'Down for good': 700, 'Sent flying': 620, 'Knocked into': 800, Outfoxed: 1050, 'Friendly Fire': 1050, 'Comes forward': 760, 'Locks eyes': 850, Grabs: 820, Throws: 640, 'Bounces back': 800, 'Honey Trap': 620, 'First Frost': 1200, 'Target Practice': 800, 'Snack Time': 1050, 'Sips the swamp': 1500, 'Sticky Paws': 900, Honeycoat: 640 };
-const LONG_SPECIAL = { dragdown: 1500, spores: 1100, deluge: 1100, tornado: 1700, hades: 1500, pawnch: 1050, swamp: 1250, beam: 1250, gaze: 1250, road: 1250, flaps: 1150, hurl: 1100, hunny: 1100 };
+const LONG = { Minefield: 1150, 'One more mine': 780, 'Carried by the tide': 900, 'Sea Mine': 1150, 'Knocked back': 640, 'Pool of Blood': 1650, 'The pool drinks': 1000, 'Blood Drinker': 720, 'Ram Force': 2300, 'Comes down': 1300, 'Thrown aside': 640, 'Back to her place': 700, 'Head Maid': 1050, Sorrow: 1550, 'Sorrow lets go': 1000, 'Out of the swamp': 1250, 'Gone for good': 1500, 'Paralyzed Prey': 850, 'Toxic Burst': 900, 'Corpse Plant': 900, 'Toxic Clusterbomb': 900, 'Super Simian': 2100, Transformed: 2100, 'Not Done Yet': 1250, 'Master of the Winds': 1250, 'Spat out': 950, 'Blown away': 600, 'Blown into': 750, 'Surprise Party': 2100, 'Rainbow Reincarnation': 1700, 'Back from Perdition': 1150, 'Fight Never Ends': 950, 'Down for good': 700, 'Sent flying': 620, 'Knocked into': 800, Outfoxed: 1050, 'Friendly Fire': 1050, 'Comes forward': 760, 'Locks eyes': 850, Grabs: 820, Throws: 640, 'Bounces back': 800, 'Honey Trap': 620, 'First Frost': 1200, 'Target Practice': 800, 'Snack Time': 1050, 'Sips the swamp': 1500, 'Sticky Paws': 900, Honeycoat: 640 };
+const LONG_SPECIAL = { tidalwave: 1750, bloodrain: 1700, dragdown: 1500, spores: 1100, deluge: 1100, tornado: 1700, hades: 1500, pawnch: 1050, swamp: 1250, beam: 1250, gaze: 1250, road: 1250, flaps: 1150, hurl: 1100, hunny: 1100 };
 
 /**
  * Honey hurts nobody: it lands first, and then the bees come for it. This is how much later they sting than any other blow
@@ -30,7 +30,7 @@ const lasts = (beat) => {
     case 'stunned': return 650;
     case 'miss': return 700;
     case 'effect': return beat.shuffle ? 1900 : beat.quick ? 450 : 1000;
-    case 'storm': return beat.full ? 1700 : 1250;
+    case 'storm': return beat.lances ? 1500 : beat.full ? 1700 : 1250;
     case 'fit': return 1700;
     case 'surrender': return 1900;
     case 'roundEnd': return 850;

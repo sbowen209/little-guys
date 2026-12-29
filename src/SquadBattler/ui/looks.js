@@ -69,6 +69,15 @@ export const LOOKS = {
   /** Garou: claws with the wind behind them. The special is one tornado over the whole squad, and then it spits them out (Behind.jsx). */
   windclaw: { strike: 'windswept' },
   tornado: { behind: 'twister', pose: 'howl' },
+  /** Renekton: a hammer with the sea behind it. The special is one wave over the whole grid (Sea.jsx). */
+  warhammer: { strike: 'hammered', dust: true },
+  tidalwave: { behind: 'wet', pose: 'stomp' },
+  /** Marinska: three arrows of blood. The special opens the sky (Blood.jsx). */
+  bloodarrow: { passage: 'bloodarrows', strike: 'pierced' },
+  bloodrain: { behind: 'bloodwings', pose: 'exalt' },
+  /** Remielle: a rap with her cane, and in the air horns first, into the middle of them (Sorrow.jsx). */
+  cane: { strike: 'rapped' },
+  ramforce: { behind: 'landing', strike: 'rammed', pose: 'ramming' },
 
   /* The swamp of the Redux (src/Redux/data/creatures.js) */
   muck: { strike: 'venomous', pose: 'lunge', dust: true },

@@ -19,7 +19,8 @@ import { PET_STATS } from '../data/stats.js';
 import { SEATS } from './seats.js';
 import { FIELD, POINT, THREADS, mixer, runJobs } from './mixed.mjs';
 
-const STANDS_LIKE = { shiva: 'fruit_punch', garou: 'punchadillo_creed' };
+/** Marinska has to stand in the backline to be in the air. */
+const STANDS_LIKE = { shiva: 'fruit_punch', garou: 'punchadillo_creed', renekton: 'ironback_badger', marinska: 'birthday_phoenix', remielle: 'fruit_punch' };
 const AVERAGE = FIELD.reduce((n, id) => n + PET_STATS[id].power, 0) / FIELD.length;
 const COUNTS = ['fights', 'won', 'rounds', 'dealt', 'soaked', 'turns', 'fell'];
 

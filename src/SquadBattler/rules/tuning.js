@@ -132,6 +132,12 @@ export const TUNING = {
   SIMIAN: 0.12,
   /** What Shiva gains on every stat when she comes back transformed. */
   RISEN: 0.25,
+  /** The power of a sea mine that goes off under somebody (Renekton). */
+  SEA_MINE: 130,
+  /** Below this much health Remielle comes down, at any level (the owner). How many attacks a round do nothing to her until then, and how many enemies Sorrow can carry (the owner). */
+  GROUNDED: 100,
+  SORROW_IGNORES: 2,
+  SORROW_HOLDS: 2,
 
   /** The share of its usual damage an enemy does to its own squad when Foxy fools it. */
   OUTFOXED: 0.5,

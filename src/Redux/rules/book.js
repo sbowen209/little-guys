@@ -22,7 +22,10 @@ export const newBook = () => ({
 
 export const beginCycle = (book, roll) => ({ ...book, stage: 'armies', armies: dealArmies(book.out, roll), biomes: {} });
 export const dealAgain = beginCycle;
-export const goersOf = (book) => READY.filter((id) => !book.out.includes(id));
+/** Whoever has an army in this cycle and is not sitting it out. A hero who became ready in the middle of a cycle begins with the next one. */
+export const goersOf = (book) => READY.filter((id) => !book.out.includes(id) && (!book.armies || book.armies[id]));
+/** A book from before, brought up to date: heroes who were not ready then get their page in it. */
+export const mend = (book) => { const fresh = newBook(); return { ...fresh, ...book, heroes: { ...fresh.heroes, ...book?.heroes } }; };
 export const confirmArmies = (book) => (whyNot(book.armies) ? book : { ...book, stage: 'biomes', biomes: Object.fromEntries(goersOf(book).map((id) => [id, null])) });
 export const assign = (book, id, biome) => ({ ...book, biomes: { ...book.biomes, [id]: biome } });
 export const isAssigned = (book) => goersOf(book).every((id) => book.biomes[id]);
@@ -62,5 +65,5 @@ export function record(before, run) {
 /** Everybody has been. Whoever fell sits the next one out, unless that would be everybody. */
 export function nextCycle(book) {
   const lost = READY.filter((id) => book.went[id] === 'lost');
-  return { ...book, cycle: book.cycle + 1, stage: 'lobby', out: lost.length === READY.length ? [] : lost, armies: null, biomes: {}, went: {}, supported: {}, rows: [], past: [...book.past, { cycle: book.cycle, rows: book.rows }] };
+  return { ...book, cycle: book.cycle + 1, stage: 'lobby', out: lost.length === goersOf(book).length ? [] : lost, armies: null, biomes: {}, went: {}, supported: {}, rows: [], past: [...book.past, { cycle: book.cycle, rows: book.rows }] };
 }

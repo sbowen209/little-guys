@@ -280,11 +280,11 @@ function Showcase({ unit }) {
           </ul>
 
           <div className="mt-3 grid max-w-5xl items-start gap-4 xl:grid-cols-2">
-            <section>
+            {unit.special.none ? null : <section>
               <h3 className={HEADING}>Special</h3>
               <SpecialCard unit={unit} />
               <p className="mt-2 text-sm text-stone-400">{chargeText(unit.role, unit.spc)}. It gains some when hit too, and fires at {TUNING.CHARGE_MAX}.</p>
-            </section>
+            </section>}
             <section>
               <h3 className={HEADING}>{unit.passives.length > 1 ? 'Passives' : 'Passive'}</h3>
               <ul className="flex flex-col gap-2">{unit.passives.map((id) => <Passive key={id} id={id} />)}</ul>

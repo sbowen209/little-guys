@@ -12,8 +12,9 @@ import { MINIONS } from '../data/minions.js';
 import { unitDef } from '../rules/simulate.js';
 import { Sprite } from './Parts.jsx';
 import { waitOf } from './timing.js';
+import { Arrows } from './Blood.jsx';
 import { BeeSwarm } from './Worn.jsx';
-import { CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, LEAF, PARTY, PLATE, QUILL, SPARKLE, TOXIN, TUFT, VENOM, WIND, around, hexagon, range, star } from './shapes.js';
+import { BLOOD, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, LEAF, PARTY, PLATE, QUILL, SEA, SPARKLE, TOXIN, TUFT, VENOM, WIND, WOOL, around, hexagon, range, star } from './shapes.js';
 
 /* ── SHARED PIECES ───────────────────────────────────────────────── */
 
@@ -136,6 +137,32 @@ const MARKS = {
   ),
   /** Garou: three claws, and wisps of wind off them. */
   windswept: () => <><Rakes count={3} colour={WIND.light} edge={WIND.edge} /><Scatter shape={WISP} count={6} far={92} size={1.1} fill={[WIND.body, WIND.dark]} stroke={WIND.edge} /></>,
+  /** Renekton: brass on bone, and the sea that comes with it. */
+  hammered: () => (
+    <>
+      <path className="hr-cut" d="M176-20C204 62 150 172-4 194 86 150 122 78 108-10Z" fill={SEA.body} stroke={SEA.edge} strokeWidth="7" strokeLinejoin="round" /><path className="hr-cut" d="M166-10C186 64 138 148 28 178 104 132 128 74 120 0Z" fill={SEA.foam} />
+      <Pow points={10} far={82} near={54} open={42} fill="#f3cf7a" />
+      <Scatter shape={DROPLET} count={9} far={104} size={1.35} fill={[SEA.body, SEA.light, SEA.foam]} stroke={SEA.edge} spin={60} />
+    </>
+  ),
+  /** Marinska: they stay in for a moment, and it sprays. */
+  pierced: () => (
+    <>
+      <path className="fx-splat" d={SPLAT} fill={BLOOD.body} fillRule="evenodd" stroke={BLOOD.edge} strokeWidth="6" strokeLinejoin="round" />
+      {[[104, 62, -9], [84, 92, 2], [106, 120, 11]].map(([x, y, turn], i) => <g key={y} transform={`translate(${x} ${y}) rotate(${turn})`}><path className="fx-stick" d="M0 0-20-9-16-4-92-5C-100-2-100 2-92 5L-16 4-20 9Z" fill={BLOOD.bright} stroke={BLOOD.edge} strokeWidth="4" strokeLinejoin="round" style={{ '--n': i }} /></g>)}
+      <Scatter shape={DROPLET} count={8} far={96} size={1.2} fill={[BLOOD.bright, BLOOD.body, BLOOD.light]} stroke={BLOOD.edge} spin={50} />
+    </>
+  ),
+  /** Remielle on the ground: one rap with the cane, and a little earth. */
+  rapped: () => <><path className="hr-cut" d="M150 10C166 72 128 140 40 160 104 122 122 72 116 18Z" fill="#fff" stroke={GHOST.edge} strokeWidth="6" strokeLinejoin="round" /><Pow points={8} far={66} near={44} open={34} fill={GHOST.light} /><Scatter shape={CHUNK} count={6} far={84} size={1.1} fill={['#c79a5c', '#8f6a39', GHOST.light]} /></>,
+  /** And in the air: horns, wool, and the ground that comes along. */
+  rammed: () => (
+    <>
+      <Pow points={12} far={96} near={64} open={50} fill={GHOST.light} />
+      <Scatter shape={CHUNK} count={7} far={112} size={1.45} fill={['#c79a5c', '#8f6a39', '#e3c08a']} spin={320} />
+      <Scatter shape={CURL} count={6} far={92} size={1.3} fill={[WOOL.body, WOOL.shade]} stroke={WOOL.edge} spin={140} />
+    </>
+  ),
   /** Punchadillo: a quick one, all sparks. */
   jab: () => <><Pow points={13} far={72} near={52} open={42} fill="#ffb020" /><Scatter shape={SPARKLE} count={5} far={86} fill="#fff27a" /></>,
   /** Cerberus: a mouth on fire. */
@@ -377,7 +404,7 @@ const PASSAGES = {
   toxglobs: ({ from, arena, beat }) => beat.cells.map((cell) => <Lob key={cell} from={from} to={arena.centre(beat.cellSide, cell)} kind="toxglob" />),
   /** One that missed brings no bees. */
   honey: ({ from, to, beat }) => <><Lob from={from} to={to} kind="honey" />{waitOf(beat) > 0 && <BeeSwarm at={to} late={0.38} count={4} />}</>,
-  plume: Plume, starlight: Starlight,
+  bloodarrows: Arrows, plume: Plume, starlight: Starlight,
   comet: Comet, rainbow: Rainbow, charm: Charm, pack: Pack,
   volley: Volley, shade: Shade, heart: Hearts, bubble: Bubbles, bomb: Bomb, goose: Goose, lance: Lance, sonar: Sonar, shell: Shell, gloves: Gloves, siphon: Siphon,
 };

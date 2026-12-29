@@ -46,7 +46,7 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
     <div className="rx-page rx-armies">
       <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Your armies</Carved><p>{notice ?? why ?? (picked ? `Choose a square for ${unitDef(picked).name}, or somebody to trade places with.` : 'Press a pet and then a square, or drag it. The armies must be within 1 of each other in size.')}</p></header>
       <main onPointerMove={(e) => setLeft(e.clientX < width / 2)}>
-        <div className="rx-armies__grids">
+        <div className={`rx-armies__grids ${Object.keys(armies).length > 2 ? 'is-many' : ''}`}>
           {Object.entries(armies).map(([hero, { cells, locked }]) => (
             <section key={hero} className={locked ? 'is-locked' : ''} aria-label={`${HEROES[hero].name}'s army`}>
               <h2><img src={picture(HEROES[hero].art)} alt="" />{HEROES[hero].name}<small>{locked ? 'sits this cycle out' : `${sizeOf(cells)} of ${MOST}`}</small></h2>

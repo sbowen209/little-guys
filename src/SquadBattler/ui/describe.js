@@ -55,6 +55,7 @@ const SHOVES = {
   drag: 'Drags the target to a free cell next to it',
   back: 'Carries the target to a free cell in its backline',
   gust: 'Sends the target to a random cell next to it. If another enemy stands there, both take damage and gain 1 Stun Counter instead',
+  vector: 'Knocks the target one cell away from it',
   launch: 'Sends the target flying back along its row, as far as there is room, even when it is knocked out',
 };
 export const percent = (n) => `${Math.round(n * 100)}%`;
@@ -104,7 +105,12 @@ export const moveEffects = (move, might = 1) => {
   const n = (amount) => flat({ might }, amount);
   if (move.shields) out.push(`An ally gets a shield of ${n(move.shields[0])} to ${n(move.shields[1])} and ${move.buffs} different random buffs: ${anyOf(RANDOM_BUFFS)}`);
   if (move.powers) out.push(`An enemy is hit and gains ${move.debuffs} different random debuffs: ${anyOf(RANDOM_DEBUFFS)}`);
-  if (move.storm) {
+  if (move.storm?.blood) {
+    const { rounds, rain, lance, blood } = move.storm;
+    out.push(`Pours down on every enemy at once. Then, at the start of the next ${rounds} rounds, it rains on all of them with ${rain} power, and a lance of blood strikes one at random with ${lance}`);
+    out.push(`Heals her for ${percent(blood)} of all that damage. What she has no need for goes to her most hurt ally`);
+    out.push('Used again before the rain is over, it lasts as long again and a lance strikes every enemy');
+  } else if (move.storm) {
     const { rounds, power, spare, inflict } = move.storm;
     out.push(`At the start of the next ${rounds} rounds, lightning strikes a random enemy, and for ${percent(spare / power)} of the damage one other cell, empty or not`);
     out.push(`Everyone struck gains ${inflict.map(({ status, amount = 1 }) => `${amount} ${STATUSES[status].label}`).join(' and ')}`);
@@ -126,6 +132,10 @@ export const moveEffects = (move, might = 1) => {
   if (move.hurl) {
     out.push('Comes to the front, grabs the healthiest ally next to it and throws it at any enemy', `The ally takes ${percent(move.hurl.ally)} of the damage that did, which can knock it out, and bounces back to its cell`);
     out.push(`With no ally left it throws the closest enemy at another one, and hits both with ${move.hurl.foe} power. The last enemy goes into the ground, with ${move.hurl.ground}`);
+  }
+  if (move.tide) {
+    out.push('The wave runs up, down, forwards or back over the enemy grid, at random', 'It takes every sea mine along that way, until the mine runs into an enemy and goes off, or gets to the edge');
+    out.push('Then it leaves one more sea mine in a free enemy cell');
   }
   if (move.scatters) out.push('Pulls every enemy in, and spits each one out in another cell than before, at random');
   if (move.risen) out.push(`Once ${STATUSES.risen.label}, it hits ${SHAPES[move.risen.shape].text}`);
@@ -170,14 +180,14 @@ export const moveEffects = (move, might = 1) => {
 /** The die it rolls for special charge every turn, in words. `sides` is its Special charge stat, with any bond counted in. */
 export const chargeText = (role, sides) => (chargeEdge(role) > 0 ? `Rolls 1 to ${sides} charge twice every turn and keeps the higher` : `Rolls 1 to ${sides} charge every turn`);
 
-export const powerText = (move) => (move.attack === 'wild' ? (move.powers ? `${move.powers[0]} to ${move.powers[1]} power` : 'No damage') : move.storm ? `${move.storm.power} power a strike` : move.power ? `${move.power} power${move.hits > 1 ? ' a hit' : ''}` : null);
+export const powerText = (move) => (move.attack === 'wild' ? (move.powers ? `${move.powers[0]} to ${move.powers[1]} power` : 'No damage') : move.storm ? (move.storm.blood ? `${move.storm.burst} power` : `${move.storm.power} power a strike`) : move.power ? `${move.power} power${move.hits > 1 ? ' a hit' : ''}` : null);
 
 export const shapeText = (move) => {
   if (move.attack === 'wild') return 'One pet, never itself';
   if (move.summon) return 'A free cell of its own grid';
   if (move.road) return 'The sand between the two squads';
   if (move.shapes) return 'The target\'s row, then its column';
-  if (move.storm) return 'Cells of the enemy grid, at random';
+  if (move.storm) return move.storm.blood ? 'Every enemy' : 'Cells of the enemy grid, at random';
   if (move.gap) return 'A free cell, and everyone next to it';
   if (move.aim === 'mate') return 'One random ally, never itself';
   if (move.aim === 'two') return 'Two random allies, the second can be itself';
@@ -212,7 +222,7 @@ export const exposure = (cell, named) => {
 /** The most pressing status first. */
 export const STATUS_ORDER = [
   'stun', 'bribed', 'petrify', 'frozen', 'taunt', 'sticky', 'honeycoat', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'thorned', 'sickened', 'arrowed', 'burn', 'toxic', 'poison', 'bleed', 'spores', 'quills', 'rend', 'torn', 'marked', 'sliced', 'damp', 'disadvantage', 'counter',
-  'risen', 'warded', 'pure', 'cured', 'concealed', 'forged', 'speared', 'sipped', 'ingrain', 'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
+  'risen', 'aloft', 'warded', 'pure', 'cured', 'concealed', 'forged', 'speared', 'sipped', 'ingrain', 'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
 ];
 
 /** A name for a small space: one too long for it goes by its last word. The two hellhounds do not look alike. */
@@ -228,6 +238,7 @@ export const EVENT_WORDS = {
   last_stand: 'One last turn', banished: 'Off to Perdition', returned_burning: 'Back again', egg: 'An egg', reborn: 'Reborn',
   waded: 'Into the puddle', dragged: 'Dragged under', surfaced: 'Back up', sunk: 'Gone', unseen: 'Not to be seen',
   grabbed: 'Grabbed', airborne: 'Airborne', landed: 'Back again',
+  shrugged: 'Ignored', seized: 'Seized', released: 'Let go', grounded: 'Lands',
   got_up: 'Gets up',
   ruthless: 'Ruthless', lights_out: 'Lights out', barbed: 'Barbs', too_cute: 'Too cute',
   sidestepped: 'Too quick', shattered: 'Stone breaks',

@@ -8,7 +8,7 @@ on branch `proto/squad-battler`. It is not merged into `main`.
 - Mount racing is in `src/Racing`. Before changing it, read `docs/mount-racing/DECISIONS.md` and `Racing.md`, its rules. It shares code with the Squad Battler: a change there can touch both.
 - **The next piece of work is the Swamp: start with `START-HERE.md`.** Its look goes before the look described in `docs/swamp/PLAN.md`.
 - The new Swamp (Adventure) is in `src/Adventure` on branch `feat/swamp`. Before changing it, read `docs/swamp/PLAN.md` and `docs/swamp/RULES.md`. It shares no code with the pets, the Squad Battler or racing: keep it that way.
-- The beta of the new Swamp (Redux) is in `src/Redux` on branch `feat/swamp-redux`. Before changing it, read `docs/swamp-redux/DECISIONS.md`. Unlike the Swamp, it does use the pets and the Squad Battler's fights. Make up no mechanics: ask first.
+- The beta of the new Swamp (Redux) is in `src/Redux` on branch `feat/swamp-redux`. Before changing it, read `docs/swamp-redux/DECISIONS.md`, and `HEROES.md` next to it for the five heroes. Unlike the Swamp, it does use the pets and the Squad Battler's fights. Make up no mechanics: ask first.
 - Leave the original Pet Battler (`src/Pets`) playing as it does now. The Squad Battler reuses its art and cards.
 - Run with `npm run dev` and open http://localhost:5173/little-guys/#squad-battler (the base path matters).
 - This repo is public. Never commit secret keys, passwords or personal details.

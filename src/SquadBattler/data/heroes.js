@@ -31,6 +31,29 @@ const KITS = {
     look: { vfx: 'windclaw', tint: '#60a5fa' },
     special: { name: 'Tornado', attack: 'hybrid', shape: 'all', power: 48, scatters: true, vfx: 'tornado' },
   }],
+  renekton: [card('renekton', 'Renekton', ROLE.TANK), {
+    strikes: ELEMENT.WATER, faces: 'left',
+    about: 'Melee tank that is very hard to wear down. He lays sea mines among the enemies and knocks them in, and his special is a wave that carries the mines along.',
+    reach: 'melee', passives: ['minefield', 'thick_hide', 'shove_off'], size: 1.3,
+    look: { vfx: 'warhammer', tint: '#2f9fe0' },
+    special: { name: 'Tidal Wave', attack: 'hybrid', shape: 'all', power: 48, tide: true, vfx: 'tidalwave' },
+  }],
+  marinska: [card('marinska', 'Marinska', ROLE.AFF_ATTACKER), {
+    strikes: ELEMENT.SHADOW, kind: 'affinity', faces: 'right',
+    about: 'Ranged attacker that lives off the blood of her enemies: there is a pool of it under them all fight, and her special makes it rain. In the backline she is hard to hit.',
+    reach: 'ranged', passives: ['pool_of_blood', 'blood_drinker', 'airborne'], size: 1.28, hovers: 'backline',
+    look: { vfx: 'bloodarrow', tint: '#dc1f3f' },
+    special: { name: 'Blood Rain', attack: 'storm', shape: 'all', vfx: 'bloodrain', storm: { rounds: 3, burst: 22, rain: 10, lance: 42, blood: 0.5 } },
+  }],
+  remielle: [card('remielle', 'Remielle', ROLE.AFF_TANK), {
+    strikes: ELEMENT.EARTH, faces: 'left',
+    about: 'Melee tank with little health, and the best of everything else. In the air she rams whole groups of enemies apart, and a ghostly arm keeps the first attacks off her.',
+    reach: 'melee', passives: ['ram_force', 'sorrow', 'head_maid'], size: 1.27,
+    forms: { aloft: { name: 'Ram Force', art: '/images/heroes/remielle_aloft.webp', faces: 'left', size: 1.33, hovers: true } },
+    look: { vfx: 'cane', tint: '#b9a8e8' },
+    // The owner's list has none for her.
+    special: { name: 'No special', none: true, attack: 'hybrid', shape: 'single' },
+  }],
 };
 
 export const HEROES = Object.fromEntries(Object.entries(KITS).map(([id, [from, kit]]) => [id, { ...unitFromCard(from, { ...kit, level: 1 }), hero: true }]));

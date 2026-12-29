@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GUESTS } from '../../SquadBattler/rules/simulate.js';
-import { assign, beginCycle, confirmArmies, during, newBook, nextCycle, pardon, record, sendOff } from '../rules/book.js';
+import { assign, beginCycle, confirmArmies, during, mend, newBook, nextCycle, pardon, record, sendOff } from '../rules/book.js';
 import { act } from '../rules/run.js';
 
 const [BOOK, RUN] = ['swamp_redux_book_v1', 'swamp_redux_run_v1'];
@@ -18,7 +18,7 @@ const isSound = (run) => Boolean(run?.army && run.support && (!run.here?.foes ||
 export const letRunGo = () => write(RUN, null);
 
 export function useRedux() {
-  const [book, setBook] = useState(() => ({ ...newBook(), ...read(BOOK) }));
+  const [book, setBook] = useState(() => mend(read(BOOK)));
   const [run, setRun] = useState(() => { const old = read(RUN); return isSound(old) ? old : null; });
   // Two answers can come before the page is drawn again, so what counts is here.
   const now = useRef({ book, run });

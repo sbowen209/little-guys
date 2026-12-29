@@ -22,12 +22,15 @@ import { AttackChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor, Roads } from './Field.jsx';
 import Terrain from './Terrain.jsx';
-import { flightOf, furyOf, guardsOf, poseOf, shownAs, towardsOf, wornBy } from './poses.js';
+import { flightOf, furyOf, guardsOf, paceOf, poseOf, shownAs, towardsOf, wornBy } from './poses.js';
 import { Die } from './Dice.jsx';
 import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
 import Fx, { Numbers } from './Fx.jsx';
 import Behind, { Pit } from './Behind.jsx';
+import { BloodPool } from './Blood.jsx';
+import { Mines } from './Sea.jsx';
+import { Captives } from './Sorrow.jsx';
 import { Clouds, Rain } from './Sky.jsx';
 import Sheet from './Sheet.jsx';
 import FullScreenPrompt from './FullScreenPrompt.jsx';
@@ -41,6 +44,7 @@ import './strikes.css';
 import './farm.css';
 import './newcomers.css';
 import './heroes.css';
+import './guys.css';
 
 function CutIn({ beat, byUid, light }) {
   const actor = byUid.get(beat.actor);
@@ -74,7 +78,7 @@ const Warm = memo(function Warm() {
   const all = Object.entries(STATUSES).filter(([, { retired }]) => !retired);
   return (
     <div className="sq-warm" aria-hidden="true">
-      <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HONK! I YIELD! HA PAWNCH! RAAGH! NOT YET! TA-DA! SURPRISE! HEE</span>
+      <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HONK! I YIELD! HA PAWNCH! RAAGH! NOT YET! TA-DA! SURPRISE! HEE MIND YOUR STEP! RAM FORCE!</span>
       {['', 'super', 'weak'].map((tone) => (
         <div key={tone} className={`sq-pop ${tone}`}>
           <span className="sq-pop__damage">0123456789</span><span className="sq-pop__edge"><Die value="0123456789" />Advantage Disadvantage</span><span className="sq-pop__word">Super effective Resisted</span>
@@ -212,7 +216,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   const effects = [index - 1, index].filter((i) => i === index || fight.beats[i]?.quick);
   const knockout = beat.hits.some((h) => h.ko);
   const heavy = (beat.type === 'impact' && beat.special && isHit(beat.move) && beat.move.power !== 0) || beat.type === 'storm' || beat.type === 'fit' || (beat.type === 'impact' && ['thunder', 'howl'].includes(beat.move.vfx))
-    || ['Super Simian', 'Transformed', 'Knocked into', 'Back from Perdition'].includes(beat.name);
+    || ['Super Simian', 'Transformed', 'Knocked into', 'Back from Perdition', 'Sea Mine'].includes(beat.name) || (beat.type === 'impact' && beat.move.vfx === 'ramforce');
   // Two names for the same shake, so one straight after another starts again.
   const shake = heavy || knockout ? `sq-shake--${index % 2}` : '';
   const roar = (heavy && beat.type !== 'storm' && (beat.special || beat.type === 'fit' || beat.type === 'effect')) || knockout || beat.rises || beat.type === 'end' ? 'is-roar' : '';
@@ -226,30 +230,33 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             {Backdrop ? <Backdrop arena={arena} light={light} /> : <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />}
             <Terrain arena={arena} units={beat.units} surge={past[index].swamp} />
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
-            {beat.weather?.map(({ side, full }) => <Clouds key={side} arena={arena} side={side} full={full} />)}
+            {beat.weather?.map(({ side, full, blood }) => <Clouds key={side} arena={arena} side={side} full={full} blood={blood} />)}
             <Floor arena={arena} beat={beat} byUid={byUid} home={fight.home} />
+            {beat.blood?.map((side) => <BloodPool key={side} arena={arena} side={side} />)}
             {beat.puddles && <Puddles arena={arena} of={JSON.stringify(beat.puddles)} />}
             {beat.roads && <Roads arena={arena} roads={beat.roads.map(({ kind = 'rainbow', left }) => `${kind}${left < 2 ? ' fading' : ''}`).join()} />}
             <Bond arena={arena} units={beat.units} />
             {beat.units.filter((u) => u.away === 'mire').map((u) => { const { x, y, scale } = arena.unit(u); return <img key={u.uid} className="sq-puddle is-deep" src={assetUrl('/images/redux/puddle_poison.webp')} alt="" style={{ left: x, top: y + 44, '--k': scale }} />; })}
-            {beat.units.filter((u) => u.away && u.away !== 'mire').map((u) => { const { x, y, scale } = arena.unit(u); return <span key={u.uid} className="fm-pit is-open" style={{ left: x, top: y + 44, '--k': scale }}><Pit /><i /><i /><i /></span>; })}
+            {beat.units.filter((u) => u.away && !['mire', 'held'].includes(u.away)).map((u) => { const { x, y, scale } = arena.unit(u); return <span key={u.uid} className="fm-pit is-open" style={{ left: x, top: y + 44, '--k': scale }}><Pit /><i /><i /><i /></span>; })}
             {shown && <span className="sq-pointed" style={{ left: arena.unit(shown).x, top: arena.unit(shown).y + 44 }} />}
             {/* An effect goes when the next beat comes. Only if its beat was too short to show it, it stays for one more. */}
             {effects.map((i) => <Behind key={i} arena={arena} beat={fight.beats[i]} moved={past[i].moved} />)}
+            {beat.mines && <Mines arena={arena} of={JSON.stringify(beat.mines)} />}
             <div className="sq-layer sq-units">
               {beat.units.map((unit) => {
                 const { uid, side, cell, alive, shield } = unit;
                 const pose = poseOf(unit, beat);
                 const still = ['idle', 'gone', 'felled'].includes(pose);
                 const there = alive && !unit.away;
-                return <FightUnit key={uid} arena={arena} def={shownAs(unit)} side={side} cell={cell} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} />;
+                return <FightUnit key={uid} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} />;
               })}
+              <Captives arena={arena} units={beat.units} paceOf={(uid) => paceOf(byUid.get(uid), beat)} />
             </div>
             <Bond arena={arena} units={beat.units} heart />
-            {beat.weather?.map(({ side, full }) => <Rain key={side} arena={arena} side={side} full={full} />)}
+            {beat.weather?.map(({ side, full, blood }) => <Rain key={side} arena={arena} side={side} full={full} blood={blood} />)}
             {effects.map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} lives={past[i].lives} />)}
             <div className="sq-layer sq-readouts">
-              {beat.units.map((unit) => <UnitReadout key={unit.uid} arena={arena} unit={unit} falling={beat.hits.some((h) => h.uid === unit.uid && (h.ko || h.statuses.includes('surrendered')))} guards={guardsOf(unit, sides[unit.side])} />)}
+              {beat.units.map((unit) => <UnitReadout key={unit.uid} arena={arena} unit={unit} pace={paceOf(unit, beat)} falling={beat.hits.some((h) => h.uid === unit.uid && (h.ko || h.statuses.includes('surrendered')))} guards={guardsOf(unit, sides[unit.side])} />)}
             </div>
           </div>
           {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}

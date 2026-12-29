@@ -51,6 +51,8 @@ export const unitFromCard = (card, { name = card.name, about, level, reach, spec
     art: kit.art ?? card.art,
     faces: kit.faces ?? (card.facing === 'Right' ? 'right' : 'left'),
     forms: kit.forms,
+    /** Up in the air: true, or 'backline' for whoever only is there. */
+    hovers: kit.hovers,
 
     role: kit.role ?? card.role,
     defenceType,

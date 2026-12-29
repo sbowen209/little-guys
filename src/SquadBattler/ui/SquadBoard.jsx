@@ -217,10 +217,12 @@ export function UnitCard({ focus, cells, ace, team, home, free = false, known = 
       </dl>
       {placed && <ExposureText info={exposure(cell, names(inTeam ? team.cells : cells))} />}
       {ground && <p className={`sq-panel__ground ${ground.good ? 'is-good' : 'is-bad'}`}><GroundBadge ground={ground} /><span><strong>{ground.name}.</strong> {ground.text}</span></p>}
-      <section>
-        <h3>Special</h3>
-        <SpecialText move={def.special} def={def} side={side} might={stats.might} />
-      </section>
+      {!def.special.none && (
+        <section>
+          <h3>Special</h3>
+          <SpecialText move={def.special} def={def} side={side} might={stats.might} />
+        </section>
+      )}
       <section>
         <h3>{def.passives.length > 1 ? 'Passives' : 'Passive'}</h3>
         {def.passives.map((key) => (

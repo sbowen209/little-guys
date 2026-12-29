@@ -17,12 +17,16 @@ const pet = (power, hp, atk, physDef, affDef, spc, growth = 1) => ({ power, stat
 /**
  * The Little Guys (heroes.js). A team with one wins about 9 in 10 of its fights against pets, so their power is far off the
  * scale of 10. They are measured apart, with tests/heroes.mjs. How much a level gives them has not been measured. The owner gave both 50% more Health
- * after that (29 December 2026), and wants no measuring for it.
+ * after that (29 December 2026), and wants no measuring for it. Garou was raised once more on 30 December ("u can buff him a bit then"), from 750, 103, 101 and 87.
  */
 export const HERO_STATS = {
   /*          power  health attack phys.  aff.   charge */
   shiva: pet(15,     660,  143,  95,  81, 31),
-  garou: pet(15,     750,  103,  101, 87, 27),
+  garou: pet(15,     1000, 115,  112, 98, 27),
+  /* A first guess of 30 December 2026. The owner: Renekton at least 1200 Health, Remielle 500 and the best of everything else, all five about as strong, Remielle and then Shiva the strongest. */
+  renekton: pet(15,  1200, 70,   124, 102, 25),
+  marinska: pet(15,  440,  102,  68,  90, 30),
+  remielle: pet(16,  500,  120,  130, 142, 30),
 };
 
 /** What Lovey and Dovey should each be worth side by side: D tier apart, C tier together. */

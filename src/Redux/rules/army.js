@@ -15,7 +15,7 @@ import { cellOf, sizeOf, without } from '../../SquadBattler/rules/formation.js';
 import { CELLS } from '../../SquadBattler/rules/grid.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
 import { STATUSES, isDebuff } from '../../SquadBattler/data/statuses.js';
-import { READY } from '../data/heroes.js';
+import { HEROES, READY } from '../data/heroes.js';
 
 export const MOST = T.MAX_SQUAD;
 /** Everybody starts with so many random pets (the friend). */
@@ -29,7 +29,7 @@ const withPet = (cells, id) => ({ ...cells, [spotFor({ cells }, id) ?? CELLS.fin
 export function dealArmies(out, roll) {
   const pets = draw(PET_IDS, PET_IDS.length, roll);
   return Object.fromEntries(READY.map((id) => {
-    const cells = pets.splice(0, DEALT).reduce(withPet, { 8: id });
+    const cells = pets.splice(0, DEALT).reduce(withPet, { [HEROES[id].stands]: id });
     return [id, { cells, ...(out.includes(id) && { locked: true }) }];
   }));
 }
@@ -93,9 +93,9 @@ export const healthOf = (member) => (member.alive ? member.hp ?? fullOf(member) 
 
 /**
  * What does not go along to the next fight. Debuffs that somebody has to stand behind, and buffs that are over by themselves after a round or that a thing gives
- * for one fight. A tantrum hurts as much as it helps, so it ends too. All other buffs stay, and so do shields (the friend, 29 December 2026).
+ * for one fight. Remielle rises anew in every fight, if she has the health for it. A tantrum hurts as much as it helps, so it ends too. All other buffs stay, and so do shields (the friend, 29 December 2026).
  */
-const FLEETING = ['marked', 'taunt', 'honeycoat', 'slice', 'dice', 'cackled', 'torn', 'arrowed', 'bribed', 'zaptap', 'keen_slice', 'keen_dice', 'keen_both', 'tantrum', 'concealed', 'forged', 'speared', 'pure', 'cured', 'warded'];
+const FLEETING = ['marked', 'taunt', 'honeycoat', 'slice', 'dice', 'cackled', 'torn', 'arrowed', 'bribed', 'zaptap', 'keen_slice', 'keen_dice', 'keen_both', 'tantrum', 'concealed', 'forged', 'speared', 'pure', 'cured', 'warded', 'aloft'];
 /** What raised its stats is in `raised`. */
 const lasting = (status, raised) => Object.fromEntries(Object.entries(status).filter(([key]) => !FLEETING.includes(key) && !raised.some(([by]) => by === key)).map(([key, { amount, power }]) => [key, { amount, power: power ?? 1 }]));
 const plus = (status, gifts) => Object.fromEntries([...new Set([...Object.keys(status), ...Object.keys(gifts)])].map((key) => [key, STATUSES[key].single ? 1 : (status[key]?.amount ?? 0) + (gifts[key] ?? 0)]));
