@@ -16,6 +16,7 @@ import { COMMON, RARE, SIGILS, rollSigil } from '../data/sigils.js';
 import { during, isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { biteOf, castLine, hook, pairUp } from '../rules/fishing.js';
+import { newLog } from '../rules/angler.js';
 import { luresOf } from '../rules/events.js';
 import { act, beginRun, choices, newRun } from '../rules/run.js';
 import { mendBook, mendRun } from '../save/mend.js';
@@ -300,21 +301,45 @@ test('a cast: yours are laid so that as many of theirs are beaten as can be, and
 });
 
 test('no HP is caught, no Breaks is gone, and both in one cast is gone', () => {
-  const how = (hp, breaks, ...theirs) => { const { run, beats } = step(onLine('poison_puffer', {}, { hp, breaks }), 'cast', ...rod(1, 1, 1, 1, 50), ...theirs, ...(hp === 1 && breaks < 2 ? [[2, 1]] : [])); return [beats[0].end, run.haul]; };
-  assert.deepEqual(how(1, 1, [80, 80], [80, 50]), ['caught', { poison_puffer_m: 1 }]);
+  const how = (hp, breaks, ...theirs) => { const { run, beats } = step(onLine('poison_puffer', {}, { hp, breaks }), 'cast', ...rod(1, 1, 1, 1, 50), ...theirs); return [beats[0].end, run.haul]; };
+  assert.deepEqual(how(1, 1, [80, 80], [80, 50]), ['caught', { poison_puffer: 1 }]);
   assert.deepEqual(how(3, 2, [80, 80], [80, 50]), ['escaped', {}]);
   assert.deepEqual(how(1, 2, [80, 80], [80, 50]), ['escaped', {}]);
 });
 
-test('a catch is male or female, one in two, and they are counted apart', () => {
-  const caught = (sex) => step(onLine('poison_puffer', { haul: { poison_puffer_f: 1 } }, { hp: 1 }), 'cast', ...rod(13, 45, 66, 101, 101), [80, 1], [80, 1], [2, sex]);
+/** Nobody has a perfect Puffer in a fresh log, so that is a question of its own: here somebody has. */
+const KNOWS = { ...newLog(), perfect: { goop_guppy: 1, poison_puffer: 1 } };
+test('a perfect catch is male or female, one in two, and they are counted apart', () => {
+  const caught = (sex) => step(onLine('poison_puffer', { haul: { poison_puffer_f: 1 }, fishing: KNOWS }, { hp: 1 }), 'cast', ...rod(13, 45, 66, 101, 101), [80, 1], [80, 1], [2, sex]);
   assert.deepEqual([caught(1).run.haul, caught(2).run.haul], [{ poison_puffer_f: 1, poison_puffer_m: 1 }, { poison_puffer_f: 2 }]);
   const { run, beats } = caught(2);
   assert.deepEqual(beats.slice(1), [{ type: 'sex', fish: 'poison_puffer', sex: 'f' }, { type: 'loot', item: 'poison_puffer_f', n: 1, quiet: true }, { type: 'fished', got: { poison_puffer_f: 1 }, of: 4 }]);
-  const { moments } = showFor('cast', beats, onLine('poison_puffer', { haul: { poison_puffer_f: 1 } }, { hp: 1 }), run);
+  const { moments } = showFor('cast', beats, onLine('poison_puffer', { haul: { poison_puffer_f: 1 }, fishing: KNOWS }, { hp: 1 }), run);
   assert.deepEqual(moments.map(({ kind, step: part_ }) => part_ ?? kind), ['cast', 'landed', 'roulette', 'mini', 'opens', 'reads']);
   const { tokens, pick } = moments[2].wheel.rows[0];
   assert.deepEqual([tokens[pick].say, tokens.filter(({ say }) => say === 'Female').length, moments.at(-1).page.loot], ['Female', 2, [{ item: 'poison_puffer_f', n: 1 }]]);
+});
+
+test('a new fish makes a random rod stronger for good, and the first perfect one a rod you choose', () => {
+  // The log knows Guppy, Trout and Puffer, and only the Guppy is perfect: what the owner said.
+  assert.deepEqual(newRun('gil').fishing, newLog());
+  // New, with a Break before: the fourth rod, by 3. No sex, and no question.
+  const one = step(onLine('goop_grooper', {}, { hp: 1, breaks: 1 }), 'cast', ...rod(13, 45, 66, 101, 101), [60, 20], [100, 20], [5, 4], [4, 3]);
+  assert.deepEqual([one.run.fishing.rods, one.run.haul, one.beats.map(({ type }) => type)], [[13, 45, 66, 104, 101], { goop_grooper: 1 }, ['cast', 'rod', 'loot', 'fished']]);
+  // Known, and perfect for the first time: you choose the second rod, and it gets 2.
+  const two = step(onLine('toxic_trout', {}, { hp: 1 }), 'cast', ...rod(13, 45, 66, 101, 101), [50, 20], [60, 20], [80, 20], [2, 1]);
+  assert.deepEqual([two.run.ask.kind, choices(two.run)], ['rod', ['rod_0', 'rod_1', 'rod_2', 'rod_3', 'rod_4']]);
+  const chosen = step(two.run, 'rod_1', [4, 2]);
+  assert.deepEqual([chosen.run.fishing.rods, chosen.run.fishing.perfect.toxic_trout, chosen.beats.map(({ type }) => type)], [[13, 47, 66, 101, 101], 1, ['rod', 'fished']]);
+  // New and perfect at once: both.
+  const both = step(onLine('goop_grooper', {}, { hp: 1 }), 'cast', ...rod(13, 45, 66, 101, 101), [60, 20], [100, 20], [5, 1], [4, 4], [2, 2]);
+  assert.deepEqual([both.run.fishing.rods[0], both.run.ask.kind, both.run.ask.rods[0]], [17, 'rod', 17]);
+  // The next cast rolls the stronger rod, and the log stays when the climb is lost.
+  const { book } = record(newBook(), { ...one.run, hero: 'gil', end: 'lost' }, () => 1);
+  assert.deepEqual([book.fishing.rods, book.fishing.caught.goop_grooper], [[13, 45, 66, 104, 101], 1]);
+  assert.deepEqual(newRun('shiva', 5, keptFor(book, 'shiva')).fishing, book.fishing);
+  // One that got away changes nothing.
+  assert.deepEqual(step(onLine('goop_grooper', {}, { hp: 8, breaks: 2 }), 'cast', ...rod(1, 1, 1, 1, 1), [60, 20], [100, 20]).run.fishing, newLog());
 });
 
 test('a cast is told step by step: rolls from left to right, then one roll of the fish after the other', () => {
@@ -345,8 +370,8 @@ test('the lake: wax once, the Koi lets you choose, and the great one remembers',
   assert.deepEqual(newRun('shiva', 5, keptFor(book, 'shiva')).scars, { bramble_terror: 18 });
   ({ run } = step(lake({ wax: 4, scars: { bramble_terror: 3 } }).run, 'lure_none', [100, 97]));
   assert.equal(run.ask.on.hp, 3);
-  ({ run } = step({ ...run, ask: { ...run.ask, tries: 0 } }, 'cast', ...rod(13, 45, 66, 101, 101), [80, 70], [80, 70], [80, 80], [80, 9], [80, 9], [2, 2]));
-  assert.deepEqual([run.haul, run.scars, run.ask], [{ bramble_terror_f: 1 }, {}, null]);
+  ({ run } = step({ ...run, ask: { ...run.ask, tries: 0 } }, 'cast', ...rod(13, 45, 66, 101, 101), [80, 70], [80, 70], [80, 80], [80, 9], [80, 9], [5, 1], [4, 1]));
+  assert.deepEqual([run.haul, run.scars, run.ask], [{ bramble_terror: 1 }, {}, null]);
   // The Koi, and then whichever you like, but not the Koi again with the Sapphire on.
   ({ run } = step(lake({}).run, 'lure_seres_sapphire', [100, 97]));
   assert.deepEqual([run.ask.on.fish, run.called], ['kankerous_koi', true]);

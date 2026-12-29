@@ -34,8 +34,10 @@ const TIMES = { 2: 'Hits twice', 3: 'Hits three times' };
 /** One for every key of PICKS in rules/simulate.js. */
 const PICKS = {
   healthiest: 'Aims for the highest health',
+  strongest: 'Aims for the most Attack',
   widest: 'Aims where it covers the most units',
   counted: 'Aims for the most Stun Counters',
+  toxic: 'Aims for the most Toxic',
   hurt: 'Aims for whoever was already damaged this round',
   lone: 'Aims for an enemy with nobody next to it',
   backed: 'Aims for an enemy with an ally right behind it',
@@ -124,6 +126,12 @@ export const moveEffects = (move, might = 1) => {
     out.push('Comes to the front, grabs the healthiest ally next to it and throws it at any enemy', `The ally takes ${percent(move.hurl.ally)} of the damage that did, which can knock it out, and bounces back to its cell`);
     out.push(`With no ally left it throws the closest enemy at another one, and hits both with ${move.hurl.foe} power. The last enemy goes into the ground, with ${move.hurl.ground}`);
   }
+  if (move.scatters) out.push('Pulls every enemy in, and spits each one out in another cell than before, at random');
+  if (move.risen) out.push(`Once ${STATUSES.risen.label}, it hits ${SHAPES[move.risen.shape].text}`);
+  if (move.drags) out.push('Takes a random enemy down with it. Neither is on the board until the end of the next round, and poison and the like go on', `Then the enemy takes the damage and gains ${amountText(move.stacks)} Poison, and it heals ${n(move.feeds.heal)} itself for every Poison the enemy has`);
+  if (move.feeds?.status) out.push(`Gains ${move.feeds.power} power for every ${STATUSES[move.feeds.status].label} on the target${move.deepens ? ', and then adds from 1 to as many as there were' : ''}`);
+  if (move.pours) out.push(move.pours.own ? `Leaves a small poison puddle in ${move.pours.count} free cells of its own side. It gains 1 Swamp Sipper when it moves into one` : `Puts a ${move.pours.kind} puddle in a free enemy cell`);
+  if (move.sips) out.push(`Heals ${n(move.sips.heal)} for every ${STATUSES[move.sips.status].label} on the enemies`);
   if (move.shove) out.push(SHOVES[move.shove]);
   if (move.crash) out.push(`Whoever it ends up against is hit with ${move.crash} power and stunned`);
   if (move.summon) out.push(`Puts a decoy in a free cell of its own grid. ${DECOYS[move.summon].does}`);
@@ -202,8 +210,8 @@ export const exposure = (cell, named) => {
 
 /** The most pressing status first. */
 export const STATUS_ORDER = [
-  'stun', 'petrify', 'frozen', 'taunt', 'sticky', 'honeycoat', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'burn', 'poison', 'bleed', 'quills', 'rend', 'torn', 'marked', 'sliced', 'damp', 'disadvantage', 'counter',
-  'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
+  'stun', 'bribed', 'petrify', 'frozen', 'taunt', 'sticky', 'honeycoat', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'thorned', 'sickened', 'arrowed', 'burn', 'toxic', 'poison', 'bleed', 'spores', 'quills', 'rend', 'torn', 'marked', 'sliced', 'damp', 'disadvantage', 'counter',
+  'risen', 'warded', 'pure', 'cured', 'concealed', 'forged', 'speared', 'sipped', 'ingrain', 'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
 ];
 
 /** A name for a small space: one too long for it goes by its last word. The two hellhounds do not look alike. */
@@ -217,7 +225,9 @@ export const EVENT_WORDS = {
   sheltered: 'Sheltered', doused: 'Burn put out', joined: 'Joins in', surrendered: 'Surrenders',
   stepped_in: 'Steps in', relieved: 'Counters gone',
   last_stand: 'One last turn', banished: 'Off to Perdition', returned_burning: 'Back again', egg: 'An egg', reborn: 'Reborn',
+  waded: 'Into the puddle', dragged: 'Dragged under', surfaced: 'Back up', sunk: 'Gone', unseen: 'Not to be seen',
   grabbed: 'Grabbed', airborne: 'Airborne', landed: 'Back again',
+  got_up: 'Gets up', gale: 'Gale',
   ruthless: 'Ruthless', lights_out: 'Lights out', barbed: 'Barbs', too_cute: 'Too cute',
   sidestepped: 'Too quick', shattered: 'Stone breaks',
   braced: 'Impenetrable', softened: 'Protected', returned: 'Sent back', sprung: 'Trap!',

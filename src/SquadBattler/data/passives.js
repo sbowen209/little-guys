@@ -11,6 +11,7 @@
  *   ignoresShields true             its damage goes past shields
  *   softensAreas   number           multiplies an attack that hits it and someone else, for all of them
  *   dodge          number           its chance to take nothing from an attack
+ *   unfazed        true             no Tank gives it disadvantage
  *   actsFirst      true             takes its turn before anyone else in the round
  *   leads          true             while it stands, its whole squad takes its turns before anyone in the other one
  *   draws          number           how much of an ally's chance to be picked this Tank takes over, next to the usual
@@ -26,7 +27,7 @@
  *   dealt          ({ self, target, basic, move, battle })  -> multiplier on damage dealt
  *   taken          ({ self, attacker, move, battle }) -> multiplier on damage taken
  *   shelters       ({ self, ally, battle })           -> multiplier on damage an ally takes from an attack
- *   swings         ({ self })                          -> basic attacks in a turn, 1 unless it says so
+ *   swings         ({ self })                          -> basic attacks in a turn, 1 unless it says so. Asked once, right before the first
  *   scatters       true             every one of those picks its target anew
  *   flails         { sides, slips, power }   it cannot see. Every basic attack rolls a die with this many sides: up to `slips` it
  *                                   hits an ally beside it, if there is one, and otherwise any of the nine enemy cells, empty or not,
@@ -50,6 +51,9 @@
  *   onHatched      ({ self, battle })                 it is back on its feet after it laid an egg (battle.layEgg)
  *   onStun         ({ self, target, counted, basic, battle })  it stunned an enemy; counted = with a third Stun Counter
  *   onAllyStunned  ({ self, ally, battle })           an ally that was not stunned yet is now
+ *   onFoeStunned   ({ self, target, battle })         an enemy that was not stunned yet is now, whoever did it
+ *   onPuddle       ({ self, battle })                 it moved into a small puddle that was made for it
+ *   onGone         ({ self, killer, battle })         it was knocked out, also when that ended the fight. onKO comes after it
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
  *   onAttacked     ({ self, basic, done, battle })    after the whole action, whatever became of the target. `done` is the damage it did
  *   onHearts       ({ self, patient, battle })        its Heal Charges just healed the patient, and itself
@@ -106,6 +110,13 @@ const RUTHLESS = 0.5;
 const [LURE, DOTING] = [2, 0.5];
 /** Cavacabra: the die it rolls, up to what it hits a friend, and how much harder it hits an enemy. */
 const FLAIL = { sides: 10, slips: 1, power: 3 };
+/** Shiva: the share of her health she gets up with, the first time and the second, and what every round adds to her damage. */
+const COMEBACKS = [0.5, 1];
+const CLIMB = 0.02;
+const comebacksOf = (self) => COMEBACKS.length - (self.memo.falls ?? 0);
+/** Garou: the power of a sweep, and the chance of a gale and how many times the damage it does. */
+const SWEEP = 7;
+const [GALE, GALE_TIMES] = [0.25, 2];
 /** Punchadillo Creed: how many times its usual damage it does to someone who is stunned. */
 const LIGHTS_OUT = 3;
 /** Clay Pigeon: what is left of the damage from whoever it taunted, and how much more it does to whoever hurt it, for each share of its health that took. */
@@ -399,6 +410,85 @@ export const PASSIVES = {
     legendary: true,
     dealt: ({ self }) => 1 + (self.status.soul?.amount ?? 0) * T.SOUL_POWER,
     onAnyKO: ({ self, battle }) => battle.effect(self, 'Soul Toll', () => battle.inflict(self, self, { status: 'soul' }), [self.cell], self.side, { quick: true }),
+  },
+
+  /* ── The Little Guys (heroes.js) ────────────────────────────────── */
+  not_done_yet: {
+    name: 'Not Done Yet',
+    text: `The first time she is knocked down, she gets up at once with ${percent(COMEBACKS[0])} of her health. The second time she comes back transformed: in full health, with every stat ${percent(T.RISEN)} higher for the rest of the fight. The third time she is out. Both times she loses every debuff that can be cleared.`,
+    legendary: true,
+    tally: { icon: 'comeback', hex: '#e11d2e', label: 'Comebacks left', most: COMEBACKS.length, count: comebacksOf, say: (n) => (n === 1 ? 'Gets up once more, transformed' : `Gets up ${n} more times`) },
+    onFalling: ({ self }) => {
+      if (!comebacksOf(self)) return {};
+      self.memo.falls = (self.memo.falls ?? 0) + 1;
+      return { stays: 1 };
+    },
+    onSaved: ({ self, battle }) => {
+      const last = !comebacksOf(self);
+      battle.effect(self, last ? 'Transformed' : 'Not Done Yet', () => {
+        battle.washAll(self);
+        if (last) battle.raise(self, T.RISEN, 'risen');
+        else battle.mark(self, 'got_up');
+        battle.revive(self, COMEBACKS[self.memo.falls - 1]);
+      }, [self.cell], self.side);
+    },
+  },
+
+  looking_for_trouble: {
+    name: 'Looking for Trouble',
+    text: 'Basic attacks go for the enemy in reach with the most Attack. She rolls damage against Tanks as against anyone else, without disadvantage.',
+    unfazed: true,
+    attack: { pick: 'strongest' },
+  },
+
+  climber: {
+    name: 'Climber',
+    text: `Does ${percent(CLIMB)} more damage for every round that is over.`,
+    tally: { icon: 'climber', hex: '#f2b441', label: 'Climber', quiet: true, count: (self) => Math.round((self.memo.rounds ?? 0) * CLIMB * 100), say: (n) => `Does ${n}% more damage, for the rounds that are over` },
+    dealt: ({ self }) => 1 + (self.memo.rounds ?? 0) * CLIMB,
+    onRoundOver: ({ self }) => { self.memo.rounds = (self.memo.rounds ?? 0) + 1; },
+  },
+
+  master_of_the_winds: {
+    name: 'Master of the Winds',
+    text: 'Every round starts with a tornado that sweeps one row of the enemy grid, and then one column, both at random. Each does a little air damage to everyone there and adds 1 Stun Counter.',
+    legendary: true,
+    onRoundStart: ({ self, battle }) => {
+      const foes = 1 - self.side;
+      for (const line of [rowOf, depthOf]) {
+        // The first one can be the end of them.
+        if (!battle.foesOf(self).length) return;
+        const which = Math.floor(battle.rng.float() * 3);
+        const cells = CELLS.filter((cell) => line(cell) === which);
+        battle.effect(self, 'Master of the Winds', () => {
+          for (const foe of cells.map((cell) => battle.at(foes, cell)).filter(Boolean)) {
+            battle.echo(self, foe, SWEEP);
+            battle.inflict(self, foe, { status: 'counter' });
+          }
+        }, cells, foes, { always: true });
+      }
+    },
+  },
+
+  gale: {
+    name: 'Gale',
+    text: `Basic attacks have a ${percent(GALE)} chance to do double damage and add 2 Stun Counters instead of 1.`,
+    onSwing: ({ self, target, basic, battle }) => {
+      self.memo.gale = basic && battle.rng.float() < GALE;
+      if (self.memo.gale) battle.mark(target, 'gale');
+      return {};
+    },
+    dealt: ({ self, basic }) => (basic && self.memo.gale ? GALE_TIMES : 1),
+    onHit: ({ self, target, main, basic, battle }) => { if (main && basic && self.memo.gale) battle.inflict(self, target, { status: 'counter' }); },
+  },
+
+  pounce: {
+    name: 'Pounce',
+    text: 'After stunning anyone, the next turn with a basic attack has two of them. Each picks its target anew.',
+    tally: { icon: 'pounce', hex: '#60a5fa', label: 'Two basic attacks next', count: (self) => Number(Boolean(self.memo.pounces)), say: () => 'Its next turn with a basic attack has two of them' },
+    scatters: true,
+    onStun: ({ self }) => { self.memo.pounces = true; },
+    swings: ({ self }) => { const twice = self.memo.pounces; self.memo.pounces = false; return twice ? 2 : 1; },
   },
 
   /* ── Wild pets ──────────────────────────────────────────────────── */

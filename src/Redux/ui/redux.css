@@ -1,0 +1,175 @@
+/* The Redux. The field is the Squad Battler's (.sq-*), panels and letters are the Swamp's (.kt-*, .ad-*), and what is only here is .rx-*. */
+
+.rx-root { position: fixed; inset: 0; min-height: 0; background: #0a140c; color: #efdcbd; font: 500 18px/1.32 "Alegreya Sans", "Segoe UI", sans-serif; }
+.rx-root .kt-carved { font-family: inherit; }
+.rx-root .is-note { font-size: 0.92em; color: #cdb68d; }
+
+/* ── THE FIELD ─────────────────────────────────────────────────────── */
+
+.rx-root .sq-fight { background: #0a140c; font-family: "Alegreya Sans", "Segoe UI", sans-serif; }
+.rx-back { position: absolute; inset: -9px -12px; overflow: hidden; }
+.rx-back > img { position: absolute; left: 50%; translate: -50%; max-width: none; }
+.rx-back > span { position: absolute; inset-inline: 0; bottom: 0; background: linear-gradient(transparent, rgb(14 26 10 / 0.5) 90px, rgb(10 20 8 / 0.62)); }
+/* The squares, on moss instead of sand. */
+.rx-root .sq-tile polygon { fill: #d9e8b0; fill-opacity: 0.16; stroke-opacity: 0.75; }
+.rx-root .sq-tile--own { --t: #6fc3ff; } .rx-root .sq-tile--foe { --t: #ff7d5e; }
+.rx-root .sq-tile.is-down polygon { fill: #14200e; fill-opacity: 0.4; stroke-opacity: 0.25; } .rx-root .sq-tile text { fill: #f1e6c8; opacity: 0.4; }
+.rx-root .sq-light.is-lit polygon { fill-opacity: 0.6; } .rx-root .sq-light.is-target polygon { fill-opacity: 0.72; } .rx-root .sq-light.is-acting polygon { fill-opacity: 0.7; }
+.rx-root .sq-unit__shadow { background: radial-gradient(ellipse at center, rgb(4 12 2 / 0.8), rgb(4 12 2 / 0) 70%); }
+.rx-root .sq-unit__art { filter: drop-shadow(0 7px 7px rgb(4 10 2 / 0.6)); }
+
+.rx-lit { width: 100%; height: 100%; pointer-events: none; } .rx-lit polygon { stroke-width: 5; stroke-linejoin: round; animation: rxLit 1.1s ease-in-out infinite alternate; }
+.rx-lit.is-go polygon { fill: rgb(127 209 255 / 0.3); stroke: #a9deff; } .rx-lit.is-aim polygon { fill: rgb(255 96 60 / 0.32); stroke: #ffb199; } .rx-lit.is-no polygon { fill: rgb(150 30 10 / 0.5); stroke: #ff6a4d; }
+@keyframes rxLit { from { opacity: 0.55; } }
+.rx-field .sq-stage { touch-action: none; } .rx-field.is-stand .sq-stage { cursor: default; }
+.rx-one.is-held { position: relative; z-index: 60; } .rx-one.is-held .sq-unit { transition: none; filter: brightness(1.15); }
+
+/* What the plants do is no fight: they have no bars, and nothing is said while nothing happens. */
+.rx-root .is-quiet .sq-readouts .sq-unit--foe { display: none; } .rx-root .is-quiet .sq-now.is-plain { visibility: hidden; }
+
+/* In from the left, and out on the right, through where the others stood. */
+.rx-army { position: absolute; inset: 0; pointer-events: none; }
+.rx-army.is-enter { animation: rxEnter 1.35s cubic-bezier(0.25, 0.6, 0.45, 1) both; } .rx-army.is-leave { animation: rxLeave 1.5s cubic-bezier(0.55, 0.1, 0.75, 0.6) both; }
+@keyframes rxEnter { from { transform: translate(calc(var(--far) * -0.62), var(--deep)); } }
+@keyframes rxLeave { to { transform: translate(calc(var(--far) * 1.05), calc(var(--deep) * -1.6)); } }
+.rx-army:is(.is-enter, .is-leave) .sq-unit__body { animation: rxSteps 0.34s ease-in-out infinite alternate; } .rx-army:is(.is-enter, .is-leave) .rx-one:nth-child(2n) .sq-unit__body { animation-delay: -0.17s; }
+@keyframes rxSteps { from { transform: rotate(-2.5deg); } to { transform: translateY(-11px) rotate(2.5deg); } }
+.rx-foes { position: absolute; inset: 0; pointer-events: none; animation: rxAppear 0.5s both; } @keyframes rxAppear { from { opacity: 0; } }
+
+.rx-stands { position: absolute; translate: -50% -100%; max-width: none; filter: drop-shadow(0 12px 9px rgb(4 10 2 / 0.65)); animation: rxAppear 0.4s both; transition: opacity 0.5s, scale 0.5s; pointer-events: none; }
+.rx-stands.is-turned { transform: scaleX(-1); } .rx-stands.is-gone { opacity: 0; scale: 0.6; }
+.rx-stands.is-floating { animation: rxAppear 0.4s both, rxFloats 2.6s ease-in-out infinite; } @keyframes rxFloats { 50% { transform: translateY(-18px); } }
+.rx-stands.is-fire { animation: rxAppear 0.4s both, rxFire 1.7s ease-in-out infinite; } @keyframes rxFire { 50% { filter: drop-shadow(0 12px 9px rgb(4 10 2 / 0.65)) drop-shadow(0 0 26px rgb(255 150 40 / 0.75)) brightness(1.08); } }
+.rx-stands.is-open { filter: drop-shadow(0 12px 9px rgb(4 10 2 / 0.65)) drop-shadow(0 0 30px rgb(255 214 110 / 0.9)); } .rx-stands.is-pool { animation: rxAppear 0.4s both, fs-swirl 5s ease-in-out infinite; }
+.rx-stands.is-lid { animation: rxOpens 0.7s both cubic-bezier(0.3, 1.4, 0.5, 1); } @keyframes rxOpens { from { transform: none; } to { transform: translateY(-17%) rotate(-5deg); } }
+.rx-stands.is-support { animation: rxArrives 1.1s cubic-bezier(0.25, 0.6, 0.45, 1) both; } @keyframes rxArrives { from { transform: translateX(560px); opacity: 0; } }
+
+/* ── THE PATH ──────────────────────────────────────────────────────── */
+
+.rx-path { position: relative; list-style: none; margin: 0 auto; padding: 8px 14px 6px; width: min(1240px, 100%); display: flex; align-items: center; pointer-events: none; transform-origin: 50% 0; transition: transform 1s cubic-bezier(0.5, 0, 0.2, 1); }
+.rx-path::after { content: ""; position: absolute; inset: -38px -100vw; z-index: -2; background: linear-gradient(transparent, rgb(6 14 5 / 0.88) 26% 74%, transparent); opacity: 0; transition: opacity 0.9s; }
+.rx-path.is-big { transform: translateY(38cqh) scale(1.06); } .rx-path.is-big::after { opacity: 1; }
+.rx-path > li { position: relative; flex: 1 1 0; display: grid; place-items: center; min-width: 0; }
+.rx-path > li + li::before { content: ""; position: absolute; right: 50%; top: 50%; width: 100%; height: 5px; margin-top: -2.5px; background: #6b5231; box-shadow: 0 1px 3px #000; z-index: -1; } .rx-path > .is-past::before, .rx-path > .is-here::before { background: #e3bd74; }
+.rx-path { isolation: isolate; }
+.rx-path > li > span { min-width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font: 700 17px/1 "Alegreya Sans", sans-serif; color: #f3e2c0; background: #33291b; box-shadow: 0 0 0 3px #a97c45, 0 3px 7px rgb(0 0 0 / 0.75); }
+.rx-path > :is(.is-start, .is-temple, .is-rest) > span { border-radius: 9px; padding: 0 9px; height: 27px; font-size: 15px; background: #4a3218; white-space: nowrap; }
+.rx-path > .is-rest > span { background: #6a3c12; color: #ffdda3; }
+.rx-path > .is-combat > span { background: #b1200f; color: #fff; } .rx-path > .is-explore > span { background: #1a56b0; color: #fff; } .rx-path > .is-treasure > span { background: #2f7d1d; color: #fff; }
+.rx-path > .is-past > span { filter: brightness(0.72); } .rx-path > .is-later { opacity: 0.45; }
+.rx-path > .is-here > span { box-shadow: 0 0 0 3px #ffe9a8, 0 0 16px 6px rgb(255 196 80 / 0.75); transform: scale(1.16); filter: none; }
+
+.rx-head { position: absolute; left: 50%; top: 100%; translate: -50%; width: min(860px, 92cqw); display: grid; justify-items: center; gap: 2px; text-align: center; pointer-events: none; animation: rxAppear 0.4s both; }
+.rx-head > p { margin: 0; font-weight: 700; font-size: 18px; line-height: 1.2; color: #f7e8c8; text-shadow: 0 0 5px #000, 0 0 3px #000, 0 1px 2px #000; text-wrap: balance; }
+.rx-field > .sq-bars--top > div { position: relative; }
+
+/* ── WHAT IS SAID ──────────────────────────────────────────────────── */
+
+.rx-root .rx-talk, .rx-root .rx-support { position: absolute; z-index: 92; left: 50%; top: 56px; translate: -50% 0; width: min(680px, 92cqw); max-height: 78cqh; overflow: auto; display: grid; justify-items: center; gap: 7px; padding: 12px 24px 14px; text-align: center; animation: rxTalk 0.3s both; }
+@keyframes rxTalk { from { opacity: 0; transform: scale(0.92); } }
+.rx-talk p, .rx-support p { margin: 0; font-weight: 700; font-size: 20px; line-height: 1.22; color: #f3dcb0; text-wrap: balance; } .rx-root .rx-talk p.is-large { font-size: 26px; color: #fff3d8; } .rx-root .rx-talk p.is-note { font-size: 17px; }
+.rx-talk .ad-loot { --thing: 84px; } .rx-talk .ad-loot.has-words > li { font-size: 20px; color: #fff3d8; } .rx-talk .ad-loot.is-many { --thing: 60px; }
+.rx-talk nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 4px; }
+.rx-root .rx-talk.is-brief { width: auto; min-width: 320px; pointer-events: none; }
+.rx-root .rx-talk.is-rest { width: min(760px, 94cqw); }
+.rx-root .rx-support { left: auto; right: 3cqw; top: 62px; translate: none; width: min(600px, 92cqw); animation-delay: 0.8s; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 8px 18px 12px; text-align: left; justify-items: start; } .rx-support > p { grid-column: 1; font-size: 18px; text-wrap: pretty; }
+.rx-support__gift { grid-area: 1 / 2 / span 2; align-self: center; } .rx-support__gift > *, .rx-got > * { width: 66px; height: 66px; object-fit: contain; filter: drop-shadow(2px 4px 3px rgb(0 0 0 / 0.7)); } .rx-got > * { width: 96px; height: 96px; }
+.rx-root .rx-choice.kt-plaque { flex-direction: column; gap: 4px; width: 116px; min-height: 0; padding: 6px 4px 8px; } .rx-choice > img { height: 62px; max-width: 92px; object-fit: contain; } .rx-choice > b { font-size: 16px; white-space: normal; line-height: 1.05; }
+.rx-swap { display: grid; grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; } .rx-swap > i { height: 26px; background: #ffd98f; clip-path: polygon(0 32%, 62% 32%, 62% 0, 100% 50%, 62% 100%, 62% 68%, 0 68%); }
+.rx-offer { display: grid; justify-items: center; gap: 5px; padding: 10px 6px; border-radius: 12px; background: rgb(0 0 0 / 0.34); box-shadow: inset 0 0 0 1px rgb(190 146 86 / 0.45); } .rx-offer > img { height: 96px; max-width: 100%; object-fit: contain; filter: drop-shadow(3px 5px 4px rgb(0 0 0 / 0.7)); } .rx-offer > b { font-size: 23px; line-height: 1.05; color: #fff3d8; } .rx-offer > small { font-weight: 700; color: #dcc295; }
+.rx-said { position: absolute; z-index: 96; left: 50%; bottom: 132px; translate: -50%; margin: 0; padding: 8px 20px; border-radius: 99px; font-weight: 700; font-size: 20px; color: #fff3d8; background: rgb(20 32 14 / 0.94); box-shadow: 0 0 0 2px #a97c45, 0 6px 16px rgb(0 0 0 / 0.6); animation: rxTalk 0.25s both; text-align: center; }
+:is(.rx-tamed, .rx-taming > li) { display: flex; align-items: center; gap: 14px; text-align: left; } :is(.rx-tamed, .rx-taming > li) > img { width: 92px; height: 92px; object-fit: contain; } :is(.rx-tamed, .rx-taming > li) > span { display: grid; gap: 3px; } :is(.rx-tamed, .rx-taming) i { width: min(300px, 52vw); height: 18px; border-radius: 7px; border: 2px solid #a97c45; background: #16110a; overflow: hidden; } :is(.rx-tamed, .rx-taming) u { display: block; height: 100%; width: var(--to); background: linear-gradient(#b5e56a, #5f9d23); animation: rxTames 1.2s 0.5s both ease-out; } @keyframes rxTames { from { width: var(--from); } }
+
+/* ── CARDS ─────────────────────────────────────────────────────────── */
+
+.rx-cards { position: absolute; z-index: 92; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; perspective: 1400px; background: radial-gradient(ellipse at center, rgb(4 12 4 / 0.72), rgb(4 12 4 / 0.25) 75%); animation: rxAppear 0.4s both; }
+.rx-cards > p { margin: 0; min-height: 1.3em; font-weight: 700; font-size: 26px; color: #fff3d8; text-shadow: 0 0 6px #000, 0 1px 3px #000; } .rx-cards > nav { min-height: 70px; } .rx-cards > div { display: flex; gap: min(34px, 3cqw); }
+/* Anything see-through would press it flat, and then its back shows through. */
+.rx-root .rx-card:disabled { opacity: 1; cursor: default; }
+.rx-card { position: relative; width: min(236px, 29cqw, 38cqh); aspect-ratio: 544 / 760; padding: 0; border: 0; background: none; transform-style: preserve-3d; animation: rxDealt 0.75s calc(var(--i) * 0.13s) both cubic-bezier(0.2, 0.75, 0.3, 1); }
+@keyframes rxDealt { from { transform: translate(calc(var(--from) - var(--to) * 250px), var(--low)) rotate(calc(160deg + var(--to) * 40deg)) scale(0.12); } }
+.rx-card > span { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1); } .rx-card.is-turned > span { transform: rotateY(180deg); }
+.rx-card img:not(.ad-loot img), .rx-card > span > b { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 12px; }
+.rx-card > span > img { width: 100%; height: 100%; filter: drop-shadow(0 12px 14px rgb(0 0 0 / 0.65)); }
+.rx-card > span > b { transform: rotateY(180deg); display: grid; place-items: center; padding: 10px; border: 9px solid #8d7135; background: radial-gradient(ellipse at 50% 40%, #35491f, #141b0c 75%); box-shadow: 0 12px 22px rgb(0 0 0 / 0.65), 0 0 34px rgb(255 206 100 / 0.45); --thing: 104px; } .rx-card em { font: 34px/1 "Modern Antiqua", serif; color: #cbb996; }
+.rx-card .ad-loot { flex-direction: column; } .rx-card .ad-loot.has-words > li { font-size: 21px; color: #fff3d8; }
+@media (hover: hover) { .rx-card:not(:disabled):hover > span { transform: translateY(-14px); filter: brightness(1.12); } }
+/* Those you leave burn away, from below. */
+.rx-card.is-burnt > span { animation: rxBurns 1.15s both ease-in; } @keyframes rxBurns { 0% { mask: linear-gradient(#000 100%, transparent 130%); filter: none; } 30% { filter: sepia(1) saturate(5) hue-rotate(-22deg) brightness(1.5); } 100% { mask: linear-gradient(#000 -40%, transparent -5%); filter: sepia(1) saturate(7) hue-rotate(-30deg) brightness(0.5); transform: translateY(-22px) scale(0.95); } }
+
+/* ── THE BAR BELOW ─────────────────────────────────────────────────── */
+
+.rx-dock { padding: 0 16px 12px; min-height: 104px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(200px, 1.2fr); align-items: end; gap: 14px; } .rx-dock > * { pointer-events: auto; }
+.rx-dock__middle { align-self: center; text-align: center; pointer-events: none; } .rx-dock__middle p { margin: 0; font-weight: 700; font-size: 19px; line-height: 1.15; color: #fff3d8; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 2px #000; text-wrap: balance; }
+.rx-dock__go { justify-self: end; display: flex; gap: 10px; } .rx-root .rx-dock__go .is-main { min-width: 230px; min-height: 86px; } .rx-fight { animation: rxCalls 1.6s ease-in-out infinite; } @keyframes rxCalls { 50% { filter: brightness(1.25) drop-shadow(0 0 14px rgb(255 90 40 / 0.8)); } }
+.rx-own { position: relative; display: flex; align-items: end; gap: 10px; } .rx-own > div { display: grid; gap: 5px; min-width: 0; }
+.rx-own button { border: 0; background: none; padding: 0; } .rx-own__face { flex: none; width: 74px; height: 74px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px #a97c45, 0 4px 9px rgb(0 0 0 / 0.7); background: radial-gradient(#5f7f3b, #1c2a12) !important; } .rx-own__face > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.rx-own__loot .ad-loot { --thing: 30px; justify-content: flex-start; flex-wrap: nowrap; overflow: hidden; gap: 4px 12px; padding: 2px 8px 5px 2px; }
+.rx-own__things { display: flex; gap: 7px; } .rx-own__things > button { position: relative; width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; background: rgb(20 28 14 / 0.88) !important; box-shadow: 0 0 0 2px #7b6137, 0 3px 8px rgb(0 0 0 / 0.6); } .rx-own__things > button > :is(img, svg) { width: 44px; height: 44px; object-fit: contain; } .rx-own__things b { position: absolute; right: 3px; bottom: 0; font-size: 17px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.rx-own__things > .is-ready { box-shadow: 0 0 0 3px #ffd98f, 0 0 14px 3px rgb(255 190 80 / 0.65); } .rx-own__things > .is-on { box-shadow: 0 0 0 4px #9fe05a, 0 0 18px 5px rgb(150 230 80 / 0.7); } .rx-own__things > .is-curse { box-shadow: 0 0 0 3px #e0452a; } .rx-own__things > .is-curse > img { filter: hue-rotate(-50deg) saturate(2) brightness(0.8); }
+.rx-root .rx-own__says { position: absolute; left: 0; bottom: calc(100% + 12px); width: min(440px, 88vw); display: grid; gap: 8px; justify-items: start; z-index: 5; max-height: 60cqh; overflow: auto; } .rx-own__says p { margin: 0; font-size: 18px; } .rx-own__says .ad-loot { --thing: 50px; justify-content: flex-start; }
+.rx-tools { position: absolute; z-index: 93; right: 14px; top: 62px; display: flex; gap: 8px; }
+
+/* ── AT THE WATER ──────────────────────────────────────────────────── */
+
+.rx-water { position: absolute; z-index: 94; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgb(18 60 58 / 0.93), rgb(4 16 18 / 0.98)); animation: rxAppear 0.4s both; }
+
+/* ── THE END OF A RUN ──────────────────────────────────────────────── */
+
+.rx-end { position: fixed; inset: 0; z-index: 70; display: grid; justify-items: center; align-content: center; gap: 12px; padding: 14px; overflow: auto; background: radial-gradient(ellipse at 50% 26%, #16240f, #030503 62%); animation: rxAppear 0.9s both; } .rx-end.is-lost { background: radial-gradient(ellipse at 50% 26%, #260c08, #020202 58%); }
+.rx-end__hero { height: min(330px, 36vh); object-fit: contain; animation: rxToMiddle 1.1s both cubic-bezier(0.3, 0.6, 0.3, 1); filter: drop-shadow(0 16px 14px #000); } .rx-end.is-lost .rx-end__hero { filter: grayscale(0.65) brightness(0.7) drop-shadow(0 16px 14px #000); } @keyframes rxToMiddle { from { transform: translateX(-26vw); } }
+.rx-end > .kt-panel { width: min(720px, 94vw); display: grid; gap: 10px; justify-items: center; text-align: center; animation: rxTalk 0.4s 0.8s both; } .rx-end p { margin: 0; font-weight: 700; font-size: 20px; } .rx-end__level { color: #ffe08a; } .rx-end > nav { animation: rxTalk 0.4s 1.2s both; }
+
+/* ── PAGES ─────────────────────────────────────────────────────────── */
+
+.rx-page { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: linear-gradient(rgb(6 14 6 / 0.55), rgb(6 14 6 / 0.82)), url(/images/adventure/world/fight-a.webp) center / cover; }
+.rx-page > header { display: grid; justify-items: center; gap: 4px; padding: 16px 16px 8px; text-align: center; } .rx-page > header > p { margin: 0; font-weight: 700; font-size: 19px; color: #f3dcb0; text-shadow: 0 1px 3px #000; }
+.rx-page > main { overflow: hidden auto; padding: 8px 18px; display: grid; align-content: safe center; justify-items: center; } .rx-page > footer { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 14px; padding: 10px 16px 18px; } .rx-root .rx-page > footer .is-main { min-width: 240px; min-height: 78px; }
+.rx-lobby nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; } .rx-lobby nav > button { padding: 7px 15px; border-radius: 99px; border: 0; font-weight: 700; color: #e6cf9f; background: rgb(20 30 14 / 0.8); box-shadow: inset 0 0 0 1px #7b6137; } .rx-lobby nav > [aria-pressed=true] { background: #a97c45; color: #1d1208; }
+.rx-lobby main > .kt-panel, .rx-over main > .kt-panel { width: min(980px, 96vw); max-height: 100%; overflow: auto; } .rx-lobby main p { margin: 0; }
+.rx-heroes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: 10px 26px; } .rx-heroes > li { display: grid; justify-items: center; gap: 2px; width: min(200px, 28vw); text-align: center; } .rx-heroes img { height: min(310px, 40vh); max-width: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 12px 9px rgb(0 0 0 / 0.7)); } .rx-heroes b { font: 24px/1.1 "Modern Antiqua", serif; color: #ffe2ae; } .rx-heroes small { font-weight: 700; color: #dcc295; } .rx-heroes em { font-style: normal; font-weight: 700; color: #ffb09a; }
+.rx-heroes > .is-later img { filter: brightness(0.32) saturate(0.4); height: min(250px, 32vh); } .rx-heroes > .is-later b { color: #9d9179; } .rx-heroes > .is-out img { filter: grayscale(0.8) brightness(0.5); }
+.rx-rows, .rx-taming { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .rx-rows > li { display: grid; grid-template-columns: 64px minmax(150px, 1fr) auto minmax(0, 2fr); align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; background: rgb(0 0 0 / 0.3); } .rx-rows img:not(.ad-loot img) { height: 64px; max-width: 64px; object-fit: contain; } .rx-rows span { display: grid; } .rx-rows b { font-size: 20px; } .rx-rows .ad-loot { --thing: 34px; justify-content: flex-start; } .rx-past h2 { font: 24px/1.2 "Modern Antiqua", serif; margin: 6px 0; color: #ffe2ae; }
+
+/* The grids of the Squad Battler, on moss. */
+.rx-armies > main { grid-template: "grids about" auto "bench about" auto / minmax(0, 1fr) auto; align-content: start; justify-items: stretch; gap: 14px 18px; } .rx-armies__grids { grid-area: grids; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 30px; } .rx-armies__grids > section { flex: 1 1 420px; max-width: 640px; } .rx-armies h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font: 26px/1.1 "Modern Antiqua", serif; color: #ffe2ae; } .rx-armies h2 > img { height: 46px; } .rx-armies h2 > small { font: 700 17px/1 "Alegreya Sans", sans-serif; color: #dcc295; }
+.rx-armies .sq-slab--own:not(.has-unit) { background: rgb(214 232 176 / 0.16); border-color: rgb(190 220 150 / 0.6); color: #dfe9c4; } .rx-armies .sq-grid__columns { color: #d9e6bd; } .rx-armies__grids > .is-locked { opacity: 0.55; pointer-events: none; }
+.rx-bench { grid-area: bench; padding: 8px 12px 12px; border-radius: 14px; background: rgb(8 16 6 / 0.6); min-height: 128px; } .rx-bench > div { display: flex; flex-wrap: wrap; gap: 8px; } .rx-bench .sq-pet { width: 118px; } .rx-about { grid-area: about; width: 370px; max-height: 66vh; overflow: auto; } .rx-about .sq-panel { width: 100%; }
+.rx-biomes > main { grid-template-columns: auto minmax(0, 760px); align-items: center; justify-content: center; gap: 26px; } .rx-waiting { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 130px; } .rx-waiting button { display: grid; justify-items: center; width: 140px; padding: 8px; border-radius: 14px; border: 0; background: rgb(8 16 6 / 0.6); color: #f3dcb0; } .rx-waiting .is-on { box-shadow: 0 0 0 3px #ffd98f, 0 0 16px rgb(255 190 80 / 0.6); } .rx-waiting img { height: 130px; object-fit: contain; }
+.rx-biome { position: relative; width: 100%; min-height: min(430px, 52vh); border-radius: 18px; background: center / cover; box-shadow: 0 0 0 5px #8d6a35, 0 14px 34px rgb(0 0 0 / 0.6); overflow: hidden; } .rx-biome > button { position: absolute; inset: 0; width: 100%; display: grid; align-content: start; justify-items: center; padding: 18px; border: 0; background: linear-gradient(rgb(4 12 4 / 0.55), transparent 50%); color: #f7e8c8; } .rx-biome > button:disabled { opacity: 1 !important; cursor: default !important; } .rx-biome p { margin: 0; font-weight: 700; text-shadow: 0 0 5px #000, 0 1px 2px #000; }
+.rx-biome > ul { position: absolute; inset: auto 0 12px; list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 26px; pointer-events: none; } .rx-biome li > button { border: 0; padding: 0; background: none; pointer-events: auto; } .rx-biome li img { height: min(250px, 30vh); filter: drop-shadow(0 12px 9px rgb(0 0 0 / 0.7)); animation: rxTalk 0.3s both; }
+
+/* What is said lies over the other side of the field, so that yours stay in view. Upright there is room above them. */
+@media (min-aspect-ratio: 11/10) { .rx-root .rx-talk, .rx-root .rx-talk.is-rest { left: 71cqw; width: min(600px, 48cqw); } .rx-root .rx-talk.is-brief { left: 50%; width: auto; } }
+
+/* ── SMALLER SCREENS ───────────────────────────────────────────────── */
+
+@media (max-width: 1199px), (max-height: 639px) {
+  .rx-path { padding: 5px 8px 4px; } .rx-path > li > span { min-width: 25px; height: 25px; font-size: 14px; box-shadow: 0 0 0 2px #a97c45, 0 2px 5px rgb(0 0 0 / 0.75); } .rx-path > :is(.is-start, .is-temple, .is-rest) > span { height: 21px; padding: 0 5px; font-size: 12px; }
+  .rx-head > p { font-size: 15px; } .rx-tools { top: 44px; right: 8px; } .rx-dock { min-height: 58px; padding: 0 10px 8px; gap: 8px; } .rx-root .rx-dock__go .is-main { min-width: 130px; min-height: 58px; } .rx-dock__middle p { font-size: 15px; }
+  .rx-own__face { width: 48px; height: 48px; } .rx-own__things > button { width: 44px; height: 44px; } .rx-own__things > button > :is(img, svg) { width: 34px; height: 34px; } .rx-own__loot .ad-loot { --thing: 22px; }
+  .rx-talk p, .rx-support p { font-size: 17px; } .rx-root .rx-talk p.is-large { font-size: 20px; } .rx-root .rx-talk { top: 38px; gap: 5px; padding: 8px 14px 10px; } .rx-card > span > b { --thing: 62px; border-width: 6px; } .rx-card .ad-loot.has-words > li { font-size: 15px; } .rx-cards > p { font-size: 20px; } .rx-said { bottom: 88px; font-size: 16px; }
+  .rx-armies > main { grid-template: "grids" auto "bench" auto / minmax(0, 1fr); } .rx-page > header > p { font-size: 16px; } .rx-root .rx-page > footer .is-main { min-width: 150px; min-height: 58px; }
+  .rx-rows > li { grid-template-columns: 48px minmax(0, 1fr); } .rx-rows .ad-loot { grid-column: 1 / -1; }
+}
+/* Without room on both sides the path must not grow, or its ends are cut off. */
+@media (max-width: 1339px) { .rx-path.is-big { transform: translateY(38cqh); } }
+/* A phone on its side: all five beside each other, and room for them. */
+@media (max-height: 520px) { .rx-heroes { flex-wrap: nowrap; gap: 6px; } .rx-heroes > li { width: 18vw; } .rx-root .rx-heroes img { height: 32vh; } .rx-root .rx-heroes > .is-later img { height: 26vh; } .rx-root .rx-page > footer { padding: 2px 10px 6px; } .rx-root .rx-page > footer .is-main { min-height: 48px; } .rx-page > main { padding: 2px 12px; } .rx-lobby nav { margin-top: 2px; } .rx-lobby nav > button { padding: 4px 12px; }
+  .rx-page > header { padding: 6px 12px 2px; } .rx-armies__grids { gap: 4px 14px; } .rx-armies__grids > section { flex: 1 1 290px; } .rx-armies h2 { margin-bottom: 2px; font-size: 19px; } .rx-armies h2 > img { height: 26px; } .rx-armies h2 > small { font-size: 15px; } .rx-bench .sq-pet { width: 92px; }
+  .rx-waiting { gap: 6px; } .rx-waiting button { width: 104px; padding: 4px; } .rx-waiting img { height: 68px; } .rx-biome { min-height: 56vh; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* Under whoever comes along, and beside the button. */
+  .rx-root .rx-support { top: auto; bottom: 8px; right: 178px; width: min(340px, 42cqw); padding: 4px 12px 8px; gap: 0 10px; } .rx-support > p { font-size: 15px; line-height: 1.12; } .rx-support__gift > * { width: 46px; height: 46px; }
+  /* All of it in sight without scrolling, between your army and the button that goes back. */
+  .rx-root .rx-talk, .rx-root .rx-talk.is-rest { left: 69.5cqw; width: 48cqw; max-height: 88cqh; gap: 3px; padding: 4px 10px 6px; } .rx-talk p { font-size: 15.500px; line-height: 1.14; } .rx-root .rx-talk p.is-large { font-size: 17px; } .rx-root .rx-talk p.is-note { font-size: 14px; }
+  .rx-talk .ad-loot { --thing: 58px; } .rx-talk .ad-loot.is-many { --thing: 42px; } .rx-talk .ad-loot.has-words > li { font-size: 16px; } .rx-got > * { width: 64px; height: 64px; }
+  .rx-offer { padding: 4px; gap: 1px; } .rx-offer > img { height: 58px; } .rx-offer > b { font-size: 17px; } .rx-offer > small { font-size: 13px; }
+  .rx-end { grid-template-columns: auto minmax(0, 500px); grid-template-rows: auto auto auto; justify-content: center; gap: 6px 26px; padding: 8px 14px; } .rx-end__hero { grid-row: 1 / -1; align-self: center; height: 84vh; max-width: 34vw; } .rx-end > .kt-panel { width: 100%; gap: 4px; padding: 6px 10px; } .rx-end p { font-size: 16px; line-height: 1.15; } .rx-end .ad-loot { --thing: 44px; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .rx-path > .is-later { display: none; } .rx-root .rx-support { right: 4vw; top: 16cqh; } .rx-biomes > main { grid-template-columns: minmax(0, 1fr); } .rx-biome { width: 92vw; } .rx-waiting { display: flex; }
+  .rx-dock { grid-template: "middle middle" auto "own go" auto / minmax(0, 1fr) auto; min-height: 150px; align-content: end; } .rx-own { grid-area: own; } .rx-dock__middle { grid-area: middle; } .rx-dock__go { grid-area: go; } .rx-bench .sq-pet { width: 98px; } .rx-heroes { gap: 14px 8px; } .rx-heroes > li { width: 29vw; } .rx-root .rx-heroes img { height: 21vh; } .rx-root .rx-heroes > .is-later img { height: 17vh; }
+}
+@media (prefers-reduced-motion: reduce) { .rx-army.is-enter, .rx-army.is-leave { animation-duration: 0.01s !important; } }

@@ -70,7 +70,7 @@ export function UnitInfo({ unit, guards = [], ground = null }) {
           )}
         </section>
 
-        {def.decoy ? <section><h3>Decoy</h3><p>Covers whoever stands in front of or behind it, but takes no turns. A squad with nothing else standing has lost.</p></section> : <section>
+        {def.special?.none && !def.decoy ? null : def.decoy ? <section><h3>Decoy</h3><p>Covers whoever stands in front of or behind it, but takes no turns. A squad with nothing else standing has lost.</p></section> : <section>
           <h3>Special</h3>
           <p className="sq-special"><strong>{move.name}</strong>{powerText(move) && <span>{powerText(move)}</span>}</p>
           <div className="sq-move__chips">

@@ -24,7 +24,7 @@
  *     trader   { step }                       he comes up, large, and gives you something. What he offers is a question
  *     whirl    { tokens, slots }              the wind goes through the three, and those that are done turn over
  *     milk     { n }                          a bottle is emptied, and a Heart comes back
- *     pond     { beat }                       the water stirs, more and more, and a fish jumps out of it
+ *     pond     { beat }                       a whirl in the water, bubbles rise from it, and a fish jumps out
  *     cast     { beat }                       both sides roll, see casting.js
  *     landed   { beat }                       it is yours, or it got away. It waits if you could try that cast again
  *     clear    { how, exp }                   nothing new in this zone, or nothing left
@@ -45,12 +45,12 @@ import { BLOWS, KINDS, SECONDS, TEMPLE, choices } from '../rules/run.js';
 import { castPlan } from './casting.js';
 import { ASK_PICTURES, findPicture } from './props.js';
 import { scenesFor } from './scenes.js';
-import { listOf, sexWheel, threeOf, wheelOf, WHAT } from './wheels.js';
+import { growWheel, listOf, rodWheel, sexWheel, threeOf, wheelOf, WHAT } from './wheels.js';
 import { bushes, happening, isAfter, saysOf, shortName, titleOfAsk, titleOfFind } from './words.js';
 
 export const TIMES = {
   roulette: 2900, support: 5000, potion: 4600, prize: 4200, mini: 900, harm: 1500, gain: 1500, note: 1700, banner: 1700, affix: 2400, bush: 2800, sheet: 2100, chest: 2700, won: 900,
-  clash: 1300, whirl: 4000, milk: 3400, trader: 1500, pond: 4800, nextPond: 3600, landed: 1700, sex: 3000, clear: 1600, out: 1100, paths: 2800, walk: 1500, dive: 1000, back: 600, defeated: 3400,
+  clash: 1300, whirl: 4000, milk: 3400, trader: 1500, pond: 4400, nextPond: 3600, landed: 1700, sex: 3000, rod: 3200, grow: 2700, clear: 1600, out: 1100, paths: 2800, walk: 1500, dive: 1000, back: 600, defeated: 3400,
 };
 /** The three giant tokens take a little longer on level 4, and longest on level 5 (the friend, 29 December 2026). */
 export const threeMs = (level) => ({ 4: 4200, 5: 5600 }[level] ?? 3000);
@@ -64,7 +64,7 @@ export const isBlow = (choice) => BLOWS.includes(choice);
 export const AGAIN = ['reroll', 'sacrifice', ...SECONDS];
 
 /** The questions that are asked at the water. */
-export const AT_WATER = ['lure', 'catch', 'call_fish'];
+export const AT_WATER = ['lure', 'catch', 'call_fish', 'rod'];
 export const isFishing = (run, moment) => (moment ? Boolean(moment.isFishing) : AT_WATER.includes(run?.ask?.kind));
 /** These have a page of their own, and no treasure map under them. */
 const OWN_PAGE = [...AT_WATER, 'pick_treasure', 'conceal', 'where', 'opponent'];
@@ -135,7 +135,7 @@ export function showFor(choice, beats, before, next, random = Math.random) {
   const say = (line) => { if (line && !isOpen().lines.includes(line)) page.lines.push(line); };
   /** A line on what lies open, and words of their own if nothing does. */
   const tell = (line) => { if (page) say(line); else if (line) add('note', { text: line }); };
-  const leaveFight = () => { if (!isFighting) return; isFighting = false; add('back', { commit: true }); };
+  const leaveFight = () => { if (!isFighting) return; isFighting = false; add('back', next.end === 'lost' ? {} : { commit: true }); };
   const goOut = () => { if (wide) return; wide = true; add('out'); };
 
   if (isFighting) {
@@ -156,6 +156,9 @@ export function showFor(choice, beats, before, next, random = Math.random) {
 
   /** After a fight only what it was good for is left to show. */
   const after = isBlow(choice) ? beats.filter((beat) => isAfter(beat) && beat.type !== 'lose') : beats;
+  /** How the rods are at this moment, and which fish was caught last. */
+  let rods = before.fishing?.rods ?? [];
+  let caughtFish = before.ask?.fish ?? null;
   /** The danger of the zone has had its name up, and has come once. */
   let dangers = 0;
   let seen = before.seen;
@@ -217,10 +220,17 @@ export function showFor(choice, beats, before, next, random = Math.random) {
     } else if (type === 'cast') {
       add('cast', { beat, isFishing: true, text: happening(beat) }, castPlan(beat).ms);
       const again = beat.end === 'escaped' ? choices(next).filter((one) => AGAIN.includes(one)) : [];
+      caughtFish = beat.fish;
       if (beat.end) add('landed', { beat, isFishing: true, text: happening(beat), ...(again.length ? { waits: true, again } : {}) }, again.length ? 0 : TIMES.landed);
     } else if (type === 'sex') {
       wheel = sexWheel(beat, random);
       add('roulette', { wheel, isFishing: true }, TIMES.sex);
+    } else if (type === 'rod') {
+      wheel = beat.why === 'new' ? rodWheel(beat, rods, caughtFish) : null;
+      if (wheel) add('roulette', { wheel, isFishing: true }, TIMES.rod);
+      wheel = growWheel(beat);
+      add('roulette', { wheel, isFishing: true }, TIMES.grow);
+      rods = rods.map((sides, i) => (i === beat.rod ? sides + beat.by : sides));
     } else if (type === 'fished') {
       open('sheet', { title: 'Back on land', picture: ASK_PICTURES.fishing, intro: happening(beat), loot: Object.entries(beat.got).map(([item, n]) => ({ item, n })) });
     } else if (type === 'instead') {
@@ -246,7 +256,7 @@ export function showFor(choice, beats, before, next, random = Math.random) {
     } else if (type === 'loot') {
       follow(now, beat);
       // A fish goes to the others in the bottom left, and is told of with all of them at the end.
-      if (beat.quiet) { add('mini', { wheel: { rows: [{ tokens: [{ art: ['item', beat.item.slice(0, -2)] }], pick: 0 }] }, isFishing: true }); continue; }
+      if (beat.quiet) { add('mini', { wheel: { rows: [{ tokens: [{ art: ['item', beat.item.replace(/_[mf]$/, '')] }], pick: 0 }] }, isFishing: true }); continue; }
       const { loot } = isOpen();
       const had = loot.find(({ item }) => item === beat.item);
       if (had) had.n += beat.n; else loot.push({ item: beat.item, n: beat.n });

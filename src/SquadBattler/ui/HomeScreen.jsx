@@ -3,6 +3,7 @@
 import { unitDef } from '../rules/simulate.js';
 import { isOver, nextChallenge, scoreOf } from '../rules/league.js';
 import { VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
+import { HERO_IDS } from '../data/heroes.js';
 import { PETS, SUGGESTED } from '../data/pets.js';
 import { LORDS, LORD_TEAMS, recordOf } from '../data/lords.js';
 import { scoreOfEntry } from '../codex/entries.js';
@@ -91,7 +92,7 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
         </Tile>
         <Tile page="units" onGo={onGo} title="Unit guide">
           <Faces cells={GUIDE} side={0} />
-          <span>{Object.keys(PETS).length} farm pets, {WILD_IDS.length} Kongan ones and {VARIANT_IDS.length} variants</span>
+          <span>{Object.keys(PETS).length} farm pets, {WILD_IDS.length} Kongan ones, {VARIANT_IDS.length} variants and {HERO_IDS.length} Little Guys</span>
         </Tile>
       </div>
     </main>

@@ -9,11 +9,11 @@
  *   amountAt(item, l)    how many there are on average on such a level
  */
 
-/** Of ten traders, so many are of this kind. `more` is by how many levels what he gives is better than what he takes, and `art` his picture. */
+/** Of ten traders, so many are of this kind. `more` is by how many levels what he gives is better than what he takes, and `art` his picture: always the same man (the owner, 29 December 2026). */
 export const TRADERS = {
   basic: { name: 'Trader', of: 6, more: 0.5, says: 'He offers a fair price.', art: 'trader' },
-  advanced: { name: 'Skilled Trader', of: 3, more: 1, says: 'He offers a good price.', art: 'trader_advanced' },
-  rare: { name: 'Rare Trader', of: 1, more: 1.5, says: 'He offers a price you seldom see.', art: 'trader_rare' },
+  advanced: { name: 'Skilled Trader', of: 3, more: 1, says: 'He offers a good price.', art: 'trader' },
+  rare: { name: 'Rare Trader', of: 1, more: 1.5, says: 'He offers a price you seldom see.', art: 'trader' },
 };
 export const TRADER_DIE = 10;
 export const traderOf = (value) => { let left = value; return Object.keys(TRADERS).find((id) => { left -= TRADERS[id].of; return left <= 0; }); };

@@ -101,7 +101,7 @@ const Face = memo(function Face({ def, side, state }) {
 
 const sameSide = (a, b) => a.name === b.name && a.units.every((unit, i) => {
   const other = b.units[i];
-  return unit.hp === other.hp && unit.alive === other.alive && unit.away === other.away && unit.status.simian === other.status.simian && unit.acted === other.acted && (unit.uid === a.actor) === (other.uid === b.actor);
+  return unit.hp === other.hp && unit.alive === other.alive && unit.away === other.away && unit.status.simian === other.status.simian && unit.status.risen === other.status.risen && unit.acted === other.acted && (unit.uid === a.actor) === (other.uid === b.actor);
 });
 
 /** One side's name, its health added up, and who has yet to act this round. Drawn again only when one of those changes. */
@@ -155,11 +155,12 @@ export function TopBar({ beat, sides, names }) {
 
 const LINES = {
   round: ({ round, stagnation }) => (stagnation?.level === 1 ? 'Stagnation begins' : stagnation?.level ? `Stagnation ${stagnation.level}` : `Round ${round}`),
-  stunned: (beat) => (beat.petrified ? 'Turned to stone, and loses its turn' : beat.frozen ? 'Frozen solid, and loses its turn' : beat.shunted ? 'Shunted: no special, and half its charge is gone' : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
+  stunned: (beat) => (beat.bribed ? 'Counts its coins, and skips its turn' : beat.petrified ? 'Turned to stone, and loses its turn' : beat.frozen ? 'Frozen solid, and loses its turn' : beat.shunted ? 'Shunted: no special, and half its charge is gone' : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
   fit: () => 'Nobody there! It throws a fit',
   surrender: () => 'Nobody left to knight. It surrenders',
   storm: ({ full }) => (full ? 'The storm strikes everywhere' : 'The storm strikes'),
   roundEnd: () => 'End of the round',
+  calm: () => '',
   end: (beat) => (beat.winner === 0 ? 'Your squad wins!' : 'Your squad is down'),
 };
 /** How many lives whoever just got away has left. */
@@ -303,7 +304,7 @@ export function Dock({ beat, byUid, play, logOpen, onLog, onLeave, touch }) {
       <div className="sq-pill sq-pill--right">
         {touch && <FullScreenButton className="sq-ctl" inFight />}
         <button type="button" className={`sq-ctl ${logOpen ? 'is-on' : ''}`} aria-pressed={logOpen} title="Everything so far. Pauses the fight" onClick={onLog}>Log</button>
-        <button type="button" className="sq-ctl" onClick={onLeave}>Leave</button>
+        {onLeave && <button type="button" className="sq-ctl" onClick={onLeave}>Leave</button>}
       </div>
     </div>
   );

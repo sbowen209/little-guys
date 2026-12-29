@@ -16,8 +16,14 @@ export const FIRE = { edge: '#7a1a03', outer: '#f4511e', inner: '#ffc93c', core:
 export const LIGHT = { warm: { glow: '#facc15', body: '#fde047', core: '#fffbe6' }, cold: { glow: '#7c5cff', body: '#8fd8ff', core: '#ffffff' } };
 /** One kind of venom. */
 export const VENOM = { edge: '#23400c', dark: '#5b9a1d', body: '#8fd42f', light: '#dcf98a' };
+/** Toxic, in the Redux: the same, and purple. */
+export const TOXIN = { edge: '#2b0a4e', dark: '#7e22ce', body: '#b04ff7', light: '#f0d6ff' };
 /** What a Super Simian burns with. */
 export const KI = { edge: '#8a4b00', outer: '#ffb300', inner: '#ffe259', core: '#fffbe0' };
+/** What Shiva burns with when she comes back transformed. */
+export const WRATH = { edge: '#5c0610', outer: '#e11d2e', inner: '#ff8a5c', core: '#ffe9dc' };
+/** One kind of wind, with dust in it. */
+export const WIND = { edge: '#1e3a5f', dark: '#7fb2dd', body: '#c4e2f8', light: '#f4fbff', dust: '#d9b77a' };
 /** Every colour of a party. */
 export const PARTY = ['#f472b6', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa'];
 /** Bricks for Block. */

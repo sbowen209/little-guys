@@ -1,0 +1,42 @@
+/** Three cards fly out of the chest, face down. The one you turn over is yours, and the others burn away (the friend). */
+import { useEffect, useState } from 'react';
+import { Found } from '../../Adventure/ui/Show.jsx';
+import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
+import { useScreen } from '../../Adventure/ui/kit/screen.js';
+import { thing } from './looks.js';
+import { linesOf } from './words.js';
+
+/** After the last one is turned over: long enough to read it. */
+const READS = 1500;
+
+export default function Cards({ run, arena, onCard, onLeave }) {
+  const { here } = run;
+  const { isNarrow, isLow } = useScreen();
+  const isOver = here.stage === 'done';
+  const [isRead, setRead] = useState(false);
+  useEffect(() => {
+    if (!isOver) return undefined;
+    const timer = setTimeout(() => setRead(true), READS);
+    return () => clearTimeout(timer);
+  }, [isOver]);
+  const size = isNarrow || isLow ? 22 : 30;
+  if (here.isEmpty) return <Panel className="rx-talk"><Carved as="h2" size={size * 1.3} tone="red">Empty</Carved>{linesOf(run).map((line) => <p key={line}>{line}</p>)}<nav><Plaque color="green" size={size} autoFocus onClick={onLeave}>Go on</Plaque></nav></Panel>;
+  const left = here.picks - here.taken.length;
+  const from = arena.unit({ side: 1, cell: 5 });
+  return (
+    <div className={`rx-cards ${isOver ? 'is-over' : ''}`} style={{ '--from': `${from.x * arena.scale - window.innerWidth / 2}px`, '--low': `${from.y * arena.scale - window.innerHeight / 2}px` }}>
+      <p>{isOver ? '' : here.picks === 1 ? 'Turn over one card.' : left === 1 ? 'Turn over one more.' : here.picks === 3 ? 'The coin: all three are yours.' : `The blessing: turn over ${left} cards.`}</p>
+      <div>
+        {here.cards.map((_, at) => {
+          const taken = here.taken.find((one) => one.at === at);
+          return (
+            <button key={at} type="button" className={`rx-card ${taken ? 'is-turned' : ''} ${isOver && !taken ? 'is-burnt' : ''}`} style={{ '--i': at, '--to': at - 1 }} disabled={Boolean(taken) || isOver} aria-label={taken ? 'Your treasure' : `Card ${at + 1}, face down`} onClick={() => onCard(at)}>
+              <span><img src={thing('card')} alt="" draggable="false" /><b>{taken && (taken.loot.length ? <Found loot={taken.loot} after={500} /> : <em>Nothing</em>)}</b></span>
+            </button>
+          );
+        })}
+      </div>
+      <nav>{isRead && <Plaque color="green" size={size} autoFocus onClick={onLeave}>Go on</Plaque>}</nav>
+    </div>
+  );
+}

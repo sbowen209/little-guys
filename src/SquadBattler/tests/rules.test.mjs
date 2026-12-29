@@ -17,6 +17,7 @@ import { createRng } from '../../Pets/engine/rng.js';
 import { SPECIES } from '../../Pets/data/species.js';
 import { PETS, PET_CARDS, PET_IDS } from '../data/pets.js';
 import { ENEMIES, SHELVED_IDS, teamSlots } from '../data/enemies.js';
+import { HEROES } from '../data/heroes.js';
 import { TEAMS } from './teams.mjs';
 import { PAIR_POWER, PET_STATS } from '../data/stats.js';
 import { MEASURED } from '../data/measured.js';
@@ -474,7 +475,7 @@ test('every pet has 2 passives, and the eleven legendaries have 3, one of them l
     assert.equal(passives.filter((p) => PASSIVES[p].legendary).length, legendary ? 1 : 0, id);
     for (const p of passives) { used.add(p); assert.ok(textOf(p).length > 20 && PASSIVES[p].name, p); }
   }
-  for (const { passives } of Object.values(DECOYS)) for (const p of passives) used.add(p);
+  for (const { passives } of [...Object.values(DECOYS), ...Object.values(HEROES)]) for (const p of passives) used.add(p);
   for (const { traits } of Object.values(PETS)) for (const p of traits) used.add(p);
   assert.deepEqual(Object.keys(PASSIVES).filter((p) => !used.has(p)), [], 'a passive nobody has');
 });

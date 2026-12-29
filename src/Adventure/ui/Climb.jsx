@@ -9,7 +9,7 @@ import { LEVELS } from '../data/swamp.js';
 import { choices, isShamed, levelAbove, mayAdvance, unseen } from '../rules/run.js';
 import { pictureUrl, smallZoneArt } from './art.js';
 import Board from './Board.jsx';
-import { Casting, FishChoice, LureChoice, OnTheLine, Pond } from './Fishing.jsx';
+import { Casting, FishChoice, LureChoice, OnTheLine, Pond, RodChoice } from './Fishing.jsx';
 import { Carved, Panel, Plaque, Round } from './kit/Kit.jsx';
 import { useScreen } from './kit/screen.js';
 import { AGAIN, isFishing, isWide, nameOfPlace, placeOf } from './moments.js';
@@ -74,7 +74,8 @@ function openOf({ page, step, waits, again }, run, choose, goOn) {
 /** A question, on the treasure map. */
 function askingOf(run, last, open, choose, { isNarrow, isLow }) {
   const { ask } = run;
-  if (ask.kind === 'lure') return <LureChoice run={run} open={open} choose={choose} />;
+  if (ask.kind === 'lure') return <LureChoice tries={ask.tries} open={open} choose={choose} />;
+  if (ask.kind === 'rod') return <RodChoice fish={ask.fish} rods={ask.rods} choose={(i) => choose(`rod_${i}`)} />;
   if (ask.kind === 'call_fish') return <FishChoice open={open} choose={choose} />;
   if (ask.kind === 'catch') return <OnTheLine key={`${ask.on.fish}${ask.tries}${ask.on.hp}${ask.on.breaks}`} run={run} last={last} choose={choose} />;
   const { title, just, lines, loot, labelOf: answerOf } = question(run, last?.page);

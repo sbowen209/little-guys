@@ -4,6 +4,7 @@
  */
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { assetUrl } from '../../utils/assets.js';
 import { unitDef } from '../rules/simulate.js';
 import { groundUnder } from '../rules/home.js';
 import { ELEMENT_META } from '../rules/types.js';
@@ -39,6 +40,7 @@ import './worn.css';
 import './strikes.css';
 import './farm.css';
 import './newcomers.css';
+import './heroes.css';
 
 function CutIn({ beat, byUid, light }) {
   const actor = byUid.get(beat.actor);
@@ -122,9 +124,19 @@ const POINT = 82;
 /** How long a mouse rests on a unit before its card comes up, unless the fight is paused. */
 const DWELL = 350;
 
-export default function FightScreen({ fight, team, title = 'Your squad', startSpeed, onDone, onLeave }) {
+/** Puddles on the cells they are in, for a fight that has them (src/Redux). */
+const Puddles = memo(function Puddles({ arena, of }) {
+  return JSON.parse(of).map(({ side, cell, kind, small }) => { const { x, y, scale } = arena.centre(side, cell); return <img key={`${side}${cell}`} className={`sq-puddle ${small ? 'is-small' : ''}`} src={assetUrl(`/images/redux/puddle_${kind}.webp`)} alt="" style={{ left: x, top: y + 40, '--k': scale }} />; });
+});
+
+/**
+ * Another game can bring its own surroundings (src/Redux): `backdrop({ arena, light })` instead of the coliseum, what stands above the bars as a
+ * `crown`, a `layout` of its own instead of arenaFor, and `quiet` for something that is no fight, without bars at the top or an outcome.
+ * Without `onLeave` there is no way out but to the end.
+ */
+export default function FightScreen({ fight, team, title = 'Your squad', startSpeed, onDone, onLeave, backdrop: Backdrop = null, crown = null, layout = arenaFor, quiet = false }) {
   const { index, beat, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(fight.beats, { startSpeed });
-  const { frame, top, bottom, stage: arena, zoom } = useStage(arenaFor);
+  const { frame, top, bottom, stage: arena, zoom } = useStage(layout);
   const light = useMedia(TOUCH);
   useStillness(frame, paused);
   const [warm, setWarm] = useState(false);
@@ -200,25 +212,27 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   const effects = [index - 1, index].filter((i) => i === index || fight.beats[i]?.quick);
   const knockout = beat.hits.some((h) => h.ko);
   const heavy = (beat.type === 'impact' && beat.special && isHit(beat.move) && beat.move.power !== 0) || beat.type === 'storm' || beat.type === 'fit' || (beat.type === 'impact' && ['thunder', 'howl'].includes(beat.move.vfx))
-    || ['Super Simian', 'Knocked into', 'Back from Perdition'].includes(beat.name);
+    || ['Super Simian', 'Transformed', 'Knocked into', 'Back from Perdition'].includes(beat.name);
   // Two names for the same shake, so one straight after another starts again.
   const shake = heavy || knockout ? `sq-shake--${index % 2}` : '';
   const roar = (heavy && beat.type !== 'storm' && (beat.special || beat.type === 'fit' || beat.type === 'effect')) || knockout || beat.rises || beat.type === 'end' ? 'is-roar' : '';
   const stagnant = beat.stagnation?.level > 0;
 
   return (
-    <div ref={frame} className={`sq-fight ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${logOpen ? 'is-logged' : ''} ${roar}`} style={{ '--sp': speed }}>
+    <div ref={frame} className={`sq-fight ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${logOpen ? 'is-logged' : ''} ${quiet ? 'is-quiet' : ''} ${roar}`} style={{ '--sp': speed }}>
       {arena && (
         <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts, '--wait': `${waitOf(beat)}s` }} onClick={read} onPointerMove={(e) => { if (e.pointerType === 'mouse') point(nearest(e, POINT)); }} onPointerLeave={leave}>
           <div className={`sq-layer ${shake}`}>
-            <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />
+            {Backdrop ? <Backdrop arena={arena} light={light} /> : <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />}
             <Terrain arena={arena} units={beat.units} surge={past[index].swamp} />
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
             {beat.weather?.map(({ side, full }) => <Clouds key={side} arena={arena} side={side} full={full} />)}
             <Floor arena={arena} beat={beat} byUid={byUid} home={fight.home} />
+            {beat.puddles && <Puddles arena={arena} of={JSON.stringify(beat.puddles)} />}
             {beat.roads && <Roads arena={arena} roads={beat.roads.map(({ kind = 'rainbow', left }) => `${kind}${left < 2 ? ' fading' : ''}`).join()} />}
             <Bond arena={arena} units={beat.units} />
-            {beat.units.filter((u) => u.away).map((u) => { const { x, y, scale } = arena.unit(u); return <span key={u.uid} className="fm-pit is-open" style={{ left: x, top: y + 44, '--k': scale }}><Pit /><i /><i /><i /></span>; })}
+            {beat.units.filter((u) => u.away === 'mire').map((u) => { const { x, y, scale } = arena.unit(u); return <img key={u.uid} className="sq-puddle is-deep" src={assetUrl('/images/redux/puddle_poison.webp')} alt="" style={{ left: x, top: y + 44, '--k': scale }} />; })}
+            {beat.units.filter((u) => u.away && u.away !== 'mire').map((u) => { const { x, y, scale } = arena.unit(u); return <span key={u.uid} className="fm-pit is-open" style={{ left: x, top: y + 44, '--k': scale }}><Pit /><i /><i /><i /></span>; })}
             {shown && <span className="sq-pointed" style={{ left: arena.unit(shown).x, top: arena.unit(shown).y + 44 }} />}
             {/* An effect goes when the next beat comes. Only if its beat was too short to show it, it stays for one more. */}
             {effects.map((i) => <Behind key={i} arena={arena} beat={fight.beats[i]} moved={past[i].moved} />)}
@@ -246,9 +260,9 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
 
       {beat.type === 'round' && <RoundRibbon key={index} beat={beat} />}
       {beat.type === 'windup' && beat.special && !beat.again && <CutIn key={index} beat={beat} byUid={byUid} light={light} />}
-      {beat.type === 'end' && <div className={`sq-round sq-round--end ${beat.winner === 0 ? 'is-win' : 'is-loss'}`}><strong>{beat.winner === 0 ? 'Victory' : 'Defeat'}</strong></div>}
+      {beat.type === 'end' && !quiet && <div className={`sq-round sq-round--end ${beat.winner === 0 ? 'is-win' : 'is-loss'}`}><strong>{beat.winner === 0 ? 'Victory' : 'Defeat'}</strong></div>}
 
-      <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}><TopBar beat={beat} sides={sides} names={[title, team.name]} /></div></div>
+      <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}>{crown}{!quiet && <TopBar beat={beat} sides={sides} names={[title, team.name]} />}</div></div>
       {logOpen && <FightLog beats={fight.beats} index={index} />}
       <div ref={bottom} className="sq-bars sq-bars--bottom" onClick={letGo}>
         <div style={{ zoom, '--zoom': zoom }}>

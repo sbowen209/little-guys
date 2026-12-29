@@ -725,3 +725,12 @@ path.sq-spark--late { stroke: currentColor; }
 
 /* In rules of their own: inside a rule with `font`, the build puts these first, and `font` undoes them. */
 .sq-pop .sq-pop__damage, .sq-medal strong, .sq-outcome .is-damage, .sq-outcome .is-heal { font-variant-numeric: lining-nums tabular-nums; }
+
+/* ── PUDDLES (src/Redux) ─────────────────────────────────────────── */
+
+.sq-puddle { position: absolute; width: 190px; max-width: none; transform: translate(-50%, -50%) scale(var(--k)); animation: sqPuddle calc(0.5s / var(--sp)) ease-out both; pointer-events: none; }
+.sq-puddle.is-small { width: 112px; }
+.sq-puddle.is-deep { width: 214px; filter: brightness(0.62) saturate(1.2); }
+@keyframes sqPuddle { from { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--k) * 0.3)); } }
+
+.sq-fumes.is-toxic i { border-color: #3b0764; background: radial-gradient(circle at 36% 30%, #faf5ff 0 16%, #b04ff7 34%); }

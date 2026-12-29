@@ -68,6 +68,15 @@ export function sexWheel({ fish, sex }, random) {
   return { title: `You have a ${name}!`, rule: 'Male or female?', rows: [{ tokens: spots.map((is) => SEX[is ? 'm' : 'f']), pick }], verdict: `A ${sex === 'm' ? 'male' : 'female'} ${name}.`, isHit: true, isGood: true };
 }
 
+/** A new fish makes one of the five rods stronger: first which one, and then by how much (the owner, 29 December 2026). */
+export const rodToken = (sides, i) => on('green', 'text', `1-${sides}`, { say: `Rod ${i + 1}` });
+export function rodWheel({ rod, from }, rods, fish) {
+  return { title: 'A new fish!', rule: `Your first ${fishOf(fish).name}. One of your rods gets stronger, for good.`, rows: [{ tokens: rods.map(rodToken), pick: rod }], verdict: `Rod ${rod + 1}, which rolls 1 to ${from}.`, isHit: true, isGood: true };
+}
+export function growWheel({ rod, by, from }) {
+  return { title: `Rod ${rod + 1}`, rule: 'How much stronger?', rows: [{ tokens: [1, 2, 3, 4].map((n) => on('gold', 'text', `+${n}`)), pick: by - 1 }], verdict: `It rolls 1 to ${from + by} from now on.`, isHit: true, isGood: true };
+}
+
 /** The same in a fight: [what a hit does, the token of a hit, the token of a miss, what is said after a hit, whether it is good for you]. With several rolls there is one for each Heart. */
 const INSIDE = {
   poison: ['you lose another Heart', POISON, HEART, 'Poisoned!'], toxic: ['you lose a Heart', TOXIC, HEART, 'The toxin bites!'], acid: ['its blood costs you a Heart', sign('acid'), HEART, 'It burns you!'],

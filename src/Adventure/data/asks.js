@@ -58,6 +58,11 @@ export const ASKS = {
     says: () => 'Cast until you have it, or until it gets away.',
     options: { cast: 'Cast' },
   },
+  rod: {
+    title: 'A perfect catch',
+    says: ({ fish }) => `Your first perfect ${FISH.find(({ id }) => id === fish).name}. Choose a rod: it gets 1 to 4 stronger, for good.`,
+    options: ({ rods }) => Object.fromEntries(rods.map((sides, i) => [`rod_${i}`, `Rod ${i + 1}: 1 to ${sides}`])),
+  },
   call_fish: {
     title: 'The Koi remembers you',
     says: () => 'You choose which fish comes next.',

@@ -1,0 +1,129 @@
+/** What stands on the other side when it is nobody to fight, and what is said about it. */
+import { useState } from 'react';
+import { shownAs } from '../../SquadBattler/ui/poses.js';
+import { assetUrl } from '../../utils/assets.js';
+import { Found } from '../../Adventure/ui/Show.jsx';
+import { ItemIcon } from '../../Adventure/ui/Parts.jsx';
+import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
+import { useScreen } from '../../Adventure/ui/kit/screen.js';
+import { TRADERS } from '../../Adventure/data/traders.js';
+import { EXPLORES } from '../data/finds.js';
+import { SUPPORTS } from '../data/things.js';
+import Icon from './Icon.jsx';
+import { picture, thing } from './looks.js';
+import { amount, linesOf, nameOf, pct } from './words.js';
+
+/** In arena units, how tall each of them is drawn. */
+const TALL = { campfire: 215, tent: 190, event: 215, sentinel: 300, trader: 310, whirlpool: 250, chest: 210, plant: 190 };
+
+function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
+  // On a wide screen what is said has the top of that side, so whoever stands there stands low. The chest has its cards in front of it.
+  const { x, y, scale } = arena.centre(1, arena.tall || className.includes('is-chest') || className.includes('is-support') ? 5 : 6);
+  return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side, top: y + 52 - lift, height: Math.min(tall, arena.tall ? 230 : 999) * scale }} />;
+}
+
+export function Opposite({ arena, run, step, isDone }) {
+  const { phase, here, support } = run;
+  if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={262} className="is-support" />;
+  if (!here || step === 'path') return null;
+  if (phase === 'rest') return <><Stands arena={arena} src={thing('tent')} tall={TALL.tent} side={arena.tall ? 150 : 175} lift={64} /><Stands arena={arena} src={thing('campfire')} tall={TALL.campfire} className="is-fire" /></>;
+  if (here.kind === 'treasure' && here.stage !== 'waits') return <><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_base.webp')} tall={TALL.chest} className="is-chest is-open" /><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_lid.webp')} tall={TALL.chest} className="is-chest is-lid" /></>;
+  if (here.kind === 'treasure') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/chest.webp')} tall={TALL.chest} className="is-chest" />;
+  if (here.kind !== 'explore') return null;
+  const { kind, art } = EXPLORES[here.id];
+  if (kind === 'event') return <Stands arena={arena} src={thing('event')} tall={TALL.event} lift={34} className={`is-floating ${isDone ? 'is-gone' : ''}`} />;
+  if (here.id === 'wandering_buddy') return isDone ? null : <Stands arena={arena} src={picture(shownAs({ id: here.who }).art)} tall={200} />;
+  if (kind === 'fishing') return <Stands arena={arena} src={assetUrl('/images/adventure/show/whirlpool.webp')} tall={TALL.whirlpool} lift={-40} className="is-pool" />;
+  if (kind === 'merchant') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/trader.webp')} tall={TALL.trader} className="is-turned" />;
+  if (kind === 'sight') return <Stands arena={arena} src={thing(art)} tall={TALL[art] ?? TALL.plant} className={art === 'campfire' ? 'is-fire' : isDone && here.id === 'healthy_herbs' ? 'is-gone' : ''} />;
+  return null;
+}
+
+/** Who supports you, in the empty space across from your army, before you go. */
+export function SupportCard({ support }) {
+  const { name, says, gives } = SUPPORTS[support];
+  const { isNarrow, isLow } = useScreen();
+  return (
+    <Panel className="rx-support" role="status">
+      <Carved as="h2" size={isNarrow || isLow ? 24 : 34}>{name}</Carved>
+      <p>{says}</p>
+      {gives.length > 0 && !Array.isArray(gives[0]) && <span className="rx-support__gift"><Icon of={gives[0]} /></span>}
+    </Panel>
+  );
+}
+
+const Offer = ({ title, item, n }) => <span className="rx-offer"><small>{title}</small><ItemIcon id={item} /><b>{amount(item, n)}</b></span>;
+
+function Tamed({ tamed: { id, from, to, need } }) {
+  return (
+    <div className="rx-tamed">
+      <img src={picture(shownAs({ id }).art)} alt="" />
+      <span><b>{to >= need ? `${nameOf(id)} is tame!` : `Taming ${nameOf(id)}`}</b><i style={{ '--from': `${(from / need) * 100}%`, '--to': `${(to / need) * 100}%` }}><u /></i><small>{to} of {need}</small></span>
+    </div>
+  );
+}
+
+/** Large words, what came of it, and what you can answer. */
+export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
+  const { isNarrow, isLow } = useScreen();
+  const size = isNarrow || isLow ? 22 : 30;
+  const [asked, setAsked] = useState(false);
+  const { here, phase } = run;
+  const button = (label, onClick, color = 'green', more = {}) => <Plaque key={label} color={color} size={size} onClick={onClick} {...more}>{label}</Plaque>;
+  const result = here.result ?? {};
+
+  if (phase === 'rest') {
+    if (isDone) return <Panel className="rx-talk is-brief"><Carved as="h2" size={size * 1.3} tone="green">Rested</Carved><p>{`Everyone gets ${pct(result.healed)} of their full health back${Object.keys(result.washed).length ? ', and loses a debuff' : ''}.`}</p></Panel>;
+    if (here.stage === 'beta') {
+      return (
+        <Panel className="rx-talk" role="dialog" aria-label="The end of the beta">
+          <Carved as="h2" size={size * 1.5}>You made it!</Carved>
+          <p>This is a beta, and the swamp ends here for now. Levels 3 and 4 and the Temple are still to come.</p>
+          <p>Everything you found goes home with you.</p>
+          <nav>{button('Go home', () => onDo('home'), 'green', { autoFocus: true })}</nav>
+        </Panel>
+      );
+    }
+    return (
+      <Panel className="rx-talk is-rest" role="group" aria-label="Rest">
+        <Carved as="h2" size={size * 1.2}>Rest</Carved>
+        <p>Continue: everyone loses one debuff and gets some health back, and you go deeper.</p>
+        <p>{asked ? 'This ends the run. Go home with everything you found?' : 'Return: the run is over, and you keep everything you found.'}</p>
+        <nav>{asked ? <>{button('Not yet', () => setAsked(false), 'slate')}{button('Go home', () => onDo('home'), 'red')}</> : <>{button('Return', () => setAsked(true), 'slate')}{button('Continue', () => onDo('rest'), 'green', { autoFocus: true })}</>}</nav>
+      </Panel>
+    );
+  }
+
+  if (!isDone) {
+    if (here.id === 'sigil_dust') return <Panel className="rx-talk"><Carved as="h2" size={size * 1.2}>Sigil Dust</Carved><p>{EXPLORES.sigil_dust.says} It is worth 1 to 40 Sigil Dust.</p><nav>{button('Leave it alone', () => onDo('leave'), 'slate')}{button('Take it', () => onDo('take'), 'green', { autoFocus: true })}</nav></Panel>;
+    if (here.id === 'immunity_plant' && here.stage === 'asks') return <Panel className="rx-talk"><Carved as="h2" size={size * 1.2}>Immunity Plant</Carved><p>{EXPLORES.immunity_plant.says}</p></Panel>;
+    if (here.id === 'merchant' && here.stage === 'asks') {
+      const { who, offer: { from, n, to, m, worth, gives } } = here;
+      return (
+        <Panel className="rx-talk is-trade" role="group" aria-label="The merchant's offer">
+          <Carved as="h2" size={size}>{TRADERS[who].name}</Carved>
+          <p>{TRADERS[who].says}</p>
+          <div className="rx-swap"><Offer title="You give" item={from} n={n} /><i aria-hidden="true" /><Offer title="You get" item={to} n={m} /></div>
+          <p className="is-note">{`Yours is worth a treasure of level ${worth.toFixed(1)}. His is worth one of level ${gives.toFixed(1)}.`}</p>
+          <nav>{can.includes('leave') && button('No, thank you', () => onDo('leave'), 'slate')}{button('Trade', () => onDo('trade'), 'green', { autoFocus: true })}</nav>
+        </Panel>
+      );
+    }
+    return null;
+  }
+
+  const lines = linesOf(run);
+  const isEvent = here.kind === 'explore' && EXPLORES[here.id].kind === 'event';
+  return (
+    <Panel className={`rx-talk ${goesOn ? 'is-brief' : ''}`} role="status">
+      {here.result?.won && <Carved as="h2" size={size * 1.6}>Victory</Carved>}
+      {here.kind === 'explore' && !result.won && <Carved as="h2" size={size * 1.2}>{EXPLORES[here.id].name}</Carved>}
+      {(isEvent || (here.kind === 'explore' && !result.won)) && <p className="is-large">{EXPLORES[here.id].says}</p>}
+      {result.thing && <span className="rx-got"><Icon of={result.thing} /></span>}
+      {result.loot?.length > 0 && <Found loot={result.loot} after={250} />}
+      {lines.map((line) => <p key={line}>{line}</p>)}
+      {result.tamed && <Tamed tamed={result.tamed} />}
+      {!goesOn && <nav>{button('Go on', onLeave, 'green', { autoFocus: true })}</nav>}
+    </Panel>
+  );
+}

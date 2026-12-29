@@ -22,6 +22,7 @@ export function useStage(layout) {
   useLayoutEffect(() => {
     let before = '';
     const fit = () => {
+      if (!frame.current) return;
       const { clientWidth: width, clientHeight: height } = frame.current;
       setZoom(barZoom(width, height));
       const screen = { width, height, top: top.current.offsetHeight, bottom: bottom.current.offsetHeight };

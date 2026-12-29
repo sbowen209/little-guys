@@ -6,6 +6,7 @@ const CharacterSheet = lazy(() => import('./views/CharacterSheet'));
 const PetBattler = lazy(() => import('./Pets').then((game) => ({ default: game.PetBattler })));
 const Racing = lazy(() => import('./Racing').then((game) => ({ default: game.Racing })));
 const Adventure = lazy(() => import('./Adventure').then((game) => ({ default: game.Adventure })));
+const Redux = lazy(() => import('./Redux').then((game) => ({ default: game.Redux })));
 const SquadBattler = lazy(() => import('./SquadBattler').then((game) => ({ default: game.SquadBattler })));
 
 /** What shows for the moment a game takes to arrive: the same as index.html shows before it. */
@@ -16,11 +17,11 @@ export default function App() {
 }
 
 /** Games whose pages are links. A link that starts like this opens that game directly, and Back works. */
-const LINKED = { '#squad-battler': 'squadbattler', '#racing': 'racing', '#adventure': 'swamp' };
+const LINKED = { '#squad-battler': 'squadbattler', '#racing': 'racing', '#adventure': 'swamp', '#redux': 'redux' };
 const linkedGame = () => LINKED[Object.keys(LINKED).find((start) => window.location.hash.startsWith(start))];
 
 function Games() {
-  const [appMode, setAppMode] = useState(() => linkedGame() ?? 'gateway'); // gateway | swamp | racing | petbattler | squadbattler | gil
+  const [appMode, setAppMode] = useState(() => linkedGame() ?? 'gateway'); // gateway | swamp | redux | racing | petbattler | squadbattler | gil
   useEffect(() => {
     const follow = () => setAppMode((mode) => linkedGame() ?? (Object.values(LINKED).includes(mode) ? 'gateway' : mode));
     window.addEventListener('hashchange', follow);
@@ -164,6 +165,8 @@ function Games() {
   // ---------------------------------------------------------------------------
   // ADVENTURE: the Swamp
   // ---------------------------------------------------------------------------
+  if (appMode === 'redux') return <Redux onBack={() => { window.location.hash = ''; }} />;
+
   if (appMode === 'swamp') {
     return <Adventure onBack={() => { window.location.hash = ''; }} />;
   }

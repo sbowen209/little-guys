@@ -5,8 +5,8 @@
  */
 
 /** Moments that need longer than others of their kind to be seen. */
-const LONG = { 'Super Simian': 2100, 'Surprise Party': 2100, 'Rainbow Reincarnation': 1700, 'Back from Perdition': 1150, 'Fight Never Ends': 950, 'Down for good': 700, 'Sent flying': 620, 'Knocked into': 800, Outfoxed: 1050, 'Friendly Fire': 1050, 'Comes forward': 760, 'Locks eyes': 850, Grabs: 820, Throws: 640, 'Bounces back': 800, 'Honey Trap': 620, 'First Frost': 1200, 'Target Practice': 800, 'Snack Time': 1050, 'Sticky Paws': 900, Honeycoat: 640 };
-const LONG_SPECIAL = { hades: 1500, pawnch: 1050, swamp: 1250, beam: 1250, gaze: 1250, road: 1250, flaps: 1150, hurl: 1100, hunny: 1100 };
+const LONG = { 'Out of the swamp': 1250, 'Gone for good': 1500, 'Paralyzed Prey': 850, 'Toxic Burst': 900, 'Corpse Plant': 900, 'Toxic Clusterbomb': 900, 'Super Simian': 2100, Transformed: 2100, 'Not Done Yet': 1250, 'Master of the Winds': 900, 'Spat out': 850, 'Surprise Party': 2100, 'Rainbow Reincarnation': 1700, 'Back from Perdition': 1150, 'Fight Never Ends': 950, 'Down for good': 700, 'Sent flying': 620, 'Knocked into': 800, Outfoxed: 1050, 'Friendly Fire': 1050, 'Comes forward': 760, 'Locks eyes': 850, Grabs: 820, Throws: 640, 'Bounces back': 800, 'Honey Trap': 620, 'First Frost': 1200, 'Target Practice': 800, 'Snack Time': 1050, 'Sticky Paws': 900, Honeycoat: 640 };
+const LONG_SPECIAL = { dragdown: 1500, spores: 1100, deluge: 1100, tornado: 1350, hades: 1500, pawnch: 1050, swamp: 1250, beam: 1250, gaze: 1250, road: 1250, flaps: 1150, hurl: 1100, hunny: 1100 };
 
 /**
  * Honey hurts nobody: it lands first, and then the bees come for it. This is how much later they sting than any other blow
@@ -35,6 +35,8 @@ const lasts = (beat) => {
     case 'surrender': return 1900;
     case 'roundEnd': return 850;
     case 'end': return 1400;
+    // Before and after something that is no fight.
+    case 'calm': return 450;
     default: return 600;
   }
 };

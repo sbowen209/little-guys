@@ -11,6 +11,7 @@
  *     heroes  { gil: { level, power, exp } }
  *     haul    everything brought home so far
  *     past    every cycle that is over: { cycle, went, rows, haul, wins, cleared }. Those from before 29 December 2026 have no rows
+ *     fishing the fishing log and the five rods, see angler.js. They stay, whatever becomes of a run
  *     difficulty  the highest step that is open. `chosen` is the one you play
  *     records { climbs, temples, lost, wins, cleared, full, beaten: { 'Bog Bug': 3 }, top: { hero: level } }
  *     bonus   Hearts from a detour, for whoever climbs next
@@ -21,6 +22,7 @@ import { ALLY_IDS } from '../data/allies.js';
 import { MOST } from '../data/difficulty.js';
 import { HEROES, LEVEL_COST, LEVEL_DIE, levelNow, powerAt } from '../data/heroes.js';
 import { LEVELS } from '../data/swamp.js';
+import { newLog } from './angler.js';
 import { isEmptyHanded } from './run.js';
 
 export const HERO_IDS = Object.keys(HEROES);
@@ -39,6 +41,7 @@ export const newBook = () => ({
   scars: {},
   stash: null,
   bonus: 0,
+  fishing: newLog(),
   past: [],
   difficulty: 0,
   chosen: 0,
@@ -52,7 +55,7 @@ export const isCycleOver = (book) => HERO_IDS.every((id) => standing(book, id) !
 export const pardon = (book, id) => ({ ...book, out: book.out.filter((one) => one !== id) });
 
 /** What a new run needs from the book, for newRun. */
-export const keptFor = ({ heroes, taming, tamed, scars, stash, bonus, chosen, supported }, id) => ({ power: heroes[id].power, taming, tamed, scars, stash, bonus, helpers: ALLY_IDS.filter((ally) => !Object.values(supported).includes(ally)), difficulty: chosen });
+export const keptFor = ({ heroes, taming, tamed, scars, stash, bonus, chosen, supported, fishing }, id) => ({ power: heroes[id].power, fishing, taming, tamed, scars, stash, bonus, helpers: ALLY_IDS.filter((ally) => !Object.values(supported).includes(ally)), difficulty: chosen });
 
 /** Which difficulty the next runs have. Every one that is open can be chosen again. */
 export const chooseDifficulty = (book, step) => (Number.isInteger(step) && step >= 0 && step <= book.difficulty ? { ...book, chosen: step } : book);
@@ -62,7 +65,7 @@ const won = ({ exp = 0, haul, isEmpty }) => ({ ...(isEmpty ? {} : haul), ...(exp
 const add = (into, haul) => { const sum = { ...into }; for (const [item, n] of Object.entries(haul)) sum[item] = (sum[item] ?? 0) + n; return sum; };
 
 /** While a run goes on: what it does not have to bring home to keep. */
-export const during = (book, run) => ({ ...book, taming: run.taming, tamed: run.tamed, scars: run.scars, stash: run.stash, bonus: 0, supported: run.ally ? { ...book.supported, [run.hero]: run.ally } : book.supported });
+export const during = (book, run) => ({ ...book, taming: run.taming, tamed: run.tamed, scars: run.scars, stash: run.stash, fishing: run.fishing, bonus: 0, supported: run.ally ? { ...book.supported, [run.hero]: run.ally } : book.supported });
 
 /** A run that is over goes in the book. Returns { book, news } with news = { exp, levels: [{ level, power }] }. */
 export function record(before, run, roll) {

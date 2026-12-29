@@ -23,7 +23,8 @@ import { LOOKS } from '../ui/looks.js';
 import { countsOf, furyOf, isEndless, shownAs, wornBy } from '../ui/poses.js';
 
 const UNITS = { ...PETS, ...ENEMIES };
-const read = (file) => readFileSync(new URL(`../ui/${file}`, import.meta.url), 'utf8');
+/** On Windows, Git can check a file out with other line endings. */
+const read = (file) => readFileSync(new URL(`../ui/${file}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 /** The names in a table of a component file, which Node cannot load: `const NAME = {` down to `};`. */
 const namesIn = (file, table) => {
   const [, body] = read(file).split(`const ${table} = {\n`);

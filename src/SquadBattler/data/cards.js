@@ -15,7 +15,7 @@ import { SPECIES } from '../../Pets/data/species.js';
 import { TUNING } from '../rules/tuning.js';
 import { PASSIVES } from './passives.js';
 import { regionOf } from './regions.js';
-import { PET_STATS } from './stats.js';
+import { HERO_STATS, PET_STATS } from './stats.js';
 
 /** Physical attackers hit physical defence. Everyone who slings an element hits affinity defence. */
 const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity');
@@ -36,6 +36,7 @@ const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity
  */
 export const unitFromCard = (card, { name = card.name, about, level, reach, special, passives, secrets = [], treats, farm = false, look, size, sink = 0, boss = false, shelved = false, variantOf, ...kit }) => {
   const { offensive, defensive } = card.typing;
+  const { stats, growth } = PET_STATS[card.id] ?? HERO_STATS[card.id] ?? card.numbers;
   const kind = kit.kind ?? attackKind(offensive);
   const defenceType = kit.defends ?? defensive;
   const type = kit.strikes ?? (offensive === ELEMENT.PHYSICAL ? defenceType : offensive);
@@ -56,9 +57,9 @@ export const unitFromCard = (card, { name = card.name, about, level, reach, spec
     attackType: type,
     kind,
     reach,
-    ...PET_STATS[card.id].stats,
+    ...stats,
     hearts: kit.hearts,
-    growth: PET_STATS[card.id].growth,
+    growth,
     special: { ...look, ...special, type, kind },
     passives,
     /** Everything that goes off in a fight: its passives, and `secrets`, which no card or page mentions. */

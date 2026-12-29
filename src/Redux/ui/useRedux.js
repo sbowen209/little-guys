@@ -1,0 +1,55 @@
+/**
+ * @file ui/useRedux.js
+ * @description The book and the run on screen. The rules decide at once, and that is stored at once, so a refresh cannot undo a bad roll. What a choice
+ * brought to look at, such as a fight, is handed back to whoever asked. Everything is kept in this browser, apart from the Swamp that is online.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { GUESTS } from '../../SquadBattler/rules/simulate.js';
+import { assign, beginCycle, confirmArmies, during, newBook, nextCycle, pardon, record, sendOff } from '../rules/book.js';
+import { act } from '../rules/run.js';
+
+const [BOOK, RUN] = ['swamp_redux_book_v1', 'swamp_redux_run_v1'];
+export const roll = (n) => 1 + Math.floor(Math.random() * n);
+const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const write = (key, value) => { try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch { /* Storage can be off; the game still works. */ } };
+/** A run from an older version of this beta may have units that are gone. Then it is let go. */
+const isSound = (run) => Boolean(run?.army && run.support && (!run.here?.foes || run.here.foes.every(({ id }) => GUESTS[id])));
+
+export const letRunGo = () => write(RUN, null);
+
+export function useRedux() {
+  const [book, setBook] = useState(() => ({ ...newBook(), ...read(BOOK) }));
+  const [run, setRun] = useState(() => { const old = read(RUN); return isSound(old) ? old : null; });
+  // Two answers can come before the page is drawn again, so what counts is here.
+  const now = useRef({ book, run });
+  const keep = useCallback((next, nextRun = now.current.run) => {
+    now.current = { book: next, run: nextRun };
+    write(BOOK, next);
+    write(RUN, nextRun);
+    setBook(next);
+    setRun(nextRun);
+  }, []);
+  // While building: puts the page in any state, to look at it.
+  useEffect(() => { if (import.meta.env?.DEV) Object.assign(window, { redux: { keep, now } }); }, [keep]);
+
+  /** Does something in the run. Returns what there is to show. */
+  const go = useCallback((what, args) => {
+    const { book: before, run: from } = now.current;
+    const { run: next, show } = act(from, what, args, roll);
+    if (next.phase === 'end' && !next.news) { const { book: after, news } = record(before, next); keep(after, { ...next, news }); } else keep(during(before, next), next);
+    return show;
+  }, [keep]);
+
+  const turn = useCallback((how, ...args) => keep(how(now.current.book, ...args)), [keep]);
+  return {
+    book, run, go,
+    begin: useCallback(() => keep(beginCycle(now.current.book, roll)), [keep]),
+    setArmies: useCallback((armies) => keep({ ...now.current.book, armies }), [keep]),
+    confirm: () => turn(confirmArmies), assign: (id, biome) => turn(assign, id, biome), pardon: (id) => turn(pardon, id), turnOver: () => turn(nextCycle),
+    back: (stage) => turn((it) => ({ ...it, stage })),
+    /** The next hero sets out. */
+    send: useCallback(() => { const { book: after, run: fresh } = sendOff(now.current.book, roll); keep(after, fresh); }, [keep]),
+    leave: useCallback(() => keep(now.current.book, null), [keep]),
+    startOver: useCallback(() => keep(newBook(), null), [keep]),
+  };
+}

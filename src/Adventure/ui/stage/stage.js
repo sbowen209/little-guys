@@ -14,7 +14,6 @@ import { badgeArt, heroArt, kitArt } from '../art.js';
 import { standing } from '../../rules/book.js';
 import { isFishing, isWide, placeOf } from '../moments.js';
 import { heroPicture, otherPicture } from '../props.js';
-import { LEAPS } from '../roulette.js';
 import { makeArena } from './arena.js';
 import { bind, buffer, clamp, ease, mix, openGL, program } from './gl.js';
 import { flash } from './flash.js';
@@ -112,12 +111,8 @@ export function makeStage(canvas, onFail = () => {}) {
 
   const arena = makeArena(gl, world, { spot, view: (view) => { from = view; } });
 
-  /** At the water. It stirs until something jumps out of it, and lies dark and quiet under everything else. `t` is how long this moment has been there. */
-  function drawPond(width, height, time, t) {
-    const { moment } = told;
-    const isStirred = moment?.kind === 'pond';
-    const p = isStirred ? clamp(t / moment.ms) : 0;
-    const since = isStirred && p > LEAPS ? ((p - LEAPS) * moment.ms) / 1000 : 0;
+  /** At the water. It lies dark and quiet under everything: what a fish jumps out of is a picture, see Pond in ui/Fishing.jsx. */
+  function drawPond(width, height, time) {
     camera = { x: 0, y: 0, scale: 1 };
     trip = null;
     gl.disable(gl.BLEND);
@@ -127,11 +122,11 @@ export function makeStage(canvas, onFail = () => {}) {
     gl.uniform4f(pond.at.u_view, 0, 0, width / 2, height / 2);
     gl.uniform1f(pond.at.u_time, time);
     gl.uniform1f(pond.at.u_shape, width / height);
-    gl.uniform1f(pond.at.u_power, !isStirred ? 0.06 : since ? Math.max(0.1, 1 - since) : ease(0, LEAPS, p));
-    gl.uniform1f(pond.at.u_burst, since);
-    gl.uniform1f(pond.at.u_fish, isStirred && !since ? 1 : 0);
-    gl.uniform1f(pond.at.u_dark, isStirred ? 1 : 0.55);
-    gl.uniform2f(pond.at.u_middle, 0, isStirred ? 0 : 0.5);
+    gl.uniform1f(pond.at.u_power, 0.06);
+    gl.uniform1f(pond.at.u_burst, 0);
+    gl.uniform1f(pond.at.u_fish, 0);
+    gl.uniform1f(pond.at.u_dark, 0.55);
+    gl.uniform2f(pond.at.u_middle, 0, 0.5);
     bind(gl, 0, world.art.water, pond.at.u_water);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
@@ -180,7 +175,7 @@ export function makeStage(canvas, onFail = () => {}) {
     try {
       if (told.page === 'pick' || !told.run) drawPick(width, height, time);
       else if (told.page === 'fight') arena.draw({ width, height, time, told, t: isStill() ? told.moment?.ms * (told.moment?.scene?.type === 'revive' ? 0.75 : 0.12) : now - began });
-      else if (told.page === 'climb' && isFishing(told.run, told.moment)) drawPond(width, height, time, isStill() ? told.moment?.ms * 0.4 : now - began);
+      else if (told.page === 'climb' && isFishing(told.run, told.moment)) drawPond(width, height, time);
       else drawClimb(width, height, time);
       failed = 0;
     } catch (error) {

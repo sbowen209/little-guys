@@ -39,6 +39,7 @@
  *     undo    { choice, run }, how it was before the last roll, if you can roll it again
  *     potion  what an ally gave you, until you use it. `bound` is the zone that somebody told you comes next
  *     found   the Treasure you rolled for last: { place, at, run }, with the run as it was before it, for whoever can change it
+ *     fishing the fishing log and the five rods, see angler.js
  *     called  the Koi was here, so you choose the next fish. `scars` the HP of a fish that remembers you
  *     saved   somebody carried you home when you were knocked out: then `lost` is only a part, and the haul is still yours
  *     used    what you can only do once: { bloom, whirl, rise, fence, tell }. `bloomed` flowers of Gil's, `shell` whether the armor is on, `won` levels you won a fight on
@@ -59,6 +60,7 @@ import { FINDS, TEMPLE_CHEST } from '../data/finds.js';
 import { HEROES, has, powerAt } from '../data/heroes.js';
 import { LEVELS, ZONES } from '../data/swamp.js';
 import { followUp } from './encounters.js';
+import { newLog } from './angler.js';
 import { answers, eventsFor } from './events.js';
 import { drawBlade, fightRound, startFight } from './fight.js';
 
@@ -70,7 +72,7 @@ export const BLOWS = ['attack', 'bloom', 'rage'];
 export const SECONDS = ['fence', 'sense', 'sense_more'];
 
 /** The last part is what stays between runs, see rules/book.js. */
-export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], scars = {}, stash = null, bonus = 0, helpers = null, difficulty = 0 } = {}) => ({
+export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], scars = {}, stash = null, bonus = 0, fishing = newLog(), helpers = null, difficulty = 0 } = {}) => ({
   hero,
   power,
   hearts: HEROES[hero].hearts + bonus,
@@ -113,6 +115,7 @@ export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming =
   taming: { ...taming },
   tamed: [...tamed],
   scars: { ...scars },
+  fishing,
   called: false,
   stash,
   used: {},

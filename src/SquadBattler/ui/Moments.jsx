@@ -9,7 +9,7 @@ import { sideOf } from './layout.js';
 import { BeeSwarm, Crackle, Flower, HoneyPot, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { PASSIVES } from '../data/passives.js';
-import { BRICK, CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SPARKLE, TUFT, VENOM, range, star } from './shapes.js';
+import { BRICK, CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SPARKLE, TUFT, VENOM, WIND, WRATH, range, star } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -115,6 +115,15 @@ const MOMENTS = {
       <Petals at={at} tones={['#8f6a39', '#c79a5c']} count={7} wide={104} high={64} shape={CHUNK} late={0.2} />
     </>
   ),
+  'Not Done Yet': ({ at }) => <><Shout at={at} word="NOT DONE YET!" tone="#f2b441" /><Petals at={at} tones={['#8f6a39', '#c79a5c', '#f2b441']} count={10} wide={104} high={70} shape={CHUNK} late={0.15} /></>,
+  Transformed: ({ at }) => (
+    <>
+      <Shout at={at} word="STILL NOT DONE!" tone={WRATH.inner} />
+      {[0, 0.45, 0.9].map((late, n) => <Petals key={late} at={at} tones={[WRATH.outer, WRATH.inner, WRATH.core]} count={9} wide={90 + n * 26} high={110} shape={FLAME} edge={WRATH.edge} late={late} />)}
+    </>
+  ),
+  /** Garou: what the wind takes along from whoever it goes over. */
+  'Master of the Winds': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[WIND.light, WIND.body, WIND.dust]} count={6} wide={66} high={64} shape={LEAF} edge={WIND.edge} late={0.16} />),
   /** Between whoever flew and whoever was in the way. */
   'Knocked into': ({ cellAt, beat }) => { const [a, b] = beat.cells.map(cellAt); return <><Crash at={{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 12 }} tone="#fff27a" /><Petals at={{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }} tones={['#fff27a', '#fffaf0']} count={7} wide={80} high={60} shape={SPARKLE} late={0.1} /></>; },
   /** Fluffy: whoever burned out leaves their fire to it. */

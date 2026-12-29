@@ -1,0 +1,43 @@
+/*
+ * heroes.css: what the Little Guys have of their own in a fight (Strikes.jsx, Behind.jsx, Moments.jsx). In arena units and by the
+ * same rules as strikes.css: only places, turns, sizes and fades move, and everything is over before the next beat (timing.js).
+ */
+
+/* ── SHIVA ───────────────────────────────────────────────────────── */
+
+/* One cut, from the shoulder to the ground. */
+.hr-cut { opacity: 0; transform-box: fill-box; transform-origin: 80% 0; animation: hrCut calc(0.5s / var(--sp)) calc(0.14s / var(--sp)) cubic-bezier(0.05, 0.85, 0.25, 1) both; }
+@keyframes hrCut { 0% { opacity: 0; transform: rotate(38deg) scale(0.5, 0.2); } 26% { opacity: 1; transform: none; } 66% { opacity: 1; } 100% { opacity: 0; transform: rotate(-7deg) scale(1.04); } }
+.hr-shock { border-color: #e11d2e; box-shadow: 0 0 18px #e11d2e, inset 0 0 18px #ff8a5c; }
+
+/* ── GAROU ───────────────────────────────────────────────────────── */
+
+.hr-twister { position: absolute; width: 0; height: 0; animation: hrSweep calc(0.86s / var(--sp)) ease-in-out both; }
+.hr-twister svg { position: absolute; left: calc(-104px * var(--k)); top: calc(-184px * var(--k)); width: calc(208px * var(--k)); height: calc(200px * var(--k)); overflow: visible; }
+@keyframes hrSweep { 0% { opacity: 0; transform: scale(0.4); } 16% { opacity: 1; transform: none; } 84% { opacity: 1; transform: translate(var(--tx), var(--ty)); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.6, 1.1); } }
+.hr-twister.is-standing { animation: hrStand calc(0.5s / var(--sp)) ease-out both; }
+@keyframes hrStand { 0% { opacity: 0; transform: scale(0.2, 0.05); } 60% { opacity: 1; transform: scale(1.08, 1.1); } 100% { opacity: 1; transform: none; } }
+.hr-twister.is-leaving { animation: hrLeave calc(0.8s / var(--sp)) ease-in both; }
+@keyframes hrLeave { 0%, 40% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.5, 1.3); } }
+.hr-hoop { transform-box: fill-box; transform-origin: 50% 50%; animation: hrHoop calc(0.17s + var(--n) * 0.03s) linear infinite alternate; }
+.hr-hoop:nth-of-type(2n) { animation-direction: alternate-reverse; }
+@keyframes hrHoop { from { transform: translateX(-9px) scaleX(0.94); } to { transform: translateX(9px) scaleX(1.05); } }
+
+/* Drawn in, round and round, and held there until it lets go. */
+.is-swept > .sq-unit__body { animation: hrSwept calc(1.3s / var(--sp)) both; transform-origin: 50% 55%; }
+@keyframes hrSwept {
+  0%, 14% { transform: none; }
+  24% { transform: translate(calc(var(--ax) - 6px), -8px) rotate(-7deg); filter: brightness(1.4); }
+  50% { transform: translate(calc(var(--bx) * 0.55 + 54px), calc(var(--by) * 0.55 - 34px)) rotate(160deg) scale(0.86); filter: none; }
+  74% { transform: translate(calc(var(--bx) - 44px), calc(var(--by) - 62px)) rotate(400deg) scale(0.72); }
+  100% { transform: translate(var(--bx), calc(var(--by) - 84px)) rotate(720deg) scale(0.6); }
+}
+/* It stands in its new cell at once, and its body comes flying after it. */
+.sq-unit.is-spat { transition: none; }
+.is-spat > .sq-unit__body { animation: hrSpat calc(0.78s / var(--sp)) both; transform-origin: 50% 55%; }
+@keyframes hrSpat { 0% { transform: translate(var(--ax), calc(var(--ay) - 84px)) rotate(0) scale(0.6); } 62% { transform: translate(0, -26px) rotate(calc(var(--dir) * -360deg)) scale(1.02); } 76% { transform: rotate(calc(var(--dir) * -360deg)) scale(1.16, 0.78); } 100% { transform: rotate(calc(var(--dir) * -360deg)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hr-hoop, .hr-cut, .is-swept > .sq-unit__body, .is-spat > .sq-unit__body { animation: none; }
+  .hr-cut { opacity: 1; }
+}

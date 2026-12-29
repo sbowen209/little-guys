@@ -1,5 +1,5 @@
 /**
- * The unit guide: every farm pet and Kongan pet, and those still in the works, one at a time or side by side. The look
+ * The unit guide: every farm pet and Kongan pet, the Little Guys themselves, and those still in the works, one at a time or side by side. The look
  * is the Little Guys main menu (src/views/MainMenu.jsx), where Heroes and Bestiary
  * live: a big portrait in its affinity glow, stat badges, and a picker underneath.
  * Every number and sentence is read from the same data the fights use.
@@ -10,6 +10,7 @@ import { TUNING } from '../rules/tuning.js';
 import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
 import { PETS } from '../data/pets.js';
 import { ENEMIES, SHELVED_IDS, VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
+import { HEROES } from '../data/heroes.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES, roleText } from '../data/roles.js';
 import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
@@ -25,19 +26,21 @@ const OWN = Object.values(PETS).map((def) => asEntry(def, false));
 const WILD = WILD_IDS.map((id) => asEntry(ENEMIES[id], true));
 const VARIANTS = VARIANT_IDS.map((id) => asEntry(ENEMIES[id], true));
 const SHELVED = SHELVED_IDS.map((id) => asEntry(ENEMIES[id], true));
-const ROSTERS = { own: OWN, wild: WILD, variant: VARIANTS, shelved: SHELVED };
+const LITTLE_GUYS = Object.values(HEROES).map((def) => asEntry(def, false));
+const ROSTERS = { own: OWN, wild: WILD, variant: VARIANTS, hero: LITTLE_GUYS, shelved: SHELVED };
 /** The tab a pet is on. */
-const homeOf = (unit) => (unit.shelved ? 'shelved' : unit.variantOf ? 'variant' : unit.wild ? 'wild' : 'own');
+const homeOf = (unit) => (unit.hero ? 'hero' : unit.shelved ? 'shelved' : unit.variantOf ? 'variant' : unit.wild ? 'wild' : 'own');
 /** Everyone in play, to compare. */
-const EVERYONE = [...OWN, ...WILD, ...VARIANTS];
+const EVERYONE = [...OWN, ...WILD, ...VARIANTS, ...LITTLE_GUYS];
 /** What a picked pet is ringed in, on its tab. */
 const RINGS = {
   own: 'border-amber-400 shadow-[0_0_22px_-2px_rgba(251,191,36,0.55)]',
   wild: 'border-rose-500 shadow-[0_0_22px_-2px_rgba(244,63,94,0.55)]',
   variant: 'border-violet-400 shadow-[0_0_22px_-2px_rgba(167,139,250,0.6)]',
+  hero: 'border-emerald-400 shadow-[0_0_22px_-2px_rgba(52,211,153,0.55)]',
   shelved: 'border-stone-400 shadow-[0_0_22px_-2px_rgba(168,162,158,0.5)]',
 };
-const EYEBROWS = { own: 'text-amber-500', wild: 'text-rose-400', variant: 'text-violet-300', shelved: 'text-stone-300' };
+const EYEBROWS = { own: 'text-amber-500', wild: 'text-rose-400', variant: 'text-violet-300', hero: 'text-emerald-300', shelved: 'text-stone-300' };
 
 const STATS = [
   { key: 'hp', label: 'Health', icon: '♥', tone: '#34d399' },
@@ -69,7 +72,7 @@ const matchups = ({ attackType, defenceType, kind }) => {
 
 /** Status words this unit uses that its own text does not explain. */
 const EXPLAIN = {
-  burn: /burn/i, poison: /poison/i, bleed: /bleed/i, mortal: /Mortal Wound/, quills: /\d Quills|Quills:|with Quills/, curse: /\bcurse/i, damp: /Damp/, stun: /\bstun(s|ned)?\b(?! counter)/i,
+  risen: /\btransformed\b/i, burn: /burn/i, poison: /poison/i, bleed: /bleed/i, mortal: /Mortal Wound/, quills: /\d Quills|Quills:|with Quills/, curse: /\bcurse/i, damp: /Damp/, stun: /\bstun(s|ned)?\b(?! counter)/i,
   blind: /\d Blind/, marked: /\bMarked\b/, torn: /\d Torn/, slow: /\d Slow\b|\bSlowed\b/, frozen: /\bFrozen\b/, sticky: /\bSticky\b/, disoriented: /\d Disoriented/, vulnerable: /\d Vulnerable/, paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
 };
 /** Whoever hands out random ones needs all of those explained. */
@@ -234,7 +237,7 @@ function Showcase({ unit }) {
   const [turned, setTurned] = useState(false);
   const shown = form && turned ? { ...unit.def, ...form } : unit.def;
   const attack = typeMeta(unit.attackType);
-  const eyebrow = unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
+  const eyebrow = unit.hero ? 'Little Guy, shown at level 1' : unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
     ? 'Kongan pet, shown at level 1'
     : `Farm pet: ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
   const words = keywords(unit);
@@ -261,7 +264,7 @@ function Showcase({ unit }) {
             <Pill hex={typeMeta(unit.defenceType).hex}><span aria-hidden="true">{typeMeta(unit.defenceType).icon}</span>{typeMeta(unit.defenceType).label} defence</Pill>
             <Pill hex={attack.hex}><span aria-hidden="true">{attack.icon}</span>{attack.label} {unit.kind} attack</Pill>
             <Pill hex="#a8a29e"><AttackIcon attack={unit.reach} size={13} />{ATTACK_LABEL[unit.reach]}</Pill>
-            <Pill hex="#d6b26a">From {unit.region}</Pill>
+            {unit.region && <Pill hex="#d6b26a">From {unit.region}</Pill>}
           </div>
           {unit.about && <p className="mt-3 max-w-2xl border-l-2 border-stone-700 pl-4 text-base leading-snug text-stone-300">{unit.about}</p>}
 
@@ -390,6 +393,7 @@ const TABS = [
   { id: 'own', label: 'Farm pets', on: 'border-amber-400 text-amber-400 shadow-[0_4px_20px_-5px_rgba(251,191,36,0.4)]' },
   { id: 'wild', label: 'Kongan pets', on: 'border-rose-500 text-rose-400 shadow-[0_4px_20px_-5px_rgba(244,63,94,0.4)]' },
   { id: 'variant', label: 'Variants', on: 'border-violet-400 text-violet-300 shadow-[0_4px_20px_-5px_rgba(167,139,250,0.45)]' },
+  { id: 'hero', label: 'Little Guys', on: 'border-emerald-400 text-emerald-300 shadow-[0_4px_20px_-5px_rgba(52,211,153,0.45)]' },
   { id: 'shelved', label: 'In the works', on: 'border-stone-400 text-stone-200 shadow-[0_4px_20px_-5px_rgba(168,162,158,0.4)]' },
   { id: 'compare', label: 'Compare', on: 'border-sky-400 text-sky-300 shadow-[0_4px_20px_-5px_rgba(56,189,248,0.4)]' },
 ];
@@ -398,7 +402,7 @@ const TABS = [
 export default function UnitsScreen({ first }) {
   const asked = [...EVERYONE, ...SHELVED].find((u) => u.id === first);
   const [tab, setTab] = useState(asked ? homeOf(asked) : 'own');
-  const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0], variant: VARIANTS[0], shelved: SHELVED[0], ...(asked && { [homeOf(asked)]: asked }) });
+  const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0], variant: VARIANTS[0], hero: LITTLE_GUYS[0], shelved: SHELVED[0], ...(asked && { [homeOf(asked)]: asked }) });
   const roster = ROSTERS[tab] ?? OWN;
   const unit = picked[tab];
 

@@ -1,0 +1,93 @@
+/** The fishing hole: the Swamp's own pages (src/Adventure/ui/Fishing.jsx), played by rules/water.js. */
+import { useCallback, useEffect, useState } from 'react';
+import { castPlan } from '../../Adventure/ui/casting.js';
+import { Duel, FishChoice, LureChoice, Pond, RodChoice } from '../../Adventure/ui/Fishing.jsx';
+import { Roulette } from '../../Adventure/ui/Roulette.jsx';
+import { Carved, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
+import { useScreen } from '../../Adventure/ui/kit/screen.js';
+import { growWheel, rodWheel, sexWheel } from '../../Adventure/ui/wheels.js';
+import { FISH } from '../../Adventure/data/fish.js';
+import { OWNED } from '../rules/water.js';
+import { HEROES } from '../data/heroes.js';
+import { picture } from './looks.js';
+
+/** How long each of these stays, in milliseconds. A cast has its own plan. */
+const TIMES = { pond: 4200, next: 3400, landed: 1600, rod: 3200, grow: 2700, sex: 3000 };
+/** Between two casts there is a breath. */
+const BREATH = 450;
+const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export default function Water({ run, go }) {
+  const { fishing } = run.here;
+  const { isNarrow, isLow } = useScreen();
+  const isSmall = isNarrow || isLow;
+  /** What there is still to see, one after the other: { kind, ms, ... }. The rules are ahead of it. */
+  const [queue, setQueue] = useState(() => (fishing.step === 'line' ? [] : []));
+  const [now] = queue;
+  /** The rods as they were before the wheel that is turning. */
+  const [rods, setRods] = useState(run.log.rods);
+  /** What is on the line, and whether it has been cast at once already. */
+  const [on, setOn] = useState(fishing.on);
+  const hero = { src: picture(HEROES[run.hero].art), isTurned: false };
+
+  useEffect(() => {
+    if (!now) return undefined;
+    const timer = setTimeout(() => {
+      if (now.kind === 'grow') setRods((all) => all.map((sides, i) => (i === now.upgrade.rod ? sides + now.upgrade.by : sides)));
+      setQueue((all) => all.slice(1));
+    }, now.ms * (isStill() ? 0.6 : 1));
+    return () => clearTimeout(timer);
+  }, [now]);
+
+  const pond = useCallback((next) => { setOn(next.on); setQueue((all) => [...all, { kind: 'pond', ms: next.nth === 1 ? TIMES.pond : TIMES.next, beat: { fish: next.on.fish, nth: next.nth, of: next.of } }]); }, []);
+  /** Does it, and shows what came of it. The next fish is only known once it has been asked for, so its picture comes after that. */
+  const does = useCallback((what, args) => {
+    const { water } = go(what, args);
+    if (water?.cast) {
+      const { cast, landed } = water;
+      const shows = [{ kind: 'cast', ms: castPlan(cast).ms, cast }];
+      if (cast.end) shows.push({ kind: 'landed', ms: TIMES.landed, cast });
+      if (landed?.upgrade) shows.push({ kind: 'rod', ms: TIMES.rod, upgrade: landed.upgrade, fish: landed.fish }, { kind: 'grow', ms: TIMES.grow, upgrade: landed.upgrade });
+      if (landed?.sex) shows.push({ kind: 'sex', ms: TIMES.sex, wheel: sexWheel(landed, Math.random) });
+      setQueue(shows);
+    } else if (water?.upgrade) setQueue([{ kind: 'grow', ms: TIMES.grow, upgrade: water.upgrade }]);
+  }, [go]);
+
+  // A fish that has just bitten jumps out of the water first. The rules put it on the line at once.
+  const { step, nth } = fishing;
+  const [met, setMet] = useState(nth);
+  useEffect(() => {
+    if (now || nth === met || step !== 'line') return undefined;
+    const timer = setTimeout(() => { setMet(nth); pond(fishing); }, 0);
+    return () => clearTimeout(timer);
+  }, [now, nth, met, step, fishing, pond]);
+  // The next cast, and the next fish, come by themselves.
+  const { last } = fishing;
+  const casts = !now && step === 'line' && nth === met && Boolean(last);
+  const reels = !now && step === 'landed';
+  useEffect(() => {
+    if (!casts && !reels) return undefined;
+    const timer = setTimeout(() => does(casts ? 'cast' : 'reel'), BREATH);
+    return () => clearTimeout(timer);
+  }, [casts, reels, fishing, does]);
+
+  const duel = (props, children) => <Duel hero={hero} rods={rods} nth={nth} of={fishing.of} {...props}>{children}</Duel>;
+  const cast = now?.cast;
+  return (
+    <div className="rx-water">
+      {step === 'lure' && !now && <LureChoice tries={fishing.of} open={OWNED.map((id) => `lure_${id}`)} choose={(choice) => does('lure', { id: choice.slice(5) })} />}
+      {step === 'fish' && !now && <FishChoice open={FISH.map((_, i) => `fish_${i}`)} choose={(choice) => does('fish', { id: FISH[Number(choice.at(-1))].id })} />}
+      {step === 'rod' && !now && <RodChoice fish={fishing.on.fish} rods={rods} choose={(at) => does('rod', { at })} />}
+      {now?.kind === 'pond' && <Pond key={now.beat.nth} beat={now.beat} ms={now.ms} />}
+      {now?.kind === 'cast' && <CastOf key={`${nth}${cast.hp}${cast.breaks}`} make={duel} props={{ moment: now, on: cast.on, cast }} />}
+      {now?.kind === 'landed' && duel({ on: cast.on, cast, moment: now, isHeld: true }, <div className="fs-end"><Carved as="h2" size={isSmall ? 50 : 96} tone={cast.end === 'caught' ? 'gold' : 'red'}>{cast.end === 'caught' ? (cast.on.breaks === 0 && cast.breaks === 0 ? 'Perfect!' : 'Caught!') : 'It got away'}</Carved></div>)}
+      {!now && step === 'line' && nth === met && duel({ on: fishing.on ?? on, cast: last, isHeld: Boolean(last) }, !last && <nav className="fs-go"><Plaque color="green" size={isSmall ? 26 : 34} className="is-main" autoFocus onClick={() => does('cast')}>Cast</Plaque></nav>)}
+      {reels && last && duel({ on: last.on, cast: last, isHeld: true })}
+      {now?.kind === 'rod' && <Roulette key="rod" wheel={rodWheel(now.upgrade, rods, now.fish)} ms={now.ms} caption />}
+      {now?.kind === 'grow' && <Roulette key="grow" wheel={growWheel(now.upgrade)} ms={now.ms} />}
+      {now?.kind === 'sex' && <Roulette key="sex" wheel={now.wheel} ms={now.ms} caption />}
+    </div>
+  );
+}
+/** Every cast begins anew, so each has a page of its own. */
+const CastOf = ({ make, props }) => make(props);

@@ -110,6 +110,8 @@ const Flames = ({ level }) => (
     <svg key={i} viewBox="-13 -20 26 38" aria-hidden="true"><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="2" /><path d={FLAME_IN} fill={FIRE.inner} /></svg>
   ))}</span>
 );
+/** Toxic, in the Redux: the same bubbles, and purple. */
+const ToxicFumes = ({ level }) => <span className={`sq-fumes is-toxic is-${level}`}><i /><i /><i /></span>;
 const Fumes = ({ level }) => <span className={`sq-fumes is-${level}`}><i /><i /><i /></span>;
 /** It stands in honey, and more of it runs down on both sides the stickier it is. */
 const Honeyed = ({ level }) => (
@@ -210,7 +212,7 @@ const PIECES = {
   honeycoat: Coated,
   slice: () => <Carved kind="slice" />, dice: () => <Carved kind="dice" />,
   block: Wall, trap: Spikes, zaptap: Charged,
-  burn: Flames, poison: Fumes, damp: Puddle, sticky: Honeyed, lifebloom: Flowers,
+  burn: Flames, poison: Fumes, toxic: ToxicFumes, damp: Puddle, sticky: Honeyed, lifebloom: Flowers,
   strength: () => <Chevrons way="up" />, weaken: () => <Chevrons way="down" />, soul: Wisps,
 };
 

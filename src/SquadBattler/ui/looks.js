@@ -63,6 +63,26 @@ export const LOOKS = {
   rainbow: { passage: 'rainbow', strike: 'sparkled' },
   beam: { travel: 'beam', mark: 'party', behind: 'arch' },
 
+  /** Shiva: one heavy cut, and for her special the ground splits under everyone in the way of it. */
+  cleaver: { strike: 'cleaved' },
+  cleave: { behind: 'crack', strike: 'cleft', pose: 'slam', dust: true },
+  /** Garou: claws with the wind behind them. The special is one tornado over the whole squad, and then it spits them out (Behind.jsx). */
+  windclaw: { strike: 'windswept' },
+  tornado: { behind: 'twister', pose: 'howl' },
+
+  /* The swamp of the Redux (src/Redux/data/creatures.js) */
+  muck: { strike: 'venomous', pose: 'lunge', dust: true },
+  toxbite: { strike: 'chomp' },
+  toxshot: { passage: 'toxglob', strike: 'toxined' },
+  spores: { behind: 'rings', tone: '#a3b84a', pose: 'howl' },
+  spout: { passage: 'globs', strike: 'venomous' },
+  spoutrow: { passage: 'globs', strike: 'venomous', pose: 'howl' },
+  toxrow: { passage: 'toxglobs', strike: 'toxined', pose: 'howl' },
+  dragdown: {},
+  deluge: { behind: 'rings', tone: '#a855f7', pose: 'howl' },
+  lash: { strike: 'rend' },
+  briars: { passage: 'volley', strike: 'quilled', aimed: true, pose: 'howl' },
+
   /* Konga: basic attacks */
   hellbite: { strike: 'hellbite' },
   ram: { behind: 'trail', strike: 'flare', aimed: true, pose: 'ram' },

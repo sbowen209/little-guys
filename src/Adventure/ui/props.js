@@ -22,7 +22,7 @@ export const ASK_PICTURES = {
   seed: thing('red_seed'), trader: folk('trader'), fork: badge('explore'), entropy: enemy('entropy_elemental'), prepare: show('camp'), detour: thing('heart'),
   stash: folk('chest'), final_battle: folk('figure'), season: badge('double_treasure'), dare_drop: thing('motes'),
   riddle: folk('sphinx'), pick_treasure: folk('chest'), opponent: badge('fight'),
-  where: badge('explore'), conceal: badge('fight'), call_fish: thing('kankerous_koi'), lure: badge('fishing'), fishing: badge('fishing'),
+  where: badge('explore'), conceal: badge('fight'), call_fish: thing('kankerous_koi'), rod: badge('fishing'), lure: badge('fishing'), fishing: badge('fishing'),
 };
 
 const GIFTS = { luck: badge('luck'), toxicNext: show('skull_toxic'), immune: thing('poison_thistlevine'), vaccine: thing('toxic_thistlevine'), shuffle: badge('random_zone'), abnormal: badge('more_difficult'), wax: badge('fishing'), fish: badge('fishing') };

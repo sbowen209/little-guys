@@ -1,0 +1,59 @@
+# Swamp Redux: decisions
+
+A beta of the big overhaul: a hero leads an army of farm pets along a path of 12 zones, and fights go as in the Squad Battler. For the owner and their friend to test and change.
+`GUIDE.md` is the friend's guide, word for word. This file goes first where they differ. **"Mine" means Claude's reading or number, and nobody has confirmed it.**
+
+The owner's rule: **make up no mechanics. Ask before the design stage.**
+
+## What the owner decided (29 December 2026)
+- **Only Shiva and Garou** are in this build, at **their Swamp level** (5 for both). The other three heroes are shown as not ready, and take no pets.
+- **All 11 farm pets** of the Squad Battler can join, at their levels there. Some can stay at home.
+- **A pet that falls, or gets lost in the woods,** is gone for that run and back in the next cycle.
+- **Shiva's two comebacks count once each per run.** She stays red until the run ends.
+- **Fight, Explore and Treasure are equally likely** in every zone.
+- **"Lost" can be rolled in zones 2 and 3, not in zone 1.** It takes you back one zone, and that zone is rolled anew.
+- **Bog Bug's special, Toxic Snot Spout** (the owner): "As always, shift before attacking, then attack a 2x2 square, dealing moderate dmg to enemies within and inflicting poison stacks. Then, on three random unoccupied friendly spaces, place a small poison puddle. If the bog bug shifts into them, automatically proc swamp sipper and gain a stack. If an ally shifts into them, the puddle is removed and nothing happens."
+- **The Sap Sipper fights as a Bog Bug** in other colours for now, and **taking Sigil Dust is always safe**: no Mech Mage yet.
+- **Pictures**: the three new fish take the place of the Bramble Balloonfish, the S. Bramble Balloonfish and the Bramble Terror, in any order. The big purple sac is the Toxic Cluster. Healthy Herb and Pricklethorn get any plant picture for now, "we'll replace later".
+- **It is a page of its own.** The Swamp that is online stays as it is, apart from the fishing and the merchant.
+- **The two random pets of an army are only a starting point**, and can be moved. An army is five at most, and a Wandering Buddy can be a sixth.
+- **No special home squares** in these fights, and **buffs do not carry over** from one fight to the next. Health, debuffs and special charge do.
+- Toxic does twice what Poison does. Angela makes a Rest heal 30% instead of 20%. Skip Ahead still stops at a Rest on the way. Phaethon has the picture of the Cat Prince.
+- **Treasure**: all rolls of a level in one pool, without the poison and toxic ones. "Nothing" can still come up.
+- **Not answered yet**: what a won fight gives. Built meanwhile: 1 EXP for each level of the fight, for the hero, and nothing else (as suggested to the owner).
+
+## The owner's notes on fishing and the merchant (the same day)
+Both are in the Swamp that is online too.
+> The animation for catching the fish is very janky. The bubbles play at hyper speed. I'll attach an image. Just have this image come up, have some bubbles rise from it, then have the fish pop out
+>
+> After the fish and fisherman roll off, there is a strange lag where it blimps the rolls out, shows them again, then resets to next cast. This is kinda janky. Please fix it if you can.
+>
+> If a fish is caught without suffering a break, the fish is considered perfected. Please have a fishing log somewhere keeping track of which fish have been caught and which have been perfected. Only roll the gender of perfected fish, as they are added to the farm. For each NEW fish caught, one of the 5 rods perm gets a +1d4 bonus. Have the wheel select the rod randomly, then have the wheel cycle thru 1,2,3,4 for the buff. If a fish has been perfected for the first time, display all 5 rods and prompt the player to select which gets the perm upgrade, then again roll 1d4.
+>
+> Right now, the player has caught: Goop guppy, toxic trout, poison puffer, and has perfected only the goop guppy, so mark those in the fishing databank so we don't double up on the stats
+>
+> For the merchant, I'll attach a new sprite. Let's always use him, but still roll to determine if hes a common/rare/super rare merchant in terms of the trade value markup he offers
+
+- A new fish that is also perfect gives both upgrades (the owner). The rods stand at 13, 45, 66, 101 and 101, and the friend's sheet has those three catches in them already.
+- Mine: a caught fish that is not perfect goes in the haul without a sex. The log and the rods stay, also when the hero is defeated.
+
+## Where it stands (29 December 2026)
+Built: the camp, the armies, the biome screen, zones 1 to 6 with both Rests, all fights, plants, events, treasure, the merchant, fishing, taming, and the end of a run and of a cycle. After zone 6 the beta ends and everything goes home.
+Not built, on purpose: levels 3 and 4, the Temple, Virgil, Renekton and Marinska, and what a hero can put together from what they find.
+
+**Mine, and not confirmed**: every stat of the swamp creatures (`src/Redux/data/creatures.js`), the numbers under "Only in the Redux" in `src/SquadBattler/rules/tuning.js`, and what a won fight gives.
+
+**Tried**: whole cycles that played themselves, in the app and in the tests. Every kind of zone and every ending was looked at at 844x390, 390x844 and 1280x800. Not tried on a real phone.
+
+## Working on it
+- Rules in `src/Redux/rules`, what there is to find and fight in `src/Redux/data`, pages in `src/Redux/ui`. Dev page: `/little-guys/#redux`. Everything is kept in the browser, under `swamp_redux_book_v1` and `swamp_redux_run_v1`.
+- It fights with the Squad Battler's engine and shows it on the Squad Battler's fight screen, and fishes with the Swamp's pages. A change to any of those reaches the beta too, once it is built again.
+- Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well. Whoever merges the two branches keeps one of each.
+- Tests: `node --test src/Redux/tests/*.test.mjs`, a few seconds. `src/Redux/tools/runs.mjs` plays many runs, and `bot.mjs` is who plays them.
+- **The long test of the Squad Battler** (`src/SquadBattler/tests/rules.test.mjs`) runs out of memory on a computer with 8 GB when it is cut into many pieces. Keep every test that uses `fights()` or `eachBeat()` in one process, and put the others in two more: about a minute and a half.
+  Its tier list test fails, and so do the season in `league.test.mjs` and one in `mvp.test.mjs`. The first two wait for the owner (`docs/squad-battler-prototype/NEXT.md`).
+
+## Putting it online (only when the owner asks)
+Live page: https://sbowen209.github.io/little-guys/redux/, the `redux/` folder of the `gh-pages` branch. It is a page of its own: no menu, no other game, no shared save. The Squad Battler that is online does not have Shiva and Garou, and is not changed by this.
+1. `npx vite build --config vite.redux.config.js` makes `dist/redux`. Try it with the server `redux-built` in `.claude/launch.json`.
+2. The rest is as for the Swamp: `docs/swamp/PLAN.md`, "Live since 29 December 2026", with the folder `redux` instead of `swamp`. Never `npm run deploy`.

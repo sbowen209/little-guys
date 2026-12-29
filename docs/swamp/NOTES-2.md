@@ -144,7 +144,7 @@ Only what says **Confirmed** is. The rest is still mine.
 - The little more or less is up to 10%. It never makes his offer worth less than your stack.
 - EXP is not traded. Seeds and the rarer Flowers have no die on the lower levels, so their worth there is a guess that follows the other things.
 - The gift is never poison or nothing.
-- The three pictures are of his own characters: the red panda, the badger with the axe, the old tortoise.
+- One picture for all three kinds of trader since later that day (the owner): `docs/swamp-redux/DECISIONS.md`.
 
 **Fishing**
 - "No lure" can be chosen too: with it the same fish can come twice in a row.
@@ -167,6 +167,6 @@ Only what says **Confirmed** is. The rest is still mine.
 
 ## 4. Questions for him
 
-Two are answered, both with yes: no more Treasures for 50 Delc, and Averna counts for Sigil Dust. One is left:
+All are answered. Two with yes: no more Treasures for 50 Delc, and Averna counts for Sigil Dust. And:
 
-- Three of the eight fish pictures (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror) look like official art from another game. They are used as he asked, and online after the owner's yes. Does he have others he would rather use?
+- Answered later that day: three of the eight fish pictures looked like official art from another game, and the owner sent new ones.

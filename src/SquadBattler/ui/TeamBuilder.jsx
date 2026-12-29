@@ -17,6 +17,7 @@ import { averageLevel } from '../rules/levels.js';
 import { unitDef } from '../rules/simulate.js';
 import { TUNING } from '../rules/tuning.js';
 import { levelIn } from '../data/enemies.js';
+import { HERO_IDS } from '../data/heroes.js';
 import { LORDS, LORD_TEAMS } from '../data/lords.js';
 import { PETS } from '../data/pets.js';
 import { ROLES, isTank } from '../data/roles.js';
@@ -29,8 +30,8 @@ import { Grid, UnitCard } from './SquadBoard.jsx';
 const ONE_GRID = '(max-width: 900px)';
 const ROOM_FOR_CARD = '(min-width: 1500px)';
 
-const kindOf = (def) => (Object.hasOwn(PETS, def.id) ? 'own' : def.variantOf ? 'variant' : 'wild');
-const FILTERS = [['all', 'Everyone'], ['wild', 'Kongan'], ['variant', 'Variants'], ['own', 'Farm']];
+const kindOf = (def) => (def.hero ? 'hero' : Object.hasOwn(PETS, def.id) ? 'own' : def.variantOf ? 'variant' : 'wild');
+const FILTERS = [['all', 'Everyone'], ['wild', 'Kongan'], ['variant', 'Variants'], ['own', 'Farm'], ['hero', 'Little Guys']];
 /** The two kinds of Attacker are one here, and so are the two kinds of Tank. */
 const JOBS = [
   ['tank', 'Tanks', ({ role }) => isTank(role)], ['attacker', 'Attackers', ({ role }) => role.endsWith('ATTACKER')], ['stunner', 'Stunners', ({ role }) => role === 'STUNNER'],
@@ -121,10 +122,13 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
   const show = (index) => { if (index !== active) { setActive(index); settle(); } };
 
   const put = (id, index, cell) => {
-    const next = putIn(boards[index].team, id, cell);
+    const { team } = boards[index];
+    const next = putIn(team, id, cell);
     if (!next) { setNotice(`The ${boards[index].label.toLowerCase()} already has ${TUNING.MAX_SQUAD} pets. Drop it on one of them to take its place.`); return; }
     change(index, next);
     settle();
+    const gone = HERO_IDS.includes(id) && Object.values(team.cells).find((other) => HERO_IDS.includes(other) && !Object.values(next.cells).includes(other));
+    if (gone) setNotice(`A team can have ${TUNING.MAX_HEROES} Little Guy, so ${unitDef(id).name} takes the place of ${unitDef(gone).name}.`);
   };
   /** From one cell to another. Between two grids it is a copy: the same pet can be in several teams. */
   const move = (from, index, cell) => {

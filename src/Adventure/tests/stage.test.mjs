@@ -52,7 +52,7 @@ test('thousands of choices, and every show says the same as the rules', () => {
         if (kind === 'whirl') { const { slots } = beats.find(({ type }) => type === 'whirl'); assert.deepEqual(moment.tokens.map(({ isGone }, i) => [isGone, slots.some(({ slot, isDone }) => slot === i && isDone)]), [0, 1, 2].map((i) => [was.done.includes(i), !was.done.includes(i) && next.done.includes(i)])); }
         if (kind === 'landed') assert.equal(moment.beat.end, beats.find(({ type }) => type === 'cast').end);
         // At the water there is only water, from the first ripple until everything was told.
-        assert.equal(Boolean(moment.isFishing), ['pond', 'cast', 'landed'].includes(kind) || (beats.some(({ type }) => type === 'sex') && ['roulette', 'mini'].includes(kind)), kind);
+        assert.equal(Boolean(moment.isFishing), ['pond', 'cast', 'landed'].includes(kind) || (beats.some(({ type }) => type === 'cast' || type === 'rod') && ['roulette', 'mini'].includes(kind)), kind);
       }
       // Whatever broke or came back is what the rules say, one after the other, and at the end you have what the run has.
       const harm = list.filter(({ kind }) => kind === 'harm').reduce((sum, { n }) => sum + n, 0);

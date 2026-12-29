@@ -51,11 +51,28 @@ export const STATUSES = {
   keen_both: { label: 'Both Blades Sharp', icon: '⚔', hex: '#facc15', good: true, single: true, text: 'Until the next round its basic attack strikes twice, on the same target.' },
   tantrum: { label: 'Tantrum', icon: '💢', hex: '#ff4d2e', good: true, kept: true, single: true, text: `Deals and takes ${pct(T.TANTRUM)} more damage from hits, and gains no special charge, for the rest of the fight. Nothing clears it.` },
   simian:  { label: 'Super Simian', icon: '✺', hex: '#f0a81c', good: true, kept: true, single: true, text: `Every stat is ${pct(T.SIMIAN)} higher for the rest of the fight. Nothing takes it off.` },
+  risen:   { label: 'Transformed', icon: '♨', hex: '#e11d2e', good: true, kept: true, single: true, text: `Every stat is ${pct(T.RISEN)} higher for the rest of the fight. Nothing takes it off.` },
   swift:   { label: 'Accelerated', icon: '»', hex: '#0ea5e9', counted: true, good: true, kept: true, text: 'Makes 1 more basic attack every turn for each stack, for the rest of the fight. Nothing takes it off.' },
   knighted: { label: 'Knighted', icon: '⚜', hex: '#c8960c', counted: true, good: true, kept: true, text: `Every stat is ${pct(T.KNIGHTED)} higher for the rest of the fight, each time. Nothing takes it off.` },
   sweet:   { label: 'Sweet Tooth', icon: '+', hex: '#a16207', counted: true, good: true, kept: true, text: `Every stat is higher for the rest of the fight: ${pct(T.SWEET)} for each lick of Honey's honey or present from Sprinkles. Nothing takes it off.` },
   soul:    { label: 'Soul', icon: '👻', hex: '#e11d48', counted: true, good: true, text: `Deals ${pct(T.SOUL_POWER)} more damage per stack. Does not wear off.` },
   heart:   { label: 'Heal Charge', icon: '♥', hex: '#4ade80', counted: true, good: true, kept: true, text: `At ${T.HEART_COUNTERS} charges it heals the most hurt teammate and itself.` },
+
+  /* These are only in the Redux (src/Redux), so the rules page leaves them out. */
+  toxic:   { label: 'Toxic', icon: '☣', hex: '#a855f7', counted: true, shelved: true, text: `Takes ${T.TOXIC_PER_STACK} damage per stack at the end of every round, up to ${T.POISON_MAX} stacks. Then each stack has a ${oneIn(T.WEAR_OFF)} chance to go. More from a stronger enemy.` },
+  spores:  { label: 'Weaken Spores', icon: '⁂', hex: '#b45309', counted: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.SPORES)} lower per stack, until it is cleansed.` },
+  thorned: { label: 'Thorned', icon: '†', hex: '#9f1239', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.THORNED)} lower, until it is cleansed.` },
+  sickened: { label: 'Poison Berries', icon: '●', hex: '#6b7f1e', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.SICKENED)} lower, until it is cleansed.` },
+  arrowed: { label: 'Poison Arrow', icon: '➳', hex: '#4d7c0f', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.ARROWED)} lower for this fight.` },
+  bribed:  { label: 'Bribed', icon: '$', hex: '#d4a017', single: true, shelved: true, text: 'Skips its next turn.' },
+  ingrain: { label: 'Ingrain', icon: '⚘', hex: '#65a30d', counted: true, good: true, shelved: true, text: `Heals ${T.INGRAIN} at the end of every round, and loses one stack. More from a stronger one.` },
+  sipped:  { label: 'Swamp Sipper', icon: '◉', hex: '#84cc16', counted: true, good: true, shelved: true, text: 'Its next basic attack does 150% more damage, and adds 150% more Poison, for each stack.' },
+  forged:  { label: 'Forge Hammer', icon: '⚒', hex: '#ea580c', single: true, good: true, kept: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.FORGED)} higher for this fight.` },
+  speared: { label: 'Spear', icon: '⚔', hex: '#0284c7', single: true, good: true, kept: true, shelved: true, text: `Does ${pct(T.SPEARED)} more damage in this fight.` },
+  concealed: { label: 'Concealed', icon: '◌', hex: '#64748b', single: true, good: true, kept: true, shelved: true, text: 'Nothing can damage it in the first round.' },
+  pure:    { label: 'Cleansing', icon: '✧', hex: '#0ea5e9', single: true, good: true, kept: true, shelved: true, text: 'No debuff and no Stun Counter sticks to it in this fight.' },
+  cured:   { label: 'Cure Plant', icon: '✚', hex: '#16a34a', single: true, good: true, kept: true, shelved: true, text: 'Immune to Poison and Toxic.' },
+  warded:  { label: 'Immunity Plant', icon: '❦', hex: '#15803d', single: true, good: true, kept: true, shelved: true, text: 'Immune to Poison and Toxic for the rest of this run, and the plants of the swamp do it no damage.' },
 
   /* No pet gives these any more. They are here for fights recorded when one did. */
   punch_drunk: { label: 'Punch Drunk', icon: '🥊', hex: '#f43f5e', counted: true, good: true, kept: true, retired: true, text: 'Deals and takes more damage from hits.' },
@@ -69,8 +86,8 @@ export const STATUSES = {
 };
 
 /** What can cost a unit its turn, and what hurts it every round. The rest of the bad ones make it weaker. */
-const TURN = ['stun', 'petrify', 'frozen', 'taunt', 'shunt', 'distracted', 'blind', 'paralyzed', 'counter', 'stunt'];
-const HARM = ['burn', 'poison', 'bleed'];
+const TURN = ['stun', 'bribed', 'petrify', 'frozen', 'taunt', 'shunt', 'distracted', 'blind', 'paralyzed', 'counter', 'stunt'];
+const HARM = ['burn', 'poison', 'toxic', 'bleed'];
 /** What sort of thing a status is: 'good', 'turn', 'harm' or 'weak'. Its badge has a shape for each (ui/Badge.jsx). */
 export const kindOf = (key) => (STATUSES[key].good ? 'good' : TURN.includes(key) ? 'turn' : HARM.includes(key) ? 'harm' : 'weak');
 export const isDebuff = (key) => !STATUSES[key].good && !STATUSES[key].plain;

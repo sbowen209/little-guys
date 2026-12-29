@@ -14,7 +14,8 @@
  *     gift   { what, ... }   luck, nextTreasure, toxicNext, immune, vaccine, wax, shuffle, abnormal, mustFight, prize
  *     tame   { id, n, total, need, done }    foresee { zone, dice }         unclear    stuck
  *     bait   { value, wax, total, fish, nth, of }     which fish comes. `value` is null if you chose it     cast   { fish, nth, of, on, ...cast }, see rules/fishing.js. `on` is how it was before
- *     sex    { fish, sex }                   a catch is male or female, one in two. Its loot is `quiet`: it shows with everything else at the end
+ *     sex    { fish, sex }                   a perfect catch is male or female, one in two. Its loot is `quiet`: it shows with everything else at the end
+ *     rod    { rod, by, from, why }          a new fish, or the first perfect one of its kind, makes that rod stronger for good: `why` is 'new' or 'perfect'. See angler.js
  *     fished { got, of }                     all of them have come, and what you have caught
  *     felled { enemy }     solved { isRight, at }     milk { n }     trader { who, isGift }     sigil { id, rolls, by }, see data/sigils.js
  *     knack  { item, rolls, id }             an ally rolls the amount twice
@@ -36,6 +37,7 @@ import { rollSigil } from '../data/sigils.js';
 import { FIGHTS, LEVELS, ZONES } from '../data/swamp.js';
 import { TRADER_DIE, offerFor, traderOf } from '../data/traders.js';
 import { rollDrop, rollEnemy } from './encounters.js';
+import { UPGRADE, isPerfect, strengthen, writeDown } from './angler.js';
 import { biteOf, castLine, hook } from './fishing.js';
 
 /** Reaching into poison stops being an adventure after this many times. Ours: the sheet has no end to it. */
@@ -60,6 +62,7 @@ export function answers({ ask, haul, level, seen, tamed }, mayAdvance = true) {
   if (kind === 'riddle') return ask.order.map((_, i) => `answer_${i}`);
   if (kind === 'where') return [...ask.ways.map((id) => `to_${id}`), 'leave'];
   if (kind === 'lure') return [...luresOf({ tamed }).map((id) => `lure_${id}`), 'lure_none'];
+  if (kind === 'rod') return ask.rods.map((_, i) => `rod_${i}`);
   if (kind === 'call_fish') return FISH.flatMap(({ id }, i) => (isTwin(ask, id) ? [] : [`fish_${i}`]));
   return { bandits: ['search', 'leave'], mote_city: ['search', 'leave'], plants: ['taste', 'leave'], poison_swamp: ['dare', 'leave'], toxic_swamp: ['dare', 'leave'], seed: ['dare', 'leave'],
     entropy: ['challenge', 'leave'], final_battle: ['challenge', 'leave'], prepare: ['rest', 'leave'], detour: ['retire', 'leave'], stash: ['hide', 'leave'], season: ['risk', 'keep', 'leave'], dare_drop: ['take', 'dare'],
@@ -259,19 +262,27 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     run.called = id === 'kankerous_koi';
     ask('catch', { ...trip, tries, prev: id, on: hook(id, run.scars[id]) });
   }
-  /** It is over with this one, one way or the other. A catch is male or female, and those are counted apart. */
+  /** That one is stronger from now on. */
+  const grow = (rod, why) => { const by = roll(UPGRADE); beat('rod', { rod, by, from: run.fishing.rods[rod], why }); run.fishing = strengthen(run.fishing, rod, by); };
+  const nextFish = ({ tries, of, lure, prev, got }) => { if (tries > 0) fish({ tries, of, lure, prev, got }); else beat('fished', { got, of }); };
+  /** It is over with this one, one way or the other. Only a perfect catch is male or female, and those are counted apart. */
   function unhook({ on, tries, of, lure, got = {} }, isCaught) {
     leave();
     if (on.fish === LASTING) { if (on.hp) run.scars[on.fish] = on.hp; else delete run.scars[on.fish]; }
     const caught = { ...got };
     if (isCaught) {
-      const sex = roll(2) === 1 ? 'm' : 'f';
-      const id = caughtAs(on.fish, sex);
-      beat('sex', { fish: on.fish, sex });
+      const perfect = isPerfect(on);
+      const { log, isNew, isFirstPerfect } = writeDown(run.fishing, on.fish, perfect);
+      run.fishing = log;
+      if (isNew) grow(roll(log.rods.length) - 1, 'new');
+      const sex = perfect && (roll(2) === 1 ? 'm' : 'f');
+      const id = sex ? caughtAs(on.fish, sex) : on.fish;
+      if (sex) beat('sex', { fish: on.fish, sex });
       gather(id, 1, { quiet: true });
       caught[id] = (caught[id] ?? 0) + 1;
+      if (isFirstPerfect) { ask('rod', { fish: on.fish, rods: run.fishing.rods, trip: { tries, of, lure, prev: on.fish, got: caught } }); return; }
     }
-    if (tries > 0) fish({ tries, of, lure, prev: on.fish, got: caught }); else beat('fished', { got: caught, of });
+    nextFish({ tries, of, lure, prev: on.fish, got: caught });
   }
 
   /** What he wants and what he gives is settled when you meet him. With nothing he deals in he feels for you, and gives you something. */
@@ -390,9 +401,11 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
       rollOn();
     },
     lure(answer, { tries, of }) { leave(); fish({ tries, of, lure: answer.slice(5), got: {} }); },
+    /** Which rod the first perfect one of a kind makes stronger. */
+    rod(answer, { trip }) { leave(); grow(Number(answer.at(-1)), 'perfect'); nextFish(trip); },
     call_fish(answer, { tries, of = tries, lure, prev, got }) { leave(); bite(FISH[Number(answer.at(-1))].id, { tries, of, lure, prev, got }); },
     catch(answer, it) {
-      const { cast, on } = castLine(it.on, roll, [...(it.lure === 'maiev_bramblelure' ? [LURE] : []), ...(ALLIES[run.ally]?.angler ? [ALLIES[run.ally].angler.points] : [])]);
+      const { cast, on } = castLine(it.on, roll, [...(it.lure === 'maiev_bramblelure' ? [LURE] : []), ...(ALLIES[run.ally]?.angler ? [ALLIES[run.ally].angler.points] : [])], run.fishing.rods);
       const { of = 1, tries } = it;
       beat('cast', { fish: on.fish, nth: of - tries, of, on: it.on, ...cast });
       if (cast.end) unhook({ ...it, of, on }, cast.end === 'caught'); else run.ask = { ...it, on };

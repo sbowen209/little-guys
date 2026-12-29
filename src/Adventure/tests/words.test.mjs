@@ -142,7 +142,7 @@ test('an answer you can see has pictures that exist, and says how many', () => {
   for (const id of Object.keys(FIGHTS)) for (const at of [0, 1, 2]) assert.match(cardOf(`enemy_${at}`, { ...run, difficulty: 3, ask: { kind: 'opponent', level: id[0], zone: id[1] } }).note, /^\d+ Power\n\d Hearts?$/);
   assert.equal(cardOf('leave', { ...run, ask: { kind: 'where', ways: ['2A'] } }), null);
   for (const { art } of Object.values(TRADERS)) assert.ok(file(`folk/${art}`), art);
-  assert.equal(new Set(Object.values(TRADERS).map(({ art }) => art)).size, 3, 'each trader has a picture of his own');
+  assert.equal(new Set(Object.values(TRADERS).map(({ art }) => art)).size, 1, 'always the same man (the owner, 29 December 2026)');
 });
 
 test('a level that does not let you go up says why, and one that does says nothing', () => {

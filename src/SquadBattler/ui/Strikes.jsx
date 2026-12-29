@@ -13,7 +13,7 @@ import { unitDef } from '../rules/simulate.js';
 import { Sprite } from './Parts.jsx';
 import { waitOf } from './timing.js';
 import { BeeSwarm } from './Worn.jsx';
-import { CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, LEAF, PARTY, PLATE, QUILL, SPARKLE, TUFT, VENOM, around, hexagon, range, star } from './shapes.js';
+import { CHUNK, CRYSTAL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, HEART, HONEY, ICE, INK, LEAF, PARTY, PLATE, QUILL, SPARKLE, TOXIN, TUFT, VENOM, WIND, around, hexagon, range, star } from './shapes.js';
 
 /* ── SHARED PIECES ───────────────────────────────────────────────── */
 
@@ -118,10 +118,24 @@ const MARKS = {
   dragged: Talons,
   /** Syrup: it sticks, and it fizzes. */
   venomous: () => <><path className="fx-splat" d={SPLAT} fill={VENOM.body} fillRule="evenodd" stroke={VENOM.edge} strokeWidth="6" strokeLinejoin="round" /><g className="fx-splat" fill={VENOM.light} stroke={VENOM.edge} strokeWidth="3.500">{[[56, 70, 8], [122, 68, 6], [118, 116, 9], [66, 118, 6], [50, 96, 5]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g><Scatter shape={DROPLET} count={7} far={94} size={1.2} fill={[VENOM.body, VENOM.light]} stroke={VENOM.edge} /></>,
+  /** The same, and purple: Toxic, in the Redux. */
+  toxined: () => <><path className="fx-splat" d={SPLAT} fill={TOXIN.body} fillRule="evenodd" stroke={TOXIN.edge} strokeWidth="6" strokeLinejoin="round" /><g className="fx-splat" fill={TOXIN.light} stroke={TOXIN.edge} strokeWidth="3.500">{[[56, 70, 8], [122, 68, 6], [118, 116, 9], [66, 118, 6], [50, 96, 5]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g><Scatter shape={DROPLET} count={7} far={94} size={1.2} fill={[TOXIN.body, TOXIN.light]} stroke={TOXIN.edge} /></>,
   /** Sprinkles: a ring of every colour. */
   sparkled: () => <><g className="fx-pow" fill="none"><circle cx="90" cy="90" r="62" stroke={INK} strokeWidth="37" />{PARTY.map((hex, i) => <circle key={hex} cx="90" cy="90" r={76 - i * 5.400} stroke={hex} strokeWidth="5.800" />)}</g><Scatter shape={SPARKLE} count={8} far={96} size={1.15} fill={PARTY} /></>,
   /** Foxy: a diamond, and hearts for whoever falls for it. */
   charmed: () => <><path className="fx-pow" d="M90 8 142 90 90 172 38 90ZM90 50 64 90 90 130 116 90Z" fill="#ff4fa0" fillRule="evenodd" stroke="#6b0f45" strokeWidth="6" strokeLinejoin="round" /><Scatter shape={HEART} count={6} far={90} size={0.9} fill={['#ff9fd2', '#c084fc', '#ffd6ea']} stroke="#6b0f45" spin={40} /></>,
+  /** Shiva: the edge of something very heavy, and what it knocks loose. */
+  cleaved: () => <><path className="hr-cut" d="M158 4C182 76 142 152 26 176 104 138 130 78 118 20Z" fill="#fff6df" stroke={INK} strokeWidth="7" strokeLinejoin="round" /><Scatter shape={CHUNK} count={6} far={88} size={1.2} fill={['currentColor', '#8f6a39']} /></>,
+  /** Her special: the same cut twice as wide, with its colour behind it. */
+  cleft: () => (
+    <>
+      <path className="hr-cut" d="M172-34C216 74 158 186-12 212 98 160 140 70 116-14Z" fill="currentColor" stroke={INK} strokeWidth="8" strokeLinejoin="round" />
+      <path className="hr-cut" d="M164-8C192 78 142 164 18 194 106 146 134 72 124 8Z" fill="#fffaf0" />
+      <Scatter shape={CHUNK} count={9} far={116} size={1.5} fill={['currentColor', '#c79a5c', '#8f6a39']} />
+    </>
+  ),
+  /** Garou: three claws, and wisps of wind off them. */
+  windswept: () => <><Rakes count={3} colour={WIND.light} edge={WIND.edge} /><Scatter shape={WISP} count={6} far={92} size={1.1} fill={[WIND.body, WIND.dark]} stroke={WIND.edge} /></>,
   /** Punchadillo: a quick one, all sparks. */
   jab: () => <><Pow points={13} far={72} near={52} open={42} fill="#ffb020" /><Scatter shape={SPARKLE} count={5} far={86} fill="#fff27a" /></>,
   /** Cerberus: a mouth on fire. */
@@ -215,6 +229,7 @@ const LOBBED = {
   rock: <path d="M6 26 2 12 14 2 30 4 38 16 34 30 20 36Z" fill="#a08d78" stroke={INK} strokeWidth="4" strokeLinejoin="round" />,
   moss: <><circle cx="20" cy="20" r="16" fill="#4d9b3a" stroke="#1f4a17" strokeWidth="4" /><path d="M8 14c6 4 10 0 12-6M22 32c0-6 6-10 12-9M10 26c4-2 8 0 10 4" fill="none" stroke="#a5e07c" strokeWidth="4" strokeLinecap="round" /></>,
   glob: <g stroke={VENOM.edge} strokeWidth="4" strokeLinejoin="round"><path d="M20 1C28 8 40 12 38 24 36 38 22 40 13 36 2 32 1 20 7 12 11 7 16 8 20 1Z" fill={VENOM.body} /><circle cx="15" cy="17" r="5" fill={VENOM.light} strokeWidth="2.500" /><circle cx="27" cy="27" r="3.500" fill={VENOM.light} strokeWidth="2.500" /></g>,
+  toxglob: <g stroke={TOXIN.edge} strokeWidth="4" strokeLinejoin="round"><path d="M20 1C28 8 40 12 38 24 36 38 22 40 13 36 2 32 1 20 7 12 11 7 16 8 20 1Z" fill={TOXIN.body} /><circle cx="15" cy="17" r="5" fill={TOXIN.light} strokeWidth="2.500" /><circle cx="27" cy="27" r="3.500" fill={TOXIN.light} strokeWidth="2.500" /></g>,
   honey: <g stroke={HONEY.edge} strokeWidth="4" strokeLinejoin="round"><path d="M20 1C30 4 40 10 38 22 37 32 30 34 29 39 27 43 23 41 23 36 20 38 12 38 7 32 0 24 2 12 9 6 13 3 16 2 20 1Z" fill={HONEY.body} /><path d="M11 16C13 11 17 8 22 8" fill="none" stroke={HONEY.shine} strokeLinecap="round" /></g>,
   milk: <><path d="M20 2C30 14 36 20 36 26A16 14 0 0 1 4 26C4 20 10 14 20 2Z" fill="#fff" stroke="#7f8fb8" strokeWidth="4" /><path d="M12 26c0 5 4 7 8 7" fill="none" stroke="#c9d3ea" strokeWidth="4" strokeLinecap="round" /></>,
 };
@@ -356,6 +371,10 @@ const PASSAGES = {
   moss: ({ from, to }) => <Lob from={from} to={to} kind="moss" />,
   milk: ({ from, to }) => <Lob from={from} to={to} kind="milk" />,
   glob: ({ from, to }) => <Lob from={from} to={to} kind="glob" />,
+  toxglob: ({ from, to }) => <Lob from={from} to={to} kind="toxglob" />,
+  /** One for every cell, from a plant of the swamp. */
+  globs: ({ from, arena, beat }) => beat.cells.map((cell) => <Lob key={cell} from={from} to={arena.centre(beat.cellSide, cell)} kind="glob" />),
+  toxglobs: ({ from, arena, beat }) => beat.cells.map((cell) => <Lob key={cell} from={from} to={arena.centre(beat.cellSide, cell)} kind="toxglob" />),
   /** One that missed brings no bees. */
   honey: ({ from, to, beat }) => <><Lob from={from} to={to} kind="honey" />{waitOf(beat) > 0 && <BeeSwarm at={to} late={0.38} count={4} />}</>,
   plume: Plume, starlight: Starlight,

@@ -6,6 +6,8 @@
 
 export const TUNING = {
   MAX_SQUAD: 5,
+  /** How many of the Little Guys themselves a team can have (data/heroes.js). */
+  MAX_HEROES: 1,
 
   /** League matches give every team one Ace, with this much more of these stats. */
   ACE: { hp: 1.15, atk: 1.15 },
@@ -46,6 +48,22 @@ export const TUNING = {
   WEAR_OFF: 1 / 3,
   /** Longer fights would otherwise let poison run away. */
   POISON_MAX: 8,
+
+  /* Only in the Redux (src/Redux). Not one of these numbers is confirmed, but for what the friend wrote, and that Toxic does twice what Poison does. */
+  TOXIC_PER_STACK: 8,
+  /** What each stack of Weaken Spores takes off Attack, both defences and Special charge (the friend). */
+  SPORES: 0.02,
+  /** The same for a Pricklethorn's thorn, Poison Berries and a Poison Arrow, and what a Forge Hammer adds (the friend). */
+  THORNED: 0.25,
+  SICKENED: 0.1,
+  ARROWED: 0.15,
+  FORGED: 0.1,
+  /** What a Spear adds to damage (the friend). */
+  SPEARED: 0.1,
+  /** Health from Ingrain at the end of a round, whatever the stacks. */
+  INGRAIN: 30,
+  /** What moving into a puddle does. */
+  PUDDLE: 45,
 
   /** Health from each Lifebloom at the start of a unit's turn, and the chance of each to go after that. */
   LIFEBLOOM: 9,
@@ -101,6 +119,8 @@ export const TUNING = {
 
   /** What Squash gains on every stat as a Super Simian. */
   SIMIAN: 0.12,
+  /** What Shiva gains on every stat when she comes back transformed. */
+  RISEN: 0.25,
 
   /** The share of its usual damage an enemy does to its own squad when Foxy fools it. */
   OUTFOXED: 0.5,

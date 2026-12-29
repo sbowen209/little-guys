@@ -14,6 +14,16 @@
 
 const pet = (power, hp, atk, physDef, affDef, spc, growth = 1) => ({ power, stats: { hp, atk, physDef, affDef, spc }, growth });
 
+/**
+ * The Little Guys (heroes.js). A team with one should win about 80% of its fights against pets, so their power is far off the
+ * scale of 10. They are measured apart, with tests/heroes.mjs. How much a level gives them has not been measured.
+ */
+export const HERO_STATS = {
+  /*          power  health attack phys.  aff.   charge */
+  shiva: pet(13,     400,  130,  86,  74, 28),
+  garou: pet(13,     510,  108,  102, 88, 27),
+};
+
 /** What Lovey and Dovey should each be worth side by side: D tier apart, C tier together. */
 export const PAIR_POWER = 4.6;
 

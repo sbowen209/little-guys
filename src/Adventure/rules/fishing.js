@@ -32,10 +32,10 @@ export function pairUp(mine, theirs) {
   return pairs;
 }
 
-/** `more` are the points that make one random die stronger this cast: 8 for the lure, 10 for somebody who knows how. */
-export function castLine(on, roll, more = []) {
+/** `more` are the points that make one random die stronger this cast: 8 for the lure, 10 for somebody who knows how. `sides` are the five dice of your rod, which grow (angler.js). */
+export function castLine(on, roll, more = [], sides = ROD) {
   const { trait, dice } = fishOf(on.fish);
-  const rod = [...ROD];
+  const rod = [...sides];
   for (const points of more) rod[roll(rod.length) - 1] += points;
   const numb = on.numb ? roll(rod.length) - 1 : -1;
   const throwRod = () => rod.map((sides, i) => {

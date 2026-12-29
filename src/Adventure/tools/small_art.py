@@ -35,11 +35,13 @@ ITEMS = {
 }
 # Who and what you can find.
 FOLK = {
-    'trader': 78, 'trader_advanced': 89, 'trader_rare': 90, 'chest': 311, 'figure': 304, 'sphinx': 263,
+    # The trader is made by src/Redux/tools/art.py, from the owner's picture of 29 December 2026.
+    'chest': 311, 'figure': 304, 'sphinx': 263,
     # The nine of the Allies tab, see data/allies.js.
     'belle': 103, 'cherry': 138, 'akiza': 168, 'averna': 93, 'castalan': 62, 'jinney': 232, 'angela': 106, 'cat_prince': 272, 'joyce': 302,
 }
 # The eight fish of the Swamp, his own pictures out of the Fishing tab of Little Guys 4.0. He said in his notes of 29 December 2026 that they should be used.
+# The two Balloonfish and the Terror are others since the evening of that day, also his. The old ones are in fish/before.
 FISH = ['goop_guppy', 'goop_grooper', 'toxic_trout', 'poison_puffer', 'bramble_balloonfish', 's_bramble_balloonfish', 'kankerous_koi', 'bramble_terror']
 # He has no pictures of seeds. These are drawn: light side, dark side.
 SEEDS = {

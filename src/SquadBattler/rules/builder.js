@@ -8,10 +8,12 @@
  *   lord = { name, style, colour, level, raised, teams: [first, second, tiebreaker] }
  *     its three teams share the lord's level and raised, and each has its own name, cells and ace
  *
- * Unlike your own squads, a team here can have the same pet more than once, and any pet that is in the game.
+ * Unlike your own squads, a team here can have the same pet more than once, and any pet that is in the game. Of the Little
+ * Guys themselves it can only have TUNING.MAX_HEROES.
  */
 
 import { ENEMIES } from '../data/enemies.js';
+import { HEROES, HERO_IDS } from '../data/heroes.js';
 import { PASSIVES } from '../data/passives.js';
 import { PETS } from '../data/pets.js';
 import { isTank } from '../data/roles.js';
@@ -20,7 +22,7 @@ import { isFull, sizeOf } from './formation.js';
 import { TUNING } from './tuning.js';
 
 /** Everyone a team can have: not those that are still in the works. */
-export const PICKABLE = [...Object.values(PETS), ...Object.values(ENEMIES).filter(({ shelved }) => !shelved)].map(({ id }) => id);
+export const PICKABLE = [...Object.values(PETS), ...Object.values(ENEMIES).filter(({ shelved }) => !shelved), ...Object.values(HEROES)].map(({ id }) => id);
 export const MAX_LEVEL = 10;
 const [LONGEST_NAME, LONGEST_STYLE] = [40, 200];
 
@@ -34,8 +36,20 @@ const withCells = (team, cells) => {
   return { ...team, cells, ace: ids.includes(team.ace) ? team.ace : ids[0] ?? null };
 };
 
-/** Puts a pet in a cell, in place of whoever stands there. Null when that would be one too many. */
-export const putIn = (team, id, cell) => (!team.cells[cell] && isFull(team.cells) ? null : withCells(team, { ...team.cells, [cell]: id }));
+const isHero = (id) => HERO_IDS.includes(id);
+/** Whoever has to make room before this one can stand in that cell: there are only so many Little Guys to a team. */
+const inTheWay = ({ cells }, id, cell) => {
+  if (!isHero(id)) return [];
+  const others = Object.keys(cells).filter((at) => Number(at) !== Number(cell) && isHero(cells[at]));
+  return others.slice(0, Math.max(0, others.length + 1 - TUNING.MAX_HEROES));
+};
+
+/** Puts a pet in a cell, in place of whoever stands there. Null when that would be one too many. One Little Guy takes the place of another, wherever that one stood. */
+export const putIn = (team, id, cell) => {
+  const leaving = inTheWay(team, id, cell);
+  const cells = Object.fromEntries(Object.entries(team.cells).filter(([at]) => !leaving.includes(at)));
+  return !cells[cell] && isFull(cells) ? null : withCells(team, { ...cells, [cell]: id });
+};
 
 /** Moves whoever stands in one cell to another, and swaps with whoever is there. */
 export const moveTo = (team, from, to) => {
@@ -59,12 +73,14 @@ export const shiftLevels = (team, by) => {
 
 /* ── WHERE PETS BELONG ──────────────────────────────────────────── */
 
-const cardOf = (id) => PETS[id] ?? ENEMIES[id];
+const cardOf = (id) => PETS[id] ?? ENEMIES[id] ?? HEROES[id];
 const isSoft = ({ role }) => role === 'HEALER' || role === 'SUPPORT';
 /** Where each kind of pet likes to stand, best first: Tanks in front, fighters beside them, the soft ones behind somebody. */
 const SPOTS = { tank: [8, 5, 2, 7, 9, 4, 6, 1, 3], melee: [7, 9, 8, 4, 6, 5, 1, 3, 2], far: [4, 6, 5, 1, 3, 2, 7, 9, 8], soft: [5, 2, 4, 6, 1, 3, 8, 7, 9] };
-/** A free cell where this pet makes sense, or null in a full team. */
+/** A free cell where this pet makes sense, or null in a full team. A Little Guy goes where the one it takes the place of stood. */
 export const spotFor = ({ cells }, id) => {
+  const [taken] = inTheWay({ cells }, id, null);
+  if (taken) return Number(taken);
   if (isFull(cells)) return null;
   const card = cardOf(id);
   return SPOTS[isTank(card.role) ? 'tank' : isSoft(card) ? 'soft' : card.reach === 'melee' ? 'melee' : 'far'].find((cell) => !cells[cell]);
@@ -72,7 +88,8 @@ export const spotFor = ({ cells }, id) => {
 
 /** Below this much health, counting both defences, a pet goes down fast. */
 const FRAIL = 400;
-const isFrail = ({ hp, physDef, affDef }) => (hp * Math.sqrt(physDef * affDef)) / 100 < FRAIL;
+/** Not a Little Guy: Shiva gets up again. */
+const isFrail = ({ hp, physDef, affDef, hero }) => !hero && (hp * Math.sqrt(physDef * affDef)) / 100 < FRAIL;
 /** What somebody who knows the rules would say about how a full team stands, the most important first. Empty when it is fine. */
 export const adviceFor = ({ cells }) => {
   if (!isFull(cells)) return [];
@@ -101,7 +118,8 @@ const cleanRaised = (raised, level) => Object.fromEntries(Object.entries(object(
 /** A team this version of the game understands. Pets that have left the game leave a gap. */
 export const cleanTeam = (raw) => {
   const { name, cells, ace, level, raised } = object(raw);
-  const placed = CELLS.map((cell) => [cell, object(cells)[cell]]).filter(([, id]) => PICKABLE.includes(id)).slice(0, TUNING.MAX_SQUAD);
+  let heroes = 0;
+  const placed = CELLS.map((cell) => [cell, object(cells)[cell]]).filter(([, id]) => PICKABLE.includes(id) && (!isHero(id) || (heroes += 1) <= TUNING.MAX_HEROES)).slice(0, TUNING.MAX_SQUAD);
   return withCells({ name: words(name, LONGEST_NAME), ace, level: levelOf(level), raised: cleanRaised(raised, levelOf(level)) }, Object.fromEntries(placed));
 };
 

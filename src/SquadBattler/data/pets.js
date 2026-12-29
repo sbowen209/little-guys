@@ -43,6 +43,8 @@
  *     rends    lowers both defences of everyone it hits by this share, for the rest of the fight
  *     banish   { burn, power }: whoever it hits is off the board until the end of the round, and then back with that much
  *              Burn. Those next to it are hit with that power then, and gain 1 Burn
+ *     scatters afterwards everyone in the enemy squad is in another cell than before, at random
+ *     risen    { ... }: what is different about it once its user is Transformed
  *     inflict  [{ status, amount, chance, targetOnly }]. An amount can be a list to pick from
  *     gain     [{ status, amount }] placed on the user.   spoils   the same, for every knockout
  *     give     [{ status, amount }] for every ally a support special covers

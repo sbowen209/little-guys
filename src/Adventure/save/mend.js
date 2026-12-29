@@ -11,6 +11,7 @@ import { MOST } from '../data/difficulty.js';
 import { HEROES } from '../data/heroes.js';
 import { ITEMS } from '../data/items.js';
 import { FISH } from '../data/fish.js';
+import { newLog } from '../rules/angler.js';
 import { HERO_IDS, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { TEMPLE, layBadges, newRun, zoneId } from '../rules/run.js';
@@ -43,7 +44,7 @@ function supportOf({ ask, ally, helpers, fight }) {
   return kindOf(helpers) === 'list' ? { helpers: helpers.filter((id) => Object.hasOwn(ALLIES, id)) } : {};
 }
 /** Questions that changed: a trader who had made no offer yet waits, a fish that was on the line without the others is let go, and nobody has a say in a find any more. */
-const GONE = { trader: ({ offer }) => !offer, catch: ({ of, on }) => !of || !on, call_fish: ({ of }) => !of, steer: () => true };
+const GONE = { trader: ({ offer }) => !offer, catch: ({ of, on }) => !of || !on, call_fish: ({ of }) => !of, rod: ({ trip }) => !trip, steer: () => true };
 const askOf = ({ ask, slot, done, slots }) => (!GONE[ask?.kind]?.(ask) ? {} : { ask: null, ...(ask.kind !== 'steer' && Number.isInteger(slot) && !done?.includes(slot) && slots?.length ? { slot: null, done: [...(done ?? []), slot] } : { slot: null }) });
 /** EXP was part of the haul before the friend's notes of 29 December 2026. Now it is yours, whatever becomes of the haul. */
 const expOf = ({ exp, haul }) => ({ exp: (isCount(exp) ? exp : 0) + (isObject(haul) && isCount(haul.exp) ? haul.exp : 0) });
@@ -56,6 +57,15 @@ function badgesOf({ hero, badges, level, seen }) {
   return { badges: layBadges(diceFrom(seeded(seed)), known) };
 }
 
+/** The fishing log. Whatever is wrong with it is as it was at the start: docs/swamp-redux/DECISIONS.md. */
+function logOf(stored) {
+  const fresh = newLog();
+  if (!isObject(stored)) return fresh;
+  const known = (tally) => some(tally, (id, n) => FISH.some((one) => one.id === id) && isCount(n));
+  const rods = Array.isArray(stored.rods) && stored.rods.length === fresh.rods.length && stored.rods.every((n) => Number.isInteger(n) && n > 0) ? stored.rods : fresh.rods;
+  return { rods, caught: { ...fresh.caught, ...known(stored.caught) }, perfect: { ...fresh.perfect, ...known(stored.perfect) } };
+}
+
 /** The run, or null if nobody could go on with it. */
 export function mendRun(stored) {
   if (!isSound(stored)) return null;
@@ -64,7 +74,7 @@ export function mendRun(stored) {
   // With the same badges, or a reroll would change what lies on the levels to come.
   const same = (it) => { const mended = it && mendRun(it.run); return mended && { ...mended, badges: run.badges }; };
   const [before, found] = [same(run.undo), same(run.found)];
-  return { ...run, haul: withoutExp(things(run.haul)), lost: run.lost && things(run.lost), stash: run.stash && things(run.stash), undo: before ? { ...run.undo, run: before } : null, found: found ? { ...run.found, run: found } : null };
+  return { ...run, fishing: logOf(run.fishing), haul: withoutExp(things(run.haul)), lost: run.lost && things(run.lost), stash: run.stash && things(run.stash), undo: before ? { ...run.undo, run: before } : null, found: found ? { ...run.found, run: found } : null };
 }
 
 const isHero = (id) => HERO_IDS.includes(id);
@@ -95,6 +105,7 @@ export function mendBook(stored) {
     chosen: Math.min(difficulty, Math.max(0, Math.floor(book.chosen) || 0)),
     went: some(book.went, (id, how) => isHero(id) && ['home', 'lost', 'temple', 'saved'].includes(how)),
     out: book.out.filter(isHero),
+    fishing: logOf(book.fishing),
     supported: some(book.supported, (id, ally) => isHero(id) && Object.hasOwn(ALLIES, ally)),
     rows: mendRows(book.rows),
     haul: things(book.haul),

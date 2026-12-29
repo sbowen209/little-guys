@@ -32,9 +32,9 @@ export const shownAs = ({ id, status = {} }) => {
 };
 
 /** What a unit does in a beat that is about itself, by the name of the beat. */
-const OWN = { 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
+const OWN = { 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
 /** And what is done to it, by the word on its hit. */
-const DONE = { banished: 'sink', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
+const DONE = { banished: 'sink', dragged: 'sink', sunk: 'sink', surfaced: 'surface', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
 /** The cell a pose carries a unit to, or null when it stays where it is. */
 const grabbedBy = (beat, byUid) => { const [held, thrower] = [byUid.get(beat.thrown ?? beat.hits[0]?.uid), byUid.get(beat.actor)]; return held && held.side !== thrower.side ? held.cell : null; };
 export const towardsOf = (pose, beat, byUid) => (pose === 'whirl' ? 5 : THROWING.includes(pose) ? grabbedBy(beat, byUid) : GOING.includes(pose) ? byUid.get(beat.target)?.cell ?? beat.cells[0] : null);
@@ -44,9 +44,15 @@ export const towardsOf = (pose, beat, byUid) => (pose === 'whirl' ? 5 : THROWING
  * one text, so that a unit is only drawn again when it changes.
  */
 export const flightOf = (unit, pose, beat, byUid, arena) => {
+  const home = arena.unit(unit);
+  // Into the tornado in the middle of its squad, and out of it again.
+  if (['swept', 'spat'].includes(pose)) {
+    const eye = arena.centre(unit.side, 5);
+    const there = [eye.x - home.x, eye.y - home.y];
+    return [...(pose === 'swept' ? [0, 0, ...there] : [...there, 0, 0])].map((n) => n.toFixed(1)).join(' ');
+  }
   if (![...Object.values(THROWN), 'crash', 'spent', 'slammed'].includes(pose)) return '';
   const thrower = byUid.get(beat.actor);
-  const home = arena.unit(unit);
   const ahead = arena.ahead(thrower.side);
   const reach = arena.tall ? REACH.tall : REACH.wide;
   const holder = thrower.side === unit.side ? arena.unit(thrower) : { x: home.x - ahead.x * reach, y: home.y - ahead.y * reach };
@@ -72,8 +78,10 @@ export const poseOf = (unit, beat) => {
   if (unit.away) return 'gone';
   // Before the next line: whoever was knocked out by the punch flies too.
   if (beat.type === 'effect' && beat.name === 'Sent flying' && hit?.statuses.includes('moved')) return 'flung';
+  if (beat.type === 'effect' && beat.name === 'Spat out' && hit?.statuses.includes('moved')) return 'spat';
   // Knocked out, with a last turn to come.
   if (!unit.alive) return unit.fading ? 'felled' : 'gone';
+  if (beat.type === 'impact' && beat.move.scatters && hit && beat.cellSide === unit.side && (hit.damage || hit.blocked)) return 'swept';
   if (beat.actor === unit.uid) {
     if (beat.type === 'windup') return beat.special ? 'charge' : 'ready';
     if (beat.type === 'fit' || (beat.name === 'Sharpen' && hit?.look === 'blunt')) return 'fit';
@@ -103,12 +111,12 @@ const WORN = [
   ['marked'],
   ['trap', 'block', 'zaptap', 'swift', 'slow'],
   ['mortal', 'paralyzed', 'vulnerable', 'torn', 'quills', 'rend', 'bleed'],
-  ['burn', 'poison', 'lifebloom', 'damp'],
+  ['burn', 'toxic', 'poison', 'lifebloom', 'damp'],
   ['sticky', 'strength', 'weaken', 'soul'],
 ];
 const MOST = 4;
 /** Where each one goes up a level, for those that show how much there is. */
-const LEVELS = { burn: [2, 4], poison: [3, 6], bleed: [3, 7], quills: [10, 25], sticky: [2, 3], block: [2, 3], lifebloom: [2, 3], swift: [2, 3], soul: [2, 3], peeved_off: [16, 30] };
+const LEVELS = { burn: [2, 4], poison: [3, 6], toxic: [3, 6], bleed: [3, 7], quills: [10, 25], sticky: [2, 3], block: [2, 3], lifebloom: [2, 3], swift: [2, 3], soul: [2, 3], peeved_off: [16, 30] };
 const levelOf = (key, amount) => 1 + (LEVELS[key] ?? []).filter((from) => amount >= from).length;
 /** What a unit wears, as a list in one string like 'burn2 stun1', so it is only drawn again when that changes. */
 export const wornBy = ({ alive, status }) => (alive ? [...WORN.map((place) => place.find((key) => status[key])).filter(Boolean).slice(0, MOST), ...(status.tantrum ? ['tantrum'] : [])].map((key) => `${key}${levelOf(key, status[key])}`).join(' ') : '');

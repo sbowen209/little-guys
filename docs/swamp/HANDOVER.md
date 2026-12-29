@@ -1,5 +1,12 @@
 # Handover: the Swamp, where it stands
 
+**Newest: the owner's notes on fishing and the merchant (29 December 2026).** They are word for word in `docs/swamp-redux/DECISIONS.md`, with what is not confirmed. In short:
+- **Fishing**: a whirl comes up, a few slow bubbles rise from it, and the fish pops out. The rolls of a cast stay until the next one.
+- **The log** (`rules/angler.js`, `ui/FishLog.jsx`, in the record book) has what was caught, and what was perfect: caught without a single Break. Only a perfect one is male or female. A new fish makes a rod stronger by 1d4, and chance says which. The first perfect one of a kind does too, and there you choose.
+- **The merchant** is always the same man. What he pays is still a roll.
+- Three fish have the owner's new pictures: Bramble Balloonfish, S. Bramble Balloonfish and Bramble Terror. So those that looked like official art are gone.
+- The new Swamp with armies is a beta on a page of its own: `docs/swamp-redux/DECISIONS.md`.
+
 **Newest first: the friend's second list is built (29 December 2026).** His notes word for word, how each point came out, and what was chosen: `NOTES-2.md`. It goes before everything else here.
 **It is online** since the same day, after the owner's yes, with everything on this branch up to then. Climbs and books that were stored before go on, tried with a save made by the old version: `save/mend.js` moves EXP out of the haul, Shiva from level 7 to 5, and gives another support to whoever had the Explorer.
 
@@ -19,7 +26,7 @@ Every screen was looked at at 1440x900, 390x844 and 844x390, also with reduced m
 - **The owner's answers** to the questions in `MORNING.md`. The answers that are built meanwhile are in `REDESIGN.md`, part 7.
 - **Answers from the friend**: one in `NOTES-2.md`, part 4, and those in `SHEET-CHECK.md`. Most are one line to change.
 - **`ROLL20-DIFFERENCES.md`** is for the owner to go through with the friend. Change no Hearts before they have.
-- **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those. Three of the friend's fish are like that too (Bramble Balloonfish, S. Bramble Balloonfish, Bramble Terror). They are online too: the owner was told, and said to put it up.
+- **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those. Three of the friend's fish were like that too, until the owner's new pictures took their place.
 - **Nobody has heard the sound.** It was measured, not listened to. All voices are in `VOICES` in `ui/sound.js`, each with its own loudness.
 - **A real phone**: everything was seen in the built-in browser only, at phone and tablet sizes.
 - **Balance**: `BALANCE.md` is advice, and nothing in it was done.

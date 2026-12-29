@@ -100,7 +100,10 @@ export function blows({ beats, before }) {
 
 /** How a run was lost, in a line or two. */
 export function defeat({ beats, before }) {
-  const harm = (list) => once(list.filter(({ type }) => type === 'hurt').map((beat) => happening(beat, before.zone)));
+  // The ground can have carried you to another zone meanwhile, and to roll again is to go back. What is there is another danger.
+  const where = new Map();
+  beats.reduce((zone, beat) => { const now = beat.type === 'enter' ? beat.zone : zone; where.set(beat, now); return now; }, beats[0]?.type === 'reroll' ? before.undo.run.zone : before.zone);
+  const harm = (list) => once(list.filter(({ type }) => type === 'hurt').map((beat) => happening(beat, where.get(beat))));
   const after = harm(beats.filter(isAfter));
   if (!before.fight || after.length) return after.join(' ');
   const { attack, lines } = blows({ beats, before });
@@ -198,6 +201,7 @@ export function happening(beat, zone) {
     case 'knack': return `${ALLIES[beat.id].name} looks twice: ${beat.rolls.join(' or ')}, so ${Math.max(...beat.rolls)}.`;
     case 'bait': return `Fish ${beat.nth} of ${beat.of}: a ${fishOf(beat.fish).name}.`;
     case 'cast': return pull(beat);
+    case 'rod': return `Rod ${beat.rod + 1} goes from 1 to ${beat.from} to 1 to ${beat.from + beat.by}, for good.`;
     case 'felled': return `${shortName(beat.enemy)} falls without a fight.`;
     case 'solved': return beat.isRight ? 'Right. The Sphinx steps aside.' : null;
     case 'stuck': return { temple: 'But the temple stays shut until you win a fight up here.', haul: 'But you carry nothing it could take.', hearts: 'But you have too few Hearts left for that.' }[why] ?? 'But there is nowhere left to go.';
