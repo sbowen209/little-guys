@@ -21,7 +21,7 @@ Test every screen against that. Well-designed pieces on the screen are welcome, 
 
 4. **Show each roll and what came of it.** The example: exploring a zone in the right column. You should understand that you are making a toxic or a poison roll, see what was rolled, and see whether you are affected.
    Now: a die or a coin falls, and lies there for half a second. Afterwards a line says what came of it, but not what was rolled, or what was needed.
-5. **Show the options.** The example: Jinney comes along. You should see which potions there are, and which one you got at random.
+5. **Show the options.** The example: Jinney is your support. You should see which potions there are, and which one you got at random.
    Now: you are only told the one you got.
 
 ## Less show
@@ -41,8 +41,18 @@ Test every screen against that. Well-designed pieces on the screen are welcome, 
 10. **Shiva's passive that sends her home is a punishment**, because she is a strong unit. She goes home and keeps none of her stuff.
     Now: she may not go up without a fight won on that level. If no other zone is left there, she can only go home, and keeps everything.
 
+## Supports (the game calls them allies)
+
+11. **They do not go with you.** In the story they support the hero from the home base. So never "comes along" or "goes with": say "rolling for support", or something like it.
+    Now: the question is "Who comes along?", with "Go alone" as the way out, and then "Jinney comes along." The ending says "but Angela was there". The support also walks behind the hero on the map, and stands behind them in the cave (`run.ally` in `ui/stage/stage.js`, `ui/stage/cave.js` and `ui/Flat.jsx`), which does not fit this either.
+12. **The map shows who your support is**, as a piece of the screen of its own.
+    Now: nothing says it but the small figure behind the hero.
+13. **What each support does is easy to look up**: point at them, and read it. For those you can get, and for the one you have.
+    Now: it is told once, when you choose. After that you cannot read it again.
+
 ## To ask when the list is done
 
+- **Rolling for support** (11): does a roll decide who supports you, or do you still choose one of three? The sheet says "selected".
 - **Zones and chance** (1, 2): the sheet picks the next zone at random, unless something lets you choose. Should the player choose the zone from now on, or see the map and still be sent somewhere?
 - **Badges** (2): the whole Swamp from the start, or only the level you are on and the next one?
 - **Shiva** (10): does she also lose everything if she goes home while another zone on that level is still open, so by her own choice?
