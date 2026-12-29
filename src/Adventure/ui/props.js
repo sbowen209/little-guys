@@ -1,7 +1,7 @@
 /**
  * @file ui/props.js
  * @description Which of the friend's pictures stands for what you find: for every find of data/finds.js that is not simply loot,
- * and for every question while it waits. And which picture of the hero. A picture is { art, size, stands }: `size` in the measure of the map, `stands` on its feet.
+ * and for every question while it waits. And which picture of the hero. A picture is { art: [where, id] }, see pictureUrl in art.js.
  */
 
 import { TAMES } from '../data/asks.js';
@@ -12,36 +12,40 @@ import { ITEMS } from '../data/items.js';
 import { FIGHTS } from '../data/swamp.js';
 import { SWAPS } from '../rules/events.js';
 
-const badge = (id) => ({ art: ['badge', id], size: 128 });
-const thing = (id, size = 104) => ({ art: ['item', id], size });
-const folk = (id, size) => ({ art: ['folk', id], size, stands: true });
-const enemy = (id, size = 150) => ({ art: ['enemy', id], size, stands: true });
+const badge = (id) => ({ art: ['badge', id] });
+const thing = (id) => ({ art: ['item', id] });
+const folk = (id) => ({ art: ['folk', id] });
+const enemy = (id) => ({ art: ['enemy', id] });
+const show = (id) => ({ art: ['show', id] });
 
 export const ASK_PICTURES = {
-  bandits: enemy('poacher', 132), mote_city: thing('motes', 118), plants: thing('purple_death', 122), poison_swamp: thing('poison_sludge', 128), toxic_swamp: thing('toxic_sludge', 128),
-  seed: thing('red_seed', 92), trader: folk('trader', 142), fork: badge('explore'), entropy: enemy('entropy_elemental', 176), prepare: thing('heart', 116), detour: thing('heart', 116),
-  stash: folk('chest', 128), final_battle: folk('figure', 158), season: badge('double_treasure'), dare_drop: thing('motes', 112),
-  riddle: folk('sphinx', 176), pick_treasure: folk('chest', 128), opponent: null, ally: null,
-  steer: null, where: badge('explore'), conceal: badge('fight'), call_fish: thing('kankerous_koi', 150),
+  bandits: enemy('poacher'), mote_city: thing('motes'), plants: thing('purple_death'), poison_swamp: thing('poison_sludge'), toxic_swamp: thing('toxic_sludge'),
+  seed: thing('red_seed'), trader: folk('trader'), fork: badge('explore'), entropy: enemy('entropy_elemental'), prepare: show('camp'), detour: thing('heart'),
+  stash: folk('chest'), final_battle: folk('figure'), season: badge('double_treasure'), dare_drop: thing('motes'),
+  riddle: folk('sphinx'), pick_treasure: folk('chest'), opponent: badge('fight'),
+  steer: badge('explore'), where: badge('explore'), conceal: badge('fight'), call_fish: thing('kankerous_koi'), fishing: badge('fishing'),
 };
 
-const GIFTS = { luck: badge('luck'), toxicNext: thing('toxic_sludge', 124), immune: thing('poison_thistlevine', 122), vaccine: thing('toxic_thistlevine', 122), shuffle: badge('random_zone'), abnormal: badge('more_difficult'), wax: badge('fishing'), fish: badge('fishing') };
+const GIFTS = { luck: badge('luck'), toxicNext: show('skull_toxic'), immune: thing('poison_thistlevine'), vaccine: thing('toxic_thistlevine'), shuffle: badge('random_zone'), abnormal: badge('more_difficult'), wax: badge('fishing'), fish: badge('fishing') };
 
-/** What an effect looks like, or null if it is loot, harm or Power, which show themselves. */
+/** What an effect looks like, or null if it is loot, which shows itself. */
 function pictureOf(effect) {
   if (effect.ask) return ASK_PICTURES[effect.ask];
   if (effect.nextTreasure) return badge(effect.nextTreasure === 'double' ? 'double_treasure' : 'lose_random');
-  if (effect.tame) return effect.tame === 'lure' ? thing('fishing_lure', 110) : enemy(TAMES[effect.tame].art, 128);
-  if (effect.bushes) return { art: ['item', 'bramble_bush'], size: 158, stands: true };
+  if (effect.tame) return effect.tame === 'lure' ? thing('fishing_lure') : enemy(TAMES[effect.tame].art);
+  if (effect.bushes) return thing('bramble_bush');
   for (const [key, picture] of Object.entries(GIFTS)) if (effect[key]) return picture;
   if (effect.stack) return badge({ lose: 'lose_random', double: 'double_treasure', shake: 'random_zone' }[effect.stack]);
   if (effect.windfall) return badge('trove');
   if (effect.foresee) return badge('pick_opponent');
   if (effect.unclear) return badge('previous_level');
   if (effect.finish) return badge('lose_every');
-  if (effect.temple) return folk('chest', 128);
+  if (effect.temple) return folk('chest');
   if (effect.perWin) return badge('exp');
   if (effect.perClear) return badge('clear');
+  if (effect.hurt) return show(effect.hurt > 1 ? 'skull_toxic' : 'skull_poison');
+  if (effect.power) return badge(effect.power > 0 ? 'more_power' : 'less_power');
+  if (effect.heal) return show('camp');
   return null;
 }
 
@@ -50,26 +54,22 @@ export function findPicture({ what, pick, place }) {
   for (const effect of does) { const picture = pictureOf(effect); if (picture) return picture; }
   return null;
 }
-export const hasPicture = (find) => Boolean(findPicture(find));
 
-/** What stands on the map while nothing moves: what is asked, or what was found last if there is no loot to show. */
-export function standingPicture(run, last) {
-  if (run.ask?.kind === 'season') return thing(ITEMS[run.ask.stacks[run.ask.at]].art, 124);
-  if (run.ask?.kind === 'catch') return thing(run.ask.on.fish, 168);
-  if (run.ask?.kind === 'steer') return run.ask.what === 'treasure' ? folk('chest', 128) : badge('explore');
-  if (run.ask) return ASK_PICTURES[run.ask.kind];
-  const find = last?.beats.findLast(({ type }) => type === 'find');
-  if (!find || last.beats.some(({ type }) => type === 'loot' || type === 'enter')) return null;
-  return findPicture(find);
+/** The picture of a question, where it depends on what is asked. */
+export function askPicture({ ask }) {
+  if (ask.kind === 'season') return thing(ITEMS[ask.stacks[ask.at]].art);
+  if (ask.kind === 'catch') return thing(ask.on.fish);
+  if (ask.kind === 'steer') return ask.what === 'treasure' ? folk('chest') : badge('explore');
+  return null;
 }
 
 /** Shiva is golden, and red from the moment she gets up again until this climb is over (the owner, 29 December 2026). Everybody else has one picture. */
 const RISEN = { shiva: 'shiva_risen' };
 /** The other picture of a hero, to fetch before it is needed, or null. */
 export const otherPicture = (hero) => RISEN[hero] ?? null;
-/** Which picture of the hero a run shows. In the round of her second life the page still has the run from before it, so there the scene says it. */
-export function heroPicture(run, scene = null) {
-  const isRisen = scene ? scene.now.risen : run.used?.rise || run.fight?.hero.risen;
+/** Which picture of the hero a run shows. In the round of her second life the page still has the run from before it, so there the moment says it. */
+export function heroPicture(run, moment = null) {
+  const isRisen = moment?.scene ? moment.scene.now.risen : moment?.isRisen || run.used?.rise || run.fight?.hero.risen;
   return (isRisen && RISEN[run.hero]) || run.hero;
 }
 

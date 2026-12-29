@@ -18,6 +18,20 @@ export const Power = ({ value, size = 68, color = 'blue' }) => (
   <Medal color={color} size={size} className="ad-power"><Carved key={value} size={size * 0.36}>{value}</Carved><small>Power</small></Medal>
 );
 
+/** Who it is: name, Hearts and Power. Yours is in the upper left on every page, and in a fight the enemy's in the upper right. */
+export function Plate({ who, name, hearts, full, power, lost, gained, size, children }) {
+  return (
+    <div className={`ad-plate is-${who}`}>
+      <Power value={power} size={size * 2.5} color={who === 'mine' ? 'blue' : 'red'} />
+      <div>
+        <Carved as="h2" size={size}>{name}</Carved>
+        <span className="ad-count"><Hearts now={hearts} full={full} lost={lost} whose={name} />{gained > 0 && <em key={hearts}>+{gained}</em>}</span>
+        {children && <span className="ad-states">{children}</span>}
+      </div>
+    </div>
+  );
+}
+
 export const State = ({ kind, title, children }) => <span className={`ad-state is-${kind}`} title={title}>{children}</span>;
 export const Toxic = () => <State kind="toxic" title="After each round, 1 time in 4 you lose a Heart">Toxic</State>;
 export const Vulnerable = () => <State kind="vulnerable" title="The next harm outside a fight costs 1 more Heart">Vulnerable</State>;

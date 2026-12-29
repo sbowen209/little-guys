@@ -6,7 +6,8 @@
  *   choices(run)            what you can do now
  *   act(run, choice, roll)  does it. Returns { run, beats } and leaves the old run as it was
  *
- *   choice   'roll'     one of the three rolls of this zone. One you already had makes the zone clear
+ *   choice   'support'  who supports you from the home base, by chance. The first thing of every climb
+ *            'roll'     one of the three rolls of this zone. One you already had makes the zone clear
  *            'attack'   one round of the fight you are in
  *            'across'   another zone on this level
  *            'advance'  the next level. After level 5 that is the temple
@@ -29,8 +30,8 @@
  *     as      the zone whose enemies and finds this one has, if not its own
  *     beaten  how many of each enemy: { 'Bog Bug': 2 }
  *     difficulty  0 to 6, see data/difficulty.js
- *     ally    who supports you from the home base, see data/allies.js
- *     badges  the special badges you know of: { '2A': 'sigil' }. null if this run has none, as in most tests
+ *     ally    who supports you from the home base, see data/allies.js. `helpers` are those it can still be, until that is decided, or null
+ *     badges  the special badges: { '2A': 'sigil' }, one on every level, and known from the start. null if this run has none, as in most tests
  *     spent   the zone whose badge has had its turn already. Only in runs from before 29 December 2026, when it went off as you came in: see save/mend.js
  *     ask     a question that waits for an answer: { kind, ... }
  *     end     null, 'temple', 'home' or 'lost', and `why` if there is more to say: 'detour', 'catastrophe' or 'proud'. A lost run has lost its haul, and keeps it in `lost` to show it. So has one that comes home with nothing: see EMPTY
@@ -45,11 +46,11 @@
  *
  *   beats are those of rules/fight.js and rules/events.js, and { type, ...what happened }:
  *     enter { level, zone, slots, as, known }     land { what, slot, die, forced, seen }     meet { enemy, follows }
- *     clear { how }     end { how, why }   reroll { cost }
+ *     clear { how }     end { how, why }   reroll { cost }     support { who, pick }     potion { who, pick }   by chance, one of `who`
  */
 
-import { ALLIES, ALLY_IDS, OFFER, RAGE } from '../data/allies.js';
-import { BADGES, BADGE_IDS } from '../data/badges.js';
+import { ALLIES, POTION_IDS, RAGE } from '../data/allies.js';
+import { BADGES, badgesFor } from '../data/badges.js';
 import { extraPower, needsAFight } from '../data/difficulty.js';
 import { FINDS, TEMPLE_CHEST } from '../data/finds.js';
 import { HEROES, has, powerAt } from '../data/heroes.js';
@@ -66,7 +67,7 @@ export const BLOWS = ['attack', 'bloom', 'rage'];
 export const SECONDS = ['fence', 'sense', 'sense_more'];
 
 /** The last part is what stays between runs, see rules/book.js. */
-export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], scars = {}, stash = null, bonus = 0, badges = false, difficulty = 0 } = {}) => ({
+export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming = {}, tamed = [], scars = {}, stash = null, bonus = 0, helpers = null, difficulty = 0 } = {}) => ({
   hero,
   power,
   hearts: HEROES[hero].hearts + bonus,
@@ -116,22 +117,33 @@ export const newRun = (hero, level = 1, { power = powerAt(hero, level), taming =
   beaten: {},
   difficulty,
   ally: null,
+  helpers,
   potion: null,
   milk: 0,
   bound: null,
   found: null,
   saved: false,
-  badges: badges ? {} : null,
+  badges: null,
   spent: null,
 });
 
-/** Some of the allies come to the clearing, and ask to go along. Before the first step, so it is not a choice of `act`. */
-export function offerAllies(before, roll) {
-  const run = structuredClone(before);
-  const left = [...ALLY_IDS];
-  run.ask = { kind: 'ally', who: Array.from({ length: OFFER }, () => left.splice(roll(left.length) - 1, 1)[0]) };
-  return run;
+/** So many levels have one badge of each colour between them. */
+const COLOURED = KINDS.length;
+/** One special badge on every level that has none yet. The first levels share the three colours, in random order. `known` is what lies there already. */
+export function layBadges(roll, known = {}) {
+  const pick = (list) => list[roll(list.length) - 1];
+  const badges = { ...known };
+  const on = (level) => Object.keys(badges).find((id) => id[0] === String(level));
+  const left = KINDS.filter((kind) => !Array.from({ length: COLOURED }, (_, i) => badges[on(i + 1)]).some((id) => BADGES[id]?.kind === kind));
+  for (let level = 1; level <= LEVELS; level += 1) {
+    if (on(level)) continue;
+    const kind = level <= COLOURED && left.length ? left.splice(roll(left.length) - 1, 1)[0] : null;
+    badges[`${level}${pick(ZONES)}`] = pick(badgesFor(level, kind));
+  }
+  return badges;
 }
+/** A climb as it begins: with its five badges, and with support still to come. `kept` is keptFor of rules/book.js. */
+export const beginRun = (hero, level, kept, roll) => ({ ...newRun(hero, level, kept), badges: layBadges(roll) });
 
 export const zoneId = (run) => `${run.level}${run.zone}`;
 /**
@@ -188,6 +200,7 @@ function second(run) {
 
 export function choices(run) {
   if (run.end) return [];
+  if (run.helpers?.length) return ['support'];
   if (run.fight) return ['attack', ...(run.fight.round > 0 ? [] : [...(has(run.hero, 'bloom') && !run.used.bloom ? ['bloom'] : []), ...(run.potion === 'rage' ? ['rage'] : [])])];
   const again = [...second(run), ...(canReroll(run) ? ['reroll'] : []), ...(canSacrifice(run) ? ['sacrifice'] : [])];
   if (run.ask) return [...answers(run, mayAdvance(run)), ...again];
@@ -267,18 +280,11 @@ export function act(before, choice, dice) {
     if (run.shuffle && stays) run.slots = KINDS.map(() => KINDS[roll(KINDS.length) - 1]);
     run.shuffle = false;
     if (run.abnormal) { run.as = `${LEVELS}${run.zone}`; run.abnormal = false; }
-    // One special badge lies on every level. Where, you see when you get there.
-    let lies = null;
-    if (run.badges && !Object.keys(run.badges).some((id) => id[0] === String(level))) {
-      lies = { place: `${level}${ZONES[roll(ZONES.length) - 1]}`, id: BADGE_IDS[roll(BADGE_IDS.length) - 1] };
-      run.badges[lies.place] = lies.id;
-    }
-    // It lies there until its kind is rolled. Only the three that make all rolls the same count from the start.
-    const id = run.badges?.[zoneId(run)];
-    if (BADGES[id]?.slots) run.slots = BADGES[id].slots;
+    // A special badge lies there until its kind is rolled. Only the three that make all rolls the same count from the start.
+    const badge = BADGES[run.badges?.[zoneId(run)]];
+    if (badge?.slots) run.slots = badge.slots;
     const known = run.foresight?.zone === zoneId(run) ? { known: run.foresight.dice.map((die) => run.slots[die - 1]) } : {};
     beat('enter', { level, zone: run.zone, slots: run.slots, as: run.as, ...known });
-    if (id) beat('badge', { id, place: zoneId(run) }); else if (lies) beat('badge', { ...lies, away: true });
     if (has(run.hero, 'climber') && isNew) events.apply({ power: 10 });
     if (has(run.hero, 'cultivate') && !run.bloomed && events.chance(4, 'cultivate')) { run.bloomed = 1; beat('gift', { what: 'bloom' }); events.treasure(tableOf(run), 'bloom'); }
   };
@@ -350,7 +356,14 @@ export function act(before, choice, dice) {
     settle();
   };
 
-  if (isSecond) {
+  if (choice === 'support') {
+    const who = run.helpers;
+    const pick = roll(who.length) - 1;
+    Object.assign(run, { helpers: null, ally: who[pick] });
+    beat('support', { who, pick });
+    if (ALLIES[run.ally].milk) run.milk = 1;
+    if (ALLIES[run.ally].potion) { const at = roll(POTION_IDS.length) - 1; run.potion = POTION_IDS[at]; beat('potion', { who: POTION_IDS, pick: at }); }
+  } else if (isSecond) {
     const { place, at } = before.found;
     if (choice === 'fence') run.used.fence = true; else run.potion = null;
     const others = FINDS.treasure[place].map((_, i) => i + 1).filter((i) => i !== at);
@@ -380,6 +393,6 @@ export function act(before, choice, dice) {
 
   // You can take a roll back, but never one that led to a fight, whoever or whatever decides that fight, and not the end of a run.
   const fought = run.fight || ['opponent', 'conceal'].includes(run.ask?.kind) || beats.some(({ type, why }) => type === 'felled' || (type === 'chance' && why === 'coin'));
-  if (rolled && !fought && !run.end && !BLOWS.includes(choice) && !isSecond && choice !== 'tell' && before.ask?.kind !== 'ally') run.undo = { choice, run: { ...structuredClone(before), undo: null } };
+  if (rolled && !fought && !run.end && !BLOWS.includes(choice) && !isSecond && !['tell', 'support'].includes(choice)) run.undo = { choice, run: { ...structuredClone(before), undo: null } };
   return { run, beats };
 }

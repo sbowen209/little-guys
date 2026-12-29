@@ -31,7 +31,7 @@ export default function HeroPick({ book, picked, setPicked, onPick, onDifficulty
   const { width, height, isNarrow, isLow } = useScreen();
   const places = useMemo(() => Object.entries(pickSpots(width, height)).map(([id, at]) => {
     const isPicked = id === picked;
-    const { x, y, scale } = onScreen('start', isPicked ? at.front : at, width, height, restToPick(width, height));
+    const { x, y, scale } = onScreen(isPicked ? at.front : at, width, height, restToPick(width, height));
     const tall = at.h * (isPicked ? 1.24 : 1) * scale;
     return { id, isPicked, style: { left: x, top: y - tall, width: tall * 0.72, height: tall } };
   }), [picked, width, height]);

@@ -12,11 +12,10 @@ import { ASKS, labelsOf } from '../data/asks.js';
 import { BADGES, BADGE_IDS, RIDDLES } from '../data/badges.js';
 import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
-import { KINDS, act, choices, newRun, offerAllies } from '../rules/run.js';
+import { KINDS, act, beginRun, choices, newRun } from '../rules/run.js';
 import { mendRun } from '../save/mend.js';
 import { momentsFor } from '../ui/moments.js';
-import { question, story } from '../ui/words.js';
-import { script } from './script.mjs';
+import { kinds, read, script } from './script.mjs';
 
 const step = (run, choice, ...dice) => {
   const roll = script(...dice);
@@ -25,9 +24,9 @@ const step = (run, choice, ...dice) => {
   return next;
 };
 /** In a zone with this badge in its corner, as nobody in particular. */
-const under = (badge, id = '2A', more = {}) => ({ ...newRun('gil', 1, { badges: true }), hero: 'nobody', level: Number(id[0]), zone: id[1], seen: [id], slots: BADGES[badge]?.slots ?? ['fight', 'explore', 'treasure'], badges: { [id]: badge }, ...more });
+const under = (badge, id = '2A', more = {}) => ({ ...newRun('gil', 1), hero: 'nobody', level: Number(id[0]), zone: id[1], seen: [id], slots: BADGES[badge]?.slots ?? ['fight', 'explore', 'treasure'], badges: { [id]: badge }, ...more });
 /** Walks into 1A, and this badge lies there. */
-const walkInto = (badge, dice = [], more = {}) => step({ ...newRun('gil', 1, { badges: true }), hero: 'nobody', ...more }, 'advance', [3, 1], [3, 1], [27, BADGE_IDS.indexOf(badge) + 1], ...dice);
+const walkInto = (badge, dice = [], more = {}) => step({ ...newRun('gil', 1), hero: 'nobody', badges: { '1A': badge }, ...more }, 'advance', [3, 1], ...dice);
 /** The three rolls, and the dice that say so. In a Swamp zone the poison in the air comes first when you Explore, and here it misses. */
 const ROLLS = { fight: [[3, 1]], explore: [[3, 2], [2, 2]], treasure: [[3, 3]] };
 /** Rolls the kind that this badge belongs to. */
@@ -41,22 +40,47 @@ test('there are 27: nine red, nine blue and nine green, each with a picture', ()
   for (const id of BADGE_IDS) assert.ok(existsSync(new URL(`../../../public/images/adventure/badges/${id}.webp`, import.meta.url)), id);
 });
 
-test('one lies on every level, and you see where when you get there', () => {
-  let { run, beats } = step({ ...newRun('gil', 1, { badges: true }), hero: 'nobody' }, 'advance', [3, 1], [3, 2], [27, 1]);
-  assert.deepEqual([run.zone, run.badges, beats.at(-1)], ['A', { '1B': 'all_fight' }, { type: 'badge', place: '1B', id: 'all_fight', away: true }]);
-  assert.deepEqual(run.slots, ['fight', 'explore', 'treasure']);
-  ({ run, beats } = step({ ...run, clear: 'clear' }, 'across', [2, 1]));
-  assert.deepEqual([run.zone, run.slots, beats.at(-1)], ['B', ['fight', 'fight', 'fight'], { type: 'badge', id: 'all_fight', place: '1B' }]);
+test('all five are known from the start: levels 1 to 3 have one of each colour, and none lies where it would do nothing', () => {
+  const colours = new Set();
+  const seen = { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set(), 5: new Set() };
+  const roll = diceFrom(seeded(41));
+  for (let i = 0; i < 4000; i += 1) {
+    const { badges } = beginRun('gil', 1, {}, roll);
+    const places = Object.keys(badges);
+    assert.deepEqual(places.map((id) => id[0]), ['1', '2', '3', '4', '5']);
+    assert.ok(places.every((id) => 'ABC'.includes(id[1])));
+    const kinds = places.slice(0, 3).map((id) => BADGES[badges[id]].kind);
+    assert.deepEqual([...kinds].sort(), ['explore', 'fight', 'treasure']);
+    colours.add(kinds.join());
+    for (const id of places) seen[id[0]].add(badges[id]);
+  }
+  assert.equal(colours.size, 6, 'the colours come in every order');
+  assert.deepEqual(BADGE_IDS.filter((id) => !seen[1].has(id)), ['less_difficult', 'previous_level']);
+  assert.deepEqual(BADGE_IDS.filter((id) => !seen[5].has(id)), ['more_difficult']);
+  for (const level of [2, 3, 4]) assert.equal(seen[level].size, 27, `level ${level}`);
   assert.equal(newRun('gil').badges, null);
+});
+
+test('a climb from before gets the badges it does not know yet, and the same ones after every refresh', () => {
+  const old = { ...JSON.parse(JSON.stringify(newRun('gil', 5))), level: 2, zone: 'A', seen: ['1B', '2A'], badges: { '1C': 'enemy_heart', '2A': 'luck' } };
+  delete old.helpers;
+  const mended = mendRun(old);
+  assert.deepEqual([mended.badges['1C'], mended.badges['2A'], Object.keys(mended.badges).length], ['enemy_heart', 'luck', 5]);
+  assert.equal(BADGES[mended.badges[Object.keys(mended.badges).find((id) => id[0] === '3')]].kind, 'treasure', 'red and blue are taken');
+  assert.deepEqual(mendRun(JSON.parse(JSON.stringify(old))), mended);
+  assert.deepEqual(mendRun(JSON.parse(JSON.stringify(mended))), mended);
+  // What it was before the last roll is the same climb.
+  const before = { ...old, undo: { choice: 'roll', run: { ...old, badges: { '1C': 'enemy_heart' }, undo: null } } };
+  assert.deepEqual(mendRun(before).undo.run.badges, mendRun(before).badges);
 });
 
 test('no badge does anything by itself when you come in, and only three of them change the rolls', () => {
   const more = { hearts: 4, haul: { motes: 3, delc: 4 }, luck: 1 };
-  const plain = step({ ...newRun('gil', 1, { badges: true }), hero: 'nobody', ...more }, 'advance', [3, 1], [3, 2], [27, 1]).run;
+  const plain = step({ ...newRun('gil', 1), hero: 'nobody', ...more }, 'advance', [3, 1]).run;
   for (const id of BADGE_IDS) {
-    // No die falls but the three for where you are, where the badge lies and which it is.
+    // No die falls but the one for where you are.
     const { run, beats } = walkInto(id, [], more);
-    assert.deepEqual(typesOf(beats), ['enter', 'badge'], id);
+    assert.deepEqual(typesOf(beats), ['enter'], id);
     assert.deepEqual({ ...run, slots: null, badges: null, undo: null }, { ...plain, slots: null, badges: null, undo: null }, id);
     const { kind, slots, does, fight, treasure, level, enemy, power } = BADGES[id];
     assert.deepEqual(run.slots, slots ? [kind, kind, kind] : KINDS, id);
@@ -197,7 +221,7 @@ test('no fight can be rolled away, also not one that a badge decides', () => {
 test('any other badge is a roll like any other, and luck takes it back', () => {
   const again = (run) => choices(run).filter((choice) => ['reroll', 'sacrifice'].includes(choice));
   const lucky = { luck: 1, hero: 'marinska', haul: { motes: 3, delc: 4 } };
-  const dice = { riddle: [[8, 1], [3, 1], [2, 1], [1, 1]], fishing: [[100, 1]], trove: [[6, 6], [20, 1], [6, 6], [20, 2], [6, 5], [200, 9]], double_treasure: [[6, 5], [200, 9]], random_zone: [[5, 1], [3, 1], [6, 5], [100, 9]], lose_random: [[2, 1]], previous_level: [[3, 1], [3, 1], [27, 1]] };
+  const dice = { riddle: [[8, 1], [3, 1], [2, 1], [1, 1]], fishing: [[100, 1]], trove: [[6, 6], [20, 1], [6, 6], [20, 2], [6, 5], [200, 9]], double_treasure: [[6, 5], [200, 9]], random_zone: [[5, 1], [3, 1], [6, 5], [100, 9]], lose_random: [[2, 1]], previous_level: [[3, 1]] };
   for (const id of [...ofKind('explore'), ...ofKind('treasure')].filter((one) => one !== 'mimic')) assert.deepEqual(again(claim(id, dice[id], lucky).run), ['reroll', 'sacrifice'], id);
   // The haul comes back with it.
   const { run } = claim('lose_every', [], lucky);
@@ -217,7 +241,7 @@ test('green: what the badge does instead of one of the six', () => {
   assert.deepEqual(claim('random_zone', [[5, 5], [3, 2], [6, 5]]).run.haul, { exp: 15 });
   for (const id of ['sigil', 'lose_every', 'lose_random']) assert.deepEqual(claim(id).run.done, [2], id);
   let { run } = claim('pick_treasure');
-  assert.deepEqual(Object.values(labelsOf(run.ask, run)), ['Poison', '1d8 Poison Sludge', '1d20 Red Flowers', '1d20 Blue Flowers', '1d200 Motes', '1d20 Mount Food']);
+  assert.deepEqual(Object.values(labelsOf(run.ask, run)), ['Poison', '1 to 8 Poison Sludge', '1 to 20 Red Flowers', '1 to 20 Blue Flowers', '1 to 200 Motes', '1 to 20 Mount Food']);
   ({ run } = step(run, 'pick_5', [200, 60]));
   assert.deepEqual([run.haul, run.done], [{ motes: 60 }, [2]]);
   ({ run } = claim('mimic'));
@@ -271,7 +295,7 @@ test('a run from before, when a badge went off as you came in, does not get it t
   const { run } = step(mendRun({ ...stored(here), hero: 'gil' }), 'roll', [3, 2], [2, 2], [6, 3]);
   assert.deepEqual([run.power, run.done, run.spent], [210, [1], '2A']);
   // The next one is new to it.
-  const { run: next } = step({ ...run, clear: 'clear', used: {}, bloomed: 1 }, 'advance', [3, 1], [3, 1], [27, BADGE_IDS.indexOf('more_power') + 1]);
+  const { run: next } = step({ ...run, badges: { '2A': 'more_power', '3A': 'more_power' }, clear: 'clear', used: {}, bloomed: 1 }, 'advance', [3, 1]);
   assert.equal(step(next, 'roll', [3, 2], [2, 2]).run.power, 240);
   // Those that changed a roll before have not had their turn, and a run from now on is left alone.
   assert.equal(mendRun({ ...stored(under('double_treasure')), hero: 'gil' }).spent, null);
@@ -282,35 +306,34 @@ test('a run from before, when a badge went off as you came in, does not get it t
   assert.deepEqual([after.haul, after.luck, after.done, choices(after)], [{ motes: 8 }, 1, [], ['roll']]);
 });
 
-test('what you see: the badge comes down on the coin, and lies there while it does its work', () => {
-  const show = (run, ...dice) => { const { run: next, beats } = step(run, 'roll', ...dice); return momentsFor('roll', beats, run, next).map(({ kind, beat, over }) => `${kind}${beat ? ` ${beat.type}` : ''}${over ? '*' : ''}`); };
-  assert.deepEqual(show(under('more_power'), [3, 2], [2, 1]), ['throw', 'event chance', 'event hurt', 'claim*', 'event power*']);
-  assert.deepEqual(show(under('enemy_power'), [3, 1], [3, 1]), ['throw', 'claim*', 'stalk*', 'plunge*']);
-  assert.deepEqual(show(under('double_treasure'), [3, 3], [6, 5], [200, 1]), ['throw', 'claim*', 'seek*']);
-  assert.deepEqual(show(under('mimic'), [3, 3]), ['throw', 'claim*', 'plunge*']);
-  // Never the six lights of a find, where nothing is found.
-  for (const id of ofKind('explore')) assert.ok(!show(under(id, '1A'), [3, 2], [2, 2], ...(id === 'riddle' ? [[8, 1], [3, 1], [2, 1], [1, 1]] : id === 'fishing' ? [[100, 1]] : [])).some((name) => name.startsWith('seek')), id);
+const shows = (run, ...dice) => { const { run: next, beats } = step(run, 'roll', ...dice); return momentsFor('roll', beats, run, next); };
+
+test('what you see: the badge lies on its token, and its turn comes in the place of what that token usually brings', () => {
+  const seen = (run, ...dice) => kinds(shows(run, ...dice));
+  assert.deepEqual(seen(under('more_power'), [3, 2], [2, 1]), ['tokens', 'banner', 'roulette', 'harm', 'sheet:opens', 'sheet:reads!']);
+  assert.deepEqual(seen(under('enemy_power'), [3, 1], [3, 1]), ['tokens', 'affix', 'bush']);
+  assert.deepEqual(seen(under('double_treasure'), [3, 3], [6, 5], [200, 1]), ['tokens', 'affix', 'chest:opens', 'chest:reads!']);
+  assert.deepEqual(seen(under('mimic'), [3, 3]), ['tokens', 'affix', 'bush']);
+  assert.deepEqual(seen(under('coin_combat'), [3, 1], [3, 1], [2, 2]), ['tokens', 'affix', 'roulette', 'harm']);
+  assert.deepEqual(seen(under('auto_victory'), [3, 1], [3, 1]), ['tokens', 'affix', 'won:opens', 'won:reads!']);
   const back = under('previous_level', '2A', { badges: { '1A': 'luck', '2A': 'previous_level' }, seen: ['1A', '2A'] });
-  assert.deepEqual(show(back, [3, 2], [2, 2], [2, 2]), ['throw', 'event chance', 'claim*', 'paths', 'flight']);
+  assert.deepEqual(seen(back, [3, 2], [2, 2], [2, 2]), ['tokens', 'banner', 'roulette', 'sheet:opens', 'sheet:reads!', 'out', 'paths', 'walk', 'dive', 'banner']);
+  // It lies on the tokens of its colour that are still to come, and those that made all three the same lie on none.
+  const affixes = (run) => shows(run, [3, 3], [6, 5], [200, 1])[0].tokens.map(({ affix }) => affix);
+  assert.deepEqual([affixes(under('luck')), affixes(under('luck', '2A', { done: [1] })), affixes(under('double_treasure')), affixes(under('all_treasure'))], [[null, 'luck', null], [null, null, null], [null, null, 'double_treasure'], [null, null, null]]);
 });
 
-test('what you read: on arrival when it counts, and at the roll that it took over', () => {
-  for (const [id, { name, kind, says, slots }] of Object.entries(BADGES)) {
-    const run = newRun('gil', 1, { badges: true });
-    const came = step({ ...run, hero: 'nobody' }, 'advance', [3, 1], [3, 1], [27, BADGE_IDS.indexOf(id) + 1]);
-    const { lines } = story({ choice: 'advance', beats: came.beats, before: run });
-    assert.ok(lines.includes(`${name}. ${says}`), id);
-    assert.ok(slots || says.includes({ fight: 'Fight', explore: 'Explore', treasure: 'Treasure' }[kind]) || id === 'mimic', `${id} does not say which roll it belongs to`);
-  }
-  const told = (badge, dice, more) => { const run = under(badge, '2A', more); const { run: next, beats } = step(run, 'roll', ...ROLLS[BADGES[badge].kind], ...dice); const last = { choice: 'roll', beats, before: run }; return next.ask ? question(next, last).lines : story(last).lines; };
-  assert.deepEqual(told('more_power', []), ['Poison Swamp: a 2 on 1d2. The poison in the air passes you by.', 'The badge takes its place: +30 Power.', 'You feel stronger: 30 more Power for the rest of the cycle.']);
-  assert.deepEqual(told('lose_every', []), ['The badge takes its place: Lose Every.', 'But you carry nothing it could take.']);
-  assert.deepEqual(told('less_hearts', [], { hearts: 1 }).at(-1), 'But you have too few Hearts left for that.');
-  assert.deepEqual(told('auto_victory', [[3, 1]]), ['The badge takes its place: Auto Victory.', 'Mire Mantis falls without a fight.']);
-  assert.deepEqual(told('pick_opponent', []), ['They stand beside the zone, and wait for you to point.']);
-  // The third of three is a full clear, and not a roll you had before.
-  assert.equal(told('more_power', [], { done: [0, 2] }).at(-1), 'That was all three: a full clear.');
-  assert.equal(told('auto_victory', [[3, 1]], { done: [1, 2] }).at(-1), 'That was all three: a full clear.');
+test('what you read: the badge says which roll it belongs to, and at that roll what it does', () => {
+  for (const [id, { kind, says, slots }] of Object.entries(BADGES)) assert.ok(slots || says.includes({ fight: 'Fight', explore: 'Explore', treasure: 'Treasure' }[kind]) || id === 'mimic', `${id} does not say which roll it belongs to`);
+  const told = (badge, dice, more) => read(shows(under(badge, '2A', more), ...ROLLS[BADGES[badge].kind], ...dice));
+  assert.deepEqual(told('more_power', []).slice(-3), ['+30 Power', BADGES.more_power.says, 'You feel stronger: 30 more Power for the rest of the cycle.']);
+  assert.ok(told('lose_every', []).includes('But you carry nothing it could take.'));
+  assert.ok(told('less_hearts', [], { hearts: 1 }).includes('But you have too few Hearts left for that.'));
+  assert.ok(told('auto_victory', [[3, 1]]).includes('Mire Mantis falls without a fight.'));
+  // Whoever comes into a zone where all three rolls are the same reads that at once.
+  const run = { ...newRun('gil', 1), hero: 'nobody', badges: { '1A': 'all_fight' } };
+  const { run: next, beats } = step(run, 'advance', [3, 1]);
+  assert.deepEqual(momentsFor('advance', beats, run, next).at(-1).lines, ['All three rolls here are Fights.']);
 });
 
 test('the Sphinx: a right answer is worth it, a wrong one hurts, and the right one is not always first', () => {
@@ -330,14 +353,14 @@ test('the Sphinx: a right answer is worth it, a wrong one hurts, and the right o
 });
 
 test('every question can be answered in words, whatever is asked', () => {
-  for (const kind of ['ally', 'opponent', 'pick_treasure', 'riddle']) assert.ok(ASKS[kind]);
+  for (const kind of ['opponent', 'pick_treasure', 'riddle']) assert.ok(ASKS[kind]);
   const random = seeded(31);
   const roll = diceFrom(random);
   const asked = new Set();
   const badges = new Set();
   for (let i = 0; i < 2500; i += 1) {
     const id = HERO_IDS[i % 5];
-    let run = offerAllies(newRun(id, 5, keptFor(newBook(), id)), roll);
+    let run = beginRun(id, 5, keptFor(newBook(), id), roll);
     for (let steps = 0; !run.end; steps += 1) {
       assert.ok(steps < 3000, 'a run that does not end');
       const open = choices(run);

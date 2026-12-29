@@ -2,34 +2,32 @@
  * @file ui/stage/world.js
  * @description Draws the board: all 17 zones and the forest between them, alive. It draws what it is told and decides nothing.
  *
- *   world.draw(view) with view = { time, camera, width, height, known, tear, ring, glow, corner, mist, among, over }
+ *   world.draw(view) with view = { time, camera, width, height, corner, wide, among }
  *     camera   { x, y, scale }        see layout.js
- *     known    21 numbers, 0 to 1     how far the mist is gone from each cell
+ *     corner   how dark the corners are, and `wide`, from 0 to 1, how much of the map is in view
  *     among    [thing]                stands on the ground, behind whatever stands lower
- *     over     [thing]                lies on top of the map, out of the mist
- *   thing = { art, x, y, w, h, turned, tone, sway, wait, shade, lift, at, sheet, turn }      x and y are its feet, or its middle if `flat`
+ *   thing = { src or piece, x, y, w, h, turned, tone, shade, turn }      x and y are its feet, or its middle if `flat`
  */
 
 import { assetUrl } from '../../../utils/assets.js';
-import { MAPS, PIECES_SHEET, TOKENS_SHEET } from '../../data/maps.js';
+import { MAPS, PIECES_SHEET } from '../../data/maps.js';
 import { bind, buffer, program, texture } from './gl.js';
 import { KIND, NUMBERS, PLACES, buildBoard, cellNumber, cellOf, copy, footOf } from './layout.js';
-import { COPIES, GROUND, LIGHT, MIST, MOTE, MOTES, PICTURE, SCREEN } from './shaders.js';
+import { COPIES, GROUND, LIGHT, PICTURE, SCREEN } from './shaders.js';
 
 const at = (path) => assetUrl(`images/adventure/${path}`);
-const PLACE_PARTS = [[1, 4], [2, 4], [3, 4], [4, 4], [5, 1]];
-const ACROSS = 6;
-const DOWN = 8;
+const PLACE_PARTS = [[1, 4], [2, 4], [3, 2], [4, 4], [5, 1]];
+/** The fish under the water bends, and everything else is flat. */
+const ACROSS = 4;
+const DOWN = 1;
 
 export function makeWorld(gl) {
   const ground = program(gl, SCREEN, GROUND);
   const pictures = program(gl, COPIES, PICTURE);
   const light = program(gl, SCREEN, LIGHT);
-  const mist = program(gl, SCREEN, MIST);
-  const motes = program(gl, MOTES, MOTE);
 
   const art = {
-    pieces: texture(gl, at('world/pieces.webp')), tokens: texture(gl, at('world/tokens.webp')),
+    pieces: texture(gl, at('world/pieces.webp')),
     grass: texture(gl, at('world/grass.webp'), { repeat: true }), water: texture(gl, at('world/water.webp'), { repeat: true }), shores: texture(gl, at('world/shores.png'), { mip: false, plain: true }),
   };
   /** Any other picture, fetched when it is first asked for. */
@@ -52,7 +50,6 @@ export function makeWorld(gl) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW);
   const screen = buffer(gl, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [[0, 2]]);
-  const unit = buffer(gl, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), [[0, 2]]);
 
   const shoreOf = new Float32Array(21).fill(-1);
   for (const id of PLACES) shoreOf[cellNumber(id)] = MAPS[id].shore;
@@ -74,9 +71,7 @@ export function makeWorld(gl) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
     gl.uniform4fv(pictures.at.u_view, wide());
     gl.uniform1f(pictures.at.u_time, now.time);
-    gl.uniform4fv(pictures.at.u_ring, now.ring ?? [0, 0, 0, 0]);
     gl.uniform1f(pictures.at.u_turn, 0);
-    gl.uniform1f(pictures.at.u_reveal, 1);
     bind(gl, 1, art.water, pictures.at.u_water);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   };
@@ -94,20 +89,18 @@ export function makeWorld(gl) {
     gl.drawElementsInstanced(gl.TRIANGLES, order.length, gl.UNSIGNED_SHORT, 0, 1);
   };
   const drawThing = (thing) => {
-    const { token, piece, src, x, y, turned = false, tone = [1, 1, 1, 1], sway = 0, wait = 0, shade = 0, lift = 0, flat = false, turn = 0, reveal = 1, kind = KIND.plain, more = 0 } = thing;
-    const sheet = token ? art.tokens : piece ? art.pieces : picture(src);
+    const { piece, src, x, y, turned = false, tone = [1, 1, 1, 1], wait = 0, shade = 0, flat = false, turn = 0, kind = KIND.plain, more = 0 } = thing;
+    const sheet = piece ? art.pieces : picture(src);
     if (!sheet.ready) return;
-    const from = token ? TOKENS_SHEET.at[token] : piece ? PIECES_SHEET.at[piece] : [0, 0, sheet.width, sheet.height];
-    const size = token ? TOKENS_SHEET : piece ? PIECES_SHEET : sheet;
+    const from = piece ? PIECES_SHEET.at[piece] : [0, 0, sheet.width, sheet.height];
+    const size = piece ? PIECES_SHEET : sheet;
     const h = thing.h ?? (thing.w * from[3]) / from[2];
     const w = thing.w ?? (h * from[2]) / from[3];
     const middle = flat ? y : y - h / 2;
-    if (shade) drawNumbers(sheet, copy(from, size, { x: x + lift * 0.5, y: middle + lift * 0.3, w, h, turned, sway, wait, kind: KIND.shadow, tone: [0, 0, 0, shade * tone[3]] }));
+    if (shade) drawNumbers(sheet, copy(from, size, { x, y: middle, w, h, turned, wait, kind: KIND.shadow, tone: [0, 0, 0, shade * tone[3]] }));
     if (turn) gl.uniform1f(pictures.at.u_turn, turn);
-    if (reveal < 1) gl.uniform1f(pictures.at.u_reveal, reveal);
-    drawNumbers(sheet, copy(from, size, { x, y: middle - lift, w, h, turned, sway, wait, tone, kind, more }));
+    drawNumbers(sheet, copy(from, size, { x, y: middle, w, h, turned, wait, tone, kind, more }));
     if (turn) gl.uniform1f(pictures.at.u_turn, 0);
-    if (reveal < 1) gl.uniform1f(pictures.at.u_reveal, 1);
   };
 
   /** Where in a zone somebody belongs: after everything they stand in front of. */
@@ -116,14 +109,14 @@ export function makeWorld(gl) {
     for (let i = range[0]; i < range[1]; i += 1) {
       const k = i * NUMBERS;
       const near = Math.abs(board.data[k] - thing.x) < Math.abs(board.data[k + 2]) / 2 + (thing.w ?? thing.h) / 2;
-      if (board.data[k + 11] !== KIND.shadow && footOf(board.data, i) <= thing.y && near) after = i + 1;
+      if (board.data[k + 9] !== KIND.shadow && footOf(board.data, i) <= thing.y && near) after = i + 1;
     }
     return after;
   };
 
   const draw = (view) => {
     now = view;
-    const [x, y, , tall] = wide();
+    const [, y, , tall] = wide();
     gl.disable(gl.CULL_FACE);
 
     gl.disable(gl.BLEND);
@@ -133,7 +126,6 @@ export function makeWorld(gl) {
     bind(gl, 2, art.shores, ground.at.u_shores);
     gl.uniform1fv(ground.at.u_shore, shoreOf);
     gl.uniform1f(ground.at.u_fine, Math.min(1, view.camera.scale));
-    gl.uniform4fv(ground.at.u_ring, view.ring ?? [0, 0, 0, 0]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND);
 
@@ -156,35 +148,9 @@ export function makeWorld(gl) {
     cover(light);
     gl.blendFunc(gl.DST_COLOR, gl.ZERO);
     bind(gl, 0, art.water, light.at.u_water);
-    gl.uniform1fv(light.at.u_known, view.known);
-    gl.uniform4fv(light.at.u_tear, view.tear ?? [0, 0, 0, 0]);
-    gl.uniform4fv(light.at.u_glow, view.glow?.at ?? [0, 0, 1, 0]);
-    gl.uniform3fv(light.at.u_glowColor, view.glow?.color ?? [0, 0, 0]);
     gl.uniform1f(light.at.u_corner, view.corner ?? 0.7);
-    gl.uniform1f(light.at.u_dawn, view.dawn ?? 0);
+    gl.uniform1f(light.at.u_wide, view.wide ?? 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-    cover(mist);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    bind(gl, 0, art.water, mist.at.u_water);
-    gl.uniform1fv(mist.at.u_known, view.known);
-    gl.uniform4fv(mist.at.u_tear, view.tear ?? [0, 0, 0, 0]);
-    gl.uniform1f(mist.at.u_much, view.mist ?? 1);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-    const level = Math.max(0, Math.min(5, 6 - y / 560));
-    gl.useProgram(motes.made);
-    bare();
-    unit.point();
-    gl.blendFunc(gl.ONE, gl.ONE);
-    gl.uniform4fv(motes.at.u_view, wide());
-    gl.uniform1f(motes.at.u_time, view.time);
-    gl.uniform1f(motes.at.u_level, level);
-    gl.uniform1f(motes.at.u_strong, Math.min(1, view.camera.scale * 1.2) * (0.5 + level * 0.1));
-    gl.uniform3fv(motes.at.u_hue, x > 385 ? [0.72, 0.45, 1] : [0.45, 1, 0.55]);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 70);
-
-    if (view.over?.length) { beginPictures(); for (const thing of view.over) drawThing(thing); }
   };
 
   return {

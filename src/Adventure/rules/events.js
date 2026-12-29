@@ -11,17 +11,17 @@
  *     loot   { item, n, twice }              hurt { n, why, vulnerable }    heal { n, why, over }   power { n }
  *     clash  { why: 'bush', mine, theirs, lost }                            a bramble bush against you
  *     lose   { item, n }     double { item, n }     swap { from, to, n }    pay { item, n }         void { what }
- *     gift   { what, ... }   ally, potion, luck, nextTreasure, toxicNext, immune, vaccine, wax, shuffle, abnormal, mustFight, prize
+ *     gift   { what, ... }   luck, nextTreasure, toxicNext, immune, vaccine, wax, shuffle, abnormal, mustFight, prize
  *     tame   { id, n, total, need, done }    foresee { zone, dice }         unclear    stuck
  *     bait   { value, wax, total, fish }     cast   { fish, ...cast }, see rules/fishing.js         felled { enemy }     solved { isRight, at }
  *     knack  { item, rolls, id }             an ally rolls the amount twice
- *     badge  { id, place, away }             a special badge, here or in another zone of this level. rules/run.js tells it
  *     instead { id }                         that badge takes the place of what this roll usually brings
+ *     prize  { who, pick }   one of the prizes of the temple, and the loot of it comes after
  *     ask    { kind }        stash { n }     recover { haul }               safe { why }   nothing could hurt you
  *   `why` is 'passive', the zone's own danger, 'find', or the kind of a question
  */
 
-import { ALLIES, POTION_IDS } from '../data/allies.js';
+import { ALLIES } from '../data/allies.js';
 import { TAMES } from '../data/asks.js';
 import { RIDDLES, mimicOn } from '../data/badges.js';
 import { isTwice } from '../data/difficulty.js';
@@ -48,7 +48,6 @@ export function answers({ ask, haul, level, seen }, mayAdvance = true) {
     const ways = [...(ZONES.some((zone) => !seen.includes(`${level}${zone}`)) ? ['fork_across'] : []), ...(mayAdvance ? ['fork_advance'] : [])];
     return ways.length ? ways : ['leave'];
   }
-  if (kind === 'ally') return [...ask.who, 'leave'];
   if (kind === 'opponent') return ask.who.map((_, i) => `enemy_${i}`);
   if (kind === 'pick_treasure') return [1, 2, 3, 4, 5, 6].map((at) => `pick_${at}`);
   if (kind === 'riddle') return ask.order.map((_, i) => `answer_${i}`);
@@ -332,13 +331,6 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
 
   /** Each answer to each question. */
   const ANSWERS = {
-    ally(answer) {
-      leave();
-      run.ally = answer;
-      beat('gift', { what: 'ally', id: answer });
-      if (ALLIES[answer].milk) run.milk = 1;
-      if (ALLIES[answer].potion) { run.potion = pick(POTION_IDS); gift('potion', { id: run.potion }); }
-    },
     steer(answer, it) {
       leave();
       const at = Number(answer.at(-1)) || null;
@@ -459,7 +451,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     if (kind === 'mimic') for (let i = 0; i < 3; i += 1) treasure(place(), 'mimic');
     if (kind === 'final_battle') { run.prizes += 1; gift('prize'); }
   };
-  const prize = () => gather(pick(PRIZES), 1);
+  const prize = () => { const at = roll(PRIZES.length) - 1; beat('prize', { who: PRIZES, pick: at }); gather(PRIZES[at], 1); };
 
   return { apply, ask, chance, duel, chest, explore, treasure, answer, visit, won, gather, spoils, prize, loseStacks, winOver };
 }

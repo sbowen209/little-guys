@@ -26,13 +26,13 @@ export const PASSIVES = {
   gil: [
     passive('last_stand', 'Last stand', '50 more Power while you have 1 Heart left.', 'Gain +50 HP at 1 Heart left'),
     passive('cultivate', 'Cultivation', 'In every new zone, 1 time in 4 a flower blooms and gives you a Treasure. Once a run.', 'When entering a new zone, roll a Cultivation Roll. If successful, gain a Treasure from that zone. Only 1 Flower can bloom per run'),
-    passive('bloom', 'Thorned blade', 'Once a run, before a fight: roll 1d4, plus 1 if a flower bloomed. A 4 or more costs the enemy 2 Hearts.', 'Once per cycle, when a Fight starts, may roll 1d4+Flowers Bloomed. On a 4+, inflict 2 dmg'),
+    passive('bloom', 'Thorned blade', 'Once a run, before a fight: 1 time in 4 it costs the enemy 2 Hearts, and 2 times in 4 if a flower bloomed.', 'Once per cycle, when a Fight starts, may roll 1d4+Flowers Bloomed. On a 4+, inflict 2 dmg'),
   ],
   tornado_werewolf: [
     passive('gale', 'Gale', '1 time in 4 the enemy loses 2 Hearts before the fight begins.', 'Has a 1/4 chance to deal 2 dmg at the start of a Fight'),
     passive('whirl', 'Whirlwind', 'Once a run: every roll left in this zone is done half the time.', 'Once per cycle may roll a 50/50 for each exploration possibility (fight/explore/treasure). If passed, they are marked as complete'),
     // How strong it is, the owner said: 1d100 for every level. That it costs one Heart is what the sheet has for the Plains.
-    passive('lightning', 'White Lightning', 'Before every fight, lightning rolls against your enemy: 1d100 on level 1, 1d200 on level 2, up to 1d500 on level 5. If it is higher than what your enemy rolls, that costs it a Heart.', 'At the start of Combat, the opponent must take a White Lightning'),
+    passive('lightning', 'White Lightning', 'Before every fight, lightning rolls against your enemy: up to 100 on level 1, up to 200 on level 2, and up to 500 on level 5. If it is higher than what your enemy rolls, that costs it a Heart.', 'At the start of Combat, the opponent must take a White Lightning'),
   ],
   crocagator: [
     passive('thick_skin', 'Thick skin', 'Nothing outside a fight can cost you a Heart.', 'Cannot lose Hearts outside of combat'),

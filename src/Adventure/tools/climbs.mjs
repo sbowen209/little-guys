@@ -7,14 +7,14 @@
 import { HEROES } from '../data/heroes.js';
 import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
-import { TEMPLE, act, choices, newRun } from '../rules/run.js';
+import { TEMPLE, act, beginRun, choices } from '../rules/run.js';
 
 const [many = 3000, difficulty = 0] = process.argv.slice(2).map(Number);
-const FIRST = ['bloom', 'rage', 'milk', 'fork_advance', 'advance', 'roll', 'rest', 'take', 'enemy_1', 'pick_5', 'answer_0', 'cast', 'steer_0', 'face', 'leave', 'attack', 'across', 'home'];
+const FIRST = ['support', 'bloom', 'rage', 'milk', 'fork_advance', 'advance', 'roll', 'rest', 'take', 'enemy_1', 'pick_5', 'answer_0', 'cast', 'steer_0', 'face', 'leave', 'attack', 'across', 'home'];
 
 /** `careful` is the number of Hearts with which you turn back. 0 is never. */
 function climb(hero, roll, careful) {
-  let run = newRun(hero, 1, { ...keptFor(newBook(), hero), difficulty });
+  let run = beginRun(hero, 1, { ...keptFor(newBook(), hero), difficulty }, roll);
   while (!run.end) {
     const open = choices(run);
     const isTired = run.hearts <= careful && open.includes('home');

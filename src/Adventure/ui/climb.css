@@ -1,77 +1,48 @@
-/* What lies over the map: the bar at the bottom, a few words, and the pages before and after a climb. */
+/* The page of a climb: who you are in the upper left, what you have in the lower left (side.css), and what you can do. What shows itself is in show.css. */
 .cl-page, .pk-page, .en-page { position: absolute; inset: 0; pointer-events: none; }
 .cl-page > *, .pk-page > *, .en-page > * { pointer-events: auto; }
-.cl-tap { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; z-index: 3; -webkit-tap-highlight-color: transparent; }
+.cl-tap { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; z-index: 6; -webkit-tap-highlight-color: transparent; }
 
-.cl-bar { position: absolute; inset: auto 0 0; height: var(--bar); padding: 0 22px 8px; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(max-content, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: center; background: linear-gradient(transparent, rgba(3, 6, 4, .80) 34%, rgba(2, 4, 3, .96)); }
-.cl-bar::before { content: ""; position: absolute; inset: -46px 0 auto; height: 46px; pointer-events: none; background: linear-gradient(transparent, rgba(3, 6, 4, .0)); }
-.cl-tools { display: flex; gap: 8px; }
+.cl-top { position: absolute; left: 24px; top: 18px; z-index: 7; pointer-events: none !important; }
+.cl-where { color: #e2c897; font-weight: 700; font-size: 18px; line-height: 1.1; text-shadow: 0 0 4px #000, 0 1px 3px #000; white-space: nowrap; }
+.cl-tools { position: absolute; right: 18px; bottom: 16px; z-index: 7; display: flex; gap: 6px; }
+.cl-return { position: absolute; left: 50%; bottom: 18px; translate: -50%; z-index: 7; }
+.cl-hint { position: absolute; right: 26px; top: 34px; width: 270px; text-align: right; font-weight: 700; color: #e2c897; text-shadow: 0 0 5px #000, 0 1px 3px #000; }
+
+/* The bar under the clearing, where you choose who climbs */
+.cl-bar { position: absolute; inset: auto 0 0; height: var(--bar); padding: 0 22px 8px; box-sizing: border-box; display: grid; align-items: center; background: linear-gradient(transparent, rgba(3, 6, 4, .80) 34%, rgba(2, 4, 3, .96)); }
 .cl-hero { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .cl-hero > div { display: grid; gap: 7px 12px; justify-items: start; }
-.cl-name { display: flex; align-items: baseline; gap: 12px; }
-.cl-hero .ad-state { margin-top: -2px; } .cl-states { display: inline-flex; gap: 6px; }
-.cl-actions { display: flex; gap: 10px; align-items: center; justify-content: center; transition: opacity .2s; }
+.cl-actions { display: flex; gap: 10px; align-items: center; justify-content: center; }
 .cl-actions .is-main { min-width: 190px; min-height: 70px; }
-.is-busy .cl-actions { opacity: .35; }
-.cl-haul { border: 0; background: none; padding: 6px 8px 8px 4px; color: inherit; cursor: pointer; justify-self: end; max-width: 100%; overflow: hidden; }
-.cl-haul .ad-loot { flex-wrap: nowrap; justify-content: flex-end; gap: 12px; --thing: 42px; } .cl-haul li { flex: none; }
-.cl-where { color: #cdb284; font-weight: 700; font-size: 16px; line-height: 1; text-shadow: 0 1px 2px #000; white-space: nowrap; }
-.cl-shut { position: absolute; left: 50%; bottom: calc(var(--bar) + 2px); translate: -50%; width: max-content; max-width: 92vw; text-align: center; text-wrap: balance; font-weight: 700; color: #ffd98f; text-shadow: 0 0 5px #000, 0 1px 3px #000; }
-.cl-none { opacity: .62; font-size: 16px; }
 
-.cl-tale { position: absolute; left: 50%; bottom: calc(var(--bar) + 10px); translate: -50%; width: max-content; max-width: min(440px, calc(100vw - 28px)); box-sizing: border-box; text-align: center; display: grid; gap: 6px; justify-items: center; padding: 10px 18px 12px; animation: cl-come .34s both cubic-bezier(.2, .8, .3, 1); }
-.cl-tale p { text-shadow: 0 1px 2px #000; } .cl-tale p, .cl-arrival p, .en-page p { text-wrap: balance; }
-.cl-tale .is-note, .en-page .is-note { color: #bda683; }
-.cl-found { position: absolute; translate: -50% -50%; pointer-events: none; }
-.cl-found .ad-loot { flex-wrap: nowrap; gap: 16px; }
-.cl-found li { animation: cl-rise .62s both cubic-bezier(.2, .7, .2, 1); }
-.cl-found li::before { content: ""; position: absolute; left: 50%; top: calc(var(--thing) / 2); width: calc(var(--thing) * 2.1); height: calc(var(--thing) * 2.1); margin: calc(var(--thing) * -1.05); background: radial-gradient(closest-side, rgba(255, 218, 140, .62), rgba(255, 190, 90, .18) 55%, transparent); z-index: -1; }
-.cl-found li > span { text-shadow: 0 0 4px #000, 0 0 4px #000, 0 1px 3px #000, 0 0 9px #000; font-size: 23px; }
-.cl-found.is-going { animation: cl-go .42s both cubic-bezier(.5, 0, .8, .4); } .cl-found.is-going li { animation: none; }
-@keyframes cl-go { to { transform: translate(var(--gox), var(--goy)) scale(.2); opacity: .2; } }
-@keyframes cl-come { from { opacity: 0; transform: translateY(14px); } }
-@keyframes cl-rise { from { opacity: 0; transform: translateY(70px) scale(.42); } }
-.cl-tale.has-answers { max-width: min(620px, calc(100vw - 20px)); padding-bottom: 14px; }
-.cl-tale.at-top { bottom: auto; top: 14px; }
-.cl-answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; } .cl-answers .kt-plaque { min-height: 52px; min-width: 0; padding: 0 10px; border-width: 12px 13px; }
-/* On a wide screen the cards lie in one row, beside the special badge of the zone. */
-@media (min-width: 1000px) and (min-height: 480px), (min-width: 700px) and (min-height: 480px) and (orientation: landscape) { .cl-tale.at-top { max-width: 680px; } .cl-tale.has-cards { left: auto; right: 20px; translate: none; max-width: 63vw; } }
+/* What you can do when the whole map is in view: beside it, where there is only forest */
+.cl-ways { position: absolute; right: 26px; bottom: 92px; width: min(330px, 26vw); display: grid; gap: 10px; justify-items: stretch; text-align: center; }
+.cl-ways > .kt-carved { justify-self: center; margin-bottom: 4px; } .cl-ways > p { font-weight: 700; color: #ffd98f; text-shadow: 0 0 5px #000, 0 1px 3px #000; text-wrap: balance; }
+.cl-ways > .is-main { min-height: 78px; }
+.cl-ways.is-start > .is-main { min-height: 96px; }
+/* And under the three tokens */
+.cl-below { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; gap: 10px; justify-content: center; align-items: center; z-index: 7; pointer-events: none !important; } .cl-below > * { pointer-events: auto; } .cl-below > .is-main { min-width: 170px; min-height: 66px; }
+
+.cl-answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; } .cl-answers .kt-plaque { min-height: 52px; min-width: 0; padding: 0 10px; border-width: 12px 13px; }
 /* An answer you can see: what it is about, and its name */
 .cl-card.kt-plaque { flex-direction: column; gap: 2px; width: 132px; min-height: 0; padding: 4px 3px 7px; justify-content: flex-start; white-space: normal; box-shadow: 4px 6px 8px rgba(0, 0, 0, .6), inset 0 0 16px rgba(0, 0, 0, .5); line-height: 1.08; text-align: center; border-width: 12px 13px; } .cl-card > b { font-size: 16px; text-shadow: 0 1px 2px #000; } .cl-card > small { font-size: 14px; color: #dcc295; white-space: pre-line; }
 .cl-pics { display: flex; justify-content: center; align-items: center; height: 60px; } .cl-pics > span { position: relative; display: flex; align-items: center; } .cl-pics img { max-height: 60px; max-width: 74px; filter: drop-shadow(2px 4px 2px rgba(0, 0, 0, .7)); } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 42px; max-height: 46px; }
 .cl-pics.is-map img { max-width: 100px; border-radius: 5px; border: 1px solid #a97c45; }
 .cl-pics em { position: absolute; right: -2px; bottom: -5px; font: 700 15px/1 "Alegreya Sans", sans-serif; color: #fdf0d2; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; } .cl-pics i { width: 0; height: 0; margin: 0 6px 0 8px; border: 7px solid transparent; border-left: 10px solid #d9b47c; border-right: 0; filter: drop-shadow(0 1px 1px #000); } .cl-pics.is-harm img { filter: grayscale(1) brightness(.22) drop-shadow(0 0 1px #d9b47c); }
-.cl-clash { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 6px; } .cl-clash > p { font-weight: 700; text-shadow: 0 0 5px #000, 0 1px 3px #000; }
-.cl-clash .wm-pair { gap: 12px; }
 /* A fish on the line: its dice above, yours below, each under the one it beats */
 .ln-cast { display: flex; gap: 8px; align-items: flex-end; } .ln-cast > div { position: relative; display: grid; justify-items: center; gap: 6px; } .ln-cast img { position: absolute; bottom: calc(var(--size) * .14); width: calc(var(--size) * .72); filter: drop-shadow(0 2px 3px #000); animation: wm-thud .3s both; }
 .ln-cast .is-spare, .ln-cast .is-free > .is-mine { opacity: .6; } .ln-cast > .is-beaten > .is-mine { animation: ln-ram .4s both cubic-bezier(.5, 0, .3, 1); } @keyframes ln-ram { 40% { transform: translateY(-26%); } 60% { transform: translateY(-30%); } }
-.cl-clash.is-line { translate: -50% -78%; } .is-line.is-rest { opacity: .92; }
-.ln-bait { display: grid; justify-items: center; gap: 10px; translate: 0 -70%; } .ln-bait > p { font: 700 26px/1 "Alegreya Sans", sans-serif; text-align: center; transition: opacity .2s; text-shadow: 0 0 5px #000, 0 1px 3px #000, 0 0 9px #000; } .ln-bait small { display: block; font-size: 16px; }
+.ln-bait { display: grid; justify-items: center; gap: 10px; } .ln-bait > p { font: 700 26px/1 "Alegreya Sans", sans-serif; text-align: center; transition: opacity .2s; } .ln-bait small { display: block; font-size: 16px; }
 .ln-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 18px; } .ln-state > span { display: flex; align-items: center; gap: 8px; } .ln-state small { font-weight: 700; color: #cdb284; } .ln-hp { display: flex; flex-wrap: wrap; justify-content: center; } .ln-hp > img { width: 25px; height: 25px; margin: 0 -2px; filter: drop-shadow(1px 2px 1px #000); } .ln-hp > .is-gone { filter: brightness(.35); }
 .ln-rope { display: flex; gap: 3px; } .ln-rope > i { width: 38px; height: 7px; border-radius: 4px; background: repeating-linear-gradient(115deg, #e6c388 0 4px, #8b6033 4px 8px); box-shadow: 0 2px 3px #000; } .ln-rope > .is-broken { background: linear-gradient(90deg, #a5271b 26%, transparent 34% 66%, #a5271b 74%); box-shadow: none; }
 
-.cl-arrival { position: absolute; left: 50%; top: 26px; translate: -50%; width: min(400px, 62vw); text-align: center; display: grid; gap: 12px; justify-items: center; pointer-events: none; animation: cl-come .5s both; }
-.cl-arrival .is-note { color: #ffd98f; }
-.cl-arrival p { text-shadow: 0 0 5px #000, 0 0 5px #000, 0 1px 3px #000; font-weight: 700; }
 
-/* A die that decides something, while it rolls. What it was shows when it lies still, which is after half of the time: see die() in stage/events.js */
-.cl-rolled { min-width: min(340px, calc(100vw - 28px)); animation-duration: .2s; }
-.cl-result { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 700; animation: rl-show .2s calc(var(--ms) * .5) both; } .cl-result > b { font: 40px/1 "Modern Antiqua", serif; color: #f3dcb0; text-shadow: 0 2px 2px #000; } .is-hit > .cl-result { color: #ffcf6b; } .is-hit > .cl-result > b { color: #ffb347; }
-@keyframes rl-show { from { opacity: 0; transform: scale(1.5); } }
-/* Whoever supports you */
-.cl-bar:has(.su-says) { z-index: 4; } .su-page { position: relative; flex: none; } .su-page > button { border: 0; background: none; padding: 0; cursor: pointer; display: block; -webkit-tap-highlight-color: transparent; } .su-page .kt-medal img { width: 84%; height: 84%; object-fit: contain; filter: drop-shadow(1px 2px 2px #000); }
-.su-says { position: absolute; left: 0; bottom: calc(100% + 12px); width: min(340px, calc(100vw - 32px)); box-sizing: border-box; display: grid; gap: 5px; justify-items: center; text-align: center; animation: cl-come .2s both; z-index: 4; } .su-says > small { color: #cdb284; font-weight: 700; } .su-says > .is-note { color: #ffd98f; }
-.su-potions { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 5px; text-align: left; } .su-potions > li { display: flex; align-items: center; gap: 10px; padding: 1px 8px; border-radius: 6px; opacity: .5; line-height: 1.12; } .su-potions > li > b { width: 12px; color: #cdb284; } .su-potions img { width: 34px; height: 38px; object-fit: contain; filter: drop-shadow(1px 2px 2px #000); } .su-potions small { display: block; font-size: 15px; color: #dcc295; }
-.su-potions > .is-got { opacity: 1; background: rgba(255, 196, 92, .2); box-shadow: inset 0 0 0 1px #c9924c; } .is-rolling > .is-got { animation: su-got .25s calc(var(--ms) * .5) both; } @keyframes su-got { from { opacity: .5; background: none; box-shadow: none; } }
-@media (prefers-reduced-motion: reduce) { .cl-result, .is-rolling > .is-got { animation: none; } }
-
-.cl-looking { position: absolute; inset: 0; cursor: grab; touch-action: none; z-index: 2; }
-.cl-looking:active { cursor: grabbing; }
-.cl-looking > .kt-plaque { position: absolute; left: 50%; bottom: 18px; translate: -50%; }
 .cl-over { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(1, 4, 2, .72); padding: 20px; }
 .cl-over > .kt-panel { max-width: 620px; max-height: calc(100vh - 60px); overflow: auto; display: grid; gap: 18px; justify-items: center; padding: 18px 22px; }
 .cl-over .ad-loot { --thing: 66px; } .cl-over p { text-align: center; text-wrap: balance; }
+
+@keyframes cl-come { from { opacity: 0; transform: translateY(14px); } }
 
 /* Choosing a hero */
 .pk-page > header { position: absolute; inset: 14px 18px auto; display: flex; justify-content: center; pointer-events: none; }
@@ -124,22 +95,23 @@
 /* The end of a run */
 .en-level { font-weight: 700; font-size: 22px; color: #e9b6ff; text-shadow: 0 0 8px rgba(170, 70, 240, .8), 0 1px 2px #000; }
 .en-page { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 20px 16px 18px; box-sizing: border-box; gap: 12px; background: linear-gradient(rgba(2, 5, 3, .55), transparent 30%, transparent 46%, rgba(2, 5, 3, .8)); animation: cl-come .6s both; }
+.en-page.is-lost { background: #000; animation: none; } .en-fallen { position: absolute; left: 50%; bottom: 28%; height: 42%; max-width: 90vw; object-fit: contain; translate: -50%; filter: brightness(.75) saturate(.8); } .en-page.is-lost > :not(img) { z-index: 1; animation: cl-come .6s both; }
 .en-page > .kt-panel { margin-top: auto; max-width: 860px; text-align: center; display: grid; gap: 8px; justify-items: center; padding: 8px 22px; }
 .en-page .ad-loot { --thing: 58px; gap: 6px 14px; }
 
 @media (max-width: 699px), (max-width: 999px) and (orientation: portrait) {
-  .cl-bar { padding: 0 10px 10px; gap: 6px 8px; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 64px 34px 1fr; background: linear-gradient(transparent, rgba(3, 6, 4, .84) 22%, rgba(2, 4, 3, .97)); }
-  .cl-tools { grid-area: 1 / 2; } .cl-hero { grid-area: 1 / 1; gap: 8px; } .cl-actions { grid-area: 3 / 1 / 4 / 3; gap: 6px; } .cl-haul { grid-area: 2 / 1 / 3 / 3; justify-self: stretch; padding: 0; overflow: visible; overflow-x: clip; }
-  .cl-haul .ad-loot { justify-content: flex-start; --thing: 32px; gap: 14px; } .cl-haul .ad-loot b { font-size: 14px; }
   .ad-root { --heart: 23px; }
+  .cl-top { left: 8px; top: 8px; } .cl-where { font-size: 15px; } .cl-tools { right: 8px; bottom: 8px; gap: 4px; } .cl-tools > .kt-round { width: 40px; height: 40px; }
+  .cl-hint { display: none; }
+  .cl-ways { left: 8px; right: 8px; bottom: 138px; width: auto; grid-template-columns: 1fr 1fr; gap: 6px; } .cl-ways > .kt-carved, .cl-ways > p, .cl-ways > .is-main { grid-column: 1 / 3; } .cl-ways > .is-main { min-height: 56px; order: 1; } .cl-ways > .kt-plaque { min-height: 48px; min-width: 0; padding: 0 4px; border-width: 11px 12px; order: 1; } .cl-ways > .kt-carved { margin: 0; }
+  .cl-ways.is-start > .is-main { min-height: 66px; }
+  .cl-ways > p { background: rgba(2, 5, 3, .72); border-radius: 8px; padding: 3px 8px; line-height: 1.15; }
+  .cl-below { bottom: 140px; flex-wrap: wrap; gap: 6px; padding: 0 8px; } .cl-below > .kt-plaque { min-height: 48px; min-width: 0; padding: 0 8px; } .cl-below > .is-main { min-width: 130px; min-height: 52px; }
+  .cl-return { bottom: 146px; }
+  .cl-card.kt-plaque { width: calc((100% - 16px) / 3); border-width: 9px 10px; padding: 2px 0 6px; } .cl-card > b { font-size: 14.500px; } .cl-card > small { font-size: 12.500px; } .cl-pics { height: 46px; } .cl-pics img { max-height: 46px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 32px; }
+  .cl-answers .kt-plaque { min-height: 46px; padding: 0 5px; }
+  .cl-bar { padding: 0 10px 10px; background: linear-gradient(transparent, rgba(3, 6, 4, .84) 22%, rgba(2, 4, 3, .97)); } .cl-hero { grid-area: 1 / 1; gap: 8px; } .cl-hero > div { gap: 4px; }
   .cl-actions .kt-plaque { min-width: 0; min-height: 54px; padding: 0 6px; flex: 1 1 auto; border-width: 12px 13px; } .cl-actions .is-main { min-height: 58px; }
-  .cl-arrival { top: 78px; width: 84vw; } .cl-shut { bottom: auto; top: 84px; }
-  .cl-tale { padding: 6px 12px 8px; } .cl-tale.is-high, .cl-tale.is-under { bottom: auto; } .cl-tale.is-high { top: 74px; padding: 4px 10px 5px; gap: 3px; } .is-asking .cl-bar { grid-template-rows: 1fr 64px 42px; } .is-asking .cl-tools { grid-area: 2 / 2; } .is-asking .cl-hero { grid-area: 2 / 1; } .is-asking .cl-haul { grid-area: 3 / 1 / 4 / 3; } .is-asking .cl-actions { display: none; } .is-asking .cl-tale:not(.at-top) { bottom: calc(var(--bar) - 50px); } .is-asking.has-states .cl-tale:not(.at-top) { bottom: calc(var(--bar) - 36px); } .has-states:not(.is-asking) .cl-tale:not(.is-high, .is-under) { bottom: calc(var(--bar) + 22px); }
-  .su-page { position: absolute; right: 10px; top: 66px; } .is-asking .su-page { top: auto; bottom: 8px; } .su-says { left: auto; right: 0; } .cl-tools:has(.su-page) ~ .cl-haul { padding-right: 48px; } .su-potions { gap: 2px; } .su-potions img { height: 32px; }
-  .cl-name { flex-wrap: wrap; gap: 3px 8px; } .cl-hero > div { gap: 4px; } .cl-actions .kt-round { width: 50px; height: 50px; }
-  .cl-card.kt-plaque { width: calc((100% - 16px) / 3); border-width: 9px 10px; padding: 2px 0 6px; } .cl-card > b { font-size: 14.500px; } .cl-card > small { font-size: 12.500px; } .cl-pics { height: 50px; } .cl-pics img { max-height: 50px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 32px; }
-  .cl-answers .kt-plaque { min-height: 46px; padding: 0 4px; }
-  .cl-name .ad-state { font-size: 12.500px; padding: 0 6px 1px; }
   .en-page > .kt-panel { padding: 4px 6px 8px; } .en-page .ad-loot { --thing: 44px; gap: 4px 2px; font-size: 14px; } .en-page .ad-loot.has-words > li { flex: 0 0 calc(25% - 2px); min-width: 0; }
   .pk-bar { grid-template-rows: 1fr 62px; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; } .pk-bar .cl-actions { grid-area: 2 / 1 / 3 / 3; } .pk-passives { gap: 2px; } .pk-says { left: auto; right: 0; translate: none; } .pk-level > i { width: 48px; } .pk-bar .ad-hearts { --heart: min(23px, calc(118px / var(--n))); }
   .pk-page > header > .pk-cycle { top: 72px; } .cy-rows > section { grid-template-columns: 54px 1fr; gap: 8px; } .cy-badge { display: none; } .cy-hero > img { max-width: 62px; } .cy-rows h2 > small { display: block; margin: 0; } .cy-rows .ad-loot { --thing: 32px; gap: 6px 12px; }
@@ -147,22 +119,18 @@
   .rb-page > .kt-panel { padding: 6px 6px 10px; } .rb-sums > ul { grid-template-columns: repeat(3, 1fr); } .rb-sums img { width: 66px; } .rb-shapes { grid-template-columns: repeat(var(--row-narrow, 4), 1fr); gap: 12px 2px; font-size: 14px; } .rb-shapes .rb-picture { height: 60px; } .rb-shapes img { max-width: 74px; max-height: 60px; } .rb-shapes small, .rb-sums small { font-size: 13.500px; }
   .rb-past > li { grid-template-columns: 74px 1fr; gap: 2px 8px; } .rb-past small { grid-column: 1 / 3; } .df-page { position: static; } .df-says { right: auto; left: 50%; translate: -50%; bottom: calc(100% + 2px); } .df-says li { font-size: 16px; }
 }
-@media (min-width: 700px) and (max-width: 1179px) and (orientation: landscape) { .cl-bar { padding: 0 12px 8px; gap: 10px; } .cl-tools { gap: 4px; } .cl-actions { gap: 6px; } .cl-actions .kt-plaque { min-width: 0; padding: 0 8px; } .cl-actions .is-main { min-width: 128px; } }
 @media (max-width: 379px) { .pk-level > i { width: 0; border: 0; margin: 0 -4px; } }
 @media (max-height: 479px) {
+  .ad-root { --heart: 21px; } .kt-round { width: 38px; height: 38px; }
+  .cl-top { left: 10px; top: 6px; } .cl-where { font-size: 14px; } .cl-tools { right: 8px; bottom: 6px; gap: 3px; }
+  .cl-ways { right: 10px; bottom: 50px; width: 260px; gap: 5px; } .cl-ways > .kt-plaque { min-height: 44px; border-width: 11px 12px; } .cl-ways > .is-main, .cl-ways.is-start > .is-main { min-height: 52px; } .cl-ways > p { font-size: 14.500px; line-height: 1.15; }
+  .cl-below { bottom: 8px; } .cl-below > .kt-plaque { min-height: 44px; min-width: 0; padding: 0 8px; } .cl-below > .is-main { min-width: 120px; min-height: 46px; }
+  .cl-return { bottom: 6px; }
+  .cl-answers { gap: 5px 7px; margin-top: 2px; } .cl-answers .kt-plaque { min-height: 40px; border-width: 10px 11px; }
+  .cl-card.kt-plaque { width: 98px; border-width: 9px 10px; padding: 0 0 3px; } .cl-card > b { font-size: 13.500px; } .cl-card > small { font-size: 12px; } .cl-pics { height: 32px; } .cl-pics img { max-height: 32px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 28px; max-height: 30px; }
+  .cl-bar { padding: 0 12px 4px; } .cl-hero > div { gap: 4px; }
+  .cl-actions .kt-plaque, .cl-actions .is-main { min-height: 46px; min-width: 0; border-width: 11px 12px; padding: 0 8px; } .cl-actions .kt-carved { transform: none; }
   .df-says { gap: 4px; font-size: 14px; line-height: 1.15; bottom: calc(100% + 6px); }
-  .cl-bar { padding: 0 12px 4px; gap: 10px; } .ad-root { --heart: 21px; }
-  .cl-hero > div { gap: 4px; } .cl-hero { position: relative; } .cl-states { position: absolute; left: 62px; bottom: calc(100% + 3px); }
-  .kt-round { width: 42px; height: 42px; }
-  .cl-actions .kt-plaque, .cl-actions .is-main { min-height: 46px; min-width: 0; border-width: 11px 12px; padding: 0 8px; }
-  .cl-tale { max-width: 380px; left: auto; right: 10px; translate: none; gap: 3px; } .cl-tale.has-answers { max-width: 420px; padding: 6px 12px 8px; }
-  .has-clear .cl-tale:not(.has-answers) { left: 50%; right: auto; translate: -50%; bottom: auto; top: 8px; max-width: 350px; } .cl-tale.at-top { max-width: 370px; }
-  .cl-tale.at-top { top: 6px; padding: 2px 10px 4px; font-size: 14.500px; line-height: 1.16; } .cl-tale.at-top .cl-answers { margin-top: 0; gap: 5px; } .cl-tale.at-top .kt-plaque { min-height: 42px; } .cl-tale.has-cards { max-width: 490px; padding: 4px 10px 6px; } .cl-answers { gap: 6px 8px; } .ln-state > span { gap: 5px; }
-  .cl-card.kt-plaque { width: 104px; border-width: 9px 10px; padding: 0 0 3px; } .cl-card > b { font-size: 14px; } .cl-card > small { font-size: 12.500px; } .cl-pics { height: 38px; } .cl-pics img { max-height: 38px; } .cl-pics > span:nth-child(n+2) img, .cl-pics > span:has(+ span) img { max-width: 32px; max-height: 34px; }
-  .cl-arrival { top: 12px; gap: 4px; width: min(560px, 66vw); }
-  .cl-rolled { min-width: 300px; } .cl-result > b { font-size: 30px; } .su-potions { gap: 0; font-size: 14.500px; } .su-potions img { width: 24px; height: 26px; } .su-potions small { font-size: 13px; }
-  .cl-actions .kt-carved { transform: none; } .cl-where { display: none; }
-  .cl-haul .ad-loot { --thing: 32px; }
   .en-page { padding: 8px 12px; display: grid; grid-template: auto 1fr auto / 40% 1fr; justify-items: center; background: linear-gradient(90deg, transparent 40%, rgba(2, 5, 3, .72)); }
   .en-page > h1 { grid-area: 1 / 1; } .en-page > .kt-panel { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 0; max-width: 100%; max-height: 100%; box-sizing: border-box; overflow: auto; padding: 6px 12px; gap: 4px; } .en-page > nav { grid-area: 3 / 2; } .en-page .ad-loot { --thing: 38px; gap: 5px 8px; font-size: 14px; }
   .pk-page > header { inset: 6px 12px auto; } .pk-bar .cl-hero > div { gap: 1px; } .pk-bar { --heart: 18px; }

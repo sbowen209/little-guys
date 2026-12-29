@@ -6,9 +6,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HERO_IDS, isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
+import { HERO_IDS, during, isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
-import { act, choices, newRun, offerAllies } from '../rules/run.js';
+import { act, beginRun, choices, newRun } from '../rules/run.js';
 import { mendBook, mendRun } from '../save/mend.js';
 
 const again = (value) => JSON.parse(JSON.stringify(value));
@@ -20,12 +20,13 @@ function everyState(runs, seed, see) {
   for (let i = 0; i < runs; i += 1) {
     if (isCycleOver(book)) book = nextCycle(book);
     const id = HERO_IDS.find((hero) => standing(book, hero) === 'ready');
-    let run = offerAllies(newRun(id, book.heroes[id].level, keptFor(book, id)), roll);
+    let run = beginRun(id, book.heroes[id].level, keptFor(book, id), roll);
     while (!run.end) {
       see(run, book);
       const open = choices(run);
       const pool = open.length > 1 && random() < 0.9 ? open.filter((choice) => choice !== 'home') : open;
       ({ run } = act(run, pool[Math.floor(random() * pool.length)], roll));
+      book = during(book, run);
     }
     ({ book } = record(book, run, roll));
     see(run, book);

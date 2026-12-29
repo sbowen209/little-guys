@@ -14,7 +14,8 @@ import { HERO_IDS, chooseDifficulty, isCycleOver, keptFor, newBook, nextCycle, r
 import { diceFrom, seeded } from '../rules/dice.js';
 import { fightRound, heroPower, startFight } from '../rules/fight.js';
 import { act, choices, isShamed, mayAdvance, newRun } from '../rules/run.js';
-import { story, whyNotUp } from '../ui/words.js';
+import { showFor } from '../ui/moments.js';
+import { whyNotUp } from '../ui/words.js';
 import { script } from './script.mjs';
 
 const step = (run, choice, ...dice) => {
@@ -178,7 +179,7 @@ test('Shiva goes home with nothing where her pride leaves her no way on, and wit
   // With a zone left, or a fight won here, she takes it all home. So does everybody else.
   for (const other of [shiva({ seen: ['2A', '2B'] }), shiva({ won: [1, 2] }), { ...shiva(), hero: 'gil' }]) assert.deepEqual([step(other, 'home').run.haul, step(other, 'home').run.why], [haul, null]);
   // She hears it in the last zone, while there is a fight to win, and not before.
-  const enter = (seen, won) => { const before = shiva({ seen, won }); const { beats: came } = step(before, 'across', [3 - seen.length, 1]); return story({ choice: 'across', beats: came, before }).lines.some((line) => line.includes('with nothing')); };
+  const enter = (seen, won) => { const before = shiva({ seen, won }); const { run: there, beats: came } = step(before, 'across', [3 - seen.length, 1]); return showFor('across', came, before, there).moments.at(-1).lines.some((line) => line.includes('with nothing')); };
   assert.deepEqual([enter(['2A', '2B'], [1]), enter(['2A'], [1]), enter(['2A', '2B'], [1, 2])], [true, false, false]);
 });
 

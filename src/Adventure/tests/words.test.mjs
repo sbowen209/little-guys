@@ -14,12 +14,12 @@ import { FIGHTS } from '../data/swamp.js';
 import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { startFight } from '../rules/fight.js';
-import { act, choices, newRun, offerAllies } from '../rules/run.js';
-import { isBlow, momentsFor } from '../ui/moments.js';
+import { act, beginRun, choices, newRun } from '../rules/run.js';
+import { isBlow, showFor } from '../ui/moments.js';
 import { cardOf } from '../ui/props.js';
-import { blows, defeat, question, rolled, story, supportLeft, victory, whyNotUp } from '../ui/words.js';
+import { blows, defeat, question, sayFind, supportLeft, titleOfFind, whyNotUp } from '../ui/words.js';
 import { ALLIES } from '../data/allies.js';
-import { script } from './script.mjs';
+import { read, script } from './script.mjs';
 
 const plain = (line) => {
   assert.equal(typeof line, 'string');
@@ -33,7 +33,7 @@ test('thousands of rolls and rounds, and words for every one', () => {
   const said = new Set();
   for (let i = 0; i < 2500; i += 1) {
     // Some start high up, so the rare enemies of level 5 get their turn.
-    let run = i % 2 ? offerAllies(newRun(HERO_IDS[i % 5], 4, keptFor(newBook(), HERO_IDS[i % 5])), roll) : { ...newRun('shiva', 7), level: 4, zone: 'B', seen: ['4B'], clear: 'clear', power: 400, luck: 1, haul: { motes: 50, delc: 70, red_flower: 4 } };
+    let run = i % 2 ? beginRun(HERO_IDS[i % 5], 4, keptFor(newBook(), HERO_IDS[i % 5]), roll) : { ...newRun('shiva', 7), level: 4, zone: 'B', seen: ['4B'], clear: 'clear', power: 400, luck: 1, haul: { motes: 50, delc: 70, red_flower: 4 } };
     while (!run.end) {
       const all = choices(run);
       // Home now and then, or somebody who may not go up would talk to a trader for ever.
@@ -41,26 +41,25 @@ test('thousands of rolls and rounds, and words for every one', () => {
       const choice = open[Math.floor(random() * open.length)];
       const { run: next, beats } = act(run, choice, roll);
       const last = { choice, beats, before: run };
+      const { moments, page } = showFor(choice, beats, run, next);
       if (isBlow(choice)) {
         const { attack, lines } = blows(last);
         if (attack) assert.ok(attack.winner);
         assert.ok(lines.length > 0);
         lines.forEach((line) => { plain(line); said.add(line.replace(/\d+/g, '#')); });
-        if (!next.fight && !next.end) {
-          const { title, lines: after } = victory(last);
-          assert.match(title, / falls$/);
-          after.forEach(plain);
-          assert.ok(!after.some((line) => line.includes(' falls.')));
-        }
-      } else {
-        const { title, lines, loot, cry } = story(last);
-        assert.ok(title);
-        assert.ok(lines.every((line) => typeof line === 'string'), JSON.stringify([choice, beats, lines]).slice(0, 900));
-        lines.forEach(plain);
-        assert.equal(new Set(lines).size, lines.length, lines.join(' '));
-        if (next.ask) { const asked = question(next, last); asked.lines.forEach(plain); assert.equal(new Set(asked.lines).size, asked.lines.length); }
-        if (!cry && next.level < 6 && !next.ask && !['leave', 'keep', 'home'].includes(choice)) assert.ok(lines.length + loot.length > 0, `${run.level}${run.zone} ${JSON.stringify(beats)}`);
+        if (!next.fight && !next.end) assert.match(moments.find(({ kind }) => kind === 'won').page.title, / falls$/);
       }
+      const names = [];
+      for (const { title, text, why, lines = [], page: open_, wheel } of moments) {
+        for (const line of [text, why, wheel?.rule, wheel?.verdict, ...lines, open_?.intro, ...(open_?.lines ?? [])]) if (line) plain(line);
+        for (const name of [title, wheel?.title, open_?.title]) if (name !== undefined) { assert.match(name, /^[A-Z0-9+-].*[^.]$/, name); assert.doesNotMatch(name, /undefined|null|NaN/); names.push(name); }
+        if (open_) assert.equal(new Set(open_.lines).size, open_.lines.length, open_.lines.join(' '));
+      }
+      // Never a die, and never a coin: chance is tokens (the friend, 29 December 2026).
+      assert.doesNotMatch([...read(moments), ...names].join(' '), /\b(dice|die|coin|\d+d\d+)\b/i);
+      // Whatever happens has something to read, or to see.
+      if (!['leave', 'keep', 'let_go'].includes(choice)) assert.ok(moments.length || page || next.ask, `${choice} ${JSON.stringify(beats)}`);
+      if (next.ask) { const asked = question(next, page); [...asked.lines, ...asked.just].forEach(plain); assert.equal(new Set([...asked.just, ...asked.lines]).size, asked.just.length + asked.lines.length); }
       if (next.end === 'lost') { plain(defeat(last)); assert.doesNotMatch(defeat(last), /knocked out/); }
       run = next;
     }
@@ -78,42 +77,45 @@ const facing = (id, enemy, more = {}, then = null) => {
   return { ...run, fight: { ...startFight({ power: run.power, hearts: run.hearts, full: 5 }, { ...enemy, hearts: 1 }), then } };
 };
 
+const shown = ({ next, last: { choice, beats, before } }) => showFor(choice, beats, before, next).moments;
+
 test('what a fight was good for, or did to you afterwards, is told as well', () => {
   const ELEMENTAL = { ...FIGHTS['4B'][0], level: 4 };
   const won = facing('3A', ELEMENTAL, { haul: { motes: 20 } }, { kind: 'entropy' });
   won.fight.enemy.rose = true;
-  assert.ok(victory(did(won, 'attack', [200, 90], [200, 1], [300, 40]).last).lines.includes('Your 60 Motes become 120.'));
-  // A Mimic holds two Treasures, and both can be poison.
+  const { page } = shown(did(won, 'attack', [200, 90], [200, 1], [300, 40])).find(({ waits }) => waits);
+  assert.deepEqual([page.title, page.lines, page.loot], ['Entropy Elemental falls', ['Your 60 Motes become 120.'], [{ item: 'motes', n: 40 }]]);
+  // A Mimic holds three Treasures, and two of them can be poison.
   const mimic = (hearts) => facing('2A', mimicOn(2), { hearts, badges: { '2A': 'mimic' } }, { kind: 'mimic' });
   const twice = did(mimic(5), 'attack', [200, 90], [500, 1], [6, 1], [2, 1], [6, 1], [2, 1], [6, 5], [200, 1]);
-  assert.deepEqual([twice.next.hearts, victory(twice.last).lines], [3, ['90 beats 1.', 'Poison: a 1 on 1d2.', 'You walk straight into poison, and it costs you 2 Hearts.']]);
-  assert.deepEqual(momentsFor('attack', twice.last.beats, twice.last.before, twice.next).filter(({ beat }) => beat?.type === 'hurt').map(({ now }) => now.hearts), [4, 3]);
+  const all = shown(twice);
+  assert.deepEqual([twice.next.hearts, all.filter(({ kind }) => kind === 'harm').map(({ now, text }) => [now.hearts, text])], [3, [[4, 'The poison costs you a Heart.'], [3, 'The poison costs you a Heart.']]]);
+  assert.deepEqual(all.at(-1).page.loot, [{ item: 'motes', n: 1 }]);
   const dead = did(mimic(1), 'attack', [200, 90], [500, 1], [6, 1], [2, 1]);
-  assert.deepEqual([dead.next.end, defeat(dead.last)], ['lost', 'Mimic falls. Poison: a 1 on 1d2. You walk straight into poison, and it costs you a Heart.']);
+  assert.deepEqual([dead.next.end, defeat(dead.last), shown(dead).at(-1).kind], ['lost', 'The poison costs you a Heart.', 'defeated']);
 });
 
-test('harm that comes twice is told once, with all it cost', () => {
+test('the danger of a zone that comes twice is shown twice, and says so', () => {
   const run = { ...newRun('gil'), hero: 'nobody', level: 4, zone: 'A', seen: ['4A'], difficulty: 2 };
-  const passive = (first, second) => story(did(run, 'roll', [3, 2], [2, first], [2, second], [6, 4]).last).lines.filter((line) => line.includes('poison'));
-  assert.deepEqual(passive(1, 1), ['The poison in the air costs you 2 Hearts.']);
-  assert.deepEqual(passive(2, 1), ['The poison in the air costs you a Heart.']);
-  assert.deepEqual(passive(2, 2), ['Poison Swamp: a 2 on 1d2. The poison in the air passes you by.']);
+  const passive = (first, second) => shown(did(run, 'roll', [3, 2], [2, first], [2, second], [6, 4])).filter(({ kind }) => ['banner', 'roulette', 'harm'].includes(kind)).map(({ title, wheel, text }) => text ?? title ?? wheel.rule);
+  assert.deepEqual(passive(1, 1), ['Poison Swamp', '2 of 4: the poison costs you a Heart.', 'The poison in the air costs you a Heart.', 'Once more. 2 of 4: the poison costs you a Heart.', 'The poison in the air costs you a Heart.']);
+  assert.deepEqual(passive(2, 1).length, 4);
   const { lines } = blows(did({ ...facing('3B', { ...FIGHTS['3B'][0], level: 3 }), fight: startFight({ power: 200, hearts: 5 }, { ...FIGHTS['3B'][0], level: 3 }) }, 'attack', [200, 90], [200, 1], [4, 3], [200, 1], [80, 9], [200, 90], [80, 2], [200, 1], [80, 9]).last);
   assert.ok(lines.includes('The brambles strike back and cost you 2 Hearts.'), lines.join(' '));
 });
 
-test('every die outside a fight says whose it is, what its sides mean, and what came of it', () => {
-  const chance = (why, sides, value, need = 1, more = {}) => rolled({ type: 'chance', why, sides, value, need, ...more }, 'C');
-  assert.deepEqual(chance('passive', 4, 3), { name: 'Toxic Bog', rule: 'Rolling 1d4: a 1 costs you 2 Hearts.', value: 3, isHit: false, verdict: 'The bog lets you pass.' });
-  assert.deepEqual([chance('cultivate', 4, 1).verdict, chance('cultivate', 4, 2).verdict], ['A flower blooms where you stand, and brings a Treasure.', 'No flower this time.']);
-  for (const [why, sides, need, more] of [['find', 2, 1], ['find', 4, 1], ['plants', 2, 1], ['dare', 2, 1], ['dare', 4, 1], ['seed', 6, 4], ['poacher', 20, 8], ['elemental', 20, 4], ['season', 2, 1], ['coin', 2, 1], ['whirl', 2, 1, { what: 'fight' }], ['shell', 4, 1]]) {
-    for (const value of [1, sides]) { const { name, rule, verdict } = chance(why, sides, value, need, more); assert.ok(name); plain(rule); plain(verdict); }
-  }
+test('what a zone can have in store is said so that somebody can decide by it', () => {
+  for (const [place, finds] of Object.entries(FINDS.explore)) finds.forEach((find, i) => {
+    plain(sayFind(find));
+    assert.ok(titleOfFind({ what: 'explore', place, pick: i + 1 }).length > 2, `${place} ${i}`);
+    for (const { d, hurt } of find.does) { if (d) assert.ok(sayFind(find).includes(`1 to ${d}`), `${place} ${i}`); if (hurt) assert.match(sayFind(find), /Heart/); }
+  });
 });
 
 test('nobody comes along: a support stays at the home base, and says what is left of it', () => {
   const run = (ally, more = {}) => ({ ...newRun('gil'), ally, ...more });
-  const said = Object.values(ALLIES).map(({ says }) => says).join(' ') + story({ choice: 'belle', beats: [{ type: 'gift', what: 'ally', id: 'belle' }], before: { ...newRun('gil'), ask: { kind: 'ally', who: ['belle'] } } }).lines.join(' ');
+  const before = { ...newRun('gil', 1, { helpers: ['belle'] }), hero: 'nobody' };
+  const said = Object.values(ALLIES).map(({ says }) => says).join(' ') + read(shown(did(before, 'support', [1, 1]))).join(' ');
   assert.doesNotMatch(said, /comes? along|goes? with/);
   assert.match(said, /Belle supports you from the home base\./);
   assert.match(supportLeft(run('jinney', { potion: 'rage' })), /^You have a potion of Rage\./);

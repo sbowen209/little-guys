@@ -1,0 +1,97 @@
+/**
+ * @file ui/wheels.js
+ * @description What lies on the tokens of each roulette, and what is said about it: whose it is, what is at stake, and what came of it.
+ *
+ *   wheel = { title, rule, rows: [{ tokens, pick }], verdict, isHit, isGood }
+ *     token   { medal, art: [where, id], say, isGone }     `where` is badge, item, folk, enemy, show or icon. A badge has its own rim, the others lie on a `medal`
+ *     isHit   what the wheel is about has happened. `isGood` if that is good for you
+ *   Chances in the rules are written as so many sides, of which `need` or fewer count. Here they are so many tokens of four, five, six or eight.
+ */
+
+import { ALLIES, POTIONS } from '../data/allies.js';
+import { BADGES } from '../data/badges.js';
+import { nameOf } from '../data/abilities.js';
+import { PASSIVES } from '../data/finds.js';
+import { PASSIVES as TALENTS } from '../data/heroes.js';
+import { ITEMS } from '../data/items.js';
+import { arrange } from './roulette.js';
+import { HERO_LOOKS, LOOKS } from './looks.js';
+
+export const WHAT = { fight: 'Fight', explore: 'Explore', treasure: 'Treasure' };
+
+const on = (medal, where, id, more = {}) => ({ medal, art: id ? [where, id] : null, ...more });
+const NOTHING = on('slate');
+const HEART = on('slate', 'item', 'heart');
+const POISON = on('green', 'show', 'skull_poison');
+const TOXIC = on('violet', 'show', 'skull_toxic');
+const badge = (id, more) => ({ art: ['badge', id], ...more });
+const sign = (id) => on((LOOKS[id] ?? HERO_LOOKS[id]).medal, 'icon', id);
+
+/** How many tokens stand for a chance of `need` in `sides`: [all of them, those that count]. */
+const TOKENS = { 2: 4, 4: 4, 6: 6, 8: 8, 20: 5 };
+const share = (sides, need) => { const all = TOKENS[sides]; return [all, Math.round((all * need) / sides)]; };
+const of = ([all, hits], what) => `${hits} of ${all}: ${what}.`;
+
+/** [title, what a hit does, the token of a hit, the token of a miss, what is said after each, and whether a hit is good] */
+const OUTSIDE = {
+  A: () => [PASSIVES.A.name, 'the poison costs you a Heart', POISON, HEART, 'Poisoned!', 'The poison passes you by.'],
+  B: () => [PASSIVES.B.name, 'you rest, and get a Heart back', on('green', 'show', 'camp'), NOTHING, 'You rest.', 'No rest this time.', true],
+  C: () => [PASSIVES.C.name, 'the bog costs you 2 Hearts', TOXIC, HEART, 'The bog gets you!', 'The bog lets you pass.'],
+  find: ({ sides }) => (sides === 2 ? ['Poison', 'it costs you a Heart', POISON, HEART, 'Poisoned!', 'You shake it off.'] : ['Toxic', 'it costs you 2 Hearts', TOXIC, HEART, 'It gets you!', 'You shake it off.']),
+  plants: () => ['Toxic plant', 'it costs you a Heart. The others give you one', TOXIC, HEART, 'That one was poison!', 'That one was sweet.'],
+  dare: ({ sides }) => (sides === 2 ? ['Poison sludge', 'it costs you a Heart', POISON, HEART, 'It burns!', 'It does not burn.'] : ['Toxic sludge', 'it costs you 2 Hearts', TOXIC, HEART, 'It burns!', 'It does not burn.']),
+  seed: () => ['Swamp Seed', 'the mud costs you 2 Hearts. The others get you the seed', POISON, on('green', 'item', 'red_seed'), 'The mud bites back!', 'You have the seed.'],
+  poacher: () => ['Bandit outpost', 'a Poacher comes back', on('red', 'enemy', 'poacher'), on('slate', 'item', 'delc'), 'Somebody is home!', 'Nobody comes.'],
+  elemental: () => ['Mote City', 'an Entropy Elemental comes', on('red', 'enemy', 'entropy_elemental'), on('slate', 'item', 'motes'), 'Something minds!', 'Nothing minds.'],
+  season: () => ['Doubling season', 'it is gone. The others double it', badge('lose_random'), badge('double_treasure'), 'It is gone.', 'It doubles!'],
+  coin: () => ['50/50 Combat', 'your enemy falls. The others cost you 2 Hearts', badge('auto_victory'), badge('less_hearts'), 'It falls!', 'It strikes, and gets away.', true],
+  cultivate: () => ['Cultivation', 'a flower blooms, and brings you a Treasure', on('green', 'item', 'pink_iris'), NOTHING, 'A flower blooms!', 'No flower this time.', true],
+  whirl: ({ what }) => [`Whirlwind: ${WHAT[what]}`, `${WHAT[what]} is done here`, sign('whirl'), badge(what), `${WHAT[what]} is done.`, `${WHAT[what]} stays.`, true],
+  shell: () => ['Shell armor', 'your shell grows back', sign('shell'), NOTHING, 'Your shell is back.', 'Not yet.', true],
+};
+/** A chance outside of a fight. `zone` is the column you are in. */
+export function wheelOf(beat, zone, random) {
+  const [title, what, hit, miss, yes, no, isGood = false] = OUTSIDE[beat.why === 'passive' ? zone : beat.why](beat);
+  const isHit = beat.value <= beat.need;
+  const chance = share(beat.sides, beat.need);
+  const { spots, pick } = arrange(...chance, isHit, random);
+  return { title, rule: of(chance, what), rows: [{ tokens: spots.map((is) => (is ? hit : miss)), pick }], verdict: isHit ? yes : no, isHit, isGood };
+}
+
+/** The same in a fight: [what a hit does, the token of a hit, the token of a miss, whether it is good for you]. With several rolls there is one for each Heart. */
+const INSIDE = {
+  poison: ['you lose another Heart', POISON, HEART], toxic: ['you lose a Heart', TOXIC, HEART], acid: ['its blood costs you a Heart', sign('acid'), HEART],
+  backlash: ['it bursts, and you lose a Heart', sign('backlash'), HEART], last_breath: ['you lose that Heart', sign('last_breath'), HEART], chaos: ['you lose that Heart', sign('chaos'), HEART],
+  overgrowth: ['its vines cost you a Heart', sign('overgrowth'), HEART], rise: ['it gets that Heart back', sign('rise'), NOTHING], regrow: ['it grows back', sign('regrow'), NOTHING],
+  overgrowth_heal: ['it gets a Heart back', sign('regrow'), NOTHING], ambush: ['another one attacks', sign('ambush'), NOTHING],
+  leech: ['you get a Heart back', on('red', 'item', 'heart'), NOTHING, true], gale: ['it loses 2 Hearts', sign('gale'), NOTHING, true], bloom: ['it loses 2 Hearts', sign('bloom'), NOTHING, true],
+};
+const talent = (id) => Object.values(TALENTS).flat().find(({ does }) => does === id)?.name;
+/** The name of an ability or of what a hero can do. Rising and its healing go by one name each. */
+export const titleOf = (why) => talent(why) ?? nameOf(why === 'overgrowth_heal' ? 'overgrowth' : why);
+/** `rolls` as the rules rolled them, `need` or less is a hit. */
+export function checkOf({ why, sides, rolls, need = 1 }, random) {
+  const [what, hit, miss, isGood = false] = INSIDE[why];
+  const chance = share(sides, need);
+  const rows = rolls.map((value) => { const { spots, pick } = arrange(...chance, value <= need, random); return { tokens: spots.map((is) => (is ? hit : miss)), pick }; });
+  return { title: titleOf(why), rule: of(chance, what), rows, isHit: rolls.some((value) => value <= need), isGood };
+}
+
+/** One of a list, all of them different: who supports you, which potion it is, and which prize the temple has. */
+const LISTS = {
+  support: { title: 'Who supports you?', token: (id) => on('green', 'folk', id, { say: ALLIES[id].name }), verdict: (id) => `${ALLIES[id].name} supports you from the home base. ${ALLIES[id].says}` },
+  potion: { title: 'Which potion?', token: (id) => on('slate', 'item', `potion_${id}`, { say: POTIONS[id].name }), verdict: (id) => `A potion of ${POTIONS[id].name}. ${POTIONS[id].says}` },
+  prize: { title: 'And one prize', token: (id) => on('gold', 'item', ITEMS[id].art, { say: ITEMS[id].one }), verdict: (id) => `${ITEMS[id].one}!` },
+};
+export function listOf({ type, who, pick }) {
+  const { title, token, verdict } = LISTS[type];
+  return { title, rule: null, rows: [{ tokens: who.map(token), pick }], verdict: verdict(who[pick]), isHit: true, isGood: true };
+}
+
+/** The special badge of a zone that still has its turn to come. Those that made all three rolls the same have done their part. */
+export const affixOf = (run, place) => { const id = run.badges?.[place]; return id && run.spent !== place && !BADGES[id].slots ? id : null; };
+/** The three of a zone. One that is done says Clear, and the badge of the zone lies on those of its colour. */
+export function threeOf({ slots, done, badges, spent }, place) {
+  const affix = affixOf({ badges, spent }, place);
+  return slots.map((kind, i) => ({ ...badge(done.includes(i) ? 'clear' : kind), say: WHAT[kind], isGone: done.includes(i), affix: affix && BADGES[affix].kind === kind && !done.includes(i) ? affix : null }));
+}

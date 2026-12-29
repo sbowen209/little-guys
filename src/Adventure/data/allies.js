@@ -1,11 +1,11 @@
 /**
  * @file data/allies.js
  * @description One ally per run. The ten are those of the Allies tab of Little Guys 4.0, with what it says they do: docs/swamp/RULES.md has it word
- * for word, and a test holds this against it. That three of them offer themselves, and one is yours, is ours. They do not go with you: they support you
- * from the home base (the owner, 29 December 2026). So nothing says that they "come along", and nobody stands beside you.
+ * for word, and a test holds this against it. Chance decides who it is, once for every climb, and nobody supports twice in one cycle (the friend, 29
+ * December 2026). They do not go with you: they support you from the home base (the owner, the same day). So nothing says that they "come along".
  *
  *   ally = { name, says, number, sheet, ...what they do }     number is their picture, see tools/small_art.py
- *     milk     a bottle to drink in a Woods zone                    potion   one of POTIONS, by a die
+ *     milk     a bottle to drink in a Woods zone                    potion   one of POTIONS, by chance
  *     angler   { tries, points }: more fish, and a stronger die     mends    knocked out, but not for the next cycle, and not without a haul
  *     knack    [items] whose first amount is rolled twice           steer    'treasure' or 'explore': once it can be one of those items
  *     fences   once, another Treasure instead                       guides   once, you choose the next zone
@@ -17,9 +17,9 @@ const ally = (name, number, says, what, ...sheet) => ({ name, number, says, shee
 const FLOWERS = ['red_flower', 'blue_flower', 'yellow_flower', 'green_flower', 'black_flower'];
 
 export const ALLIES = {
-  belle: ally('Belle', 103, 'Gives you a bottle of Moo Moo Milk, for a Heart. You can drink it in the Woods.', { milk: true },
+  belle: ally('Belle', 103, 'Gives you a bottle of Moo Moo Milk, for a Heart. You can drink it in the Deep Woods.', { milk: true },
     'When selected as an ally, gives explorer a random Milk', '(Usable when Exploring a zone in the middle column) Regain 1 HP'),
-  cherry: ally('Cherry', 138, 'Your first roll at the lake is Explore. You fish two more times, with one die 10 stronger.', { angler: { tries: 2, points: 10 } },
+  cherry: ally('Cherry', 138, 'Your first roll at the lake is Explore. You fish two more times, with one roll 10 stronger.', { angler: { tries: 2, points: 10 } },
     'The first roll in zone 3-2 is always Explore. Gain +2 Fishing Attempts and +10 Power to a random Rod Roll'),
   akiza: ally('Akiza', 168, 'The first Flowers you find are rolled twice, and the higher counts. Once, a Treasure can be Flowers.', { knack: FLOWERS, steer: 'treasure' },
     'Gain Advantage on the first quantity roll for obtaining a Flower each cycle', 'Once per cycle, can choose reward to be a Flower Roll (if applicable)'),
@@ -35,8 +35,6 @@ export const ALLIES = {
   joyce: ally('Joyce', 302, 'Once, she tells you where you will go next, and the first two rolls there.', { foresees: 2 }, 'Once per cycle, when Advancing, may choose to see the first two rolls of the next zone'),
 };
 export const ALLY_IDS = Object.keys(ALLIES);
-/** So many come to the clearing. */
-export const OFFER = 3;
 
 const potion = (name, says, sheet) => ({ name, says, sheet });
 /** What Jinney has, in the sheet's order. Each can be used once. */
@@ -45,7 +43,7 @@ export const POTIONS = {
   protection: potion('Protection', 'Takes the first Heart that you would lose outside a fight.', 'Prevent 1 dmg sustained outside of Combat'),
   intuition: potion('Intuition', 'Choose the next zone.', 'Use when Advancing. Select the zone'),
   sensing: potion('Sensing', 'Roll again for a Treasure, or for how much of it.', 'Reroll either the obtained Treasure or Quantity of Treasure'),
-  concealment: potion('Concealment', 'Roll again when the coin lands on Fight.', 'Reroll a "Fight" exploration roll'),
+  concealment: potion('Concealment', 'Slip past a Fight, and roll again.', 'Reroll a "Fight" exploration roll'),
 };
 export const POTION_IDS = Object.keys(POTIONS);
 export const RAGE = 30;

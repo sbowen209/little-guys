@@ -10,7 +10,7 @@ const OFTEN = 3;
 /** So long it gets to give the picture back by itself. */
 const PATIENCE = 1500;
 
-export default function Stage({ told, onReady }) {
+export default function Stage({ told }) {
   const place = useRef(null);
   const stage = useRef(null);
   const often = useRef(0);
@@ -25,7 +25,6 @@ export default function Stage({ told, onReady }) {
     // A graphics card that cannot do it must not take the game down with it.
     try { stage.current = makeStage(canvas, fail); } catch (error) { console.error(error); stage.current = null; }
     if (!stage.current) queueMicrotask(fail);
-    onReady(stage.current);
     if (import.meta.env.DEV) window.stage = stage.current;
 
     // A phone takes the picture away from a page that lies in the background for long. Then the stage is made anew, or it would stay black.
@@ -50,7 +49,7 @@ export default function Stage({ told, onReady }) {
       stage.current?.stop();
       canvas.remove();
     };
-  }, [onReady, turn]);
+  }, [turn]);
 
   useEffect(() => { stage.current?.tell(told); }, [told, turn]);
 

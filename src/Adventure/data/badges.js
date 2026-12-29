@@ -1,6 +1,7 @@
 /**
  * @file data/badges.js
- * @description The 27 special badges of the friend's Roll20 board: one lies on every level, in the corner of a zone. It belongs to one kind of
+ * @description The 27 special badges of the friend's Roll20 board, his affixes: one lies on every level, in the corner of a zone, and all five are
+ * known from the start. Levels 1, 2 and 3 have one of each colour, in any order, and levels 4 and 5 any of them (the friend, 29 December 2026). It belongs to one kind of
  * roll, by its colour: red to Fight, blue to Explore, green to Treasure. **It takes the place of what that roll usually brings in its zone, and does
  * nothing by itself** (the owner, 29 December 2026). The zone's own danger still comes first when you Explore. What each of them does in that place
  * is mostly a guess from its name, all but the Mimic, which is the sheet's: see docs/swamp/PLAN.md, question 1. To change one, change its line here.
@@ -23,7 +24,7 @@ export const BADGES = {
   player_power: badge('fight', '+50 Player Power', 'In the Fight here you have 50 more Power.', { power: 50 }),
   enemy_heart: badge('fight', '+1 Enemy Heart', 'In the Fight here your enemy has 1 more Heart.', { enemy: { hearts: 1 } }),
   pick_opponent: badge('fight', 'Pick Opponent', 'In the Fight here you choose who you face.', { fight: 'pick' }),
-  coin_combat: badge('fight', '50/50 Combat', 'A coin decides the Fight here. Either your enemy falls at once, or it costs you 2 Hearts and gets away.', { fight: 'coin' }),
+  coin_combat: badge('fight', '50/50 Combat', 'Chance decides the Fight here. Half the time your enemy falls at once, and half the time it costs you 2 Hearts and gets away.', { fight: 'coin' }),
   auto_victory: badge('fight', 'Auto Victory', 'You win the Fight here without a blow.', { fight: 'won' }),
 
   all_explore: badge('explore', 'Full Zone Explore', 'All three rolls here are Explores.', { slots: ['explore', 'explore', 'explore'] }),
@@ -47,6 +48,9 @@ export const BADGES = {
   mimic: badge('treasure', 'Mimic', 'The chest here fights back: 500 Power, but only one Heart. Beat it, and it holds three Treasures.', { treasure: 'mimic' }),
 };
 export const BADGE_IDS = Object.keys(BADGES);
+/** There is no level below the first and none above the last, so these would do nothing there. */
+const IDLE = { 1: ['less_difficult', 'previous_level'], 5: ['more_difficult'] };
+export const badgesFor = (level, kind = null) => BADGE_IDS.filter((id) => !IDLE[level]?.includes(id) && (!kind || BADGES[id].kind === kind));
 
 /** From the sheet: it stands at the foot of the tab with the fights, see docs/swamp/RULES.md. It leaves three Treasures of its zone, and nothing else. */
 export const mimicOn = (level) => ({ name: 'Mimic', power: 500, hearts: 1, ability: { id: 'none' }, drop: null, level });

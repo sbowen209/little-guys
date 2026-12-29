@@ -11,7 +11,9 @@
 
 export const LEVELS = 5;
 export const ZONES = ['A', 'B', 'C'];
-export const ZONE_NAMES = { A: 'Swamp', B: 'Woods', C: 'Poison' };
+/** The friend's own names, one for each column, and one zone that has a name to itself. */
+export const ZONE_NAMES = { A: 'Poison Swamp', B: 'Deep Woods', C: 'Toxic Bog' };
+export const nameOfZone = (id) => (id === '3B' ? 'Fishing Hole' : ZONE_NAMES[id[1]]);
 
 const fight = (name, power, hearts, ability, drop) => ({ name, power, hearts, ability, drop });
 const phage = (...all) => ({ ...fight(...all), viralphage: true });

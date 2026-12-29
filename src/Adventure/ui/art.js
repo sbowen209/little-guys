@@ -11,7 +11,15 @@ export const folkArt = (id) => at(`folk/${id}`);
 export const tokenArt = (id) => at(`enemies/${id}`);
 export const heroArt = (id) => at(`heroes/${id}`);
 export const kitArt = (id) => at(`kit/${id}`);
+/** Bush, treasure map, chest, skulls and camp, made by tools/show_art.py. */
+export const showArt = (id) => at(`show/${id}`);
+/** All enemies on one sheet, small. */
+export const TINY = at('world/tokens');
 export const smallZoneArt = (id) => at(`zones/small/${id}`);
+
+const SOURCES = { badge: badgeArt, item: itemArt, folk: folkArt, show: showArt, enemy: (id) => ENEMIES[id]?.src ?? tokenArt(id) };
+/** A picture as the pages name it: [badge, item, folk, show or enemy, which one]. An enemy goes by its name or by its picture. */
+export const pictureUrl = ([where, id]) => SOURCES[where](id);
 
 /** Heroes look to the right, and enemies to the left. These pictures do not. */
 export const TURNED = ['crocagator'];

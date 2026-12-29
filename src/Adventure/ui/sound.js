@@ -8,7 +8,7 @@
  *   VOICES             each is (make, options), and makes itself out of the four things in `makerFor`
  */
 
-import { CLAIMS_AT, LANDS_AT, THROW_MS, coinAt, lightAt } from './stage/throw.js';
+import { STAYS, lightPath } from './roulette.js';
 
 /** From rest to loud to nothing, on one gain. */
 function shape(gain, at, long, much, attack = 0.004) {
@@ -65,8 +65,6 @@ export const VOICES = {
   tick: ({ knock }, { pitch = 420, much = 0.2 }) => knock({ pitch, much }),
   /** The one that stays lit. */
   chosen: ({ knock, bronze }) => { knock({ pitch: 300, much: 0.24 }); bronze({ pitch: 392, long: 0.7, much: 0.07 }); },
-  throw: ({ air, bronze }) => { air({ from: 220, to: 1500, long: 0.75, much: 0.10, attack: 0.3 }); bronze({ at: 0.02, pitch: 640, long: 0.5, much: 0.05 }); },
-  turn: ({ air }, { much = 0.15 }) => air({ from: 900, to: 420, long: 0.09, much, attack: 0.03 }),
   slam: ({ drum, bronze, air }) => { drum({ pitch: 66, long: 0.7, much: 0.62 }); bronze({ pitch: 168, long: 1.3, much: 0.20 }); air({ at: 0.02, from: 1400, to: 300, long: 0.4, much: 0.09 }); },
   wind: ({ air }, { long = 1.2 }) => { air({ from: 260, to: 720, long, much: 0.11, sharp: 0.7, attack: long * 0.45 }); air({ from: 1100, to: 500, long, much: 0.03, attack: long * 0.5 }); },
   step: ({ drum, air }) => { drum({ pitch: 58, long: 0.28, much: 0.30 }); air({ from: 1900, to: 700, long: 0.16, much: 0.06 }); },
@@ -74,10 +72,12 @@ export const VOICES = {
   up: ({ air }) => air({ from: 120, to: 900, long: 0.6, much: 0.34, type: 'lowpass', attack: 0.2 }),
   shine: ({ bronze }) => { bronze({ pitch: 523, long: 0.9, much: 0.07 }); bronze({ at: 0.08, pitch: 784, long: 0.8, much: 0.05 }); },
   warm: ({ tone }) => [262, 330, 392].forEach((from, i) => tone({ at: i * 0.07, from, long: 0.9, much: 0.09, type: 'triangle', attack: 0.05 })),
-  bone: ({ knock }, { pitch = 760 }) => [0, 0.11, 0.19, 0.25].forEach((at, i) => knock({ at, pitch: pitch * (1 - i * 0.05), much: 0.16 * (1 - i * 0.17) })),
-  rattle: ({ knock }, { long = 0.5 }) => { for (let at = 0, gap = 0.035; at < long; at += gap, gap *= 1.07) knock({ at, pitch: 900 + Math.random() * 260, much: 0.05 }); },
+  /** Dry paper that unfolds. */
+  paper: ({ air }) => [0, 0.28, 0.55].forEach((at, i) => { air({ at, from: 2600 - i * 300, to: 900, long: 0.3, much: 0.15, sharp: 0.8, attack: 0.05 }); air({ at: at + 0.12, from: 5200, long: 0.06, much: 0.07 }); }),
+  /** Something behind the leaves. */
+  leaves: ({ air }, { much = 0.15 }) => [0, 0.09, 0.2, 0.29].forEach((at, i) => air({ at, from: 3400 - i * 420, to: 1700, long: 0.13, much: much * (1 - i * 0.12), sharp: 0.7, attack: 0.02 })),
+  rattle: ({ knock }, { long = 0.5 }) => { for (let at = 0; at < long; at += 0.05 + (long * 0.2) * (at / long) ** 2.4) knock({ at, pitch: 900 + Math.random() * 260, much: 0.05 }); },
   clank: ({ bronze, knock }, { pitch = 250 }) => { knock({ pitch: 210, much: 0.22 }); bronze({ pitch, long: 0.55, much: 0.13 }); },
-  grind: ({ air, bronze }) => { air({ from: 2300, to: 1500, long: 0.4, much: 0.09, sharp: 3 }); bronze({ pitch: 196, long: 0.5, much: 0.08 }); },
   blow: ({ drum, air }, { much = 0.6 }) => { drum({ pitch: 82, long: 0.34, much }); air({ from: 2600, to: 420, long: 0.2, much: much * 0.28, attack: 0.002 }); },
   crystal: ({ tone, air }) => { [2093, 2637, 3322].forEach((from, i) => tone({ at: 0.03 + i * 0.03, from, to: from * 0.94, long: 0.3, much: 0.035 })); air({ at: 0.02, from: 5200, long: 0.16, much: 0.05 }); },
   harm: ({ drum, air }) => { drum({ pitch: 70, long: 0.3, much: 0.34 }); air({ from: 520, to: 180, long: 0.5, much: 0.13, sharp: 2.4 }); },
@@ -92,39 +92,35 @@ export const VOICES = {
   drip: ({ tone }, { pitch = 700 }) => { tone({ from: pitch, to: pitch * 1.9, long: 0.07, much: 0.03 }); tone({ at: 0.13, from: pitch * 1.2, to: pitch * 2.1, long: 0.05, much: 0.012 }); },
 };
 
-/** When something that jumps gets to the next one. */
-const changes = (ms, valueAt, step = 8) => { const at = []; let before = valueAt(0); for (let t = step; t <= ms; t += step) { const now = valueAt(t); if (now !== before) at.push(t); before = now; } return at; };
-const jumps = (ms, count, pick, rounds) => { const all = changes(ms, (t) => lightAt(t, ms, count, pick, rounds).on); return [...all.map((at, i) => [at, 'tick', { pitch: 380 + (i % count) * 34 }]), [Math.max(0, ...all) + 40, 'chosen']]; };
+/** The light goes from one to the next, and stays. With several rows at once only the first is heard. */
+const goes = (ms, count, pick) => { const { steps, stays } = lightPath(ms, count, pick); return [...steps.slice(1, -1).map(([at, on]) => [at, 'tick', { pitch: 380 + on * (200 / count) }]), [stays, 'chosen']]; };
+const wheelOf = ({ ms, wheel }) => goes(ms, wheel.rows[0].tokens.length, wheel.rows[0].pick);
+/** And what it means for you is heard once it stays. */
+const means = ({ ms, wheel }) => [...wheelOf({ ms, wheel }), ...(wheel.isHit ? [[ms * STAYS + 160, wheel.isGood ? 'warm' : 'dread']] : [])];
 
-const EVENTS = {
-  chance: ({ beat, ms }) => [[beat.sides === 2 ? ms * 0.1 : ms * 0.2, beat.sides === 2 ? 'turn' : 'bone'], [ms * 0.5, beat.sides === 2 ? 'clank' : 'tick'], ...(beat.value <= beat.need && beat.why !== 'whirl' ? [[ms * 0.62, 'harm']] : [])],
-  hurt: ({ ms }) => [[ms * 0.3, 'harm'], [ms * 0.36, 'crystal']], heal: () => [[60, 'warm']], power: ({ beat }) => [[60, beat.n > 0 ? 'warm' : 'gone']],
-  clash: ({ beat, ms }) => [[0, 'brush'], [ms * 0.45, beat.lost ? 'blow' : 'snap', { much: 0.4 }]], lose: ({ ms }) => [[ms * 0.26, 'brush'], [ms * 0.46, 'brush'], [ms * 0.7, 'gone']],
-  double: ({ ms }) => [[ms * 0.3, 'shine']], void: ({ ms }) => [[ms * 0.45, 'gone']], swap: () => [[80, 'clank', { pitch: 420 }]], tame: ({ ms }) => [[ms * 0.35, 'warm']],
-  gift: () => [[60, 'shine']], safe: () => [[80, 'shine']], unclear: () => [[0, 'wind', { long: 0.7 }]], stuck: () => [[60, 'thud']], foresee: ({ beat, ms }) => beat.dice.map((_, i) => [ms * (0.14 + i * 0.16), 'chosen']),
-  stash: ({ ms }) => [[ms * 0.5, 'thud']], recover: () => [[80, 'shine']], reroll: () => [[60, 'turn'], [200, 'shine']], felled: ({ ms }) => [[ms * 0.34, 'brush'], [ms * 0.5, 'brush'], [ms * 0.55, 'thud']], solved: ({ beat }) => [[40, beat.isRight ? 'shine' : 'thud']],
-  bait: ({ ms }) => [[0, 'splash'], [ms * 0.42, 'clank'], [ms * 0.64, 'splash']], knack: ({ ms }) => [[ms * 0.2, 'bone'], [ms * 0.55, 'shine']],
+const BEATS = {
+  clash: ({ beat, ms }) => [[0, 'rattle', { long: (ms / 1000) * 0.4 }], [ms * 0.42, 'clank', { pitch: 300 }], [ms * 0.62, beat.lost ? 'blow' : 'snap', { much: 0.4 }]],
+  bait: ({ ms }) => [[0, 'splash'], [ms * 0.42, 'clank'], [ms * 0.64, 'splash']],
   cast: ({ beat, ms }) => { const [theirs, mine, over] = beat.again ? [0.14, 0.66, 0.8] : [0.2, 0.42, 0.62]; return [[0, 'rattle', { long: (ms / 1000) * theirs }], [ms * theirs, 'clank', { pitch: 200 }], [ms * mine, 'clank', { pitch: 310 }], ...(beat.broke ? [[ms * over, 'snap']] : []), ...(beat.beaten ? [[ms * over + 60, 'blow', { much: 0.35 }]] : []), ...(beat.end ? [[ms * 0.86, beat.end === 'caught' ? 'splash' : 'gone']] : [])]; },
 };
 
 const SCENES = {
-  spin: ({ ms }) => [[0, 'rattle', { long: ms / 1000 }]], land: () => [[0, 'clank', { pitch: 300 }]],
-  verdict: ({ ms, scene }) => [[0, 'clank', { pitch: 210 }], ...(scene.close ? [[ms * 0.3, 'grind']] : []), ...(scene.cut ? [[60, 'dread']] : [])], tie: () => [[60, 'grind']],
-  hit: ({ scene }) => [[0, 'blow', { much: scene.heavy ? 0.75 : 0.55 }], [70, 'crystal']], dice: ({ ms }) => [[0, 'bone'], [ms * 0.62, 'tick', { pitch: 300 }]],
-  hurt: ({ ms }) => [[ms * 0.3, 'harm'], [ms * 0.36, 'crystal']], gain: ({ scene }) => [[40, scene.cut ? 'dread' : 'warm']], leech: () => [[40, 'warm']], weaken: () => [[40, 'gone']], afflict: () => [[40, 'harm']],
-  brambles: () => [[0, 'brush'], [130, 'brush'], [250, 'brush']], clash: ({ ms, scene }) => (scene.why === 'lightning' ? [[0, 'dread'], [ms * 0.5, 'clank', { pitch: 300 }]] : [[ms * 0.3, scene.lost ? 'blow' : 'snap', { much: 0.34 }]]), shell: () => [[0, 'blow', { much: 0.35 }], [30, 'snap']],
-  fall: ({ ms, scene }) => [...(scene.cut ? [[0, 'dread']] : []), [ms * 0.45, 'thud']], loot: () => [[60, 'shine']], meet: () => [[40, 'dread']], stand: () => [[0, 'dread']], revive: () => [[0, 'dread'], [500, 'warm']], bloom: ({ ms, scene }) => [[ms * 0.2, 'brush'], ...(scene.hits ? [[ms * 0.5, 'blow']] : [])], rage: () => [[0, 'dread']],
+  spin: ({ ms }) => [[0, 'rattle', { long: ms / 1000 }]], land: ({ ms }) => [[0, 'clank', { pitch: 300 }], [60, 'rattle', { long: ms / 1000 }]], verdict: () => [[0, 'clank', { pitch: 210 }]], tie: () => [[0, 'clank', { pitch: 210 }]],
+  hit: ({ scene }) => [[0, 'blow', { much: scene.heavy ? 0.75 : 0.55 }], [70, 'crystal']], check: ({ ms, scene }) => means({ ms, wheel: scene.wheel }),
+  hurt: () => [[0, 'harm'], [90, 'crystal']], gain: () => [[40, 'warm']], weaken: () => [[40, 'gone']], afflict: () => [[40, 'harm']], brambles: () => [[0, 'brush'], [130, 'brush'], [250, 'brush']], shell: () => [[0, 'blow', { much: 0.35 }], [30, 'snap']],
+  fall: ({ ms }) => [[ms * 0.2, 'thud']], loot: () => [[60, 'shine']], meet: () => [[40, 'dread']], stand: () => [[0, 'dread']], revive: () => [[0, 'dread'], [500, 'warm']], rage: () => [[0, 'dread']],
 };
 
 const MOMENTS = {
-  throw: ({ ms }) => { const pace = ms / THROW_MS; const turns = changes(LANDS_AT, (t) => Math.round(coinAt(t)?.turn ?? 0)).slice(-5); return [[150 * pace, 'throw'], ...turns.map((at, i) => [at * pace, 'turn', { much: 0.09 + i * 0.03 }]), [LANDS_AT * pace, 'slam']]; },
-  stalk: ({ ms, enemies, pick }) => jumps(ms * 0.62, enemies.length, pick, 2), seek: ({ ms, pick }) => jumps(ms, 6, pick, 2), paths: ({ ms, options, pick }) => jumps(ms, options.length, pick),
-  plunge: () => [[0, 'down']], reveal: () => [[80, 'shine']], stamp: () => [[390, 'slam']], claim: () => [[40, 'throw'], [CLAIMS_AT, 'slam']], surface: () => [[0, 'up']], cross: ({ ms }) => [[ms * 0.1, 'brush'], [ms * 0.48, 'brush']], slam: () => [[210, 'slam']],
-  flight: ({ ms }) => [[0, 'wind', { long: (ms / 1000) * 0.9 }], [ms * 0.66, 'step']], chest: () => [[200, 'chest']],
-  event: (moment) => EVENTS[moment.beat.type]?.(moment) ?? [],
-  scene: (moment) => SCENES[moment.scene.type]?.(moment) ?? [],
+  tokens: ({ ms, tokens, pick }) => goes(ms, tokens.length, pick), roulette: means, paths: ({ ms, options, pick }) => goes(ms, options.length, pick), mini: () => [[0, 'up']],
+  harm: () => [[200, 'harm'], [300, 'crystal']], gain: () => [[60, 'warm']], note: () => [[60, 'shine']], banner: ({ isZone }) => [[60, isZone ? 'chosen' : 'dread']], affix: () => [[120, 'slam']], clear: () => [[120, 'slam']],
+  bush: ({ ms }) => [[ms * 0.12, 'leaves'], [ms * 0.34, 'leaves', { much: 0.24 }], [ms * 0.56, 'dread']], sheet: ({ step }) => (step === 'opens' ? [[0, 'paper'], [1150, 'shine']] : []), chest: ({ step }) => (step === 'opens' ? [[200, 'chest'], [1700, 'shine']] : []), won: ({ step }) => (step === 'opens' ? [[60, 'warm']] : []),
+  out: ({ ms }) => [[0, 'wind', { long: (ms / 1000) * 0.9 }]], dive: ({ ms }) => [[0, 'wind', { long: (ms / 1000) * 0.9 }]], walk: ({ ms }) => [0.12, 0.34, 0.56, 0.78].map((share) => [ms * share, 'step']), back: () => [[0, 'up']], defeated: ({ ms }) => [[0, 'down'], [ms * 0.5, 'dread']],
+  ...BEATS,
+  scene: (moment) => SCENES[moment.scene.type]?.({ ...moment, scene: moment.scene }) ?? [],
 };
-export const soundsOf = (moment) => (MOMENTS[moment.kind]?.(moment) ?? []).filter(([at]) => at < moment.ms);
+/** What only waits to be read is silent. */
+export const soundsOf = (moment) => (moment.waits ? [] : MOMENTS[moment.kind]?.(moment) ?? []).filter(([at]) => at < moment.ms);
 
 const LOUD = 0.55;
 

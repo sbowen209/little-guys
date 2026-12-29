@@ -3,124 +3,289 @@
  * @description What you see between a choice and its result, as a list of moments with their times. No React, so it can be tested.
  * The rules have decided already: a moment only plays towards what they said.
  *
- *   moment = { kind, ms, now?, commit?, over?, ...what it shows }
- *            `now` is { hearts, power, place } at this moment. With `commit`, the page shows the new run from its start
- *            `over` is the special badge that lies where the coin came down, from its `claim` until something else needs that spot, or until the end
- *     throw    { slot, slots, quick }     the coin. Its sides are what the three rolls of this zone are
- *     stalk    { place, enemies, pick }   the light jumps along the three who live here, and one steps forward
- *     plunge   { place, bare }            the ground cracks, and down into the cave. `bare` without the badge
- *     seek     { what, pick }             six gems round the badge, and one stays lit
- *     reveal   { find }                   what it is comes out of the badge
- *     event    { beat }                   one thing that happens to you, see EVENTS
- *     stamp    { id }                     the special badge of a zone comes down in its corner
- *     claim    { id, what }               its kind was rolled: it rises from its corner and slams down over the coin
- *     scene    { scene }                  a piece of a round, see scenes.js
- *     surface  { lost }                   back up, onto the map
- *     cross    { place }                  a red X over whoever was beaten
- *     slam     { how }                    CLEAR or FULL CLEAR
- *     paths    { from, options, pick }    where to? The light jumps, and one stays lit
- *     flight   { from, to, options }      the camera pulls back, the hero crosses over, and it dives in again
- *     chest    { items }                  the black chest at the top opens
+ *   moment = { kind, ms, now, wide, page?, commit?, waits?, ...what it shows }
+ *            `now` is { hearts, power, haul, place, done } at this moment, and `wide` whether the whole map is in view
+ *            `page` is what lies open meanwhile: the treasure map, the chest, or whoever was beaten. See below
+ *            `isRisen` is for Shiva's second life, see heroPicture in props.js
+ *            With `commit` the page shows the new run from its start. With `waits` it stays until the button is pressed, and `again` is what can be rolled once more
+ *     tokens   { tokens, pick, isClear }      the three giant ones of a zone. The light goes round, and stays on one
+ *     roulette { wheel }                      any other chance, see wheels.js
+ *     mini     { art }                        what the light stayed on becomes small, and goes to its place in the bottom left
+ *     harm     { n, text, wheel }             Hearts break. The tokens that did it stay in sight
+ *     gain     { n, text }                    Hearts come back
+ *     note     { title, text }                something else that is worth a line
+ *     banner   { title, lines }               large words that fade: the zone you come to, or the danger in it
+ *     affix    { id }                         the special badge of the zone takes the place of what was rolled
+ *     bush     { enemy }                      a giant bush, and who is behind it
+ *     sheet    { step }                       the treasure map: it opens and fills in, and then it `reads`
+ *     chest    { step }                       the same for the chest
+ *     won      { step }                       and for an enemy that fell
+ *     clash    { beat, lost }, bait { beat }, cast { beat }      brambles and fish, on the treasure map
+ *     clear    { how }                        nothing new in this zone, or nothing left
+ *     out, paths { options, pick }, walk { from, to }, dive      the camera goes out, the light goes along the zones, you walk there, and the camera goes in
+ *     scene    { scene }                      a piece of a round of a fight, see scenes.js
+ *     back                                    out of a fight, onto the map
+ *     defeated { }                            your hero alone, and everything else goes dark
+ *
+ *   page = { kind: 'sheet' | 'chest' | 'won', title, picture, intro, lines, loot, tokens }
  */
 
+import { ASKS } from '../data/asks.js';
 import { BADGES } from '../data/badges.js';
-import { FIGHTS, ZONES } from '../data/swamp.js';
-import { BLOWS, SECONDS, TEMPLE } from '../rules/run.js';
-import { hasPicture } from './props.js';
+import { FINDS, PASSIVES } from '../data/finds.js';
+import { HEROES, has } from '../data/heroes.js';
+import { LEVELS, ZONES, nameOfZone } from '../data/swamp.js';
+import { BLOWS, KINDS, SECONDS, TEMPLE, choices } from '../rules/run.js';
+import { ASK_PICTURES, findPicture } from './props.js';
 import { scenesFor } from './scenes.js';
-import { THROW_MS } from './stage/throw.js';
+import { listOf, threeOf, wheelOf, WHAT } from './wheels.js';
+import { bushes, happening, isAfter, saysOf, shortName, titleOfAsk, titleOfFind } from './words.js';
 
-export const TIMES = { stalk: 1000, plunge: 850, seek: 950, reveal: 620, surface: 750, cross: 760, slam: 640, paths: 1150, flight: 1450, chest: 3000, event: 700, stamp: 1250, claim: 1150 };
-/** From the third roll in a zone on, the coin goes a third faster. */
-const PATIENCE = 2;
-/** What gets a moment of its own on the map. Loot does not: it lies there when everything is over. */
-export const EVENTS = { chance: 2300, hurt: 760, heal: 760, power: 820, clash: 720, lose: 900, double: 860, void: 1000, tame: 1150, gift: 860, safe: 700, unclear: 760, stuck: 600, foresee: 1500, stash: 900, recover: 900, swap: 620, reroll: 760, bait: 1900, cast: 2500, knack: 1300, felled: 1050, solved: 620 };
-
-/** What shows itself where the coin came down. A special badge that lies there goes back to its corner first. */
-const ON_THE_SPOT = ['chance', 'lose', 'double', 'void', 'felled', 'bait', 'cast'];
-/** A line that got tangled is thrown twice, and five potions are more to read than one thing. */
-const longer = ({ again, what }) => (again ? 1200 : what === 'potion' ? 2600 : 0);
+export const TIMES = {
+  roulette: 2900, support: 5000, potion: 4600, prize: 4200, mini: 900, harm: 1500, gain: 1500, note: 1700, banner: 1700, affix: 2400, bush: 2800, sheet: 2100, chest: 2700, won: 900,
+  clash: 1300, bait: 2800, cast: 2700, tangled: 3900, clear: 1600, out: 1100, paths: 2800, walk: 1500, dive: 1000, back: 600, defeated: 3400,
+};
+/** The three giant tokens take a little longer on level 4, and longest on level 5 (the friend, 29 December 2026). */
+export const threeMs = (level) => ({ 4: 4200, 5: 5600 }[level] ?? 3000);
+/** A zone has its name up for so long, and longer if there is more to read. */
+const NAMED = 2300;
+const LINE = 1100;
 
 /** What you do in a fight. Everything else is on the map. */
 export const isBlow = (choice) => BLOWS.includes(choice);
+/** What can be rolled once more, while you look at what it was. */
+export const AGAIN = ['reroll', 'sacrifice', ...SECONDS];
 
-/** Where the camera is. A run that has gone home is back in the clearing. */
+/** Where you are. A run that has gone home is back in the clearing. */
 export const placeOf = (run) => (!run || run.level === 0 || run.end === 'home' ? 'start' : run.level >= TEMPLE ? 'goal' : `${run.level}${run.zone}`);
-/** The zone whose enemies stand beside this one: another one's, if something is wrong here. Nobody lives in the clearing or at the temple. */
-export const enemiesAt = (run, id) => FIGHTS[run.as && id === `${run.level}${run.zone}` ? run.as : id] ?? [];
+/** Whether the whole map is in view while nothing happens: before you go, and whenever a zone is clear. */
+export const isWide = (run) => Boolean(run) && !run.end && !run.fight && (run.level === 0 || Boolean(run.clear));
 
 const placeFrom = ({ level, zone }) => (level >= TEMPLE ? 'goal' : `${level}${zone}`);
+export const nameOfPlace = (place) => (place === 'start' ? 'The clearing' : place === 'goal' ? 'The Temple' : `Level ${place[0]} - ${nameOfZone(place)}`);
 
-export function momentsFor(choice, beats, before, next) {
+/** What a beat does to what the page shows. */
+function follow(now, { type, item, n, from, to, haul }) {
+  const all = now.haul;
+  const more = (id, count) => { all[id] = (all[id] ?? 0) + count; if (all[id] <= 0) delete all[id]; };
+  if (type === 'hurt') now.hearts -= n;
+  if (type === 'heal') now.hearts += n;
+  if (type === 'power') now.power = Math.max(1, now.power + n);
+  if (type === 'loot' || type === 'double') more(item, n);
+  if (type === 'lose' || type === 'pay') more(item, -n);
+  if (type === 'swap') { delete all[from]; more(to, n); }
+  if (type === 'stash') now.haul = {};
+  if (type === 'recover') for (const [id, count] of Object.entries(haul)) more(id, count);
+}
+
+/** The moments alone, for tests and for looking at one. */
+export const momentsFor = (...what) => showFor(...what).moments;
+
+/** { moments, page }: `page` is what came of an answer, if the next question is asked at once. */
+export function showFor(choice, beats, before, next, random = Math.random) {
   if (choice === 'reroll' || choice === 'sacrifice') {
     const [first, ...rest] = beats;
     const run = { ...before.undo.run, hearts: before.undo.run.hearts - (first.cost === 'heart' ? 1 : 0) };
-    return [{ kind: 'event', ms: EVENTS.reroll, beat: first, now: { hearts: run.hearts, power: run.power, place: placeOf(run) } }, ...momentsFor(first.choice, rest, run, next)];
+    const show = showFor(first.choice, rest, run, next, random);
+    const now = { hearts: run.hearts, power: run.power, haul: run.haul, place: placeOf(run), done: run.done };
+    return { ...show, moments: [{ kind: 'note', ms: TIMES.note, now, wide: isWide(run), title: choice === 'reroll' ? 'Luck' : 'Blood price', text: choice === 'reroll' ? 'You try it once more.' : 'You pay with a Heart, and try it once more.' }, ...show.moments] };
   }
-  let from = placeOf(before);
   // What the first Treasure did to you never happened.
-  const { hearts, power } = SECONDS.includes(choice) ? before.found.run : before;
-  const now = { hearts, power, place: from };
-  const list = [];
-  /** Once you have arrived for good, the page shows the zone you are in. */
-  let arrived = false;
-  let over = null;
-  const add = (kind, more = {}, ms = TIMES[kind]) => { list.push({ kind, ms, now: { ...now }, ...(arrived ? { commit: true } : {}), ...(over ? { over } : {}), ...more }); arrived = false; };
-  const lastEntered = beats.findLast(({ type }) => type === 'enter');
-  let seen = before.seen;
-  const home = () => add('flight', { from, to: 'start', options: ['start'] }, TIMES.flight * 1.25);
+  const was = SECONDS.includes(choice) ? before.found.run : before;
+  const now = { hearts: was.hearts, power: was.power, haul: { ...was.haul }, place: placeOf(was), done: was.done };
+  const moments = [];
+  let wide = isWide(was);
+  let page = null;
+  let told = null;
+  let wheel = null;
+  let isFighting = isBlow(choice);
+  /** Shiva has got up again in this fight, and the run from before it does not know yet. */
+  let isRisen = false;
+  const snap = () => (page ? { kind: page.kind, title: page.title, picture: page.picture, intro: page.intro, lines: [...page.lines], loot: page.loot.map((it) => ({ ...it })), tokens: page.tokens } : undefined);
+  const add = (kind, more = {}, ms = TIMES[kind]) => moments.push({ kind, ms, wide, now: { ...now, haul: { ...now.haul } }, ...(page ? { page: snap() } : {}), ...(isRisen ? { isRisen } : {}), ...more });
 
-  const isFight = isBlow(choice);
-  if (isFight) {
-    for (const scene of scenesFor(beats, before.fight)) list.push({ kind: 'scene', ms: scene.ms, scene });
-    if (next.fight) return list;
-    Object.assign(now, { hearts: list.at(-1).scene.now.mine, power: next.power });
-    add('surface', { commit: true, lost: next.end === 'lost' });
-    if (next.end !== 'lost') add('cross', { place: from });
+  /** Something lies open now. It is drawn with all that is known of it before chance has its say. */
+  const open = (kind, more) => { page = { kind, title: '', picture: null, intro: null, lines: [], loot: [], tokens: null, isShown: false, ...more }; wheel = null; };
+  const show = () => { if (page && !page.isShown) { page.isShown = true; add(page.kind, { step: 'opens' }); } };
+  /** It has been read. If a question comes next, what is on it goes along with the question instead. */
+  const close = (isLast = false) => {
+    if (!page) return;
+    if (page.lines.length || page.loot.length || page.tokens || !page.isAsk) {
+      show();
+      if (isLast && next.ask && page.kind === 'sheet') told = snap();
+      else add(page.kind, { step: 'reads', waits: true, again: choices(next).filter((one) => AGAIN.includes(one)) }, 0);
+    }
+    page = null;
+    wheel = null;
+  };
+  const isOpen = () => { if (!page) open('sheet', { title: { trader: 'Trader', tell: 'Joyce knows' }[choice] ?? 'Explore' }); return page; };
+  const say = (line) => { if (line && !isOpen().lines.includes(line)) page.lines.push(line); };
+  /** A line on what lies open, and words of their own if nothing does. */
+  const tell = (line) => { if (page) say(line); else if (line) add('note', { text: line }); };
+  const leaveFight = () => { if (!isFighting) return; isFighting = false; add('back', { commit: true }); };
+  const goOut = () => { if (wide) return; wide = true; add('out'); };
+
+  if (isFighting) {
+    for (const scene of scenesFor(beats, before.fight, random)) add('scene', { scene }, scene.ms);
+    if (next.fight) return { moments, page: null };
+    isRisen = Boolean(next.used.rise);
+    Object.assign(now, { hearts: moments.at(-1).scene.now.mine, power: next.power });
+    if (next.end === 'lost' && !beats.some((beat) => beat.type === 'hurt' && isAfter(beat))) { add('defeated', { inFight: true }); return { moments, page: null }; }
+    const name = shortName(before.fight.enemy.name);
+    // What a second life costs was told in the fight.
+    for (const beat of beats) if (beat.type === 'lose' && beat.item) follow(now, beat);
+    open('won', { title: `${name} falls`, enemy: before.fight.enemy.name, picture: { art: ['enemy', before.fight.enemy.name] } });
+  } else if (before.ask && !['pick_treasure', 'steer', 'conceal', 'where', 'opponent'].includes(before.ask.kind)) {
+    open('sheet', { title: titleOfAsk(before.ask), picture: ASK_PICTURES[before.ask.kind], isShown: true, isAsk: true });
   }
-  if (choice === 'home') { home(); return list; }
 
-  /** After a fight only what it was good for is left to show: what has no round. What a second life costs was told in the cave. */
-  const after = isFight ? beats.filter(({ type, round }) => round === undefined && type !== 'lose') : beats;
-  let isFirst = true;
-  for (const beat of after) {
+  /** After a fight only what it was good for is left to show. */
+  const after = isBlow(choice) ? beats.filter((beat) => isAfter(beat) && beat.type !== 'lose') : beats;
+  /** The danger of the zone has had its name up, and has come once. */
+  let dangers = 0;
+  let seen = before.seen;
+
+  after.forEach((beat, at) => {
     const { type } = beat;
+    if (type === 'hurt' && beat.why === 'bush') return;                       // Told with the bramble it came from.
     if (type === 'land') {
-      const quick = before.done.length >= PATIENCE;
-      add('throw', { slot: beat.slot, slots: before.slots, what: beat.what, quick }, Math.round(THROW_MS * (quick ? 0.7 : 1)));
-    } else if (type === 'meet') {
-      const names = (beats.some((other) => other.type === 'land' && other.what === 'fight') || before.ask?.kind === 'opponent') ? enemiesAt(before, from).map(({ name }) => name) : [];
-      if (names.includes(beat.enemy)) add('stalk', { place: from, enemies: names, pick: names.indexOf(beat.enemy) });
-      add('plunge', { place: from, bare: !names.length });
-    } else if (type === 'find') {
-      if (isFirst && !beat.how && before.ask?.kind !== 'pick_treasure') add('seek', { what: beat.what, pick: beat.pick - 1 });
-      over = null;
-      if (hasPicture(beat)) add('reveal', { find: beat, what: beat.what });
-      isFirst = false;
+      const { level } = before;
+      const why = beat.forced ? (beat.what === 'fight' ? 'You rested, so now it is a Fight.' : 'Cherry knows the lake, so first you Explore.') : beat.seen ? 'You knew this one.' : null;
+      add('tokens', { tokens: threeOf(before, now.place), pick: beat.slot, what: beat.what, isClear: before.done.includes(beat.slot), why }, threeMs(level));
+    } else if (type === 'support' || type === 'potion' || type === 'prize') {
+      show();
+      wheel = listOf(beat);
+      add('roulette', { wheel }, TIMES[type]);
+      if (type !== 'prize') add('mini', { wheel });
+    } else if (type === 'chance') {
+      const isDanger = beat.why === 'passive';
+      if (isDanger && !page && !dangers) add('banner', { title: PASSIVES[now.place[1]].name });
+      if (beat.why === 'shell') close();
+      show();
+      wheel = wheelOf(beat, now.place[1], random);
+      if (isDanger && dangers) wheel.rule = `Once more. ${wheel.rule}`;
+      if (isDanger) dangers += 1;
+      add('roulette', { wheel, isDanger });
+      if (beat.why === 'whirl' && wheel.isHit) now.done = [...now.done, beat.slot];
+      if (beat.why === 'find' && !wheel.isHit) say(wheel.verdict);
+    } else if (type === 'safe' && !page) {
+      if (beat.why === 'passive' && !dangers) add('banner', { title: PASSIVES[now.place[1]].name });
+      dangers += beat.why === 'passive' ? 1 : 0;
+      tell(happening(beat, now.place[1]));
+    } else if (type === 'hurt') {
+      follow(now, beat);
+      show();
+      add('harm', { n: beat.n, text: happening(beat, now.place[1]), wheel });
+      if (page) { if (beat.why !== 'passive') say(happening(beat, now.place[1])); wheel = null; }
+    } else if (type === 'heal') {
+      follow(now, beat);
+      const line = happening(beat, now.place[1]);
+      if (page) say(line);
+      else if (beat.n) add('gain', { n: beat.n, text: line, wheel });
+      else tell(line);
+    } else if (type === 'clash') {
+      show();
+      const harm = after[at + 1]?.type === 'hurt' ? after[at + 1] : null;
+      if (harm) follow(now, harm);
+      add('clash', { beat, lost: harm?.n ?? 0 });
+      if (beat.i === beat.count - 1 || !now.hearts) say(bushes(beats));
+    } else if (type === 'bait' || type === 'cast') {
+      isOpen();
+      show();
+      page.picture = { art: ['item', beat.fish] };
+      page.title = titleOfAsk({ kind: 'catch', on: { fish: beat.fish } });
+      add(type, { beat }, type === 'cast' && beat.again ? TIMES.tangled : TIMES[type]);
+      page.lines = type === 'cast' ? [happening(beat)] : [];
     } else if (type === 'instead') {
-      over = beat.id;
-      add('claim', { id: beat.id, what: BADGES[beat.id].kind });
+      const { kind, name, says, does } = BADGES[beat.id];
+      close();
+      if (kind === 'fight' || !does) add('affix', { id: beat.id });
+      else open(kind === 'treasure' ? 'chest' : 'sheet', { title: name, picture: { art: ['badge', beat.id] }, intro: says });
+    } else if (type === 'find') {
+      const { what, place, pick, how } = beat;
+      const isMore = page?.kind === 'chest' && ['trove', 'windfall', 'mimic'].includes(how);
+      if (!isMore) {
+        close();
+        leaveFight();
+        open(what === 'treasure' ? 'chest' : 'sheet', { title: how === 'bloom' ? 'Cultivation' : titleOfFind(beat) });
+      }
+      const { does } = FINDS[what][place][pick - 1];
+      const line = saysOf(beat) ?? (what === 'treasure' && does[0]?.hurt ? 'Poison!' : !does.length ? (isMore ? null : 'It is empty.') : null);
+      page.picture ??= findPicture(beat);
+      if (isMore) say(line); else page.intro = line;
+    } else if (type === 'felled') {
+      close();
+      open('won', { title: `${shortName(beat.enemy)} falls`, picture: { art: ['enemy', beat.enemy] }, intro: happening(beat) });
+    } else if (type === 'loot') {
+      follow(now, beat);
+      const { loot } = isOpen();
+      const had = loot.find(({ item }) => item === beat.item);
+      if (had) had.n += beat.n; else loot.push({ item: beat.item, n: beat.n });
+    } else if (type === 'meet') {
+      close();
+      add('bush', { enemy: beat.enemy });
     } else if (type === 'enter') {
-      over = null;
+      close();
+      leaveFight();
+      goOut();
       const to = placeFrom(beat);
       const options = to === 'goal' ? ['goal'] : ZONES.map((zone) => `${beat.level}${zone}`).filter((id) => !seen.includes(id));
-      if (options.length > 1) add('paths', { from, options, pick: options.indexOf(to) });
-      add('flight', { from, to, options });
-      now.place = to;
-      arrived = beat === lastEntered;
-      if (to === 'goal') add('chest', { items: after.slice(after.indexOf(beat)).filter((other) => other.type === 'loot').map(({ item }) => item), commit: true });
-      from = to;
+      if (options.length > 1) add('paths', { options, pick: options.indexOf(to) });
+      add('walk', { from: now.place, to });
+      Object.assign(now, { place: to, done: [] });
       seen = [...seen, to];
-    } else if (type === 'badge') { if (!beat.away) add('stamp', { id: beat.id }); } else if (type === 'clear') add('slam', { how: beat.how, commit: true });
-    else if (type === 'end' && beat.why) home();
-    else if (type === 'end' && beat.how === 'lost' && !isFight) add('surface', { commit: true, lost: true, onMap: true });
-    else if (EVENTS[type]) {
-      if (type === 'hurt') now.hearts -= beat.n;
-      if (type === 'heal') now.hearts += beat.n;
-      if (type === 'power') now.power += beat.n;
-      if (ON_THE_SPOT.includes(type)) over = null;
-      if (type !== 'heal' || beat.n) add('event', { beat }, EVENTS[type] + longer(beat));
+      wide = false;
+      dangers = 0;
+      add('dive', { to });
+      const lines = to === 'goal' ? [] : linesOn(beat, before, seen);
+      add('banner', { title: nameOfPlace(to), lines, isZone: true }, NAMED + lines.length * LINE);
+      if (to === 'goal') open('chest', { title: 'The black chest' });
+    } else if (type === 'clear') {
+      close();
+      leaveFight();
+      now.done = next.done;
+      add('clear', { how: beat.how });
+    } else if (type === 'end') {
+      close();
+      if (beat.how === 'lost') { add('defeated'); } else if (beat.how === 'home') { goOut(); add('walk', { from: now.place, to: 'start' }); now.place = 'start'; wide = false; add('dive', { to: 'start' }); }
+    } else if (type === 'power' && !page) {
+      follow(now, beat);
+      add('note', { title: 'Climber', text: `${beat.n} more Power on every new level.` });
+    } else {
+      follow(now, beat);
+      if (type === 'foresee') isOpen().tokens = beat.dice.map((die) => KINDS[die - 1]);
+      tell(happening(beat, now.place[1]));
     }
-  }
-  return list;
+  });
+  close(true);
+  if (!next.end || next.end === 'temple') leaveFight();
+  if (isWide(next)) goOut();
+  commit(moments, next);
+  return { moments, page: told };
 }
+
+/** What there is to know about a zone as you come in, besides its name. */
+function linesOn({ level, slots, as, known }, before, seen) {
+  const isUsual = slots.every((what, i) => what === KINDS[i]);
+  const isLastChance = has(before.hero, 'proud') && !before.won.includes(level) && ZONES.every((one) => seen.includes(`${level}${one}`));
+  return [
+    ...(as ? [`Something is wrong here. Everything is as on level ${LEVELS}.`] : []),
+    ...(isUsual ? [] : new Set(slots).size === 1 ? [`All three rolls here are ${{ fight: 'Fights', explore: 'Explores', treasure: 'Treasures' }[slots[0]]}.`] : ['The paths have shifted. These are the three rolls here.']),
+    ...(known ? [`You know what comes: ${known.map((what) => WHAT[what]).join(', then ')}.`] : []),
+    ...(isLastChance ? [`The last zone of this level, and ${HEROES[before.hero].name} has won no fight on it. Without one it is home, with nothing.`] : []),
+  ];
+}
+
+/** From where on the page can show the new run: once you are where it is, and nothing is left but to read. Never before the end if that is a fight, or the end of the climb. */
+function commit(moments, next) {
+  if (next.end || next.fight) return;
+  const moves = ['walk', 'dive', 'paths', 'bush'];
+  for (let i = moments.length - 1; i >= 0; i -= 1) {
+    const { kind, now, waits } = moments[i];
+    if (moves.includes(kind) || kind === 'back' || now.place !== placeOf(next)) return;
+    if (waits || kind === 'out') { moments[i].commit = true; if (waits) return; }
+  }
+}
+
+/** The question a page is about, or null. */
+export const asksOn = (run) => (run.ask ? ASKS[run.ask.kind] : null);

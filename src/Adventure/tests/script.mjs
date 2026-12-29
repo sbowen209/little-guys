@@ -14,3 +14,8 @@ export function script(...dice) {
   roll.done = () => assert.equal(at, dice.length, 'not every die was rolled');
   return roll;
 }
+
+/** Everything that can be read while these moments go by: titles, rules, verdicts and lines, each once. */
+export const read = (moments) => [...new Set(moments.flatMap(({ title, text, lines = [], why, wheel, page }) => [title, text, why, ...lines, ...(wheel ? [wheel.title, wheel.rule, wheel.verdict] : []), ...(page ? [page.title, page.intro, ...page.lines] : [])]).filter(Boolean))];
+/** What kind each of them is, in short. `!` waits for a button. */
+export const kinds = (moments) => moments.map(({ kind, step, waits, scene }) => `${kind}${step ? `:${step}` : ''}${scene ? `:${scene.type}` : ''}${waits ? '!' : ''}`);

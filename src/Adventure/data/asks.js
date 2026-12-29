@@ -8,27 +8,22 @@
 
 import { ALLIES } from './allies.js';
 import { FISH, fishOf } from './fish.js';
-import { ZONE_NAMES } from './swamp.js';
+import { nameOfZone } from './swamp.js';
 import { RIDDLES } from './badges.js';
 import { FINDS } from './finds.js';
 import { ITEMS } from './items.js';
 
 const nth = (times) => `${times * 20}%`;
 
-/** A Treasure in a few words, before it is rolled. */
-const inWords = ({ does, says }) => {
+/** A Treasure in a few words, before anybody has it. */
+export const inWords = ({ does, says }) => {
   if (!does.length) return 'Nothing';
   if (does[0].hurt) return 'Poison';
-  if (says) return 'A foul mist';
-  return does.map(({ loot, oneOf, n, d }) => (oneOf ? oneOf.map((id) => ITEMS[id].one).join(' or ') : `${d ? `1d${d}` : n} ${n === 1 ? ITEMS[loot].one : ITEMS[loot].many}`)).join(' and ');
+  if (says) return 'Toxic in your next fight';
+  return does.map(({ loot, oneOf, n, d }) => (oneOf ? oneOf.map((id) => ITEMS[id].one).join(' or ') : `${d ? `1 to ${d}` : n} ${n === 1 ? ITEMS[loot].one : ITEMS[loot].many}`)).join(' and ');
 };
 
 export const ASKS = {
-  ally: {
-    title: 'Rolling for support',
-    says: ({ who }) => who.map((id) => `${ALLIES[id].name}: ${ALLIES[id].says}`),
-    options: ({ who }) => ({ ...Object.fromEntries(who.map((id) => [id, ALLIES[id].name])), leave: 'No support' }),
-  },
   opponent: {
     title: 'Pick your opponent',
     says: () => 'They stand beside the zone, and wait for you to point.',
@@ -46,13 +41,13 @@ export const ASKS = {
   },
   steer: {
     title: 'You have a say',
-    says: ({ what }, { ally }) => `${ALLIES[ally].name} can decide what this ${what === 'treasure' ? 'Treasure' : 'Explore'} is, once in this run. Or let the die decide.`,
-    options: ({ what, place, picks }) => ({ ...Object.fromEntries(picks.map((at) => [`steer_${at}`, inWords(FINDS[what][place][at - 1])])), steer_0: 'Roll for it' }),
+    says: ({ what }, { ally }) => `${ALLIES[ally].name} can decide what this ${what === 'treasure' ? 'Treasure' : 'Explore'} is, once in this run. Or leave it to chance.`,
+    options: ({ what, place, picks }) => ({ ...Object.fromEntries(picks.map((at) => [`steer_${at}`, inWords(FINDS[what][place][at - 1])])), steer_0: 'Leave it to chance' }),
   },
   where: {
     title: 'Where to?',
     says: ({ by }) => (by === 'potion' ? 'The potion shows you the way. Choose the next zone.' : 'The Explorer knows every path. Choose the next zone, once in this run.'),
-    options: ({ ways }) => ({ ...Object.fromEntries(ways.map((id) => [`to_${id}`, `${ZONE_NAMES[id[1]]} ${id[0]}`])), leave: 'Not yet' }),
+    options: ({ ways }) => ({ ...Object.fromEntries(ways.map((id) => [`to_${id}`, `Level ${id[0]} - ${nameOfZone(id)}`])), leave: 'Not yet' }),
   },
   conceal: {
     title: 'It has not seen you',
@@ -85,18 +80,18 @@ export const ASKS = {
     options: { taste: 'Taste one', leave: 'Leave them' },
   },
   poison_swamp: {
-    title: 'Poison Swamp',
+    title: 'Poison sludge',
     says: () => 'Every time you reach in you get 1 Poison Sludge, and half the time it costs a Heart.',
     options: { dare: 'Reach in', leave: 'Leave it' },
   },
   toxic_swamp: {
-    title: 'Toxic Swamp',
+    title: 'Toxic sludge',
     says: () => 'Every time you reach in you get 1 Toxic Sludge, and 1 time in 4 it costs 2 Hearts.',
     options: { dare: 'Reach in', leave: 'Leave it' },
   },
   seed: {
     title: 'Swamp Seed',
-    says: () => 'A seed, deep in the mud. Roll 1d6: a 5 or 6 gets it, anything lower costs 2 Hearts.',
+    says: () => 'A seed, deep in the mud. Reach for it, and 2 times in 6 you get it. The other 4 times it costs 2 Hearts.',
     options: { dare: 'Reach for it', leave: 'Leave it' },
   },
   trader: {
@@ -146,7 +141,7 @@ export const ASKS = {
   },
   dare_drop: {
     title: 'It sinks into the bog',
-    says: ({ d, dare }) => `Take 1d${d} Motes and go. Or reach into the bog for 1d${dare}: 1 time in 4 it costs 2 Hearts.`,
+    says: ({ d, dare }) => `Take 1 to ${d} Motes and go. Or reach into the bog for 1 to ${dare}: 1 time in 4 it costs 2 Hearts.`,
     options: { take: 'Take what is here', dare: 'Reach into the bog' },
   },
 };

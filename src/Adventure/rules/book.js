@@ -6,6 +6,7 @@
  *   book = { cycle, went, out, rows, heroes, haul, taming, tamed, scars, stash, bonus, past }
  *     went    who has had their run in this cycle, and how it ended: { gil: 'home' }, or 'temple', 'lost', and 'saved': knocked out, but carried home
  *     out     who sits this cycle out
+ *     supported  who has supported whom in this cycle: { gil: 'belle' }. Nobody does it twice (the friend, 29 December 2026)
  *     rows    the haul of this cycle, a row for each run: { hero, end, haul, cleared, wins, top, isEmpty }. With `isEmpty` that haul is what was lost on the way
  *     heroes  { gil: { level, power, exp } }
  *     haul    everything brought home so far
@@ -15,6 +16,7 @@
  *     bonus   Hearts from a detour, for whoever climbs next
  */
 
+import { ALLY_IDS } from '../data/allies.js';
 import { MOST } from '../data/difficulty.js';
 import { HEROES, LEVEL_DIE, expFor, powerAt, topLevel } from '../data/heroes.js';
 import { LEVELS } from '../data/swamp.js';
@@ -26,6 +28,7 @@ export const newBook = () => ({
   cycle: 1,
   went: {},
   out: [],
+  supported: {},
   rows: [],
   heroes: Object.fromEntries(HERO_IDS.map((id) => [id, { level: topLevel(id), power: powerAt(id, topLevel(id)), exp: 0 }])),
   haul: {},
@@ -45,7 +48,7 @@ export const standing = (book, id) => (book.out.includes(id) ? 'out' : book.went
 export const isCycleOver = (book) => HERO_IDS.every((id) => standing(book, id) !== 'ready');
 
 /** What a new run needs from the book, for newRun. */
-export const keptFor = ({ heroes, taming, tamed, scars, stash, bonus, chosen }, id) => ({ power: heroes[id].power, taming, tamed, scars, stash, bonus, badges: true, difficulty: chosen });
+export const keptFor = ({ heroes, taming, tamed, scars, stash, bonus, chosen, supported }, id) => ({ power: heroes[id].power, taming, tamed, scars, stash, bonus, helpers: ALLY_IDS.filter((ally) => !Object.values(supported).includes(ally)), difficulty: chosen });
 
 /** Which difficulty the next runs have. Every one that is open can be chosen again. */
 export const chooseDifficulty = (book, step) => (Number.isInteger(step) && step >= 0 && step <= book.difficulty ? { ...book, chosen: step } : book);
@@ -53,7 +56,7 @@ export const chooseDifficulty = (book, step) => (Number.isInteger(step) && step 
 const add = (into, haul) => { const sum = { ...into }; for (const [item, n] of Object.entries(haul)) sum[item] = (sum[item] ?? 0) + n; return sum; };
 
 /** While a run goes on: what it does not have to bring home to keep. */
-export const during = (book, run) => ({ ...book, taming: run.taming, tamed: run.tamed, scars: run.scars, stash: run.stash, bonus: 0 });
+export const during = (book, run) => ({ ...book, taming: run.taming, tamed: run.tamed, scars: run.scars, stash: run.stash, bonus: 0, supported: run.ally ? { ...book.supported, [run.hero]: run.ally } : book.supported });
 
 /** A run that is over goes in the book. Returns { book, news } with news = { exp, levels: [{ level, power }] }. */
 export function record(before, run, roll) {
@@ -98,6 +101,6 @@ export function nextCycle(before) {
   const home = book.rows.filter(({ end, isEmpty }) => end !== 'lost' && !isEmpty);
   book.past.push({ cycle: book.cycle, went: book.went, haul: home.reduce((sum, { haul }) => add(sum, haul), {}), wins: book.rows.reduce((sum, { wins }) => sum + wins, 0), cleared: book.rows.reduce((sum, { cleared }) => sum + Object.keys(cleared).length, 0) });
   // If all of them were knocked out, nobody would be left to climb: then nobody sits out.
-  Object.assign(book, { cycle: book.cycle + 1, went: {}, rows: [], out: lost.length === HERO_IDS.length ? [] : lost });
+  Object.assign(book, { cycle: book.cycle + 1, went: {}, supported: {}, rows: [], out: lost.length === HERO_IDS.length ? [] : lost });
   return book;
 }

@@ -15,9 +15,8 @@ import { fightRound, startFight } from '../rules/fight.js';
 import { followUp } from '../rules/encounters.js';
 import { PASSIVES } from '../data/heroes.js';
 import { HERO_ICONS, HERO_LOOKS, ICONS, LOOKS } from '../ui/looks.js';
-import { EFFECTS, EFFECT_IDS, HERO_EFFECTS } from '../ui/stage/effects.js';
-import { gloomOf, posesOf, risenAt } from '../ui/stage/poses.js';
-import { scenesFor, standing } from '../ui/scenes.js';
+import { flash } from '../ui/stage/flash.js';
+import { DRAMA, dramaOf, scenesFor, standing } from '../ui/scenes.js';
 import { act, choices, newRun } from '../rules/run.js';
 import { mendRun } from '../save/mend.js';
 import { momentsFor } from '../ui/moments.js';
@@ -58,7 +57,7 @@ test('the last scene of a round shows how things stand after it', () => {
 test('Shiva is golden until she gets up again, and red from then on, whatever comes', () => {
   const step = (run, choice, ...dice) => { const roll = script(...dice); const next = act(run, choice, roll); roll.done(); return next; };
   /** What you see through a round: the picture of each of its scenes, and then of the run that the page shows. */
-  const seen = (before, { run, beats }) => { let shown = before; return momentsFor('attack', beats, before, run).map(({ kind, scene, commit }) => { if (commit) shown = run; return [scene?.type ?? kind, heroPicture(shown, scene)]; }); };
+  const seen = (before, { run, beats }) => { let shown = before; return momentsFor('attack', beats, before, run).map((moment) => { if (moment.commit) shown = run; return [moment.scene?.type ?? moment.kind, heroPicture(shown, moment)]; }); };
   const start = { ...newRun('shiva'), level: 1, zone: 'A', seen: ['1A'], hearts: 1, haul: { motes: 4, delc: 5, exp: 6 } };
   assert.deepEqual([heroPicture(newRun('shiva')), heroPicture(start), otherPicture('shiva')], ['shiva', 'shiva', 'shiva_risen']);
   const { run: fight } = step(start, 'roll', [3, 1], [3, 2]);
@@ -87,7 +86,7 @@ test('Shiva is golden until she gets up again, and red from then on, whatever co
   assert.deepEqual([over.run.fight, over.run.wins], [null, 1]);
   const pictures = seen(acid, over);
   const from = pictures.findIndex(([type]) => type === 'revive');
-  assert.ok(from > 0 && pictures.some(([type]) => type === 'surface'));
+  assert.ok(from > 0 && pictures.some(([type]) => type === 'back'));
   assert.ok(pictures.every(([, picture], i) => picture === (i < from ? 'shiva' : 'shiva_risen')), JSON.stringify(pictures));
   assert.ok(choices(over.run).length);
 });
@@ -97,8 +96,6 @@ test('the others look as they always do, and every picture of a hero is there', 
     if (id !== 'shiva') assert.deepEqual([heroPicture({ ...newRun(id), used: { rise: true } }), otherPicture(id)], [id, null]);
     for (const picture of [id, otherPicture(id)].filter(Boolean)) assert.ok(existsSync(new URL(`../../../public/images/adventure/heroes/${picture}.webp`, import.meta.url)), picture);
   }
-  // She changes in the flash: not while she lies there, and before the one picture that shows with reduced motion, at 0.6.
-  assert.deepEqual([risenAt(0), risenAt(0.35), risenAt(0.55), risenAt(1)], [0, 0, 1, 1]);
   everyRound(2, (before, scenes) => {
     const from = scenes.findIndex(({ type }) => type === 'revive');
     scenes.forEach(({ now }, i) => assert.equal(now.risen, before.hero.risen || (from >= 0 && i >= from)));
@@ -111,8 +108,8 @@ test('Hearts only change in a scene that shows it', () => {
     for (const { type, side, n, now } of scenes) {
       const change = [now.mine - mine, now.theirs - theirs];
       if (type === 'hit' || type === 'hurt') assert.deepEqual(change, side === 'hero' ? [-n, 0] : [0, -n]);
-      else if (type === 'leech' || type === 'revive') assert.deepEqual(change, [n, 0]);
-      else if (type === 'gain') assert.deepEqual(change, [0, n]);
+      else if (type === 'revive') assert.deepEqual(change, [n, 0]);
+      else if (type === 'gain') assert.deepEqual(change, side === 'hero' ? [n, 0] : [0, n]);
       else assert.deepEqual(change, [0, 0], type);
       [mine, theirs] = [now.mine, now.theirs];
     }
@@ -138,50 +135,49 @@ test('every ability is seen in a fight, and is named on the scene it happens in'
   assert.deepEqual([...seen].filter((id) => ABILITY_IDS.includes(id)).sort(), [...ABILITY_IDS].sort());
 });
 
-test('every ability has a name, a sign, a look and an effect of its own', () => {
+test('every ability has a name, a sign and a look of its own', () => {
   for (const id of ABILITY_IDS) assert.ok(nameOf(id) && ICONS[id] && LOOKS[id], id);
-  assert.deepEqual([...EFFECT_IDS].sort(), [...ABILITY_IDS].sort());
   assert.equal(new Set(ABILITY_IDS.map((id) => LOOKS[id].color)).size, ABILITY_IDS.length - 1, 'only ambush and first strike share a colour');
   assert.equal(new Set(ABILITY_IDS.map((id) => ICONS[id])).size, ABILITY_IDS.length);
   assert.equal(new Set(ABILITY_IDS.map(nameOf)).size, ABILITY_IDS.length);
 });
 
-test('a round takes 4 to 6 seconds at 1x, so that it can be read, and hardly ever more than 13', () => {
+test('a round has a few seconds of rolling, and a few until the next one', () => {
   const lengths = [];
-  everyRound(20, (_, scenes) => lengths.push(scenes.reduce((sum, { ms }) => sum + ms, 0)));
+  everyRound(20, (before, scenes) => {
+    // Until something happens to the last Hearts.
+    if (before.hero.hearts > 1) lengths.push(scenes.reduce((sum, { ms }) => sum + ms, 0));
+    for (const scene of scenes) assert.ok(scene.ms >= 400 && scene.ms <= 5500, `${scene.type} ${scene.ms}`);
+  });
   lengths.sort((a, b) => a - b);
   const mean = lengths.reduce((sum, ms) => sum + ms, 0) / lengths.length;
-  assert.ok(mean > 4000 && mean < 6000, `${Math.round(mean)} ms on average`);
-  assert.ok(lengths[Math.floor(lengths.length * 0.99)] < 13000, `${lengths[Math.floor(lengths.length * 0.99)]} ms for the slowest 1%`);
+  assert.ok(mean > 5500 && mean < 8500, `${Math.round(mean)} ms on average`);
+  assert.ok(lengths[Math.floor(lengths.length * 0.99)] < 21000, `${lengths[Math.floor(lengths.length * 0.99)]} ms for the slowest 1%`);
+});
+
+test('with your last Heart the roll takes much longer, and longest when both have one left', () => {
+  assert.deepEqual([dramaOf(5, 5), dramaOf(2, 1), dramaOf(1, 3), dramaOf(1, 1)], [0, 0, 1, 2]);
+  const long = DRAMA.map(({ spin, land }) => spin + land);
+  assert.ok(long[1] > long[0] * 1.8 && long[2] > long[1] * 1.4 && long[2] < 11000, long.join());
+  everyRound(6, (before, scenes) => {
+    const spin = scenes.find(({ type, roll }) => type === 'spin' && !roll.label);
+    if (!spin) return;
+    // White Lightning or the wind can have cost a Heart before the blow.
+    assert.equal(spin.ms, DRAMA[dramaOf(spin.now.mine, spin.now.theirs)].spin);
+  });
 });
 
 test('what only a hero can do is seen too, and has a sign of its own', () => {
   const seen = new Set();
-  everyRound(30, (_, scenes) => { for (const { type, why } of scenes) seen.add(type === 'dice' || type === 'hurt' ? why : type); });
-  for (const type of ['leech', 'gale', 'shell', 'revive', 'stand']) assert.ok(seen.has(type), type);
+  everyRound(30, (_, scenes) => { for (const { type, why } of scenes) seen.add(['check', 'hurt', 'gain', 'spin'].includes(type) ? why : type); });
+  for (const type of ['leech', 'gale', 'lightning', 'shell', 'revive', 'stand']) assert.ok(seen.has(type), type);
   const all = Object.values(PASSIVES).flat().map(({ does }) => does).filter(Boolean);
   for (const id of all) assert.ok(HERO_ICONS[id] && HERO_LOOKS[id], id);
   assert.equal(new Set(all.map((id) => HERO_ICONS[id])).size, all.length);
 });
 
-test('effects and poses can be stopped at any instant, and are sums that make sense', () => {
-  const [from, to] = [{ x: 1000, y: 700, w: 300, h: 480 }, { x: 360, y: 700, w: 340, h: 520 }];
-  for (const id of [...EFFECT_IDS, ...Object.keys(HERO_EFFECTS)]) {
-    let drawn = 0;
-    const check = (thing) => { for (const [key, value] of Object.entries(thing)) if (typeof value === 'number') assert.ok(Number.isFinite(value), `${id} ${key}`); };
-    const tools = { spot: (it) => { drawn += 1; check(it); assert.ok(it.color.every(Number.isFinite), id); }, things: (list) => list.forEach((it) => { drawn += 1; check(it); assert.ok((it.tone ?? []).every(Number.isFinite), id); }), item: String, kit: String };
-    for (let p = 0; p <= 1; p += 0.05) (EFFECTS[id] ?? HERO_EFFECTS[id])(tools, { p, from, to, time: p * 7, hits: true });
-    assert.ok(drawn > 20, id);
-  }
-  everyRound(2, (_, scenes) => {
-    for (const scene of scenes) {
-      for (const at of [0, scene.ms / 3, scene.ms]) {
-        const { hero, enemy } = posesOf(scene, at);
-        for (const pose of [hero, enemy]) for (const key of ['go', 'back', 'lean', 'roll', 'hit', 'dark', 'gone', 'under']) assert.ok(Number.isFinite(pose[key]), `${scene.type} ${key}`);
-        assert.ok(gloomOf(scene, at) >= 0 && gloomOf(scene, at) <= 1);
-      }
-      // A verdict ends in the blow: whoever won is all the way in when it is over.
-      if (scene.type === 'verdict') assert.ok(posesOf(scene, scene.ms)[scene.roll.winner].go > 0.6);
-    }
-  });
+test('whoever is hurt flashes red, and then stands there as before', () => {
+  assert.equal(flash(0), 0);
+  assert.ok(flash(190) > 0.8 && flash(570) > 0.5);
+  for (const at of [-5, 380, 760, 761, 5000]) assert.ok(flash(at) < 0.01, `${at}`);
 });

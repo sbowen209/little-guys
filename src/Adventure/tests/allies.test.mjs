@@ -12,12 +12,14 @@ import { ALLIES, ALLY_IDS, POTIONS, POTION_IDS } from '../data/allies.js';
 import { mimicOn } from '../data/badges.js';
 import { BREAK, FISH, LURE, ROD } from '../data/fish.js';
 import { ITEMS } from '../data/items.js';
-import { isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
+import { during, isCycleOver, keptFor, newBook, nextCycle, record, standing } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { biteOf, castLine, hook, pairUp } from '../rules/fishing.js';
-import { act, choices, newRun, offerAllies } from '../rules/run.js';
-import { question, story } from '../ui/words.js';
-import { script } from './script.mjs';
+import { act, beginRun, choices, newRun } from '../rules/run.js';
+import { mendBook, mendRun } from '../save/mend.js';
+import { showFor } from '../ui/moments.js';
+import { question } from '../ui/words.js';
+import { read, script } from './script.mjs';
 
 const step = (run, choice, ...dice) => { const roll = script(...dice); const next = act(run, choice, roll); roll.done(); return next; };
 /** In a zone with this ally, as nobody in particular. */
@@ -46,11 +48,45 @@ test('the fish, the rod and the Mimic have the numbers of the sheet', () => {
   assert.deepEqual([ability.id, drop], ['none', null]);
 });
 
-test('three come to the clearing, and one goes along, or nobody', () => {
-  const run = offerAllies({ ...newRun('gil'), hero: 'nobody' }, script([10, 1], [9, 1], [8, 8]));
-  assert.deepEqual(choices(run), ['belle', 'cherry', 'joyce', 'leave']);
-  assert.deepEqual([step(run, 'leave').run.ally, choices(step(run, 'leave').run)], [null, ['advance']]);
-  assert.deepEqual([step(run, 'belle').run.ally, step(run, 'belle').run.milk], ['belle', 1]);
+/** A climb that is about to begin, for somebody without passives. */
+const fresh = (helpers) => ({ ...newRun('gil', 1, { helpers }), hero: 'nobody' });
+
+test('chance decides who supports you, before anything else, and nobody does it twice in a cycle', () => {
+  const run = fresh(ALLY_IDS);
+  assert.deepEqual(choices(run), ['support']);
+  const { run: after, beats } = step(run, 'support', [10, 1]);
+  assert.deepEqual([after.ally, after.milk, after.helpers, choices(after), beats], ['belle', 1, null, ['advance'], [{ type: 'support', who: ALLY_IDS, pick: 0 }]]);
+  // Nobody rolls that again.
+  assert.equal(after.undo, null);
+  // The book knows who it was the moment it is decided, so the next hero gets one of the others. A new cycle begins with all ten.
+  let book = newBook();
+  assert.equal(keptFor(book, 'gil').helpers.length, 10);
+  const roll = diceFrom(seeded(9));
+  const had = [];
+  for (const id of Object.keys(book.heroes)) {
+    const begun = beginRun(id, 5, keptFor(book, id), roll);
+    assert.deepEqual([begun.helpers.length, begun.helpers.some((ally) => had.includes(ally))], [10 - had.length, false]);
+    const { run: climbs } = act(begun, 'support', roll);
+    book = during(book, climbs);
+    had.push(climbs.ally);
+    assert.deepEqual(Object.values(book.supported), had);
+    ({ book } = record(book, { ...climbs, end: 'home' }, roll));
+  }
+  assert.equal(new Set(had).size, 5);
+  assert.deepEqual(nextCycle(book).supported, {});
+});
+
+test('a climb that was asked for its ally when it was stored gets support by chance like everybody', () => {
+  const old = { ...JSON.parse(JSON.stringify(newRun('gil', 5))), ask: { kind: 'ally', times: 0, who: ['belle', 'cherry', 'joyce'] }, badges: {} };
+  delete old.helpers;
+  const run = mendRun(old);
+  assert.deepEqual([run.ask, choices(run), run.helpers.length], [null, ['support'], 10]);
+  // Whoever had said no then has nobody, and goes on.
+  const { helpers, ...alone } = { ...old, ask: null };
+  assert.deepEqual([helpers, choices(mendRun(alone))], [undefined, ['advance']]);
+  // And a book from before does not know who it was.
+  const { supported, ...book } = JSON.parse(JSON.stringify(newBook()));
+  assert.deepEqual([supported, mendBook(book).supported, mendBook({ ...book, supported: { gil: 'belle', dragon: 'belle', shiva: 'nobody' } }).supported], [{}, {}, { gil: 'belle' }]);
 });
 
 test('Belle: a bottle of milk, once, in the Woods, and only for who needs it', () => {
@@ -83,8 +119,10 @@ test('Akiza, Castalan and Averna: the first amount twice, and once what they kno
 });
 
 test('Jinney: one of five potions, and what each is good for', () => {
-  const run = { ...newRun('gil'), hero: 'nobody', ask: { kind: 'ally', who: ['jinney'] } };
-  POTION_IDS.forEach((id, i) => assert.equal(step(run, 'jinney', [5, i + 1]).run.potion, id));
+  POTION_IDS.forEach((id, i) => {
+    const { run, beats } = step(fresh(['jinney']), 'support', [1, 1], [5, i + 1]);
+    assert.deepEqual([run.potion, beats[1]], [id, { type: 'potion', who: POTION_IDS, pick: i }]);
+  });
   // Rage: before the first blow, for one fight.
   let { run: raging } = step(at('1B', 'jinney', { potion: 'rage' }), 'roll', [3, 1], [3, 3]);
   assert.deepEqual(choices(raging), ['attack', 'rage']);
@@ -144,7 +182,9 @@ test('the Explorer chooses the way, and Joyce tells it, each once', () => {
   assert.deepEqual(choices(step({ ...at('2A', 'explorer', { clear: 'clear' }), hero: 'shiva' }, 'guide').run), ['to_2B', 'to_2C', 'leave']);
   const { run: told, beats } = step(at('1A', 'joyce', { clear: 'clear' }), 'tell', [3, 2], [3, 3], [3, 1]);
   assert.deepEqual([told.bound, beats[0]], ['2B', { type: 'foresee', zone: '2B', dice: [3, 1] }]);
-  assert.match(story({ choice: 'tell', beats, before: at('1A', 'joyce') }).lines[0], /^Woods, level 2: first Treasure, then Fight\.$/);
+  const { page, moments } = showFor('tell', beats, at('1A', 'joyce', { clear: 'clear' }), told);
+  assert.equal(page, null);
+  assert.deepEqual([moments.at(-1).page.title, moments.at(-1).page.lines, moments.at(-1).page.tokens], ['Joyce knows', ['Level 2 - Deep Woods: first Treasure, then Fight.'], ['treasure', 'fight']]);
   let { run: next, beats: came } = step(told, 'advance');
   assert.deepEqual([next.zone, came[0].known, choices(next)], ['B', ['treasure', 'fight'], ['roll']]);
   ({ run: next, beats: came } = step(next, 'roll', [6, 1]));
@@ -222,8 +262,8 @@ test('whatever happens on the line has words, and no line is too long to read', 
     while (run.ask) {
       const choice = run.ask.kind === 'catch' ? 'cast' : `fish_${i % 8}`;
       const { run: next, beats } = act(run, choice, roll);
-      const last = { choice, beats, before: run };
-      for (const line of [...story(last).lines, ...(next.ask ? question(next, last).lines : [])]) { assert.match(line, /^[A-Z0-9].*[.!?]$/); assert.doesNotMatch(line, /undefined|NaN/); assert.ok(line.length < 170, line); said.add(line.replace(/\d+/g, '#')); }
+      const { moments, page } = showFor(choice, beats, run, next);
+      for (const line of [...read(moments).filter((one) => /[.!?]$/.test(one)), ...(next.ask ? [...question(next, page).lines, ...question(next, page).just] : [])]) { assert.match(line, /^[A-Z0-9].*[.!?]$/); assert.doesNotMatch(line, /undefined|NaN/); assert.ok(line.length < 170, line); said.add(line.replace(/\d+/g, '#')); }
       run = next;
     }
   }
