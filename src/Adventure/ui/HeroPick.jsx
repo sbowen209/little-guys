@@ -43,7 +43,7 @@ export default function HeroPick({ book, picked, setPicked, onPick, onDifficulty
     <div className="pk-page">
       <header>
         {onBack && <Round icon="back" label="Menu" onClick={onBack} />}
-        <Carved as="h1" size={isNarrow ? 58 : isLow ? 34 : 92}>The Swamp</Carved>
+        <Carved as="h1" size={isNarrow ? 58 : isLow ? 34 : width < 1320 ? 68 : 92}>The Swamp</Carved>
         <div className="pk-cycle"><Sound sound={sound} /><Round icon="book" label="The record book" onClick={() => onShow('records')} />{isNarrow || isLow ? <Round icon="bag" label="All cycles, and what each hero brought home" onClick={() => onShow('cycle')} /> : <Plaque size={19} color="brown" onClick={() => onShow('cycle')}>Cycles and loot</Plaque>}<span>Cycle {book.cycle}<small>{left} left to climb</small></span></div>
       </header>
       <div role="radiogroup" aria-label="Who climbs?">
