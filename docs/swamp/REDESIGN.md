@@ -23,6 +23,8 @@ Test every screen against that. Well-designed pieces on the screen are welcome, 
    Now: a die or a coin falls, and lies there for half a second. Afterwards a line says what came of it, but not what was rolled, or what was needed.
 5. **Show the options.** The example: Jinney is your support. You should see which potions there are, and which one you got at random.
    Now: you are only told the one you got.
+14. **A hero's passive says clearly that it goes off, and what comes of it.** The example: Gil walks into a new zone and gets his 1 in 4 roll for a flower to bloom. "As a player, I couldn't really follow what was happening." The same for the other heroes, "things like that".
+    Now: a die with four sides falls beside him as he arrives. Nothing says that it is his Cultivation, or what he needs. If it misses, there is no word about it at all. If it hits, "A flower opens where you stand", and a Treasure lies there without a word that it came from the flower.
 
 ## Less show
 
