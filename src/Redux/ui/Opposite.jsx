@@ -1,5 +1,6 @@
 /** What stands in the centre of the enemy's grid when it is nobody to fight, and what is said about it. */
 import { useState } from 'react';
+import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { shownAs } from '../../SquadBattler/ui/poses.js';
 import { assetUrl } from '../../utils/assets.js';
 import { Found } from '../../Adventure/ui/Show.jsx';
@@ -15,8 +16,8 @@ import { amount, linesOf, nameOf, pct } from './words.js';
 
 /** In arena units, how tall each of them is drawn. */
 const TALL = { campfire: 215, tent: 168, event: 215, sentinel: 300, trader: 310, whirlpool: 250, chest: 210, plant: 190 };
-/** A support of size 1. Upright there is less room, and they all get smaller alike. */
-const SUPPORT = { wide: 258, tall: 190 };
+/** A support of size 1 is as tall as Shiva in the middle of your front, on any screen (the owner: they were a bit too tall next to the heroes). 158 is a unit of size 1, see FightUnit.jsx. */
+const asShiva = (arena) => { const { scale, tallest } = arena.centre(0, 8); return Math.min(158 * unitDef('shiva').size, tallest / scale); };
 
 function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
   const { x, y, scale } = amidThem(arena);
@@ -27,7 +28,7 @@ function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
 
 export function Opposite({ arena, run, step, isDone }) {
   const { phase, here, support } = run;
-  if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={SUPPORT[arena.tall ? 'tall' : 'wide'] * SUPPORTS[support].size} className={`is-support ${SUPPORTS[support].looks === 'right' ? 'is-mirrored' : ''}`} />;
+  if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={asShiva(arena) * SUPPORTS[support].size} className={`is-support ${SUPPORTS[support].looks === 'right' ? 'is-mirrored' : ''}`} />;
   if (!here || step === 'path') return null;
   if (phase === 'rest') return <><Stands arena={arena} src={thing('tent')} tall={TALL.tent} side={18} lift={92} /><Stands arena={arena} src={thing('campfire')} tall={TALL.campfire} side={-46} className="is-fire" /></>;
   if (here.kind === 'treasure' && here.stage !== 'waits') return <><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_base.webp')} tall={TALL.chest} className="is-chest is-mirrored is-open" /><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_lid.webp')} tall={TALL.chest} className="is-chest is-mirrored is-lid" /></>;

@@ -7,6 +7,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 
 ## What the owner decided (29 December 2026)
 - **Only Shiva and Garou** are in this build, at **their Swamp level** (5 for both). The other three heroes are shown as not ready, and take no pets.
+- **The five are Marinska, Garou, Renekton, Shiva and Remielle**, in that order. Remielle takes the place of Virgil (30 December 2026).
 - **All 11 farm pets** of the Squad Battler can join, at their levels there. Some can stay at home.
 - **A pet that falls, or gets lost in the woods,** is gone for that run and back in the next cycle.
 - **Shiva's two comebacks count once each per run.** She stays red until the run ends.
@@ -44,7 +45,7 @@ Both are in the Swamp that is online too.
 
 ## Where it stands (29 December 2026)
 Built: the camp, the armies, the biome screen, zones 1 to 6 with both Rests, all fights, plants, events, treasure, the merchant, fishing, taming, and the end of a run and of a cycle. After zone 6 the beta ends and everything goes home.
-Not built, on purpose: levels 3 and 4, the Temple, Virgil, Renekton and Marinska, and what a hero can put together from what they find.
+Not built, on purpose: levels 3 and 4, the Temple, Remielle, Renekton and Marinska, and what a hero can put together from what they find.
 
 **Mine, and not confirmed**: every stat of the swamp creatures (`src/Redux/data/creatures.js`), the numbers under "Only in the Redux" in `src/SquadBattler/rules/tuning.js`, and what a won fight gives.
 

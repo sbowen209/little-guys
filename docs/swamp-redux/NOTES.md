@@ -2,6 +2,15 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 30 December 2026: the home screen, and the supports once more
+
+> i think in general the supports are a bit too tall in comparison to the heroes. also the home screen needs to be fixed so the units are the same height. replace Gil with Remielle. order Marin, Garou, Renek, Shiva, Rem
+
+**What came of it**
+- **Supports** are measured by Shiva now, on every screen: Lady Castalan is as tall as she is, the others a bit less, Averna a bit more, and Cherry is still the smallest. **The numbers are mine** (`size` in `src/Redux/data/things.js`). The merchant and the Friendly Sentinel are as they were.
+- **The home screen**: Marinska, Garou, Renekton, Shiva and Remielle, all equally tall. Those who are not ready were drawn smaller, and wide pictures were squeezed into a column.
+- **Remielle takes the place of Virgil** in the Redux (`src/Redux/data/heroes.js`). She is not ready yet, like Marinska and Renekton: no role, no card and no level has been decided. The Swamp that is online still has Gil.
+
 ## 29 December 2026, late: the balance notes
 
 A file with notes about the beta, and what the owner added while they were being built.

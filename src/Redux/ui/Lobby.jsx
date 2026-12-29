@@ -39,12 +39,12 @@ export default function Lobby({ book, onBegin, onPardon, onStartOver, onBack }) 
         {tab === 'heroes' && (
           <ul className="rx-heroes">
             {HERO_IDS.map((id) => {
-              const { name, art, ready } = HEROES[id];
+              const { name, art, ready, wings } = HEROES[id];
               const isOut = book.out.includes(id);
               const now = book.heroes[id];
               return (
                 <li key={id} className={!ready ? 'is-later' : isOut ? 'is-out' : ''}>
-                  <img src={picture(art)} alt="" draggable="false" />
+                  <img src={picture(art)} alt="" draggable="false" style={{ '--wings': wings }} />
                   <b>{name}</b>
                   <small>{ready ? `Level ${now.level}, ${now.exp} of ${LEVEL_COST} EXP` : 'Not ready yet'}</small>
                   {isOut && <><em>Sits this cycle out</em><Plaque size={16} onClick={() => onPardon(id)}>Goes after all</Plaque></>}
