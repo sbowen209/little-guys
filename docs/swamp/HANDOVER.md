@@ -4,19 +4,16 @@ Written 29 December 2026, after the bug hunt and the check against the friend's 
 brief and its limits still hold (section 1). `PLAN.md`, "How it looks", explains the code.
 
 ## Done, committed and pushed on `feat/swamp`
-All eight steps of `PLAN.md`, except going live. The bug hunt. The sheet, line by line: `SHEET-CHECK.md`. Sound, arrivals, reduced motion, tablets. 195 tests pass.
+All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHECK.md`. Sound, arrivals, reduced motion, tablets. 195 tests pass.
 
-## Going live waits for the owner
-Everything about it is in `PLAN.md`, "Going live". The friend's art is no longer a reason to wait: the owner said on 29 December 2026 that they are fine with it on a public page. The bug hunt is done. What is left:
-- **The owner's own yes.** Do not do it without that.
-- **What the page should have in it**: the Swamp only, or all five games.
-- What to do with pictures that look like official art from other games (Venusaur, Vileplume). Not answered.
-
-The build that was tried is from before the bug hunt, so make and try a new one.
+## It is live
+**https://sbowen209.github.io/little-guys/swamp/**, since 29 December 2026, after the owner's yes. The Swamp alone, without the other games. How to put a new version online: `PLAN.md`, "Live since 29 December 2026". Only when the owner asks.
+`feat/swamp` is not merged into `main`, and that has not been asked for.
 
 ## What is open
 - **Answers from the friend**: 14 questions in `SHEET-CHECK.md`, and the ones about fishing and allies under them. Then the nine in `PLAN.md`. Most are one line to change.
 - **White Lightning** does nothing until question 1 is answered.
+- **Pictures that look like official art** from other games (Venusaur, Vileplume) are on the live page. The owner has not said anything about those.
 - **Nobody has heard the sound.** It was measured, not listened to. All voices are in `VOICES` in `ui/sound.js`, each with its own loudness.
 - **A real phone**: everything was seen in the built-in browser only, at phone and tablet sizes.
 - **The pictures of the eight fish** are stand-ins, in his colours. His own are inside the spreadsheet, and need his yes.

@@ -1,6 +1,6 @@
 # The new Swamp: plan
 
-Written 28 December 2026, brought up to date on 29 December. **All eight steps are built, on branch `feat/swamp`, except going live.** Nothing marked "my guess" is confirmed.
+Written 28 December 2026, brought up to date on 29 December. **All eight steps are built, on branch `feat/swamp`, and it is live.** Nothing marked "my guess" is confirmed.
 
 The owner's brief: scrap the current Adventure draft and redo it. Follow the mechanics of Little Guys 4.0. Stay close to what
 the owner's friend built on Roll20, keep its feel, and improve on it a lot.
@@ -68,7 +68,7 @@ Each step ended with something the owner can open and try.
 6. **Done, as guesses: the 27 special badges.** One lies on every level. The Sphinx came with them, and the Mimic, which is the sheet's.
 7. **Done, after the sheet: allies and fishing.** Three of his ten allies offer to come along, and one does. The fishing hole has his eight fish. The first version was a guess: his tabs Allies and Fishing had been missed.
 8. **Done: difficulty, the record book, the menu.** You choose any difficulty that is open beside Climb, and reaching the temple at the highest one opens the next. The record book is on the front page.
-   The Adventure card opens the new Swamp, and the old draft is gone. **Not done: going live.** See below.
+   The Adventure card opens the new Swamp, and the old draft is gone. It is live, see below.
 
 **Later, not in this plan**: Plains and Coast (same engine, new tables and maps), the farm, sigils, upgrades, the stock game. Loot for those is
 collected and kept from the start.
@@ -88,15 +88,17 @@ collected and kept from the start.
   A run is stored the moment you roll, so a refresh does not undo a bad roll.
 - **Pictures** are made by the four scripts in `src/Adventure/tools` (`small_art`, `world_art`, `kit_art`, `cave_art`) from the full-size art on the owner's computer. `sharp`, which racing uses, is blocked by Windows there.
 
-## Going live: ready, and waiting for the owner
+## Live since 29 December 2026
 
-It gets a folder of its own, `swamp/`, on the `gh-pages` branch, next to the Squad Battler's. On 29 December the build for it was made and tried on the owner's computer, up to the first zone: it works, and no file is missing.
-**It was not published**, for these reasons:
-- The owner has not said yes to it yet. The friend is fine with their art being public (question 9), but some pictures look like official art from other games.
-- The build has all five games in it, so `swamp/` would hold a second copy of the Squad Battler, and that one writes to the same shared save as the live one. Leave it out of that build, or keep both up to date.
+**https://sbowen209.github.io/little-guys/swamp/**, after the owner's yes. It is the `swamp/` folder of the `gh-pages` branch, and holds the Swamp alone: no menu, none of the other games, no database. So nothing on that page can reach the shared save of the Squad Battler.
+Its page is `swamp.html` with `src/swamp.jsx`, built by `vite.swamp.config.js`. Everybody's save is on their own device.
 
-How, once the owner says yes: "Publishing" in `docs/squad-battler-prototype/DECISIONS.md`, with `swamp` in place of `squad-battler`. In Git Bash: `MSYS_NO_PATHCONV=1 npx vite build --base=/little-guys/swamp/`, check out
-`gh-pages` in a separate worktree with `core.autocrlf=false`, add only that folder, and check that no other file there changes. Never `npm run deploy`.
+**A new version** (only when the owner asks), in Git Bash, from a commit that is pushed:
+1. `npx vite build --config vite.swamp.config.js` makes `dist/swamp`. Try it: the `swamp-built` server in `.claude/launch.json`. `ship.sh` empties `dist`, so build after it.
+2. Check out `origin/gh-pages` in a separate worktree with `core.autocrlf=false`, replace only the folder `swamp`, and commit.
+3. Check that no file outside `swamp/` changed, and push that commit to `gh-pages`, never with force. Then look at the live page.
+
+Never `npm run deploy`: it replaces the whole site.
 
 ## What was chosen, not confirmed
 

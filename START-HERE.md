@@ -1,6 +1,6 @@
 # START HERE: the Swamp, big pass
 
-> **All of this is done, except going live.** Where it stands and what comes next: `docs/swamp/HANDOVER.md`. Read that first. The limits in section 1 below still hold.
+> **All of this is done, and it is live.** Where it stands and what comes next: `docs/swamp/HANDOVER.md`. Read that first. The limits in section 1 below still hold.
 
 Written 29 December 2026 for a Claude session that knows nothing about this project yet. Everything you need is in this folder.
 
@@ -260,7 +260,7 @@ The full list is in `PLAN.md` under "Questions for the owner and their friend". 
 | What a level costs in EXP | Choose a simple rising table in one file in `data`, and mark it as a guess |
 | One shared save, or one each | Keep it on the device, behind `save/`, so it can be swapped. A shared save needs the database, which stays untouched |
 | Rules that can be read two ways | The reading in `PLAN.md`, "How step 1 reads the sheet" |
-| Whether the friend is fine with the art being public | Answered on 29 December 2026: yes. Not a yes to going live |
+| Whether the friend is fine with the art being public | Answered on 29 December 2026: yes. The owner's yes to going live came the same day |
 
 ---
 

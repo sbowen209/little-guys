@@ -1,6 +1,6 @@
 # Good morning: the Swamp, what happened tonight
 
-**Answered on 29 December 2026:** your friend is fine with their art on a public page. That is not yet a yes to going live: see "Not live yet" below.
+**Answered on 29 December 2026:** your friend is fine with their art on a public page. It went live the same day, after your yes: see "It is live" below.
 
 **Still a question for you:** some of the pictures look like official art from other games (Venusaur as the Veggiesaur, Vileplume as the Corpse Flower). Those are not your friend's to give away. Should they stay?
 
@@ -8,7 +8,7 @@ Sixteen more came in on 29 December, from the Roll20 pages: nine of the ten alli
 
 ## Where I am now
 
-Everything in the brief is built, and the bug hunt is done, and the friend's sheet is checked line by line. Only going live is left, and that waits for you: see "Not live yet" below.
+Everything in the brief is built, and the bug hunt is done, and the friend's sheet is checked line by line. It is live too: see "It is live" below.
 
 ## The bug hunt and the sheet, 29 December
 
@@ -68,15 +68,13 @@ What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.m
 - **The menu.** The Adventure card opens the new Swamp. The old draft is out, in one commit of its own, so it can be brought back.
 - **The other games** were tested again: all 82 tests of racing pass. In the Squad Battler the same six fail as before this work began, and nothing new. I opened all of them once after the old draft went.
 
-## Not live yet
+## It is live
 
-The build for the live page is tested and works. I did not put it online, because these are yours to decide:
-1. **Is your friend fine with their art on a public page?** Answered on 29 December 2026: yes. Only the pictures that look like official art are still open, see the top.
-2. **What should the page have in it?** The build has all five games in it. A second Squad Battler online would write to the same shared save as the one you already have there. My advice: leave the others out, or link to the live one.
-3. The bug hunt is done, so that no longer stands in the way.
-4. **Your own yes.** Nobody has given it yet.
-
-How to do it is in `PLAN.md`, "Going live".
+**https://sbowen209.github.io/little-guys/swamp/**, since 29 December 2026, after your yes. Send that link to your friend.
+- **It holds the Swamp alone.** The other four games are not in it, so it cannot touch the save you two share in the Squad Battler. That was my choice: all five would be one step more.
+- **Everybody has their own save**, on their own phone or computer.
+- The front page of the site and the Squad Battler are exactly as they were. Neither has a link to the Swamp.
+- The pictures that look like official art are on it, see the top.
 
 ## Choices I made for you
 
