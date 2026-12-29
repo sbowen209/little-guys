@@ -187,7 +187,8 @@ export function pickSpots(width, height) {
   const { x, scale } = restToPick(width, height);
   const origin = onBoard('start', [0, 0]);
   const [x0, x1] = [Math.max(0, x - width / 2 / scale - origin.x), Math.min(ZONE.w, x + width / 2 / scale - origin.x)];
-  const isNarrow = x1 - x0 < 480;
+  // All five side by side need this much.
+  const isNarrow = x1 - x0 < 570;
   const middle = origin.x + (x0 + x1) / 2;
   const ids = ['marinska', 'crocagator', 'gil', 'tornado_werewolf', 'shiva'];
   const rows = isNarrow ? [[-96, 236], [96, 236], [0, 218], [-56, 322], [56, 322]] : [[-232, 292], [-122, 252], [0, 232], [122, 252], [226, 292]];

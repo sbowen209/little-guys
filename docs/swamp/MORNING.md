@@ -1,10 +1,10 @@
 # The Swamp: where it stands, for you
 
-**The redesign is built.** Your friend's list, screen by screen, and your own notes. It is on the branch `feat/swamp` and **not online yet**: the page your friend has still plays the old way. It goes online when you say so.
+**The redesign is built, and it is online** since 29 December 2026, after your yes: https://sbowen209.github.io/little-guys/swamp/. Your friend's list, screen by screen, and your own notes. Your friend has the same link as before. A climb they had begun goes on where it was.
 
 ## What to look at first
 
-`npm run dev`, then http://localhost:5173/little-guys/ and the Adventure card. Choose somebody and press Climb.
+Open the link above. Choose somebody and press Climb.
 1. **The light.** Chance decides who supports you: a light goes along ten pictures and stays on one. Everything that happens by chance now looks like that.
 2. **The whole map.** Every zone, every affix, and three small enemies in each. Press a zone to read what it can have in store. Is everything there that you need to decide?
 3. **Embark.** The light goes along the zones, you walk there, and the camera goes in. Then the three giant tokens.
@@ -38,13 +38,12 @@ The full list is in `REDESIGN.md`, part 8. The ones you may notice:
 4. Shiva goes home while another zone on that level is still open: does she keep everything, as now?
 5. Three about the affixes: is green the same for Treasure? What should the three Full Zone ones do? Does a red one count for a fight that an Explore finds? What it does meanwhile: `PLAN.md`, "The special badges".
 6. Some pictures look like official art from other games (Venusaur as the Veggiesaur, Vileplume as the Corpse Flower). They are not your friend's to give away. Should they stay?
-7. **May the new version go online?**
 
 And with your friend: `ROLL20-DIFFERENCES.md`, and the questions in `SHEET-CHECK.md`.
 
 ## Built after your answers, before the redesign
 
-Not online yet either. White Lightning, the new XP costs, Catastrophe takes the haul, and Shiva goes home with nothing if she won no fight on a level and has no zone left there. She is warned when she enters the last one.
+Online as well. White Lightning, the new XP costs, Catastrophe takes the haul, and Shiva goes home with nothing if she won no fight on a level and has no zone left there. She is warned when she enters the last one.
 An affix takes the place of the roll of its colour, and does nothing when you walk in. Shiva is red once her second life is used, until that climb is over.
 
 ## The bug hunt and the sheet, 29 December

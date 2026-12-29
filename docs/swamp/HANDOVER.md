@@ -4,16 +4,16 @@ Written 29 December 2026, brought up to date the same day after the redesign. Re
 brief and its limits still hold (section 1), but how it looks is decided by `REDESIGN.md` now. `PLAN.md`, "How it looks", explains the code.
 
 ## Done, committed and pushed on `feat/swamp`
-All eight steps of `PLAN.md`, the bug hunt, the sheet line by line (`SHEET-CHECK.md`), the owner's answers (`REDESIGN.md`, part 5), and **the redesign**: every point of the friend's list and of the owner's notes. 221 tests pass.
+All eight steps of `PLAN.md`, the bug hunt, the sheet line by line (`SHEET-CHECK.md`), the owner's answers (`REDESIGN.md`, part 5), and **the redesign**: every point of the friend's list and of the owner's notes. 222 tests pass.
 Every screen was looked at at 1440x900, 390x844 and 844x390, also with reduced motion, and the bot has played at all three.
 
 ## It is live
 **https://sbowen209.github.io/little-guys/swamp/**, since 29 December 2026, after the owner's yes. The Swamp alone, without the other games. How to put a new version online: `PLAN.md`, "Live since 29 December 2026". Only when the owner asks.
-**Nothing built after the first version is on that page yet**: not the redesign, nor the new rules before it. It waits for the owner's yes.
+**The redesign is on it** since the evening of the same day, again after the owner's yes, with everything on this branch up to then. Climbs and books that were stored with the first version go on.
 `feat/swamp` is not merged into `main`, and that has not been asked for.
 
 ## What is open
-- **The owner's yes** to put it online, and their questions in `MORNING.md`. The answers that are built meanwhile are in `REDESIGN.md`, part 7.
+- **The owner's answers** to the questions in `MORNING.md`. The answers that are built meanwhile are in `REDESIGN.md`, part 7.
 - **The friend has not seen the redesign.** It follows their list, and what was read into it is in `REDESIGN.md`, part 8.
 - **Answers from the friend**: the questions in `SHEET-CHECK.md`, and the ones about fishing under them. Most are one line to change.
 - **`ROLL20-DIFFERENCES.md`** is for the owner to go through with the friend. Change no Hearts before they have.

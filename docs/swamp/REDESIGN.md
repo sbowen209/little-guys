@@ -1,6 +1,6 @@
 # The redesign of the Swamp
 
-Written 29 December 2026. **It is built, on branch `feat/swamp`, since the same day. Not online yet.** The friend gave a list of how everything should go, screen by screen, and the owner asked for it to be built. Before that the owner had given notes of their own. Both are here, and part 8 says how each of them came out.
+Written 29 December 2026. **It is built, on branch `feat/swamp`, and online since the same day.** The friend gave a list of how everything should go, screen by screen, and the owner asked for it to be built. Before that the owner had given notes of their own. Both are here, and part 8 says how each of them came out.
 Where this differs from `PLAN.md`, `START-HERE.md` or `MORNING.md`, this goes first. The rules and numbers of the sheet stay as they are, unless it says so here.
 
 1. The main point
@@ -153,6 +153,7 @@ Every point of parts 3 and 4 is built. What is **mine** and nobody has confirmed
 - The three enemies are there until a zone is clear. After that lies there whoever you beat, with a red X.
 - What a zone can have in store says what each find **does**, not only its name. The temple says nothing.
 - "Look at the whole map" is still there while you are in a zone.
+- On a phone held upright the map begins right below your name and Hearts, and the line with your level is not there while you see all of it: your hero stands on it.
 
 **Finds**
 - A Treasure from Gil's flower, a trader, a trove, a windfall or a Mimic comes out of the chest as well. Several Treasures at once lie in it together.

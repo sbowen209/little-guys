@@ -119,11 +119,11 @@ test('in a zone your hero stands where nothing covers him, and most of the zone 
 });
 
 test('all five heroes stand on the screen when you choose', () => {
-  for (const [width, height] of SCREENS) {
+  for (const [width, height] of [...SCREENS, [540, 720], [578, 770], [600, 800], [673, 841], [800, 900]]) {
     for (const [id, at] of Object.entries(pickSpots(width, height))) {
       for (const spot of [at, at.front]) {
         const { x, y, scale } = onScreen(spot, width, height, restToPick(width, height));
-        assert.ok(x > 10 && x < width - 10 && y - at.h * scale > 0 && y < height, `${id} at ${width}x${height}: ${x} ${y}`);
+        assert.ok(x > at.h * scale * 0.25 && x < width - at.h * scale * 0.25 && y - at.h * scale > 0 && y < height, `${id} at ${width}x${height}: ${x} ${y}`);
       }
     }
   }

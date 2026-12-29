@@ -1,6 +1,6 @@
 # The new Swamp: plan
 
-Written 28 December 2026, brought up to date on 29 December. **All eight steps are built, on branch `feat/swamp`, and a first version is live.** The redesign after the friend's list is built as well, and not online yet: `REDESIGN.md`. Nothing marked "my guess" is confirmed.
+Written 28 December 2026, brought up to date on 29 December. **All eight steps are built, on branch `feat/swamp`, and it is live.** So is the redesign after the friend's list: `REDESIGN.md`. Nothing marked "my guess" is confirmed.
 
 The owner's brief: scrap the current Adventure draft and redo it. Follow the mechanics of Little Guys 4.0. Stay close to what
 the owner's friend built on Roll20, keep its feel, and improve on it a lot.
