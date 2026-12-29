@@ -1,10 +1,18 @@
 /** Units standing on the field between fights: the same pictures, bars and badges as in one, in the same places. */
 import { memo } from 'react';
 import FightUnit, { UnitReadout } from '../../SquadBattler/ui/FightUnit.jsx';
+import { ACE_TEXT } from '../../SquadBattler/ui/describe.js';
 import { shownAs, wornBy } from '../../SquadBattler/ui/poses.js';
 
 const NONE = [];
-/** `held` is { id, dx, dy } for one that is being moved by hand, in arena units. `bare` leaves out the bars, for plants that are not there to be fought. */
+/** Over its head, in arena units. A unit of size 1 is as tall as this, if its cell has room for it (FightUnit.jsx). */
+const TALL = 158;
+function Ace({ arena, unit }) {
+  const { x, y, scale, tallest } = arena.unit(unit);
+  const { size = 1 } = shownAs(unit);
+  return <span className="rx-ace" title={`${ACE_TEXT}, and a level higher`} style={{ left: x, top: y + 30 - Math.min(TALL * size * scale, tallest) }}><i aria-hidden="true">♛</i>Ace</span>;
+}
+/** `held` is { id, dx, dy } for one that is being moved by hand, in arena units. `bare` leaves out the bars, for plants that are not there to be fought. An Ace says so over its head: a fight has a crown on its bar instead. */
 function Army({ arena, units, held = null, picks = null, bare = false }) {
   return (
     <>
@@ -17,6 +25,7 @@ function Army({ arena, units, held = null, picks = null, bare = false }) {
       </div>
       <div className="sq-layer sq-readouts">
         {!bare && units.filter((unit) => !unit.decoy).map((unit) => <div key={unit.uid} style={held?.id === unit.id ? { transform: `translate(${held.dx}px, ${held.dy}px)` } : undefined}><UnitReadout arena={arena} unit={unit} falling={false} guards={NONE} /></div>)}
+        {!bare && units.filter((unit) => unit.ace).map((unit) => <Ace key={unit.uid} arena={arena} unit={unit} />)}
       </div>
     </>
   );

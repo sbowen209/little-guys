@@ -37,10 +37,10 @@ function work({ from, runs }) {
       const level = 1 + (i % 2);
       for (const grade of ['easy', 'medium', 'hard']) {
         const { foes } = TEAMS[level][grade][roll(TEAMS[level][grade].length) - 1];
-        const fight = simulate({ teamA: army.map((one) => slotOf(one)), teamB: foes, seed: roll(2 ** 31), record: false });
+        const fight = simulate({ teamA: army.map((one) => slotOf(one)), teamB: foes, seed: roll(2 ** 31), record: false, swamp: true });
         const after = comeOut(army, fight.after);
         const sum = (of) => after.reduce((n, one) => n + of(one), 0);
-        add(table, `fight ${level} ${grade}`, { won: fight.winner === 0, health: sum(healthOf) / sum((one) => fullOf({ ...one, falls: 0 })), pets: after.filter((one) => !one.alive).length, rounds: fight.rounds });
+        add(table, `fight ${level} ${grade}`, { won: fight.winner === 0, health: sum(healthOf) / sum((one) => fullOf({ ...one, falls: 0, raised: [] })), pets: after.filter((one) => !one.alive).length, rounds: fight.rounds });
       }
     }
     let { book, run } = sendOff({ ...confirmArmies({ ...beginCycle(newBook(), roll), armies }) }, roll);

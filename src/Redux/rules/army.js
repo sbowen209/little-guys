@@ -3,7 +3,8 @@
  * @description Putting the armies together, before a cycle and in it. Pure: no React, no Math.random.
  *
  *   armies = { heroId: { cells: { cell: unitId }, locked } }     `locked` for a hero who sits this cycle out: its pets cannot go with anyone else
- *   member = { id, cell, level, hp, charge, status, falls, alive, captain, guest, warded, lost }     one of a run. `hp` is null while it is unhurt
+ *   member = { id, cell, level, hp, shield, charge, status, raised, falls, alive, captain, guest, warded, lost }     one of a run. `hp` is null while it is unhurt.
+ *            `raised` is all that raised its stats for good, in that order: [[status, share], ...], as simulate() has it
  */
 import { statsAt } from '../../SquadBattler/rules/levels.js';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
@@ -83,32 +84,55 @@ export const muster = (cells, hero, level) => Object.entries(cells).map(([cell, 
 }));
 /** Shiva has come back for the second time, and stays as she is. */
 const isRisen = ({ falls }) => falls >= 2;
-export const fullOf = (member) => { const { hp } = statsAt(unitDef(member.id), member.level); return isRisen(member) ? hp + Math.round(hp * T.RISEN) : hp; };
+const raisedOf = (member) => member.raised ?? (isRisen(member) ? [['risen', T.RISEN]] : []);
+/** Full health as its card has it, and with all that raised it. */
+export const firstOf = (member) => statsAt(unitDef(member.id), member.level).hp;
+export const fullOf = (member) => raisedOf(member).reduce((hp, [, share]) => hp + Math.round(hp * share), firstOf(member));
 export const healthOf = (member) => (member.alive ? member.hp ?? fullOf(member) : 0);
 
-/** Only what lasts goes along to the next fight: debuffs that nobody has to stand behind. Buffs do not (the owner). */
-const FLEETING = ['marked', 'taunt', 'honeycoat', 'slice', 'dice', 'cackled', 'arrowed', 'bribed'];
-const lasting = (status) => Object.fromEntries(Object.entries(status).filter(([key]) => isDebuff(key) && !FLEETING.includes(key)).map(([key, { amount, power }]) => [key, { amount, power: power ?? 1 }]));
+/**
+ * What does not go along to the next fight. Debuffs that somebody has to stand behind, and buffs that are over by themselves after a round or that a thing gives
+ * for one fight. A tantrum hurts as much as it helps, so it ends too. All other buffs stay, and so do shields (the friend, 29 December 2026).
+ */
+const FLEETING = ['marked', 'taunt', 'honeycoat', 'slice', 'dice', 'cackled', 'torn', 'arrowed', 'bribed', 'zaptap', 'keen_slice', 'keen_dice', 'keen_both', 'tantrum', 'concealed', 'forged', 'speared', 'pure', 'cured', 'warded'];
+/** What raised its stats is in `raised`. */
+const lasting = (status, raised) => Object.fromEntries(Object.entries(status).filter(([key]) => !FLEETING.includes(key) && !raised.some(([by]) => by === key)).map(([key, { amount, power }]) => [key, { amount, power: power ?? 1 }]));
+const plus = (status, gifts) => Object.fromEntries([...new Set([...Object.keys(status), ...Object.keys(gifts)])].map((key) => [key, STATUSES[key].single ? 1 : (status[key]?.amount ?? 0) + (gifts[key] ?? 0)]));
+/** How many of each status it has as a fight begins: what it brought along, what raised it, and what it was given for this one. */
+export const statusOf = (member, gifts = {}) => {
+  const all = plus(member.status, { ...gifts, ...(member.warded && { warded: 1 }) });
+  for (const [status] of raisedOf(member)) all[status] = (all[status] ?? 0) + 1;
+  return all;
+};
 export const debuffsOf = ({ status }) => Object.keys(status).filter((key) => STATUSES[key] && isDebuff(key));
 
 /** How a member goes into a fight: a slot of simulate(). */
 export const slotOf = (member, gifts = {}) => ({
   id: member.id, cell: member.cell, level: member.level, ...(member.captain && { captain: true }),
-  gifts: { ...gifts, ...(member.warded && { warded: 1 }) },
-  carry: { charge: member.charge, status: member.status, ...(member.hp !== null && { hp: member.hp }), ...(member.falls && { memo: { falls: member.falls } }), ...(isRisen(member) && { raised: [['risen', T.RISEN]] }) },
+  gifts: Object.fromEntries(Object.entries(gifts).map(([key, n]) => [key, plus(member.status, gifts)[key] ?? n]).concat(member.warded ? [['warded', 1]] : [])),
+  carry: {
+    charge: member.charge, status: member.status, ...(member.hp !== null && { hp: member.hp }), ...(member.shield && { shield: member.shield }), ...(member.falls && { memo: { falls: member.falls } }),
+    ...(raisedOf(member).length && { raised: raisedOf(member) }),
+  },
 });
 /** And how it comes out. Everyone goes back to where they were placed. */
 export const comeOut = (army, after) => army.map((member) => {
   const now = after.find(({ side, id }) => side === 0 && id === member.id);
   if (!now) return member;
-  if (!now.alive) return { ...member, alive: false, hp: 0, charge: 0, status: {} };
+  if (!now.alive) return { ...member, alive: false, hp: 0, shield: 0, charge: 0, status: {} };
   const falls = now.memo.falls ?? 0;
-  const next = { ...member, falls: unitDef(member.id).hero ? falls : 0, charge: Math.floor(now.charge), status: lasting(now.status) };
+  const raised = now.raised ?? [];
+  const next = { ...member, falls: unitDef(member.id).hero ? falls : 0, shield: now.shield ?? 0, charge: Math.floor(now.charge), raised, status: lasting(now.status, raised) };
   return { ...next, hp: Math.min(now.hp, fullOf(next)) };
 });
 
 export const heal = (member, share) => (member.alive ? { ...member, hp: Math.min(fullOf(member), healthOf(member) + Math.round(fullOf(member) * share)) } : member);
 /** `what` is true for every debuff, or a list. */
-export const wash = (member, what = true) => ({ ...member, status: what === true ? {} : Object.fromEntries(Object.entries(member.status).filter(([key]) => !what.includes(key))) });
-/** Takes health off outside a fight. */
-export const hurt = (member, share) => { const hp = healthOf(member) - Math.round(fullOf(member) * share); return hp > 0 ? { ...member, hp } : { ...member, alive: false, hp: 0, status: {} }; };
+export const wash = (member, what = true) => ({ ...member, status: Object.fromEntries(Object.entries(member.status).filter(([key]) => (what === true ? !isDebuff(key) : !what.includes(key)))) });
+/** Takes health off outside a fight. A shield takes it first, as in one. */
+export const hurt = (member, share) => {
+  const harm = Math.round(fullOf(member) * share);
+  const blocked = Math.min(member.shield ?? 0, harm);
+  const hp = healthOf(member) - (harm - blocked);
+  return hp > 0 ? { ...member, hp, shield: (member.shield ?? 0) - blocked } : { ...member, alive: false, hp: 0, shield: 0, status: {} };
+};

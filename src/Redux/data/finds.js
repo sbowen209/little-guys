@@ -43,7 +43,7 @@ export const EXPLORES = {
   lucky_coin: event('Lucky Coin', 'You find a Lucky Coin. Use it at a treasure chest, and all three cards are yours.'),
   lost: event('Lost', 'You have been walking in circles. You go back one zone.'),
   skip_ahead: event('A shortcut', 'You find a shortcut, and skip the next zone.'),
-  immunity_plant: event('Immunity Plant', 'One of yours can eat it: immune to Poison and Toxic for the rest of this run, and the plants of the swamp do it no damage.', { asks: 'ally' }),
+  immunity_plant: event('Immunity Plant', 'One of yours can eat it: that clears its Poison and Toxic, and makes it immune to both for the rest of this run. The plants of the swamp do it no damage either.', { asks: 'ally' }),
   left_supplies: event('Left Supplies', 'Somebody left their supplies behind.'),
   sigil_dust: event('Sigil Dust', 'A pile of Sigil Dust, and nobody around.', { asks: 'take' }),
   poison_berries: event('Poison Berries', 'Everyone ate some. It hurts a little, and every stat is 10% lower until it is cleansed.'),

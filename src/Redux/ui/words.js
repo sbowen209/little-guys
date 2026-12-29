@@ -30,7 +30,7 @@ export function linesOf(run) {
     lost_in_woods: () => [`${nameOf(result.gone)} is gone for the rest of this run.${BUDDIES.includes(result.gone) ? '' : ' It finds its way home before the next cycle.'}`],
     rest_and_relax: () => [`Everyone gets ${pct(result.healed)} of their full health back.`],
     wandering_buddy: () => [`${article(nameOf(result.joined))[0].toUpperCase()}${article(nameOf(result.joined)).slice(1)} joins your army.`],
-    immunity_plant: () => (result.warded ? [`${nameOf(result.warded)} is immune now.`] : []),
+    immunity_plant: () => (result.warded ? [`${nameOf(result.warded)} is free of Poison and Toxic, and immune to both now.`] : []),
     sigil_dust: () => (result.left ? ['You leave it alone.'] : []),
     merchant: () => (result.isGift ? ['You have nothing he deals in. He feels for you, and gives you something.'] : result.left ? ['Maybe next time.'] : ['He shakes your hand, and packs up.']),
     fishing_hole: () => [`${result.fished} fish came, and you caught ${result.loot.reduce((n, one) => n + one.n, 0) || 'none'}.`],

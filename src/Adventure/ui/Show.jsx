@@ -50,7 +50,7 @@ export function Bush({ enemy, ms }) {
 /** The chest and its lid, one over the other in the same frame. */
 const Lidded = () => <span className="sh-lidded sh-front"><img src={showArt('chest_base')} alt="" draggable="false" /><img src={showArt('chest_lid')} alt="" className="sh-lid" draggable="false" /></span>;
 
-/** Loot, large, with its words. It counts up when it has come into sight, `after` so many milliseconds. */
+/** Loot, large, with its words. It counts up when it has come into sight, `after` so many milliseconds, or is there at once when that is null. */
 export const Found = ({ loot, after = 0 }) => loot.length > 0 && <Loot entries={loot.map(({ item, n }) => [item, n])} words counts={after} className={loot.length > 3 ? 'is-many' : ''} />;
 
 /** What lies under what was found: one button to go on, and what else can be done about it. */

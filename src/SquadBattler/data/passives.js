@@ -22,6 +22,7 @@
  *   petrifies      true             whoever it gives a third Stun Counter turns to stone instead of being stunned
  *   lifts          number           how much more every roll for special charge on its squad is worth, while it stands
  *   neverEnds      true             while it is in the fight, everyone knocked out on either side gets one last turn
+ *   lasts          true             it raises stats for good, which in the Redux is for the whole run (textOf)
  *   takesOff       'status'         a debuff it takes off an ally the moment it lands, always or with a `takesOffChance`.
  *                                   onTakenOff  ({ self, ally, battle })
  *   dealt          ({ self, target, basic, move, battle })  -> multiplier on damage dealt
@@ -330,14 +331,14 @@ export const PASSIVES = {
   },
 
   honeycoat: {
-    name: 'Honeycoat',
+    name: 'Honeycoat', lasts: true,
     text: (n) => `It never hits anyone itself. Basic attacks cover the target in a Honey Coat, and the bees that come for the honey do the damage, with a ${percent(STINGS)} chance to add 1 Poison. The next ally who hits that enemy with a basic attack licks the honey off: it heals ${n(HONEY_HEAL)}, gains 1 Energized, and every stat goes up by ${percent(T.SWEET)} for the rest of the fight.`,
     attack: { inflict: [{ status: 'honeycoat' }, { status: 'poison', chance: STINGS }] },
     onTasted: ({ self, eater, cells, battle }) => battle.effect(self, 'Honeycoat', () => { for (let i = 0; i < cells.length; i += 1) taste(self, eater, battle); }, cells, 1 - self.side),
   },
 
   snack_time: {
-    name: 'Snack Time',
+    name: 'Snack Time', lasts: true,
     text: (n) => `Every turn there is a 1 in ${Math.round(1 / SNACKS)} chance that it does not attack, and snacks on some honey instead: it heals ${n(HONEY_HEAL)}, gains 1 Energized, and every stat goes up by ${percent(T.SWEET)} for the rest of the fight. It always has a snack after its special.`,
     onTurn: ({ self, battle }) => { if (battle.rng.float() >= SNACKS) return {}; snack(self, battle, true); return { rests: true }; },
     onAttacked: ({ self, basic, battle }) => { if (!basic) snack(self, battle); },
@@ -397,7 +398,7 @@ export const PASSIVES = {
   },
 
   super_simian: {
-    name: 'Super Simian',
+    name: 'Super Simian', lasts: true,
     text: `The first time an ally is knocked out, it becomes a Super Simian: every stat is ${percent(T.SIMIAN)} higher for the rest of the fight, and nothing takes that away.`,
     onAnyKO: ({ self, fallen, battle }) => { if (fallen.side === self.side) ascend(self, battle); },
     // One that fell while Squash was in Perdition counts when it is back.
@@ -414,7 +415,7 @@ export const PASSIVES = {
 
   /* ── The Little Guys (heroes.js) ────────────────────────────────── */
   not_done_yet: {
-    name: 'Not Done Yet',
+    name: 'Not Done Yet', lasts: true,
     text: `The first time she is knocked down, she gets up at once with ${percent(COMEBACKS[0])} of her health. The second time she comes back transformed: in full health, with every stat ${percent(T.RISEN)} higher for the rest of the fight. The third time she is out. Both times she loses every debuff that can be cleared.`,
     legendary: true,
     tally: { icon: 'comeback', hex: '#e11d2e', label: 'Comebacks left', most: COMEBACKS.length, count: comebacksOf, say: (n) => (n === 1 ? 'Gets up once more, transformed' : `Gets up ${n} more times`) },
@@ -1079,10 +1080,11 @@ export const PASSIVES = {
   },
 };
 
-/** A passive in words, for a unit whose flat amounts are this many times what they are at level 1. */
-export const textOf = (id, might = 1) => {
-  const { text } = PASSIVES[id];
-  return typeof text === 'function' ? text((n) => flat({ might }, n)) : text;
+/** A passive in words, for a unit whose flat amounts are this many times what they are at level 1. In the `swamp` of the Redux some of them last longer. */
+export const textOf = (id, might = 1, swamp = false) => {
+  const { text, lasts } = PASSIVES[id];
+  const said = typeof text === 'function' ? text((n) => flat({ might }, n)) : text;
+  return swamp && lasts ? said.replaceAll('the rest of the fight', 'the rest of the run') : said;
 };
 
 /** The passives behind a card's list of ids. They are asked for many thousands of times in a fight, so each list is made once. */

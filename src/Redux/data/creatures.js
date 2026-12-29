@@ -50,8 +50,8 @@ const SWAMP_PASSIVES = {
   },
 
   swamp_sipper: {
-    name: 'Swamp Sipper', text: `Every turn it has a ${SIPS * 100}% chance to gain 1 Swamp Sipper: its next basic attack does 150% more damage and adds 150% more Poison for each.`,
-    onTurnStart: ({ self, battle }) => { if (battle.rng.float() < SIPS) battle.effect(self, 'Sips the swamp', () => sip(self, battle), [self.cell], self.side, { quick: true }); },
+    name: 'Swamp Sipper', text: `Every turn it has a ${SIPS * 100}% chance to sip up the swamp instead of attacking, and gains 1 Swamp Sipper: its next basic attack does 150% more damage and adds 150% more Poison for each.`,
+    onTurn: ({ self, battle }) => { if (battle.rng.float() >= SIPS) return {}; battle.effect(self, 'Sips the swamp', () => sip(self, battle), [self.cell], self.side, { turn: true }); return { rests: true }; },
     onPuddle: ({ self, battle }) => sip(self, battle),
     dealt: ({ self, basic }) => (basic ? 1 + SIP * (self.status.sipped?.amount ?? 0) : 1),
   },
@@ -152,12 +152,12 @@ const { ATTACKER, AFF_ATTACKER, STUNNER, TANK } = ROLE;
 const CREATURES = {
   corpse_flower: make('corpse_flower', 'Corpse Flower', AFF_ATTACKER, {}, {
     about: 'Ranged attacker that weakens whoever comes close, and takes root where an ally fell.',
-    stats: numbers(556, 143, 90, 114, 30), reach: 'ranged', size: 1.0, look: { vfx: 'breath', tint: '#a3b84a' }, passives: ['toxic_spores', 'corpse_plant'],
+    stats: numbers(520, 120, 90, 114, 30), reach: 'ranged', size: 1.0, look: { vfx: 'breath', tint: '#a3b84a' }, passives: ['toxic_spores', 'corpse_plant'],
     special: { name: 'Spore Spray', attack: 'hybrid', shape: 'all', power: 20, inflict: [{ status: 'spores' }], vfx: 'spores' },
   }),
   bog_bug: make('bog_bug', 'Bog Bug', AFF_ATTACKER, {}, {
     about: 'Frail ranged attacker that hides behind its friends, and now and then sucks up the swamp for a far stronger shot.',
-    stats: numbers(436, 139, 71, 80, 25), reach: 'ranged', size: 1.05, look: { vfx: 'venom', tint: '#84cc16' }, passives: ['poison_glob', 'swamp_sipper'],
+    stats: numbers(490, 170, 71, 80, 25), reach: 'ranged', size: 1.05, look: { vfx: 'venom', tint: '#84cc16' }, passives: ['poison_glob', 'swamp_sipper'],
     special: {
       name: 'Toxic Snot Spout', attack: 'hybrid', shape: 'square', pick: 'widest', power: 46, inflict: [{ status: 'poison', amount: SOME }],
       pours: { name: 'Snot everywhere', kind: 'poison', count: 3, own: true, small: true }, vfx: 'spout',
@@ -165,27 +165,28 @@ const CREATURES = {
   }),
   mire_man: make('mire_man', 'Mire Man', ATTACKER, {}, {
     about: 'Bulky, slow to use its special, and hard to wear down. It drags an enemy under, and neither comes up until the end of the next round.',
-    stats: numbers(588, 92, 86, 91, 15), reach: 'melee', size: 1.14, look: { vfx: 'muck', tint: '#84cc16' }, passives: ['man_of_the_mire', 'poison_stench'],
+    stats: numbers(548, 66, 86, 91, 15), reach: 'melee', size: 1.14, look: { vfx: 'muck', tint: '#84cc16' }, passives: ['man_of_the_mire', 'poison_stench'],
     special: { name: 'Dragged to the Swamp', attack: 'hybrid', shape: 'single', pick: 'anyone', drags: true, power: 105, venom: [2, 3, 4], feeds: { heal: 14 }, vfx: 'dragdown' },
   }),
   swamp_dragon: make('swamp_dragon', 'Swamp Dragon', STUNNER, {}, {
     about: 'Bites with toxic fangs, and pounces on anyone who is stunned. Its special hits harder for every Toxic on the target.',
-    stats: numbers(515, 156, 95, 90, 24), reach: 'melee', kind: 'physical', size: 1.12, look: { vfx: 'toxbite', tint: '#a855f7' }, passives: ['toxic_fangs', 'paralyzed_prey'],
+    stats: numbers(510, 153, 95, 90, 24), reach: 'melee', kind: 'physical', size: 1.12, look: { vfx: 'toxbite', tint: '#a855f7' }, passives: ['toxic_fangs', 'paralyzed_prey'],
     special: { name: 'Veno-Shock', attack: 'hybrid', shape: 'single', pick: 'toxic', power: 62, feeds: { status: 'toxic', power: 14 }, deepens: true, vfx: 'toxshot' },
   }),
   viralmander: make('viralmander', 'Viralmander', TANK, {}, {
     faces: 'right', about: 'Tough, and covered in boils that burst over whoever bites it. It keeps a toxic puddle among the enemies.',
-    stats: numbers(612, 86, 88, 114, 24), reach: 'hybrid', size: 0.96, look: { vfx: 'toxshot', tint: '#a855f7' }, passives: ['toxic_boils', 'toxic_swamp'],
+    stats: numbers(590, 74, 88, 114, 24), reach: 'hybrid', size: 0.96, look: { vfx: 'toxshot', tint: '#a855f7' }, passives: ['toxic_boils', 'toxic_swamp'],
     special: { name: 'Toxic Deluge', attack: 'hybrid', shape: 'all', power: 0, inflict: [{ status: 'disoriented' }], pours: { name: 'Toxic puddle', kind: 'toxic', stacks: SOME }, sips: { status: 'toxic', heal: 9 }, vfx: 'deluge' },
   }),
   bramble_elemental: make('bramble_elemental', 'Bramble Elemental', ATTACKER, {}, {
     about: 'Lashes out with thorns that stay in everyone nearby, and bursts into toxic clusters when it falls.',
-    stats: numbers(520, 144, 82, 90, 25), reach: 'melee', kind: 'physical', size: 1.14, look: { vfx: 'lash', tint: '#a855f7' }, passives: ['thorny_lasher', 'toxic_clusterbomb'],
+    stats: numbers(545, 153, 82, 90, 25), reach: 'melee', kind: 'physical', size: 1.14, look: { vfx: 'lash', tint: '#a855f7' }, passives: ['thorny_lasher', 'toxic_clusterbomb'],
     special: { name: 'Thorn Bush', attack: 'hybrid', shape: 'row', pick: 'widest', power: 62, inflict: [{ status: 'quills', amount: TO_FOUR }], vfx: 'briars' },
   }),
-  bramble: make('bramble', 'Bramble', ATTACKER, {}, {
+  bramble: make('bramble', 'Bramble', ATTACKER, { hpPerLevel: 20 }, {
     about: 'A frail tangle that shoots thorns at anyone.',
-    stats: numbers(330, 88, 62, 70, 1), reach: 'hybrid', kind: 'physical', size: 0.86, look: { vfx: 'quills', tint: '#a8814b' }, passives: ['thorny'],
+    // The friend: 40 health, 20 more a level, and "low-" damage. What that is in Attack is ours.
+    stats: numbers(40, 60, 62, 70, 1), reach: 'hybrid', kind: 'physical', size: 0.86, look: { vfx: 'quills', tint: '#a8814b' }, passives: ['thorny'],
   }),
 };
 // Its spray is affinity damage, though its bite is not (the friend).

@@ -36,6 +36,10 @@
 @keyframes rxSteps { from { transform: rotate(-2.5deg); } to { transform: translateY(-11px) rotate(2.5deg); } }
 .rx-foes { position: absolute; inset: 0; pointer-events: none; animation: rxAppear 0.5s both; } @keyframes rxAppear { from { opacity: 0; } }
 
+/* Over the Ace of a team, while you set up. */
+.rx-ace { position: absolute; translate: -50% -100%; display: flex; align-items: center; gap: 5px; padding: 1px 11px 2px; border-radius: 999px; border: 2px solid #5a3b06; background: linear-gradient(#ffe48a, #e0a01f); color: #2b1d02; font: 800 20px/1.25 "Alegreya Sans", sans-serif; box-shadow: 0 0 14px rgb(255 206 90 / 0.7), 0 3px 6px rgb(4 10 2 / 0.6); white-space: nowrap; }
+.rx-ace i { font-style: normal; }
+
 .rx-stands { position: absolute; translate: -50% -100%; max-width: none; filter: drop-shadow(0 12px 9px rgb(4 10 2 / 0.65)); animation: rxAppear 0.4s both; transition: opacity 0.5s, scale 0.5s; pointer-events: none; }
 .rx-stands.is-mirrored { scale: -1 1; } .rx-stands.is-gone { opacity: 0; scale: 0.6; }
 .rx-stands.is-floating { animation: rxAppear 0.4s both, rxFloats 2.6s ease-in-out infinite; } @keyframes rxFloats { 50% { transform: translateY(-18px); } }

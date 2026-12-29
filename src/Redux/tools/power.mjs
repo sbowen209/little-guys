@@ -25,7 +25,7 @@ const play = ({ id, fights, from }) => {
   let [won, rounds] = [0, 0];
   for (let i = 0; i < fights; i += 1) {
     const [own, enemy] = drawTeams(FIELD, [id]);
-    const fight = simulate({ teamA: stand(own, seats), teamB: stand(enemy, seats), seed: seed(), record: false, treats: false });
+    const fight = simulate({ teamA: stand(own, seats), teamB: stand(enemy, seats), seed: seed(), record: false, treats: false, swamp: true });
     won += Number(fight.winner === 0);
     rounds += fight.rounds;
   }

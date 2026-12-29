@@ -5,17 +5,23 @@
  * Not even a cleanse clears a `lasting` one, and nothing strips a `kept` one from a unit. A `single` one
  * does not stack. A `plain` one is a change for good that is not a debuff, so nothing that counts or stops those
  * sees it. A `shelved` one comes only from pets that are not in play for now, and a `retired` one is only in old recordings.
+ * `inSwamp` is what it says in the Redux, where it does something else (sayOf).
  */
 
 import { TUNING as T } from '../rules/tuning.js';
 
 const pct = (n) => `${Math.round(n * 100)}%`;
 const oneIn = (chance) => `1 in ${Math.round(1 / chance)}`;
+/** In the Redux what hurts or heals every round goes by full health. */
+const { SWAMP } = T;
+const toll = (key, most) => `Takes ${pct(SWAMP[key].each)} of its full health per stack at the end of every round${most ? `, up to ${most} stacks` : ''}. ${SWAMP[key].ends ? `Then each stack has a ${pct(SWAMP[key].ends)} chance to go.` : 'Does not wear off.'}`;
+/** And what raises every stat stays for the whole run. */
+const raised = (by, more = '') => `Every stat is ${by} higher for the rest of this run${more}. Nothing takes it off.`;
 
 export const STATUSES = {
-  burn:    { label: 'Burn',   icon: '🔥', hex: '#f97316', counted: true, text: `Takes ${T.BURN_PER_STACK} damage per stack at the end of every round. Then each stack has a ${oneIn(T.WEAR_OFF)} chance to go out. More from a stronger pet.` },
-  poison:  { label: 'Poison', icon: '☠',  hex: '#84cc16', counted: true, text: `Takes ${T.POISON_PER_STACK} damage per stack at the end of every round, up to ${T.POISON_MAX} stacks. Then each stack has a ${oneIn(T.WEAR_OFF)} chance to go. More from a stronger pet.` },
-  bleed:   { label: 'Bleed',  icon: '🩸', hex: '#ef4444', counted: true, text: `Takes ${T.BLEED_PER_STACK} damage per stack at the end of every round. Does not wear off. More from a stronger pet.` },
+  burn:    { label: 'Burn',   icon: '🔥', hex: '#f97316', counted: true, text: `Takes ${T.BURN_PER_STACK} damage per stack at the end of every round. Then each stack has a ${oneIn(T.WEAR_OFF)} chance to go out. More from a stronger pet.`, inSwamp: toll('burn') },
+  poison:  { label: 'Poison', icon: '☠',  hex: '#84cc16', counted: true, text: `Takes ${T.POISON_PER_STACK} damage per stack at the end of every round, up to ${T.POISON_MAX} stacks. Then each stack has a ${oneIn(T.WEAR_OFF)} chance to go. More from a stronger pet.`, inSwamp: toll('poison', T.POISON_MAX) },
+  bleed:   { label: 'Bleed',  icon: '🩸', hex: '#ef4444', counted: true, text: `Takes ${T.BLEED_PER_STACK} damage per stack at the end of every round. Does not wear off. More from a stronger pet.`, inSwamp: toll('bleed') },
   slice:   { label: 'Slice', icon: '/', hex: '#2dd4bf', single: true, text: 'The next hit from the blades that left it lands on health and shield alike, adds Bleed, and turns this into Dice.' },
   dice:    { label: 'Dice', icon: '#', hex: '#ff5c8a', single: true, text: 'The next hit from the blades that left it first strips every buff, adds a Mortal Wound, and turns this into Slice.' },
   mortal:  { label: 'Mortal Wound', icon: '✖', hex: '#be123c', counted: true, text: `The next heal fails and does ${T.MORTAL_WOUND} damage instead, which uses up one stack. More from a stronger pet.` },
@@ -42,7 +48,7 @@ export const STATUSES = {
   damp:    { label: 'Damp',   icon: '💧', hex: '#60a5fa', counted: true, shelved: true, text: `Both defences are ${T.DAMP_DEFENCE} lower per stack. Does not wear off.` },
   block:   { label: 'Block',  icon: '⛊',  hex: '#5b8fd0', counted: true, good: true, text: `The next attack on it does ${pct(T.BLOCK_DAMAGE)} damage. Each attack uses up one stack.` },
   strength: { label: 'Strength', icon: '▲', hex: '#16a34a', counted: true, good: true, text: `Its next basic attack does ${pct(T.STRENGTH)} more damage. Each basic attack uses up one stack, and specials ignore it.` },
-  lifebloom: { label: 'Lifebloom', icon: '❀', hex: '#ec6aa8', counted: true, good: true, text: `Heals ${T.LIFEBLOOM} per stack at the start of its turn. Then each stack has a ${oneIn(T.LIFEBLOOM_ENDS)} chance to go. More from a stronger pet.` },
+  lifebloom: { label: 'Lifebloom', icon: '❀', hex: '#ec6aa8', counted: true, good: true, text: `Heals ${T.LIFEBLOOM} per stack at the start of its turn. Then each stack has a ${oneIn(T.LIFEBLOOM_ENDS)} chance to go. More from a stronger pet.`, inSwamp: `Heals ${pct(SWAMP.lifebloom.each)} of its full health per stack at the start of its turn. Then each stack has a ${pct(SWAMP.lifebloom.ends)} chance to go.` },
   trap:    { label: 'Quill Trap', icon: '✹', hex: '#a06a2c', good: true, text: `Whoever uses up its next Block gains ${T.TRAP_QUILLS} Quills.` },
   zaptap:  { label: 'Zaptap', icon: '⚡', hex: '#eab308', good: true, text: 'Anything that hits this unit is shocked back, until the end of next round.' },
   energized: { label: 'Energized', icon: '⌁', hex: '#0891b2', counted: true, good: true, text: 'Its next roll for special charge counts double. Each action uses up one stack.' },
@@ -50,22 +56,22 @@ export const STATUSES = {
   keen_dice: { label: 'Sharp Dice', icon: '⌗', hex: '#ff5c8a', good: true, single: true, text: `Until the next round it does ${pct(T.SHARP)} more damage to enemies with Dice, and goes for them first.` },
   keen_both: { label: 'Both Blades Sharp', icon: '⚔', hex: '#facc15', good: true, single: true, text: 'Until the next round its basic attack strikes twice, on the same target.' },
   tantrum: { label: 'Tantrum', icon: '💢', hex: '#ff4d2e', good: true, kept: true, single: true, text: `Deals and takes ${pct(T.TANTRUM)} more damage from hits, and gains no special charge, for the rest of the fight. Nothing clears it.` },
-  simian:  { label: 'Super Simian', icon: '✺', hex: '#f0a81c', good: true, kept: true, single: true, text: `Every stat is ${pct(T.SIMIAN)} higher for the rest of the fight. Nothing takes it off.` },
-  risen:   { label: 'Transformed', icon: '♨', hex: '#e11d2e', good: true, kept: true, single: true, text: `Every stat is ${pct(T.RISEN)} higher for the rest of the fight. Nothing takes it off.` },
+  simian:  { label: 'Super Simian', icon: '✺', hex: '#f0a81c', good: true, kept: true, single: true, text: `Every stat is ${pct(T.SIMIAN)} higher for the rest of the fight. Nothing takes it off.`, inSwamp: raised(pct(T.SIMIAN)) },
+  risen:   { label: 'Transformed', icon: '♨', hex: '#e11d2e', good: true, kept: true, single: true, text: `Every stat is ${pct(T.RISEN)} higher for the rest of the fight. Nothing takes it off.`, inSwamp: raised(pct(T.RISEN)) },
   swift:   { label: 'Accelerated', icon: '»', hex: '#0ea5e9', counted: true, good: true, kept: true, text: 'Makes 1 more basic attack every turn for each stack, for the rest of the fight. Nothing takes it off.' },
   knighted: { label: 'Knighted', icon: '⚜', hex: '#c8960c', counted: true, good: true, kept: true, text: `Every stat is ${pct(T.KNIGHTED)} higher for the rest of the fight, each time. Nothing takes it off.` },
-  sweet:   { label: 'Sweet Tooth', icon: '+', hex: '#a16207', counted: true, good: true, kept: true, text: `Every stat is higher for the rest of the fight: ${pct(T.SWEET)} for each lick of Honey's honey or present from Sprinkles. Nothing takes it off.` },
+  sweet:   { label: 'Sweet Tooth', icon: '+', hex: '#a16207', counted: true, good: true, kept: true, text: `Every stat is higher for the rest of the fight: ${pct(T.SWEET)} for each lick of Honey's honey or present from Sprinkles. Nothing takes it off.`, inSwamp: raised(pct(T.SWEET), " for each lick of Honey's honey or present from Sprinkles") },
   soul:    { label: 'Soul', icon: '👻', hex: '#e11d48', counted: true, good: true, text: `Deals ${pct(T.SOUL_POWER)} more damage per stack. Does not wear off.` },
   heart:   { label: 'Heal Charge', icon: '♥', hex: '#4ade80', counted: true, good: true, kept: true, text: `At ${T.HEART_COUNTERS} charges it heals the most hurt teammate and itself.` },
 
   /* These are only in the Redux (src/Redux), so the rules page leaves them out. */
-  toxic:   { label: 'Toxic', icon: '☣', hex: '#a855f7', counted: true, shelved: true, text: `Takes ${T.TOXIC_PER_STACK} damage per stack at the end of every round, up to ${T.POISON_MAX} stacks. Then each stack has a ${oneIn(T.WEAR_OFF)} chance to go. More from a stronger enemy.` },
+  toxic:   { label: 'Toxic', icon: '☣', hex: '#a855f7', counted: true, shelved: true, text: toll('toxic', T.POISON_MAX) },
   spores:  { label: 'Weaken Spores', icon: '⁂', hex: '#b45309', counted: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.SPORES)} lower per stack, until it is cleansed.` },
   thorned: { label: 'Thorned', icon: '†', hex: '#9f1239', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.THORNED)} lower, until it is cleansed.` },
   sickened: { label: 'Poison Berries', icon: '●', hex: '#6b7f1e', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.SICKENED)} lower, until it is cleansed.` },
   arrowed: { label: 'Poison Arrow', icon: '➳', hex: '#4d7c0f', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.ARROWED)} lower for this fight.` },
   bribed:  { label: 'Bribed', icon: '$', hex: '#d4a017', single: true, shelved: true, text: 'Skips its next turn.' },
-  ingrain: { label: 'Ingrain', icon: '⚘', hex: '#65a30d', counted: true, good: true, shelved: true, text: `Heals ${T.INGRAIN} at the end of every round, and loses one stack. More from a stronger one.` },
+  ingrain: { label: 'Ingrain', icon: '⚘', hex: '#65a30d', counted: true, good: true, shelved: true, text: `Heals ${pct(SWAMP.ingrain.base)} of its full health at the end of every round, and ${pct(SWAMP.ingrain.each)} more for each stack. Then it loses one stack.` },
   sipped:  { label: 'Swamp Sipper', icon: '◉', hex: '#84cc16', counted: true, good: true, shelved: true, text: 'Its next basic attack does 150% more damage, and adds 150% more Poison, for each stack.' },
   forged:  { label: 'Forge Hammer', icon: '⚒', hex: '#ea580c', single: true, good: true, kept: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.FORGED)} higher for this fight.` },
   speared: { label: 'Spear', icon: '⚔', hex: '#0284c7', single: true, good: true, kept: true, shelved: true, text: `Does ${pct(T.SPEARED)} more damage in this fight.` },
@@ -84,6 +90,9 @@ export const STATUSES = {
   powerful: { label: 'Powerful', icon: '✹', hex: '#f59e0b', counted: true, good: true, retired: true, text: 'Its next attack does much more damage.' },
   stunt:   { label: 'Stunt', icon: '⊘', hex: '#fb923c', retired: true, text: 'Cannot use its special, even at full charge.' },
 };
+
+/** What a status says, on a unit of the Redux or of the Squad Battler. */
+export const sayOf = (key, { swamp = false } = {}) => (swamp && STATUSES[key].inSwamp) || STATUSES[key].text;
 
 /** What can cost a unit its turn, and what hurts it every round. The rest of the bad ones make it weaker. */
 const TURN = ['stun', 'bribed', 'petrify', 'frozen', 'taunt', 'shunt', 'distracted', 'blind', 'paralyzed', 'counter', 'stunt'];

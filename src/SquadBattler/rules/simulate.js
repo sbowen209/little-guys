@@ -59,7 +59,9 @@
  * fight alone. What it does counts for its `owner`.
  *
  * What another game can ask for (src/Redux). Without these a fight is as it always was:
- *   carry     on a slot: how that unit came out of its last fight, from `after` in the result: { hp, charge, status, memo, raised }
+ *   swamp     what hurts or heals every round goes by full health (SWAMP in tuning.js), and every unit in a beat says so
+ *   carry     on a slot: how that unit came out of its last fight, from `after` in the result: { hp, shield, charge, status, memo, raised }.
+ *             `raised` is [[status, share], ...], everything that raised its stats, in that order
  *   gifts     on a slot: { status: amount } it begins with
  *   captain   on a slot: when that one is knocked out for good, its side has lost
  *   puddles   [{ side, cell, kind, harm, stacks }] on the field. Whoever moves into one takes the harm and that many stacks of
@@ -124,7 +126,7 @@ const createUnit = ({ id, cell, level, ace = false, owner = null, home = null, c
   };
 };
 
-export function simulate({ teamA, teamB, seed = 1, record = true, treats = true, puddles: poured = [], volley = false }) {
+export function simulate({ teamA, teamB, seed = 1, record = true, treats = true, puddles: poured = [], volley = false, swamp = false }) {
   const rng = createRng(seed);
   const teams = [teamA.map((s) => createUnit(s, 0)), teamB.map((s) => createUnit(s, 1))];
   const units = [...teams[0], ...teams[1]];
@@ -226,7 +228,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   const snapshot = () => units.map((u) => {
     const odds = oddsOf(u);
     return {
-      uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, ...(u.decoy && { decoy: true }), ...(u.minion && { minion: true }),
+      uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, ...(swamp && { swamp }), ...(u.decoy && { decoy: true }), ...(u.minion && { minion: true }),
       ...(u.away && { away: u.away.mire ? 'mire' : true }), ...(u.fading && { fading: true }), ...(u.egg && { egg: true }),
       // What raises its full health leaves this, which says its level.
       ...(u.firstHp && { firstHp: u.firstHp }),
@@ -496,8 +498,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       target.status[status] = { amount: 1, source: source.uid };
     } else {
       const most = TOXINS.includes(status) ? T.POISON_MAX : Infinity;
-      // Burn, Poison, Bleed, Lifebloom and Mortal Wound do as much as the strongest unit that added to them can make them.
-      const power = Math.max(source.might * (status === 'burn' ? multiply(source, 'burnPower') : 1), current?.power ?? 0);
+      // Burn, Poison, Bleed, Lifebloom and Mortal Wound do as much as the strongest unit that added to them can make them. What goes by full health does not need that.
+      const power = Math.max((swamp && T.SWAMP[status] ? 1 : source.might) * (status === 'burn' ? multiply(source, 'burnPower') : 1), current?.power ?? 0);
       const loan = lentOf(current) + (lent ? amount : 0);
       target.status[status] = { amount: Math.min(most, (current?.amount ?? 0) + amount), power, source: source.uid, ...(loan > 0 && { lent: loan }) };
     }
@@ -519,7 +521,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /** The buffs that can be taken off a unit. */
   const strippable = (unit) => Object.keys(unit.status).filter((key) => STATUSES[key].good && !STATUSES[key].kept);
 
-  const heal = (unit, amount, source) => {
+  /** What it brought along from an earlier fight has no `source` any more, and counts as its own. */
+  const heal = (unit, amount, from) => {
+    const source = from ?? unit;
     if (!here(unit) || unit.decoy || unit.fading) return;
     const gained = Math.min(faded(amount), unit.maxHp - unit.hp);
     const { mortal } = unit.status;
@@ -552,6 +556,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       unit.rest[key] = exact - unit[key];
     }
     unit.raises = { ...unit.raises, [status]: (unit.raises?.[status] ?? 0) + 1 };
+    unit.raised = [...(unit.raised ?? []), [status, share]];
     inflict(unit, unit, { status });
   };
 
@@ -1484,6 +1489,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (taunt && unit.status.taunt === taunt) delete unit.status.taunt;
   }
 
+  /** What a status does every round where that goes by full health. */
+  const shareOf = (unit, key) => { const { base = 0, each } = T.SWAMP[key]; const { amount, power = 1 } = unit.status[key]; return Math.max(1, Math.round(unit.maxHp * (base + each * amount) * power)); };
+
   function takeTurn(unit) {
     unit.acted = true;
     charging = null;
@@ -1492,7 +1500,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     spend(unit, 'slow');
     const { lifebloom } = unit.status;
     if (lifebloom) {
-      battle.effect(unit, 'Lifebloom', () => heal(unit, Math.round(lifebloom.amount * T.LIFEBLOOM * lifebloom.power), byUid.get(lifebloom.source)), [unit.cell], unit.side, { quick: true });
+      battle.effect(unit, 'Lifebloom', () => heal(unit, swamp ? shareOf(unit, 'lifebloom') : Math.round(lifebloom.amount * T.LIFEBLOOM * lifebloom.power), byUid.get(lifebloom.source)), [unit.cell], unit.side, { quick: true });
       if (!unit.alive) return;
       shed(unit, 'lifebloom', T.LIFEBLOOM_ENDS);
     }
@@ -1585,15 +1593,15 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     for (const [, unit] of order) {
       if (over()) break;
       const { zaptap } = unit.status;
-      for (const [key, each] of [['burn', T.BURN_PER_STACK], ['poison', T.POISON_PER_STACK], ['toxic', T.TOXIC_PER_STACK], ['bleed', T.BLEED_PER_STACK]]) {
+      for (const [key, each] of [['burn', T.BURN_PER_STACK], ['poison', T.POISON_PER_STACK], ['toxic'], ['bleed', T.BLEED_PER_STACK]]) {
         const on = unit.status[key];
         if (!unit.alive || !on) continue;
-        loseHp(unit, Math.round(on.amount * each * (on.power ?? 1)), byUid.get(on.source));
+        loseHp(unit, swamp || !each ? shareOf(unit, key) : Math.round(on.amount * each * (on.power ?? 1)), byUid.get(on.source));
         note(unit, { statuses: [key] });
         if (key === 'burn' && !unit.alive) burnt.push(unit);
-        if (unit.alive && key !== 'bleed') shed(unit, key, T.WEAR_OFF);
+        if (unit.alive && key !== 'bleed') shed(unit, key, swamp || !each ? T.SWAMP[key].ends : T.WEAR_OFF);
       }
-      if (unit.alive && unit.status.ingrain) { heal(unit, Math.round(T.INGRAIN * unit.status.ingrain.power), unit); spend(unit, 'ingrain'); }
+      if (unit.alive && unit.status.ingrain) { heal(unit, shareOf(unit, 'ingrain'), unit); spend(unit, 'ingrain'); }
       delete unit.status.concealed;
       spend(unit, 'rend');
       if (zaptap && (zaptap.rounds -= 1) <= 0) delete unit.status.zaptap;
@@ -1625,6 +1633,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (!carry) continue;
     for (const [status, by] of carry.raised ?? []) raise(unit, by, status);
     if (carry.hp !== undefined) unit.hp = Math.max(1, Math.min(unit.maxHp, carry.hp));
+    if (carry.shield) unit.shield = Math.min(Math.round(unit.maxHp * T.SHIELD_CAP), carry.shield);
     if (carry.charge !== undefined) unit.charge = Math.min(T.CHARGE_MAX, carry.charge);
   }
   for (const unit of units) if (unit.def_.special?.none) unit.charge = 0;
@@ -1673,6 +1682,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       Object.assign(unit, { egg: false, alive: true, hp: 1, cell: rng.pick(free), status });
       unit.stats.fellIn = 0;
       fire(unit, 'onHatched', { battle });
+      // It came down in that cell like anyone who moves, so a puddle there goes off.
+      if (unit.alive && !over()) battle.effect(unit, 'Hatches in a puddle', () => wade(unit), [unit.cell], unit.side, { quick: true });
     }
     for (const unit of [...units]) if (here(unit) && !over()) fire(unit, 'onRoundStart', { battle, round });
     lastTurns();
@@ -1725,7 +1736,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   return {
     seed, winner, rounds: round, actions, beats, puddles,
     /** How everyone came out of it, for a next fight. */
-    after: units.filter((u) => !u.owner && !u.decoy).map((u) => ({ id: u.id, side: u.side, cell: u.cell, alive: u.alive, hp: u.hp, maxHp: u.maxHp, charge: u.charge, status: u.status, memo: u.memo })),
+    after: units.filter((u) => !u.owner && !u.decoy).map((u) => ({ id: u.id, side: u.side, cell: u.cell, alive: u.alive, hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge, status: u.status, memo: u.memo, raised: u.raised ?? [] })),
     stats: units.filter(isPet).map((u) => ({
       uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, alive: u.alive, hp: u.hp, maxHp: u.maxHp, ...u.stats,
     })),

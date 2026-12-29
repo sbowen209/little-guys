@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import { createRng } from '../../Pets/engine/rng.js';
 import { cellOf, sizeOf } from '../../SquadBattler/rules/formation.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
-import { simulate } from '../../SquadBattler/rules/simulate.js';
+import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
+import { statsAt } from '../../SquadBattler/rules/levels.js';
+import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { READY } from '../data/heroes.js';
 import { BUDDIES, EXPLORES, POOLS, TREASURES } from '../data/finds.js';
-import { TEAMS, gradeOf } from '../data/teams.js';
+import { GROUNDS, TEAMS, gradeOf } from '../data/teams.js';
 import { SUPPORTS, SUPPORT_IDS, THINGS } from '../data/things.js';
-import { armyOf, benchOf, comeOut, dealArmies, fullOf, healthOf, join, muster, place, sendHome, slotOf, whyNot } from '../rules/army.js';
+import { armyOf, benchOf, comeOut, dealArmies, fullOf, healthOf, hurt, join, muster, place, sendHome, slotOf, statusOf, wash, whyNot } from '../rules/army.js';
 import { beginCycle, confirmArmies, nextCycle, newBook, record, sendOff } from '../rules/book.js';
 import { act, captainOf, choices, living, newRun } from '../rules/run.js';
 import { play, rollFrom } from '../tools/bot.mjs';
@@ -62,8 +64,110 @@ test('ten easy, five medium and three hard teams a level, in different cells, an
   for (const level of [1, 2]) {
     assert.deepEqual(['easy', 'medium', 'hard'].map((grade) => TEAMS[level][grade].length), [10, 5, 3]);
     for (const team of Object.values(TEAMS[level]).flat()) assert.equal(new Set(team.foes.map(({ cell }) => cell)).size, team.foes.length);
+    // No team is there twice.
+    const all = Object.values(TEAMS[level]).flat().map(({ foes }) => foes.map(({ id, cell }) => `${id}${cell}`).sort().join());
+    assert.equal(new Set(all).size, all.length);
   }
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(gradeOf), ['easy', 'easy', 'easy', 'medium', 'medium', 'hard']);
+});
+
+test('2, 3 or 4 enemies by how hard it is, at the level of the zone, and one Ace a level higher', () => {
+  for (const level of [1, 2]) for (const [grade, size] of [['easy', 2], ['medium', 3], ['hard', 4]]) for (const { name, foes } of TEAMS[level][grade]) {
+    assert.equal(foes.length, size, name);
+    assert.deepEqual(foes.map((foe) => foe.level - Number(Boolean(foe.ace))), foes.map(() => level), name);
+    assert.equal(foes.filter(({ ace }) => ace).length, 1, name);
+  }
+  // What is there when you arrive, with the Brambles of a thicket, and a Sap Sipper by itself.
+  const seen = new Set();
+  for (let seed = 1; seed < 500; seed += 1) for (const zone of [1, 4]) {
+    const { here } = act({ ...runWith('belle', { zone: zone - 1, next: zone, rested: [4], phase: 'zone', here: { stage: 'done' } }) }, 'go', {}, dice(seed).roll).run;
+    if (here.stage !== 'setup') continue;
+    const level = zone === 1 ? 1 : 2;
+    seen.add(here.id ?? here.ground);
+    assert.equal(here.foes.filter(({ ace }) => ace).length, 1);
+    for (const foe of here.foes) assert.equal(foe.level, level + Number(Boolean(foe.ace)));
+    if (here.kind === 'combat') assert.equal(here.foes.filter(({ id }) => id === 'bramble').length, GROUNDS[here.ground].puddle ? 0 : level);
+    // The Ace has what an Ace of the Squad Battler has.
+    const ace = here.foes.find((foe) => foe.ace);
+    const { show } = act({ ...runWith('belle', { zone, phase: 'zone' }), here }, 'fight', { seed }, () => 1);
+    assert.equal(show.fight.beats[0].units.find(({ side, cell }) => side === 1 && cell === ace.cell).maxHp, Math.round(unitDef(ace.id).hp * (1 + level * T.LEVEL_HEALTH) * T.ACE.hp));
+  }
+  assert.deepEqual([...seen].sort(), ['bramble', 'poison', 'sap_sipper', 'toxic']);
+});
+
+test('a Bramble has 40 health, and 20 more for each level', () => {
+  assert.deepEqual([1, 2, 3, 4].map((level) => statsAt(unitDef('bramble'), level).hp), [40, 60, 80, 100]);
+});
+
+/** Whoever this is, unable to do anything but stand there, with that on it. */
+const holds = (status, more = {}) => ({ id: 'lovey', cell: 5, level: 3, carry: { status }, ...more });
+test('what hurts or heals every round goes by full health, whoever left it', () => {
+  const rates = { poison: [], toxic: [], burn: [], bleed: [] };
+  for (const [key, each] of [['poison', 0.01], ['toxic', 0.02], ['burn', 0.03], ['bleed', 0.01]]) {
+    for (let seed = 1; seed < 250; seed += 1) {
+      const { beats } = simulate({ teamA: [holds({ [key]: { amount: 4, power: 1 } })], teamB: [{ id: 'lovey', cell: 5, level: 9 }], seed, swamp: true });
+      const at = beats.findIndex(({ type }) => type === 'roundEnd');
+      const [before] = beats[at - 1].units;
+      const [after] = beats[at].units;
+      if (before.shield || before.status[key] !== 4) continue;
+      assert.equal(before.hp - after.hp, Math.round(before.maxHp * each * 4), key);
+      rates[key].push((after.status[key] ?? 0) / 4);
+    }
+  }
+  const kept = Object.fromEntries(Object.entries(rates).map(([key, all]) => [key, all.reduce((a, b) => a + b, 0) / all.length]));
+  for (const [key, stays] of [['poison', 0.75], ['toxic', 0.67], ['burn', 2 / 3], ['bleed', 1]]) assert.ok(Math.abs(kept[key] - stays) < 0.06, `${key} keeps ${kept[key]}`);
+});
+
+test('Ingrain heals 20% and 1% for each stack, and Lifebloom 2% for each', () => {
+  let seen = 0;
+  for (let seed = 1; seed < 60; seed += 1) {
+    const { beats } = simulate({ teamA: [holds({ ingrain: { amount: 5, power: 1 }, lifebloom: { amount: 3, power: 1 } }, { carry: { hp: 60, status: { ingrain: { amount: 5, power: 1 }, lifebloom: { amount: 3, power: 1 } } } })], teamB: [{ id: 'lovey', cell: 5, level: 1 }], seed, swamp: true });
+    const bloom = beats.find(({ name }) => name === 'Lifebloom');
+    const mine = bloom.units[0];
+    assert.equal(bloom.hits.find(({ uid }) => uid === 'a5').heal, Math.round(mine.maxHp * 0.06));
+    const end = beats.find(({ type }) => type === 'roundEnd');
+    const hit = end?.hits.find(({ uid }) => uid === 'a5');
+    if (!hit?.heal) continue;
+    seen += 1;
+    assert.equal(hit.heal, Math.round(mine.maxHp * 0.25));
+    assert.equal(end.units[0].status.ingrain, 4);
+  }
+  assert.ok(seen > 30);
+});
+
+test('a Bog Bug that sips does not attack, and its next shot is stronger', () => {
+  let [sips, turns] = [0, 0];
+  for (let seed = 1; seed < 200; seed += 1) {
+    const { beats } = simulate({ teamA: [{ id: 'lovey', cell: 8, level: 6 }], teamB: [{ id: 'bog_bug', cell: 5, level: 1 }], seed, swamp: true });
+    beats.forEach((beat, i) => {
+      if (beat.actor !== 'b5') return;
+      if (beat.type === 'windup' && !beat.special) { turns += 1; return; }
+      if (beat.name !== 'Sips the swamp') return;
+      sips += 1; turns += 1;
+      assert.ok(beat.turn && beat.units.find(({ uid }) => uid === 'b5').status.sipped >= 1);
+      // Whatever comes next is somebody else's turn, or the end of the round.
+      assert.ok(beats[i + 1].actor !== 'b5' || beats[i + 1].round > beat.round, beats[i + 1].type);
+    });
+  }
+  assert.ok(Math.abs(sips / turns - 0.33) < 0.05, `${sips} of ${turns}`);
+});
+
+test('Sprinkles hatches like anyone who moves: a puddle in that cell goes off', () => {
+  let [wet, dry] = [0, 0];
+  for (let seed = 1; seed < 400; seed += 1) {
+    const puddles = [1, 2, 3].map((cell) => ({ side: 0, cell, kind: 'toxic', harm: 45, stacks: [1, 2, 3] }));
+    const { beats } = simulate({ teamA: [{ id: 'birthday_phoenix', cell: 8, level: 1, carry: { hp: 1 } }, { id: 'lovey', cell: 5, level: 5 }], teamB: [{ id: 'swamp_dragon', cell: 8, level: 1 }], puddles, seed, swamp: true });
+    const at = beats.findIndex(({ name }) => name === 'Rainbow Reincarnation');
+    if (at < 0) continue;
+    const { cell } = beats[at].units.find(({ id }) => id === 'birthday_phoenix');
+    const lay = beats[at].puddles?.some((one) => one.side === 0 && one.cell === cell);
+    if (!lay) { dry += 1; assert.notEqual(beats[at + 1].name, 'Hatches in a puddle'); continue; }
+    wet += 1;
+    assert.equal(beats[at + 1].name, 'Hatches in a puddle');
+    assert.ok(beats[at + 1].hits.some(({ statuses, damage }) => statuses.includes('waded') && damage));
+    assert.ok(!beats[at + 1].puddles?.some((one) => one.side === 0 && one.cell === cell), 'and it is used up');
+  }
+  assert.ok(wet > 20 && dry > 20, `${wet} wet, ${dry} dry`);
 });
 
 test('the pools are those of the guide, and no treasure does harm', () => {
@@ -112,16 +216,48 @@ test('fights, explores and treasures are equally likely', () => {
   for (const n of Object.values(tally)) assert.ok(Math.abs(n - 1000) < 100, JSON.stringify(tally));
 });
 
-test('health, debuffs and special charge go along to the next fight, and buffs do not', () => {
+test('health, shields, debuffs, buffs and special charge go along to the next fight, and what was for one fight does not', () => {
   const army = muster(CELLS, 'shiva', 5);
-  const after = [{ side: 0, id: 'fuzzy', alive: true, hp: 123, charge: 66.4, memo: {}, status: { poison: { amount: 2, power: 1.4 }, counter: { amount: 1 }, strength: { amount: 3 }, block: { amount: 1 }, arrowed: { amount: 1 }, quills: { amount: 5 } } }];
+  const after = [{ side: 0, id: 'fuzzy', alive: true, hp: 123, shield: 40, charge: 66.4, memo: {}, raised: [['sweet', T.SWEET], ['sweet', T.SWEET]], status: { sweet: { amount: 2, power: 1 }, forged: { amount: 1 }, speared: { amount: 1 }, cured: { amount: 1 }, pure: { amount: 1 }, concealed: { amount: 1 }, zaptap: { amount: 20, rounds: 1 }, lifebloom: { amount: 2, power: 1, source: 'a9' }, poison: { amount: 2, power: 1.4 }, counter: { amount: 1 }, strength: { amount: 3 }, block: { amount: 1 }, arrowed: { amount: 1 }, quills: { amount: 5 } } }];
   const fuzzy = comeOut(army, after).find(({ id }) => id === 'fuzzy');
   assert.equal(fuzzy.hp, 123);
   assert.equal(fuzzy.charge, 66);
-  assert.deepEqual(Object.keys(fuzzy.status).sort(), ['counter', 'poison', 'quills']);
+  assert.deepEqual(Object.keys(fuzzy.status).sort(), ['block', 'counter', 'lifebloom', 'poison', 'quills', 'strength']);
+  assert.equal(fuzzy.shield, 40);
   const fight = simulate({ teamA: [slotOf(fuzzy)], teamB: [{ id: 'bramble', cell: 5, level: 1 }], seed: 3 });
   const [mine] = fight.beats[0].units;
-  assert.deepEqual([mine.hp, mine.charge, mine.status.poison, mine.status.counter], [123, 66, 2, 1]);
+  assert.deepEqual([mine.hp, mine.shield, mine.charge, mine.status.poison, mine.status.counter], [123, 40, 66, 2, 1]);
+  assert.deepEqual([mine.status.sweet, mine.status.strength, mine.status.block], [2, 3, 1]);
+  assert.equal(mine.maxHp, fullOf(fuzzy));
+  assert.ok(fullOf(fuzzy) > fullOf({ ...fuzzy, raised: [] }));
+  // What the screen shows between fights is what the fight begins with, and a potion adds to what is left of an earlier one.
+  assert.deepEqual(statusOf(fuzzy), mine.status);
+  const [more] = simulate({ teamA: [slotOf(fuzzy, { strength: 3 })], teamB: [{ id: 'bramble', cell: 5, level: 1 }], seed: 3 }).beats[0].units;
+  assert.deepEqual([more.status.strength, statusOf(fuzzy, { strength: 3 }).strength], [6, 6]);
+  // A cleanse takes the bad and leaves the good, and a shield takes harm first.
+  assert.deepEqual(Object.keys(wash(fuzzy).status).sort(), ['block', 'lifebloom', 'strength']);
+  const scratched = hurt({ ...fuzzy, hp: 100, shield: 10 }, 0.05);
+  assert.deepEqual([scratched.shield, scratched.hp], [0, 110 - Math.round(fullOf(fuzzy) * 0.05)]);
+});
+
+test('a Super Simian stays one for the run, and is not raised twice', () => {
+  const army = muster({ 8: 'shiva', 7: 'fruit_punch', 9: 'syrup' }, 'shiva', 5);
+  let seen = 0;
+  for (let seed = 1; seed < 200 && seen < 12; seed += 1) {
+    const first = simulate({ teamA: army.map((member) => ({ ...slotOf(member), ...(member.id === 'syrup' && { carry: { hp: 1 } }) })), teamB: [{ id: 'swamp_dragon', cell: 8, level: 1 }], seed, swamp: true });
+    const after = comeOut(army, first.after);
+    const squash = after.find(({ id }) => id === 'fruit_punch');
+    if (first.winner !== 0 || !squash.alive || !squash.raised.length) continue;
+    seen += 1;
+    assert.equal(statusOf(squash).simian, 1);
+    const next = simulate({ teamA: after.filter(({ alive }) => alive).map((member) => slotOf(member)), teamB: [{ id: 'bramble', cell: 5, level: 1 }], seed, swamp: true });
+    const begins = next.beats[0].units.find(({ id }) => id === 'fruit_punch');
+    assert.deepEqual([begins.status.simian, begins.maxHp], [1, fullOf(squash)]);
+    assert.ok(!next.beats.some(({ name }) => name === 'Super Simian'));
+    const later = comeOut(after, next.after).find(({ id }) => id === 'fruit_punch');
+    assert.equal(fullOf(later), fullOf(squash));
+  }
+  assert.ok(seen >= 12);
 });
 
 test('Shiva gets up twice in a run, not in a fight, and stays red', () => {
@@ -177,6 +313,10 @@ test('the plants: a row, three squares, brambles once each, and no fight starts 
 
 test('the Immunity Plant keeps off Poison, Toxic, and all harm from the plants', () => {
   let { run } = act(at(runWith('belle'), 'immunity_plant', 4), 'meet', { seed: 1 }, () => 1);
+  // What it has of them already goes, and nothing else.
+  const ill = { ...run, army: run.army.map((member) => ({ ...member, status: { poison: { amount: 3, power: 1 }, toxic: { amount: 1, power: 1 }, quills: { amount: 2, power: 1 } } })) };
+  const eaten = act(ill, 'ally', { id: 'fuzzy' }, () => 1).run;
+  assert.deepEqual([Object.keys(one(eaten, 'fuzzy').status), Object.keys(one(eaten, 'syrup').status)], [['quills'], ['poison', 'toxic', 'quills']]);
   run = act(run, 'ally', { id: 'fuzzy' }, () => 1).run;
   for (let seed = 1; seed < 80; seed += 1) {
     const { run: after } = act(at(run, 'poison_bog', 5, { foes: [{ id: 'poison_plant', cell: 8, level: 5 }] }), 'meet', { seed }, () => 1);

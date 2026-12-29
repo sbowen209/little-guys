@@ -49,8 +49,21 @@ export const TUNING = {
   /** Longer fights would otherwise let poison run away. */
   POISON_MAX: 8,
 
-  /* Only in the Redux (src/Redux). Not one of these numbers is confirmed, but for what the friend wrote, and that Toxic does twice what Poison does. */
-  TOXIC_PER_STACK: 8,
+  /* Only in the Redux (src/Redux). Not one of these numbers is confirmed, but for what the friend wrote. */
+  /**
+   * What hurts or heals every round goes by full health there, not by the level of whoever left it (the friend, 29 December 2026): the
+   * share of full health for `each` stack, and the chance of each stack to go after that (`ends`). Poison, Toxic and Ingrain are the friend's
+   * numbers. Burn, Bleed and Lifebloom are ours: about what they did at level 1, and as much stronger as he made Poison. Ingrain has a `base`
+   * whatever the stacks, and loses one a round.
+   */
+  SWAMP: {
+    poison: { each: 0.01, ends: 0.25 },
+    toxic: { each: 0.02, ends: 0.33 },
+    burn: { each: 0.03, ends: 1 / 3 },
+    bleed: { each: 0.01 },
+    lifebloom: { each: 0.02, ends: 0.25 },
+    ingrain: { base: 0.2, each: 0.01 },
+  },
   /** What each stack of Weaken Spores takes off Attack, both defences and Special charge (the friend). */
   SPORES: 0.02,
   /** The same for a Pricklethorn's thorn, Poison Berries and a Poison Arrow, and what a Forge Hammer adds (the friend). */
@@ -60,8 +73,6 @@ export const TUNING = {
   FORGED: 0.1,
   /** What a Spear adds to damage (the friend). */
   SPEARED: 0.1,
-  /** Health from Ingrain at the end of a round, whatever the stacks. */
-  INGRAIN: 30,
   /** What moving into a puddle does. */
   PUDDLE: 45,
 

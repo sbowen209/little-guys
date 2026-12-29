@@ -208,7 +208,17 @@
 .is-light .fx-bit:nth-of-type(2n), .is-light .fx-petal:nth-of-type(2n), .is-light .fx-ember:not(.fx-ember--big):nth-of-type(2n) { display: none; }
 
 /* Nobody runs, leaps or spins, and what shakes or whirls stays away. The marks still say who did what. */
+/* Bog Bug sips up the swamp: it leans over until its sucker is in the pool, drinks three times, and comes up again. */
+.is-sip > .sq-unit__body { transform-origin: 50% 88%; animation: fxSip calc(1.4s / var(--sp)) both cubic-bezier(0.4, 0, 0.3, 1); }
+@keyframes fxSip { 0%, 100% { transform: none; } 24% { transform: translate(calc(var(--dir) * 12px), 4px) rotate(calc(var(--dir) * 27deg)); } 34%, 50%, 66% { transform: translate(calc(var(--dir) * 12px), 7px) rotate(calc(var(--dir) * 29deg)) scale(1.03, 0.96); } 42%, 58%, 74% { transform: translate(calc(var(--dir) * 12px), 3px) rotate(calc(var(--dir) * 26deg)) scale(0.99, 1.03); } 86% { transform: translateY(-9px) rotate(calc(var(--dir) * -5deg)) scale(1.06); } }
+.fx-sip { position: absolute; width: 0; height: 0; }
+.fx-sip svg { position: absolute; left: -48px; top: -18px; width: 96px; height: 36px; overflow: visible; transform-origin: 50% 50%; animation: fxSipPool calc(1.4s / var(--sp)) both ease-in-out; }
+@keyframes fxSipPool { 0% { opacity: 0; transform: scale(0.2); } 20% { opacity: 1; transform: none; } 78% { opacity: 1; transform: scale(0.55); } 100% { opacity: 0; transform: scale(0.1); } }
+.fx-sip i { position: absolute; left: -6px; top: -10px; width: 12px; height: 15px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(circle at 35% 35%, #f7fee7 0 14%, var(--tone) 45%); opacity: 0; animation: fxSipDrop calc(0.42s / var(--sp)) calc(var(--late) / var(--sp)) ease-in both; }
+@keyframes fxSipDrop { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--dir) * -26px), -58px) scale(0.6); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .is-sip > .sq-unit__body, .fx-sip svg { animation: none; } .fx-sip i { display: none; }
   .is-ram > .sq-unit__body, .is-pounce > .sq-unit__body, .is-leap > .sq-unit__body, .is-swoop > .sq-unit__body, .is-slam > .sq-unit__body, .is-spin > .sq-unit__body, .is-brawl > .sq-unit__body, .is-away > .sq-unit__body, .is-howl > .sq-unit__body, .is-laugh > .sq-unit__body, .is-dodge > .sq-unit__body { animation: none; }
   .fx-shake, .fx-roll svg, .fx-sun svg { animation: none; }
   .fx-lost, .fx-lives .is-going { animation: fxHeld calc(0.62s / var(--sp)) both; }

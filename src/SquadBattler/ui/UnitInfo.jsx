@@ -6,7 +6,7 @@
 import { unitDef } from '../rules/simulate.js';
 import { flat, statsAt } from '../rules/levels.js';
 import { rowOf } from '../rules/grid.js';
-import { STATUSES, kindOf } from '../data/statuses.js';
+import { STATUSES, kindOf, sayOf } from '../data/statuses.js';
 import { PASSIVES, textOf } from '../data/passives.js';
 import { ROLES, roleText } from '../data/roles.js';
 import { ATTACK_TEXT, STATUS_ORDER, isHit, moveEffects, percent, powerText, shapeText } from './describe.js';
@@ -63,8 +63,8 @@ export function UnitInfo({ unit, guards = [], ground = null }) {
               })}
               {guards.map(({ title, icon }) => <Status key={title} id={icon} hex="#c2410c" label={`${title.split(':')[0]}.`}>{title.split(': ')[1]?.replace(/^./, (c) => c.toUpperCase())}.</Status>)}
               {statuses.map((key) => {
-                const { label, hex, text, counted } = STATUSES[key];
-                return <Status key={key} id={key} hex={hex} kind={kindOf(key)} label={counted ? label : `${label}.`} amount={counted ? `${unit.status[key]}.` : ''}>{text}</Status>;
+                const { label, hex, counted } = STATUSES[key];
+                return <Status key={key} id={key} hex={hex} kind={kindOf(key)} label={counted ? label : `${label}.`} amount={counted ? `${unit.status[key]}.` : ''}>{sayOf(key, unit)}</Status>;
               })}
             </ul>
           )}
@@ -85,7 +85,7 @@ export function UnitInfo({ unit, guards = [], ground = null }) {
 
         {def.minion ? <section><h3>Minion</h3><p>It takes turns and can be hit, but it is not a pet: heals that pick someone pass it by, and a squad with nobody else standing has lost.</p></section> : <section>
           <h3>Passives</h3>
-          {def.passives.map((key) => <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, might)}</p>)}
+          {def.passives.map((key) => <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, might, unit.swamp)}</p>)}
           {def.role && <p className="sq-info__role"><strong>{ROLES[def.role].label}.</strong> {roleText(def, might)}</p>}
         </section>}
       </div>

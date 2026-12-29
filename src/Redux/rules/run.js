@@ -20,8 +20,8 @@ import { CELLS } from '../../SquadBattler/rules/grid.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import '../data/creatures.js';
 import { BERRIES, BUDDIES, DUST, EXPLORES, KINDS, LAST, POOLS, RELAX, RESTS, REST_HEALS, TAMES, TREASURES, barredIn, levelOf } from '../data/finds.js';
-import { GRADE_DIE, GROUNDS, GROUND_IDS, LONER, PLANT_LEVEL, PUDDLES, TEAMS, gradeOf } from '../data/teams.js';
-import { BRIBE_FADES, SENTINEL, SUPPORTS, THINGS } from '../data/things.js';
+import { GRADE_DIE, GROUNDS, GROUND_IDS, PLANT_LEVEL, PUDDLES, TEAMS, aceOn, foeOn, gradeOf } from '../data/teams.js';
+import { BRIBE_FADES, SENTINEL, SUPPORTS, THINGS, TOXINS } from '../data/things.js';
 import { comeOut, debuffsOf, draw, heal, hurt, muster, slotOf, wash } from './army.js';
 import * as water from './water.js';
 
@@ -50,7 +50,7 @@ const kindOf = (run, zone, roll) => run.fate[zone] ?? (zone === LAST && SUPPORTS
 function battlefield(run, foes, ground, level, roll) {
   const { puddle } = GROUNDS[ground];
   const cells = foes.map(({ cell }) => cell);
-  const brambles = puddle ? [] : draw(CELLS.filter((cell) => !cells.includes(cell)), level, roll).map((cell) => ({ id: 'bramble', cell, level: foes[0].level }));
+  const brambles = puddle ? [] : draw(CELLS.filter((cell) => !cells.includes(cell)), level, roll).map((cell) => foeOn(level, 'bramble', cell));
   return { ground, foes: [...foes, ...brambles], puddles: puddle ? draw(freeCells(run), level, roll).map((cell) => ({ side: 0, cell, kind: puddle, ...PUDDLES[level] })) : [], stage: 'setup', gifts: {}, against: {} };
 }
 
@@ -85,7 +85,8 @@ function arrive(run, zone, roll) {
     const others = Object.entries(what.who).flatMap(([who, many]) => Array.from({ length: Array.isArray(many) ? between(roll, many) : many }, () => who));
     here.foes = [...middle, ...draw(free, others.length, roll).map((cell, i) => ({ id: others[i], cell, level: PLANT_LEVEL[level] }))];
   }
-  if (what.kind === 'fight') Object.assign(here, { name: what.name, ...battlefield(run, [{ id, cell: 8, level: LONER[level] }], here.ground, level, roll), ...(GROUNDS[here.ground].puddle ? {} : { foes: [{ id, cell: 8, level: LONER[level] }] }), puddles: [] });
+  // It is alone, so it is its own Ace.
+  if (what.kind === 'fight') Object.assign(here, { name: what.name, ...battlefield(run, [], here.ground, level, roll), foes: [aceOn(level, id, 8)], puddles: [] });
   if (id === 'wandering_buddy') here.who = pick(BUDDIES);
   if (id === 'sentinel') here.gives = pick(SENTINEL);
   if (id === 'fishing_hole') here.fishing = water.begin(SUPPORTS[run.support].angler);
@@ -140,7 +141,7 @@ const EVENTS = {
   poison_berries: (run) => unlessLost(each(run, (one) => { const after = hurt(one, BERRIES); return after.alive ? { ...after, status: { ...after.status, sickened: { amount: 1, power: 1 } } } : after; }), {}),
   lost_in_woods(run, roll) {
     const gone = pickFrom(roll)(living(run).filter((one) => !one.captain));
-    return done({ ...run, army: run.army.map((one) => (one === gone ? { ...one, alive: false, hp: 0, status: {}, lost: true } : one)) }, { gone: gone.id });
+    return done({ ...run, army: run.army.map((one) => (one === gone ? { ...one, alive: false, hp: 0, shield: 0, status: {}, lost: true } : one)) }, { gone: gone.id });
   },
   rest_and_relax: (run) => done(each(run, (one) => heal(one, RELAX[levelOf(run.zone)])), { healed: RELAX[levelOf(run.zone)] }),
   healthy_herbs: (run) => take(run, 'healthy_herb'),
@@ -155,7 +156,7 @@ const take = (run, thing) => done({ ...run, items: { ...run.items, [thing]: (run
 /** The plants do their thing. Returns the fight to play as well. */
 function volley(run, seed, roll) {
   const { loot: item } = EXPLORES[run.here.id];
-  const fight = simulate({ teamA: living(run).map((one) => slotOf(one)), teamB: run.here.foes, seed, volley: true });
+  const fight = simulate({ teamA: living(run).map((one) => slotOf(one)), teamB: run.here.foes, seed, volley: true, swamp: true });
   const after = { ...run, army: comeOut(run.army, fight.after) };
   if (!captainOf(after).alive) return { run: over(done(after, {}), 'lost'), show: { fight } };
   const got = item ? grant(after, [{ loot: item, n: 1 }], roll) : { run: after, loot: [] };
@@ -183,8 +184,8 @@ const ACTS = {
     if (what.kind === 'fishing' || what.asks) return { run: { ...run, here: { ...run.here, stage: 'asks' } } };
     return { run: EVENTS[id](run, roll) };
   },
-  /** Which of yours eats the Immunity Plant. */
-  ally: (run, { id }) => ({ run: done({ ...run, army: run.army.map((one) => (one.id === id ? { ...one, warded: true } : one)) }, { warded: id }) }),
+  /** Which of yours eats the Immunity Plant. What it has of either already is gone too. */
+  ally: (run, { id }) => ({ run: done({ ...run, army: run.army.map((one) => (one.id === id ? { ...wash(one, TOXINS), warded: true } : one)) }, { warded: id }) }),
   /** Sigil Dust. It is always safe for now (the owner). */
   take(run, _, roll) { const got = grant(run, [{ loot: 'sigil_dust', d: DUST }], roll); return { run: done(got.run, { loot: got.loot }) }; },
   leave: (run) => ({ run: done(run, { left: true }) }),
@@ -213,7 +214,7 @@ const ACTS = {
     const level = levelOf(run.zone);
     const teamA = living(run).map((one) => slotOf(one, here.gifts[one.id]));
     const teamB = here.foes.map((foe) => ({ ...foe, ...(here.against[foe.cell] && { gifts: here.against[foe.cell] }) }));
-    const fight = simulate({ teamA, teamB, seed, puddles: here.puddles });
+    const fight = simulate({ teamA, teamB, seed, puddles: here.puddles, swamp: true });
     const now = { ...run, army: comeOut(run.army, fight.after), here: { ...here, stage: 'done' } };
     if (!captainOf(now).alive || fight.winner !== 0) return { run: over(done(now, {}), 'lost'), show: { fight } };
     const exp = level + (SUPPORTS[run.support].exp ?? 0);

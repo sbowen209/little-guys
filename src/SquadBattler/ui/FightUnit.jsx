@@ -6,7 +6,7 @@
 
 import { memo } from 'react';
 import { unitDef } from '../rules/simulate.js';
-import { STATUSES, kindOf } from '../data/statuses.js';
+import { STATUSES, kindOf, sayOf } from '../data/statuses.js';
 import { TUNING } from '../rules/tuning.js';
 import { ACE_TEXT, STATUS_ORDER, briefName, typeMeta } from './describe.js';
 import { ARMS, countsOf, REACH } from './poses.js';
@@ -119,9 +119,9 @@ const badgesOf = (unit, guards) => [
   ...guards.map(({ title, icon }) => ({ key: icon, icon, hex: '#c2410c', title })),
   unit.shield > 0 && { key: 'shield', icon: 'shield', hex: '#2f9fe0', count: unit.shield, title: `Shield. Blocks ${unit.shield} damage` },
   ...ORDER.filter((key) => key in unit.status).map((key) => {
-    const { hex, label, text, counted } = STATUSES[key];
+    const { hex, label, counted } = STATUSES[key];
     const amount = unit.status[key];
-    return { key, icon: key, hex, kind: kindOf(key), title: `${label}${counted ? ` ${amount}` : ''}. ${text}`, of: RINGS[key], count: counted ? amount : 0 };
+    return { key, icon: key, hex, kind: kindOf(key), title: `${label}${counted ? ` ${amount}` : ''}. ${sayOf(key, unit)}`, of: RINGS[key], count: counted ? amount : 0 };
   }),
 ].filter(Boolean);
 

@@ -17,6 +17,13 @@ import { CRYSTAL, FIRE, FLAME, FLAME_IN, HEX, HONEY, ICE, INK, KI, PARTY, QUILL,
 
 /** Rings of sound, or of something dropped in water: those lie `flat`. */
 const Rings = ({ at, tone, count = 3, flat }) => range(count).map((i) => <i key={i} className={`fx-sound ${flat ? 'fx-sound--flat' : ''}`} style={{ left: at.x, top: at.y + (flat ? 42 : -14), '--late': `${i * 0.13}s`, '--tone': tone }} />);
+/** Poison that a Bog Bug drinks up. It lies before it, `dir` says on which side. */
+const SipPool = ({ at, dir }) => (
+  <span className="fx-sip" style={{ left: at.x + dir * 90, top: at.y + 27, '--dir': dir, '--tone': VENOM.body }}>
+    <svg viewBox="-60 -22 120 44"><path d="M-56 2C-50-14-26-20 0-20 28-20 52-13 56 1 52 14 28 20 0 20-28 20-52 15-56 2Z" fill={VENOM.dark} stroke={INK} strokeWidth="3" /><path d="M-42 2C-36-9-18-13 2-13 24-13 38-8 42 1 38 9 20 13 0 13-22 13-38 10-42 2Z" fill={VENOM.body} /></svg>
+    {range(5).map((i) => <i key={i} style={{ '--late': `${0.42 + i * 0.16}s` }} />)}
+  </span>
+);
 /** A pillar of fire out of a cell. `tall` is 1 for one that stands as high as a unit. */
 const Pillar = ({ place: { x, y, scale }, tall, late = 0, tone = FIRE, slow = false }) => (
   <svg className={`fx-pillar ${slow ? 'is-slow' : ''}`} viewBox="0 0 160 300" preserveAspectRatio="none" width={172 * scale} height={190 * tall * scale} style={{ left: x - 86 * scale, top: y + 54 * scale - 190 * tall * scale, '--late': `${late}s` }}>
@@ -294,7 +301,8 @@ const MOMENTS = {
   /* The swamp of the Redux */
   'Takes cover': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="scuff" bend={46} />,
   'Corpse Plant': ({ places: [place], moved }) => <>{moved && <Tracks from={moved} to={place} kind="scuff" />}<Rings at={place} tone="#65a30d" count={3} flat /></>,
-  'Sips the swamp': ({ at }) => <Rings at={at} tone={VENOM.body} count={2} flat />,
+  /** Bog Bug: a pool where its sucker goes in, and drops that go up it. */
+  'Sips the swamp': ({ at, dir }) => <SipPool at={at} dir={dir} />,
   'Poison Stench': ({ places, struck }) => <>{places.map((place, i) => <Rings key={i} at={place} tone={VENOM.dark} count={2} flat />)}{struck.map(({ place }, i) => <Geyser key={i} place={place} late={0.1 + i * 0.06} />)}</>,
   'Paralyzed Prey': ({ places: [place] }) => <Rings at={place} tone="#b04ff7" count={3} />,
   'Toxic Burst': ({ places: [place] }) => <Rings at={place} tone="#b04ff7" count={3} />,
@@ -329,7 +337,7 @@ function Behind({ arena, beat, moved }) {
     <div className="sq-layer sq-behind">
       {bolts && <Lightning arena={arena} side={beat.cellSide} cells={bolts} warm={helping} main={type === 'storm'} blessed={actor.alive && helping ? [actor.cell] : []} />}
       {calls && <Uprush arena={arena} unit={actor} />}
-      {Piece && <Piece arena={arena} beat={beat} at={at} to={target ? arena.unit(target) : at} places={(beat.cells ?? []).map(centre)} struck={struck} tone={look?.tone ?? (actor.status.simian ? KI.outer : beat.move?.tint)} away={target?.away} moved={moved && centre(moved)} />}
+      {Piece && <Piece arena={arena} beat={beat} at={at} dir={actor.side === 0 ? 1 : -1} to={target ? arena.unit(target) : at} places={(beat.cells ?? []).map(centre)} struck={struck} tone={look?.tone ?? (actor.status.simian ? KI.outer : beat.move?.tint)} away={target?.away} moved={moved && centre(moved)} />}
       {sprung.map((h) => <Quills key={h.uid} at={arena.unit(byUid.get(h.uid))} burst />)}
     </div>
   );

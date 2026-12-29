@@ -3,7 +3,7 @@ import { assetUrl } from '../../utils/assets.js';
 import { arenaFor } from '../../SquadBattler/ui/layout.js';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { statsAt } from '../../SquadBattler/rules/levels.js';
-import { fullOf, healthOf } from '../rules/army.js';
+import { firstOf, fullOf, healthOf, statusOf } from '../rules/army.js';
 import { GROUNDS } from '../data/teams.js';
 
 export const picture = (path) => assetUrl(path);
@@ -24,15 +24,14 @@ export const swampArena = (screen) => { const { top, bottom } = room(screen.widt
 /** The centre of the enemy's grid: where a camp is, and whatever else is nobody to fight (the owner, 29 December 2026). */
 export const amidThem = (arena) => arena.centre(1, 5);
 
-const amounts = (status) => Object.fromEntries(Object.entries(status).map(([key, on]) => [key, typeof on === 'number' ? on : on.amount]));
 /** One of yours, as the fight screen has them. `gifts` are what it will begin the next fight with. */
 export const shownMember = (one, gifts = {}) => ({
-  uid: `a-${one.id}`, id: one.id, side: 0, cell: one.cell, hp: healthOf(one), maxHp: fullOf(one), shield: 0, charge: one.charge, alive: one.alive, ready: false, odds: 0, ace: false, tallies: {},
-  status: { ...amounts(one.status), ...(one.warded && { warded: 1 }), ...(one.falls >= 2 && { risen: 1 }), ...gifts },
+  uid: `a-${one.id}`, id: one.id, side: 0, cell: one.cell, hp: healthOf(one), maxHp: fullOf(one), firstHp: firstOf(one), shield: one.shield ?? 0, charge: one.charge, alive: one.alive, ready: false, odds: 0, ace: false, tallies: {}, swamp: true,
+  status: statusOf(one, gifts),
 });
 /** And whoever waits on the other side. */
 export const shownFoe = (foe, against = {}) => {
   const def = unitDef(foe.id);
-  const { hp } = statsAt(def, foe.level);
-  return { uid: `b-${foe.cell}`, id: foe.id, side: 1, cell: foe.cell, hp, maxHp: hp, shield: 0, charge: def.special?.none ? 0 : 30, alive: true, ready: false, odds: 0, ace: false, tallies: {}, decoy: def.decoy, status: against };
+  const { hp } = statsAt(def, foe.level, foe.ace);
+  return { uid: `b-${foe.cell}`, id: foe.id, side: 1, cell: foe.cell, hp, maxHp: hp, shield: 0, charge: def.special?.none ? 0 : 30, alive: true, ready: false, odds: 0, ace: Boolean(foe.ace), tallies: {}, swamp: true, decoy: def.decoy, status: against };
 };

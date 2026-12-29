@@ -15,21 +15,23 @@ import { amount, linesOf, nameOf, pct } from './words.js';
 
 /** In arena units, how tall each of them is drawn. */
 const TALL = { campfire: 215, tent: 168, event: 215, sentinel: 300, trader: 310, whirlpool: 250, chest: 210, plant: 190 };
+/** A support of size 1. Upright there is less room, and they all get smaller alike. */
+const SUPPORT = { wide: 258, tall: 190 };
 
 function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
   const { x, y, scale } = amidThem(arena);
   // Upright, what is said has the top of that side. Whoever supports you comes before there is anything to say.
   const small = arena.tall && !className.includes('is-support') ? 0.72 : 1;
-  return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side * small, top: y + 52 - lift * small, height: Math.min(tall, arena.tall ? 230 : 999) * small * scale }} />;
+  return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side * small, top: y + 52 - lift * small, height: (className.includes('is-support') ? tall : Math.min(tall, arena.tall ? 230 : 999)) * small * scale }} />;
 }
 
 export function Opposite({ arena, run, step, isDone }) {
   const { phase, here, support } = run;
-  if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={262} className={`is-support ${SUPPORTS[support].looks === 'right' ? 'is-mirrored' : ''}`} />;
+  if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={SUPPORT[arena.tall ? 'tall' : 'wide'] * SUPPORTS[support].size} className={`is-support ${SUPPORTS[support].looks === 'right' ? 'is-mirrored' : ''}`} />;
   if (!here || step === 'path') return null;
   if (phase === 'rest') return <><Stands arena={arena} src={thing('tent')} tall={TALL.tent} side={18} lift={92} /><Stands arena={arena} src={thing('campfire')} tall={TALL.campfire} side={-46} className="is-fire" /></>;
-  if (here.kind === 'treasure' && here.stage !== 'waits') return <><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_base.webp')} tall={TALL.chest} className="is-chest is-open" /><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_lid.webp')} tall={TALL.chest} className="is-chest is-lid" /></>;
-  if (here.kind === 'treasure') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/chest.webp')} tall={TALL.chest} className="is-chest" />;
+  if (here.kind === 'treasure' && here.stage !== 'waits') return <><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_base.webp')} tall={TALL.chest} className="is-chest is-mirrored is-open" /><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_lid.webp')} tall={TALL.chest} className="is-chest is-mirrored is-lid" /></>;
+  if (here.kind === 'treasure') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/chest.webp')} tall={TALL.chest} className="is-chest is-mirrored" />;
   if (here.kind !== 'explore') return null;
   const { kind, art } = EXPLORES[here.id];
   if (kind === 'event') return <Stands arena={arena} src={thing('event')} tall={TALL.event} lift={34} className={`is-floating ${isDone ? 'is-gone' : ''}`} />;

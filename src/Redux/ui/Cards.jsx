@@ -9,7 +9,7 @@ import { linesOf } from './words.js';
 /** After the last one is turned over: long enough to read it. */
 const READS = 1500;
 
-/** `onCoin` uses the Lucky Coin, and is null when that cannot be done. */
+/** What a card has is on it in full as it turns over: nothing counts up (the friend, 29 December 2026). `onCoin` uses the Lucky Coin, and is null when that cannot be done. */
 export default function Cards({ run, arena, onCard, onCoin, onLeave }) {
   const { here } = run;
   const { isNarrow, isLow } = useScreen();
@@ -32,7 +32,7 @@ export default function Cards({ run, arena, onCard, onCoin, onLeave }) {
           const taken = here.taken.find((one) => one.at === at);
           return (
             <button key={at} type="button" className={`rx-card ${taken ? 'is-turned' : ''} ${isOver && !taken ? 'is-burnt' : ''}`} style={{ '--i': at, '--to': at - 1 }} disabled={Boolean(taken) || isOver} aria-label={taken ? 'Your treasure' : `Card ${at + 1}, face down`} onClick={() => onCard(at)}>
-              <span><img src={thing('card')} alt="" draggable="false" /><b>{taken && (taken.loot.length ? <Found loot={taken.loot} after={500} /> : <em>Nothing</em>)}</b></span>
+              <span><img src={thing('card')} alt="" draggable="false" /><b>{taken && (taken.loot.length ? <Found loot={taken.loot} after={null} /> : <em>Nothing</em>)}</b></span>
             </button>
           );
         })}
