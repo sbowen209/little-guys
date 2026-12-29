@@ -12,7 +12,8 @@ All eight steps of `PLAN.md`. The bug hunt. The sheet, line by line: `SHEET-CHEC
 `feat/swamp` is not merged into `main`, and that has not been asked for.
 
 ## What is open
-- **The owner has more things to fix**, and names them one by one. The badges were the first.
+- **A big redesign is coming. The owner's notes for it are in `REDESIGN.md`**, and they are still adding to them. Do not build any of it until they say so. New notes go in that list.
+- **Smaller fixes** the owner names one by one are done as they come. The badges were the first.
 - **Three questions about the badges**, in `MORNING.md`: green, the three Full Zone badges, and red with a fight that an Explore finds. What was chosen meanwhile: `PLAN.md`, "The special badges".
 - **Answers from the friend**: 14 questions in `SHEET-CHECK.md`, and the ones about fishing and allies under them. Then the nine in `PLAN.md`. Most are one line to change.
 - **White Lightning** does nothing until question 1 is answered.

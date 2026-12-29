@@ -1,0 +1,48 @@
+# Notes for the big redesign of the Swamp
+
+Started 29 December 2026. **These are notes. Nothing here is to be built yet:** the owner is still adding to the list, and says when it starts.
+Where they differ from `PLAN.md`, `START-HERE.md` or `MORNING.md`, these notes go first. Quotes are the owner's words. Everything under "Now" and "To ask" is mine.
+
+## The main point
+
+**The player has to see enough to understand what is happening, and to decide.**
+"As a player, I can't see enough of what's happening and have enough information to know."
+Test every screen against that. Well-designed pieces on the screen are welcome, as long as they give the player more insight. "There's too much over-designed nonsense right now."
+
+## The map and choosing where to go
+
+1. **Zoom out.** "Way too zoomed in or tunneled in." When you work out which zone to go to, the view goes out, and you see the rest of the map.
+2. **The badges (affixes) of every zone are visible there.** "That's a key insight that the player needs to actually make their decisions."
+   Now: one badge lies on each level, and you only learn where, and which, when you get to that level.
+3. **Click a zone** to see its possible fights, its possible rewards, "things like that".
+   Now: nothing on the map can be clicked. All of it is in `data/swamp.js` and `data/finds.js` already.
+
+## Rolls, and what they do to you
+
+4. **Show each roll and what came of it.** The example: exploring a zone in the right column. You should understand that you are making a toxic or a poison roll, see what was rolled, and see whether you are affected.
+   Now: a die or a coin falls, and a line says it afterwards. No number, and not what was needed.
+5. **Show the options.** The example: Jinney comes along. You should see which potions there are, and which one you got at random.
+   Now: you are only told the one you got.
+
+## Less show
+
+6. **The coin flip is "way too extra".** The die with four sides does not matter either. Find another way to show that a roll is going on.
+7. **Fighters sway too much.** Little wobbles to show movement are fine. "Characters randomly swaying in fights" is too much.
+8. **Combat is "way too fast".**
+   Now: a round takes about 2 seconds at 1x, and goes on by itself. All times are in `ui/scenes.js`.
+
+## The opening screen
+
+9. **Only whoever is dead, or has cleared it already, is grey.** Everybody else has their normal art.
+   Now: all but the one you picked are dark (`drawPick` in `ui/stage/stage.js`).
+
+## Rules
+
+10. **Shiva's passive that sends her home is a punishment**, because she is a strong unit. She goes home and keeps none of her stuff.
+    Now: she may not go up without a fight won on that level. If no other zone is left there, she can only go home, and keeps everything.
+
+## To ask when the list is done
+
+- **Zones and chance** (1, 2): the sheet picks the next zone at random, unless something lets you choose. Should the player choose the zone from now on, or see the map and still be sent somewhere?
+- **Badges** (2): the whole Swamp from the start, or only the level you are on and the next one?
+- **Shiva** (10): does she also lose everything if she goes home while another zone on that level is still open, so by her own choice?
