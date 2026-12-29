@@ -1,4 +1,4 @@
-/** What stands in the middle of the map when it is nobody to fight, and what is said about it. Only whoever supports you comes from the other side. */
+/** What stands in the centre of the enemy's grid when it is nobody to fight, and what is said about it. */
 import { useState } from 'react';
 import { shownAs } from '../../SquadBattler/ui/poses.js';
 import { assetUrl } from '../../utils/assets.js';
@@ -10,20 +10,22 @@ import { TRADERS } from '../../Adventure/data/traders.js';
 import { EXPLORES } from '../data/finds.js';
 import { SUPPORTS } from '../data/things.js';
 import Icon from './Icon.jsx';
-import { middleOf, picture, thing } from './looks.js';
+import { amidThem, picture, thing } from './looks.js';
 import { amount, linesOf, nameOf, pct } from './words.js';
 
 /** In arena units, how tall each of them is drawn. */
 const TALL = { campfire: 215, tent: 168, event: 215, sentinel: 300, trader: 310, whirlpool: 250, chest: 210, plant: 190 };
 
 function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
-  const { x, y, scale } = className.includes('is-support') ? arena.centre(1, 5) : middleOf(arena);
-  return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side, top: y + 52 - lift, height: Math.min(tall, arena.tall ? 230 : 999) * scale }} />;
+  const { x, y, scale } = amidThem(arena);
+  // Upright, what is said has the top of that side. Whoever supports you comes before there is anything to say.
+  const small = arena.tall && !className.includes('is-support') ? 0.72 : 1;
+  return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side * small, top: y + 52 - lift * small, height: Math.min(tall, arena.tall ? 230 : 999) * small * scale }} />;
 }
 
 export function Opposite({ arena, run, step, isDone }) {
   const { phase, here, support } = run;
-  if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={262} className="is-support" />;
+  if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={262} className={`is-support ${SUPPORTS[support].looks === 'right' ? 'is-mirrored' : ''}`} />;
   if (!here || step === 'path') return null;
   if (phase === 'rest') return <><Stands arena={arena} src={thing('tent')} tall={TALL.tent} side={18} lift={92} /><Stands arena={arena} src={thing('campfire')} tall={TALL.campfire} side={-46} className="is-fire" /></>;
   if (here.kind === 'treasure' && here.stage !== 'waits') return <><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_base.webp')} tall={TALL.chest} className="is-chest is-open" /><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_lid.webp')} tall={TALL.chest} className="is-chest is-lid" /></>;
@@ -32,7 +34,7 @@ export function Opposite({ arena, run, step, isDone }) {
   const { kind, art } = EXPLORES[here.id];
   if (kind === 'event') return <Stands arena={arena} src={thing('event')} tall={TALL.event} lift={34} className={`is-floating ${isDone ? 'is-gone' : ''}`} />;
   if (here.id === 'wandering_buddy') return isDone ? null : <Stands arena={arena} src={picture(shownAs({ id: here.who }).art)} tall={200} />;
-  if (kind === 'fishing') return <Stands arena={arena} src={assetUrl('/images/adventure/show/whirlpool.webp')} tall={TALL.whirlpool} lift={-40} className="is-pool" />;
+  if (kind === 'fishing') return <Stands arena={arena} src={assetUrl('/images/adventure/show/whirlpool.webp')} tall={TALL.whirlpool} lift={-6} className="is-pool" />;
   if (kind === 'merchant') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/trader.webp')} tall={TALL.trader} className="is-mirrored" />;
   if (kind === 'sight') return <Stands arena={arena} src={thing(art)} tall={TALL[art] ?? TALL.plant} className={art === 'campfire' ? 'is-fire' : isDone && here.id === 'healthy_herbs' ? 'is-gone' : ''} />;
   return null;
@@ -65,11 +67,13 @@ function Tamed({ tamed: { id, from, to, need } }) {
 /** Large words, what came of it, and what you can answer. */
 export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
   const { isNarrow, isLow } = useScreen();
-  const size = isLow ? 18 : isNarrow ? 22 : 30;
-  /** Two answers fit beside each other on a phone. */
-  const press = isLow ? 15 : isNarrow ? 18 : 30;
   const [asked, setAsked] = useState(false);
   const { here, phase } = run;
+  /** Something stands in the centre of that side, so what is said goes under it where there is room. Plants stand all over it. */
+  const under = phase === 'rest' || (here.kind === 'explore' && !['volley', 'fight'].includes(EXPLORES[here.id].kind)) ? 'is-under' : '';
+  const size = isLow ? 18 : isNarrow ? 22 : 30;
+  /** Two answers fit beside each other on a phone. */
+  const press = isLow ? 15 : isNarrow ? 18 : under ? 25 : 30;
   const button = (label, onClick, color = 'green', more = {}) => <Plaque key={label} color={color} size={press} onClick={onClick} {...more}>{label}</Plaque>;
   const result = here.result ?? {};
 
@@ -77,7 +81,7 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
     if (isDone) return <Panel className="rx-talk is-brief"><Carved as="h2" size={size * 1.3} tone="green">Rested</Carved><p>{`Everyone gets ${pct(result.healed)} of their full health back${Object.keys(result.washed).length ? ', and loses a debuff' : ''}.`}</p></Panel>;
     if (here.stage === 'beta') {
       return (
-        <Panel className="rx-talk" role="dialog" aria-label="The end of the beta">
+        <Panel className={`rx-talk ${under}`} role="dialog" aria-label="The end of the beta">
           <Carved as="h2" size={size * 1.5}>You made it!</Carved>
           <p>This is a beta, and the swamp ends here for now. Levels 3 and 4 and the Temple are still to come.</p>
           <p>Everything you found goes home with you.</p>
@@ -86,7 +90,7 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
       );
     }
     return (
-      <Panel className="rx-talk is-rest" role="group" aria-label="Rest">
+      <Panel className={`rx-talk is-rest ${under}`} role="group" aria-label="Rest">
         <Carved as="h2" size={size * 1.2}>Rest</Carved>
         <p>Continue: everyone loses one debuff and gets some health back, and you go deeper.</p>
         <p>{asked ? 'This ends the run. Go home with everything you found?' : 'Return: the run is over, and you keep everything you found.'}</p>
@@ -96,12 +100,12 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
   }
 
   if (!isDone) {
-    if (here.id === 'sigil_dust') return <Panel className="rx-talk"><Carved as="h2" size={size * 1.2}>Sigil Dust</Carved><p>{EXPLORES.sigil_dust.says} It is worth 1 to 40 Sigil Dust.</p><nav>{button('Leave it alone', () => onDo('leave'), 'slate')}{button('Take it', () => onDo('take'), 'green', { autoFocus: true })}</nav></Panel>;
+    if (here.id === 'sigil_dust') return <Panel className={`rx-talk ${under}`}><Carved as="h2" size={size * 1.2}>Sigil Dust</Carved><p>{EXPLORES.sigil_dust.says} It is worth 1 to 40 Sigil Dust.</p><nav>{button('Leave it alone', () => onDo('leave'), 'slate')}{button('Take it', () => onDo('take'), 'green', { autoFocus: true })}</nav></Panel>;
     if (here.id === 'immunity_plant' && here.stage === 'asks') return <Panel className="rx-talk"><Carved as="h2" size={size * 1.2}>Immunity Plant</Carved><p>{EXPLORES.immunity_plant.says}</p></Panel>;
     if (here.id === 'merchant' && here.stage === 'asks') {
       const { who, offer: { from, n, to, m, worth, gives } } = here;
       return (
-        <Panel className="rx-talk is-trade" role="group" aria-label="The merchant's offer">
+        <Panel className={`rx-talk is-trade ${under}`} role="group" aria-label="The merchant's offer">
           <Carved as="h2" size={size}>{TRADERS[who].name}</Carved>
           <p>{TRADERS[who].says}</p>
           <div className="rx-swap"><Offer title="You give" item={from} n={n} /><i aria-hidden="true" /><Offer title="You get" item={to} n={m} /></div>
@@ -116,7 +120,7 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
   const lines = linesOf(run);
   const isEvent = here.kind === 'explore' && EXPLORES[here.id].kind === 'event';
   return (
-    <Panel className={`rx-talk ${goesOn ? 'is-brief' : ''}`} role="status">
+    <Panel className={`rx-talk ${goesOn ? 'is-brief' : under}`} role="status">
       {here.result?.won && <Carved as="h2" size={size * 1.6}>Victory</Carved>}
       {here.kind === 'explore' && !result.won && <Carved as="h2" size={size * 1.2}>{EXPLORES[here.id].name}</Carved>}
       {(isEvent || (here.kind === 'explore' && !result.won)) && <p className="is-large">{EXPLORES[here.id].says}</p>}

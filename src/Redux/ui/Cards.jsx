@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Found } from '../../Adventure/ui/Show.jsx';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
-import { middleOf, thing } from './looks.js';
+import { amidThem, thing } from './looks.js';
 import { linesOf } from './words.js';
 
 /** After the last one is turned over: long enough to read it. */
@@ -23,7 +23,7 @@ export default function Cards({ run, arena, onCard, onCoin, onLeave }) {
   const size = isNarrow || isLow ? 22 : 30;
   if (here.isEmpty) return <Panel className="rx-talk"><Carved as="h2" size={size * 1.3} tone="red">Empty</Carved>{linesOf(run).map((line) => <p key={line}>{line}</p>)}<nav><Plaque color="green" size={size} autoFocus onClick={onLeave}>Go on</Plaque></nav></Panel>;
   const left = here.picks - here.taken.length;
-  const from = middleOf(arena);
+  const from = amidThem(arena);
   return (
     <div className={`rx-cards ${isOver ? 'is-over' : ''}`} style={{ '--from': `${from.x * arena.scale - window.innerWidth / 2}px`, '--low': `${from.y * arena.scale - window.innerHeight / 2}px` }}>
       <p>{isOver ? '' : here.picks === 1 ? 'Turn over one card.' : left === 1 ? 'Turn over one more.' : here.picks === 3 ? 'The coin: all three are yours.' : `The blessing: turn over ${left} cards.`}</p>

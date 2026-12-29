@@ -13,12 +13,14 @@ import { createServer } from 'vite';
 const LONG = 1000 * (Number(process.argv[2]) || 20);
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 const load = (path) => server.ssrLoadModule(`/src/${path}`);
-const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS }, { statsAt }] = await Promise.all([
+const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }] = await Promise.all([
   'SquadBattler/ui/UnitInfo.jsx', 'SquadBattler/ui/FightHud.jsx', 'SquadBattler/ui/FightUnit.jsx', 'SquadBattler/ui/Fx.jsx', 'SquadBattler/ui/Behind.jsx', 'SquadBattler/ui/poses.js', 'Redux/ui/looks.js', 'Redux/tools/bot.mjs',
-  'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js'].map(load));
+  'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js',
+  'Redux/ui/Opposite.jsx', 'Redux/ui/Belongings.jsx', 'Redux/ui/Path.jsx', 'Redux/ui/Cards.jsx', 'Redux/ui/End.jsx', 'Redux/rules/run.js'].map(load));
 
 /** The bars measure how wide a name is with a canvas. Here every letter is as wide as half its height. */
 globalThis.document = { querySelector: () => null, createElement: () => ({ getContext: () => ({ font: '', measureText: (text) => ({ width: text.length * 8 }) }) }) };
+globalThis.window = { innerWidth: 1280, innerHeight: 800, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) };
 globalThis.getComputedStyle = () => ({ fontFamily: 'sans-serif', getPropertyValue: () => '' });
 
 const arenas = [{ width: 1280, height: 800 }, { width: 390, height: 844 }].map(Looks.swampArena);
@@ -40,6 +42,8 @@ for (const id of Object.keys(GUESTS)) for (const side of [0, 1]) for (const stat
   const { hp } = statsAt(unitDef(id), 2);
   card({ uid: 'b-5', id, side, cell: 5, hp, maxHp: hp, shield: 5, charge: 30, alive: true, ready: true, odds: 0.5, ace: false, tallies: {}, decoy: unitDef(id).decoy, status }, 'by itself');
 }
+
+for (const support of SUPPORT_IDS) for (const arena of arenas) { draw(`${support}`, Opposite, { arena, run: { phase: 'start', support }, step: 'support' }, 'before you go'); draw(`the card of ${support}`, SupportCard, { support }, 'before you go'); }
 
 /** One moment in three is drawn in full, or it would take minutes. Every card that says something new is drawn. */
 const seen = new Set();
@@ -88,6 +92,19 @@ for (let seed = 1; Date.now() - start < LONG; seed += 1) {
     for (const one of now.army.filter(({ alive }) => alive)) card(Looks.shownMember(one, now.here?.stage === 'setup' ? now.here.gifts[one.id] : undefined), where);
     for (const foe of now.here?.foes ?? []) card(Looks.shownFoe(foe, now.here.against?.[foe.cell]), where);
     drawn.zones += 1;
+    // What stands there, what is said about it, and all that lies round it, on a wide screen and on a phone.
+    const [wide, tall] = arenas;
+    for (const [arena, width, height] of [[wide, 1280, 800], [wide, 844, 390], [tall, 390, 844]]) {
+      Object.assign(globalThis.window, { innerWidth: width, innerHeight: height });
+      const isDone = now.here?.stage === 'done';
+      const id = now.here?.id ?? now.here?.kind ?? now.phase;
+      if (now.phase === 'end') { draw('the end', End, { run: { ...now, news: { exp: now.exp, levels: [6] } }, book }, where); continue; }
+      draw(`what stands at ${id}`, Opposite, { arena, run: now, step: 'stand', isDone }, where);
+      if (now.here.kind !== 'treasure' && now.here.stage !== 'waits' && !now.here.fishing?.on) draw(`what is said at ${id}`, Talk, { run: now, isDone, can: choices(now), goesOn: isDone && now.here.kind === 'combat' && !now.here.result?.tamed }, where);
+      if (now.here.kind === 'treasure' && now.here.stage !== 'waits') draw('the cards', Cards, { run: now, arena, onCoin: null }, where);
+      draw('the way', Path, { zone: now.zone, trail: now.trail, fate: now.fate, rested: now.rested, isResting: now.phase === 'rest' ? now.here.at : null }, where);
+      draw('what you have', Belongings, { run: now, can: choices(now), using: null }, where);
+    }
     if (show?.fight) fightOf(show.fight, where);
   } });
 }

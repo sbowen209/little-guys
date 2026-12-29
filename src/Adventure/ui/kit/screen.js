@@ -10,6 +10,6 @@ const measure = () => {
 };
 /** { width, height, isNarrow, isLow } of the window. */
 export function useScreen() {
-  const { width, height } = useSyncExternalStore(watch, measure);
+  const { width, height } = useSyncExternalStore(watch, measure, measure);
   return { width, height, isNarrow: isNarrowAt(width, height), isLow: height < 480 };
 }

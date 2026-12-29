@@ -42,18 +42,18 @@ export const POTIONS = ['potion_strength', 'potion_protection', 'potion_intuitio
 /** How much less often a bribe works in every zone past the first. */
 export const BRIBE_FADES = 0.08;
 
-/** `knack` are the finds that are rolled twice, and the higher counts. `gives` is what you start with, or one of a list. */
+/** `looks` is 'right' for a picture that has to be turned round, so that they face your army. `knack` are the finds that are rolled twice, and the higher counts. `gives` is what you start with, or one of a list. */
 const support = (name, art, says, more) => ({ name, art: `/images/adventure/folk/${art}.webp`, says, ...more });
 const FLOWERS = ['red_flower', 'blue_flower', 'yellow_flower', 'green_flower', 'black_flower'];
 export const SUPPORTS = {
-  belle: support('Belle', 'belle', 'Taming points are rolled twice, and the higher counts. She gives you a bottle of MooMooMilk.', { gives: ['milk'], tames: true }),
-  akiza: support('Akiza', 'akiza', 'Flowers are rolled twice, and the higher counts. She gives you a Blackthorn.', { gives: ['blackthorn'], knack: FLOWERS }),
+  belle: support('Belle', 'belle', 'Taming points are rolled twice, and the higher counts. She gives you a bottle of MooMooMilk.', { looks: 'right', gives: ['milk'], tames: true }),
+  akiza: support('Akiza', 'akiza', 'Flowers are rolled twice, and the higher counts. She gives you a Blackthorn.', { looks: 'right', gives: ['blackthorn'], knack: FLOWERS }),
   averna: support('Averna', 'averna', 'Sigils and Sigil Dust are rolled twice, and the higher counts. She gives you a Forge Hammer.', { gives: ['forge_hammer'], knack: ['sigil_dust'], sigils: true }),
-  castalan: support('Lady Castalan', 'castalan', 'Delc is rolled twice, and the higher counts. She gives you a Bribe Bag.', { gives: ['bribe_bag'], knack: ['delc'] }),
+  castalan: support('Lady Castalan', 'castalan', 'Delc is rolled twice, and the higher counts. She gives you a Bribe Bag.', { looks: 'right', gives: ['bribe_bag'], knack: ['delc'] }),
   jinny: support('Jinny Fey', 'jinney', 'She gives you a random potion.', { gives: [POTIONS] }),
   angela: support('Angela', 'angela', 'Rests heal 30% instead of 20%. If your hero falls, you keep everything and can go again next cycle. She gives you a Band-Aid.', { gives: ['bandaid'], nurse: 0.1, mends: true }),
-  phaethon: support('Phaethon', 'cat_prince', 'Zone 6 is the merchant. He gives you a Smoke Bomb.', { gives: ['smoke_bomb'], sixth: 'merchant' }),
+  phaethon: support('Phaethon', 'cat_prince', 'Zone 6 is the merchant. He gives you a Smoke Bomb.', { looks: 'right', gives: ['smoke_bomb'], sixth: 'merchant' }),
   joyce: support('Joyce', 'joyce', '1 more EXP for every fight you win. She gives you an Itinerary.', { gives: ['itinerary'], exp: 1 }),
-  cherry: support('Cherry', 'cherry', 'Zone 6 is the fishing hole, with 2 more fish and 10 more on a random rod every cast.', { gives: [], sixth: 'fishing_hole', angler: { tries: 2, points: 10 } }),
+  cherry: support('Cherry', 'cherry', 'Zone 6 is the fishing hole, with 2 more fish and 10 more on a random rod every cast.', { looks: 'right', gives: [], sixth: 'fishing_hole', angler: { tries: 2, points: 10 } }),
 };
 export const SUPPORT_IDS = Object.keys(SUPPORTS);
