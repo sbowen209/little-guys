@@ -1,0 +1,22 @@
+# Notes from playing the beta
+
+The owner's notes, word for word, the newest first. What came of each is under it.
+
+## 29 December 2026, the first evening it was online
+
+> few bugs. I think this happened after we gave the hammer to someone. also all the text for the items and things like that face the wrong way. also we couldn't use the coin before we got treasures. save these notes
+
+With a picture of the page "Lost in the mist", and this line on it: `can't access property "label", F[e.stacks.status] is undefined`
+
+> honey buddy bear didn't seam to hurt? using an old version? save note
+
+> the camp site and similar things should be in the middle of the map
+
+**What came of them**
+- **The crash: fixed.** It was not the hammer. Pointing at a Mire Man to read his card broke the page, and that is easily done while choosing who gets the hammer. He is in a quarter of the teams. Fights themselves were not wrong. `src/Redux/tools/draws.mjs` now draws every card, bar, log and effect of many fights, so such a thing shows before it is online.
+- **The text the wrong way round: fixed.** A style of the Swamp that turns pictures of heroes round also turned the treasure cards. It would have turned a whole fight round on an upright phone as well.
+- **The coin: fixed.** The page with the cards lay over it, so it could not be pressed. Now it can, and there is a button "Use the Lucky Coin" under the cards, until the first card is turned over (the guide: "usable when selecting a treasure card").
+- **Honey: not an old version, and nothing changed yet.** Its stats, moves and passives are the same as on the newest branch of the Squad Battler. But it does the least damage of all eleven farm pets here, measured in 5,700 fights of the beta that played themselves:
+  about 114 a fight, next to 119 for Peanut, 354 for Syrup and 505 for Fluffy, and it heals about 111. Its special does no damage itself. Only the bees do, about 23 in all, and in 3 of 10 specials none come, because they need a Sweet Tooth and it has not had a snack yet.
+  **For the owner to decide**: whether it should hurt more. It would change in the Squad Battler too, unless it is only for the beta.
+- **The camp in the middle: done.** So are the treasure chest, the merchant, the fishing hole, the question mark, the sentinel, the healthy herb, the campfire of R and R and a buddy who would like to come along. Plants that attack stay on the enemy side, and whoever supports you still comes from there. What is said lies a little further to the right for it, and the merchant looks at you.

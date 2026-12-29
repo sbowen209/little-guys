@@ -16,7 +16,7 @@ import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES } from '../data/heroes.js';
 import { EXPLORES } from '../data/finds.js';
 import { THINGS } from '../data/things.js';
-import { choices, living } from '../rules/run.js';
+import { choices, living, usableNow } from '../rules/run.js';
 import Army from './Army.jsx';
 import Backdrop from './Backdrop.jsx';
 import Belongings from './Belongings.jsx';
@@ -204,7 +204,7 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
 
       {step === 'support' && <SupportCard support={support} arena={arena} />}
       {isIn && here && !isFishing && here.kind !== 'treasure' && <Talk run={run} isDone={isDone} can={can} onDo={doIt} onLeave={leave} goesOn={goesOn} />}
-      {isIn && here?.kind === 'treasure' && here.stage !== 'waits' && <Cards run={run} arena={arena} onCard={(at) => doIt('card', { at })} onLeave={leave} />}
+      {isIn && here?.kind === 'treasure' && here.stage !== 'waits' && <Cards run={run} arena={arena} onCard={(at) => doIt('card', { at })} onCoin={can.includes('use') && usableNow(run).includes('lucky_coin') && here.picks < here.cards.length ? () => doIt('use', { thing: 'lucky_coin', on: null }) : null} onLeave={leave} />}
       {isFishing && <Water run={run} go={go} />}
 
       {shown && <UnitCard arena={arena} unit={shown} guards={[]} />}

@@ -166,7 +166,7 @@ const CREATURES = {
   mire_man: make('mire_man', 'Mire Man', ATTACKER, {}, {
     about: 'Bulky, slow to use its special, and hard to wear down. It drags an enemy under, and neither comes up until the end of the next round.',
     stats: numbers(588, 92, 86, 91, 15), reach: 'melee', size: 1.14, look: { vfx: 'muck', tint: '#84cc16' }, passives: ['man_of_the_mire', 'poison_stench'],
-    special: { name: 'Dragged to the Swamp', attack: 'hybrid', shape: 'single', pick: 'anyone', drags: true, power: 105, stacks: [2, 3, 4], feeds: { heal: 14 }, vfx: 'dragdown' },
+    special: { name: 'Dragged to the Swamp', attack: 'hybrid', shape: 'single', pick: 'anyone', drags: true, power: 105, venom: [2, 3, 4], feeds: { heal: 14 }, vfx: 'dragdown' },
   }),
   swamp_dragon: make('swamp_dragon', 'Swamp Dragon', STUNNER, {}, {
     about: 'Bites with toxic fangs, and pounces on anyone who is stunned. Its special hits harder for every Toxic on the target.',

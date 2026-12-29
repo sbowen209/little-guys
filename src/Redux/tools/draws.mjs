@@ -1,0 +1,97 @@
+/**
+ * @file tools/draws.mjs
+ * @description Draws everything that can be read or seen in the fights of the beta, without a browser: the card of every unit at every moment of many
+ * fights, the bars, the log and the effects, and the cards of whoever stands in a zone. Anything that would send somebody to "Lost in the mist" shows here.
+ * The rules cannot find that: it broke once on the card of a Mire Man.
+ *
+ *   node src/Redux/tools/draws.mjs [seconds]      20 seconds unless you say so. Ends with an error if anything could not be drawn
+ */
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+
+const LONG = 1000 * (Number(process.argv[2]) || 20);
+const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
+const load = (path) => server.ssrLoadModule(`/src/${path}`);
+const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS }, { statsAt }] = await Promise.all([
+  'SquadBattler/ui/UnitInfo.jsx', 'SquadBattler/ui/FightHud.jsx', 'SquadBattler/ui/FightUnit.jsx', 'SquadBattler/ui/Fx.jsx', 'SquadBattler/ui/Behind.jsx', 'SquadBattler/ui/poses.js', 'Redux/ui/looks.js', 'Redux/tools/bot.mjs',
+  'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js'].map(load));
+
+/** The bars measure how wide a name is with a canvas. Here every letter is as wide as half its height. */
+globalThis.document = { querySelector: () => null, createElement: () => ({ getContext: () => ({ font: '', measureText: (text) => ({ width: text.length * 8 }) }) }) };
+globalThis.getComputedStyle = () => ({ fontFamily: 'sans-serif', getPropertyValue: () => '' });
+
+const arenas = [{ width: 1280, height: 800 }, { width: 390, height: 844 }].map(Looks.swampArena);
+const wrong = new Map();
+const drawn = { fights: 0, beats: 0, cards: 0, zones: 0 };
+/** Draws one thing. What breaks is counted by what it says, with the first place where it did. */
+const draw = (what, component, props, where) => {
+  try {
+    const page = renderToStaticMarkup(h(component, props));
+    const odd = page.match(/undefined|NaN|\[object Object\]/);
+    if (odd) throw new Error(`it says "${page.slice(Math.max(0, odd.index - 60), odd.index + 30).replace(/<[^>]*>/g, ' ')}"`);
+  } catch (error) { const key = `${what}: ${error.message}`; wrong.set(key, { times: (wrong.get(key)?.times ?? 0) + 1, where: wrong.get(key)?.where ?? where }); }
+};
+const card = (unit, where, guards = []) => { drawn.cards += 1; draw(`the card of ${unit.id}`, UnitInfo, { unit, guards }, where); };
+
+/** Everybody there is, with every status that is still in use on them at once. */
+const ALL = Object.fromEntries(Object.entries(STATUSES).filter(([, { retired }]) => !retired).map(([key]) => [key, 2]));
+for (const id of Object.keys(GUESTS)) for (const side of [0, 1]) for (const status of [{}, ALL]) {
+  const { hp } = statsAt(unitDef(id), 2);
+  card({ uid: 'b-5', id, side, cell: 5, hp, maxHp: hp, shield: 5, charge: 30, alive: true, ready: true, odds: 0.5, ace: false, tallies: {}, decoy: unitDef(id).decoy, status }, 'by itself');
+}
+
+/** One moment in three is drawn in full, or it would take minutes. Every card that says something new is drawn. */
+const seen = new Set();
+function fightOf(fight, where) {
+  drawn.fights += 1;
+  draw('the log', Hud.FightLog, { beats: fight.beats, index: fight.beats.length - 1 }, where);
+  fight.beats.forEach((beat, i) => {
+    const at = `${where}, beat ${i} (${beat.type} ${beat.name ?? ''})`;
+    const byUid = new Map(beat.units.map((unit) => [unit.uid, unit]));
+    const sides = [0, 1].map((side) => beat.units.filter((unit) => unit.side === side));
+    for (const unit of beat.units) {
+      const key = [unit.id, unit.side, unit.alive, unit.fading, unit.ready, ...Object.keys(unit.status), ...Object.keys(unit.tallies ?? {})].join();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      card(unit, at, Poses.guardsOf(unit, sides[unit.side]));
+    }
+    if (i % 3 && beat.type !== 'effect') return;
+    drawn.beats += 1;
+    const arena = arenas[i % 2];
+    draw('the bars at the top', Hud.TopBar, { beat, sides, names: ['Shiva', 'Them'] }, at);
+    draw('the bar at the bottom', Hud.Dock, { beat, byUid, logOpen: false, touch: false, play: { paused: false, speed: 1 } }, at);
+    draw('an effect', Fx, { arena, beat, fallen: null, lives: null }, at);
+    draw('what lies behind', Behind, { arena, beat, moved: null }, at);
+    draw('the numbers', Numbers, { arena, beat, after: null }, at);
+    for (const unit of beat.units) {
+      const pose = Poses.poseOf(unit, beat);
+      draw(`${unit.id} itself`, Unit, { arena, def: Poses.shownAs(unit), side: unit.side, cell: unit.cell, pose, turn: i, towards: Poses.towardsOf(pose, beat, byUid), flight: Poses.flightOf(unit, pose, beat, byUid, arena), worn: Poses.wornBy(unit), fury: Poses.furyOf(unit) }, at);
+      draw(`the bar of ${unit.id}`, UnitReadout, { arena, unit, falling: false, guards: [] }, at);
+    }
+  });
+}
+
+const start = Date.now();
+for (let seed = 1; Date.now() - start < LONG; seed += 1) {
+  const rng = createRng(seed);
+  const roll = rollFrom(rng);
+  let book = Book.confirmArmies(Book.beginCycle(Book.newBook(), roll));
+  if (book.stage !== 'biomes') continue;
+  for (const id of Object.keys(book.biomes)) book = Book.assign(book, id, 'swamp');
+  // With one of everything, so that all of it is used and seen.
+  const { run } = Book.sendOff(book, roll);
+  play({ ...run, items: Object.fromEntries(Object.keys(THINGS).filter((id) => id !== 'smoke_bomb').map((id) => [id, 2])) }, rng, { stopTired: false, onAct: ({ run: now, show, what }) => {
+    if (Date.now() - start > LONG) return;
+    const where = `run ${seed}, zone ${now.zone}, after ${what}`;
+    for (const one of now.army.filter(({ alive }) => alive)) card(Looks.shownMember(one, now.here?.stage === 'setup' ? now.here.gifts[one.id] : undefined), where);
+    for (const foe of now.here?.foes ?? []) card(Looks.shownFoe(foe, now.here.against?.[foe.cell]), where);
+    drawn.zones += 1;
+    if (show?.fight) fightOf(show.fight, where);
+  } });
+}
+await server.close();
+console.log(`${Object.entries(drawn).map(([what, n]) => `${n} ${what}`).join(', ')} in ${Math.round((Date.now() - start) / 1000)} s`);
+for (const [key, { times, where }] of wrong) console.log(`${times} times  ${key}\n    first: ${where}`);
+console.log(wrong.size ? `${wrong.size} things could not be drawn` : 'All of it could be drawn');
+process.exit(wrong.size ? 1 : 0);

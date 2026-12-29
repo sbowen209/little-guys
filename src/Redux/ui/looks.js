@@ -21,6 +21,9 @@ const room = (width, height) => {
 };
 export const swampArena = (screen) => { const { top, bottom } = room(screen.width, screen.height); return arenaFor({ ...screen, top, bottom }); };
 
+/** The middle of the map, between the two grids: where a camp is, and whatever else is nobody to fight (the owner, 29 December 2026). */
+export const middleOf = (arena) => { const [own, theirs] = [0, 1].map((side) => arena.centre(side, 8)); return { x: (own.x + theirs.x) / 2, y: (own.y + theirs.y) / 2, scale: (own.scale + theirs.scale) / 2 }; };
+
 const amounts = (status) => Object.fromEntries(Object.entries(status).map(([key, on]) => [key, typeof on === 'number' ? on : on.amount]));
 /** One of yours, as the fight screen has them. `gifts` are what it will begin the next fight with. */
 export const shownMember = (one, gifts = {}) => ({

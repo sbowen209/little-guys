@@ -128,7 +128,7 @@ export const moveEffects = (move, might = 1) => {
   }
   if (move.scatters) out.push('Pulls every enemy in, and spits each one out in another cell than before, at random');
   if (move.risen) out.push(`Once ${STATUSES.risen.label}, it hits ${SHAPES[move.risen.shape].text}`);
-  if (move.drags) out.push('Takes a random enemy down with it. Neither is on the board until the end of the next round, and poison and the like go on', `Then the enemy takes the damage and gains ${amountText(move.stacks)} Poison, and it heals ${n(move.feeds.heal)} itself for every Poison the enemy has`);
+  if (move.drags) out.push('Takes a random enemy down with it. Neither is on the board until the end of the next round, and poison and the like go on', `Then the enemy takes the damage and gains ${amountText(move.venom)} Poison, and it heals ${n(move.feeds.heal)} itself for every Poison the enemy has`);
   if (move.feeds?.status) out.push(`Gains ${move.feeds.power} power for every ${STATUSES[move.feeds.status].label} on the target${move.deepens ? ', and then adds from 1 to as many as there were' : ''}`);
   if (move.pours) out.push(move.pours.own ? `Leaves a small poison puddle in ${move.pours.count} free cells of its own side. It gains 1 Swamp Sipper when it moves into one` : `Puts a ${move.pours.kind} puddle in a free enemy cell`);
   if (move.sips) out.push(`Heals ${n(move.sips.heal)} for every ${STATUSES[move.sips.status].label} on the enemies`);

@@ -1,7 +1,7 @@
 # Swamp Redux: decisions
 
 A beta of the big overhaul: a hero leads an army of farm pets along a path of 12 zones, and fights go as in the Squad Battler. For the owner and their friend to test and change.
-`GUIDE.md` is the friend's guide, word for word. This file goes first where they differ. **"Mine" means Claude's reading or number, and nobody has confirmed it.**
+`GUIDE.md` is the friend's guide, word for word. This file goes first where they differ. What the owner says after playing is in `NOTES.md`. **"Mine" means Claude's reading or number, and nobody has confirmed it.**
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
@@ -50,6 +50,7 @@ Not built, on purpose: levels 3 and 4, the Temple, Virgil, Renekton and Marinska
 - It fights with the Squad Battler's engine and shows it on the Squad Battler's fight screen, and fishes with the Swamp's pages. A change to any of those reaches the beta too, once it is built again.
 - Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well. Whoever merges the two branches keeps one of each.
 - Tests: `node --test src/Redux/tests/*.test.mjs`, a few seconds. `src/Redux/tools/runs.mjs` plays many runs, and `bot.mjs` is who plays them.
+- **Before anything goes online**: `node src/Redux/tools/draws.mjs`, 20 seconds. It draws every card, bar, log and effect of many fights without a browser. The tests only know the rules, and never saw a page break.
 - **The long test of the Squad Battler** (`src/SquadBattler/tests/rules.test.mjs`) runs out of memory on a computer with 8 GB when it is cut into many pieces. Keep every test that uses `fights()` or `eachBeat()` in one process, and put the others in two more: about a minute and a half.
   Its tier list test fails, and so do the season in `league.test.mjs` and one in `mvp.test.mjs`. The first two wait for the owner (`docs/squad-battler-prototype/NEXT.md`).
 

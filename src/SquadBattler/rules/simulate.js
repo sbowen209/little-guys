@@ -759,7 +759,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       if (!prey.alive) return;
       if (unit.alive) battle.echo(unit, prey, move.power);
       if (!prey.alive) return;
-      inflict(unit, prey, { status: 'poison', amount: move.stacks });
+      inflict(unit, prey, { status: 'poison', amount: move.venom });
       if (unit.alive) heal(unit, flat(unit, (prey.status.poison?.amount ?? 0) * move.feeds.heal), unit);
     }, [prey.cell], prey.side, { always: true });
   }

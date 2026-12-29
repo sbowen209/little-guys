@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { Found } from '../../Adventure/ui/Show.jsx';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
-import { thing } from './looks.js';
+import { middleOf, thing } from './looks.js';
 import { linesOf } from './words.js';
 
 /** After the last one is turned over: long enough to read it. */
 const READS = 1500;
 
-export default function Cards({ run, arena, onCard, onLeave }) {
+/** `onCoin` uses the Lucky Coin, and is null when that cannot be done. */
+export default function Cards({ run, arena, onCard, onCoin, onLeave }) {
   const { here } = run;
   const { isNarrow, isLow } = useScreen();
   const isOver = here.stage === 'done';
@@ -22,7 +23,7 @@ export default function Cards({ run, arena, onCard, onLeave }) {
   const size = isNarrow || isLow ? 22 : 30;
   if (here.isEmpty) return <Panel className="rx-talk"><Carved as="h2" size={size * 1.3} tone="red">Empty</Carved>{linesOf(run).map((line) => <p key={line}>{line}</p>)}<nav><Plaque color="green" size={size} autoFocus onClick={onLeave}>Go on</Plaque></nav></Panel>;
   const left = here.picks - here.taken.length;
-  const from = arena.unit({ side: 1, cell: 5 });
+  const from = middleOf(arena);
   return (
     <div className={`rx-cards ${isOver ? 'is-over' : ''}`} style={{ '--from': `${from.x * arena.scale - window.innerWidth / 2}px`, '--low': `${from.y * arena.scale - window.innerHeight / 2}px` }}>
       <p>{isOver ? '' : here.picks === 1 ? 'Turn over one card.' : left === 1 ? 'Turn over one more.' : here.picks === 3 ? 'The coin: all three are yours.' : `The blessing: turn over ${left} cards.`}</p>
@@ -36,7 +37,7 @@ export default function Cards({ run, arena, onCard, onLeave }) {
           );
         })}
       </div>
-      <nav>{isRead && <Plaque color="green" size={size} autoFocus onClick={onLeave}>Go on</Plaque>}</nav>
+      <nav>{onCoin && <Plaque color="gold" size={size} onClick={onCoin}>Use the Lucky Coin</Plaque>}{isRead && <Plaque color="green" size={size} autoFocus onClick={onLeave}>Go on</Plaque>}</nav>
     </div>
   );
 }

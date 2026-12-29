@@ -1,4 +1,4 @@
-/** What stands on the other side when it is nobody to fight, and what is said about it. */
+/** What stands in the middle of the map when it is nobody to fight, and what is said about it. Only whoever supports you comes from the other side. */
 import { useState } from 'react';
 import { shownAs } from '../../SquadBattler/ui/poses.js';
 import { assetUrl } from '../../utils/assets.js';
@@ -10,15 +10,14 @@ import { TRADERS } from '../../Adventure/data/traders.js';
 import { EXPLORES } from '../data/finds.js';
 import { SUPPORTS } from '../data/things.js';
 import Icon from './Icon.jsx';
-import { picture, thing } from './looks.js';
+import { middleOf, picture, thing } from './looks.js';
 import { amount, linesOf, nameOf, pct } from './words.js';
 
 /** In arena units, how tall each of them is drawn. */
-const TALL = { campfire: 215, tent: 190, event: 215, sentinel: 300, trader: 310, whirlpool: 250, chest: 210, plant: 190 };
+const TALL = { campfire: 215, tent: 168, event: 215, sentinel: 300, trader: 310, whirlpool: 250, chest: 210, plant: 190 };
 
 function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
-  // On a wide screen what is said has the top of that side, so whoever stands there stands low. The chest has its cards in front of it.
-  const { x, y, scale } = arena.centre(1, arena.tall || className.includes('is-chest') || className.includes('is-support') ? 5 : 6);
+  const { x, y, scale } = className.includes('is-support') ? arena.centre(1, 5) : middleOf(arena);
   return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side, top: y + 52 - lift, height: Math.min(tall, arena.tall ? 230 : 999) * scale }} />;
 }
 
@@ -26,7 +25,7 @@ export function Opposite({ arena, run, step, isDone }) {
   const { phase, here, support } = run;
   if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={262} className="is-support" />;
   if (!here || step === 'path') return null;
-  if (phase === 'rest') return <><Stands arena={arena} src={thing('tent')} tall={TALL.tent} side={arena.tall ? 150 : 175} lift={64} /><Stands arena={arena} src={thing('campfire')} tall={TALL.campfire} className="is-fire" /></>;
+  if (phase === 'rest') return <><Stands arena={arena} src={thing('tent')} tall={TALL.tent} side={18} lift={92} /><Stands arena={arena} src={thing('campfire')} tall={TALL.campfire} side={-46} className="is-fire" /></>;
   if (here.kind === 'treasure' && here.stage !== 'waits') return <><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_base.webp')} tall={TALL.chest} className="is-chest is-open" /><Stands arena={arena} src={assetUrl('/images/adventure/show/chest_lid.webp')} tall={TALL.chest} className="is-chest is-lid" /></>;
   if (here.kind === 'treasure') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/chest.webp')} tall={TALL.chest} className="is-chest" />;
   if (here.kind !== 'explore') return null;
@@ -34,7 +33,7 @@ export function Opposite({ arena, run, step, isDone }) {
   if (kind === 'event') return <Stands arena={arena} src={thing('event')} tall={TALL.event} lift={34} className={`is-floating ${isDone ? 'is-gone' : ''}`} />;
   if (here.id === 'wandering_buddy') return isDone ? null : <Stands arena={arena} src={picture(shownAs({ id: here.who }).art)} tall={200} />;
   if (kind === 'fishing') return <Stands arena={arena} src={assetUrl('/images/adventure/show/whirlpool.webp')} tall={TALL.whirlpool} lift={-40} className="is-pool" />;
-  if (kind === 'merchant') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/trader.webp')} tall={TALL.trader} className="is-turned" />;
+  if (kind === 'merchant') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/trader.webp')} tall={TALL.trader} className="is-mirrored" />;
   if (kind === 'sight') return <Stands arena={arena} src={thing(art)} tall={TALL[art] ?? TALL.plant} className={art === 'campfire' ? 'is-fire' : isDone && here.id === 'healthy_herbs' ? 'is-gone' : ''} />;
   return null;
 }
@@ -66,10 +65,12 @@ function Tamed({ tamed: { id, from, to, need } }) {
 /** Large words, what came of it, and what you can answer. */
 export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
   const { isNarrow, isLow } = useScreen();
-  const size = isNarrow || isLow ? 22 : 30;
+  const size = isLow ? 18 : isNarrow ? 22 : 30;
+  /** Two answers fit beside each other on a phone. */
+  const press = isLow ? 15 : isNarrow ? 18 : 30;
   const [asked, setAsked] = useState(false);
   const { here, phase } = run;
-  const button = (label, onClick, color = 'green', more = {}) => <Plaque key={label} color={color} size={size} onClick={onClick} {...more}>{label}</Plaque>;
+  const button = (label, onClick, color = 'green', more = {}) => <Plaque key={label} color={color} size={press} onClick={onClick} {...more}>{label}</Plaque>;
   const result = here.result ?? {};
 
   if (phase === 'rest') {
