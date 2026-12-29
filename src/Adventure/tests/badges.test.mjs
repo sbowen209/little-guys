@@ -49,6 +49,8 @@ test('what works at once, when you come in', () => {
   assert.equal(walkInto('more_hearts').run.hearts, 7);
   assert.equal(walkInto('less_hearts').run.hearts, 3);
   assert.equal(walkInto('less_hearts', [], { hearts: 2 }).run.hearts, 1);
+  // Never the last one, also when being Vulnerable makes it worse.
+  assert.deepEqual([4, 3, 2, 1].map((hearts) => walkInto('less_hearts', [], { hearts, vulnerable: true }).run.hearts), [1, 1, 2, 1]);
   assert.equal(walkInto('luck').run.luck, 1);
   assert.deepEqual(walkInto('sigil').run.haul, { sigil: 1 });
   assert.deepEqual(walkInto('trove', [[6, 6], [10, 1], [6, 6], [10, 2], [6, 5], [100, 9]]).run.haul, { mount_food: 3, motes: 9 });
@@ -82,6 +84,17 @@ test('what changes the fights of its zone', () => {
   assert.deepEqual([run.wins, run.hearts, run.done], [0, 3, [0]]);
 });
 
+test('no fight can be rolled away, also not one that a badge decides', () => {
+  const lucky = (badge, ...dice) => { const { run } = step(under(badge, '2A', { luck: 2, hero: 'marinska' }), 'roll', [3, 1], ...dice); return choices(run).filter((choice) => ['reroll', 'sacrifice'].includes(choice)); };
+  assert.deepEqual(lucky('pick_opponent'), []);
+  assert.deepEqual(lucky('auto_victory', [3, 1]), []);
+  assert.deepEqual(lucky('coin_combat', [3, 1], [2, 1]), []);
+  assert.deepEqual(lucky('coin_combat', [3, 1], [2, 2]), []);
+  // One you already had only clears the zone, and that can be rolled again.
+  const { run } = step(under('pick_opponent', '2A', { luck: 1, done: [0] }), 'roll', [3, 1]);
+  assert.deepEqual([run.clear, choices(run).includes('reroll')], ['clear', true]);
+});
+
 test('what changes the Treasure of its zone', () => {
   assert.deepEqual(step(under('double_treasure'), 'roll', [3, 3], [6, 5], [200, 40]).run.haul, { motes: 80 });
   assert.deepEqual(step(under('random_zone'), 'roll', [3, 3], [5, 5], [3, 2], [6, 5]).run.haul, { exp: 15 });
@@ -103,6 +116,12 @@ test('the Sphinx: a right answer is worth it, a wrong one hurts, and the right o
   const { run: right } = step(run, 'answer_1', [6, 5], [100, 30]);
   assert.deepEqual([right.haul, right.luck, right.ask], [{ motes: 30 }, 1, null]);
   assert.equal(step(run, 'answer_0').run.hearts, 4);
+  // The reroll she gives is for later. With one of your own you can ask for another Treasure, and only once.
+  assert.ok(!choices(right).includes('reroll'));
+  let { run: again } = step({ ...run, luck: 1 }, 'answer_1', [6, 5], [100, 30]);
+  assert.deepEqual([again.luck, choices(again).includes('reroll')], [2, true]);
+  ({ run: again } = step(again, 'reroll', [6, 5], [100, 70]));
+  assert.deepEqual([again.haul, again.luck, choices(again).includes('reroll')], [{ motes: 70 }, 1, false]);
   for (const riddle of RIDDLES) assert.equal(new Set(riddle).size, 4);
 });
 
@@ -159,7 +178,7 @@ test('every question can be answered in words, whatever is asked', () => {
         asked.add(run.ask.kind);
         const labels = labelsOf(run.ask, run);
         for (const choice of open) if (!['reroll', 'sacrifice'].includes(choice)) assert.ok(labels[choice], `${run.ask.kind} ${choice}`);
-        assert.doesNotMatch([ASKS[run.ask.kind].says(run.ask, run)].flat().join(' ') + Object.values(labels).join(' '), /undefined|NaN/);
+        assert.doesNotMatch([ASKS[run.ask.kind].says(run.ask, run, open)].flat().join(' ') + Object.values(labels).join(' '), /undefined|NaN/);
       }
       const pool = open.length > 1 && random() < 0.85 ? open.filter((choice) => choice !== 'home') : open;
       ({ run } = act(run, pool[Math.floor(random() * pool.length)], roll));

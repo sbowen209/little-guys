@@ -13,6 +13,7 @@ import Cycle from './ui/Cycle.jsx';
 import Ending from './ui/Ending.jsx';
 import Fight from './ui/Fight.jsx';
 import HeroPick from './ui/HeroPick.jsx';
+import Net from './ui/Net.jsx';
 import Records from './ui/Records.jsx';
 import Stage from './ui/Stage.jsx';
 import './ui/kit/kit.css';
@@ -20,7 +21,12 @@ import './ui/base.css';
 import './ui/climb.css';
 import './ui/fight.css';
 
+/** The net is under everything, so that a run that breaks the page can always be let go. */
 export default function Adventure({ onBack }) {
+  return <Net onBack={onBack}><Game onBack={onBack} /></Net>;
+}
+
+function Game({ onBack }) {
   const climb = useClimb();
   const { run, moment, last, pace, book } = climb;
   /** What lies open over the clearing: 'cycle', 'records' or nothing. */

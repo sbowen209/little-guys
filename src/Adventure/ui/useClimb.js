@@ -14,10 +14,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { chooseDifficulty, during, keptFor, nextCycle, record } from '../rules/book.js';
 import { diceFrom } from '../rules/dice.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
-import { loadBook, loadPace, loadRun, storeBook, storePace, storeRun } from '../save/device.js';
+import { loadBook, loadPace, loadRun, onOtherTab, storeBook, storePace, storeRun } from '../save/device.js';
 import { isBlow, momentsFor } from './moments.js';
 
 const roll = diceFrom(() => Math.random());
+/** What was rolled is stored before it is shown, so a show that fails must not hold up the game. */
+const showOf = (...what) => { try { return momentsFor(...what); } catch (error) { console.error(error); return []; } };
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function useClimb() {
@@ -27,6 +29,9 @@ export function useClimb() {
   const [log, setLog] = useState([]);
   const [moment, setMoment] = useState(null);
   const [pace, setPaceState] = useState(loadPace);
+  /** A stored run that nobody can go on with: ui/Net.jsx catches it, and offers to let it go. */
+  const [broken, setBroken] = useState(null);
+  if (broken) throw broken;
   const speed = useRef(pace.speed);
   const timer = useRef(null);
   /** What is being shown and what comes after it: { next, now, step }, or null when nothing is. */
@@ -34,6 +39,16 @@ export function useClimb() {
   useEffect(() => () => clearTimeout(timer.current), []);
   // While building: puts the page in any moment, to look at it.
   useEffect(() => { if (import.meta.env?.DEV) Object.assign(window, { climb: { setRun, setMoment, setLast, setBook } }); }, []);
+
+  useEffect(() => onOtherTab(() => {
+    clearTimeout(timer.current);
+    ahead.current = null;
+    setMoment(null);
+    setLast(null);
+    setLog([]);
+    setRun(loadRun());
+    setBook(loadBook());
+  }), []);
 
   const setPace = useCallback((next) => {
     speed.current = next.speed;
@@ -103,10 +118,11 @@ export function useClimb() {
 
   const choose = useCallback((choice) => {
     if (ahead.current || !choices(run).includes(choice)) return;
-    const { run: next, beats } = act(run, choice, roll);
-    keep(next);
+    let done;
+    try { done = act(run, choice, roll); keep(done.run); } catch (error) { setBroken(error); return; }
+    const { run: next, beats } = done;
     const now = { choice, beats, before: run };
-    play(momentsFor(choice, beats, run, next), next, now, [now], isBlow(choice));
+    play(showOf(choice, beats, run, next), next, now, [now], isBlow(choice));
   }, [run, play, keep]);
 
   /** On to the next moment at once. */
@@ -117,16 +133,18 @@ export function useClimb() {
     clearTimeout(timer.current);
     let { next, now } = ahead.current ?? { next: run, now: null };
     const rounds = now ? [now] : [];
-    while (next.fight) {
-      const { run: after, beats } = act(next, 'attack', roll);
-      now = { choice: 'attack', beats, before: next };
-      rounds.unshift(now);
-      next = after;
-    }
-    if (!now) return;
-    // One that is over already went in the book when its last round was rolled.
-    if (!next.news) keep(next);
-    play(momentsFor('attack', now.beats, now.before, next).filter(({ kind }) => kind !== 'scene'), next, now, rounds, true);
+    try {
+      while (next.fight) {
+        const { run: after, beats } = act(next, 'attack', roll);
+        now = { choice: 'attack', beats, before: next };
+        rounds.unshift(now);
+        next = after;
+      }
+      if (!now) return;
+      // One that is over already went in the book when its last round was rolled.
+      if (!next.news) keep(next);
+    } catch (error) { setBroken(error); return; }
+    play(showOf('attack', now.beats, now.before, next).filter(({ kind }) => kind !== 'scene'), next, now, rounds, true);
   }, [run, play, keep]);
 
   return { run, book, turnOver, setDifficulty, last, log, moment, pace, setPace, choose, hurry, rush, begin, leave };

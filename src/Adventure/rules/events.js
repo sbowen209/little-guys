@@ -3,7 +3,7 @@
  * @description What Explore and Treasure do, and what your answers do. It works on a run that rules/run.js is changing.
  *
  *   eventsFor({ run, roll, beat, enter, meet, finish }) gives { apply, chance, duel, chest, explore, treasure, answer, visit, won, gather, prize, loseStacks, winOver }
- *   answers(run)      what you can answer now
+ *   answers(run, mayAdvance)      what you can answer now
  *
  *   beats: { type, ...what happened }
  *     find   { what, pick, place, how }      which of the six in data/finds.js. `how` is null for the zone's own, or says where else it came from
@@ -38,11 +38,11 @@ const POACHER = { ...FIGHTS['1B'].find(({ name }) => name === 'Poacher'), level:
 const ELEMENTAL = { ...FIGHTS['4B'].find(({ name }) => name === 'Entropy Elemental'), level: 4 };
 export const SWAPS = { red_to_blue: ['red_flower', 'blue_flower'], blue_to_red: ['blue_flower', 'red_flower'], mount_to_pet: ['mount_food', 'pet_food'], pet_to_mount: ['pet_food', 'mount_food'] };
 
-export function answers({ ask, haul, level, seen, hero, won }) {
+export function answers({ ask, haul, level, seen }, mayAdvance = true) {
   const { kind } = ask;
   if (kind === 'trader') return [...((haul.delc ?? 0) >= PRICE ? ['buy'] : []), ...Object.keys(SWAPS).filter((id) => haul[SWAPS[id][0]]), 'leave'];
   if (kind === 'fork') {
-    const ways = [...(ZONES.some((zone) => !seen.includes(`${level}${zone}`)) ? ['fork_across'] : []), ...(!has(hero, 'proud') || won?.includes(level) ? ['fork_advance'] : [])];
+    const ways = [...(ZONES.some((zone) => !seen.includes(`${level}${zone}`)) ? ['fork_across'] : []), ...(mayAdvance ? ['fork_advance'] : [])];
     return ways.length ? ways : ['leave'];
   }
   if (kind === 'ally') return [...ask.who, 'leave'];
@@ -53,7 +53,7 @@ export function answers({ ask, haul, level, seen, hero, won }) {
     entropy: ['challenge', 'leave'], final_battle: ['challenge', 'leave'], prepare: ['rest', 'leave'], detour: ['retire', 'leave'], stash: ['hide', 'leave'], season: ['risk', 'keep', 'leave'], dare_drop: ['take', 'dare'] }[kind];
 }
 
-export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, above, open }) {
+export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, above, open, others }) {
   const pick = (list) => list[roll(list.length) - 1];
   const gather = (item, n, twice = false) => {
     if (!n) return;
@@ -95,7 +95,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
   function apply(effect, why = 'find', { twice = false, lost = false } = {}) {
     if (run.end) return;
     // Every harm a find or a zone does on its own is poison or toxic.
-    const poison = Boolean(effect.hurt);
+    const poison = Boolean(effect.hurt || effect.toxicNext);
     if (poison && run.immune) { beat('safe', { why }); return; }
     if (effect.chance && !chance(effect.chance, why)) return;
     if (effect.loot || effect.oneOf) {
@@ -106,13 +106,14 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     }
     if (effect.hurt) hurt(effect.hurt, why);
     if (effect.heal) heal(effect.heal, why, effect.over);
-    if (effect.drain) { const n = Math.min(effect.drain, run.hearts - 1); if (n > 0) hurt(n, 'badge'); }
+    // Never the last one, and being Vulnerable makes it one worse.
+    if (effect.drain) { const n = Math.min(effect.drain, run.hearts - 1 - (run.vulnerable ? 1 : 0)); if (n > 0) hurt(n, 'badge'); }
     if (effect.power) { run.power = Math.max(1, run.power + effect.power); beat('power', { n: effect.power }); }
     if (effect.passive) passive();
     if (effect.luck) { run.luck += effect.luck; gift('luck'); }
     if (effect.nextTreasure) { run.nextTreasure = effect.nextTreasure; gift('nextTreasure', { how: effect.nextTreasure }); }
-    for (const what of ['toxicNext', 'immune', 'vaccine', 'shuffle', 'abnormal']) if (effect[what]) { run[what] = true; gift(what); }
-    if (effect.shuffle) run.mustStay = true;
+    for (const what of ['toxicNext', 'immune', 'vaccine', 'abnormal']) if (effect[what]) { run[what] = true; gift(what); }
+    if (effect.shuffle) { if (others()) { run.shuffle = true; run.mustStay = true; gift('shuffle'); } else beat('stuck'); }
     if (effect.wax) { const n = roll(effect.wax); run.wax += n; gift('wax', { n }); }
     if (effect.tame) tame(effect.tame, roll(effect.d));
     if (effect.bushes) bushes(effect);
@@ -125,8 +126,8 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     if (effect.windfall) for (let level = 1; level < run.level; level += 1) treasure(`${level}${effect.windfall}`, 'windfall');
     if (effect.encounter) {
       const fought = Object.keys(run.fallen).some((id) => id[0] === '4' || id[0] === '5');
-      if (fought) treasure(run.as ?? `${run.level}${run.zone}`, 'encounter');
-      else meet({ ...pick(FIGHTS[`${run.level}${run.zone}`]), level: run.level });
+      if (fought) treasure(place(), 'encounter');
+      else meet({ ...pick(FIGHTS[place()]), level: Number(place()[0]) });
     }
     if (effect.fish) fish();
     if (effect.trove) for (let i = 0; i < effect.trove; i += 1) treasure(place(), 'trove');
@@ -256,6 +257,7 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
   }
 
   function treasure(place, how = null, chosen = null) {
+    if (run.end) return;
     const table = FINDS.treasure[place];
     const at = chosen ?? roll(table.length);
     beat('find', { what: 'treasure', pick: at, place, ...(how ? { how } : {}) });
@@ -271,7 +273,8 @@ export function eventsFor({ run, roll, beat, enter, meet, finish, place, badge, 
     passive();
     if (run.end) return;
     if (run.level === 3 && run.zone === 'B' && has(run.hero, 'home_water')) heal(run.full, 'home_water');
-    if (run.stash && place === '3B') { const haul = run.stash; run.stash = null; for (const [item, n] of Object.entries(haul)) run.haul[item] = (run.haul[item] ?? 0) + n; beat('recover', { haul }); }
+    // What was hidden lies at the lake itself, whatever you find there this time.
+    if (run.stash && run.level === 3 && run.zone === 'B') { const haul = run.stash; run.stash = null; for (const [item, n] of Object.entries(haul)) run.haul[item] = (run.haul[item] ?? 0) + n; beat('recover', { haul }); }
     const table = FINDS.explore[place];
     const at = roll(table.length);
     beat('find', { what: 'explore', pick: at, place });

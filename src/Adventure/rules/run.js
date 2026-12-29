@@ -123,18 +123,21 @@ export const unseen = (run, level = run.level) => ZONES.filter((zone) => !run.se
 /** The level above. If a path led you back down, one you know all of is passed by. */
 export const levelAbove = (run) => { let level = run.level + 1; while (level < TEMPLE && !unseen(run, level).length) level += 1; return level; };
 const tradersHere = (run) => run.traders.filter((id) => id[0] === String(run.level));
-const canReroll = (run) => Boolean(run.undo) && run.luck > 0;
+/** With luck from before that roll. What it brought you goes back with it, or the Sphinx would pay for her own rerolls for ever. */
+const canReroll = (run) => Boolean(run.undo) && run.undo.run.luck > 0;
 const canSacrifice = (run) => Boolean(run.undo) && has(run.hero, 'sacrifice') && run.undo.run.hearts > 1;
 /** From difficulty 1 on, the temple wants to see a fight won on level 4 or 5. */
 export const isTempleOpen = (run) => !needsAFight(run.difficulty) || run.won.some((level) => level >= 4);
 /** Shiva does not walk away from a level without a fight won. */
 export const mayAdvance = (run) => (run.level === 0 || !has(run.hero, 'proud') || run.won.includes(run.level)) && (levelAbove(run) < TEMPLE || isTempleOpen(run));
+/** Nobody has been on this level yet. A badge can lead you back to one you know. */
+const isNewLevel = (run, level) => !run.seen.some((id) => id[0] === String(level));
 
 export function choices(run) {
   if (run.end) return [];
   if (run.fight) return ['attack', ...(has(run.hero, 'bloom') && !run.used.bloom && run.fight.round === 0 ? ['bloom'] : [])];
   const again = [...(canReroll(run) ? ['reroll'] : []), ...(canSacrifice(run) ? ['sacrifice'] : [])];
-  if (run.ask) return [...answers(run), ...again];
+  if (run.ask) return [...answers(run, mayAdvance(run)), ...again];
   if (run.level === 0) return ['advance'];
   const trader = tradersHere(run).length ? ['trader'] : [];
   const whirl = has(run.hero, 'whirl') && !run.used.whirl ? ['whirl'] : [];
@@ -144,18 +147,21 @@ export function choices(run) {
   return [...across, ...(mayAdvance(run) ? ['advance'] : []), 'home', ...trader, ...again];
 }
 
-export function act(before, choice, roll) {
+export function act(before, choice, dice) {
   if (!choices(before).includes(choice)) throw new Error(`You cannot choose "${choice}" now.`);
   if (choice === 'reroll' || choice === 'sacrifice') {
-    const { undo, luck } = before;
+    const { undo } = before;
     const was = structuredClone(undo.run);
-    const again = choice === 'reroll' ? { ...was, luck: luck - 1 } : { ...was, hearts: was.hearts - 1 };
-    const { run, beats } = act({ ...again, undo: null }, undo.choice, roll);
+    const again = choice === 'reroll' ? { ...was, luck: was.luck - 1 } : { ...was, hearts: was.hearts - 1 };
+    const { run, beats } = act({ ...again, undo: null }, undo.choice, dice);
     return { run, beats: [{ type: 'reroll', choice: undo.choice, cost: choice === 'reroll' ? 'luck' : 'heart' }, ...beats] };
   }
   const run = structuredClone(before);
   run.undo = null;
   const beats = [];
+  /** Without a die that could have fallen otherwise there is nothing to roll again. */
+  let rolled = false;
+  const roll = (sides) => { rolled ||= sides > 1; return dice(sides); };
   const beat = (type, more) => beats.push({ type, ...more });
 
   const finish = (how, why) => {
@@ -182,6 +188,7 @@ export function act(before, choice, roll) {
     if (run.done.length === run.slots.length) clearZone('full');
   };
   const enter = (level) => {
+    const [isNew, stays] = [isNewLevel(run, level), level === run.level];
     Object.assign(run, { level, zone: null, slots: KINDS, done: [], slot: null, clear: null, as: null });
     if (level === TEMPLE) {
       beat('enter', { level, zone: null });
@@ -194,7 +201,9 @@ export function act(before, choice, roll) {
     run.zone = open[roll(open.length) - 1];
     run.seen.push(zoneId(run));
     run.mustStay = false;
-    if (run.shuffle) { run.slots = KINDS.map(() => KINDS[roll(KINDS.length) - 1]); run.shuffle = false; }
+    // The paths of a level shift only on that level.
+    if (run.shuffle && stays) run.slots = KINDS.map(() => KINDS[roll(KINDS.length) - 1]);
+    run.shuffle = false;
     if (run.abnormal) { run.as = `${LEVELS}${run.zone}`; run.abnormal = false; }
     // One special badge lies on every level. Where, you see when you get there.
     let lies = null;
@@ -206,7 +215,7 @@ export function act(before, choice, roll) {
     if (badge.slots) run.slots = badge.slots;
     beat('enter', { level, zone: run.zone, slots: run.slots, as: run.as });
     if (badge.name) beat('badge', { id: run.badges[zoneId(run)], place: zoneId(run) }); else if (lies) beat('badge', { ...lies, away: true });
-    if (has(run.hero, 'climber') && level !== before.level) events.apply({ power: 10 });
+    if (has(run.hero, 'climber') && isNew) events.apply({ power: 10 });
     if (has(run.hero, 'cultivate') && !run.bloomed && events.chance(4, 'cultivate')) { run.bloomed = 1; beat('gift', { what: 'bloom' }); events.treasure(tableOf(run), 'bloom'); }
     for (const effect of badge.does ?? []) events.apply(effect, 'badge');
   };
@@ -222,7 +231,7 @@ export function act(before, choice, roll) {
     run.mustFight = false;
     beat('meet', { enemy: enemy.name, follows });
   };
-  const events = eventsFor({ run, roll, beat, enter, meet, finish, place: () => tableOf(run), badge: () => badgeHere(run), above: () => levelAbove(run), open: () => isTempleOpen(run) });
+  const events = eventsFor({ run, roll, beat, enter, meet, finish, place: () => tableOf(run), badge: () => badgeHere(run), above: () => levelAbove(run), open: () => isTempleOpen(run), others: () => unseen(run).length });
 
   const attack = () => {
     const { fight } = run;
@@ -262,6 +271,8 @@ export function act(before, choice, roll) {
     if (known && !run.foresight.dice.length) run.foresight = null;
     const slot = die - 1;
     const what = run.slots[slot];
+    // Won without a round, or gone on a coin: it was the fight you owed all the same.
+    if (owed >= 0) run.mustFight = false;
     beat('land', { what, slot, die, forced: owed >= 0, seen: known && owed < 0 });
     if (run.done.includes(slot)) { clearZone('clear'); return; }
     run.slot = slot;
@@ -282,7 +293,8 @@ export function act(before, choice, roll) {
     if (run.done.length === run.slots.length) clearZone('full');
   } else if (choice === 'trader') events.visit(tradersHere(run).at(-1));
 
-  // You can take a roll back, but never one that led to a fight, and not the end of a run.
-  if (!run.fight && !run.end && !['attack', 'bloom'].includes(choice) && before.ask?.kind !== 'ally' && beats.length) run.undo = { choice, run: { ...structuredClone(before), undo: null } };
+  // You can take a roll back, but never one that led to a fight, whoever or whatever decides that fight, and not the end of a run.
+  const fought = run.fight || run.ask?.kind === 'opponent' || beats.some(({ type, why }) => type === 'felled' || (type === 'chance' && why === 'coin'));
+  if (rolled && !fought && !run.end && !['attack', 'bloom'].includes(choice) && before.ask?.kind !== 'ally') run.undo = { choice, run: { ...structuredClone(before), undo: null } };
   return { run, beats };
 }

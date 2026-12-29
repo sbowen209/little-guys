@@ -9,6 +9,7 @@
  *     looking   true while the whole board is in view
  *   stage.pan(dx, dy)     moves over the board while looking, in pixels
  *   stage.hold(ms)        stops the clock of a moment there, to look at one instant. hold(null) lets go
+ *   makeStage(canvas, onFail)     null if the graphics card cannot do it. `onFail` is told if it can no longer
  */
 
 import { BADGES } from '../../data/badges.js';
@@ -33,7 +34,10 @@ const TALL = { hero: 122 };
 const itemPicture = (id) => itemArt(ITEMS[id].art);
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function makeStage(canvas) {
+/** One picture that fails is a hiccup. So many in a row, and it will not come back. */
+const HICCUPS = 30;
+
+export function makeStage(canvas, onFail = () => {}) {
   const gl = openGL(canvas);
   if (!gl) return null;
   const world = makeWorld(gl);
@@ -64,6 +68,7 @@ export function makeStage(canvas) {
   let quality = 2;
   let raf = 0;
   let alive = true;
+  let failed = 0;
   let from = null;            // the view that this frame is drawn with
 
   const elapsed = () => held ?? performance.now() - began;
@@ -584,9 +589,16 @@ export function makeStage(canvas) {
     gl.viewport(0, 0, w, h);
     const t = elapsed();
     const { page, run, moment } = told;
-    if (page === 'pick' || !run) drawPick(width, height);
-    else if (page === 'fight') cave.draw({ width, height, time: ambient, told, t, since: held ?? now - enteredAt });
-    else drawClimb(width, height, t, moment);
+    try {
+      if (page === 'pick' || !run) drawPick(width, height);
+      else if (page === 'fight') cave.draw({ width, height, time: ambient, told, t, since: held ?? now - enteredAt });
+      else drawClimb(width, height, t, moment);
+      failed = 0;
+    } catch (error) {
+      failed += 1;
+      if (failed === 1) console.error(error);
+      if (failed > HICCUPS) { alive = false; onFail(); }
+    }
   };
   let enteredAt = 0;
 

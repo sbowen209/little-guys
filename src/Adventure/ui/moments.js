@@ -63,14 +63,14 @@ export function momentsFor(choice, beats, before, next) {
   if (isFight) {
     for (const scene of scenesFor(beats, before.fight)) list.push({ kind: 'scene', ms: scene.ms, scene });
     if (next.fight) return list;
-    Object.assign(now, { hearts: next.hearts, power: next.power });
+    Object.assign(now, { hearts: list.at(-1).scene.now.mine, power: next.power });
     add('surface', { commit: true, lost: next.end === 'lost' });
     if (next.end !== 'lost') add('cross', { place: from });
   }
   if (choice === 'home') { home(); return list; }
 
-  /** After a fight only what it was good for is left to show. */
-  const after = isFight ? beats.slice(beats.findLastIndex(({ type }) => type === 'fall') + 1).filter(({ type }) => ['double', 'gift', 'clear', 'chance', 'find'].includes(type)) : beats;
+  /** After a fight only what it was good for is left to show: what has no round. What a second life costs was told in the cave. */
+  const after = isFight ? beats.filter(({ type, round }) => round === undefined && type !== 'lose') : beats;
   let isFirst = true;
   for (const beat of after) {
     const { type } = beat;

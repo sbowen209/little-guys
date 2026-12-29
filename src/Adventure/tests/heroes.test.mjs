@@ -138,6 +138,11 @@ test('Shiva goes up only after winning a fight, and is stronger on every level',
   ({ run } = step({ ...run, won: [1] }, 'advance', [3, 1]));
   assert.equal(run.power, 240);
   assert.equal(step({ ...run, clear: 'clear' }, 'across', [2, 1]).run.power, 240);
+  // A badge leads her back down, and up again: no level counts twice.
+  const back = step(at('shiva', '2A', { clear: 'clear', power: 240, seen: ['1A', '2A'], badges: { '1A': 'luck', '2B': 'previous_level' }, won: [1, 2] }), 'across', [2, 1], [2, 1]);
+  assert.deepEqual([back.run.level, back.run.zone, back.run.power], [1, 'B', 240]);
+  const up = step({ ...back.run, clear: 'clear' }, 'advance', [1, 1]);
+  assert.deepEqual([up.run.level, up.run.zone, up.run.power], [2, 'C', 240]);
 });
 
 test('EXP makes levels: first the Power the sheet has, then a die', () => {

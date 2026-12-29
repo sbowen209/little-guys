@@ -3,16 +3,13 @@
  * that one shared save for two people can take its place later without the game noticing.
  */
 
-import { HEROES } from '../data/heroes.js';
-import { newBook } from '../rules/book.js';
-import { TEMPLE } from '../rules/run.js';
+import { mendBook, mendRun } from './mend.js';
 
 const RUN = 'adventure_run_v2';
 const BOOK = 'adventure_book_v1';
 const PACE = 'adventure_pace_v1';
-
-const sound = (run) => Boolean(run) && Object.hasOwn(HEROES, run.hero) && Number.isInteger(run.level) && run.level >= 0 && run.level <= TEMPLE
-  && [run.power, run.hearts].every(Number.isFinite) && [run.done, run.seen, run.slots, run.won].every(Array.isArray) && Boolean(run.haul) && Boolean(run.cleared) && Boolean(run.used) && Boolean(run.beaten);
+/** A book that cannot be read at all is put aside here before a new one takes its place. */
+const UNREAD = 'adventure_book_unread';
 
 /** Without storage, as in some private windows, the game still works. It only forgets. */
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -23,19 +20,25 @@ const write = (key, value) => {
   } catch { /* see above */ }
 };
 
-export function loadRun() {
-  const run = read(RUN);
-  return sound(run) ? run : null;
-}
+export const loadRun = () => mendRun(read(RUN));
 export const storeRun = (run) => write(RUN, run);
 
 export function loadBook() {
   const book = read(BOOK);
-  const fresh = newBook();
-  if (!book?.heroes || !Object.keys(HEROES).every((id) => Number.isFinite(book.heroes[id]?.power))) return fresh;
-  return { ...fresh, ...book, records: { ...fresh.records, ...book.records } };
+  if (!book) try { const raw = localStorage.getItem(BOOK); if (raw) localStorage.setItem(UNREAD, raw); } catch { /* see above */ }
+  return mendBook(book);
 }
 export const storeBook = (book) => write(BOOK, book);
+
+/**
+ * Tells you when another tab has gone on with the game, and gives back how to stop listening. Without it the older tab could roll
+ * again what the other one has rolled already, and write over its book.
+ */
+export function onOtherTab(tell) {
+  const heard = ({ key }) => { if (key === RUN || key === BOOK || key === null) tell(); };
+  window.addEventListener('storage', heard);
+  return () => window.removeEventListener('storage', heard);
+}
 
 export const SPEEDS = [1, 2, 4];
 export function loadPace() {

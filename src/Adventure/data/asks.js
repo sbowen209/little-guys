@@ -2,7 +2,7 @@
  * @file data/asks.js
  * @description The questions a find can put to you, in words. What an answer does is in rules/events.js.
  *
- *   ASKS[kind] = { title, says(ask, run), options }     options is { id: label }, or a function of (ask, run) that gives one
+ *   ASKS[kind] = { title, says(ask, run, open), options }     options is { id: label }, or a function of (ask, run) that gives one. `open` is what can be chosen
  *     ask    what the run keeps while you think: { kind, times, ... }
  */
 
@@ -82,8 +82,10 @@ export const ASKS = {
   },
   fork: {
     title: 'Forking paths',
-    says: () => 'One path stays on this level. The other goes up. You have to take one now.',
-    options: { fork_across: 'Stay on this level', fork_advance: 'Go up' },
+    says: (_, run, open) => (open.includes('fork_across')
+      ? open.includes('fork_advance') ? 'One path stays on this level. The other goes up. You have to take one now.' : 'The path up is closed to you. The other stays on this level, and you have to take it now.'
+      : open.includes('fork_advance') ? 'You know all of this level, so there is only the path up. You have to take it now.' : 'You know all of this level, and the path up is closed to you.'),
+    options: { fork_across: 'Stay on this level', fork_advance: 'Go up', leave: 'Go on' },
   },
   entropy: {
     title: 'Entropy',

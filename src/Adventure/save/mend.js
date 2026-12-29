@@ -1,0 +1,56 @@
+/**
+ * @file save/mend.js
+ * @description What was stored may be from before a change to the game, or damaged. This makes a run and a book out of it that the pages
+ * can show, and keeps all that still makes sense. No storage and no React, so it can be tested.
+ */
+
+import { TAMES } from '../data/asks.js';
+import { MOST } from '../data/difficulty.js';
+import { HEROES } from '../data/heroes.js';
+import { ITEMS } from '../data/items.js';
+import { HERO_IDS, newBook } from '../rules/book.js';
+import { TEMPLE, newRun } from '../rules/run.js';
+
+const kindOf = (value) => (Array.isArray(value) ? 'list' : value === null ? 'nothing' : typeof value);
+const isObject = (value) => kindOf(value) === 'object';
+const some = (value, keep) => (isObject(value) ? Object.fromEntries(Object.entries(value).filter(([key, one]) => keep(key, one))) : {});
+const isCount = (n) => Number.isFinite(n) && n > 0;
+/** A haul with nothing in it but what the game knows. */
+const things = (haul) => some(haul, (id, n) => Object.hasOwn(ITEMS, id) && isCount(n));
+/** Everything `fresh` has, with what was stored wherever that is of the same kind. Where fresh has nothing, whatever was stored is right. */
+const like = (fresh, stored) => ({ ...stored, ...Object.fromEntries(Object.entries(fresh).map(([key, value]) => [key, stored[key] !== undefined && (value === null || kindOf(stored[key]) === kindOf(value)) ? stored[key] : value])) });
+
+const isSound = (run) => isObject(run) && Object.hasOwn(HEROES, run.hero) && Number.isInteger(run.level) && run.level >= 0 && run.level <= TEMPLE && [run.power, run.hearts].every(Number.isFinite)
+  && (run.level === 0 || run.level === TEMPLE || ['A', 'B', 'C'].includes(run.zone));
+
+/** The run, or null if nobody could go on with it. */
+export function mendRun(stored) {
+  if (!isSound(stored)) return null;
+  const run = like(newRun(stored.hero), stored);
+  const before = run.undo && mendRun(run.undo.run);
+  return { ...run, haul: things(run.haul), lost: run.lost && things(run.lost), stash: run.stash && things(run.stash), undo: before ? { ...run.undo, run: before } : null };
+}
+
+/** The book. One hero or one row that is broken does not cost you the others. */
+export function mendBook(stored) {
+  const fresh = newBook();
+  if (!isObject(stored)) return fresh;
+  const book = like(fresh, stored);
+  const isHero = (id) => HERO_IDS.includes(id);
+  const heroes = Object.fromEntries(HERO_IDS.map((id) => { const hero = book.heroes[id]; return [id, isObject(hero) && isCount(hero.level) && isCount(hero.power) && Number.isFinite(hero.exp) ? hero : fresh.heroes[id]]; }));
+  const stash = things(book.stash);
+  const difficulty = Math.min(MOST, Math.max(0, Math.floor(book.difficulty) || 0));
+  return {
+    ...book, heroes, difficulty,
+    chosen: Math.min(difficulty, Math.max(0, Math.floor(book.chosen) || 0)),
+    went: some(book.went, (id, how) => isHero(id) && ['home', 'lost', 'temple'].includes(how)),
+    out: book.out.filter(isHero),
+    rows: book.rows.filter((row) => isObject(row) && isHero(row.hero)).map((row) => ({ top: 0, wins: 0, ...row, haul: things(row.haul), cleared: isObject(row.cleared) ? row.cleared : {} })),
+    haul: things(book.haul),
+    taming: some(book.taming, (id, n) => Object.hasOwn(TAMES, id) && isCount(n)),
+    tamed: book.tamed.filter((id) => Object.hasOwn(TAMES, id)),
+    stash: Object.keys(stash).length ? stash : null,
+    past: book.past.filter((cycle) => isObject(cycle) && isObject(cycle.went)).map((cycle) => ({ wins: 0, cleared: 0, haul: {}, ...cycle })),
+    records: like(fresh.records, isObject(book.records) ? book.records : {}),
+  };
+}
