@@ -65,7 +65,8 @@ function Found({ run, loot, isGoing }) {
   // CLEAR lies large in the corner, so what you found makes room for it.
   const at = !run.clear ? land : isNarrow ? { x: clear.x - big / 2 - radius * 1.1, y: clear.y } : { x: land.x, y: Math.min(land.y, clear.y - big / 2 - radius * 0.95) };
   // Whoever or whatever asks something stands on that spot, so it lies beside them.
-  const beside = run.ask ? { x: at.x + radius * (isNarrow ? 1.35 : 1.25), y: at.y + radius * 0.3 } : at;
+  // On a phone lying down the question has the right half, so there it lies on the other side.
+  const beside = !run.ask ? at : height < 480 ? { x: at.x - radius * 1.2, y: at.y - radius * 0.55 } : { x: at.x + radius * (isNarrow ? 1.35 : 1.25), y: at.y + radius * 0.3 };
   const { x, y, scale } = onScreen(place, beside, width, height);
   return <div className={`cl-found${isGoing ? ' is-going' : ''}`} style={{ left: x, top: y, '--thing': `${Math.round(radius * scale * (run.ask ? 0.72 : loot.length > 1 ? 0.85 : 1.15))}px`, '--gox': `${width * 0.86 - x}px`, '--goy': `${height - 50 - y}px` }}><Loot entries={loot.map(({ item, n }) => [item, n])} words /></div>;
 }
@@ -121,7 +122,7 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const told = ask ? question(run, last) : won ? victory(last) : last ? story(last) : run.level === 0 ? { title: 'The clearing', place: true, lines: ['Three paths lead into the Swamp. You never know which one you will end up on.'], loot: [] } : null;
   const tale = moment || looking ? null : told;
   /** Loot speaks for itself: leather with nothing but a title on it says nothing. */
-  const isPlain = Boolean(tale) && !ask && !tale.place && !tale.lines.length && tale.loot.length > 0;
+  const isPlain = Boolean(tale) && !ask && !tale.place && !tale.lines.length;
 
   const open = choices(run);
   /** Answers are on the leather with the question. Luck and a trader wait at the side. */
@@ -156,7 +157,7 @@ export default function Climb({ run, last, moment, choose, hurry, looking, setLo
   const signs = aside.map((choice) => <Round key={choice} icon={ASIDE[choice]} isOn={choice === 'sacrifice'} label={labelOf(choice, run)} aria-disabled={isBusy} onClick={() => choose(choice)} />);
 
   return (
-    <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}${isAsking ? ' is-asking' : ''}`}>
+    <div className={`cl-page${isBusy ? ' is-busy' : ''}${run.clear ? ' has-clear' : ''}${isAsking ? ' is-asking' : ''}${run.vulnerable || run.shell || run.potion || run.milk ? ' has-states' : ''}`}>
       {shut && !(note && tale) && <p className="cl-shut">{shut}</p>}
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
       {tale && !(isPlain && !note) && (tale.place ? <Arrival key={tale.title} {...tale} note={note} big={!isNarrow && !isLow} /> : <Tale key={tale.title + tale.lines.join()} {...tale} note={note} big={!isNarrow && !isLow} atTop={ask?.kind === 'ally'} spot={isNarrow && !ask && zoneBadge !== undefined ? wordsIn(placeOf(run), width, height, Boolean(run.clear || zoneBadge)) : null} hasCards={answers.some((choice) => cardOf(choice, run))}>{line && <Line on={line.on} />}{ask && <div className="cl-answers">{answers.map((choice, i) => <Answer key={choice} label={tale.labelOf(choice)} card={cardOf(choice, run)} size={letters * 0.8} color={COLOR[choice] ?? (i || EQUAL.includes(ask.kind) ? 'brown' : 'red')} onClick={() => choose(choice)} />)}{isNarrow && waiting.map((choice) => <Plaque key={choice} size={letters * 0.8} color={COLOR[choice]} onClick={() => choose(choice)}>{labelOf(choice, run)}</Plaque>)}</div>}</Tale>)}

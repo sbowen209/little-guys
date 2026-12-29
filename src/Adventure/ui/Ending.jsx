@@ -16,9 +16,9 @@ const ENDS = {
 };
 
 /** The end of a run, on the map where it ended. A haul that is lost gets a red X over every piece, as he does it. */
-export default function Ending({ run, last, moment, onAgain, onBack }) {
+export default function Ending({ run, last, moment, onHurry, onAgain, onBack }) {
   const { isNarrow, isLow } = useScreen();
-  if (moment) return null;
+  if (moment) return <button type="button" className="cl-tap" onClick={onHurry} aria-label="Go on" tabIndex={-1} />;
   const { title, tone, text } = ENDS[run.saved ? 'saved' : run.why ?? run.end];
   const how = run.end === 'lost' && last ? defeat(last) : null;
   const isAllLost = run.end === 'lost' && !run.saved;

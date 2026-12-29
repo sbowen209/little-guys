@@ -5,7 +5,7 @@ Written 28 December 2026, brought up to date on 29 December. **All eight steps a
 The owner's brief: scrap the current Adventure draft and redo it. Follow the mechanics of Little Guys 4.0. Stay close to what
 the owner's friend built on Roll20, keep its feel, and improve on it a lot.
 
-- Every enemy, Explore result, Treasure and hero number: `RULES.md`, made straight from the sheet.
+- Every enemy, Explore result, Treasure, ally, fish and hero number: `RULES.md`, made straight from the sheet. What of it is in the game, and what is not: `SHEET-CHECK.md`.
 - The art, the rebuilt zone maps and the mock-ups: `roll20-art.local/`, on the owner's computer only.
 
 ## What it is
@@ -32,8 +32,8 @@ Three words to test every screen against: **dark, rich, carved**.
 - **You are on his map.** All 17 zones are drawn live from the separate pieces of his pages (`tools/world_art.py` makes them and `data/maps.js`), on one board with
   forest in between, and one camera moves over it. Water slides under the holes in the grass, plants bend in the wind, smoke curls. It gets darker, colder and mistier up to level 5.
   Unseen zones lie in mist, which tears open when you arrive. Whoever you beat lies there with a red X, and CLEAR lands in the corner, as he does it.
-- **The graphics card draws it** (`ui/stage/`, WebGL2). React only lays the bar, the words and the rolls over it. Without WebGL the flat maps show.
-  `stage.js` is the show on the map, `cave.js` the fight, `layout.js` where everything is (no pictures, so it is tested), `throw.js` and `poses.js` how things move.
+- **The graphics card draws it** (`ui/stage/`, WebGL2). React only lays the bar, the words and the rolls over it. Without WebGL `Flat.jsx` shows his flat map and whoever is there.
+  `stage.js` is the show on the map, `cave.js` the fight, `arrivals.js` how each enemy comes in, `layout.js` where everything is (no pictures, so it is tested), `throw.js` and `poses.js` how things move.
 - **The kit is made from his own badges** (`tools/kit_art.py`): emptied medallions, his rim rolled out as a frame, his gems, his leather. Letters are carved by `ui/kit/carve.js`.
 - **Fight, Explore or Treasure** is one thick coin that gathers from the three badges, tumbles, slows down and slams into the grass. The rules have decided before it is thrown, and a test
   holds the coin against them. Which zone, enemy or find is a light that jumps and stays. A tap finishes a moment.
@@ -51,6 +51,10 @@ Three words to test every screen against: **dark, rich, carved**.
 - **Every ability has a name, a sign and an effect of its own** (`ui/looks.js`, `ui/stage/effects.js`), made of his sludge, brambles, smoke and plants. The names are ours: the sheet has none.
 - **Nothing covers a face**, except for the instant of a blow.
 
+### Sound and motion
+- **Sound** is off until somebody turns it on. `ui/sound.js` makes all of it with Web Audio, and says for every moment what is heard when.
+- **With reduced motion** each moment is one still picture, for a little shorter. Nothing flies, shakes or repeats.
+
 ## Building it, in steps
 
 Each step ended with something the owner can open and try.
@@ -61,8 +65,8 @@ Each step ended with something the owner can open and try.
 3. **Done: the fight.** The full fight screen, every enemy, every ability shown and explained.
 4. **Done: Explore and Treasure.** All 90 results of each, the zone passives, poison and toxic, traders, taming, seeds, the Final Treasure. A real choice where the sheet has one.
 5. **Done: the five heroes and cycles.** Their 4.0 passives, levels and Power, who is knocked out, and the haul of a whole cycle in rows. White Lightning is the one passive that does nothing yet (question 6).
-6. **Done, as guesses: the 27 special badges.** One lies on every level. The Mimic and the Sphinx came with them.
-7. **Done, as guesses: allies and fishing.** Three of the friend's animals offer to come along, and one does. The fishing hole has eight fish and the great one.
+6. **Done, as guesses: the 27 special badges.** One lies on every level. The Sphinx came with them, and the Mimic, which is the sheet's.
+7. **Done, after the sheet: allies and fishing.** Three of his ten allies offer to come along, and one does. The fishing hole has his eight fish. The first version was a guess: his tabs Allies and Fishing had been missed.
 8. **Done: difficulty, the record book, the menu.** You choose any difficulty that is open beside Climb, and reaching the temple at the highest one opens the next. The record book is on the front page.
    The Adventure card opens the new Swamp, and the old draft is gone. **Not done: going live.** See below.
 
@@ -79,7 +83,8 @@ collected and kept from the start.
 - **The old draft is gone**: 30 files, in one commit of its own ("the old Adventure draft goes"), so `git revert` brings it back. Nothing else used them. Its 15 pictures are still there
   (`public/images/enemies`, `public/images/maps`, and five in `public/images/characters`: Crocagator, Gil_Coast, Gil_Plains, Marinska, Tornadowerewolf). Nothing uses those now either. Runs saved in the old draft are not carried over.
 - **Art** goes in as small copies in `public/images/adventure/`. Enemy names follow the sheet (Kalvadi Raider, not Brute).
-- **Saves** are on the device, behind `save/device.js`: the run in progress in `adventure_run_v2`, everything that stays between runs in `adventure_book_v1`, and how fast fights go in `adventure_pace_v1`.
+- **Saves** are on the device, behind `save/device.js`: the run in progress in `adventure_run_v2`, everything that stays between runs in `adventure_book_v1`, how fast fights go in `adventure_pace_v1`, and whether there is sound in `adventure_sound_v1`.
+  `save/mend.js` makes the best of what is old or damaged, and `ui/Net.jsx` catches what still breaks a page.
   A run is stored the moment you roll, so a refresh does not undo a bad roll.
 - **Pictures** are made by the four scripts in `src/Adventure/tools` (`small_art`, `world_art`, `kit_art`, `cave_art`) from the full-size art on the owner's computer. `sharp`, which racing uses, is blocked by Windows there.
 
@@ -89,13 +94,13 @@ It gets a folder of its own, `swamp/`, on the `gh-pages` branch, next to the Squ
 **It was not published**, for these reasons:
 - Nobody has said yet whether the friend is fine with the art being public (question 9). A live page is a step further than a repo.
 - The build has all five games in it, so `swamp/` would hold a second copy of the Squad Battler, and that one writes to the same shared save as the live one. Leave it out of that build, or keep both up to date.
-- The bug hunt in `HANDOVER.md` has not been done.
 
 How, once the owner says yes: "Publishing" in `docs/squad-battler-prototype/DECISIONS.md`, with `swamp` in place of `squad-battler`. In Git Bash: `MSYS_NO_PATHCONV=1 npx vite build --base=/little-guys/swamp/`, check out
 `gh-pages` in a separate worktree with `core.autocrlf=false`, add only that folder, and check that no other file there changes. Never `npm run deploy`.
 
 ## What was chosen, not confirmed
 
+- **Fish**: the sheet has their numbers and what each does, and the steps of a cast are ours, see `SHEET-CHECK.md`. The pictures are stand-ins.
 - **Which picture stands for which loot**: bone, shell and skull for small, medium and large Monster Parts, the black chest for Delc, the rune stone for Sigil Dust.
 - **EXP is part of the haul**, and lost with it. "Rest and Relaxation" stands for the sheet's "R and R".
 - **Difficulty** 4 and 5 add nothing, as the sheet has nothing there. Going back to an easier step is ours.
@@ -120,12 +125,12 @@ The sheet leaves some things open. This is what the game does now, and each is q
 How often each hero wins each fight, with their own passives: `ODDS.md`. It was measured at difficulty 0 and without an ally.
 
 **Working on it**: rules in `src/Adventure/rules`, numbers in `src/Adventure/data`.
-`node --test src/Adventure/tests/*.test.mjs` runs the tests, about 4 seconds in all. Every fight is checked against `RULES.md`, wording included, so a change there shows up as a failed test.
-`node src/Adventure/tools/odds.mjs --save` measures the odds again.
+`node --test src/Adventure/tests/*.test.mjs` runs the tests, a few seconds in all. Every fight is checked against `RULES.md`, wording included, so a change there shows up as a failed test.
+`node src/Adventure/tools/odds.mjs --save` measures the odds of each fight again, and `climbs.mjs` beside it plays whole climbs. What they say: `BALANCE.md`.
 
 ## Questions for the owner and their friend
 
-The step in brackets is where the answer belongs. **None has been answered yet**: until then the game does what "my guess" says.
+The step in brackets is where the answer belongs. **None has been answered yet**: until then the game does what "my guess" says. The questions about single lines of the sheet, 14 more, are in `SHEET-CHECK.md`.
 
 1. **What do the 27 special badges do?** (6) They are on Roll20 but not in the sheet. One sits on each level of the board, so I think they are its
    "Affixes": 9 red, 9 blue and 9 green. My guesses are in the table below.
@@ -136,9 +141,9 @@ The step in brackets is where the answer belongs. **None has been answered yet**
 4. **One save for both of you, or one each?** (5) My guess: one shared save, as in the Squad Battler. For now it is one on each device, because a shared one needs the database.
 5. **Fight 6d80 Bramble Bushes**: do six bushes roll 1d80 each against you, one after another, a Heart for each you lose? (4) My guess: yes.
 6. **White Lightning in the Swamp**: what does Tornado Werewolf's enemy have to take? (5) The sheet explains it only for the Plains.
-   It does nothing for now, and the game does not show it.
+   It does nothing for now, and the game does not show it. A proposal: `SHEET-CHECK.md`, question 1.
 7. **Catastrophe - End Run** on level 5: do you keep the haul? (4) My guess: yes, you are sent home with it.
-8. **Hearts that differ**: Scourge Strand on level 5 has 4 in the sheet and 3 on Roll20. (1) My guess: the sheet is right.
+8. **Hearts that differ**: Scourge Strand on level 5 has 4 in the sheet and 3 on Roll20. (1) The sheet also draws four Hearts beside it, so four it is.
 9. **Is your friend happy for the art to be in a public project?** (2) Some of it also looks like official art from other games, such as Venusaur as the Veggiesaur.
 
 ### The special badges, my guesses
@@ -153,4 +158,4 @@ The step in brackets is where the answer belongs. **None has been answered yet**
 | +1 Enemy Heart | In this zone | +1 Luck | One reroll | Random Zone | Treasure from any zone |
 | Pick Opponent | Choose which enemy | Fishing | Fish here | Lose Random | Lose one stack |
 | 50/50 Combat | A coin decides the fight | Previous Level | Go down a level | Lose Every | Lose the whole haul |
-| Auto Victory | Win without a roll | Sphinx's Riddle | ? | Mimic | The chest fights back |
+| Auto Victory | Win without a roll | Sphinx's Riddle | ? | Mimic | The chest fights back (the sheet has its numbers) |

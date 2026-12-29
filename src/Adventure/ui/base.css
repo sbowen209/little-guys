@@ -4,7 +4,7 @@
 @font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url(/fonts/adventure/AlegreyaSans-700.woff2) format("woff2"); font-display: swap; }
 
 .ad-root { --bar: 92px; position: fixed; inset: 0; overflow: hidden; background: #050a08; color: #efdcbd; font: 500 18px/1.32 "Alegreya Sans", "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
-@media (max-width: 699px) { .ad-root { --bar: 176px; font-size: 17px; } }
+@media (max-width: 699px), (max-width: 999px) and (orientation: portrait) { .ad-root { --bar: 176px; font-size: 17px; } }
 @media (max-height: 479px) { .ad-root { --bar: 62px; font-size: 16px; } }
 .ad-root h1, .ad-root h2, .ad-root h3, .ad-root p { margin: 0; font-weight: 500; }
 .ad-root b { font-weight: 700; }

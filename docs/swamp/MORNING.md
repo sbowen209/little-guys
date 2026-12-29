@@ -1,10 +1,40 @@
 # Good morning: the Swamp, what happened tonight
 
 **A question for you first:** the pictures your friend made or collected are in this public repo now. Are they fine with that? Some also look like official art from other games (Venusaur as the Veggiesaur, Vileplume). Nobody has answered this yet.
+Sixteen more came in on 29 December, from the Roll20 pages: nine of the ten allies, five potions, the milk, and another trader. Nine went out. The pictures that are only inside the spreadsheet were left there.
 
 ## Where I am now
 
-Everything in the brief is built, except going live. That waits for you: see "Not live yet" below. After this comes a bug hunt in a chat of its own, from `HANDOVER.md`.
+Everything in the brief is built, and the bug hunt is done, and the friend's sheet is checked line by line. Only going live is left, and that waits for you: see "Not live yet" below.
+
+## The bug hunt and the sheet, 29 December
+
+**The biggest find: three tabs of the friend's sheet had never been read.** The game had guesses where the sheet has answers. Now it is his:
+- **Ten allies** with their own abilities, in place of eight animals with abilities I made up. One is called "The Explorer", because the sheet has no name for that one. To get the animals back: they are in git, before commit `321783d`.
+- **Fishing** with his eight fish, their HP and dice, against the five dice of the rod. It is a small game of its own now.
+- **The Mimic**: 500 Power, one Heart, three Treasures.
+
+What matches, what differs, and **14 questions for your friend**: `SHEET-CHECK.md`. White Lightning still does nothing, and there is a proposal for it at the top of the list.
+
+**Bugs that are fixed**, each with a test where a test can reach it:
+- **A broken climb can no longer lock you out.** Any error now shows a page where you can try again, or let that climb go. Levels and everything brought home stay. A stored climb or book that is old or damaged is mended as far as it goes.
+- **Free rerolls without end.** Whoever got the Sphinx's riddle right could roll for the Treasure again and again, because she pays with a reroll each time. A reroll now needs luck you had before, and is only offered where a die decided something.
+- Fights that a badge decides could be rolled away. Forking Paths went past a shut temple and past Shiva's rule, and with both paths closed the button said "undefined".
+- After resting you owe a fight. If a badge won that fight for you, you owed another one.
+- After you were knocked out, Treasures went on being opened. Poison in a Mimic's Treasure took a Heart without a word, and neither doubled Motes nor the extra temple prize were mentioned.
+- The picture stood still when an ally rolled a die with three sides, because there was no such die. If a phone took the picture away while the game was in the background, it stayed black. Now it comes back.
+- On tablets, and now and then on a wide screen, the main button ran off the edge.
+- Two tabs of the game are kept in step, so the older one cannot roll again what the other has rolled.
+
+**How it was tested**: a small program played about 60 climbs through the real buttons, with more than 200 refreshes at random moments, at the three sizes, at 1x, 2x, 4x, pause and skip, and with reduced motion. Nothing was counted twice, lost, or rolled again. Hundreds of thousands of choices more went through the rules alone. 195 tests pass.
+
+**Better now:**
+- **Sound**, off until you press the loudspeaker on the front page or in a fight. Bronze, bone, water and low drums, all made in the browser. I cannot hear, I only measured it: please listen.
+- **Every enemy arrives in its own way**: the Bog Bug comes down dripping, the Hydra rises out of the water, brambles burst open, and the Mimic is a chest until it is not.
+- **Reduced motion** used to play everything faster, and some things flickered. Now it shows one still picture for each moment.
+- **Without WebGL** you now see your hero, the enemy and the badges.
+- **Going home asks once more**, because on a phone that button is right beside the others. A tap too many while you hurry no longer chooses anything.
+- **Balance**, as advice only: `BALANCE.md`. The short version: Shiva wins nearly every fight and still reaches the temple least.
 
 ## What to look at first
 
@@ -29,8 +59,8 @@ Everything in the brief is built, except going live. That waits for you: see "No
   - **One real bug: after going home, refreshing the page left it blank.** Fixed, with a test.
 - **Step 4, Explore and Treasure.** All 90 results of each now do what the sheet says: traders, taming, forks, seeds, the deep swamps, hiding a haul, double or nothing. Where the sheet has a choice, you get one. Every rule has a test.
 - **Step 5, heroes and cycles.** Everybody has their passives from the sheet, each with its own effect in a fight. Levels, EXP and Power stay. All five get one run in a cycle, then a page shows the haul in rows, with a red X over what was lost. Whoever was knocked out sits out the next cycle. The odds are measured again in `ODDS.md`.
-- **Step 6, the special badges.** All 27. One lies on every level, and you see where when you get there. It comes down huge, and goes to its corner. The Mimic is an enemy now, and the Sphinx asks riddles.
-- **Step 7, allies and fishing.** Three of the friend's animals wait in the clearing, and one goes with you, on the map and in the cave. The fishing hole has the eight fish from his table, and the great one itself if there is wax on the line.
+- **Step 6, the special badges.** All 27. One lies on every level, and you see where when you get there. It comes down huge, and goes to its corner. The Mimic is an enemy, and the Sphinx asks riddles.
+- **Step 7, allies and fishing.** Three allies wait in the clearing, and one goes with you, on the map and in the cave. The fishing hole has eight fish. Both were redone after the sheet, see above.
 - **Step 8, difficulty and the record book.** Reaching the temple at the highest difficulty that is open opens the next one, up to 6, and you can always go back to an easier one. When the temple is shut, the game says why. The record book counts climbs, temples, fights, and every enemy, fish, flower and creature. What nobody has beaten or found yet is a dark shape.
 - **The menu.** The Adventure card opens the new Swamp. The old draft is out, in one commit of its own, so it can be brought back.
 - **The other games** were tested again: all 82 tests of racing pass. In the Squad Battler the same six fail as before this work began, and nothing new. I opened all of them once after the old draft went.
@@ -40,7 +70,7 @@ Everything in the brief is built, except going live. That waits for you: see "No
 The build for the live page is tested and works. I did not put it online, because these are yours to decide:
 1. **Is your friend fine with their art on a public page?** The question at the top. This is the main one.
 2. **What should the page have in it?** The build has all five games in it. A second Squad Battler online would write to the same shared save as the one you already have there. My advice: leave the others out, or link to the live one.
-3. **Before or after the bug hunt?** My advice: after. The blank page above only came up today.
+3. The bug hunt is done, so that no longer stands in the way.
 
 How to do it is in `PLAN.md`, "Going live".
 
@@ -60,6 +90,7 @@ How to do it is in `PLAN.md`, "Going live".
   - Reaching into poison stops after 10 times, or somebody who cannot be hurt would never stop.
   - Points for taming, and a haul hidden at the lake, stay between runs, also when you are knocked out.
   - Which picture stands for which zone flower follows the plants your friend put beside each map.
+  - Potions and milk can be used once, and you see them beside your name. A fish that got away is gone, but the Bramble Terror remembers what you took from it.
 - **Heroes** (all in `data/heroes.js` or `rules/`):
   - They start at the level and Power of the sheet, not fresh.
   - **What a level costs is a guess** from the bars on Roll20: 10 EXP up to level 8, then 20, then 25. A new level brings 1d10 Power, once the sheet has no number for it.
@@ -67,14 +98,14 @@ How to do it is in `PLAN.md`, "Going live".
   - Shiva's second life works once a run. She cannot go up without a fight won on that level, so sometimes she can only go home.
   - Marinska can pay a Heart to roll again, as often as she likes, but never her last one.
 - **All guesses, nobody has confirmed any of these**, each in one place:
-  - What the 27 badges do: `data/badges.js`, after the table in `PLAN.md`. 50/50 Combat costs 2 Hearts if the coin falls against you, instead of ending the run.
+  - What the badges do, all but the Mimic: `data/badges.js`, after the table in `PLAN.md`. 50/50 Combat costs 2 Hearts if the coin falls against you, instead of ending the run.
   - The Sphinx: a right answer gives a Treasure and a reroll, a wrong one costs a Heart. The riddles are mine.
-  - The names of the fish and what it takes to catch them: `data/fish.js`. The lake monster too.
-  - What the eight allies do: `data/allies.js`. Your friend may know better.
+  - How a cast goes, step by step: `rules/fishing.js`. The numbers are the sheet's.
+  - That three of the ten allies come to the clearing, and you take one: `data/allies.js`.
 - **The old draft's 15 pictures are still there** (three swamp maps, its enemies, and five of its heroes, two of them Gil for the Coast and the Plains). Nothing uses them. I left them because you never mentioned them: say so if they can go.
 - **Everything is kept on the device**, behind `save/device.js`. A shared save can take its place there.
 
 ## What did not work
 
-- **White Lightning** (Tornado Werewolf) does nothing yet. The sheet explains it only for the Plains, so I did not guess.
+- **White Lightning** (Tornado Werewolf) does nothing yet. The sheet explains it only for the Plains, and not how strong it is. My proposal is question 1 in `SHEET-CHECK.md`.
 

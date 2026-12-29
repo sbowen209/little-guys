@@ -12,7 +12,7 @@ import { HERO_ICONS, HERO_LOOKS, ICONS, LOOKS } from '../looks.js';
 import { placeOf } from '../moments.js';
 import { EFFECTS, HERO_EFFECTS } from './effects.js';
 import { bind, buffer, clamp, ease, mix, program, texture } from './gl.js';
-import { ringIn } from './layout.js';
+import { ringIn, isNarrowAt } from './layout.js';
 import { turned } from './metal.js';
 import { gloomOf, posesOf } from './poses.js';
 import { CAVE, CAVE_AT, FIGHTER, FIGHTER_AT, MOTE, SPORES, VEIL } from './shaders.js';
@@ -115,7 +115,7 @@ export function makeCave(gl, world, metal, tools) {
     const style = STYLE[place === '3B' ? 'lake' : place[1]] ?? STYLE.A;
     const level = Number(place[0]) || 1;
     const ring = ringIn(width, height);
-    const isTall = width < 700 && height > 480;
+    const isTall = isNarrowAt(width, height) && height > 480;
     const art = enemyArt(fight.enemy.name);
     const came = clamp((since * speed) / OPENING);
     const isNew = fight.round === 0 && !scene;

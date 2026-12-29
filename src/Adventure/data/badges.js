@@ -1,7 +1,7 @@
 /**
  * @file data/badges.js
  * @description The 27 special badges of the friend's Roll20 board: one lies on every level, in the corner of a zone. **What they do is a
- * guess**, all of it: they are not in the sheet (docs/swamp/PLAN.md, question 1). To change one, change its line here.
+ * guess**, all but the Mimic: they are not in the sheet (docs/swamp/PLAN.md, question 1). To change one, change its line here.
  *
  *   badge = { kind, name, says, ...what it does }
  *     here, for as long as you are in the zone

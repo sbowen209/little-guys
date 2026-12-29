@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isNarrowAt } from '../stage/layout.js';
 
 const watch = (tell) => { window.addEventListener('resize', tell); return () => window.removeEventListener('resize', tell); };
 let size = { width: 0, height: 0 };
@@ -10,5 +11,5 @@ const measure = () => {
 /** { width, height, isNarrow, isLow } of the window. */
 export function useScreen() {
   const { width, height } = useSyncExternalStore(watch, measure);
-  return { width, height, isNarrow: width < 700, isLow: height < 480 };
+  return { width, height, isNarrow: isNarrowAt(width, height), isLow: height < 480 };
 }

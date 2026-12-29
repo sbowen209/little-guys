@@ -14,7 +14,7 @@ import { HERO_IDS, keptFor, newBook } from '../rules/book.js';
 import { diceFrom, seeded } from '../rules/dice.js';
 import { act, choices, newRun, offerAllies } from '../rules/run.js';
 import { enemiesAt, momentsFor, placeOf } from '../ui/moments.js';
-import { PLACES, ZONE, buildBoard, centreOf, feetIn, onScreen, pickSpots, restIn, restToPick, tableIn, windowIn, wordsIn } from '../ui/stage/layout.js';
+import { PLACES, ZONE, buildBoard, centreOf, feetIn, isNarrowAt, onScreen, pickSpots, restIn, restToPick, tableIn, windowIn, wordsIn } from '../ui/stage/layout.js';
 import { ARRIVING, arrivalOf, poseAt, surround } from '../ui/stage/arrivals.js';
 import { solidFor } from '../ui/stage/metal.js';
 import { LANDS_AT, THROW_MS, TURNS, coinAt, faceAt, lightAt } from '../ui/stage/throw.js';
@@ -52,6 +52,11 @@ test('a light that chooses ends on what was chosen, and stays there', () => {
       assert.equal(lightAt(0, 1000, count, pick).on, 0);
     }
   }
+});
+
+test('the styles and the sums agree on what a phone is', () => {
+  assert.deepEqual([[390, 844], [768, 1024], [820, 1180], [844, 390], [1024, 768], [1024, 1366], [1440, 900]].map(([width, height]) => isNarrowAt(width, height)), [true, true, true, false, false, false, false]);
+  for (const name of ['base', 'climb', 'fight']) assert.ok(readFileSync(new URL(`../ui/${name}.css`, import.meta.url), 'utf8').includes('@media (max-width: 699px), (max-width: 999px) and (orientation: portrait) {'), name);
 });
 
 test('every enemy arrives in a way of its own kind, and stands as always when it is there', () => {

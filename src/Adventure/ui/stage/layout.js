@@ -129,8 +129,10 @@ export function buildBoard() {
 /** The numbers of one copy: where its feet are, for who stands behind whom. */
 export const footOf = (data, i) => data[i * NUMBERS + 1] + data[i * NUMBERS + 3] * 0.36;
 
+/** A phone, or a tablet held upright: there the buttons get a row of their own. The styles ask the same with a media query. */
+export const isNarrowAt = (width, height) => width < 700 || (width < 1000 && height >= width);
 /** How much of the screen the bar at the bottom takes, in pixels. The same number is --bar in the styles. */
-export const barOf = (width, height) => (height < 480 ? 62 : width < 700 ? 176 : 92);
+export const barOf = (width, height) => (height < 480 ? 62 : isNarrowAt(width, height) ? 176 : 92);
 
 /** The camera when you are in a zone. `scale` is pixels for one step on the map. x and y are what lies in the middle of the screen. */
 export function restIn(id, width, height) {
@@ -242,7 +244,7 @@ export function onScreen(id, { x, y }, width, height, rest = restIn(id, width, h
  * back, above you, so that both can be large. `medals` is the middle between the two rolls, and `medal` how wide one is.
  */
 export function ringIn(width, height) {
-  if (width < 700 && height > 480) {
+  if (isNarrowAt(width, height) && height > 480) {
     // Everything above the leather, which is as high on every phone.
     const open = height - 236;
     return { hero: { x: width * 0.29, y: open * 0.80, tall: open * 0.44 }, enemy: { x: width * 0.69, y: open * 0.585, tall: open * 0.40 }, medals: { x: width / 2, y: open - Math.min(132, width * 0.33) * 0.44 }, medal: Math.min(132, width * 0.33), wide: width * 0.62 };
