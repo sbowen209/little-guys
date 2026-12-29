@@ -189,8 +189,9 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
 
       {isBusy && <button type="button" className="cl-tap" onClick={hurry} aria-label="Go on" tabIndex={-1} />}
 
+      {/* Held upright the map has the names of the zones right below this, and your hero on it. */}
       <header className="cl-top">
-        <Plate who="mine" name={hero.name} hearts={now.hearts} full={run.full} power={now.power} lost={kind === 'harm' ? moment.n : 0} gained={kind === 'gain' ? moment.n : 0} size={isNarrow ? 20 : isLow ? 20 : 30}><span className="cl-where">{nameOfPlace(place)}</span></Plate>
+        <Plate who="mine" name={hero.name} hearts={now.hearts} full={run.full} power={now.power} lost={kind === 'harm' ? moment.n : 0} gained={kind === 'gain' ? moment.n : 0} size={isNarrow ? 20 : isLow ? 20 : 30}>{!(hasBoard && isNarrow && !isLow) && <span className="cl-where">{nameOfPlace(place)}</span>}</Plate>
       </header>
       <div className="cl-tools">
         {onBack && <Round icon="back" label="Menu" onClick={onBack} />}

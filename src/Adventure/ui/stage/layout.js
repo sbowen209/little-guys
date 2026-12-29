@@ -136,17 +136,21 @@ export function restIn(id, width, height, isEnd = false) {
 const WHOLE = { left: -STEP.x * 1.5 + 5, right: STEP.x * 1.5 - 5, top: -190, bottom: 6 * STEP.y + 170 };
 /** On a phone lying down there is no height to give away. */
 const WHOLE_LOW = { ...WHOLE, top: 110, bottom: 6 * STEP.y - 20 };
-/** So much at the bottom of a narrow screen belongs to what you have, and to the buttons. */
+/** Held upright the names above the three columns come first: the temple may go behind your name and Hearts. */
+const WHOLE_NARROW = { ...WHOLE, top: STEP.y - ZONE.h / 2 - 34 };
+/** So much of a narrow screen belongs to your name and Hearts at the top, and to what you have and the buttons at the bottom. */
+export const HEAD = 68;
 export const FOOT = 212;
 /** The camera from which the whole map is in view, at any size of screen. */
 export function wholeIn(width, height) {
-  const { left, right, top, bottom } = isLowAt(height) ? WHOLE_LOW : WHOLE;
-  const open = isNarrowAt(width, height) ? height - FOOT : height;
-  const scale = Math.min(width / (right - left), open / (bottom - top));
-  return { x: 0, y: (top + bottom) / 2 + (height - open) / 2 / scale, scale };
+  const isNarrow = isNarrowAt(width, height) && !isLowAt(height);
+  const { left, right, top, bottom } = isLowAt(height) ? WHOLE_LOW : isNarrow ? WHOLE_NARROW : WHOLE;
+  const [head, foot] = isNarrow ? [HEAD, FOOT] : [0, isNarrowAt(width, height) ? FOOT : 0];
+  const scale = Math.min(width / (right - left), (height - head - foot) / (bottom - top));
+  return { x: 0, y: (top + bottom) / 2 + (foot - head) / 2 / scale, scale };
 }
 /** Where your hero stands when the whole map is in view: feet and height, on the board. In a zone at the right, so that its badges stay in sight. */
-export const smallIn = (id) => { const c = centreOf(id); return id === 'start' ? { x: 0, y: c.y + 70, h: 380 } : id === 'goal' ? { x: 0, y: 230, h: 340 } : { x: c.x + 195, y: c.y + 236, h: 340 }; };
+export const smallIn = (id) => { const c = centreOf(id); return id === 'start' ? { x: 0, y: c.y + 70, h: 380 } : id === 'goal' ? { x: 0, y: 262, h: 290 } : { x: c.x + 195, y: c.y + 236, h: 340 }; };
 
 /** What glows by itself, brighter the higher you are, where it is dark: [x, y, size, strength, red, green, blue, wait]. */
 const GLOWING = { bud: [34, [0.42, 0.40, 1]], fern_green: [19, [0.05, 0.75, 0.42]], fern_violet: [19, [0.42, 0.22, 0.9]], beast: [46, [0.32, 0.18, 0.8]], aloe: [22, [0.85, 0.10, 0.16]], thistle: [20, [0.95, 0.30, 0.10]], lotus: [18, [0.6, 0.9, 0.2]], bell: [18, [0.8, 0.15, 0.7]], altar: [40, [1, 0.25, 0.05]] };

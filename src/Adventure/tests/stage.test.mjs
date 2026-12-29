@@ -99,6 +99,13 @@ test('the whole map is in view at every size, with your hero on it', () => {
   }
 });
 
+test('held upright, the names above the columns are clear of your name and Hearts', () => {
+  for (const [width, height] of [[360, 640], [360, 740], [390, 664], [412, 780], [540, 720], [722, 961], [768, 1024]]) {
+    const { y } = onScreen({ x: 0, y: centreOf('5A').y - ZONE.h / 2 - 34 }, width, height, wholeIn(width, height));
+    assert.ok(y - 7 >= 60, `at ${Math.round(y)} on ${width}x${height}`);
+  }
+});
+
 test('in a zone your hero stands where nothing covers him, and most of the zone is in view', () => {
   for (const [width, height] of SCREENS) for (const id of PLACES) {
     const camera = restIn(id, width, height);
