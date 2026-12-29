@@ -124,6 +124,7 @@ const MOMENTS = {
   ),
   /** Garou: what the wind takes along from whoever it goes over. */
   'Master of the Winds': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[WIND.light, WIND.body, WIND.dust]} count={6} wide={66} high={64} shape={LEAF} edge={WIND.edge} late={0.16} />),
+  'Blown into': ({ cellAt, beat }) => { const [a, b] = beat.cells.map(cellAt); const between = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; return <><Crash at={{ x: between.x, y: between.y + 12 }} tone={WIND.light} /><Petals at={between} tones={[WIND.light, WIND.body, WIND.dust]} count={7} wide={80} high={60} shape={LEAF} edge={WIND.edge} late={0.1} /></>; },
   /** Between whoever flew and whoever was in the way. */
   'Knocked into': ({ cellAt, beat }) => { const [a, b] = beat.cells.map(cellAt); return <><Crash at={{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 12 }} tone="#fff27a" /><Petals at={{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }} tones={['#fff27a', '#fffaf0']} count={7} wide={80} high={60} shape={SPARKLE} late={0.1} /></>; },
   /** Fluffy: whoever burned out leaves their fire to it. */

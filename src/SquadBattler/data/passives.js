@@ -114,9 +114,9 @@ const FLAIL = { sides: 10, slips: 1, power: 3 };
 const COMEBACKS = [0.5, 1];
 const CLIMB = 0.02;
 const comebacksOf = (self) => COMEBACKS.length - (self.memo.falls ?? 0);
-/** Garou: the power of a sweep, and the chance of a gale and how many times the damage it does. */
+/** Garou: the power of a sweep, and of a bump when a gale sends an enemy into another one. */
 const SWEEP = 7;
-const [GALE, GALE_TIMES] = [0.25, 2];
+const BUMP = T.ATTACK_POWER / 3;
 /** Punchadillo Creed: how many times its usual damage it does to someone who is stunned. */
 const LIGHTS_OUT = 3;
 /** Clay Pigeon: what is left of the damage from whoever it taunted, and how much more it does to whoever hurt it, for each share of its health that took. */
@@ -472,14 +472,8 @@ export const PASSIVES = {
 
   gale: {
     name: 'Gale',
-    text: `Basic attacks have a ${percent(GALE)} chance to do double damage and add 2 Stun Counters instead of 1.`,
-    onSwing: ({ self, target, basic, battle }) => {
-      self.memo.gale = basic && battle.rng.float() < GALE;
-      if (self.memo.gale) battle.mark(target, 'gale');
-      return {};
-    },
-    dealt: ({ self, basic }) => (basic && self.memo.gale ? GALE_TIMES : 1),
-    onHit: ({ self, target, main, basic, battle }) => { if (main && basic && self.memo.gale) battle.inflict(self, target, { status: 'counter' }); },
+    text: 'Basic attacks send the target to a random cell next to it on its own grid. If another enemy stands there, nobody moves: both of them take a third of the usual damage and gain 1 Stun Counter.',
+    attack: { shove: 'gust', bump: BUMP },
   },
 
   pounce: {

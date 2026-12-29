@@ -21,7 +21,7 @@ const pet = (power, hp, atk, physDef, affDef, spc, growth = 1) => ({ power, stat
 export const HERO_STATS = {
   /*          power  health attack phys.  aff.   charge */
   shiva: pet(13,     400,  130,  86,  74, 28),
-  garou: pet(13,     510,  108,  102, 88, 27),
+  garou: pet(13,     500,  103,  101, 87, 27),
 };
 
 /** What Lovey and Dovey should each be worth side by side: D tier apart, C tier together. */

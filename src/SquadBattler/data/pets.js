@@ -60,7 +60,7 @@
  *     using    'defence' hits with physical defence
  *     drain    { power }: rolls the user's Special charge once, takes that much from everyone, and hits
  *              with this much power for each point it got
- *     shove    'swap' | 'drag' | 'back' | 'launch': moves the target afterwards. One that is launched flies back along its
+ *     shove    'swap' | 'drag' | 'back' | 'gust' | 'launch': moves the target afterwards. One that is launched flies back along its
  *              row, and whoever it ends up against is hit with `crash` power and stunned
  *     hurl     { ally, foe, ground }: comes to the front and throws an ally at any enemy, for `power`, and the ally takes
  *              `ally` of the damage that did. Without allies it throws the closest enemy at another, both for `foe`, or the last one into the ground

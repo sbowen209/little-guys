@@ -54,6 +54,7 @@ const SHOVES = {
   swap: 'The target trades places with an ally next to it, the one behind it first',
   drag: 'Drags the target to a free cell next to it',
   back: 'Carries the target to a free cell in its backline',
+  gust: 'Sends the target to a random cell next to it. If another enemy stands there, both take damage and gain 1 Stun Counter instead',
   launch: 'Sends the target flying back along its row, as far as there is room, even when it is knocked out',
 };
 export const percent = (n) => `${Math.round(n * 100)}%`;
@@ -227,7 +228,7 @@ export const EVENT_WORDS = {
   last_stand: 'One last turn', banished: 'Off to Perdition', returned_burning: 'Back again', egg: 'An egg', reborn: 'Reborn',
   waded: 'Into the puddle', dragged: 'Dragged under', surfaced: 'Back up', sunk: 'Gone', unseen: 'Not to be seen',
   grabbed: 'Grabbed', airborne: 'Airborne', landed: 'Back again',
-  got_up: 'Gets up', gale: 'Gale',
+  got_up: 'Gets up',
   ruthless: 'Ruthless', lights_out: 'Lights out', barbed: 'Barbs', too_cute: 'Too cute',
   sidestepped: 'Too quick', shattered: 'Stone breaks',
   braced: 'Impenetrable', softened: 'Protected', returned: 'Sent back', sprung: 'Trap!',

@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate, unitDef } from '../rules/simulate.js';
 import { PICKABLE, cleanTeam, emptyTeam, putIn, spotFor } from '../rules/builder.js';
-import { CELLS, depthOf, rowOf, shapeCells } from '../rules/grid.js';
+import { CELLS, adjacentCells, areAdjacent, depthOf, rowOf, shapeCells } from '../rules/grid.js';
 import { newMatch } from '../rules/league.js';
 import { TUNING } from '../rules/tuning.js';
 import { HEROES, HERO_IDS } from '../data/heroes.js';
@@ -181,21 +181,57 @@ test('the Tornado damages everyone, and spits each one out in another cell', () 
   assert.ok(casts > 40 && moved > 100 && spared > 20, `${casts}, ${moved}, ${spared}`);
 });
 
-test('after a stun Garou attacks twice, and a gale does double damage with a counter more', () => {
-  let [doubles, singles, gales] = [0, 0, 0];
+test('after a stun Garou attacks twice', () => {
+  let [doubles, singles] = [0, 0];
   for (const { beats } of fightsWith('garou', 60)) {
     const { uid } = beats[0].units.find((u) => u.id === 'garou');
     beats.forEach((beat, i) => {
-      if (beat.actor !== uid || beat.special) return;
-      if (beat.type === 'windup' && !beat.again) {
-        // A road it crosses on the way comes in between.
-        const ready = beats.slice(i - 3, i).some((b) => unitIn(b, uid).tallies?.pounce);
-        // Either of the two can miss, and then it has no windup.
-        const next = beats.slice(i + 1).find((b) => ['windup', 'miss'].includes(b.type) && b.actor === uid);
-        if (next?.again) { assert.ok(ready); doubles += 1; } else if (!ready) singles += 1;
-      }
-      if (beat.type === 'impact' && beat.hits.some((h) => h.statuses.includes('gale'))) gales += 1;
+      if (beat.actor !== uid || beat.special || beat.type !== 'windup' || beat.again) return;
+      // A road it crosses on the way comes in between.
+      const ready = beats.slice(i - 3, i).some((b) => unitIn(b, uid).tallies?.pounce);
+      // Either of the two can miss, and then it has no windup.
+      const next = beats.slice(i + 1).find((b) => ['windup', 'miss'].includes(b.type) && b.actor === uid);
+      if (next?.again) { assert.ok(ready); doubles += 1; } else if (!ready) singles += 1;
     });
   }
-  assert.ok(doubles > 60 && singles > 60 && gales > 60, `${doubles}, ${singles}, ${gales}`);
+  assert.ok(doubles > 60 && singles > 60, `${doubles}, ${singles}`);
+});
+
+test('a gale sends whoever Garou hits to a cell next to it, or both take damage and a Stun Counter when someone is there', () => {
+  const seen = { away: 0, into: 0, stunned: 0 };
+  for (const { beats } of fightsWith('garou', 90)) {
+    const { uid } = beats[0].units.find((u) => u.id === 'garou');
+    beats.forEach((beat, i) => {
+      if (beat.actor === uid && beat.type === 'impact' && !beat.special) {
+        const target = unitIn(beat, beat.target);
+        // Before the next blow, whatever else goes off first. Not for a decoy, nor for whoever that knocked out, nor when it cost Garou the last health.
+        const rest = beats.slice(i + 1);
+        const until = rest.findIndex((b) => ['windup', 'miss', 'stunned', 'round', 'roundEnd', 'end'].includes(b.type));
+        const gusts = rest.slice(0, until).filter((b) => b.actor === uid && ['Blown away', 'Blown into'].includes(b.name));
+        if (target.alive && !target.decoy && !target.away && unitIn(beat, uid).alive && rest[until]?.type !== 'end') assert.equal(gusts.length, 1, `${target.id}: ${rest.slice(0, until).map((b) => b.name)}`);
+        else assert.ok(gusts.length <= 1);
+      }
+      if (beat.name === 'Blown away') {
+        const [hit] = beat.hits;
+        const [was, now] = [beats[i - 1], beat].map((b) => unitIn(b, hit.uid));
+        assert.ok(adjacentCells(was.cell).includes(now.cell));
+        assert.ok(!beats[i - 1].units.some((u) => u.side === was.side && u.alive && u.cell === now.cell), 'it was free');
+        assert.equal(hit.damage, 0);
+        assert.equal(poseOf(now, beat), 'flung');
+        seen.away += 1;
+      }
+      if (beat.name !== 'Blown into') return;
+      const [other, target] = beat.cells.map((cell) => beats[i - 1].units.find((u) => u.side === 1 && u.alive && !u.away && u.cell === cell));
+      assert.ok(areAdjacent(other.cell, target.cell));
+      for (const was of [other, target]) {
+        const [hit, now] = [beat.hits.find((h) => h.uid === was.uid), unitIn(beat, was.uid)];
+        assert.ok(hit.damage + hit.blocked > 0);
+        assert.equal(now.cell, was.cell, 'nobody moves');
+        if (!now.alive || was.decoy || hit.statuses.some((word) => ['immune', 'returned'].includes(word))) continue;
+        if (hit.statuses.includes('stun')) seen.stunned += 1; else assert.equal(now.status.counter, (was.status.counter ?? 0) + 1);
+      }
+      seen.into += 1;
+    });
+  }
+  assert.ok(seen.away > 100 && seen.into > 100 && seen.stunned > 20, JSON.stringify(seen));
 });

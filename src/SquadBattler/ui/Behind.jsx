@@ -259,6 +259,9 @@ const MOMENTS = {
   Transformed: ({ at }) => <><Rays at={at} tones={['rgb(225 29 46 / 0.8)', 'rgb(255 138 92 / 0.65)']} /><Pillar place={at} tall={1.85} tone={WRATH} slow />{range(4).map((i) => <i key={i} className="sq-shock hr-shock" style={{ left: at.x, top: at.y + 44, '--late': `${i * 0.24}s` }} />)}</>,
   /** Garou: a small one goes along the row or the column, from end to end. */
   'Master of the Winds': ({ places }) => <Twister at={places[0]} to={places.at(-1)} size={1.3} />,
+  /** Garou: a gust behind every blow. It takes them along, or throws them against whoever is next to them. */
+  'Blown away': ({ places: [place], moved }) => <>{moved && <><Tracks from={moved} to={place} kind="scuff" /><Rings at={moved} tone={WIND.body} count={2} flat /></>}<Rings at={place} tone={WIND.light} count={1} flat /></>,
+  'Blown into': ({ places }) => places.map((place, i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: place.x, top: place.y + 44, borderColor: WIND.dark, '--late': `${i * 0.06}s` }} />),
   /** The large one lets go of them. */
   'Spat out': ({ arena, beat, places }) => <><Twister at={arena.centre(beat.cellSide, 5)} size={1.75} className="is-leaving" />{places.map((place, i) => <Rings key={i} at={place} tone={WIND.body} count={1} flat />)}</>,
   /** Man Boar Pig: up to the front, and later whoever it threw hops once on the sand on the way back. */

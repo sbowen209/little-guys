@@ -62,7 +62,8 @@ function fightOf(fight, where) {
     draw('the bars at the top', Hud.TopBar, { beat, sides, names: ['Shiva', 'Them'] }, at);
     draw('the bar at the bottom', Hud.Dock, { beat, byUid, logOpen: false, touch: false, play: { paused: false, speed: 1 } }, at);
     draw('an effect', Fx, { arena, beat, fallen: null, lives: null }, at);
-    draw('what lies behind', Behind, { arena, beat, moved: null }, at);
+    const mover = i > 0 && beat.hits.find((hit) => hit.statuses.includes('moved'))?.uid;
+    draw('what lies behind', Behind, { arena, beat, moved: mover ? fight.beats[i - 1].units.find((unit) => unit.uid === mover)?.cell ?? null : null }, at);
     draw('the numbers', Numbers, { arena, beat, after: null }, at);
     for (const unit of beat.units) {
       const pose = Poses.poseOf(unit, beat);

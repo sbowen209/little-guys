@@ -77,7 +77,7 @@ export const poseOf = (unit, beat) => {
   if (done) return DONE[done];
   if (unit.away) return 'gone';
   // Before the next line: whoever was knocked out by the punch flies too.
-  if (beat.type === 'effect' && beat.name === 'Sent flying' && hit?.statuses.includes('moved')) return 'flung';
+  if (beat.type === 'effect' && ['Sent flying', 'Blown away'].includes(beat.name) && hit?.statuses.includes('moved')) return 'flung';
   if (beat.type === 'effect' && beat.name === 'Spat out' && hit?.statuses.includes('moved')) return 'spat';
   // Knocked out, with a last turn to come.
   if (!unit.alive) return unit.fading ? 'felled' : 'gone';
