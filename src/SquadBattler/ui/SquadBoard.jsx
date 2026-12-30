@@ -220,7 +220,7 @@ export function UnitCard({ focus, cells, ace, team, home, free = false, known = 
       {def.specials && (
         <section>
           <h3>Specials</h3>
-          <p>One of these every turn, at random, after the basic attack.</p>
+          <p>One of these every turn, at random, after the basic attack. Never the same one twice in a row.</p>
           {def.specials.map((move) => <SpecialText key={move.name} move={move} def={def} side={side} might={stats.might} />)}
         </section>
       )}

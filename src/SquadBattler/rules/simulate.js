@@ -180,8 +180,6 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   let laid = 0;
   /** Whoever is about to be carried off, once its turn is over: { by, foe }. */
   const grabs = [];
-  /** Counts attacks, so that one that strikes more than once is still one. */
-  let attackNo = 0;
   const captain = units.find((u) => u.captain) ?? null;
   if (!volley) for (const unit of units) if (valueOf(unit, 'enters')) unit.entering = true;
 
@@ -472,12 +470,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     return taker;
   };
 
-  /** Does this attack do nothing at all to it, with everything that comes along? */
-  const ignores = (target) => {
-    if (!gather(target, 'onAimed', { attack: attackNo, battle }).ignores) return false;
-    note(target, { statuses: ['shrugged'] });
-    return true;
-  };
+  /** Does a basic attack on this squad do nothing at all, with everything that comes along, whoever it is for? Ask once for each attack: it can be used up by that. */
+  const isWarded = (side) => standing(side).some((ally) => gather(ally, 'onFoeAttack', { battle }).ignores);
 
   /** `counted` when three Stun Counters did it. It never piles up: one lost turn ends it (see act). */
   const stun = (source, target, { counted = false, basic = false } = {}) => {
@@ -902,8 +896,6 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     const prey = rng.pick(standing(1 - unit.side));
     const shot = { actor: unit.uid, target: prey.uid, move, special: true, cells: [prey.cell], cellSide: prey.side };
     beat('windup', shot);
-    attackNo += 1;
-    if (ignores(prey)) { beat('impact', shot); return; }
     unit.away = { mire: true, prey, move, until: round + 1 };
     prey.away = { mire: true, by: unit, until: round + 1 };
     for (const one of [unit, prey]) note(one, { statuses: ['dragged'] });
@@ -1223,8 +1215,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     const target = best(standing(1 - unit.side).filter((foe) => canCurse(foe, move)), (foe) => foe.atk);
     const shot = { actor: unit.uid, target: target.uid, move, special, cells: [target.cell], cellSide: target.side };
     beat('windup', shot);
-    attackNo += 1;
-    if (!ignores(target)) for (const effect of move.inflict) inflict(unit, target, effect);
+    for (const effect of move.inflict) inflict(unit, target, effect);
     beat('impact', shot);
   };
 
@@ -1310,8 +1301,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (move.storm.blood) {
       // It comes down on everyone at once, before it settles in.
       const before = unit.stats.damage;
-      attackNo += 1;
-      for (const foe of present(1 - unit.side)) if (unit.alive && foe.alive && !ignores(foe)) strike(unit, foe, { ...move, power: move.storm.burst });
+      for (const foe of present(1 - unit.side)) if (unit.alive && foe.alive) strike(unit, foe, { ...move, power: move.storm.burst });
       drink(unit, (unit.stats.damage - before) * move.storm.blood, { spills: true });
     }
     beat('impact', shot);
@@ -1411,8 +1401,6 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (!target) return;
     const shot = { actor: unit.uid, target: target.uid, move, special, cells: [target.cell], cellSide: target.side };
     beat('windup', shot);
-    attackNo += 1;
-    if (target.side !== unit.side && ignores(target)) { beat('impact', shot); return; }
     let struck = target;
     if (target.side === unit.side) {
       shield(target, flat(unit, between(move.shields)), unit);
@@ -1461,11 +1449,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     const siphon = move.drain ? roll(rng, unit.spc) : null;
     if (siphon) aims.siphon = siphon;
     let extra = 0;
-    attackNo += 1;
     const gap = move.gap ? gapFor(foeSide, move, onto, unit) : null;
     const before = unit.stats.damage;
     /** The damage of the blow to the one it was meant for. */
     let landed = 0;
+    /** Whether somebody over there keeps this attack off all of them. Known once there is anybody to hit. */
+    let warded = null;
     for (let swing = 0; swing < (move.hits ?? 1); swing += 1) {
       // Whoever is left may all be waiting for a last turn.
       if (over() || !unit.alive || (!gap && !present(foeSide).length)) break;
@@ -1501,10 +1490,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       const rammed = new Set();
       /** A Protector in the area softens it for everyone there. */
       const softened = !thrown && new Set(struck.map(({ foe }) => foe)).size > 1 ? Math.min(...struck.map(({ foe }) => valueOf(foe, 'softensAreas') ?? 1)) : 1;
+      if (basic && struck.length) warded ??= isWarded(foeSide);
       for (const { foe, share: portion } of struck) {
         if (!foe.alive || !unit.alive) continue;
         const main = foe === meant;
-        if (foe !== thrown?.unit && ignores(foe)) { missed.add(foe); continue; }
+        if (warded) { note(foe, { statuses: ['shrugged'] }); missed.add(foe); continue; }
         // Quick enough to be out of an area before it is hit. Nothing that comes with the blow finds it either.
         if (cells.length > 1 && !path && !thrown && valueOf(foe, 'sidesteps')) { note(foe, { statuses: ['sidestepped'] }); continue; }
         const taken = siphon ? Math.min(foe.charge, siphon.kept) : 0;
@@ -1767,7 +1757,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   };
 
   /**
-   * Whoever has `specials` instead of a special of its own uses one of them after its basic attack, every turn and at random. They take no charge, so
+   * Whoever has `specials` instead of a special of its own uses one of them after its basic attack, every turn and at random, but never the one it used last. They take no charge, so
    * a Shunt costs it one of them. One that `chains` goes on to the next enemy for as long as it knocks them out.
    */
   const followUp = (unit) => {
@@ -1776,7 +1766,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       beat('stunned', { actor: unit.uid, shunted: true, free: true });
       return;
     }
-    const move = specialOf(unit, rng.pick(unit.def_.specials));
+    const chosen = rng.pick(unit.def_.specials.filter((one) => one !== unit.usedLast));
+    unit.usedLast = chosen;
+    const move = specialOf(unit, chosen);
     cross(unit, move);
     let target = null;
     for (let i = 0; unit.alive && !over() && standing(1 - unit.side).length && (i === 0 || (move.chains && target && !target.alive)); i += 1) target = attack(unit, move, true, { again: i > 0, nth: i });

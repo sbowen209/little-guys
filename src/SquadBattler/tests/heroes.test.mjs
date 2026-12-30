@@ -121,6 +121,7 @@ test('Shiva has no special charge: every turn she attacks, and then uses one of 
   assert.ok(HEROES.shiva.specials.every(({ type }) => type === 'EARTH'), 'no fire');
   for (const { beats } of [...fightsWith('shiva', 90), ...fightsWith('shiva', 90, { against: 4 })]) {
     const { uid } = beats[0].units.find((u) => u.id === 'shiva');
+    let last = null;
     beats.forEach((beat, i) => {
       assert.equal(unitIn(beat, uid).charge, 0);
       if (beat.actor !== uid || !beat.special || beat.type !== 'windup') return;
@@ -129,6 +130,8 @@ test('Shiva has no special charge: every turn she attacks, and then uses one of 
       const target = unitIn(beat, beat.target);
       if (!beat.again) {
         seen[name] += 1;
+        assert.notEqual(name, last, 'never the same twice in a row');
+        last = name;
         const mine = beats.slice(0, i).findLastIndex((b) => b.actor === uid && ['impact', 'miss'].includes(b.type));
         assert.ok(mine > 0 && !beats[mine].special && beats[mine].round === beat.round, 'after her basic attack of this turn');
       }
@@ -738,28 +741,33 @@ test('whoever she rams into the edge or into somebody takes damage once more, an
   assert.match(moveEffects(HEROES.remielle.special).join('. '), new RegExp(`takes ${TUNING.RAM_SLAM} power`));
 });
 
-test('Sorrow makes the first two attacks of a round do nothing, and none after she comes down', () => {
-  const seen = { nothing: 0, third: 0, two: 0 };
-  for (const { beats, rounds } of fightsWith('remielle', 90)) {
+test('Sorrow makes the first two basic attacks of the enemy team do nothing every round, whoever they are for, and never a special', () => {
+  const seen = { her: 0, others: 0, two: 0, special: 0, later: 0, down: 0 };
+  for (const { beats, rounds } of [...fightsWith('remielle', 90), ...fightsWith('remielle', 60, { hp: 220, against: 4 })]) {
     const { uid } = beats[0].units.find((u) => u.id === 'remielle');
     for (let round = 1; round <= rounds; round += 1) {
-      const own = beats.filter((beat) => beat.round === round);
-      const kept = own.filter((beat) => beat.hits.some((h) => h.uid === uid && h.statuses.includes('shrugged')));
-      // One that strikes again with a new target winds up again too, and is still one attack.
-      const attacks = new Set(kept.map((beat) => beats.slice(0, beats.indexOf(beat) + 1).findLastIndex((b) => b.type === 'windup' && !b.swing)));
-      assert.ok(attacks.size <= TUNING.SORROW_IGNORES, `${attacks.size} in one round`);
-      if (attacks.size === 2) seen.two += 1;
-      for (const beat of kept) {
-        const hit = beat.hits.find((h) => h.uid === uid);
-        assert.equal(hit.damage + hit.blocked, 0);
-        assert.deepEqual(hit.statuses.filter((word) => STATUSES[word] && isDebuff(word)), [], 'nothing that comes with it either');
-        assert.ok(unitIn(beat, uid).status.aloft);
-        seen.nothing += 1;
-      }
-      for (const beat of own) if (beat.type === 'impact' && beat.cellSide === 0 && beat.hits.some((h) => h.uid === uid && h.damage)) seen.third += 1;
+      let used = 0;
+      beats.forEach((beat, i) => {
+        if (beat.round !== round || beat.type !== 'impact' || beat.actor[0] !== 'b' || beat.cellSide !== 0) return;
+        const kept = beat.hits.filter((h) => h.uid[0] === 'a' && h.statuses.includes('shrugged'));
+        const was = unitIn(beats[i - 1], uid);
+        if (beat.special) { assert.equal(kept.length, 0, 'not a special'); if (beat.hits.some((h) => h.uid === uid && h.damage)) seen.special += 1; return; }
+        // One that strikes more than once is still one attack.
+        if (kept.length) {
+          if (!beat.swing) used += 1;
+          assert.ok(used <= TUNING.SORROW_IGNORES && was.status.aloft, `${used} in one round`);
+          for (const hit of beat.hits.filter((h) => h.uid[0] === 'a')) {
+            assert.ok(hit.statuses.includes('shrugged'), 'all of it, on an area too');
+            assert.equal(hit.damage + hit.blocked, 0);
+            assert.deepEqual(hit.statuses.filter((word) => STATUSES[word] && isDebuff(word)), [], 'nothing that comes with it either');
+            seen[hit.uid === uid ? 'her' : 'others'] += 1;
+          }
+          if (used === 2) seen.two += 1;
+        } else if (was.alive && !was.away && was.status.aloft) { assert.equal(used, TUNING.SORROW_IGNORES, 'only after the first two'); seen.later += 1; } else seen.down += 1;
+      });
     }
   }
-  assert.ok(seen.nothing > 200 && seen.two > 60 && seen.third > 60, JSON.stringify(seen));
+  assert.ok(seen.her > 100 && seen.others > 100 && seen.two > 150 && seen.special > 30 && seen.later > 100 && seen.down > 20, JSON.stringify(seen));
 });
 
 test('Sorrow carries off melee attackers, two at most, who do nothing until she comes down, and then are back', () => {
@@ -834,7 +842,7 @@ test('the Head Maid cleans one of them once a turn: herself or an ally next to h
 
 test('Rampage is three rams in a row, each into the largest group there is by then, and never twice from one square if another is as good', () => {
   const seen = { rampages: 0, rams: [0, 0, 0], bounced: 0, stayed: 0, full: 0 };
-  for (const { beats } of [...fightsWith('remielle', 160), ...fightsWith('remielle', 90, { hp: 190, against: 6 })]) {
+  for (const { beats } of [...fightsWith('remielle', 260), ...fightsWith('remielle', 90, { hp: 190, against: 6 })]) {
     const { uid } = beats[0].units.find((u) => u.id === 'remielle');
     beats.forEach((beat, i) => {
       if (unitIn(beat, uid).charge >= 100 && !unitIn(beat, uid).status.aloft) { assert.equal(unitIn(beat, uid).odds, 0); seen.full += 1; }

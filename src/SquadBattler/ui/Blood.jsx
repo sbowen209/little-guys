@@ -137,25 +137,6 @@ export const Descent = ({ at: { x, y, scale }, sky }) => (
   </>
 );
 
-/* ── UP IN THE AIR ───────────────────────────────────────────────── */
-
-/** What carries her in the backline: a small whirlwind of blood right under her feet, wide at the top, that turns and throws off drops. From the top down: height, half as wide, half as high. */
-const WHIRL = [[-34, 70, 17], [-18, 55, 14], [-3, 40, 11], [10, 26, 8]];
-export const Updraft = () => (
-  <svg className="gy-updraft" viewBox="-110 -80 220 110" fill="none" strokeLinecap="round" aria-hidden="true">
-    <defs><radialGradient id="gy-updraft-glow"><stop offset="0" stopColor="#ff4663" stopOpacity="0.75" /><stop offset="0.55" stopColor={BLOOD.bright} stopOpacity="0.35" /><stop offset="1" stopColor={BLOOD.bright} stopOpacity="0" /></radialGradient></defs>
-    <ellipse className="gy-updraft__glow" cy="-20" rx="108" ry="46" fill="url(#gy-updraft-glow)" />
-    <path d="M-70-34C-62-6-34 14 0 20 34 14 62-6 70-34 60-18-60-18-70-34Z" fill={BLOOD.body} fillOpacity="0.62" />
-    {WHIRL.map(([y, rx, ry], i) => (
-      <g key={y}>
-        <ellipse cy={y} rx={rx} ry={ry} stroke={BLOOD.edge} strokeWidth="10" strokeOpacity="0.75" />
-        <ellipse className="gy-updraft__band" cy={y} rx={rx} ry={ry} stroke={i % 2 ? BLOOD.light : '#ff4663'} strokeWidth="5.5" pathLength="100" strokeDasharray="30 9 8 3" style={{ '--n': i }} />
-      </g>
-    ))}
-    {[-58, -22, 26, 60].map((x, i) => <path key={x} className="gy-updraft__drop" d={DROPLET} transform={`translate(${x} -30)`} fill={i % 2 ? BLOOD.light : BLOOD.bright} stroke={BLOOD.edge} strokeWidth="2.6" style={{ '--n': i }} />)}
-  </svg>
-);
-
 /* ── HER ARROWS ──────────────────────────────────────────────────── */
 
 const Arrow = () => <svg viewBox="-128 -22 150 44" strokeLinejoin="round"><path d="M-126 0C-92-9-46-9-12-6V6C-46 9-92 9-126 0Z" fill={BLOOD.body} stroke={BLOOD.edge} strokeWidth="4" /><path d="M-90-1C-60-4-34-4-12-3" fill="none" stroke={BLOOD.light} strokeWidth="2.6" strokeLinecap="round" /><path d="M20 0-18-17-9 0-18 17Z" fill={BLOOD.bright} stroke={BLOOD.edge} strokeWidth="4" /><path d="M10-1-9-9-5-1Z" fill={BLOOD.light} /></svg>;

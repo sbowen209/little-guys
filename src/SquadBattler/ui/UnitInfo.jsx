@@ -72,7 +72,7 @@ export function UnitInfo({ unit, guards = [], ground = null }) {
 
         {def.specials && <section>
           <h3>Specials</h3>
-          <p>One of these every turn, at random, after its basic attack.</p>
+          <p>One of these every turn, at random, after its basic attack. Never the same one twice in a row.</p>
           {def.specials.map((one) => <p key={one.name}><strong>{one.name}.</strong> {powerText(one)}, {shapeText(one).replace(/^./, (c) => c.toLowerCase())}. {moveEffects(one, might).join('. ')}.</p>)}
         </section>}
         {def.special?.none && !def.decoy ? null : def.decoy ? <section><h3>Decoy</h3><p>Covers whoever stands in front of or behind it, but takes no turns. A squad with nothing else standing has lost.</p></section> : <section>

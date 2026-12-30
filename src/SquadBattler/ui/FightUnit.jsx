@@ -14,7 +14,6 @@ import { depthOf } from '../rules/grid.js';
 import Badge from './Badge.jsx';
 import { Sprite } from './Parts.jsx';
 import { Ascended, Egg, IceBlock, Worn } from './Worn.jsx';
-import { Updraft } from './Blood.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { TYPES } from './shapes.js';
 
@@ -94,7 +93,6 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
   return (
     <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${ice ? 'is-ice' : ''} ${fading ? 'is-fading' : ''} ${hovers ? 'is-hovering' : ''} ${high ? 'is-high' : ''}`} style={{ left: x, top: y, zIndex: flight || out ? 45 : front ? 40 : 10 + Math.round(y / 100), ...vars }}>
       {pose !== 'gone' && <span className="sq-unit__shadow" />}
-      {high && <Updraft />}
       {ready && <span className="sq-unit__glow" />}
       {acting && <span className="sq-unit__ring" />}
       {egg && <Egg />}

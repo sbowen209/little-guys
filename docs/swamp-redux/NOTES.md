@@ -28,7 +28,22 @@ And when that was online:
 
 > lover her defenses and attack. no need to test. push live
 
-(Remielle.) All of it is built, see `HEROES.md` and `DECISIONS.md`.
+(Remielle.)
+
+> marinshka doesn't need the tornado swirl under her.
+> lets change remielle. sorrow instead negates the first 2 basic attacks done by the enemy team regardless of targetting her or others. it doesn't work on specials. give her back the previous stats, but raise her health to 400 and push both her defenses even higher.
+
+> also sorrow grab has the 1/6 now and not 1/4 on melee against her
+
+> also, shiva should never use the same special twice in a row.
+
+> lower her health and defenses then put it live
+
+> 300 health then ship it
+
+(Remielle's.)
+
+All of it is built, see `HEROES.md` and `DECISIONS.md`.
 
 ## 30 December 2026, later: Renekton, Marinska and Remielle
 

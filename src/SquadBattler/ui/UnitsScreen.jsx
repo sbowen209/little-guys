@@ -282,7 +282,7 @@ function Showcase({ unit }) {
             {unit.specials && <section>
               <h3 className={HEADING}>Specials</h3>
               <div className="flex flex-col gap-2">{unit.specials.map((move) => <SpecialCard key={move.name} unit={unit} move={move} />)}</div>
-              <p className="mt-2 text-sm text-stone-400">One of these every turn, at random, after the basic attack. There is no special charge.</p>
+              <p className="mt-2 text-sm text-stone-400">One of these every turn, at random, after the basic attack. Never the same one twice in a row. There is no special charge.</p>
             </section>}
             {unit.special.none ? null : <section>
               <h3 className={HEADING}>Special</h3>

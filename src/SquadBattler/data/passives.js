@@ -39,8 +39,8 @@
  *   onHit          ({ self, target, main, basic, battle })  after a hit that leaves an enemy standing; main = it was the target
  *   onFelled       ({ self, target, battle })         its attack knocked an enemy out
  *   onStruck       ({ self, attacker, move, amount, battle })  after surviving a hit of that much
- *   onAimed        ({ self, attack, battle })         an attack is about to hit it. Can return { ignores: true }: nothing of that attack does anything
- *                                                     to it. `attack` is a number of its own for every attack, however often that one strikes
+ *   onFoeAttack    ({ self, battle })                 an enemy's basic attack is about to hit its squad, whoever it is for. Can return { ignores: true }: nothing of that
+ *                                                     attack does anything to anybody. Asked once for each attack, however often that one strikes
  *   onHurt         ({ self, battle })                 it lost health to anything, and is still up
  *   onHeart        ({ self, battle })                 it gained a Heal Charge
  *   onTurn         ({ self, battle })                 it is about to make its basic attack, and nobody taunted it. Can return { rests: true }: it does
@@ -129,7 +129,7 @@ const [ALOOF, WARY] = [5 / 6, 1 / 6];
 /** She is in the air there (the owner). */
 const isUp = ({ self }) => depthOf(self.cell) === 0;
 /** Remielle: the chance that Sorrow takes hold of whoever hits her (the owner). */
-const SEIZES = 1 / 4;
+const SEIZES = 1 / 6;
 /** In the air, and not on her way down. */
 const isAloft = ({ status, memo }) => Boolean(status.aloft) && !memo.grounded;
 /** Punchadillo Creed: how many times its usual damage it does to someone who is stunned. */
@@ -451,7 +451,7 @@ export const PASSIVES = {
 
   no_holds_barred: {
     name: 'No Holds Barred',
-    text: 'She has no special charge. Every turn she makes a basic attack, and then uses one of her three specials, at random. Once Transformed all three are stronger.',
+    text: 'She has no special charge. Every turn she makes a basic attack, and then uses one of her three specials, at random but never the same one twice in a row. Once Transformed all three are stronger.',
   },
 
   /** What it does is in src/Redux/rules/run.js: there are no zones in a fight. */
@@ -566,16 +566,12 @@ export const PASSIVES = {
 
   sorrow: {
     name: 'Sorrow',
-    text: `While she is in the air, the first ${T.SORROW_IGNORES} attacks on her every round do nothing at all. After those, whoever hits her with a melee attack has a 1 in ${Math.round(1 / SEIZES)} chance to be seized by a ghostly arm. It is carried around with her, does nothing, and nobody can target it. Sorrow holds ${T.SORROW_HOLDS} at most, and lets go when she comes down. A team with nobody else left has lost.`,
-    tally: { icon: 'ward', hex: '#7c6cc4', label: 'Sorrow', most: T.SORROW_IGNORES, count: (self) => (isAloft(self) ? self.memo.wards ?? 0 : 0), say: (n) => `The next ${n === 1 ? 'attack' : `${n} attacks`} on her this round will do nothing` },
+    text: `While she is in the air, the first ${T.SORROW_IGNORES} basic attacks of the enemy team every round do nothing at all, whoever they are for. It does not stop specials. Whoever does hit her with a melee attack has a 1 in ${Math.round(1 / SEIZES)} chance to be seized by a ghostly arm. It is carried around with her, does nothing, and nobody can target it. Sorrow holds ${T.SORROW_HOLDS} at most, and lets go when she comes down. A team with nobody else left has lost.`,
+    tally: { icon: 'ward', hex: '#7c6cc4', label: 'Sorrow', most: T.SORROW_IGNORES, count: (self) => (isAloft(self) ? self.memo.wards ?? 0 : 0), say: (n) => `The next ${n === 1 ? 'basic attack' : `${n} basic attacks`} of the other team this round will do nothing` },
     onRoundStart: ({ self }) => { self.memo.wards = T.SORROW_IGNORES; },
-    onAimed: ({ self, attack }) => {
-      if (!isAloft(self)) return {};
-      if (self.memo.shrugged !== attack) {
-        if (!self.memo.wards) return {};
-        self.memo.wards -= 1;
-        self.memo.shrugged = attack;
-      }
+    onFoeAttack: ({ self }) => {
+      if (!isAloft(self) || !self.memo.wards) return {};
+      self.memo.wards -= 1;
       return { ignores: true };
     },
     onStruck: ({ self, attacker, move, battle }) => { if (move.attack === 'melee' && isAloft(self) && attacker.side !== self.side && battle.rng.float() < SEIZES) battle.seize(self, attacker); },
