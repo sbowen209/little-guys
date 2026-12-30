@@ -6,7 +6,7 @@ Marinska, Garou, Renekton, Shiva and Remielle, all in the beta since 30 December
 
 ## Renekton
 Tank, melee. Attacks as Water, defends as Shadow. 1200 Health, 65 Attack, 100 / 82 defence, 25 Special charge.
-- **Minefield** (legendary): the fight starts with two sea mines in open enemy squares, or as many as there is room for. One goes off for massive damage (power 84, mine) when somebody hits it, and everyone in a square next to that takes 50% of it (the owner).
+- **Minefield** (legendary): the fight starts with two sea mines in open enemy squares, or as many as there is room for. One goes off for massive damage (power 100, mine) when somebody hits it, and everyone in a square next to that takes 50% of it (the owner).
 - **Thick Hide**: immune to debuffs, and 1 Block every round.
 - **Shove Off**: basic attacks knock the enemy in a vector away from him.
 - **Special, Tidal Wave** (power 40, mine): a wave in one of four directions. It damages every enemy, takes every mine along until it hits an enemy or the edge, and leaves two more mines if there is room. **It picks the smartest direction** (the owner): the one that sets off the most mines, with everyone they splash counted as half. It is chosen after the wave has done its damage, so whoever that knocked out no longer counts. A tie is drawn.
@@ -32,7 +32,7 @@ Affinity Tank ("Tank or Aff Tank. decide whats better"), melee. Attacks as Earth
 - **Good to know**: against one or two enemies who each attack once a round, nothing they attack with ever hurts her.
 
 ## Shiva
-Attacker, melee. Attacks as Earth, defends as Shadow. 660 Health, 145 Attack, 95 / 81 defence. **No special charge** (the owner, 30 December): every turn she makes a basic attack, and then uses one of three specials.
+Attacker, melee. Attacks as Earth, defends as Shadow. 660 Health, 140 Attack, 95 / 81 defence. **No special charge** (the owner, 30 December): every turn she makes a basic attack, and then uses one of three specials.
 - **Not Done Yet** (legendary): gets up at half health, and the second time transformed in full health. As it was.
 - **No Holds Barred**: the three specials, and that all of them are stronger once she is transformed (the owner).
   - **Cleave**, power 36: the target and whoever is behind it. Transformed: the whole row. It was 105 when it had to be charged.
@@ -60,7 +60,7 @@ Each at their own level with two random pets, 900 to 3,500 fights for every numb
 | Marinska | 95% | 78% (78%) | 26% (26%) | 66% (70%) |
 | Garou | 94% | 65% (65%) | 26% (26%) | 66% (66%) |
 
-- **Shiva has 145 Attack since then**, and had 126 in these numbers ("buff shivas attack slightly", and then "make it 145"). Not measured again, as the owner asked.
+- **Shiva has 140 Attack since then**, and had 126 in these numbers. **Renekton's mines** have power 100, and had 84 ("buff renektons mines a bit"). Not measured again, as the owner asked.
 - In brackets: before the pass. The one three levels higher is there because ordinary fights were won nearly always, which says little.
 - **Garou was not touched**: he was the weakest already. **Marinska** lost half of her pool and some Health, and got her way back to the back row, so she is about as strong as she was.
 - With five heroes an army is a hero and two pets. With only Shiva and Garou it was a hero and four.
