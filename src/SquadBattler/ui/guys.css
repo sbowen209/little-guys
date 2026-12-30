@@ -6,17 +6,27 @@
 
 /* ── 1. RENEKTON: THE MINES ──────────────────────────────────────── */
 
-/* It glides to wherever it lies now, and never stops bobbing. */
+/* It glides to wherever it lies now, whirlpool and all, and never stops bobbing. */
 .gy-mine { position: absolute; width: 0; height: 0; transition: left calc(0.8s / var(--sp)) cubic-bezier(0.35, 0, 0.45, 1), top calc(0.8s / var(--sp)) cubic-bezier(0.35, 0, 0.45, 1); }
-.gy-mine > span { position: absolute; left: 0; top: 0; transform-origin: 0 40px; animation: gySurface calc(0.8s / var(--sp)) calc((0.16s + var(--n) * 0.05s) / var(--sp)) both; }
-.gy-mine svg { position: absolute; left: calc(-62px * var(--k)); top: calc(-66px * var(--k)); width: calc(124px * var(--k)); height: calc(122px * var(--k)); overflow: visible; }
+.gy-mine > span { position: absolute; left: 0; top: 0; }
+/* The whirlpool is a circle that turns, laid flat by what is round it: that is what makes it lie on the ground. */
+.gy-whirl { position: absolute; left: calc(-90px * var(--k)); top: calc(-56px * var(--k)); width: calc(180px * var(--k)); height: calc(180px * var(--k)); transform: scaleY(0.44); animation: gyOpen calc(0.62s / var(--sp)) calc((0.02s + var(--n) * 0.05s) / var(--sp)) cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.gy-whirl > i { display: block; width: 100%; height: 100%; animation: gySpinUp calc(1.1s / var(--sp)) calc((0.02s + var(--n) * 0.05s) / var(--sp)) cubic-bezier(0.15, 0.7, 0.4, 1) both; }
+.gy-whirl img { display: block; width: 100%; height: 100%; max-width: none; animation: gyTurn 7s calc(var(--n) * -1.3s) linear infinite; }
+@keyframes gyOpen { from { opacity: 0; transform: scale(0.08, 0.03); } 40% { opacity: 1; } to { opacity: 1; transform: scaleY(0.44); } }
+@keyframes gySpinUp { from { transform: rotate(-400deg); } to { transform: none; } }
+@keyframes gyTurn { to { transform: rotate(360deg); } }
+/* When the mine goes off: once more round, and down the drain, under the blast. */
+.gy-whirl.is-swallowed { animation: gySwallow calc(1s / var(--sp)) both; }
+.gy-whirl.is-swallowed > i { animation: gySpinDown calc(1s / var(--sp)) ease-in both; }
+/* It is thrown wide first, wider than the fire, and what is left of it runs down the hole when that is gone. */
+@keyframes gySwallow { 0% { opacity: 1; transform: scaleY(0.44); animation-timing-function: ease-out; } 22% { transform: scale(1.75, 0.78); animation-timing-function: ease-in; } 90% { opacity: 1; } 100% { opacity: 0; transform: scale(0.05, 0.02); } }
+@keyframes gySpinDown { to { transform: rotate(900deg); } }
+/* Out of the eye of it. What hangs under the mine is in the water. */
+.gy-mine__leap { position: absolute; left: 0; top: 0; transform-origin: 0 calc(38px * var(--k)); animation: gySurface calc(0.8s / var(--sp)) calc((0.26s + var(--n) * 0.05s) / var(--sp)) both; }
+.gy-mine__body { position: absolute; left: calc(-59px * var(--k)); top: calc(-74px * var(--k)); width: calc(118px * var(--k)); max-width: none; filter: brightness(1.14) saturate(1.08); transform-origin: 50% 62%; -webkit-mask-image: linear-gradient(#000 74%, transparent 88%); mask-image: linear-gradient(#000 74%, transparent 88%); animation: gyBob 2.1s calc(var(--n) * -0.43s) ease-in-out infinite alternate; }
 @keyframes gySurface { 0% { opacity: 0; transform: translateY(46px) scale(0.5, 0.2); } 34% { opacity: 1; transform: translateY(-46px) scale(0.98, 1.14); } 58% { transform: translateY(6px) scale(1.12, 0.84); } 78% { transform: translateY(-8px) scale(0.98, 1.04); } 100% { opacity: 1; transform: none; } }
-.gy-mine__body { animation: gyBob 2.1s calc(var(--n) * -0.43s) ease-in-out infinite alternate; }
 @keyframes gyBob { from { transform: translateY(4px) rotate(-6deg); } to { transform: translateY(-5px) rotate(6deg); } }
-.gy-mine__pool { transform-box: fill-box; transform-origin: 50% 50%; animation: gyPool 2.1s calc(var(--n) * -0.43s) ease-in-out infinite alternate; }
-@keyframes gyPool { from { transform: scale(1.05, 1.06); } to { transform: scale(0.95, 0.94); } }
-.gy-mine__light { animation: gyBlink 1.3s calc(var(--n) * -0.27s) ease-in-out infinite; }
-@keyframes gyBlink { 0%, 60%, 100% { opacity: 0.35; } 25% { opacity: 1; } }
 
 .gy-splash { position: absolute; overflow: visible; opacity: 0; transform-origin: 50% 92%; animation: gySplash calc(0.62s / var(--sp)) calc(var(--late) / var(--sp)) both; }
 @keyframes gySplash { 0% { opacity: 1; transform: scale(0.6, 0.05); } 30% { opacity: 1; transform: scale(1.06, 1.14); } 58% { opacity: 1; transform: scale(1.12, 0.8); } 100% { opacity: 0; transform: scale(1.24, 0.15); } }
@@ -273,7 +283,7 @@
 /* ── 7. PHONES, AND LESS MOTION ──────────────────────────────────── */
 
 /* What never stops costs the most, and is the first to go. */
-.is-light :is(.gy-mine__pool, .gy-pool__swirl, .gy-pool__shine, .gy-pool__bubble, .gy-mine__light), .is-light .sq-unit.is-hovering .sq-unit__art { animation: none; }
+.is-light :is(.gy-whirl img, .gy-pool__swirl, .gy-pool__shine, .gy-pool__bubble), .is-light .sq-unit.is-hovering .sq-unit__art { animation: none; }
 .is-light .gy-pool__bubble, .is-light .gy-stream:nth-of-type(2n), .is-light .gy-stream__run { display: none; }
 .is-light :is(.gy-shard, .gy-fall, .gy-suds, .gy-sip):nth-of-type(2n) { display: none; }
 .is-light .gy-streak:nth-of-type(2n) { display: none; }
@@ -282,7 +292,7 @@
 .rx-field .sq-unit.is-hovering .sq-unit__art { animation-duration: 2.7s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gy-mine > span, .gy-mine__body, .gy-mine__pool, .gy-mine__light, .gy-pool__rise, .gy-pool__swirl, .gy-pool__shine, .gy-moon, .gy-sorrow__sway, .sq-unit.is-hovering .sq-unit__art { animation: none; }
+  .gy-whirl, .gy-whirl > i, .gy-whirl img, .gy-mine__leap, .gy-mine__body, .gy-pool__rise, .gy-pool__swirl, .gy-pool__shine, .gy-moon, .gy-sorrow__sway, .sq-unit.is-hovering .sq-unit__art { animation: none; }
   :is([class*="is-washed-"], .is-blasted, .is-knocked, .is-exalt, .is-levitate, .is-touchdown, .is-ramming, .is-homecoming, .is-released, .is-beckon, .is-tidy, .is-descend, .is-drained, .is-soar) > .sq-unit__body { animation: none; }
   .sq-unit.is-high .sq-unit__art { animation: none; }
   .gy-sorrow__arm { animation: none; transform: rotate(var(--ah)) scaleX(var(--sh)); }

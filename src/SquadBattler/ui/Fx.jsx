@@ -15,9 +15,10 @@ import { DiceCut, Fit, Saber, Severed, Shards, Sharpening, SliceCut } from './Bl
 import { Flash } from './Sky.jsx';
 import { LOOKS } from './looks.js';
 import Moments from './Moments.jsx';
+import { Bounce } from './Swamp.jsx';
 import { RedFlash } from './Blood.jsx';
 import { Passage, Strike } from './Strikes.jsx';
-import { AMBUSH, waitOf } from './timing.js';
+import { lateOf as delayOf, waitOf } from './timing.js';
 import { SWEEP_STEP, WAVE_STEP, sweepOf, waveAt } from './winds.js';
 import { HEART, KI, LIGHT, PARTY, SPARKLE, around, lightning, range, star } from './shapes.js';
 
@@ -327,8 +328,9 @@ function Fx({ arena, beat, fallen, lives }) {
       {name === 'Soul Toll' && byUid.has(fallen) && <Soul arena={arena} from={byUid.get(fallen)} to={actor} />}
       {look?.dust && (move.vfx === 'wave' ? beat.cells : [byUid.get(beat.target).cell]).map((cell, i) => <Dust key={cell} arena={arena} side={beat.cellSide} cell={cell} late={0.2 + i * 0.07} />)}
       {look?.travel && beat.target !== beat.actor && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
+      {name === 'Snot Glob' && <Bounce arena={arena} beat={beat} byUid={byUid} />}
       {look?.passage && <Passage kind={look.passage} arena={arena} beat={beat} byUid={byUid} />}
-      {(look?.mark || look?.strike) && struck.filter((h) => !['dodged', 'shrugged'].some((word) => h.statuses.includes(word))).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} late={move.vfx === 'ambush' ? AMBUSH : 0} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
+      {(look?.mark || look?.strike) && struck.filter((h) => !['dodged', 'shrugged'].some((word) => h.statuses.includes(word))).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} late={delayOf(beat)} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
 
       {(type === 'storm' || (landing && move.attack === 'storm')) && (beat.lances || move?.storm.blood ? <RedFlash /> : <Flash strong={beat.full || landing} />)}
 

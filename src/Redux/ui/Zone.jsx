@@ -24,10 +24,11 @@ import Cards from './Cards.jsx';
 import End from './End.jsx';
 import Path from './Path.jsx';
 import Water from './Water.jsx';
-import { Opposite, SupportCard, Talk } from './Opposite.jsx';
-import { shownFoe, shownMember, swampArena } from './looks.js';
+import { Opposite, Reveal, SupportCard, Talk } from './Opposite.jsx';
+import Orbs, { ORBS_FLY } from './Orbs.jsx';
+import { shownFoe, shownHerring, shownMember, swampArena } from './looks.js';
 import { roll } from './useRedux.js';
-import { headOf, nameOf, usedWords } from './words.js';
+import { headOf, isMystery, nameOf, usedWords } from './words.js';
 
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How long each step takes, in milliseconds. In rx.css as well. */
@@ -65,12 +66,14 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
   const isDone = phase !== 'start' && here?.stage === 'done';
   const isSetup = isIn && here?.stage === 'setup';
 
+  const flags = run.emblems;
   const doIt = useCallback((what, args) => {
     const show = go(what, args);
-    if (show?.fight) setPlaying(show.fight);
+    // The rules already know how it ends: what winning brings must not show while it is still going on.
+    if (show?.fight) setPlaying({ ...show.fight, flags });
     if (show?.used) setSaid({ text: usedWords(show), at: performance.now() });
     return show;
-  }, [go]);
+  }, [go, flags]);
   const leave = useCallback(() => { setSaid(null); setUsing(null); setPicked(null); setStep('leave'); }, []);
 
   // From one step to the next.
@@ -83,20 +86,30 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
     }, isStill() ? 250 : TIMES[step]);
     return () => clearTimeout(timer);
   }, [step, phase, go]);
-  // Once everybody stands there, what waits begins by itself.
-  const waits = isIn && phase === 'zone' && here.stage === 'waits';
+  // Once everybody stands there, what waits begins by itself. A question mark has to be pressed (the friend).
+  const isHidden = isIn && phase === 'zone' && here.stage === 'waits' && isMystery(here);
+  const waits = isIn && phase === 'zone' && here.stage === 'waits' && !isHidden;
   useEffect(() => {
     if (!waits) return undefined;
     const timer = setTimeout(() => doIt('meet', { seed: roll(SEED) }), TIMES.pause);
     return () => clearTimeout(timer);
   }, [waits, doIt]);
   // After a fight that was only a fight there is nothing to read for long.
-  const goesOn = isIn && isDone && phase !== 'end' && ((here.kind === 'combat' && !here.result?.tamed) || phase === 'rest');
+  const goesOn = isIn && isDone && phase !== 'end' && ((here.kind === 'combat' && !here.result?.emblem) || phase === 'rest');
   useEffect(() => {
     if (!goesOn) return undefined;
     const timer = setTimeout(leave, TIMES.won);
     return () => clearTimeout(timer);
   }, [goesOn, leave]);
+  // First the orbs out of a chest, and then the cards.
+  const hasOrbs = isIn && here?.kind === 'treasure' && here.stage === 'asks' && Boolean(here.orbs) && !here.taken.length;
+  const [orbsGone, setOrbsGone] = useState(false);
+  useEffect(() => {
+    if (!hasOrbs) return undefined;
+    const timer = setTimeout(() => setOrbsGone(true), isStill() ? 250 : ORBS_FLY);
+    return () => clearTimeout(timer);
+  }, [hasOrbs]);
+  const flies = hasOrbs && !orbsGone;
   useEffect(() => {
     if (!said) return undefined;
     const timer = setTimeout(() => setSaid(null), 3400);
@@ -105,19 +118,26 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
 
   const mine = useMemo(() => living(run).map((one) => shownMember(one, here?.stage === 'setup' ? here.gifts[one.id] : undefined)), [run, here]);
   const foes = useMemo(() => (here?.foes ?? []).map((foe) => shownFoe(foe, here.against?.[foe.cell])), [here]);
+  const herrings = useMemo(() => (here?.stage === 'setup' ? here.herrings ?? [] : []).map(shownHerring), [here]);
   const isPlants = here?.kind === 'explore' && EXPLORES[here.id].kind === 'volley';
+  /** A Mimic is a chest until it opens. */
+  const isChest = here?.id === 'mimic' && here.stage === 'waits';
   /** Whoever was beaten is gone, and so is what the plants guarded. */
-  const others = !here || (isDone && here.result?.won) || step === 'leave' ? [] : foes;
+  const others = !here || isChest || (isDone && (here.result?.won || here.result?.left)) || step === 'leave' ? [] : foes;
   const wet = here?.puddles?.length && !isDone ? here.puddles : null;
 
   /** Once it is clear that a fight has to come next, the way shows it. */
   const ahead = isDone && phase === 'zone' && isTrouble(run, run.next) ? { ...run.fate, [run.next]: 'combat' } : run.fate;
   const crown = <Path zone={run.zone} trail={run.trail} fate={ahead} rested={run.rested} isResting={phase === 'rest' ? here.at : null} big={step === 'path'} />;
-  const backdrop = useMemo(() => function Swamp({ arena: size }) { return <Backdrop arena={size} ground={here?.ground} />; }, [here?.ground]);
+  const backdrop = useMemo(() => function Swamp({ arena: size }) { return <Backdrop arena={size} ground={here?.ground} emblems={playing?.flags} />; }, [here?.ground, playing]);
 
   /* ── BY HAND ──────────────────────────────────────────────────── */
 
-  const askFor = using ? THINGS[using].on : here?.id === 'immunity_plant' && here.stage === 'asks' ? 'ally' : null;
+  /** 'pet' is one of yours too, but never the hero. */
+  const asks = here?.stage === 'asks' && here.kind === 'explore' ? EXPLORES[here.id].asks : null;
+  const askFor = using ? THINGS[using].on : ['ally', 'pet'].includes(asks) ? asks : null;
+  const canPick = askFor === 'pet' ? mine.filter(({ id }) => id !== run.hero) : mine;
+  const isFixed = (id) => run.army.some((one) => one.id === id && one.fixed);
   const spotOf = (e) => onStage(frame.current, arena, false, e);
   const nearest = ([x, y], list) => list.map((unit) => { const at = arena.unit(unit); return { unit, far: Math.hypot(at.x - x, at.y - y) }; }).sort((a, b) => a.far - b.far).find(({ far }) => far <= TAP)?.unit ?? null;
   const cellAt = ([x, y]) => CELLS.map((cell) => { const at = arena.centre(0, cell); return { cell, far: Math.hypot(at.x - x, at.y + 30 - y) }; }).sort((a, b) => a.far - b.far).find(({ far }) => far <= 150)?.cell ?? null;
@@ -127,8 +147,8 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
     if (!isIn || !arena || e.button > 0) return;
     const at = spotOf(e);
     const unit = nearest(at, mine);
-    press.current = { at, id: unit?.id ?? null, moved: false };
-    if (unit && isSetup && !askFor) e.currentTarget.setPointerCapture?.(e.pointerId);
+    press.current = { at, id: unit && !(isSetup && !askFor && isFixed(unit.id)) ? unit.id : null, moved: false };
+    if (press.current.id && isSetup && !askFor) e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e) => {
     if (!arena) return;
@@ -153,6 +173,7 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
       setPicked(null);
       return;
     }
+    if (askFor === 'pet') { if (canPick.some(({ id }) => id === now.id)) doIt('pet', { id: now.id }); return; }
     if (askFor === 'ally') { if (now.id) { if (using) spend(now.id); else doIt('ally', { id: now.id }); } return; }
     if (askFor === 'foe') { const foe = nearest(at, others); if (foe) spend(foe.cell); return; }
     if (isSetup && picked) {
@@ -178,22 +199,24 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
   const isOver = phase === 'end' && !playing;
   const head = here && step !== 'leave' ? headOf(here) : null;
   const can = choices(run);
-  const hint = askFor === 'ally' ? (using ? `Choose who gets the ${THINGS[using].name}.` : 'Choose one of yours.') : askFor === 'foe' ? `Choose an enemy for the ${THINGS[using].name}.` : picked ? `Choose a square for ${nameOf(picked)}, or somebody to trade places with.` : isSetup ? 'Drag yours to where you want them.' : null;
+  const hint = askFor === 'ally' ? (using ? `Choose who gets the ${THINGS[using].name}.` : 'Choose one of yours.') : askFor === 'pet' ? 'Choose one of your pets.' : askFor === 'foe' ? `Choose an enemy for the ${THINGS[using].name}.` : picked ? `Choose a square for ${nameOf(picked)}, or somebody to trade places with.` : isSetup ? 'Drag yours to where you want them.' : null;
   const isFishing = isIn && here?.fishing && here.stage === 'asks';
 
   // A fight, and the end, lie over the field, which stays as it is under them.
   return (<>
-    <div ref={frame} className={`sq-fight rx-field is-${step} ${askFor ? `is-choosing-${askFor}` : ''}`} style={{ '--sp': 1 }}>
+    <div ref={frame} className={`sq-fight rx-field is-${step} ${askFor ? `is-choosing-${askFor === 'pet' ? 'ally' : askFor}` : ''}`} style={{ '--sp': 1 }}>
       {arena && (
         <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts, '--far': `${arena.tall ? 0 : arena.width}px`, '--deep': `${arena.tall ? arena.height * 0.7 : 0}px` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { press.current = null; setHeld(null); }} onPointerLeave={() => setHovered(null)}>
-          <Backdrop arena={arena} ground={here?.ground} />
+          <Backdrop arena={arena} ground={here?.ground} emblems={run.emblems} />
           <Floor arena={arena} beat={EMPTY} byUid={NOBODY} home={null} />
           {wet?.map(({ side, cell, kind }) => { const { x, y, scale } = arena.centre(side, cell); return <img key={cell} className="sq-puddle" src={`${import.meta.env.BASE_URL}images/redux/puddle_${kind}.webp`} alt="" style={{ left: x, top: y + 40, '--k': scale }} />; })}
           {isSetup && (held || picked) && <Lit arena={arena} side={0} cells={held?.over ? [held.over] : CELLS.filter((cell) => !wet?.some((one) => one.cell === cell))} tone={held?.over && wet?.some((one) => one.cell === held.over) ? 'no' : 'go'} />}
-          {askFor && <Lit arena={arena} side={askFor === 'ally' ? 0 : 1} cells={(askFor === 'ally' ? mine : others).map(({ cell }) => cell)} tone={askFor === 'ally' ? 'go' : 'aim'} />}
+          {askFor && <Lit arena={arena} side={askFor === 'foe' ? 1 : 0} cells={(askFor === 'foe' ? others : canPick).map(({ cell }) => cell)} tone={askFor === 'foe' ? 'aim' : 'go'} />}
           <Opposite arena={arena} run={run} step={step} isDone={isDone} />
+          {isHidden && <Reveal arena={arena} onReveal={() => doIt('meet', { seed: roll(SEED) })} />}
           {others.length > 0 && <div className="rx-foes"><Army arena={arena} units={others} bare={isPlants} /></div>}
-          <div className={`rx-army is-${step}`}><Army arena={arena} units={mine} held={held} /></div>
+          <div className={`rx-army is-${step}`}><Army arena={arena} units={herrings.length ? [...mine, ...herrings] : mine} held={held} /></div>
+          {flies && <Orbs arena={arena} orbs={here.orbs} mine={mine} />}
         </div>
       )}
 
@@ -205,8 +228,8 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
       </div>
 
       {step === 'support' && <SupportCard support={support} arena={arena} />}
-      {isIn && here && !isFishing && here.kind !== 'treasure' && <Talk run={run} isDone={isDone} can={can} onDo={doIt} onLeave={leave} goesOn={goesOn} />}
-      {isIn && here?.kind === 'treasure' && here.stage !== 'waits' && <Cards run={run} arena={arena} onCard={(at) => doIt('card', { at })} onCoin={can.includes('use') && usableNow(run).includes('lucky_coin') && here.picks < here.cards.length ? () => doIt('use', { thing: 'lucky_coin', on: null }) : null} onLeave={leave} />}
+      {isIn && here && !isFishing && !isHidden && here.kind !== 'treasure' && <Talk run={run} isDone={isDone} can={can} onDo={doIt} onLeave={leave} goesOn={goesOn} />}
+      {isIn && here?.kind === 'treasure' && here.stage !== 'waits' && !flies && <Cards run={run} arena={arena} onCard={(at) => doIt('card', { at })} onCoin={can.includes('use') && usableNow(run).includes('lucky_coin') && here.picks < here.cards.length ? () => doIt('use', { thing: 'lucky_coin', on: null }) : null} onLeave={leave} />}
       {isFishing && <Water run={run} go={go} />}
 
       {shown && <UnitCard arena={arena} unit={shown} guards={[]} />}

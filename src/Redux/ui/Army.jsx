@@ -19,7 +19,7 @@ function Army({ arena, units, held = null, picks = null, bare = false }) {
       <div className="sq-layer sq-units">
         {units.map((unit) => (
           <div key={unit.uid} className={`rx-one ${held?.id === unit.id ? 'is-held' : ''} ${picks?.includes(unit.side === 0 ? unit.id : unit.cell) ? 'is-pick' : ''}`} style={held?.id === unit.id ? { transform: `translate(${held.dx}px, ${held.dy}px)` } : undefined}>
-            <FightUnit arena={arena} def={shownAs(unit)} side={unit.side} cell={unit.cell} pose="idle" turn="idle" towards={null} flight="" acting={false} shielded={false} ready={false} worn={wornBy(unit)} fury={0} ascended={false} stone={false} ice={false} fading={false} egg={false} />
+            <FightUnit arena={arena} def={shownAs(unit)} side={unit.side} cell={unit.cell} pose="idle" turn="idle" towards={null} flight="" acting={false} shielded={false} ready={false} worn={wornBy(unit)} fury={0} ascended={false} stone={false} ice={false} fading={false} egg={false} rider={unit.phage} champion={unit.champion} rooted={Boolean(unit.status.ingrain)} />
           </div>
         ))}
       </div>

@@ -8,6 +8,7 @@
  * middle and the attacker to the left of it.
  */
 
+import { SwampPassage } from './Swamp.jsx';
 import { MINIONS } from '../data/minions.js';
 import { unitDef } from '../rules/simulate.js';
 import { Sprite } from './Parts.jsx';
@@ -411,6 +412,6 @@ const PASSAGES = {
   volley: Volley, shade: Shade, heart: Hearts, bubble: Bubbles, bomb: Bomb, goose: Goose, lance: Lance, sonar: Sonar, shell: Shell, gloves: Gloves, siphon: Siphon,
 };
 export function Passage({ kind, arena, beat, byUid }) {
-  const Piece = PASSAGES[kind];
-  return <Piece arena={arena} beat={beat} byUid={byUid} from={arena.unit(byUid.get(beat.actor))} to={beat.target ? arena.unit(byUid.get(beat.target)) : arena.centre(beat.cellSide, beat.cells[0])} />;
+  const Piece = PASSAGES[kind] ?? SwampPassage;
+  return <Piece {...(!PASSAGES[kind] && { kind })} arena={arena} beat={beat} byUid={byUid} from={arena.unit(byUid.get(beat.actor))} to={beat.target ? arena.unit(byUid.get(beat.target)) : arena.centre(beat.cellSide, beat.cells[0])} />;
 }

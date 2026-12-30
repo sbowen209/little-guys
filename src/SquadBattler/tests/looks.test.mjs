@@ -38,7 +38,8 @@ test('every move has a look, and everything a look names is drawn', () => {
   }
   const drawn = {
     strike: namesIn('Strikes.jsx', 'MARKS'), behind: namesIn('Behind.jsx', 'GROUNDS'), mark: namesIn('Fx.jsx', 'MARKS'),
-    passage: [...read('Strikes.jsx').split('const PASSAGES = {')[1].split('};')[0].matchAll(/(\w+): /g)].map(([, name]) => name),
+    // Those of the swamp creatures of the Redux are in a file of their own.
+    passage: ['Strikes.jsx', 'Swamp.jsx'].flatMap((file) => [...read(file).split('const PASSAGES = {')[1].split('};')[0].matchAll(/(\w+): /g)].map(([, name]) => name)),
   };
   for (const [vfx, look] of Object.entries(LOOKS)) {
     for (const [part, names] of Object.entries(drawn)) assert.ok(!look[part] || names.includes(look[part]), `${vfx}: ${part} ${look[part]} is not drawn`);

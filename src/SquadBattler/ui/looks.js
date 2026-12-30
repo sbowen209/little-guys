@@ -97,6 +97,26 @@ export const LOOKS = {
   lash: { strike: 'rend' },
   briars: { passage: 'volley', strike: 'quilled', aimed: true, pose: 'howl' },
 
+  /** Bog Bat: a high lob, and one sneeze for all of them. Bog Bully: everything it has, at one of them. */
+  snotlob: { passage: 'highlob', strike: 'venomous', pose: 'shoot' },
+  snotblast: { passage: 'sneeze', strike: 'venomous', pose: 'howl', word: 'ACHOO!' },
+  clusterlob: { passage: 'heap', strike: 'toxined', pose: 'howl' },
+  /** The elementals of the Void Spheres: a heavy blow, and green light. */
+  entropyfist: { strike: 'punch', dust: true },
+  entropyray: { passage: 'ray', mark: 'burst', pose: 'shoot' },
+  entropybeam: { passage: 'beam', mark: 'burst', pose: 'howl' },
+  /** The poachers. */
+  axewhirl: { behind: 'axes', strike: 'cleaved', pose: 'leap', word: 'RAAAH!' },
+  whip: { passage: 'whip', strike: 'cleaved', pose: 'lunge' },
+  command: { behind: 'rings', tone: '#e0a15a', pose: 'howl', word: 'GET THEM!' },
+  arrow: { passage: 'arrow', strike: 'quilled', pose: 'shoot' },
+  arrows: { passage: 'arrows', strike: 'quilled', pose: 'shoot' },
+  /** The Mimic: smoke over every square, and then there are nine chests. */
+  pile: { passage: 'poofs' },
+  /** Viralphages. */
+  viralnova: { behind: 'rings', tone: '#d08bff', passage: 'nova', mark: 'burst', pose: 'howl' },
+  incubate: { passage: 'movein' },
+
   /* Konga: basic attacks */
   hellbite: { strike: 'hellbite' },
   ram: { behind: 'trail', strike: 'flare', aimed: true, pose: 'ram' },

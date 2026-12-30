@@ -14,6 +14,7 @@ import Twister, { Trail, Whirl } from './Twister.jsx';
 import { Blast, Splash, Wake, Wet } from './Sea.jsx';
 import { Crown, Descent, Wings } from './Blood.jsx';
 import { Horns, Landing, Lift, Streaks } from './Sorrow.jsx';
+import { AxeWhirl, Called, Inhale } from './Swamp.jsx';
 import { GREAT, sweepOf, wayOf } from './winds.js';
 import { BLOOD, CRYSTAL, FIRE, FLAME, FLAME_IN, GHOST, HEX, HONEY, ICE, INK, KI, PARTY, QUILL, SEA, VENOM, WIND, WRATH, around, lightning, range } from './shapes.js';
 
@@ -179,6 +180,8 @@ const GROUNDS = {
       </>
     );
   },
+  /** A Poacher among them, axe and all. */
+  axes: ({ places }) => <><AxeWhirl places={places} /><Rings at={places[0]} tone="#e9cf9c" count={2} flat late={0.2} /></>,
   /** Thunder Mane: lightning on whoever it bites, and once, as Thunder Lion, on every enemy. */
   bolts: ({ arena, beat }) => <Lightning arena={arena} side={beat.cellSide} cells={beat.cells.filter((cell) => beat.units.some((u) => u.side === beat.cellSide && u.cell === cell))} />,
   /** Squash, when it was Fruit Punch: the ground splits all along the column. */
@@ -351,6 +354,17 @@ const MOMENTS = {
   'Snot everywhere': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone={VENOM.body} count={2} flat />),
   'Out of the swamp': ({ places: [place] }) => <><Geyser place={place} late={0.02} /><Rings at={place} tone={VENOM.body} count={3} flat /></>,
   'Gone for good': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone={VENOM.dark} count={4} flat />),
+  /** Bog Bat, Bog Bully, the Entropy Elemental and all the others of 30 December 2026. */
+  'Breathes it all in': ({ at, places }) => <Inhale at={at} places={places} />,
+  'Snot Glob': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone={VENOM.body} count={2} flat late={0.42} />),
+  'Toxic Boils': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#b04ff7" count={2} flat />),
+  'Toxic Clusters': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#b04ff7" count={3} flat />),
+  'Entropy Unleashed': ({ places }) => <><Called places={places} />{places.map((place, i) => <Rings key={i} at={place} tone="#7be021" count={3} flat />)}</>,
+  'Entropy Infusion': ({ places: [place] }) => <><Called places={[place]} /><Rings at={place} tone="#7be021" count={2} /></>,
+  Juggernaut: ({ at }) => <><Pillar place={at} tall={1.35} tone={SPITE} slow /><Rings at={at} tone="#ff4d6d" count={3} flat /></>,
+  Deadly: ({ places: [place] }) => <><Rings at={place} tone="#a855f7" count={4} /><Pillar place={place} tall={1.1} tone={SPITE} /></>,
+  'Springs out': ({ at }) => <><Rings at={at} tone="#ffd23f" count={3} flat /><i className="sq-shock sq-shock--pound" style={{ left: at.x, top: at.y + 44, borderColor: '#fff27a' }} /></>,
+  'Found out': ({ at }) => <Rings at={at} tone="#ffd23f" count={2} flat />,
   'Dragged away': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="skid" />,
   'Carried to the backline': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="paws" />,
 };

@@ -9,12 +9,13 @@ import { unitDef } from '../rules/simulate.js';
 import { STATUSES, kindOf, sayOf } from '../data/statuses.js';
 import { TUNING } from '../rules/tuning.js';
 import { ACE_TEXT, STATUS_ORDER, briefName, typeMeta } from './describe.js';
-import { ARMS, countsOf, REACH, shownAs } from './poses.js';
+import { ARMS, HEIGHT, countsOf, heightOf, REACH, shownAs } from './poses.js';
 import { depthOf } from '../rules/grid.js';
 import Badge from './Badge.jsx';
 import { Sprite } from './Parts.jsx';
 import { Ascended, Egg, IceBlock, Worn } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
+import { Aura, Rider, Vines } from './Swamp.jsx';
 import { TYPES } from './shapes.js';
 
 /** Health bars are marked off in steps of this much, so a big pet looks big at a glance. */
@@ -49,10 +50,6 @@ const fitted = ({ name, ace, plate, maxHp }) => {
   const size = Math.min(long ? NAME_LONG : NAME, room / widthOf(name));
   return { crown: ace && (widthOf(name) + CROWN) * size <= room, style: { fontSize: `${size.toFixed(1)}px` }, long };
 };
-/** How tall a pet of size 1 is drawn, if there is room for it. */
-const HEIGHT = 158;
-/** How far off the ground Marinska is in the backline. Keep in step with .is-high in guys.css. */
-const HIGH = 40;
 /** Onto a free cell it goes all the way, and in an ambush as far past its target. */
 const reachOf = (pose, tall) => (pose === 'leap' ? 0 : (tall ? REACH.tall : REACH.wide) * (pose === 'ambush' ? -1 : 1));
 
@@ -61,18 +58,18 @@ const reachOf = (pose, tall) => (pose === 'leap' ? 0 : (tall ? REACH.tall : REAC
  * from the start. `towards` is the enemy cell it charges at. `worn` lists what it wears on its body
  * for its statuses, `flight` is the way it is thrown (flightOf in poses.js), and `fury` is how angry Squash is. `def` is its card, or what a status has made of it (all from
  * poses.js). `out` is the cell of the other grid it is in for a moment. `stone` while it is Petrified, and `ice` while it is Frozen. `fading` while it is on a last turn, or waiting for it, and `egg` when it left one.
+ * `rider` is the Viralphage that lives in it, `champion` the type it is a champion of, and `rooted` while it has Ingrain.
  */
 /** The picture it had, while it turns from one into another: up into the air, and down again. */
 const beforeOf = (pose, { id }) => (pose === 'levitate' ? unitDef(id) : pose === 'touchdown' ? shownAs({ id, status: { aloft: 1 } }) : null);
 
-function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, ice, fading, egg }) {
+function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, ice, fading, egg, rider = null, champion = null, rooted = false }) {
   const { x, y, scale, tallest } = out ? arena.centre(1 - side, out) : arena.centre(side, cell);
   const hovers = pose !== 'gone' && (def.hovers === true || (def.hovers === 'backline' && depthOf(cell) === 0));
   const high = hovers && def.hovers === 'backline';
   const before = beforeOf(pose, def);
-  // Never so tall that its head is behind the bars of whoever stands above it.
   const sink = def.sink ?? 0;
-  const height = Math.min(HEIGHT * (def.size ?? 1), tallest / scale + sink - (high ? HIGH : 0));
+  const height = heightOf(def, { tallest, scale }, high);
   const ahead = arena.ahead(side);
 
   const vars = { '--dir': side === 0 ? 1 : -1, '--fx': ahead.x, '--fy': ahead.y, '--k': scale };
@@ -99,9 +96,12 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
       <div key={turn} className="sq-unit__body">
         {raging && <span className="sq-unit__fury" />}
         {ascended && <Ascended height={height} />}
+        {champion && <Aura type={champion} height={height} />}
         {fading && <span className="fm-spite" />}
-        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink }} />
+        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink, ...(def.wide && { scale: `${def.wide} 1` }) }} />
         {before && <Sprite def={before} side={side} shown={height * scale * arena.scale} className="sq-unit__art gy-before" style={{ height: Math.min(HEIGHT * before.size, tallest / scale) }} />}
+        {rooted && <Vines />}
+        {rider && <Rider id={rider} height={height} />}
         {ice && <IceBlock height={Math.min(height - sink, 172)} />}
         {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.max(height - sink, Math.min(height + 6, 166))}px` }} />}
         {(worn || fury > 0) && <Worn wears={worn} fury={fury} height={height - sink} room={Math.min(16, Math.round(tallest / scale + sink - height))} />}
@@ -155,38 +155,40 @@ const roomFor = (arena, side, { x, tallest }) => {
   return { high, rows, most: Math.min(4, rows * 2), out: Math.min(BESIDE_TWO, (side === 0 ? x : arena.width - x) - TWO_WIDE * grown) };
 };
 
-const SHOWN = ['cell', 'out', 'entering', 'hp', 'shield', 'charge', 'ready', 'alive', 'away', 'fading'];
+const SHOWN = ['phage', 'cell', 'out', 'entering', 'hp', 'shield', 'charge', 'ready', 'alive', 'away', 'fading'];
 const sameReadout = (a, b) => a.arena === b.arena && a.pace === b.pace && a.falling === b.falling && a.guards.length === b.guards.length
   && SHOWN.every((key) => a.unit[key] === b.unit[key]) && JSON.stringify([a.unit.status, a.unit.tallies]) === JSON.stringify([b.unit.status, b.unit.tallies]);
 
 /** `falling` keeps the readout up while its unit is being knocked out, and `pace` moves it as fast as its unit when that is not the usual way. */
 export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, guards, pace = '' }) {
-  const def = unitDef(unit.id);
+  /** One of nine chests, and nothing gives it away. */
+  const masked = Boolean(unit.status.masked);
+  const def = masked ? shownAs(unit) : unitDef(unit.id);
   const place = arena.unit(unit);
   const { x, y, plate } = place;
-  if (unit.held || (unit.entering && unit.alive) || (!unit.alive && !unit.fading && !falling)) return null;
-  const health = unit.hp / unit.maxHp;
-  const badges = unit.alive && !unit.away ? badgesOf(unit, guards) : [];
+  if (unit.held || unit.away === 'host' || (unit.entering && unit.alive) || (!unit.alive && !unit.fading && !falling)) return null;
+  const health = masked ? 1 : unit.hp / unit.maxHp;
+  const badges = unit.alive && !unit.away && !masked ? badgesOf(unit, guards) : [];
   // Where they do not all fit, the last one says how many more there are. The card has them all.
   const { high, rows, most, out } = roomFor(arena, unit.side, place);
-  const name = briefName(def.name);
-  const { crown, long, style } = fitted({ name, ace: unit.ace, plate, maxHp: unit.maxHp });
+  const name = masked ? 'Chest' : def.brief ?? briefName(def.name);
+  const { crown, long, style } = fitted({ name, ace: unit.ace && !masked, plate, maxHp: unit.maxHp });
   const shown = badges.length > most ? badges.slice(0, most - 1) : badges;
   /** Its attack and its special have the same type. */
-  const type = unit.decoy ? null : def.special.type;
+  const type = unit.decoy || masked ? null : unit.champion ?? def.special.type;
   const charging = unit.status.tantrum ? 'is-spent' : unit.status.shunt ? 'is-locked' : unit.ready ? 'is-full' : unit.status.energized ? 'is-doubled' : '';
 
   return (
     <div className={`sq-unit sq-unit--${unit.side === 0 ? 'own' : 'foe'} ${unit.fading ? 'is-fading' : ''} ${unit.away ? 'is-away-for-now' : ''} ${pace}`} style={{ left: x, top: y }}>
-      <div className={`sq-plate ${unit.ace ? 'is-ace' : ''} ${type ? 'has-emblem' : ''}`} style={{ '--w': `${plate}px` }} title={unit.ace ? ACE_TEXT : undefined}>
+      <div className={`sq-plate ${unit.ace && !masked ? 'is-ace' : ''} ${unit.phage ? 'is-infested' : ''} ${type ? 'has-emblem' : ''}`} style={{ '--w': `${plate}px` }} title={unit.phage ? `${unitDef(unit.phage).name} lives in it` : unit.ace && !masked ? ACE_TEXT : undefined}>
         <span className={`sq-hp ${health < 0.35 ? 'is-low' : ''}`} style={{ '--tick': `${(TICK / unit.maxHp) * 100}%` }}>
           <span className="sq-hp__ghost" style={{ transform: `scaleX(${health})` }} />
           <span className="sq-hp__fill" style={{ transform: `scaleX(${health})` }} />
           {unit.shield > 0 && <span className="sq-hp__shield" style={{ width: `${Math.min(100, (unit.shield / unit.maxHp) * 100)}%` }} />}
           <span className={`sq-hp__name ${long ? 'is-long' : ''}`} style={style}>{crown && <i aria-hidden="true">♛</i>}{name}</span>
-          <span className="sq-hp__number" title={`${unit.hp} of ${unit.maxHp} health`}>{unit.hp}</span>
+          <span className="sq-hp__number" title={`${masked ? 1 : unit.hp} of ${masked ? 1 : unit.maxHp} health`}>{masked ? 1 : unit.hp}</span>
         </span>
-        {!unit.decoy && !def.special?.none && (
+        {!unit.decoy && !masked && !def.special?.none && (
           <span className={`sq-charge ${charging}`} title={unit.status.tantrum ? 'No more special charge in this fight' : `Special charge ${Math.floor(unit.charge)} of 100`}><span style={{ transform: `scaleX(${unit.charge / 100})` }} /></span>
         )}
         {type && <Emblem type={type} />}

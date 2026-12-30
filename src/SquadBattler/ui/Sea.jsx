@@ -1,44 +1,28 @@
 /**
- * What Renekton brings along: sea mines that bob in the sand as if it were water, what happens when one goes off, and the wave of his special.
+ * What Renekton brings along: golden sea mines, each in a whirlpool of its own, what happens when one goes off, and the wave of his special.
  * The mines are there for as long as they lie in the beats, so they glide from cell to cell by themselves. Styles are in guys.css.
  */
 
 import { memo } from 'react';
 import { CHUNK, DROPLET, FIRE, SEA, around, range, star } from './shapes.js';
 import { WAVE_STEP } from './winds.js';
+import { assetUrl } from '../../utils/assets.js';
 
-const IRON = { edge: '#10151d', dark: '#252e3b', body: '#3d4a5c', light: '#66778e', shine: '#c3d0e0' };
-const BRASS = { dark: '#8a5a12', body: '#e0a93a', light: '#ffe08a' };
+/** The gold of the mine, and the turquoise laid into it. */
+const GOLD = { edge: '#3a1f06', body: '#d9982b', light: '#ffd873' };
+const JADE = '#25a89a';
 
 /* ── THE MINES ───────────────────────────────────────────────────── */
 
-/** Its horns, by the way they point, from the back to the front. */
-const HORNS = [-150, -30, -90, 180, 0];
-const FRONT_HORNS = [150, 30];
-const Horn = ({ turn }) => (
-  <g transform={`rotate(${turn + 90}) translate(0 -33)`}>
-    <path d="M-7 4 -5-9H5L7 4Z" fill={IRON.body} stroke={IRON.edge} strokeWidth="3" />
-    <path d="M-7-8C-7-19 7-19 7-8Z" fill={BRASS.body} stroke={IRON.edge} strokeWidth="3" /><path d="M-3-10C-3-14 0-15 2-15" fill="none" stroke={BRASS.light} strokeWidth="2.4" strokeLinecap="round" />
-  </g>
-);
-/** An old iron mine with a crocodile's grin painted on it. */
+const WHIRL = assetUrl('/images/redux/whirl.webp');
+/** The whirlpool of the fishing hole, lying flat on the sand (the owner, 30 December 2026). It turns, whatever is done to what lies round it. */
+const Whirl = ({ className = '', style }) => <span className={`gy-whirl ${className}`} style={style}><i><img src={WHIRL} alt="" draggable="false" /></i></span>;
+/** The owner's golden mine. The whirlpool opens first, the mine comes up out of the eye of it, and there it stays, down to its spikes in the water. */
 const MineArt = () => (
-  <svg viewBox="-62 -66 124 122" strokeLinejoin="round">
-    <g className="gy-mine__pool"><ellipse cy="36" rx="55" ry="15" fill={SEA.deep} stroke={SEA.edge} strokeWidth="3.5" /><ellipse cy="34" rx="46" ry="10.5" fill={SEA.body} /><path d="M-34 32C-20 26 18 25 34 31" fill="none" stroke={SEA.light} strokeWidth="3" strokeLinecap="round" /></g>
-    <g className="gy-mine__body">
-      {HORNS.map((turn) => <Horn key={turn} turn={turn} />)}
-      <circle r="35" fill={IRON.body} stroke={IRON.edge} strokeWidth="4.5" />
-      <path d="M-33 9C-24 33 24 33 33 9 34 24 18 35 0 35S-34 24-33 9Z" fill={IRON.dark} />
-      <path d="M-24-17C-18-27-6-31 4-30" fill="none" stroke={IRON.shine} strokeWidth="5" strokeLinecap="round" /><circle cx="14" cy="-27" r="2.6" fill={IRON.shine} />
-      <path d="M-31 1C-14 8 14 8 31 1L30 13C14 21-14 21-30 13Z" fill="#7d1712" stroke={IRON.edge} strokeWidth="3" />
-      <path d="M-30 2-25 11-20 5-14 13-8 7-1 14 6 7 13 13 19 5 24 11 30 2C14 8-14 8-30 2Z" fill="#fff6df" stroke={IRON.edge} strokeWidth="1.8" />
-      {[-24, -13, 13, 24].map((x) => <circle key={x} cx={x} cy={x ** 2 / 90 - 9} r="2.5" fill={IRON.light} stroke={IRON.edge} strokeWidth="1.4" />)}
-      {FRONT_HORNS.map((turn) => <Horn key={turn} turn={turn} />)}
-      <circle cy="-13" r="9" fill="#4a0f0b" stroke={IRON.edge} strokeWidth="3" /><circle className="gy-mine__light" cy="-13" r="6" fill="#ff4433" /><circle cx="-2" cy="-15" r="2" fill="#ffd9d2" />
-    </g>
-    {/* The water it floats in comes up before it. */}
-    <path d="M-40 38C-28 30-16 42-4 35S24 31 40 38C34 48 18 51 0 51S-34 48-40 38Z" fill={SEA.body} stroke={SEA.edge} strokeWidth="3" /><path d="M-26 41C-16 38-6 44 6 40" fill="none" stroke={SEA.foam} strokeWidth="2.6" strokeLinecap="round" />
-  </svg>
+  <>
+    <Whirl />
+    <span className="gy-mine__leap"><img className="gy-mine__body" src={assetUrl('/images/redux/sea_mine.webp')} alt="" draggable="false" /></span>
+  </>
 );
 /** `of` is the list in one text, so it is only drawn again when that changes. */
 export const Mines = memo(function Mines({ arena, of }) {
@@ -58,9 +42,10 @@ export const Splash = ({ at: { x, y, scale }, late = 0 }) => (
 
 /* ── ONE GOES OFF ────────────────────────────────────────────────── */
 
-/** Behind whoever it is: a pillar of water with fire at its foot, and a ring over the sand. */
+/** Behind whoever it is: the whirlpool goes round faster and is swallowed, a pillar of water comes up with fire at its foot, and a ring runs over the sand. */
 export const Blast = ({ at: { x, y, scale } }) => (
   <>
+    <span className="gy-mine" style={{ left: x, top: y + 12, '--k': scale, '--n': 0 }}><span><Whirl className="is-swallowed" /></span></span>
     {[0, 1, 2].map((i) => <i key={i} className="sq-shock gy-shock" style={{ left: x, top: y + 44, borderColor: [FIRE.inner, SEA.light, SEA.foam][i], '--late': `${0.04 + i * 0.1}s` }} />)}
     <svg className="gy-blast" viewBox="-130 -330 260 350" width={330 * scale} height={444 * scale} style={{ left: x - 165 * scale, top: y + 52 * scale - 419 * scale }} strokeLinejoin="round">
       <g className="gy-blast__water" stroke={SEA.edge} strokeWidth="7">
@@ -72,14 +57,14 @@ export const Blast = ({ at: { x, y, scale } }) => (
     </svg>
   </>
 );
-/** Over whoever it is: iron and brass, and the water coming down again. */
+/** Over whoever it is: gold and turquoise, and the water coming down again. */
 export const Shrapnel = ({ at: { x, y, scale } }) => (
   <>
     <svg className="gy-flash" viewBox="0 0 180 180" width={250 * scale} height={250 * scale} style={{ left: x - 125 * scale, top: y - 118 * scale }}><path d={`${star(13, 88, 52, 0.15)}${star(13, 46, 30, 0.15)}`} fill="#fff7d6" fillRule="evenodd" /></svg>
     {range(11).map((i) => {
       const { x: dx, y: dy } = around(i, 11, 118 + ((i * 7) % 5) * 15, 0.3);
-      const isIron = i % 3 !== 0;
-      return <svg key={i} className="gy-shard" viewBox="-16 -16 32 32" style={{ left: x, top: y + 10, '--x': `${(dx * scale).toFixed(0)}px`, '--y': `${((dy * 0.7 - 74) * scale).toFixed(0)}px`, '--spin': `${(i % 2 ? 1 : -1) * (300 + i * 30)}deg`, '--s': (0.9 + ((i * 3) % 4) * 0.2) * scale }}><path d={isIron ? CHUNK : 'M-7 8-5-8H5L7 8Z'} fill={isIron ? [IRON.body, IRON.light][i % 2] : BRASS.body} stroke={IRON.edge} strokeWidth="2.6" strokeLinejoin="round" /></svg>;
+      const isGold = i % 3 !== 0;
+      return <svg key={i} className="gy-shard" viewBox="-16 -16 32 32" style={{ left: x, top: y + 10, '--x': `${(dx * scale).toFixed(0)}px`, '--y': `${((dy * 0.7 - 74) * scale).toFixed(0)}px`, '--spin': `${(i % 2 ? 1 : -1) * (300 + i * 30)}deg`, '--s': (0.9 + ((i * 3) % 4) * 0.2) * scale }}><path d={isGold ? CHUNK : 'M-7 8 0-14 7 8Z'} fill={isGold ? [GOLD.body, GOLD.light][i % 2] : JADE} stroke={GOLD.edge} strokeWidth="2.6" strokeLinejoin="round" /></svg>;
     })}
     {range(12).map((i) => <svg key={i} className="gy-fall" viewBox="-12 -14 24 30" style={{ left: x + (((i * 47) % 100) / 100 - 0.5) * 190 * scale, top: y + 30, '--h': `${(-150 - ((i * 37) % 90)) * scale}px`, '--late': `${0.34 + (i % 6) * 0.05}s`, '--s': (0.7 + (i % 3) * 0.25) * scale }}><path d={DROPLET} fill={i % 2 ? SEA.light : SEA.body} stroke={SEA.edge} strokeWidth="2.4" /></svg>)}
   </>

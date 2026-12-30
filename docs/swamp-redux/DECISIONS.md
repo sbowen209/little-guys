@@ -1,9 +1,32 @@
 # Swamp Redux: decisions
 
 A beta of the big overhaul: a hero leads an army of farm pets along a path of 12 zones, and fights go as in the Squad Battler. For the owner and their friend to test and change.
-`GUIDE.md` is the friend's guide, word for word. This file goes first where they differ. What the owner says after playing is in `NOTES.md`. **"Mine" means Claude's reading or number, and nobody has confirmed it.**
+`GUIDE.md` is the friend's guide, word for word, since 30 December 2026 his second version. This file goes first where they differ. What is missing in his guide is in `GAPS.md`. What the owner says after playing is in `NOTES.md`. **"Mine" means Claude's reading or number, and nobody has confirmed it.**
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
+
+## The guide of 30 December 2026: what the owner said about it
+- **Do not change the farm pets, or any pet of the Squad Battler.** So the friend's new numbers for Poison, Toxic and Burn are only in the Redux, though his guide wants them in pet battles too.
+- **The Beast Tamer** is the man with the bare chest and the dark beard (`Kong1.png`). The one with the grey beard waits for a unit of his own.
+- **Canon fishing is an option of the main menu** and has nothing to do with cycles, so you can fish as often as you like.
+- **The Bog Bat and the Bog Bully are Healers**, as written, though none of their moves heal.
+- **Ram's Blessing** is for the whole team, the hero too.
+- **Renekton's mine** is his own picture (`Crocagator7.png`), in the whirlpool of the fishing hole. "Find a nice way to have them play together" is mine: the whirlpool opens and the mine comes up out of it, it turns as long as the mine is there, and when that goes off it is thrown wide and runs down the hole.
+- **The Entropy Elemental** keeps the height he was first built with, and is 1.4 times as wide as his picture (the owner: "keep the height the same but scale the elemental so its wider"; the number is mine). Each of his beams comes out of another eye.
+
+**Mine, from the same day:**
+- **Stats of all new creatures**, fitted to the friend's tiers with `tools/power.mjs`. The Mimic and the Entropy Elemental never fight beside others of their size, so they were fitted in their own fights: the Mimic is beaten 90, 80 and 73% of the time on levels 1 to 3, the Elemental about 6 times in 10 in a medium and 5 in 10 in a hard fight.
+- **Who is in a team** is drawn anew for every fight (`src/Redux/data/teams.js`), by the friend's rules. How often each kind comes is mine: 7 swamp, 3 poachers, 2 Entropy Elemental, that one only from level 3 on. A pet counts as bulky when it is a Tank, or has 520 Health and fights up close.
+- **How often Viralphages come**, and the numbers of the pity timers (`PITY` in `src/Redux/data/finds.js`). Fishing comes about every ninth Explore.
+- **A Viralphage comes out where its host fell**, with its own health, and fights on. None live in poachers or their pets. The enemy side has only lost when it is gone too.
+- **An Explore can come twice on a level** now that there is one pool.
+- **The Mimic and whoever can be tamed** let you set up first. The Mimic only comes with its event, because it needs all nine squares.
+- **A champion** comes in the next fight zone, not in a fight of an event. Two of them wait for two fights.
+- **Doubling Season** is a coin flip for each stack. EXP is neither doubled nor lost, there or in a Disaster.
+- **Goose Goons** stay until they fall, and there are never six.
+- **An Abnormality** has the teams of level 3 at level 4, and the treasure of level 4.
+- **A sign does not change zone 6** when Phaethon or Cherry has decided about it.
+- **An orb nobody has use for** fades. Shiva takes no blue ones.
 
 ## What the owner decided (29 December 2026)
 - **All five heroes** can go since 30 December 2026, at **their Swamp level**: 5, and 4 for Marinska. What each does, and what of that is mine: `HEROES.md`. Until then only Shiva and Garou could.
@@ -23,12 +46,12 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **An army has a largest size**, "smartly figured out so if each pet was assigned no team would be 2 bigger than the smallest team": all pets that can go, shared out evenly over the heroes that go, rounded up, and the hero. That is 4 with five or four heroes, and 5 with fewer, as five is the most a fight has room for. The armies still have to be within 1 of each other (the friend). A Wandering Buddy can be one more.
 - **Whoever is defeated sits the next cycle out together with the Ace they had**, and with both when that is Lovey or Dovey. That takes the place of the random pets the friend's guide keeps out of play. Mine: when everybody fell nobody sits out, and Aces do not either; "Goes after all" brings the Ace back too; and with Angela, who saves the hero, the Ace can go as well.
 - **No special home squares** in these fights. Health, debuffs and special charge go along to the next fight, and **so do buffs and shields** since the balance notes (`NOTES.md`). Only what a thing gives for one fight does not.
-- **Damage and healing over time go by full health** (the balance notes): Poison 1%, Toxic 2%, Ingrain 20% and 1% a stack.
+- **Damage and healing over time go by full health** (the balance notes, and the guide of 30 December): Poison 1%, Toxic 2%, Burn 3%, Ingrain 15%.
 - **Enemies are at the level of the zone**, 2, 3 or 4 of them, and one is an Ace a level higher.
 - **Sprinkles** sets off a puddle she hatches in, and that is the end of her. If a fight is won while she is still an egg, she goes on with 1 health.
 - **All heroes defend as Shadow**. What they attack with stays their own.
 - Angela makes a Rest heal 30% instead of 20%. Skip Ahead still stops at a Rest on the way. Phaethon has the picture of the Cat Prince.
-- **Treasure**: all rolls of a level in one pool, without the poison and toxic ones. "Nothing" can still come up.
+- **Treasure**: all rolls of a level in one pool, without the poison and toxic ones. Since 30 December a card has two of them, or nothing if the first is nothing (the friend).
 - **Not answered yet**: what a won fight gives. Built meanwhile: 1 EXP for each level of the fight, for the hero, and nothing else (as suggested to the owner).
 
 ## The owner's notes on fishing and the merchant (the same day)
@@ -47,9 +70,9 @@ Both are in the Swamp that is online too.
 - Later the same evening: what a fish does stands right under it, casts are a third slower, and one flows into the next (`NOTES.md`).
 - Mine: a caught fish that is not perfect goes in the haul without a sex. The log and the rods stay, also when the hero is defeated.
 
-## Where it stands (29 December 2026)
-Built: the camp, the armies, the biome screen, zones 1 to 6 with both Rests, all fights, plants, events, treasure, the merchant, fishing, taming, and the end of a run and of a cycle. After zone 6 the beta ends and everything goes home.
-Not built, on purpose: levels 3 and 4, the Temple, and what a hero can put together from what they find.
+## Where it stands (30 December 2026)
+Built: the camp, the armies, the biome screen, zones 1 to 9 with all three Rests, all fights, plants, events, treasure, the merchant, fishing in a run and from the main menu, taming, emblems, champions, and the end of a run and of a cycle. After zone 9 the beta ends and everything goes home.
+Not built: what is in `GAPS.md`. This version is online since the same evening ("Put it live").
 
 **Mine, and not confirmed**: every stat of the swamp creatures (`src/Redux/data/creatures.js`), the numbers under "Only in the Redux" in `src/SquadBattler/rules/tuning.js`, and what a won fight gives.
 
@@ -59,7 +82,9 @@ Not built, on purpose: levels 3 and 4, the Temple, and what a hero can put toget
 - Rules in `src/Redux/rules`, what there is to find and fight in `src/Redux/data`, pages in `src/Redux/ui`. Dev page: `/little-guys/#redux`. Everything is kept in the browser, under `swamp_redux_book_v1` and `swamp_redux_run_v1`.
 - It fights with the Squad Battler's engine and shows it on the Squad Battler's fight screen, and fishes with the Swamp's pages. A change to any of those reaches the beta too, once it is built again.
 - Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for two things: there they still defend as Earth and Air, and here as Shadow, and here they have more Health, and Garou more of everything (`HEROES.md`). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
-- Tests: `node --test src/Redux/tests/*.test.mjs`, a few seconds. `src/Redux/tools/runs.mjs` plays many runs, and `bot.mjs` is who plays them.
+- Tests: `node --test src/Redux/tests/*.test.mjs`, a quarter of a minute. `guide30.test.mjs` has what is new since 30 December. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
+- What the creatures do in a fight is in `src/SquadBattler/rules/simulate.js` too, behind things that no pet has. **A pet must fight as before**: compare thousands of fights beat by beat before and after a change there.
+- Pictures are made by `src/Redux/tools/art.py [name ...]` from `roll20-art.local/redux/originals`.
 - **Before anything goes online**: `node src/Redux/tools/draws.mjs`, 20 seconds. It draws every card, bar, log and effect of many fights without a browser. The tests only know the rules, and never saw a page break.
 - **The long test of the Squad Battler** (`src/SquadBattler/tests/rules.test.mjs`) runs out of memory on a computer with 8 GB when it is cut into many pieces. Keep every test that uses `fights()` or `eachBeat()` in one process, and put the others in two more: about a minute and a half.
   Its tier list test fails, and so do the season in `league.test.mjs` and one in `mvp.test.mjs`. The first two wait for the owner (`docs/squad-battler-prototype/NEXT.md`).

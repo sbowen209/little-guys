@@ -2,7 +2,7 @@
  * @file rules/book.js
  * @description What stays between runs, and where a cycle is. In a cycle every hero you send has one run, in the order you put them in (the owner, 30 December 2026).
  *
- *   book = { made, cycle, stage, out, kept, home, order, armies, biomes, went, supported, heroes, haul, taming, log, scars, rows, past }
+ *   book = { made, cycle, stage, out, kept, home, order, armies, biomes, went, supported, heroes, haul, taming, log, scars, pity, pond, rows, past }
  *     stage     'lobby', then 'armies', 'biomes', 'run', and 'over' when everybody has been
  *     out       heroes who sit this cycle out, because they fell in the last one     went   { hero: 'home', 'lost' or 'saved' }
  *     kept      { hero: pet } for each of those: whoever was their Ace when they fell sits out with them (the owner, 30 December 2026)
@@ -10,6 +10,7 @@
  *     order     all heroes, as they stand at the camp: whoever comes first sets out first
  *     supported { hero: support }, nobody supports twice in a cycle                  heroes { hero: { level, exp } }
  *     haul      everything that came home     log   the fishing log and the rods, see src/Adventure/rules/angler.js
+ *     pity      how long the rarer Explores have stayed away, from run to run and cycle to cycle (PITY in data/finds.js)     pond   the free fishing, see pond.js
  *     rows      the runs of this cycle, and past those of the ones before: { hero, end, haul, exp, zone, wins, isLost }
  */
 import { newLog } from '../../Adventure/rules/angler.js';
@@ -20,7 +21,7 @@ import { newRun } from './run.js';
 
 export const newBook = () => ({
   made: 1, cycle: 1, stage: 'lobby', out: [], kept: {}, home: [], order: READY, armies: null, biomes: {}, went: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
-  haul: {}, taming: {}, log: newLog(), scars: {}, rows: [], past: [],
+  haul: {}, taming: {}, log: newLog(), scars: {}, pity: {}, pond: null, rows: [], past: [],
 });
 
 /** Who goes, and in which order, is only up to you at the camp. */
@@ -59,12 +60,12 @@ export const pardon = (book, id) => (canChoose(book) ? { ...book, kept: Object.f
 export function sendOff(book, roll) {
   const hero = goersOf(book).find((id) => !book.went[id]);
   const helpers = SUPPORT_IDS.filter((id) => !Object.values(book.supported).includes(id));
-  const run = { ...newRun({ hero, level: book.heroes[hero].level, cells: book.armies[hero].cells, ace: book.armies[hero].ace, helpers, taming: book.taming, log: book.log }, roll), scars: book.scars };
+  const run = { ...newRun({ hero, level: book.heroes[hero].level, cells: book.armies[hero].cells, ace: book.armies[hero].ace, helpers, taming: book.taming, log: book.log, pity: book.pity }, roll), scars: book.scars };
   return { book: { ...book, stage: 'run', supported: { ...book.supported, [hero]: run.support } }, run };
 }
 
-/** What is safe whatever becomes of the run: the fishing log and the rods, and how tame anything is. */
-export const during = (book, run) => ({ ...book, log: run.log, taming: run.taming, scars: run.scars ?? {} });
+/** What is safe whatever becomes of the run: the fishing log and the rods, how tame anything is, and how long the rarer Explores have stayed away. */
+export const during = (book, run) => ({ ...book, log: run.log, taming: run.taming, scars: run.scars ?? {}, pity: run.pity ?? book.pity ?? {} });
 
 const add = (into, more) => { const sum = { ...into }; for (const [item, n] of Object.entries(more)) sum[item] = (sum[item] ?? 0) + n; return sum; };
 /** A run that is over goes in the book. EXP is never lost. Returns { book, news: { exp, levels } }. */

@@ -2,6 +2,20 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 30 December 2026, night: the friend's second guide
+
+> I just downloaded a bunch of images and a update doc from my friend. go through it and update the little guys adventure game. try to not make stuff up if you are unclear and instead ask for clarification. also becareful not to change of the the farm battle pets or any of the pets from the squad battler
+
+And while it was being built:
+
+> I have anew sea mine downloaded. also use the whirlpool from fishing instead of the svg. find a nice wayt o have them play together
+
+> keep the height the same but scale the elemntal so its wider. make the beam come from its eyes.
+
+> ideally from a different eye each time if you can
+
+All of it is built. The guide is `GUIDE.md`, what the owner answered and what is mine is in `DECISIONS.md`, and what the guide leaves open is in `GAPS.md`.
+
 ## 30 December 2026, last: Shiva's punch, Renekton, and who goes
 
 > Can we remove the stun on base Shiva's big punch? Let's also change Renekton's passive so he only gains a block if he doesn't currently have any blocks. Also, you can lower his mine damage back from the previous update I had on him. And on the title select, I want to actually make it so that we don't have to send out everyone we want, and we could also change the order of the fights we have there.

@@ -10,6 +10,7 @@ import { TAMES } from '../data/finds.js';
 import { SUPPORTS } from '../data/things.js';
 import { withMate } from '../rules/army.js';
 import { goersOf, orderOf } from '../rules/book.js';
+import FreeFishing from './FreeFishing.jsx';
 import { picture } from './looks.js';
 import { nameOf } from './words.js';
 
@@ -24,8 +25,8 @@ export function Row({ hero, end, haul, exp, zone, wins, isLost }) {
   );
 }
 
-const TABS = { heroes: 'Heroes', loot: 'Everything home', past: 'Past cycles', fish: 'Fishing log', pets: 'Taming' };
-export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onBack }) {
+const TABS = { heroes: 'Heroes', loot: 'Everything home', past: 'Past cycles', pond: 'Go fishing', fish: 'Fishing log', pets: 'Taming' };
+export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onFish, onBack }) {
   const { isNarrow, isLow } = useScreen();
   const isSmall = isNarrow || isLow;
   const [tab, setTab] = useState('heroes');
@@ -67,6 +68,7 @@ export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onSta
         )}
         {tab === 'loot' && <Panel>{haul.length ? <Loot entries={haul} words /> : <p>Nothing yet. What comes home from a run is kept here.</p>}</Panel>}
         {tab === 'past' && <Panel>{book.past.length ? book.past.toReversed().map(({ cycle, rows }) => <section key={cycle} className="rx-past"><h2>Cycle {cycle}</h2><ul className="rx-rows">{rows.map((row) => <Row key={row.hero} {...row} />)}</ul></section>) : <p>The first cycle has not been yet.</p>}</Panel>}
+        {tab === 'pond' && <FreeFishing onFish={onFish} />}
         {tab === 'fish' && <Panel><FishLog log={book.log} haul={book.haul} /></Panel>}
         {tab === 'pets' && <Panel><ul className="rx-taming">{Object.entries(TAMES).map(([id, { name, need }]) => { const n = book.taming[id] ?? 0; return <li key={id}><img src={picture(shownAs({ id }).art)} alt="" /><span><b>{name}</b><i style={{ '--to': `${(n / need) * 100}%`, '--from': `${(n / need) * 100}%` }}><u /></i><small>{n >= need ? 'Tame' : `${n} of ${need}`}</small></span></li>; })}</ul></Panel>}
       </main>

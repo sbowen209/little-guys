@@ -52,17 +52,17 @@ export const TUNING = {
   /* Only in the Redux (src/Redux). Not one of these numbers is confirmed, but for what the friend wrote. */
   /**
    * What hurts or heals every round goes by full health there, not by the level of whoever left it (the friend, 29 December 2026): the
-   * share of full health for `each` stack, and the chance of each stack to go after that (`ends`). Poison, Toxic and Ingrain are the friend's
-   * numbers. Burn, Bleed and Lifebloom are ours: about what they did at level 1, and as much stronger as he made Poison. Ingrain has a `base`
-   * whatever the stacks, and loses one a round.
+   * share of full health for `each` stack, and the chance of each stack to go after that (`ends`). Poison, Toxic, Burn and Ingrain are the friend's
+   * numbers (30 December 2026). Bleed and Lifebloom are ours: about what they did at level 1, and as much stronger as he made Poison. Ingrain has a
+   * `base` whatever the stacks, and loses one a round.
    */
   SWAMP: {
     poison: { each: 0.01, ends: 0.25 },
     toxic: { each: 0.02, ends: 0.33 },
-    burn: { each: 0.03, ends: 1 / 3 },
+    burn: { each: 0.03, ends: 0.5 },
     bleed: { each: 0.01 },
     lifebloom: { each: 0.02, ends: 0.25 },
-    ingrain: { base: 0.2, each: 0.01 },
+    ingrain: { base: 0.15, each: 0 },
   },
   /** What each stack of Weaken Spores takes off Attack, both defences and Special charge (the friend). */
   SPORES: 0.02,
@@ -70,9 +70,20 @@ export const TUNING = {
   THORNED: 0.25,
   SICKENED: 0.1,
   ARROWED: 0.15,
-  FORGED: 0.1,
+  FORGED: 0.2,
   /** What a Spear adds to damage (the friend). */
   SPEARED: 0.1,
+  /** The better Spear and Poison Arrow from level 2 on, and what a Blackthorn takes off every stat (the friend, 30 December 2026). */
+  SPEARED_WELL: 0.2,
+  ARROWED_WELL: 0.25,
+  PRICKED: 0.1,
+  /** How much more health a champion has, and what a Viralphage does for its host: more health, more damage, and the share of the health it misses that is back when one moves in (the friend). */
+  CHAMPION_HEALTH: 1.3,
+  PHAGE_HEALTH: 0.25,
+  PHAGE_DAMAGE: 0.1,
+  PHAGE_MENDS: 0.5,
+  /** What it loses of the health it has left when there is nobody to move into (the friend). */
+  PHAGE_STARVES: 0.5,
   /** What moving into a puddle does. */
   PUDDLE: 45,
 

@@ -22,6 +22,30 @@ export const REACH = { wide: 118, tall: 112 };
 export const ARMS = 100;
 const CLOSE = 46;
 
+/** How tall a pet of size 1 is drawn, if there is room for it, and how wide its picture can be before it is drawn smaller (.sq-unit__art in fight.css). */
+export const HEIGHT = 158;
+const WIDEST = 236;
+/** How far off the ground Marinska is in the backline. Keep in step with .is-high in guys.css. */
+const HIGH = 40;
+/** How much taller than its place somebody who `towers` over everyone may be: "scaled way up as he is massive" (the friend). Whoever stands behind it is behind it. */
+const TOWERS = 1.5;
+/** Never so tall that its head is behind the bars of whoever stands above it. `high` while it is up in the air. */
+export const heightOf = (def, { tallest, scale }, high = false) => Math.min(HEIGHT * (def.size ?? 1), (tallest / scale + (def.sink ?? 0) - (high ? HIGH : 0)) * (def.towers ? TOWERS : 1));
+/** The feet of a unit are this far below its middle. */
+const FEET = 50;
+/**
+ * Where the eyes of a unit are, in arena units, for whatever it shoots out of them. `eyes` on its card has each as shares of its picture, from the left and
+ * from the top. Without any it is the middle of the unit.
+ */
+export const eyesOf = (arena, unit) => {
+  const def = shownAs(unit);
+  const { x, y, scale, tallest } = arena.unit(unit);
+  if (!def.eyes) return [{ x, y: y - 34 }];
+  const tall = Math.min(heightOf(def, { tallest, scale }), WIDEST) * scale;
+  const turned = (def.faces === 'right') !== (unit.side === 0) ? -1 : 1;
+  return def.eyes.map(([across, down]) => ({ x: x + (across - 0.5) * tall * (def.wide ?? 1) * turned, y: y + FEET * scale - (1 - down) * tall }));
+};
+
 /** What a unit looks like right now, for a Sprite: its card, or the form a status has turned it into (`forms` in data/cards.js). */
 const FORMS = new Map();
 export const shownAs = ({ id, status = {} }) => {
@@ -34,9 +58,9 @@ export const shownAs = ({ id, status = {} }) => {
 };
 
 /** What a unit does in a beat that is about itself, by the name of the beat. */
-const OWN = { Minefield: 'stomp', 'More mines': 'cast', 'Sea Mine': 'idle', 'Carried by the tide': 'idle', Descends: 'descend', 'Takes to the air': 'soar', 'Ram Force': 'levitate', 'Comes down': 'touchdown', 'Thrown aside': 'idle', Collision: 'idle', 'Back to her place': 'homecoming', 'Head Maid': 'tidy', Sorrow: 'beckon', 'Sorrow lets go': 'idle', 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', 'Sips the swamp': 'sip', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
+const OWN = { Juggernaut: 'rise', 'Breathes it all in': 'howl', 'Snot Glob': 'idle', 'Toxic Boils': 'idle', 'Toxic Clusters': 'howl', 'Entropy Unleashed': 'howl', 'Springs out': 'pounce', 'Found out': 'dizzy', Minefield: 'stomp', 'More mines': 'cast', 'Sea Mine': 'idle', 'Carried by the tide': 'idle', Descends: 'descend', 'Takes to the air': 'soar', 'Ram Force': 'levitate', 'Comes down': 'touchdown', 'Thrown aside': 'idle', Collision: 'idle', 'Back to her place': 'homecoming', 'Head Maid': 'tidy', Sorrow: 'beckon', 'Sorrow lets go': 'idle', 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', 'Sips the swamp': 'sip', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
 /** And what is done to it, by the word on its hit. */
-const DONE = { banished: 'sink', dragged: 'sink', sunk: 'sink', surfaced: 'surface', seized: 'seized', released: 'released', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
+const DONE = { emerged: 'surface', banished: 'sink', dragged: 'sink', sunk: 'sink', surfaced: 'surface', seized: 'seized', released: 'released', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
 /** The cell a pose carries a unit to, or null when it stays where it is. */
 const grabbedBy = (beat, byUid) => { const [held, thrower] = [byUid.get(beat.thrown ?? beat.hits[0]?.uid), byUid.get(beat.actor)]; return held && held.side !== thrower.side ? held.cell : null; };
 export const towardsOf = (pose, beat, byUid) => (pose === 'whirl' ? 5 : THROWING.includes(pose) ? grabbedBy(beat, byUid) : GOING.includes(pose) ? byUid.get(beat.target)?.cell ?? beat.cells[0] : null);

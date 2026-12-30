@@ -104,6 +104,14 @@ const anyOf = (keys) => {
 export const moveEffects = (move, might = 1) => {
   const out = [];
   const n = (amount) => flat({ might }, amount);
+  if (move.slurps) out.push(`First breathes in every ${STATUSES[move.slurps.kind].label} puddle on the enemy grid: ${move.slurps.power} more power for each, and 1 ${STATUSES[move.slurps.kind].label} for everyone it hits`);
+  if (move.beams) out.push(`${move.beams} beams, one after the other, each on a random cell of the enemy grid, and it can be the same one again`);
+  if (move.hastens) out.push('Then an Entropy Elemental on its side takes a turn at once, on top of its own');
+  if (move.flings) out.push('Puts a Toxic Cluster in every free cell next to it, and then throws all of them on its side at one random enemy, who takes the damage and the Toxic of each', 'With none to throw it loses its turn');
+  if (move.commands) out.push(`A random beast on its side attacks ${move.commands} times at once. It gains charge for it, but does not use its special. Without a beast it only attacks`);
+  if (move.incubates) out.push(`Moves into somebody on its side who has no Viralphage yet and is no elemental. That one gets ${percent(TUNING.PHAGE_HEALTH)} more health and ${percent(TUNING.PHAGE_MENDS)} of what it misses back, does ${percent(TUNING.PHAGE_DAMAGE)} more damage, and takes a turn at once`, `With nobody to move into it loses ${percent(TUNING.PHAGE_STARVES)} of the health it has left`);
+  if (move.hides) out.push('Fills its side with chests of 1 health, and is one of them. Whoever hits the right one does no damage, but all the others are gone', 'If it strikes first, it does triple damage');
+  if (move.volleys) out.push(`A basic attack at ${move.volleys} random enemies at once`);
   if (move.shields) out.push(`An ally gets a shield of ${n(move.shields[0])} to ${n(move.shields[1])} and ${move.buffs} different random buffs: ${anyOf(RANDOM_BUFFS)}`);
   if (move.powers) out.push(`An enemy is hit and gains ${move.debuffs} different random debuffs: ${anyOf(RANDOM_DEBUFFS)}`);
   if (move.storm?.blood) {
@@ -188,6 +196,12 @@ const plainPower = (move) => (move.attack === 'wild' ? (move.powers ? `${move.po
 
 export const shapeText = (move) => {
   if (move.attack === 'wild') return 'One pet, never itself';
+  if (move.beams) return 'Random cells of the enemy grid';
+  if (move.flings) return 'One random enemy';
+  if (move.commands) return 'A random beast on its side';
+  if (move.incubates) return 'A random ally';
+  if (move.hides) return 'Every free cell of its own grid';
+  if (move.volleys) return `${move.volleys} random enemies`;
   if (move.summon) return 'A free cell of its own grid';
   if (move.road) return 'The sand between the two squads';
   if (move.shapes) return 'The target\'s row, then its column';
@@ -225,8 +239,8 @@ export const exposure = (cell, named) => {
 
 /** The most pressing status first. */
 export const STATUS_ORDER = [
-  'stun', 'bribed', 'petrify', 'frozen', 'taunt', 'sticky', 'honeycoat', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'thorned', 'sickened', 'arrowed', 'burn', 'toxic', 'poison', 'bleed', 'spores', 'quills', 'rend', 'torn', 'marked', 'sliced', 'damp', 'disadvantage', 'counter',
-  'risen', 'aloft', 'warded', 'pure', 'cured', 'concealed', 'forged', 'speared', 'sipped', 'ingrain', 'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
+  'stun', 'bribed', 'petrify', 'frozen', 'taunt', 'sticky', 'honeycoat', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'thorned', 'sickened', 'arrowed_well', 'arrowed', 'pricked', 'burn', 'toxic', 'poison', 'bleed', 'spores', 'quills', 'rend', 'torn', 'marked', 'sliced', 'damp', 'disadvantage', 'counter',
+  'risen', 'aloft', 'masked', 'warded', 'pure', 'cured', 'concealed', 'forged', 'speared_well', 'speared', 'sipped', 'ingrain', 'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
 ];
 
 /** A name for a small space: one too long for it goes by its last word. The two hellhounds do not look alike. */
@@ -246,6 +260,7 @@ export const EVENT_WORDS = {
   got_up: 'Gets up',
   ruthless: 'Ruthless', lights_out: 'Lights out', barbed: 'Barbs', too_cute: 'Too cute',
   sidestepped: 'Too quick', shattered: 'Stone breaks',
+  emerged: 'Comes out', infested: 'Infested', unmasked: 'Found out!', commanded: 'Go!', took_root: 'Takes root',
   braced: 'Impenetrable', softened: 'Protected', returned: 'Sent back', sprung: 'Trap!',
 };
 

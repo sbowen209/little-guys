@@ -68,6 +68,14 @@
  *             its kind, and it is gone. A `small` one does nothing, but for whoever it was made `for` (onPuddle in passives.js)
  *   volley    no fight: everyone in teamB does its thing once (`barrage` on its card, or a basic attack), and that is all
  *   GUESTS    units of its own
+ *   emblems   [of the first side, of the second]: { dealt, eases, brands }. `dealt` multiplies all the damage of that side, `eases` is the share of
+ *             { poison, toxic } it still takes, and `brands` is what the basic attacks of its captain add
+ *   champion  on a slot: { type, brands }. It attacks and defends as that type, has CHAMPION_HEALTH more, and its basic attacks add its brands
+ *             ({ status, amount }, or with `own` for itself)
+ *   phage     on a slot: the id of a Viralphage that is inside that unit as the fight starts. `host` on the card of a Viralphage says what that one gets.
+ *             The phage is `away` in its host, has no cell and counts as standing. When the host falls it comes out, in the same cell
+ * What its creatures can do (src/Redux/data/creatures.js), on a special: `slurps` puddles for power, `beams` on random cells, `flings` whatever it has
+ * lying around, `commands` a beast, `incubates` in somebody, `hides` among decoys, `volleys` a basic attack at several, and `hastens` an ally to a turn.
  * Someone can be dragged under (`drags` on a special). The two are `away` until the end of the next round, and what hurts or heals
  * them every round still does. If the ones who drag are all that is left of a side, they are gone, and whoever they took with them.
  *
@@ -123,29 +131,31 @@ const COMPASS = 2.4;
 const TOXINS = ['poison', 'toxic'];
 const immune = (unit, status) => isImmune(unit, status) || Boolean((unit.status.pure && isDebuff(status)) || ((unit.status.cured || unit.status.warded) && TOXINS.includes(status)));
 /** What a unit has of its Attack, both defences and its Special charge, after everything that lowers or raises them all. */
-const vigour = ({ status: { spores, thorned, sickened, arrowed, forged } }) => (spores ? Math.max(0.1, 1 - spores.amount * T.SPORES) : 1) * (thorned ? 1 - T.THORNED : 1) * (sickened ? 1 - T.SICKENED : 1) * (arrowed ? 1 - T.ARROWED : 1) * (forged ? 1 + T.FORGED : 1);
+const vigour = ({ status: { spores, thorned, sickened, arrowed, arrowed_well, pricked, forged } }) => (spores ? Math.max(0.1, 1 - spores.amount * T.SPORES) : 1) * (thorned ? 1 - T.THORNED : 1) * (sickened ? 1 - T.SICKENED : 1) * (arrowed ? 1 - T.ARROWED : 1) * (arrowed_well ? 1 - T.ARROWED_WELL : 1) * (pricked ? 1 - T.PRICKED : 1) * (forged ? 1 + T.FORGED : 1);
 
-const createUnit = ({ id, cell, level, ace = false, owner = null, home = null, carry = null, gifts = null, captain = false }, side) => {
+const createUnit = ({ id, cell, level, ace = false, owner = null, home = null, carry = null, gifts = null, captain = false, champion = null, phage = null }, side) => {
   const def = unitDef(id);
   if (!def) throw new Error(`Unknown unit "${id}"`);
   const stats = statsAt(def, level ?? def.level, ace);
+  const firstHp = champion ? stats.hp : null;
+  if (champion) stats.hp = Math.round(stats.hp * T.CHAMPION_HEALTH);
   return {
     uid: `${side === 0 ? 'a' : 'b'}${cell}`,
     id, side, cell, ace, home, def_: def, decoy: Boolean(def.decoy), minion: Boolean(def.minion),
     level: level ?? def.level, owner,
     name: def.name, passives: def.passives, traits: def.traits ?? def.passives,
-    attackType: def.attackType, defenceType: def.defenceType, kind: def.kind,
+    attackType: champion?.type ?? def.attackType, defenceType: champion?.type ?? def.defenceType, kind: def.kind,
     ...stats, maxHp: stats.hp,
     charge: def.decoy ? 0 : T.CHARGE_START, shield: 0, shieldFrom: null,
     /** `hurt` is how many times it was damaged this round. `away` says who sent it off, and what happens when it is back. */
     alive: true, acted: false, hurt: 0, away: null, fading: false, egg: false, fell: false,
     status: Object.fromEntries(Object.entries({ ...carry?.status, ...gifts }).map(([key, on]) => [key, typeof on === 'number' ? { amount: on, power: 1 } : { ...on }])), memo: { ...carry?.memo },
-    ...(carry && { carry }), ...(captain && { captain }),
+    ...(carry && { carry }), ...(captain && { captain }), ...(champion && { champion, firstHp, brands: champion.brands }), ...(phage && { rider: phage }),
     stats: { damage: 0, healing: 0, shielding: 0, taken: 0, blocked: 0, kos: 0, actions: 0, fellIn: 0 },
   };
 };
 
-export function simulate({ teamA, teamB, seed = 1, record = true, treats = true, puddles: poured = [], volley = false, swamp = false }) {
+export function simulate({ teamA, teamB, seed = 1, record = true, treats = true, puddles: poured = [], volley = false, swamp = false, emblems = null }) {
   const rng = createRng(seed);
   const teams = [teamA.map((s) => createUnit(s, 0)), teamB.map((s) => createUnit(s, 1))];
   const units = [...teams[0], ...teams[1]];
@@ -181,6 +191,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /** Whoever is about to be carried off, once its turn is over: { by, foe }. */
   const grabs = [];
   const captain = units.find((u) => u.captain) ?? null;
+  if (captain && emblems?.[captain.side]?.brands) captain.brands = [...(captain.brands ?? []), ...emblems[captain.side].brands];
+  /** Turns that come right after the one that is being taken: { unit, counts }. One that does not count leaves its unit its own turn of this round. */
+  const encores = [];
+  /** Whoever is inside of somebody has no cell, like whoever is carried around. */
+  const cellless = (u) => Boolean(u.away?.held || u.away?.host);
+  const hasTamers = units.some((u) => valueOf(u, 'rouses'));
+  /** How much more a beast does with tamers on its side. */
+  const packOf = (unit) => (hasTamers && !unit.def_.human ? standing(unit.side).reduce((n, ally) => n + (valueOf(ally, 'rouses') ?? 0), 1) : 1);
   if (!volley) for (const unit of units) if (valueOf(unit, 'enters')) unit.entering = true;
 
   /** The roads there are right now. */
@@ -196,10 +214,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /** Whose work this is: what a minion does counts for whoever summoned it. */
   const creditOf = (unit) => unit.owner ?? unit;
   const occupied = (side) => new Set(present(side).map((u) => u.cell));
-  const freeCells = (side, among = CELLS) => { const taken = new Set(teams[side].filter((u) => (u.alive || u.fading) && !u.away?.held).map((u) => u.cell)); return among.filter((cell) => !taken.has(cell)); };
+  const freeCells = (side, among = CELLS) => { const taken = new Set(teams[side].filter((u) => (u.alive || u.fading) && !cellless(u)).map((u) => u.cell)); return among.filter((cell) => !taken.has(cell)); };
   /** Does this squad still have a pet with health, in Perdition or not? And one with only a last turn left? */
   const leaderless = (side) => captain?.side === side && captain.fell && !captain.egg;
-  const firm = (side) => !leaderless(side) && teams[side].some((u) => u.alive && !u.fading && isPet(u) && !u.away?.held);
+  const firm = (side) => !leaderless(side) && teams[side].some((u) => u.alive && !u.fading && isPet(u) && !u.away?.held && !u.away?.host?.away?.held);
   const lingers = (side) => !leaderless(side) && teams[side].some((u) => u.fading && isPet(u));
   const over = () => { const up = [firm(0), firm(1)]; return (!up[0] && !up[1]) || [0, 1].some((side) => !up[side] && !lingers(side)); };
   /** Is anyone of this unit's squad on the way back? */
@@ -232,11 +250,15 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (special.summon) return freeCells(unit.side).length > 0;
     if (special.airborne && !isAloft(unit)) return false;
     if (special.gap) return freeCells(1 - unit.side).length > 0;
+    if (special.commands) return beastsOf(unit).length > 0;
     if (special.aim === 'owner') return here(unit.owner);
     if (special.aim === 'mate' && pets(unit.side).length < 2) return !awaited(unit);
     if (special.lane) return lanesOf(unit).some(({ foes }) => foes.length);
     return true;
   };
+
+  /** Whoever a tamer can command right now. A beast is anybody who is not human. */
+  const beastsOf = (unit) => standing(unit.side).filter((ally) => ally !== unit && !ally.def_.human && !ally.status.stun && !ally.status.petrify);
 
   /* ── RECORDING ─────────────────────────────────────────────────── */
 
@@ -257,7 +279,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     const odds = oddsOf(u);
     return {
       uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, ...(swamp && { swamp }), ...(u.decoy && { decoy: true }), ...(u.minion && { minion: true }),
-      ...(u.away ? { away: u.away.held ? 'held' : u.away.mire ? 'mire' : true } : u.entering && { entering: true }), ...(u.out && { out: u.out }), ...(u.away?.held && { held: { by: u.away.by.uid, side: u.away.by.side, cell: u.away.by.cell, out: u.away.by.out ?? 0, hand: u.away.hand } }), ...(u.fading && { fading: true }), ...(u.egg && { egg: true }),
+      ...(u.phage && { phage: u.phage.id }), ...(u.champion && { champion: u.champion.type }), ...(u.away ? { away: u.away.held ? 'held' : u.away.host ? 'host' : u.away.mire ? 'mire' : true } : u.entering && { entering: true }), ...(u.out && { out: u.out }), ...(u.away?.held && { held: { by: u.away.by.uid, side: u.away.by.side, cell: u.away.by.cell, out: u.away.by.out ?? 0, hand: u.away.hand } }), ...(u.fading && { fading: true }), ...(u.egg && { egg: true }),
       // What raises its full health leaves this, which says its level.
       ...(u.firstHp && { firstHp: u.firstHp }),
       hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge,
@@ -321,6 +343,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /** Coats of honey that this attack licked off: { eater, giver, cell }. */
   const licked = [];
   const neverEnds = (unit) => !unit.decoy && [...units, unit].some((u) => (u === unit || u.alive || u.fading) && valueOf(u, 'neverEnds'));
+  /** How many last turns it gets: one while the fight never ends, and those of its own (`lastStand` in passives.js). */
+  const lastTurnsOf = (unit) => Number(neverEnds(unit)) + (valueOf(unit, 'lastStand') ?? 0);
 
   /** The end of a unit, and what its passives make of that comes in settleFallen. */
   const knockOut = (unit, killer) => {
@@ -330,6 +354,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     unit.stats.fellIn = round;
     unit.fell = true;
     note(unit, { ko: true });
+    if (unit.phage) {
+      // Whatever lived in it comes out, and stands where it stood.
+      Object.assign(unit.phage, { away: null, cell: unit.cell });
+      note(unit.phage, { statuses: ['emerged'] });
+      unit.phage = null;
+    }
     fallen.push({ unit, had, killer });
   };
 
@@ -367,11 +397,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       if (source && source.side !== unit.side && isPet(unit)) creditOf(source).stats.kos += 1;
       // Fainting to an ally's poison leaves nobody to blame, so nothing hits back at the squad.
       const killer = source && source.side !== unit.side ? source : null;
-      if (neverEnds(unit)) {
+      const again = lastTurnsOf(unit);
+      if (again) {
         // It keeps what is on it, good and bad: its last turn is like any other.
         Object.assign(unit, { alive: false, fading: true, shield: 0 });
         note(unit, { statuses: ['last_stand'] });
-        leaving.push({ unit, killer });
+        leaving.push({ unit, killer, again, name: neverEnds(unit) ? 'Fight Never Ends' : 'Juggernaut' });
       } else knockOut(unit, killer);
       // Once a squad has nobody at all the fight is decided, whoever else falls to the same blow.
       const decided = emptied !== null && !firm(emptied) && !lingers(emptied);
@@ -406,6 +437,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   let force = 0;
   const strike = (attacker, target, { type, power, using, basic = false, echo = false, credit = attacker, ...move }) => {
     if (volley && target.status.warded) { note(target, { statuses: ['immune'] }); return null; }
+    // It was not a chest. That costs whoever found out the blow.
+    if (target.status.masked && attacker.side !== target.side) { delete target.status.masked; note(target, { statuses: ['unmasked'] }); fire(target, 'onUnmasked', { battle }); return null; }
     const agile = valueOf(target, 'dodge') ?? 0;
     if (!echo && !target.status.petrify && rng.float() < (typeof agile === 'function' ? agile({ self: target, move, basic }) : agile)) {
       note(target, { statuses: ['dodged'] });
@@ -415,13 +448,13 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     // What a passive does to an enemy as the blow falls can change the blow.
     const { shred } = echo ? {} : gather(attacker, 'onSwing', { target, basic, battle });
     const kind = move.kind ?? attacker.kind;
-    const effect = typeMultiplier(type, target.defenceType, kind);
+    const effect = typeMultiplier(attacker.champion?.type ?? type, target.defenceType, kind);
     // A physical attack meets physical defence, an affinity attack affinity defence.
     const guard = (kind === 'physical' ? target.physDef : target.affDef) * vigour(target) - (target.status.damp?.amount ?? 0) * T.DAMP_DEFENCE;
     const defence = Math.max(T.DEFENCE_FLOOR, guard) * (target.status.rend ? T.REND_DEFENCE : 1);
     const attack = (using === 'defence' ? attacker.physDef : attacker.atk) * vigour(attacker);
     const rolled = roll(rng, T.DAMAGE_ROLL.SIDES, echo ? 0 : edgeOf(attacker, target));
-    const base = power * (attack / defence) * effect * damageShare(rolled.kept) * stagnation.hits;
+    const base = power * (attack / defence) * effect * damageShare(rolled.kept) * stagnation.hits * (emblems?.[attacker.side]?.dealt ?? 1) * (attacker.phage ? 1 + T.PHAGE_DAMAGE : 1) * packOf(attacker);
     if (echo) {
       note(target, { effect });
       const amount = Math.max(1, Math.round(base));
@@ -430,7 +463,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     }
     const { status: on } = target;
     const open = 1 + (on.distracted?.amount ?? 0) * T.DISTRACTED_BONUS + (on.stun ? T.STUN_BONUS : 0) + (on.marked ? T.MARKED : 0);
-    const cursed = (attacker.status.curse ? T.CURSE_DAMAGE : 1) * (attacker.status.cackled ? T.CACKLED_DAMAGE : 1) * (1 - (attacker.status.sticky?.amount ?? 0) * T.STICKY) * (attacker.status.speared ? 1 + T.SPEARED : 1);
+    const cursed = (attacker.status.curse ? T.CURSE_DAMAGE : 1) * (attacker.status.cackled ? T.CACKLED_DAMAGE : 1) * (1 - (attacker.status.sticky?.amount ?? 0) * T.STICKY) * (attacker.status.speared ? 1 + T.SPEARED : 1) * (attacker.status.speared_well ? 1 + T.SPEARED_WELL : 1);
     const mood = basic ? (1 + (attacker.status.strength ? T.STRENGTH : 0)) * (1 - (attacker.status.weaken ? T.WEAKEN : 0)) : 1;
     /** A tantrum raises what is dealt and what is taken alike. */
     const fury = [attacker, target].reduce((n, u) => n * (u.status.tantrum ? 1 + T.TANTRUM : 1), 1);
@@ -609,11 +642,15 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   };
   /** The most hurt teammate and the Healer itself. On its own it is healed once, not twice. */
   const payHearts = (unit) => {
-    if (!unit.alive || (unit.status.heart?.amount ?? 0) < T.HEART_COUNTERS || nobodyHurt(unit.side)) return;
+    /** Whoever `tends` somebody looks after that one, hurt or not. What it has no need for is a shield. */
+    const tended = unit.alive && valueOf(unit, 'tends') ? standing(unit.side).find((ally) => ally.id === valueOf(unit, 'tends')) : null;
+    if (!unit.alive || (unit.status.heart?.amount ?? 0) < T.HEART_COUNTERS || (!tended && nobodyHurt(unit.side))) return;
     const others = curable(unit.side).filter((ally) => ally !== unit);
-    const patient = others.length ? best(others, (ally) => -share(ally)) : unit;
+    const patient = tended ?? (others.length ? best(others, (ally) => -share(ally)) : unit);
     delete unit.status.heart;
+    const spare = tended ? flat(unit, unit.def_.hearts) - (tended.maxHp - tended.hp) : 0;
     for (const ally of new Set([patient, unit])) heal(ally, flat(unit, unit.def_.hearts), unit);
+    if (spare > 0) shield(tended, spare, unit);
     beat('hearts', { actor: unit.uid, name: 'Heal Charges', target: patient.uid, cells: [...new Set([patient.cell, unit.cell])], cellSide: unit.side });
     settleFallen();
     if (unit.alive && !over()) fire(unit, 'onHearts', { patient, battle });
@@ -711,6 +748,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     /** Puddles in this many free cells of a side that have none yet: { kind, count, small, harm, stacks }. Shown as a beat of its own. */
     pour,
     wasDry: (side) => dry[side],
+    round: () => round,
+    /** Takes everything of this kind off a side, as if it had fallen apart. */
+    vanish: (side, id) => { for (const one of teams[side]) if (one.alive && one.id === id) { Object.assign(one, { alive: false, hp: 0, status: {} }); one.stats.fellIn = round; note(one, { ko: true }); } },
     /** Lays this many sea mines in free cells of the other grid. */
     sow: (unit, count, name) => sow(unit, count, name),
     /** Heals whoever drinks for this much. What it has no need for goes to its most hurt ally, if it `spills`. */
@@ -766,16 +806,17 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       if (isPet(unit)) for (const other of units) if (here(other) && !over()) fire(other, 'onAnyKO', { fallen: unit, battle });
     }
     // Nobody waits in Perdition while there is nobody else of its squad on the board.
-    for (const side of [0, 1]) if (!pets(side).length && !over()) for (const unit of teams[side]) if (unit.away && !unit.away.held) comeBack(unit);
+    for (const side of [0, 1]) if (!pets(side).length && !over()) for (const unit of teams[side]) if (unit.away && !cellless(unit)) comeBack(unit);
     while (later.length && !over()) later.shift()();
   }
 
   /* ── PUDDLES, AND WHO IS UNDER THEM ────────────────────────────── */
 
-  function pour(unit, name, side, { kind, count = 1, small = false, harm = T.PUDDLE, stacks = [1, 2, 3] }) {
-    const cells = draw(freeCells(side).filter((cell) => !puddles.some((one) => one.side === side && one.cell === cell)), count);
+  function pour(unit, name, side, { kind, count = 1, small = false, harm = T.PUDDLE, stacks = [1, 2, 3], cells: only = null, from = null }) {
+    const dryCells = freeCells(side).filter((cell) => !puddles.some((one) => one.side === side && one.cell === cell));
+    const cells = only ? only.filter((cell) => dryCells.includes(cell)) : draw(dryCells, count);
     if (!cells.length) return;
-    battle.effect(unit, name, () => { for (const cell of cells) puddles.push({ side, cell, kind, ...(small ? { small, for: unit.id } : { harm: flat(unit, harm), stacks }) }); }, cells, side, { always: true });
+    battle.effect(unit, name, () => { for (const cell of cells) puddles.push({ side, cell, kind, ...(small ? { small, for: unit.id } : { harm: flat(unit, harm), stacks }) }); }, cells, side, { always: true, from });
   }
 
   /** Up in the air where it stands, so nothing that lies on the ground gets to it. */
@@ -785,6 +826,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
 
   /** Whoever moves into a puddle uses it up. */
   function wade(unit) {
+    // Its roots stay where they were (Corpse Plant).
+    if (unit.memo.rooted && unit.memo.rooted !== unit.cell) { delete unit.memo.rooted; delete unit.status.ingrain; }
     if (floats(unit)) return;
     const mine = mines.find(({ side, cell }) => side === unit.side && cell === unit.cell);
     // It goes off once everyone has seen who came by.
@@ -922,11 +965,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   function sinkAlone() {
     if (over()) return;
     for (const side of [0, 1]) {
-      const left = teams[side].filter((u) => u.alive && isPet(u) && !u.away?.held);
+      const left = teams[side].filter((u) => u.alive && isPet(u) && !cellless(u));
       if (!left.length || !left.every((u) => u.away?.prey)) continue;
       const lost = left.map((u) => u.away.prey);
       emptied = lost.some((u) => u.captain) ? 1 - side : side;
-      for (const one of [...left, ...lost]) {
+      for (const one of [...left, ...lost].flatMap((u) => (u.phage ? [u, u.phage] : [u]))) {
         Object.assign(one, { away: null, alive: false, hp: 0, shield: 0, status: {}, fell: true });
         one.stats.fellIn = round;
         note(one, { statuses: ['sunk'] });
@@ -954,12 +997,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /** Everyone knocked out while the fight never ends gets up for one last turn, and goes down for good after it. */
   const lastTurns = () => {
     while (leaving.length && !over()) {
-      const { unit, killer } = leaving.shift();
+      const { unit, killer, again, name } = leaving.shift();
       const place = { actor: unit.uid, cells: [unit.cell], cellSide: unit.side };
       unit.alive = true;
-      beat('effect', { ...place, name: 'Fight Never Ends', rises: true });
-      act(unit);
-      if (over()) return;
+      beat('effect', { ...place, name, rises: true });
+      for (let i = 0; i < again; i += 1) { act(unit); if (over()) return; }
       knockOut(unit, killer);
       beat('effect', { ...place, cells: [unit.cell], name: 'Down for good' });
       settleFallen();
@@ -1046,13 +1088,18 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     // A shape that is fixed on the board lands on whoever stands in it.
     const there = SHAPES[move.shape].fixed ? shapeCells(move.shape) : CELLS;
     const legal = present(1 - unit.side).filter((foe) => there.includes(foe.cell) && canReach(move.attack, foe.cell, taken));
-    const score = PICKS[move.pick];
+    // With somebody hidden among decoys nobody knows which one to look for.
+    const score = legal.some((foe) => foe.status.masked) ? null : PICKS[move.pick];
     const single = move.shape === 'single';
     if (!score) return oddsAmong(legal, LEANS[move.lean], single);
     const scores = legal.map((foe) => score(foe, move, taken, unit));
     return oddsAmong(legal.filter((_, i) => scores[i] === Math.max(...scores)), LEANS[move.lean], single);
   };
   const pickEnemy = (unit, move) => {
+    const foes = standing(1 - unit.side);
+    // What is inside of it only goes for the weakest, whoever is in the way.
+    if (move.basic && unit.phage?.def_.host.hunts && foes.length) return foes.some((foe) => foe.status.masked) ? rng.pick(present(1 - unit.side)) : best(foes, (foe) => -foe.hp);
+    if (move.pick === 'anyone' && foes.some((foe) => foe.status.masked)) return rng.pick(present(1 - unit.side));
     // Anyone at all, and no Tank changes that.
     if (move.pick === 'anyone' && standing(1 - unit.side).length) return rng.pick(standing(1 - unit.side));
     return drawBy(prospects(unit, move));
@@ -1440,9 +1487,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
    * With a `gap` it lands on a free cell of the enemy grid and hits whoever stands round it, so it has no target. Whoever rams is back home
    * after that, unless it `stays` for more. `nth` says which one of several that is.
    */
-  const attack = (unit, move, special, { onto = null, again = false, astray = false, feel = null, poise = null, thrown = null, stays = false, nth = 0 } = {}) => {
+  const attack = (unit, move, special, { onto = null, again = false, astray = false, feel = null, poise = null, thrown = null, stays = false, nth = 0, among = null } = {}) => {
     const foeSide = 1 - unit.side;
     const basic = !special;
+    /** A special that is a basic attack at several enemies at once counts as one for all that comes with the blow. */
+    const plain = basic || Boolean(move.volleys);
+    /** Whoever already took a share of what hit somebody next to them. */
+    const splashed = new Set();
+    let slurped = 0;
     const aims = { move, special, actor: unit.uid, cellSide: foeSide, ...(astray && { astray }), ...(feel && { feel }), ...(thrown && { thrown: thrown.unit.uid }), ...(nth && { nth }), ...(unit.out && { sprang: unit.out }) };
     let target = null;
     /** What a draining special takes from everyone: one plain roll of its Special charge die. */
@@ -1460,13 +1512,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       if (over() || !unit.alive || (!gap && !present(foeSide).length)) break;
       // With `shapes` every strike covers another shape round the same cell, whoever is left there.
       const retarget = !target || move.retarget || (!target.alive && !move.shapes);
-      if (retarget && !gap) target = onto?.alive ? onto : pickEnemy(unit, move);
+      if (retarget && !gap) target = among ? among.find((foe) => foe.alive) : onto?.alive ? onto : pickEnemy(unit, move);
+      if (among && !target) break;
       const path = move.leap && leapFrom(target, move.leap);
-      const cells = path ? [...new Set(path.map(({ foe }) => foe.cell))] : thrown ? thrown.cells : shapeCells(move.shapes?.[swing] ?? move.shape, gap ?? target.cell, { occupied: occupied(foeSide), rng });
+      const cells = path ? [...new Set(path.map(({ foe }) => foe.cell))] : thrown ? thrown.cells : among ? among.filter((foe) => foe.alive).map((foe) => foe.cell) : shapeCells(move.shapes?.[swing] ?? move.shape, gap ?? target.cell, { occupied: occupied(foeSide), rng });
       const there = cells.map((cell) => at(foeSide, cell)).filter(Boolean);
       /** With `split` the damage is shared out evenly, and grows by that much for everyone past the first. */
       const even = move.split === undefined ? null : (1 + move.split * (there.length - 1)) / there.length;
-      const struck = path ?? there.map((foe) => ({ foe, share: even ?? (foe === target ? 1 : move.spill ?? 1) }));
+      const struck = path ?? there.map((foe) => ({ foe, share: even ?? (foe === target || among ? 1 : move.spill ?? 1) }));
       if (!struck.length && !gap) continue;
       const shot = { ...aims, target: target?.uid ?? null, cells, swing };
       /** With `swell` it does that much more to everyone for each one past the first. */
@@ -1477,6 +1530,13 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       if (swing === 0) {
         poise?.();
         if (move.gathers) extra = gatherUp(unit, move.gathers);
+        if (move.slurps) {
+          const pools = puddles.filter(({ side, kind, small }) => side === foeSide && kind === move.slurps.kind && !small);
+          puddles = puddles.filter((one) => !pools.includes(one));
+          slurped = pools.length;
+          extra += slurped * move.slurps.power;
+          if (slurped) battle.effect(unit, 'Breathes it all in', () => {}, pools.map(({ cell }) => cell), foeSide, { always: true });
+        }
         if (move.stacks) extra += (unit.status[move.stacks.status]?.amount ?? 0) * move.stacks.power;
       }
 
@@ -1489,14 +1549,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       /** Whoever took a blow of somebody who rams: those are knocked away. */
       const rammed = new Set();
       /** A Protector in the area softens it for everyone there. */
-      const softened = !thrown && new Set(struck.map(({ foe }) => foe)).size > 1 ? Math.min(...struck.map(({ foe }) => valueOf(foe, 'softensAreas') ?? 1)) : 1;
+      const softened = !thrown && !among && new Set(struck.map(({ foe }) => foe)).size > 1 ? Math.min(...struck.map(({ foe }) => valueOf(foe, 'softensAreas') ?? 1)) : 1;
       if (basic && struck.length) warded ??= isWarded(foeSide);
       for (const { foe, share: portion } of struck) {
         if (!foe.alive || !unit.alive) continue;
-        const main = foe === meant;
+        const main = foe === meant || Boolean(among);
         if (warded) { note(foe, { statuses: ['shrugged'] }); missed.add(foe); continue; }
         // Quick enough to be out of an area before it is hit. Nothing that comes with the blow finds it either.
-        if (cells.length > 1 && !path && !thrown && valueOf(foe, 'sidesteps')) { note(foe, { statuses: ['sidestepped'] }); continue; }
+        if (cells.length > 1 && !path && !thrown && !among && valueOf(foe, 'sidesteps')) { note(foe, { statuses: ['sidestepped'] }); continue; }
         const taken = siphon ? Math.min(foe.charge, siphon.kept) : 0;
         foe.charge -= taken;
         const emptied = move.drain && foe.charge <= 0 && !foe.def_.specials;
@@ -1505,7 +1565,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         const stacked = move.feeds?.status ? foe.status[move.feeds.status]?.amount ?? 0 : 0;
         const power = (move.drain ? taken * move.drain.power : (thrown?.power ?? move.power) + extra + stacked * (move.feeds?.power ?? 0)) * portion * softened * swollen;
         /** Usually the one it was meant for. Whoever steps in takes everything that comes with the blow too. */
-        const body = power > 0 ? strike(unit, foe, { ...move, power, basic }) : foe;
+        const body = power > 0 ? strike(unit, foe, { ...move, power, basic: plain }) : foe;
         if (main && body && power > 0) landed = force;
         if (body === null) { if (move.shove === 'vector') missed.add(foe); continue; }
         if (move.rams) rammed.add(body);
@@ -1513,13 +1573,18 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         if (emptied) inflict(unit, foe, { status: 'shunt' });
         if (basic && unit.def_.role === ROLE.STUNNER && (main || move.counts !== 'main')) inflict(unit, body, { status: 'counter', basic, amount: !body.status.counter && valueOf(unit, 'thumps') ? 2 : 1 });
         for (const effect of move.inflict ?? []) if (main || !effect.targetOnly) inflict(unit, body, { ...effect, basic });
+        if (plain && body.alive) {
+          if (unit.phage?.def_.host.inflict) inflict(unit, body, unit.phage.def_.host.inflict);
+          if (main) for (const brand of unit.brands ?? []) if (!brand.own) inflict(unit, body, brand);
+        }
+        if (slurped) inflict(unit, body, { status: move.slurps.kind, amount: slurped });
         // And then up to as many stacks more as there were.
         if (stacked && move.deepens) inflict(unit, body, { status: move.feeds.status, amount: rng.die(stacked) });
         if (move.strips && body.alive) battle.stripOne(body);
         if (move.rends) tear(body, move.rends);
         if (body.status.stun && !dazed) stunned += 1;
         if (body.alive && !body.status.petrify) spared += 1;
-        if (body.alive) fire(unit, 'onHit', { target: body, main, basic, battle });
+        if (body.alive) fire(unit, 'onHit', { target: body, main, basic: plain, battle });
         else if (unit.alive) {
           for (const effect of move.spoils ?? []) inflict(unit, unit, effect);
           if (isPet(body)) fire(unit, 'onFelled', { target: body, battle });
@@ -1533,6 +1598,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         }
       }
       if (swing === 0) for (const effect of move.gain ?? []) inflict(unit, unit, effect);
+      if (plain && swing === 0 && unit.alive) for (const brand of unit.brands ?? []) if (brand.own) inflict(unit, unit, brand);
+      // The green ones: everyone next to the target has half of it too, once for each attack.
+      if (plain && landed > 0 && unit.alive && unit.phage?.def_.host.spreads) {
+        for (const other of present(foeSide).filter((foe) => areAdjacent(foe.cell, meant.cell) && !struck.some((one) => one.foe === foe) && !splashed.has(foe))) { splashed.add(other); loseHp(other, Math.max(1, Math.round(landed * unit.phage.def_.host.spreads)), unit); }
+      }
       for (const { status, amount } of move.perStun ?? []) if (stunned) inflict(unit, unit, { status, amount: amount * stunned });
       if (move.spares && unit.alive) addCharge(unit, spared * move.spares);
       if (move.whiff && !struck.length && unit.alive) {
@@ -1775,10 +1845,107 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     cross(unit, move, true);
   };
 
+  /* What the creatures of the swamp do (src/Redux/data/creatures.js). */
+
+  /** One random cell after another, and whoever is in it. */
+  const beam = (unit, { beams, hastens, ...move }) => {
+    const foeSide = 1 - unit.side;
+    const shot = { actor: unit.uid, move, special: true, cellSide: foeSide };
+    beat('windup', { ...shot, target: null, cells: CELLS });
+    for (let i = 0; i < beams && unit.alive && !over(); i += 1) {
+      const cell = rng.pick(CELLS);
+      const foe = at(foeSide, cell);
+      if (foe) strike(unit, foe, move);
+      beat('impact', { ...shot, target: foe?.uid ?? null, cells: [cell], swing: i, beam: true });
+      settleFallen();
+    }
+    const friend = hastens && !over() && standing(unit.side).find((ally) => ally.id === hastens);
+    if (friend) encores.push({ unit: friend, counts: false });
+  };
+
+  /** Puts one of what it throws in every free cell next to it, and then throws all there are on its side at one enemy. With none to throw it stands there. */
+  const fling = (unit, move) => {
+    const cells = freeCells(unit.side, adjacentCells(unit.cell));
+    if (cells.length) battle.effect(unit, 'Toxic Clusters', () => battle.summon(unit, move.flings, cells), cells, unit.side);
+    const heap = teams[unit.side].filter((one) => one.alive && one.id === move.flings);
+    if (!heap.length) { beat('stunned', { actor: unit.uid, frustrated: true }); return; }
+    const target = rng.pick(standing(1 - unit.side));
+    if (!target) return;
+    const shot = { actor: unit.uid, target: target.uid, move, special: true, cells: [target.cell], cellSide: target.side, from: heap.map((one) => one.cell) };
+    beat('windup', shot);
+    battle.vanish(unit.side, move.flings);
+    for (const one of heap) fire(one, 'onFlung', { target, battle });
+    beat('impact', shot);
+    settleFallen();
+  };
+
+  /** A tamer has a beast attack this often. It gains charge as if it were its turn, but has no special now. */
+  const command = (unit, move) => {
+    const beast = rng.pick(beastsOf(unit));
+    const shot = { actor: unit.uid, target: beast.uid, move, special: true, cells: [beast.cell], cellSide: unit.side };
+    beat('windup', shot);
+    note(beast, { statuses: ['commanded'] });
+    beat('impact', shot);
+    called = true;
+    let target = null;
+    for (let i = 0; i < move.commands && beast.alive && !over() && present(1 - unit.side).length; i += 1) {
+      if (canCharge(beast)) addCharge(beast, rollCharge(beast).kept);
+      cross(beast, beast.def_.attack);
+      if (!beast.alive || over()) break;
+      target = swingAt(beast, target, i > 0);
+      cross(beast, beast.def_.attack, true);
+    }
+    called = false;
+  };
+
+  /** Who a Viralphage can live in: nobody who has one already, no other Viralphage and no elemental. */
+  const hostsFor = (unit) => standing(unit.side).filter((one) => one !== unit && isPet(one) && !one.phage && !one.def_.host && !one.def_.elemental);
+  /** Inside of somebody, who has more health for it. */
+  const moveIn = (unit, host) => {
+    unit.away = { host };
+    host.phage = unit;
+    host.firstHp ??= host.maxHp;
+    const more = Math.round(host.maxHp * T.PHAGE_HEALTH);
+    host.maxHp += more;
+    host.hp += more;
+  };
+  const incubate = (unit, move) => {
+    const host = rng.pick(hostsFor(unit));
+    const shot = { actor: unit.uid, target: (host ?? unit).uid, move, special: true, cells: [(host ?? unit).cell], cellSide: unit.side };
+    beat('windup', shot);
+    if (host) {
+      moveIn(unit, host);
+      note(host, { statuses: ['infested'] });
+      heal(host, Math.round((host.maxHp - host.hp) * T.PHAGE_MENDS), unit);
+      encores.push({ unit: host, counts: !host.acted });
+    } else loseHp(unit, Math.max(1, Math.round(unit.hp * T.PHAGE_STARVES)), null);
+    beat('impact', shot);
+    settleFallen();
+  };
+
+  /** Everywhere on its side there is a chest, and one of them is it. */
+  const hide = (unit, move) => {
+    const cells = [unit.cell, ...freeCells(unit.side)];
+    const shot = { actor: unit.uid, target: unit.uid, move, special: true, cells, cellSide: unit.side };
+    beat('windup', shot);
+    unit.cell = rng.pick(cells);
+    battle.summon(unit, move.hides, cells.filter((cell) => cell !== unit.cell));
+    inflict(unit, unit, { status: 'masked' });
+    // Nothing on screen may say which of them it is.
+    hits = [];
+    beat('impact', { ...shot, cells: CELLS });
+  };
+
   /** Uses its special, whatever that takes. */
   const cast = (unit) => {
     const move = titled(unit, specialOf(unit));
     if (move.aim === 'mate' && pets(unit.side).length < 2) surrender(unit, move);
+    else if (move.beams) beam(unit, move);
+    else if (move.flings) fling(unit, move);
+    else if (move.commands) command(unit, move);
+    else if (move.incubates) incubate(unit, move);
+    else if (move.hides) hide(unit, move);
+    else if (move.volleys) attack(unit, move, true, { among: draw(standing(1 - unit.side), move.volleys) });
     else if (move.attack === 'support') support(unit, move, true);
     else if (move.attack === 'storm') brew(unit, move, true);
     else if (move.attack === 'wild') wild(unit, move, true);
@@ -1908,7 +2075,17 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     wander(unit);
   }
   /** A turn, and then the last turn of everyone it knocked out. */
-  const turn = (unit) => { act(unit); snatch(); lastTurns(); };
+  const turn = (unit) => {
+    act(unit); snatch(); lastTurns();
+    while (encores.length && !over()) {
+      const { unit: next, counts } = encores.shift();
+      if (!here(next) || next.fading) continue;
+      const had = next.acted;
+      act(next);
+      if (!counts) next.acted = had;
+      snatch(); lastTurns();
+    }
+  };
 
   /* ── ROUNDS ────────────────────────────────────────────────────── */
 
@@ -1922,13 +2099,15 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       for (const [key, each] of [['burn', T.BURN_PER_STACK], ['poison', T.POISON_PER_STACK], ['toxic'], ['bleed', T.BLEED_PER_STACK]]) {
         const on = unit.status[key];
         if (!unit.alive || !on) continue;
-        loseHp(unit, swamp || !each ? shareOf(unit, key) : Math.round(on.amount * each * (on.power ?? 1)), byUid.get(on.source));
+        const eased = emblems?.[unit.side]?.eases?.[key];
+        const toll = swamp || !each ? shareOf(unit, key) : Math.round(on.amount * each * (on.power ?? 1));
+        loseHp(unit, eased ? Math.max(1, Math.round(toll * eased)) : toll, byUid.get(on.source));
         note(unit, { statuses: [key] });
         if (key === 'burn' && !unit.alive) burnt.push(unit);
         if (unit.alive && key !== 'bleed') shed(unit, key, swamp || !each ? T.SWAMP[key].ends : T.WEAR_OFF);
       }
       if (unit.alive && unit.status.ingrain) { heal(unit, shareOf(unit, 'ingrain'), unit); spend(unit, 'ingrain'); }
-      delete unit.status.concealed;
+      if (unit.status.concealed) spend(unit, 'concealed');
       spend(unit, 'rend');
       if (zaptap && (zaptap.rounds -= 1) <= 0) delete unit.status.zaptap;
       if (unit.alive) fire(unit, 'onRoundEnd', { battle });
@@ -1942,7 +2121,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     for (const ash of burnt) for (const unit of standing(1 - ash.side)) if (!over()) fire(unit, 'onBurntOut', { fallen: ash, battle });
     settleFallen();
     lastTurns();
-    for (const unit of [...units]) if (unit.away && !unit.away.held && !over() && (!unit.away.mire || round >= unit.away.until || !(unit.away.prey ?? unit).alive || !(unit.away.by ?? unit).alive)) comeBack(unit);
+    for (const unit of [...units]) if (unit.away && !cellless(unit) && !over() && (!unit.away.mire || round >= unit.away.until || !(unit.away.prey ?? unit).alive || !(unit.away.by ?? unit).alive)) comeBack(unit);
     lastTurns();
     for (const unit of [...units]) if (here(unit) && !over()) fire(unit, 'onRoundOver', { battle });
     lastTurns();
@@ -1963,16 +2142,25 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (carry.charge !== undefined) unit.charge = Math.min(T.CHARGE_MAX, carry.charge);
   }
   for (const unit of units) if (unit.def_.special?.none) unit.charge = 0;
+  for (const unit of units) if (valueOf(unit, 'startsCharged')) unit.charge = T.CHARGE_MAX;
+  // Whatever lives in somebody as the fight starts.
+  if (!volley) units.filter((unit) => unit.rider).forEach((host, i) => {
+    const rider = { ...createUnit({ id: host.rider, cell: host.cell, level: host.level }, host.side), uid: `${host.side === 0 ? 'a' : 'b'}-phage-${i + 1}` };
+    teams[host.side].push(rider);
+    units.push(rider);
+    byUid.set(rider.uid, rider);
+    moveIn(rider, host);
+  });
   hits = [];
 
   /** Everyone in the second team does its thing once, on whoever is in the way. */
   const barrage = (unit, move) => {
-    const cells = move.scatter ? draw(CELLS, move.scatter) : CELLS.filter((cell) => rowOf(cell) === rowOf(unit.cell)).sort((a, b) => depthOf(b) - depthOf(a));
+    const cells = move.everyone ? CELLS : move.scatter ? draw(CELLS, move.scatter) : CELLS.filter((cell) => rowOf(cell) === rowOf(unit.cell)).sort((a, b) => depthOf(b) - depthOf(a));
     const foeSide = 1 - unit.side;
     const shot = { move, special: false, actor: unit.uid, target: null, cells, cellSide: foeSide, swing: 0 };
     beat('windup', shot);
     for (const foe of cells.map((cell) => at(foeSide, cell)).filter(Boolean)) {
-      const body = strike(unit, foe, move);
+      const body = move.power ? strike(unit, foe, move) : foe;
       if (body?.alive) for (const effect of move.inflict ?? []) inflict(unit, body, effect);
     }
     beat('impact', shot);
@@ -2017,8 +2205,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     strikeStorms();
 
     // Whoever always acts first does, unless it is Slowed or the other side goes before it. After that the teams take turns, starting with the other one.
-    for (const unit of [...units].filter((u) => valueOf(u, 'actsFirst')).sort((a, b) => (a.side === side ? 0 : 1) - (b.side === side ? 0 : 1))) {
-      if (over() || !here(unit) || unit.acted || unit.status.slow || leader() === 1 - unit.side) continue;
+    // Whoever `opens` a fight goes before all of them, in the first round only.
+    const opens = (u) => round === 1 && Boolean(valueOf(u, 'opens'));
+    for (const unit of [...units].filter((u) => valueOf(u, 'actsFirst') || opens(u)).sort((a, b) => opens(b) - opens(a) || (a.side === side ? 0 : 1) - (b.side === side ? 0 : 1))) {
+      if (over() || !here(unit) || unit.acted || unit.status.slow || (leader() === 1 - unit.side && !opens(unit))) continue;
       turn(unit);
       side = 1 - unit.side;
     }
@@ -2046,7 +2236,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   }
 
   const winner = over() ? 1 - emptied : null;
-  for (const unit of units) if (!unit.away?.held) unit.away = null;
+  for (const unit of units) if (!cellless(unit)) unit.away = null;
   // The captain won it with a last turn, and stays up as well.
   if (captain?.fading && winner === captain.side) Object.assign(captain, { alive: true, fading: false, hp: 1 });
   // A last turn that won the fight is never over, so whoever took it is still up, just.

@@ -9,8 +9,8 @@ import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
 import { statsAt } from '../../SquadBattler/rules/levels.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { READY } from '../data/heroes.js';
-import { BUDDIES, EXPLORES, POOLS, TREASURES } from '../data/finds.js';
-import { GROUNDS, TEAMS, gradeOf } from '../data/teams.js';
+import { BUDDIES, TREASURES } from '../data/finds.js';
+import { GROUNDS, gradeOf } from '../data/teams.js';
 import { SUPPORTS, SUPPORT_IDS, THINGS } from '../data/things.js';
 import { armyOf, benchOf, comeOut, dealArmies, draw, fullOf, healthOf, hurt, join, limitOf, muster, place, sendHome, slotOf, statusOf, wash, whyNot, withMate } from '../rules/army.js';
 import { beginCycle, choose, confirmArmies, dealAgain, goersOf, mend, moveTo, nextCycle, newBook, orderOf, pardon, record, sendOff } from '../rules/book.js';
@@ -170,39 +170,29 @@ test('whoever fell sits out with the Ace they had, and with both when that is Lo
   assert.deepEqual(nextCycle(mend({ ...old, stage: 'over', went: { shiva: 'lost' } })).kept, {});
 });
 
-test('ten easy, five medium and three hard teams a level, in different cells, and the split is 3, 2 and 1 of 6', () => {
-  for (const level of [1, 2]) {
-    assert.deepEqual(['easy', 'medium', 'hard'].map((grade) => TEAMS[level][grade].length), [10, 5, 3]);
-    for (const team of Object.values(TEAMS[level]).flat()) assert.equal(new Set(team.foes.map(({ cell }) => cell)).size, team.foes.length);
-    // No team is there twice.
-    const all = Object.values(TEAMS[level]).flat().map(({ foes }) => foes.map(({ id, cell }) => `${id}${cell}`).sort().join());
-    assert.equal(new Set(all).size, all.length);
-  }
+test('of six fights three are easy, two medium and one is hard', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(gradeOf), ['easy', 'easy', 'easy', 'medium', 'medium', 'hard']);
 });
 
-test('2, 3 or 4 enemies by how hard it is, at the level of the zone, and one Ace a level higher', () => {
-  for (const level of [1, 2]) for (const [grade, size] of [['easy', 2], ['medium', 3], ['hard', 4]]) for (const { name, foes } of TEAMS[level][grade]) {
-    assert.equal(foes.length, size, name);
-    assert.deepEqual(foes.map((foe) => foe.level - Number(Boolean(foe.ace))), foes.map(() => level), name);
-    assert.equal(foes.filter(({ ace }) => ace).length, 1, name);
-  }
-  // What is there when you arrive, with the Brambles of a thicket, and a Sap Sipper by itself.
+test('what is there when you arrive: everyone at the level of the zone, an Ace a level higher, and up to as many Brambles or puddles as the level', () => {
   const seen = new Set();
-  for (let seed = 1; seed < 500; seed += 1) for (const zone of [1, 4]) {
-    const { here } = act({ ...runWith('belle', { zone: zone - 1, next: zone, rested: [4], phase: 'zone', here: { stage: 'done' } }) }, 'go', {}, dice(seed).roll).run;
+  const many = {};
+  for (let seed = 1; seed < 700; seed += 1) for (const zone of [1, 4, 7]) {
+    const { here } = act({ ...runWith('belle', { zone: zone - 1, next: zone, rested: [4, 7], phase: 'zone', here: { stage: 'done' } }) }, 'go', {}, dice(seed).roll).run;
     if (here.stage !== 'setup') continue;
-    const level = zone === 1 ? 1 : 2;
+    const level = Math.ceil(zone / 3);
     seen.add(here.id ?? here.ground);
     assert.equal(here.foes.filter(({ ace }) => ace).length, 1);
     for (const foe of here.foes) assert.equal(foe.level, level + Number(Boolean(foe.ace)));
-    if (here.kind === 'combat') assert.equal(here.foes.filter(({ id }) => id === 'bramble').length, GROUNDS[here.ground].puddle ? 0 : level);
-    // The Ace has what an Ace of the Squad Battler has.
+    if (here.kind === 'combat') { const n = here.foes.filter(({ id }) => id === 'bramble').length + here.puddles.length; assert.ok(n >= 1 && n <= level); (many[level] ??= new Set()).add(n); assert.equal(Boolean(GROUNDS[here.ground].puddle), here.puddles.length > 0); }
+    // The Ace has what an Ace of the Squad Battler has, and whoever hosts a Viralphage a quarter more.
     const ace = here.foes.find((foe) => foe.ace);
     const { show } = act({ ...runWith('belle', { zone, phase: 'zone' }), here }, 'fight', { seed }, () => 1);
-    assert.equal(show.fight.beats[0].units.find(({ side, cell }) => side === 1 && cell === ace.cell).maxHp, Math.round(unitDef(ace.id).hp * (1 + level * T.LEVEL_HEALTH) * T.ACE.hp));
+    const { hp } = statsAt(unitDef(ace.id), ace.level, true);
+    assert.equal(show.fight.beats[0].units.find(({ side, cell, away }) => side === 1 && cell === ace.cell && !away).maxHp, hp + (ace.phage ? Math.round(hp * T.PHAGE_HEALTH) : 0));
   }
-  assert.deepEqual([...seen].sort(), ['bramble', 'poison', 'sap_sipper', 'toxic']);
+  assert.deepEqual([...seen].sort(), ['bramble', 'poison', 'sap_sipper', 'tame_dragon', 'tame_flower', 'tame_mander', 'tame_mire', 'toxic']);
+  assert.deepEqual(Object.values(many).map(({ size }) => size), [1, 2, 3]);
 });
 
 test('a Bramble has 40 health, and 20 more for each level', () => {
@@ -225,10 +215,10 @@ test('what hurts or heals every round goes by full health, whoever left it', () 
     }
   }
   const kept = Object.fromEntries(Object.entries(rates).map(([key, all]) => [key, all.reduce((a, b) => a + b, 0) / all.length]));
-  for (const [key, stays] of [['poison', 0.75], ['toxic', 0.67], ['burn', 2 / 3], ['bleed', 1]]) assert.ok(Math.abs(kept[key] - stays) < 0.06, `${key} keeps ${kept[key]}`);
+  for (const [key, stays] of [['poison', 0.75], ['toxic', 0.67], ['burn', 0.5], ['bleed', 1]]) assert.ok(Math.abs(kept[key] - stays) < 0.06, `${key} keeps ${kept[key]}`);
 });
 
-test('Ingrain heals 20% and 1% for each stack, and Lifebloom 2% for each', () => {
+test('Ingrain heals 15% whatever the stacks, and Lifebloom 2% for each', () => {
   let seen = 0;
   for (let seed = 1; seed < 60; seed += 1) {
     const { beats } = simulate({ teamA: [holds({ ingrain: { amount: 5, power: 1 }, lifebloom: { amount: 3, power: 1 } }, { carry: { hp: 60, status: { ingrain: { amount: 5, power: 1 }, lifebloom: { amount: 3, power: 1 } } } })], teamB: [{ id: 'lovey', cell: 5, level: 1 }], seed, swamp: true });
@@ -239,7 +229,7 @@ test('Ingrain heals 20% and 1% for each stack, and Lifebloom 2% for each', () =>
     const hit = end?.hits.find(({ uid }) => uid === 'a5');
     if (!hit?.heal) continue;
     seen += 1;
-    assert.equal(hit.heal, Math.round(mine.maxHp * 0.25));
+    assert.equal(hit.heal, Math.round(mine.maxHp * 0.15));
     assert.equal(end.units[0].status.ingrain, 4);
   }
   assert.ok(seen > 30);
@@ -280,10 +270,8 @@ test('Sprinkles hatches like anyone who moves: a puddle in that cell goes off', 
   assert.ok(wet > 20 && dry > 20, `${wet} wet, ${dry} dry`);
 });
 
-test('the pools are those of the guide, and no treasure does harm', () => {
-  assert.deepEqual([POOLS[1].length, POOLS[2].length], [16, 16]);
-  for (const id of [...POOLS[1], ...POOLS[2]]) assert.ok(EXPLORES[id], id);
-  assert.deepEqual([TREASURES[1].length, TREASURES[2].length], [16, 16]);
+test('no treasure does harm', () => {
+  assert.deepEqual(Object.values(TREASURES).map(({ length }) => length), [16, 16, 16, 16]);
   for (const does of Object.values(TREASURES).flat()) for (const effect of does) assert.ok(effect.loot || effect.oneOf);
 });
 
@@ -304,16 +292,14 @@ test('a shortcut skips a zone, but not the Rest on the way', () => {
   assert.equal(run.zone, 5);
 });
 
-test('no Explore comes twice on one level, and zone 6 is what the support says', () => {
+test('zone 6 is what the support says', () => {
   for (let seed = 1; seed < 250; seed += 1) {
     const { rng, roll } = dice(seed);
     const { run } = sendOff(confirmArmies(beginCycle(anyBook(roll), roll)), roll);
-    const seen = { 1: [], 2: [] };
     const counts = new Set();
     play(run, rng, { stopTired: false, onAct: ({ run: now }) => {
-      if (now.phase !== 'zone' || counts.has(now.count)) return;
+      if (now.phase !== 'zone' || counts.has(now.count) || now.here.detour) return;
       counts.add(now.count);
-      if (now.here.kind === 'explore') { const level = Math.ceil(now.zone / 3); assert.ok(!seen[level].includes(now.here.id), `${now.here.id} twice`); seen[level].push(now.here.id); }
       const { sixth } = SUPPORTS[now.support];
       if (now.zone === 6 && sixth) assert.equal(now.here.id, sixth);
     } });
@@ -344,18 +330,19 @@ test('Shiva finds a fight in the last zone before a Rest when she has had none, 
   for (let seed = 1; seed < 400; seed += 1) {
     const { rng, roll } = dice(seed);
     const { run } = sendOff(confirmArmies(beginCycle({ ...newBook(), out: ['garou', 'renekton', 'marinska', 'remielle'] }, roll)), roll);
-    let fights = 0;
-    let level = 1;
+    /** The levels she has fought on. She can be lost, and come back to one. */
+    const fought = new Set();
     let last = -1;
-    play(run, rng, { stopTired: false, onAct: ({ run: now, what }) => {
-      if (now.phase !== 'zone') return;
+    play(run, rng, { stopTired: false, onAct: ({ before, run: now, what }) => {
+      // A sign that said what is there goes first.
+      const told = before.fate[now.zone] !== undefined;
+      if (now.phase !== 'zone' || now.here.detour) return;
       const here = Math.ceil(now.zone / 3);
-      if (here !== level) { level = here; fights = 0; }
-      if (what === 'fight') fights += 1;
+      if (what === 'fight') fought.add(here);
       if (now.count === last || now.zone % 3) return;
       last = now.count;
       const { sixth } = SUPPORTS[now.support];
-      if (what !== 'fight' && !fights && !(now.zone === 6 && sixth)) assert.equal(now.here.kind, 'combat', `zone ${now.zone}`);
+      if (what !== 'fight' && !fought.has(here) && !(now.zone === 6 && sixth) && !told) assert.equal(now.here.kind, 'combat', `zone ${now.zone}`);
       if (now.here.trouble) forced += 1;
     } });
   }
@@ -521,7 +508,6 @@ test('omens: a curse empties the next chest, a blessing gives two cards, the coi
   assert.equal(cursed.marks.curse, false);
   const blessed = inZone(runWith('belle', { marks: { blessing: true } }));
   assert.equal(blessed.here.cards.length, 3);
-  assert.equal(new Set(blessed.here.cards.map((card) => JSON.stringify(card))).size, 3);
   let next = act(blessed, 'card', { at: 0 }, () => 1).run;
   assert.equal(next.here.stage, 'asks');
   next = act(next, 'card', { at: 2 }, () => 1).run;
@@ -546,8 +532,8 @@ test('a Rest: one debuff off, 20% back, 30% with Angela, and each only once', ()
   }
 });
 
-test('after zone 6 the beta is over, and everything comes home', () => {
-  let run = runWith('belle', { zone: 6, next: 7, rested: [4], phase: 'zone', haul: { motes: 5 }, here: { kind: 'explore', id: 'lucky_coin', stage: 'done' } });
+test('after zone 9 the beta is over, and everything comes home', () => {
+  let run = runWith('belle', { zone: 9, next: 10, rested: [4, 7], phase: 'zone', haul: { motes: 5 }, here: { kind: 'explore', id: 'lucky_coin', stage: 'done' } });
   run = act(run, 'go', {}, () => 1).run;
   assert.deepEqual(choices(run), ['home']);
   run = act(run, 'home', {}, () => 1).run;
@@ -560,18 +546,18 @@ test('every thing does what it says', () => {
   const hurtOne = (run) => ({ ...run, army: run.army.map((member) => (member.id === 'fuzzy' ? { ...member, hp: 50, status: { poison: { amount: 2, power: 1 }, quills: { amount: 2, power: 1 } } } : member)) });
   const use = (thing, on, roll = () => 1) => act(hurtOne(setup(thing)), 'use', { thing, on }, roll).run;
   const full = fullOf(one(setup('milk'), 'fuzzy'));
-  assert.deepEqual([one(use('milk', 'fuzzy'), 'fuzzy').hp, one(use('milk', 'fuzzy'), 'fuzzy').status], [50 + Math.round(full * 0.35), {}]);
+  assert.deepEqual([one(use('milk', 'fuzzy'), 'fuzzy').hp, one(use('milk', 'fuzzy'), 'fuzzy').status], [50 + Math.round(full * 0.5), {}]);
   assert.equal(one(use('healing_herbs', 'fuzzy'), 'fuzzy').hp, 50 + Math.round(full * 0.3));
   assert.deepEqual(Object.keys(one(use('healing_herbs', 'fuzzy'), 'fuzzy').status), ['quills']);
-  assert.equal(one(use('potion_intuition', 'fuzzy'), 'fuzzy').charge, 80);
-  assert.deepEqual(use('blackthorn', 5, () => 5).here.against, { 5: { poison: 5 } });
+  assert.equal(one(use('potion_intuition', 'fuzzy'), 'fuzzy').charge, 100);
+  assert.deepEqual(use('blackthorn', 5, () => 5).here.against, { 5: { poison: 5, pricked: 1 } });
   assert.deepEqual(use('poison_arrow', 5).here.against, { 5: { arrowed: 1 } });
   assert.deepEqual(use('spear', 'fuzzy').here.gifts, { fuzzy: { speared: 1 } });
-  assert.equal(one(use('bandaid', null), 'fuzzy').hp, 50 + Math.round(full * 0.05));
+  assert.equal(one(use('bandaid', null), 'fuzzy').hp, 50 + Math.round(full * 0.15));
   assert.deepEqual([use('smoke_bomb', null).end, use('smoke_bomb', null).items], ['home', {}]);
-  // 8% less in every zone after the first: 84 in zone 3.
-  assert.deepEqual(use('bribe_bag', 5, () => 84).here.against, { 5: { bribed: 1 } });
-  assert.deepEqual(use('bribe_bag', 5, () => 85).here.against, {});
+  // 5% less in every zone after the first: 90 in zone 3.
+  assert.deepEqual(use('bribe_bag', 5, () => 90).here.against, { 5: { bribed: 1 } });
+  assert.deepEqual(use('bribe_bag', 5, () => 91).here.against, {});
   for (const [id, { when, on, says }] of Object.entries(THINGS)) assert.ok(['setup', 'rest', 'cards'].includes(when) && says && [null, 'ally', 'foe', 'team'].includes(on), id);
   // And what they bring into a fight is there.
   for (const thing of ['forge_hammer', 'potion_strength', 'potion_protection', 'potion_concealment', 'potion_cleansing', 'cure_plant', 'spear']) {

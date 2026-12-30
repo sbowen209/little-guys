@@ -4,16 +4,17 @@
  * brought to look at, such as a fight, is handed back to whoever asked. Everything is kept in this browser, apart from the Swamp that is online.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GUESTS } from '../../SquadBattler/rules/simulate.js';
+import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { assign, beginCycle, choose, confirmArmies, dealAgain, during, mend, moveTo, newBook, nextCycle, pardon, record, sendOff } from '../rules/book.js';
 import { act } from '../rules/run.js';
+import { fishOn, leavePond, openPond } from '../rules/pond.js';
 
 const [BOOK, RUN] = ['swamp_redux_book_v1', 'swamp_redux_run_v1'];
 export const roll = (n) => 1 + Math.floor(Math.random() * n);
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, value) => { try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch { /* Storage can be off; the game still works. */ } };
 /** A run from an older version of this beta may have units that are gone. Then it is let go. */
-const isSound = (run) => Boolean(run?.army && run.support && (!run.here?.foes || run.here.foes.every(({ id }) => GUESTS[id])));
+const isSound = (run) => Boolean(run?.army && run.support && [...run.army, ...(run.here?.foes ?? [])].every(({ id }) => unitDef(id)));
 
 export const letRunGo = () => write(RUN, null);
 
@@ -40,9 +41,13 @@ export function useRedux() {
     return show;
   }, [keep]);
 
+  /** Fishing without a run. What is caught in earnest is stored at once. */
+  const fish = useCallback((what, args) => { const { book: after, show } = fishOn(now.current.book, what, args, roll); keep(after); return show; }, [keep]);
+
   const turn = useCallback((how, ...args) => keep(how(now.current.book, ...args)), [keep]);
   return {
-    book, run, go,
+    book, run, go, fish,
+    goFishing: (mode, choice) => turn((it) => ({ ...it, pond: openPond(it, mode, choice) })), goBack: () => turn(leavePond),
     begin: () => turn(beginCycle, roll), deal: () => turn(dealAgain, roll), choose: (id) => turn(choose, id), moveTo: (id, at) => turn(moveTo, id, at),
     setArmies: useCallback((armies) => keep({ ...now.current.book, armies }), [keep]),
     confirm: () => turn(confirmArmies), assign: (id, biome) => turn(assign, id, biome), pardon: (id) => turn(pardon, id), turnOver: () => turn(nextCycle),

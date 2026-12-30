@@ -45,6 +45,7 @@ import './farm.css';
 import './newcomers.css';
 import './heroes.css';
 import './guys.css';
+import './swamp.css';
 
 /** Whoever has a special every turn gets the same, and is through with it a little sooner. */
 const BRISK = 1.22;
@@ -239,7 +240,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             {beat.roads && <Roads arena={arena} roads={beat.roads.map(({ kind = 'rainbow', left }) => `${kind}${left < 2 ? ' fading' : ''}`).join()} />}
             <Bond arena={arena} units={beat.units} />
             {beat.units.filter((u) => u.away === 'mire').map((u) => { const { x, y, scale } = arena.unit(u); return <img key={u.uid} className="sq-puddle is-deep" src={assetUrl('/images/redux/puddle_poison.webp')} alt="" style={{ left: x, top: y + 44, '--k': scale }} />; })}
-            {beat.units.filter((u) => u.away && !['mire', 'held'].includes(u.away)).map((u) => { const { x, y, scale } = arena.unit(u); return <span key={u.uid} className="fm-pit is-open" style={{ left: x, top: y + 44, '--k': scale }}><Pit /><i /><i /><i /></span>; })}
+            {beat.units.filter((u) => u.away && !['mire', 'held', 'host'].includes(u.away)).map((u) => { const { x, y, scale } = arena.unit(u); return <span key={u.uid} className="fm-pit is-open" style={{ left: x, top: y + 44, '--k': scale }}><Pit /><i /><i /><i /></span>; })}
             {shown && <span className="sq-pointed" style={{ left: arena.unit(shown).x, top: arena.unit(shown).y + 44 }} />}
             {/* An effect goes when the next beat comes. Only if its beat was too short to show it, it stays for one more. */}
             {effects.map((i) => <Behind key={i} arena={arena} beat={fight.beats[i]} moved={past[i].moved} />)}
@@ -250,7 +251,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
                 const pose = poseOf(unit, beat);
                 const still = ['idle', 'gone', 'felled'].includes(pose);
                 const there = alive && !unit.away && !unit.entering;
-                return <FightUnit key={uid} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} />;
+                return <FightUnit key={uid} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid && !unit.status.masked} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} rider={there ? unit.phage : null} champion={there ? unit.champion : null} rooted={there && Boolean(unit.status.ingrain)} />;
               })}
               <Captives arena={arena} units={beat.units} paceOf={(uid) => paceOf(byUid.get(uid), beat)} />
             </div>

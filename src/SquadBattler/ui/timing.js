@@ -5,16 +5,22 @@
  */
 
 /** Moments that need longer than others of their kind to be seen. */
-const LONG = { Minefield: 1150, 'More mines': 780, 'Carried by the tide': 900, 'Sea Mine': 1150, 'Knocked back': 640, 'Pool of Blood': 2200, Descends: 1100, 'Takes to the air': 1150, 'Blood Drinker': 720, 'Ram Force': 2300, 'Comes down': 1300, 'Thrown aside': 640, Collision: 700, 'Back to her place': 700, 'Head Maid': 1050, Sorrow: 1550, 'Sorrow lets go': 1000, 'Out of the swamp': 1250, 'Gone for good': 1500, 'Paralyzed Prey': 850, 'Toxic Burst': 900, 'Corpse Plant': 900, 'Toxic Clusterbomb': 900, 'Super Simian': 2100, Transformed: 2100, 'Not Done Yet': 1250, 'Master of the Winds': 1250, 'Spat out': 950, 'Blown away': 600, 'Blown into': 750, 'Surprise Party': 2100, 'Rainbow Reincarnation': 1700, 'Back from Perdition': 1150, 'Fight Never Ends': 950, 'Down for good': 700, 'Sent flying': 620, 'Knocked into': 800, Outfoxed: 1050, 'Friendly Fire': 1050, 'Comes forward': 760, 'Locks eyes': 850, Grabs: 820, Throws: 640, 'Bounces back': 800, 'Honey Trap': 620, 'First Frost': 1200, 'Target Practice': 800, 'Snack Time': 1050, 'Sips the swamp': 1500, 'Sticky Paws': 900, Honeycoat: 640 };
-const LONG_SPECIAL = { feralfangs: 1000, bigpunch: 1050, ambush: 900, rampage: 900, tidalwave: 1750, bloodrain: 1700, dragdown: 1500, spores: 1100, deluge: 1100, tornado: 1700, hades: 1500, pawnch: 1050, swamp: 1250, beam: 1250, gaze: 1250, road: 1250, flaps: 1150, hurl: 1100, hunny: 1100 };
+const LONG = { 'Breathes it all in': 1050, 'Snot Glob': 760, 'Toxic Clusters': 800, 'Toxic Boils': 420, 'Entropy Unleashed': 950, Juggernaut: 950, Deadly: 950, 'Springs out': 850, 'Found out': 800, Minefield: 1150, 'More mines': 780, 'Carried by the tide': 900, 'Sea Mine': 1150, 'Knocked back': 640, 'Pool of Blood': 2200, Descends: 1100, 'Takes to the air': 1150, 'Blood Drinker': 720, 'Ram Force': 2300, 'Comes down': 1300, 'Thrown aside': 640, Collision: 700, 'Back to her place': 700, 'Head Maid': 1050, Sorrow: 1550, 'Sorrow lets go': 1000, 'Out of the swamp': 1250, 'Gone for good': 1500, 'Paralyzed Prey': 850, 'Toxic Burst': 900, 'Corpse Plant': 900, 'Toxic Clusterbomb': 900, 'Super Simian': 2100, Transformed: 2100, 'Not Done Yet': 1250, 'Master of the Winds': 1250, 'Spat out': 950, 'Blown away': 600, 'Blown into': 750, 'Surprise Party': 2100, 'Rainbow Reincarnation': 1700, 'Back from Perdition': 1150, 'Fight Never Ends': 950, 'Down for good': 700, 'Sent flying': 620, 'Knocked into': 800, Outfoxed: 1050, 'Friendly Fire': 1050, 'Comes forward': 760, 'Locks eyes': 850, Grabs: 820, Throws: 640, 'Bounces back': 800, 'Honey Trap': 620, 'First Frost': 1200, 'Target Practice': 800, 'Snack Time': 1050, 'Sips the swamp': 1500, 'Sticky Paws': 900, Honeycoat: 640 };
+const LONG_SPECIAL = { pile: 1300, snotblast: 1250, clusterlob: 1200, axewhirl: 1150, incubate: 1050, feralfangs: 1000, bigpunch: 1050, ambush: 900, rampage: 900, tidalwave: 1750, bloodrain: 1700, dragdown: 1500, spores: 1100, deluge: 1100, tornado: 1700, hades: 1500, pawnch: 1050, swamp: 1250, beam: 1250, gaze: 1250, road: 1250, flaps: 1150, hurl: 1100, hunny: 1100 };
 
 /**
  * Honey hurts nobody: it lands first, and then the bees come for it. This is how much later they sting than any other blow
  * lands, in seconds at 1x, and their beat is that much longer.
  */
 export const AMBUSH = 0.42;
+/** What is lobbed high comes down this much later: by its look, or by the name of its beat. */
+const LOBBED = ['snotlob', 'clusterlob', 'Snot Glob'];
+const AIRTIME = 0.28;
+/** How much later than usual the mark of a blow is there. */
+export const lateOf = (beat) => (beat.move?.vfx === 'ambush' ? AMBUSH : LOBBED.includes(beat.move?.vfx) ? AIRTIME : 0);
 export const waitOf = (beat) => {
   if (beat.name === 'Here Come the Bees') return 0.35;
+  if (LOBBED.includes(beat.name) || (beat.type === 'impact' && LOBBED.includes(beat.move.vfx))) return AIRTIME;
   // Marinska: the pool has to reach them first, and she has to come down.
   if (beat.name === 'Pool of Blood') return 0.5;
   if (beat.name === 'Descends') return 1.4;
@@ -25,6 +31,8 @@ export const waitOf = (beat) => {
 
 const lasts = (beat) => {
   if (beat.type === 'effect' && LONG[beat.name]) return LONG[beat.name];
+  // Ten in a row.
+  if (beat.beam) return 430;
   if (beat.type === 'impact' && beat.special && LONG_SPECIAL[beat.move.vfx]) return LONG_SPECIAL[beat.move.vfx];
   switch (beat.type) {
     // Stagnation takes a moment to read, above all the first time.

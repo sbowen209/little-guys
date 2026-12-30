@@ -155,7 +155,7 @@ export function TopBar({ beat, sides, names }) {
 
 const LINES = {
   round: ({ round, stagnation }) => (stagnation?.level === 1 ? 'Stagnation begins' : stagnation?.level ? `Stagnation ${stagnation.level}` : `Round ${round}`),
-  stunned: (beat) => (beat.bribed ? 'Counts its coins, and skips its turn' : beat.petrified ? 'Turned to stone, and loses its turn' : beat.frozen ? 'Frozen solid, and loses its turn' : beat.shunted ? (beat.free ? 'Shunted: no special this turn' : 'Shunted: no special, and half its charge is gone') : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
+  stunned: (beat) => (beat.frustrated ? 'Nothing to throw, and sulks' : beat.bribed ? 'Counts its coins, and skips its turn' : beat.petrified ? 'Turned to stone, and loses its turn' : beat.frozen ? 'Frozen solid, and loses its turn' : beat.shunted ? (beat.free ? 'Shunted: no special this turn' : 'Shunted: no special, and half its charge is gone') : beat.paralyzed ? 'Paralyzed, and loses its turn' : 'Stunned, and loses its turn'),
   fit: () => 'Nobody there! It throws a fit',
   surrender: () => 'Nobody left to knight. It surrenders',
   storm: ({ full, lances }) => (lances ? (full ? 'It rains blood, and a lance for everyone' : 'It rains blood') : full ? 'The storm strikes everywhere' : 'The storm strikes'),
@@ -169,6 +169,10 @@ const livesOf = ({ name, actor, units }) => (name === 'Nine Lives' ? units.find(
 const TITLES = {
   'Surprise Party': ({ name, shuffle }) => (shuffle ? null : `${name}: a buff and a debuff for everyone`),
   'Fight Never Ends': () => 'The fight never ends: one last turn',
+  Juggernaut: () => 'Juggernaut: he will not go down yet',
+  Deadly: () => 'Deadly: that costs a quarter of full health',
+  'Found out': () => 'Found out! The other chests are gone',
+  'Springs out': () => 'It was a Mimic all along',
   'First Frost': () => 'First Frost: the whole team goes first',
   'Friendly Fire': ({ units, hits }) => `That was a friend: ${unitDef(units.find((u) => u.uid === hits[0].uid).id).name}`,
   Grabs: ({ units, hits }) => `Grabs ${unitDef(units.find((u) => u.uid === hits[0].uid).id).name}`,

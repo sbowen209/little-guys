@@ -5,6 +5,7 @@ import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { statsAt } from '../../SquadBattler/rules/levels.js';
 import { firstOf, fullOf, healthOf, statusOf } from '../rules/army.js';
 import { GROUNDS } from '../data/teams.js';
+import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 
 export const picture = (path) => assetUrl(path);
 export const thing = (name) => assetUrl(`/images/redux/${name}.webp`);
@@ -32,6 +33,11 @@ export const shownMember = (one, gifts = {}) => ({
 /** And whoever waits on the other side. */
 export const shownFoe = (foe, against = {}) => {
   const def = unitDef(foe.id);
-  const { hp } = statsAt(def, foe.level, foe.ace);
-  return { uid: `b-${foe.cell}`, id: foe.id, side: 1, cell: foe.cell, hp, maxHp: hp, shield: 0, charge: def.special?.none ? 0 : 30, alive: true, ready: false, odds: 0, ace: Boolean(foe.ace), tallies: {}, swamp: true, decoy: def.decoy, status: against };
+  const { hp: first } = statsAt(def, foe.level, foe.ace);
+  // A champion has more, and so has whoever a Viralphage lives in, as in simulate().
+  const own = foe.champion ? Math.round(first * T.CHAMPION_HEALTH) : first;
+  const hp = own + (foe.phage ? Math.round(own * T.PHAGE_HEALTH) : 0);
+  return { uid: `b-${foe.cell}`, id: foe.id, side: 1, cell: foe.cell, hp, maxHp: hp, firstHp: first, ...(foe.phage && { phage: foe.phage }), ...(foe.champion && { champion: foe.champion.type }), shield: 0, charge: def.special?.none ? 0 : 30, alive: true, ready: false, odds: 0, ace: Boolean(foe.ace), tallies: {}, swamp: true, decoy: def.decoy, status: against };
 };
+/** A Red Herring you have put down for the next fight. */
+export const shownHerring = (cell) => ({ uid: `a-herring-${cell}`, id: 'red_herring', side: 0, cell, hp: 1, maxHp: 1, shield: 0, charge: 0, alive: true, ready: false, odds: 0, ace: false, tallies: {}, swamp: true, decoy: true, status: {} });

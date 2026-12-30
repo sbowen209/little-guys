@@ -17,7 +17,7 @@ export function play(run, rng, { onAct = null, stopTired = true } = {}) {
   const pick = (list) => list[roll(list.length) - 1];
   let now = run;
   const go = (what, args) => { const before = now; const { run: next, show } = act(now, what, args, roll); now = next; onAct?.({ before, what, args, run: now, show }); };
-  for (let step = 0; step < 900 && now.phase !== 'end'; step += 1) {
+  for (let step = 0; step < 2500 && now.phase !== 'end'; step += 1) {
     const can = choices(now);
     if (can.includes('use')) {
       const thing = pick(Object.keys(now.items).filter((id) => { const { when } = THINGS[id]; return when === (now.phase === 'rest' ? 'rest' : now.here.kind === 'treasure' ? 'cards' : 'setup') && id !== 'smoke_bomb'; }));
@@ -27,7 +27,7 @@ export function play(run, rng, { onAct = null, stopTired = true } = {}) {
     const what = can.find((one) => one !== 'use' && one !== 'place');
     if (what === 'rest') { const hero = now.army.find((one) => one.captain); go(stopTired && healthOf(hero) / fullOf(hero) < TIRED ? 'home' : 'rest'); continue; }
     const args = {
-      meet: { seed: roll(2 ** 31) }, fight: { seed: roll(2 ** 31) }, ally: { id: pick(living(now)).id }, rod: { at: roll(5) - 1 }, fish: { id: pick(['goop_guppy', 'poison_puffer']) }, lure: { id: pick([...OWNED, 'none']) },
+      meet: { seed: roll(2 ** 31) }, fight: { seed: roll(2 ** 31) }, ally: { id: pick(living(now)).id }, pet: { id: pick(living(now).filter((one) => !one.captain))?.id }, rod: { at: roll(5) - 1 }, fish: { id: pick(['goop_guppy', 'poison_puffer']) }, lure: { id: pick([...OWNED, 'none']) },
       card: { at: pick([0, 1, 2].filter((at) => !now.here?.taken?.some((one) => one.at === at))) },
     }[what];
     go(what, args);

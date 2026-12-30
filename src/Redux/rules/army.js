@@ -3,7 +3,8 @@
  * @description Putting the armies together, before a cycle and in it. Pure: no React, no Math.random.
  *
  *   armies = { heroId: { cells: { cell: unitId }, ace, locked } }     `ace` is the pet that was drawn for this hero. `locked` for a hero who sits this cycle out: its pets cannot go with anyone else
- *   member = { id, cell, level, ace, hp, shield, charge, status, raised, falls, alive, captain, guest, warded, lost }     one of a run. `hp` is null while it is unhurt.
+ *   member = { id, cell, level, ace, hp, shield, charge, status, raised, falls, alive, captain, guest, fixed, warded, lost }     one of a run. `hp` is null while it is unhurt.
+ *            A `guest` joined on the way, and one that is `fixed` cannot be moved by hand.
  *            `cell` is where you put it, and `ended` where the last fight left it, until it walks off to the next zone.
  *            `raised` is all that raised its stats for good, in that order: [[status, share], ...], as simulate() has it
  */
@@ -131,7 +132,7 @@ export const healthOf = (member) => (member.alive ? member.hp ?? fullOf(member) 
  * What does not go along to the next fight. Debuffs that somebody has to stand behind, and buffs that are over by themselves after a round or that a thing gives
  * for one fight. Remielle rises anew in every fight, if she has the health for it. A tantrum hurts as much as it helps, so it ends too. All other buffs stay, and so do shields (the friend, 29 December 2026).
  */
-const FLEETING = ['marked', 'taunt', 'honeycoat', 'slice', 'dice', 'cackled', 'torn', 'arrowed', 'bribed', 'zaptap', 'keen_slice', 'keen_dice', 'keen_both', 'tantrum', 'concealed', 'forged', 'speared', 'pure', 'cured', 'warded', 'aloft'];
+const FLEETING = ['marked', 'taunt', 'honeycoat', 'slice', 'dice', 'cackled', 'torn', 'arrowed', 'bribed', 'arrowed_well', 'pricked', 'zaptap', 'keen_slice', 'keen_dice', 'keen_both', 'tantrum', 'concealed', 'forged', 'speared', 'speared_well', 'pure', 'cured', 'warded', 'aloft', 'ingrain', 'masked'];
 /** What raised its stats is in `raised`. */
 const lasting = (status, raised) => Object.fromEntries(Object.entries(status).filter(([key]) => !FLEETING.includes(key) && !raised.some(([by]) => by === key)).map(([key, { amount, power }]) => [key, { amount, power: power ?? 1 }]));
 const plus = (status, gifts) => Object.fromEntries([...new Set([...Object.keys(status), ...Object.keys(gifts)])].map((key) => [key, STATUSES[key].single ? 1 : (status[key]?.amount ?? 0) + (gifts[key] ?? 0)]));
@@ -165,6 +166,11 @@ export const comeOut = (army, after) => army.map((member) => {
 });
 
 export const heal = (member, share) => (member.alive ? { ...member, hp: Math.min(fullOf(member), healthOf(member) + Math.round(fullOf(member) * share)) } : member);
+/** Shiva has no use for charge. */
+export const takesCharge = ({ id }) => !unitDef(id).special?.none;
+export const chargeUp = (member, n) => (member.alive ? { ...member, charge: Math.min(T.CHARGE_MAX, member.charge + n) } : member);
+/** Somebody comes along for the rest of the run. An army goes by who is in it, so one of the same kind that fell before makes room. */
+export const joinArmy = (run, { id, cell, level, ...more }) => ({ ...run, army: [...run.army.filter((one) => one.id !== id), { id, cell, level, hp: null, charge: T.CHARGE_START, status: {}, falls: 0, alive: true, guest: true, ...more }] });
 /** `what` is true for every debuff, or a list. */
 export const wash = (member, what = true) => ({ ...member, status: Object.fromEntries(Object.entries(member.status).filter(([key]) => (what === true ? !isDebuff(key) : !what.includes(key)))) });
 /** On the way to the next zone, everyone takes the place again that you gave them. */

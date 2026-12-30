@@ -6,6 +6,7 @@ import Net from './ui/Net.jsx';
 import { useRedux } from './ui/useRedux.js';
 import { Armies, Biomes } from './ui/Armies.jsx';
 import Lobby, { CycleOver } from './ui/Lobby.jsx';
+import Pond from './ui/Pond.jsx';
 import Zone from './ui/Zone.jsx';
 import '../Adventure/ui/kit/kit.css';
 import '../Adventure/ui/base.css';
@@ -19,10 +20,11 @@ function Game({ onBack }) {
   const { book, run, go, ...more } = useRedux();
   /** Back at the camp while a run goes on: it waits. */
   if (run) return <Zone key={`${run.hero}${run.count}`} run={run} go={go} book={book} onOver={() => { more.leave(); if (book.stage === 'run') more.send(); }} onMenu={onBack} />;
+  if (book.pond && book.stage === 'lobby') return <Pond book={book} go={more.fish} onAgain={more.goFishing} onBack={more.goBack} />;
   if (book.stage === 'armies') return <Armies book={book} onChange={more.setArmies} onDeal={more.deal} onConfirm={more.confirm} onBack={() => more.back('lobby')} />;
   if (book.stage === 'biomes') return <Biomes book={book} onAssign={more.assign} onStart={more.send} onBack={() => more.back('armies')} />;
   if (book.stage === 'over' || book.stage === 'run') return <CycleOver book={book} onNext={more.turnOver} />;
-  return <Lobby book={book} onBegin={more.begin} onChoose={more.choose} onMove={more.moveTo} onPardon={more.pardon} onStartOver={more.startOver} onBack={onBack} />;
+  return <Lobby book={book} onBegin={more.begin} onChoose={more.choose} onMove={more.moveTo} onPardon={more.pardon} onStartOver={more.startOver} onFish={more.goFishing} onBack={onBack} />;
 }
 
 export default function Redux({ onBack }) {
