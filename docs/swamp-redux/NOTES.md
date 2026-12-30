@@ -2,6 +2,26 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 30 December 2026, in the evening: a tier list and a unit guide
+
+> look at our enemies/pets for the swamp in the little guys adventure as well as the 5 heros. than use whatever protocol we have to rate them as if they were battle pets in the squad battler tier list. push these results to the live site of the little guys redux page as a tab on the home screen along with a unit guide. DO NOT EDIT THE PETS FROM THE SQUAD BATTLER OR CHANGE THEIR STATS
+
+**What came of it**
+- **"Tiers and units"** is a tab of the home screen, with the tier list and a guide to everybody on it: the five heroes, the 19 who wait in the swamp and the five that can be tamed.
+- **Rated as the Squad Battler rates its own guests**, the variants and Sprinkles: `src/Redux/tools/tiers.mjs`, on the same scale and with the same tiers. Nobody of theirs was touched, and their tier list is as it was.
+- **Results**, 196,910 fights, each mark good to about 0.15. An average pet is at 5.2, and Squash, the best, at 9.2:
+  - **S**: Garou 17.6, Entropy Elemental 16.9, Mimic 16.9, Shiva 16.7, Renekton 15.4, Remielle 13.7, Marinska 12.8. **A**: nobody.
+  - **B**: tame Swamp Dragon 6.2, Bog Bat 6.1, tame Viralmander 6.1, Bog Bully 5.9, Swamp Dragon 5.6, tame Corpse Flower 5.6, Viralmander 5.4, Poacher 5.1.
+  - **C**: Beast Tamer 4.6, Corpse Flower 4.4, Sap Sipper 4.3, Bramble Elemental 4.1, Bog Bug 4.0.
+  - **D**: Rogue Sharpshooter 3.9, tame Mire Man 3.2, Mire Man 2.8, the Viralphages about 0, Lesser Entropy Elemental -3.6, Bramble -5.9.
+- **The heroes in another order than in a run** (`HEROES.md`): here Garou is first, because his tornadoes sweep five enemies and not two to four.
+- **By the rules of the swamp** the Mire Man would be at about 4.0 and the Bog Bug at 5.2, because Poison does more there (a quick look, give or take 0.4: `tiers.mjs --swamp`). So nothing says that the Mire Man is too weak where he lives.
+- **Measured on the version that was online then**: without the stun nerf, and with an Entropy Elemental of 180 Attack. Measure again when those go online.
+- **Mine:** by the rules of the Squad Battler, so Poison and the like do what they do there, and not a share of full health. Level 1 for everyone, heroes too. A hero is one of five there, and the fight goes on when they fall.
+- **Mine:** all the words on the pages (`src/Redux/data/placements.js`), and "planned", which is the tier in the friend's guide, next to the one that was measured.
+- **Mine:** on a phone the title and the large buttons are gone while this tab is open, or there would be no room to read. Any other tab brings them back.
+- **Not in it:** what is only called up or stands around, such as Toxic Clusters, plants and Goose Goons.
+
 ## 30 December 2026, after that: free battles
 
 > make a free battle set up on the homescreen so we can make our team and chose enemies. build it and make it live

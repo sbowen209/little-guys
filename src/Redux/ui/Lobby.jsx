@@ -11,6 +11,7 @@ import { SUPPORTS } from '../data/things.js';
 import { withMate } from '../rules/army.js';
 import { goersOf, orderOf } from '../rules/book.js';
 import FreeFishing from './FreeFishing.jsx';
+import Tiers from './Tiers.jsx';
 import { picture } from './looks.js';
 import { nameOf } from './words.js';
 
@@ -25,7 +26,7 @@ export function Row({ hero, end, haul, exp, zone, wins, isLost }) {
   );
 }
 
-const TABS = { heroes: 'Heroes', loot: 'Everything home', past: 'Past cycles', pond: 'Go fishing', fish: 'Fishing log', pets: 'Taming' };
+const TABS = { heroes: 'Heroes', loot: 'Everything home', past: 'Past cycles', pond: 'Go fishing', fish: 'Fishing log', pets: 'Taming', tiers: 'Tiers and units' };
 export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onFish, onBattle, onBack }) {
   const { isNarrow, isLow } = useScreen();
   const isSmall = isNarrow || isLow;
@@ -35,7 +36,7 @@ export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onSta
   const order = orderOf(book);
   const goers = goersOf(book);
   return (
-    <div className="rx-page rx-lobby">
+    <div className={`rx-page rx-lobby ${tab === 'tiers' ? 'is-reading' : ''}`}>
       <header>
         <Carved as="h1" size={isSmall ? 34 : 62}>The Swamp</Carved>
         <p>Beta. Cycle {book.cycle}. {tab !== 'heroes' ? '' : goers.length ? 'Press a hero to leave them at home or take them along. The first one sets out first.' : 'Nobody goes yet. Press a hero to take them along.'}</p>
@@ -70,6 +71,7 @@ export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onSta
         {tab === 'past' && <Panel>{book.past.length ? book.past.toReversed().map(({ cycle, rows }) => <section key={cycle} className="rx-past"><h2>Cycle {cycle}</h2><ul className="rx-rows">{rows.map((row) => <Row key={row.hero} {...row} />)}</ul></section>) : <p>The first cycle has not been yet.</p>}</Panel>}
         {tab === 'pond' && <FreeFishing onFish={onFish} />}
         {tab === 'fish' && <Panel><FishLog log={book.log} haul={book.haul} /></Panel>}
+        {tab === 'tiers' && <Tiers />}
         {tab === 'pets' && <Panel><ul className="rx-taming">{Object.entries(TAMES).map(([id, { name, need }]) => { const n = book.taming[id] ?? 0; return <li key={id}><img src={picture(shownAs({ id }).art)} alt="" /><span><b>{name}</b><i style={{ '--to': `${(n / need) * 100}%`, '--from': `${(n / need) * 100}%` }}><u /></i><small>{n >= need ? 'Tame' : `${n} of ${need}`}</small></span></li>; })}</ul></Panel>}
       </main>
       <footer>
