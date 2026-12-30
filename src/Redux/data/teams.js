@@ -49,6 +49,8 @@ export const TEAMS = {
 /** Of six fights, so many are easy, medium and hard (the friend). */
 export const GRADES = [['easy', 3], ['medium', 2], ['hard', 1]];
 export const GRADE_DIE = 6;
+/** The rolls that are an easy fight. Anything above this is not. */
+export const NOT_EASY = GRADES[0][1];
 export const gradeOf = (value) => { let left = value; return GRADES.find(([, of]) => (left -= of) <= 0)[0]; };
 
 /** Where a fight takes place, and what that brings: as many puddles or Brambles as the level (the friend). `back` is which of his backdrops. */

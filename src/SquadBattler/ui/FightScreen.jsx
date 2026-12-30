@@ -78,7 +78,7 @@ const Warm = memo(function Warm() {
   const all = Object.entries(STATUSES).filter(([, { retired }]) => !retired);
   return (
     <div className="sq-warm" aria-hidden="true">
-      <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HONK! I YIELD! HA PAWNCH! RAAGH! NOT YET! TA-DA! SURPRISE! HEE MIND YOUR STEP! RAM FORCE!</span>
+      <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HONK! I YIELD! HA PAWNCH! RAAGH! NOT YET! TA-DA! SURPRISE! HEE MIND YOUR STEP! RAM FORCE! BIG PUNCH! BEHIND YOU!</span>
       {['', 'super', 'weak'].map((tone) => (
         <div key={tone} className={`sq-pop ${tone}`}>
           <span className="sq-pop__damage">0123456789</span><span className="sq-pop__edge"><Die value="0123456789" />Advantage Disadvantage</span><span className="sq-pop__word">Super effective Resisted</span>
@@ -266,7 +266,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
       )}
 
       {beat.type === 'round' && <RoundRibbon key={index} beat={beat} />}
-      {beat.type === 'windup' && beat.special && !beat.again && <CutIn key={index} beat={beat} byUid={byUid} light={light} />}
+      {beat.type === 'windup' && beat.special && !beat.again && !beat.move.brisk && <CutIn key={index} beat={beat} byUid={byUid} light={light} />}
       {beat.type === 'end' && !quiet && <div className={`sq-round sq-round--end ${beat.winner === 0 ? 'is-win' : 'is-loss'}`}><strong>{beat.winner === 0 ? 'Victory' : 'Defeat'}</strong></div>}
 
       <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}>{crown}{!quiet && <TopBar beat={beat} sides={sides} names={[title, team.name]} />}</div></div>

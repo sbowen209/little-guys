@@ -78,7 +78,7 @@ const EXPLAIN = {
 /** Whoever hands out random ones needs all of those explained. */
 const RANDOM = [...RANDOM_BUFFS, ...RANDOM_DEBUFFS].filter((key) => STATUSES[key]);
 const keywords = (unit) => {
-  const said = [...moveEffects(unit.special), ...unit.passives.map((id) => textOf(id)), roleText(unit)].join(' ');
+  const said = [...(unit.specials ?? [unit.special]).flatMap((move) => moveEffects(move)), ...unit.passives.map((id) => textOf(id)), roleText(unit)].join(' ');
   const keys = Object.keys(EXPLAIN).filter((key) => EXPLAIN[key].test(said));
   return [...new Set([...(unit.special.buffs ? RANDOM : []), ...keys])].map((key) => STATUSES[key]);
 };
@@ -123,8 +123,7 @@ function StatBadge({ stat, unit }) {
   );
 }
 
-function SpecialCard({ unit }) {
-  const move = unit.special;
+function SpecialCard({ unit, move = unit.special }) {
   const help = move.attack === 'support';
   const { hex } = typeMeta(move.type);
   return (
@@ -280,6 +279,11 @@ function Showcase({ unit }) {
           </ul>
 
           <div className="mt-3 grid max-w-5xl items-start gap-4 xl:grid-cols-2">
+            {unit.specials && <section>
+              <h3 className={HEADING}>Specials</h3>
+              <div className="flex flex-col gap-2">{unit.specials.map((move) => <SpecialCard key={move.name} unit={unit} move={move} />)}</div>
+              <p className="mt-2 text-sm text-stone-400">One of these every turn, at random, after the basic attack. There is no special charge.</p>
+            </section>}
             {unit.special.none ? null : <section>
               <h3 className={HEADING}>Special</h3>
               <SpecialCard unit={unit} />

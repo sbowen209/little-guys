@@ -11,8 +11,8 @@ export const pct = (share) => `${Math.round(share * 100)}%`;
 const article = (name) => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
 
 /** The heading of a zone, and one line under it. */
-export function headOf({ kind, id, name, ground, stage }) {
-  if (kind === 'combat') return { title: name, line: `Fight in the ${GROUNDS[ground].name}. ${GROUNDS[ground].says}` };
+export function headOf({ kind, id, name, ground, stage, trouble }) {
+  if (kind === 'combat') return { title: name, line: `${trouble ? 'She was looking for trouble, and here it is. ' : ''}Fight in the ${GROUNDS[ground].name}. ${GROUNDS[ground].says}` };
   if (kind === 'treasure') return { title: 'Treasure', line: '' };
   if (kind === 'rest') return { title: 'Rest', line: stage === 'beta' ? '' : 'A campfire, and a moment of peace.' };
   return { title: EXPLORES[id].name, line: EXPLORES[id].says };

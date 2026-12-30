@@ -18,22 +18,30 @@ const card = (id, name, role) => ({ id, name, species: name, role, typing: { off
 const KITS = {
   shiva: [card('shiva', 'Shiva', ROLE.ATTACKER), {
     strikes: ELEMENT.EARTH,
-    about: 'Melee attacker that gets up again twice, and the second time she is transformed: in full health and stronger. She goes for the enemy with the most Attack, and her special cuts through a row.',
-    reach: 'melee', passives: ['not_done_yet', 'looking_for_trouble', 'climber'], size: 1.24,
+    about: 'Melee attacker that gets up again twice, the second time transformed and stronger. Every turn she attacks, and then cleaves, throws a big punch or pounces on the weakest.',
+    reach: 'melee', passives: ['not_done_yet', 'no_holds_barred', 'looking_for_trouble'], size: 1.24,
     forms: { risen: { name: 'Transformed', art: '/images/heroes/shiva_risen.webp', faces: 'right', size: 1.32 } },
     look: { vfx: 'cleaver', tint: '#f2b441' },
-    special: { name: 'Cleave', attack: 'melee', shape: 'pierce', pick: 'widest', power: 105, risen: { shape: 'row', tint: '#ef3340' }, vfx: 'cleave' },
+    // One of these every turn, so they are quick, and none is as strong as a special that has to be charged.
+    special: { name: 'One of three, every turn', none: true, attack: 'melee', shape: 'single' },
+    specials: [
+      { name: 'Cleave', attack: 'melee', shape: 'pierce', pick: 'widest', power: 50, brisk: true, risen: { shape: 'row', tint: '#ef3340' }, vfx: 'cleave' },
+      { name: 'Big Punch', attack: 'melee', shape: 'single', pick: 'forward', power: 60, shove: 'launch', crash: 30, brisk: true, vfx: 'bigpunch',
+        risen: { shape: 'splash', spill: 0.5, crash: 60, tint: '#ef3340', says: 'everyone next to the target takes half of it too, and whoever it ends up against is hit twice as hard' } },
+      { name: 'Pounce', attack: 'hybrid', shape: 'single', pick: 'weakest', power: 80, brisk: true, vfx: 'ambush',
+        risen: { chains: true, tint: '#ef3340', says: 'she pounces on the next one whenever it knocks its target out' } },
+    ],
   }],
   garou: [card('garou', 'Garou', ROLE.STUNNER), {
     strikes: ELEMENT.AIR,
     about: 'Melee stunner whose tornadoes sweep a row and a column of the enemy squad every round. The special pulls in every enemy, and spits them out in other cells.',
     reach: 'melee', passives: ['master_of_the_winds', 'gale', 'pounce'], size: 1.3,
     look: { vfx: 'windclaw', tint: '#60a5fa' },
-    special: { name: 'Tornado', attack: 'hybrid', shape: 'all', power: 48, scatters: true, vfx: 'tornado' },
+    special: { name: 'Tornado', attack: 'hybrid', shape: 'all', power: 64, scatters: true, vfx: 'tornado' },
   }],
   renekton: [card('renekton', 'Renekton', ROLE.TANK), {
     strikes: ELEMENT.WATER, faces: 'left',
-    about: 'Melee tank that is very hard to wear down. He lays sea mines among the enemies and knocks them in, and his special is a wave that carries the mines along.',
+    about: 'Melee tank that is very hard to wear down. He lays sea mines among the enemies and knocks them in, and his special is a wave that carries the mines wherever they do the most.',
     reach: 'melee', passives: ['minefield', 'thick_hide', 'shove_off'], size: 1.3,
     look: { vfx: 'warhammer', tint: '#2f9fe0' },
     special: { name: 'Tidal Wave', attack: 'hybrid', shape: 'all', power: 48, tide: true, vfx: 'tidalwave' },
@@ -51,8 +59,7 @@ const KITS = {
     reach: 'melee', passives: ['ram_force', 'sorrow', 'head_maid'], size: 1.27,
     forms: { aloft: { name: 'Ram Force', art: '/images/heroes/remielle_aloft.webp', faces: 'left', size: 1.33, hovers: true } },
     look: { vfx: 'cane', tint: '#b9a8e8' },
-    // The owner's list has none for her.
-    special: { name: 'No special', none: true, attack: 'hybrid', shape: 'single' },
+    special: { name: 'Rampage', attack: 'melee', shape: 'splash', gap: 'widest', rams: true, times: 3, power: 24, finish: { inflict: [{ status: 'stun' }] }, vfx: 'rampage' },
   }],
 };
 

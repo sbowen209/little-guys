@@ -13,7 +13,7 @@
  *   behind    what comes out of the ground behind the units (Behind.jsx), and the `tone` of its rings
  *   pose      how the attacker moves (fight.css, strikes.css), when it is not the usual way for its reach
  *   dust      kicks up sand round the target
- *   word      what the attacker shouts
+ *   word      what the attacker shouts, or `words` for one of several in a row
  *
  * A special that lands on a free cell has no target: it is drawn round the first of the beat's cells.
  *
@@ -66,6 +66,9 @@ export const LOOKS = {
   /** Shiva: one heavy cut, and for her special the ground splits under everyone in the way of it. */
   cleaver: { strike: 'cleaved' },
   cleave: { behind: 'crack', strike: 'cleft', pose: 'slam', dust: true },
+  /** The other two: a punch like Squash's, and a leap over whoever is weakest to hit it from behind. */
+  bigpunch: { behind: 'shatter', strike: 'pawnch', aimed: true, pose: 'haymaker', dust: true, word: 'BIG PUNCH!' },
+  ambush: { behind: 'vault', strike: 'cleft', pose: 'ambush', word: 'BEHIND YOU!' },
   /** Garou: claws with the wind behind them. The special is one tornado over the whole squad, and then it spits them out (Behind.jsx). */
   windclaw: { strike: 'windswept' },
   tornado: { behind: 'twister', pose: 'howl' },
@@ -78,6 +81,8 @@ export const LOOKS = {
   /** Remielle: a rap with her cane, and in the air horns first, into the middle of them (Sorrow.jsx). */
   cane: { strike: 'rapped' },
   ramforce: { behind: 'landing', strike: 'rammed', pose: 'ramming' },
+  /** Three times, and the last one is the largest. */
+  rampage: { behind: 'landing', strike: 'rammed', pose: 'ramming', words: ['RAM!', 'PA!', 'GE!'] },
 
   /* The swamp of the Redux (src/Redux/data/creatures.js) */
   muck: { strike: 'venomous', pose: 'lunge', dust: true },

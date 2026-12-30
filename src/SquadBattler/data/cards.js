@@ -63,6 +63,8 @@ export const unitFromCard = (card, { name = card.name, about, level, reach, spec
     hearts: kit.hearts,
     growth,
     special: { ...look, ...special, type, kind },
+    /** Whoever has these uses one of them every turn, and has no special charge (Shiva). */
+    specials: kit.specials?.map((one) => ({ ...look, ...one, type, kind })),
     passives,
     /** Everything that goes off in a fight: its passives, and `secrets`, which no card or page mentions. */
     traits: [...passives, ...secrets],

@@ -7,6 +7,7 @@
 
 import { memo } from 'react';
 import { sideOf, skyOver } from './layout.js';
+import { REACH } from './poses.js';
 import { LOOKS } from './looks.js';
 import { Lightning, Uprush } from './Sky.jsx';
 import Twister, { Trail, Whirl } from './Twister.jsx';
@@ -19,7 +20,7 @@ import { BLOOD, CRYSTAL, FIRE, FLAME, FLAME_IN, GHOST, HEX, HONEY, ICE, INK, KI,
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
 /** Rings of sound, or of something dropped in water: those lie `flat`. */
-const Rings = ({ at, tone, count = 3, flat, late = 0 }) => range(count).map((i) => <i key={i} className={`fx-sound ${flat ? 'fx-sound--flat' : ''}`} style={{ left: at.x, top: at.y + (flat ? 42 : -14), '--late': `${late + i * 0.13}s`, '--tone': tone }} />);
+const Rings = ({ at, tone, count = 3, flat, late = 0 }) => range(count).map((i) => <i key={i} className={`fx-sound ${flat ? 'fx-sound--flat' : ''}`} style={{ left: at.x, top: at.y + (flat ? 42 : -14), '--late': `${late + i * 0.13}s`, '--tone': tone, ...(late && { opacity: 0, animationFillMode: 'forwards' }) }} />);
 /** Poison that a Bog Bug drinks up. It lies before it, `dir` says on which side. */
 const SipPool = ({ at, dir }) => (
   <span className="fx-sip" style={{ left: at.x + dir * 90, top: at.y + 27, '--dir': dir, '--tone': VENOM.body }}>
@@ -165,7 +166,19 @@ const GROUNDS = {
   /** Marinska: wings of blood behind her, and it springs up under everyone it comes down on. */
   bloodwings: ({ at, struck }) => <><Wings at={at} />{struck.filter(({ place }) => place !== at).map(({ place }, i) => <Crown key={i} at={place} late={0.5 + i * 0.05} />)}</>,
   /** Remielle: in the middle of them, with the horns of something far larger behind her. */
-  landing: ({ at, arena, actor }) => <><Streaks from={arena.centre(actor.side, actor.cell)} to={at} /><Landing at={at} /><Horns at={at} size={1.12} /></>,
+  landing: ({ at, arena, actor, beat }) => <><Streaks from={beat.sprang ? arena.centre(1 - actor.side, beat.sprang) : arena.centre(actor.side, actor.cell)} to={at} /><Landing at={at} /><Horns at={at} size={1.12 + (beat.nth ?? 0) * 0.24} />{beat.nth === 2 && <Rays at={at} tones={['rgb(217 208 255 / 0.75)', 'rgb(244 237 226 / 0.6)']} />}</>,
+  /** Shiva: the way she goes, over its head and down behind it. */
+  vault: ({ arena, actor, at, to, tone }) => {
+    const ahead = arena.ahead(actor.side);
+    const back = { ...to, x: to.x + ahead.x * REACH.wide, y: to.y + ahead.y * REACH.tall };
+    const way = `M${at.x.toFixed(0)} ${(at.y - 20).toFixed(0)}Q${((at.x + back.x) / 2).toFixed(0)} ${(Math.min(at.y, back.y) - 330).toFixed(0)} ${back.x.toFixed(0)} ${(back.y - 10).toFixed(0)}`;
+    return (
+      <>
+        <svg className="sq-layer hr-vault" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none" strokeLinecap="round"><path d={way} pathLength="100" stroke={tone} strokeWidth="30" opacity="0.45" /><path d={way} pathLength="100" stroke="#fff6df" strokeWidth="9" /></svg>
+        <Rings at={back} tone="#e9cf9c" count={2} flat late={0.36} /><i className="sq-shock sq-shock--pound" style={{ left: to.x, top: to.y + 44, borderColor: tone, '--late': '0.6s' }} />
+      </>
+    );
+  },
   /** Thunder Mane: lightning on whoever it bites, and once, as Thunder Lion, on every enemy. */
   bolts: ({ arena, beat }) => <Lightning arena={arena} side={beat.cellSide} cells={beat.cells.filter((cell) => beat.units.some((u) => u.side === beat.cellSide && u.cell === cell))} />,
   /** Squash, when it was Fruit Punch: the ground splits all along the column. */
@@ -266,9 +279,9 @@ const MOMENTS = {
   'Blown away': ({ places: [place], moved }) => <>{moved && <><Tracks from={moved} to={place} kind="scuff" /><Rings at={moved} tone={WIND.body} count={2} flat /></>}<Rings at={place} tone={WIND.light} count={1} flat /></>,
   /** Renekton: up they come, and there they go. */
   Minefield: ({ places, at }) => <>{places.map((place, i) => <Splash key={i} at={place} late={0.12 + i * 0.12} />)}{[0, 1].map((i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: at.x, top: at.y + 44, borderColor: SEA.light, '--late': `${i * 0.1}s` }} />)}</>,
-  'One more mine': ({ places }) => places.map((place, i) => <Splash key={i} at={place} late={0.08} />),
+  'More mines': ({ places }) => places.map((place, i) => <Splash key={i} at={place} late={0.08} />),
   'Carried by the tide': ({ places }) => places.map((place, i) => <Wake key={i} at={place} late={0.2} />),
-  'Sea Mine': ({ places }) => places.map((place, i) => <Blast key={i} at={place} />),
+  'Sea Mine': ({ arena, beat, places }) => <>{places.map((place, i) => <Blast key={i} at={place} />)}{beat.hits.map(({ uid }) => beat.units.find((u) => u.uid === uid)).filter((u) => u.side === beat.cellSide && !beat.cells.includes(u.cell)).map((u, i) => <Splash key={u.uid} at={arena.unit(u)} late={0.2 + i * 0.04} />)}</>,
   'Knocked back': ({ places: [place], moved }) => <>{moved && <><Tracks from={moved} to={place} kind="skid" /><Rings at={moved} tone={SEA.light} count={2} flat /></>}</>,
   /** Marinska: the pool reaches up under everyone, and later she comes down in a red light with her wings wide. */
   'Pool of Blood': ({ struck }) => struck.map(({ place }, i) => <Crown key={i} at={place} late={0.42 + i * 0.05} />),

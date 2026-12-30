@@ -45,7 +45,7 @@ Both are in the Swamp that is online too.
 
 ## Where it stands (29 December 2026)
 Built: the camp, the armies, the biome screen, zones 1 to 6 with both Rests, all fights, plants, events, treasure, the merchant, fishing, taming, and the end of a run and of a cycle. After zone 6 the beta ends and everything goes home.
-Not built, on purpose: levels 3 and 4, the Temple, a special for Remielle, and what a hero can put together from what they find.
+Not built, on purpose: levels 3 and 4, the Temple, and what a hero can put together from what they find.
 
 **Mine, and not confirmed**: every stat of the swamp creatures (`src/Redux/data/creatures.js`), the numbers under "Only in the Redux" in `src/SquadBattler/rules/tuning.js`, and what a won fight gives.
 

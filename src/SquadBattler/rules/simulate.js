@@ -73,7 +73,8 @@
  *
  * What the Little Guys brought along (data/heroes.js):
  *   mines     sea mines on the grid of whoever they are meant for: { id, side, cell, unit }. Whoever ends up in a cell with one sets it off, and
- *             so does whoever one is swept into (`tide` on a special, with the way it runs as `flow` in its beats). They outlast whoever laid them
+ *             so does whoever one is swept into (`tide` on a special, with the way it runs as `flow` in its beats). Whoever stands next to one that goes
+ *             off takes a share (SEA_SPLASH). They outlast whoever laid them
  *   entering  not on the field yet as the fight starts (`enters` in passives.js). It arrives in the first round before anyone does anything,
  *             and until then nobody sees it
  *   floats    in passives.js: whoever does is up in the air where it stands, and no puddle or sea mine gets to it. They stay where they are
@@ -105,8 +106,8 @@ export const GUESTS = {};
 
 export const unitDef = (id) => PETS[id] ?? ENEMIES[id] ?? HEROES[id] ?? DECOYS[id] ?? MINIONS[id] ?? GUESTS[id];
 
-/** How one unit rolls damage against another (data/roles.js). For some a Tank is like anyone else. */
-const edgeOf = (attacker, target) => { const edge = damageEdge(attacker.def_.role, target.def_.role); return edge < 0 && valueOf(attacker, 'unfazed') ? 0 : edge; };
+/** How one unit rolls damage against another (data/roles.js). */
+const edgeOf = (attacker, target) => damageEdge(attacker.def_.role, target.def_.role);
 
 /** A leaping attack can only go on for so long. */
 const MOST_LEAPS = 12;
@@ -811,31 +812,44 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (cells.length) battle.effect(unit, name, () => { for (const cell of cells) mines.push({ id: (laid += 1), side, cell, unit }); }, cells, side, { always: true });
   }
 
-  /** These go off under whoever is in their cell. One that nobody stands on any more stays where it is. */
+  /** Everyone on the ground next to where a mine goes off. */
+  const besideMine = (side, cell) => present(side).filter((foe) => areAdjacent(foe.cell, cell) && !floats(foe));
+
+  /** These go off under whoever is in their cell, and whoever stands next to it takes a share. One that nobody stands on any more stays where it is. */
   function blow(list) {
     const live = list.filter((mine) => mines.includes(mine) && treads(mine.side, mine.cell));
     if (!live.length) return;
     const [{ unit, side }] = live;
     mines = mines.filter((mine) => !live.includes(mine));
-    battle.effect(unit, 'Sea Mine', () => { for (const mine of live) { const foe = at(side, mine.cell); if (foe) battle.echo(mine.unit, foe, T.SEA_MINE); } }, [...new Set(live.map(({ cell }) => cell))], side, { always: true });
+    const caught = live.flatMap((mine) => [{ mine, foe: at(side, mine.cell), power: T.SEA_MINE }, ...besideMine(side, mine.cell).map((foe) => ({ mine, foe, power: T.SEA_MINE * T.SEA_SPLASH }))]);
+    battle.effect(unit, 'Sea Mine', () => { for (const { mine, foe, power } of caught) if (foe.alive) battle.echo(mine.unit, foe, power); }, [...new Set(live.map(({ cell }) => cell))], side, { always: true });
   }
 
-  /** The tide takes every mine along until it is up against somebody, another mine or the edge, and leaves one more behind. */
-  const runTide = (unit, side, { row, depth }) => {
+  /** Where a tide that runs this way takes every mine, until it is up against somebody, another mine or the edge: { ends, striking }, the cell of each and those that go off. */
+  const driftOf = (side, { row, depth }) => {
     const along = ({ cell }) => rowOf(cell) * row + depthOf(cell) * depth;
     const adrift = mines.filter((mine) => mine.side === side).sort((a, b) => along(b) - along(a));
+    const ends = new Map(adrift.map((mine) => [mine, mine.cell]));
     const striking = [];
     for (const mine of adrift) {
       let to = cellAt(rowOf(mine.cell) + row, depthOf(mine.cell) + depth);
-      while (to && !striking.includes(mine) && !adrift.some((other) => other.cell === to && !striking.includes(other))) {
-        mine.cell = to;
+      while (to && !striking.includes(mine) && !adrift.some((other) => ends.get(other) === to && !striking.includes(other))) {
+        ends.set(mine, to);
         if (treads(side, to)) striking.push(mine);
         to = cellAt(rowOf(to) + row, depthOf(to) + depth);
       }
     }
-    if (adrift.length) battle.effect(unit, 'Carried by the tide', () => {}, adrift.map(({ cell }) => cell), side, { always: true });
+    return { ends, striking };
+  };
+  /** The way that makes the most of the mines: one for each that goes off, and its share for everyone next to that. A tie is drawn. */
+  const wisestFlow = (side) => best(FLOWS, (flow) => { const { ends, striking } = driftOf(side, flow); return striking.reduce((n, mine) => n + 1 + T.SEA_SPLASH * besideMine(side, ends.get(mine)).length, 0); });
+  /** The tide takes the mines along, and leaves two more behind. */
+  const runTide = (unit, side, flow) => {
+    const { ends, striking } = driftOf(side, flow);
+    for (const [mine, cell] of ends) mine.cell = cell;
+    if (ends.size) battle.effect(unit, 'Carried by the tide', () => {}, [...ends.values()], side, { always: true });
     if (striking.length && !over()) blow(striking);
-    if (unit.alive && !over()) sow(unit, 1, 'One more mine');
+    if (unit.alive && !over()) sow(unit, T.TIDE_MINES, 'More mines');
   };
 
   const heldBy = (unit) => units.filter((one) => one.away?.held && one.away.by === unit);
@@ -1006,10 +1020,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   const at = (side, cell) => teams[side].find((u) => here(u) && u.cell === cell);
   const allyBehind = (unit) => { const cell = cellBehind(unit.cell); return cell && at(unit.side, cell); };
 
+  /** Decoys, minions, Brambles and whatever else falls over at a touch. */
+  const distracts = (foe) => !isPet(foe) || Boolean(foe.def_.distracts) || foe.maxHp <= 1;
   /** What each `pick` looks for. Whoever scores most is picked, and a tie is drawn. */
   const PICKS = {
     healthiest: (foe) => foe.hp,
     strongest: (foe) => foe.atk,
+    /** The least health, but nobody falls for whoever only stands in the way, unless there is nobody else. */
+    weakest: (foe) => -foe.hp - (distracts(foe) ? 1e6 : 0),
     widest: (foe, move, taken) => shapeCells(move.shape, foe.cell, { occupied: taken }).filter((c) => taken.has(c)).length,
     counted: (foe) => foe.status.counter?.amount ?? 0,
     toxic: (foe) => foe.status.toxic?.amount ?? 0,
@@ -1144,22 +1162,24 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     battle.effect(unit, 'Spat out', () => caught.forEach((foe, i) => battle.move(foe, cells[i])), cells, side);
   };
 
-  /**
-   * After it has rammed whoever stood round it: they are all knocked away from it, and it goes back to its own side, to the free cell where the
-   * enemies are most likely to go for it. Of several like that it takes the one in front of the ally with the least health, and otherwise its own.
-   */
-  const comeHome = (unit, struck) => {
+  /** Everyone it has just rammed is knocked away from it. */
+  const throwAside = (unit, struck) => {
     const cells = [];
-    if (unit.alive && !over()) {
-      battle.effect(unit, 'Thrown aside', () => {
-        for (const foe of struck) {
-          const to = here(foe) && !foe.decoy && awayFrom(unit, foe);
-          if (!to) continue;
-          battle.move(foe, to);
-          cells.push(to);
-        }
-      }, cells, 1 - unit.side);
-    }
+    if (!unit.alive || over()) return;
+    battle.effect(unit, 'Thrown aside', () => {
+      for (const foe of struck) {
+        const to = here(foe) && !foe.decoy && awayFrom(unit, foe);
+        if (!to) continue;
+        battle.move(foe, to);
+        cells.push(to);
+      }
+    }, cells, 1 - unit.side);
+  };
+  /**
+   * After it has rammed them it goes back to its own side, to the free cell where the enemies are most likely to go for it. Of several like that it
+   * takes the one in front of the ally with the least health, and otherwise its own.
+   */
+  const comeHome = (unit) => {
     unit.out = null;
     if (!unit.alive) return;
     const room = [unit.cell, ...safeCells(unit.side)];
@@ -1405,12 +1425,13 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
    *
    * Whoever is `thrown` (see hurl) takes part in the blow: { unit, cells, power, lands, after }. `lands` hurts it, given the damage of the blow, and `after` brings it back.
    *
-   * With a `gap` it lands on a free cell of the enemy grid and hits whoever stands round it, so it has no target.
+   * With a `gap` it lands on a free cell of the enemy grid and hits whoever stands round it, so it has no target. Whoever rams is back home
+   * after that, unless it `stays` for more. `nth` says which one of several that is.
    */
-  const attack = (unit, move, special, { onto = null, again = false, astray = false, feel = null, poise = null, thrown = null } = {}) => {
+  const attack = (unit, move, special, { onto = null, again = false, astray = false, feel = null, poise = null, thrown = null, stays = false, nth = 0 } = {}) => {
     const foeSide = 1 - unit.side;
     const basic = !special;
-    const aims = { move, special, actor: unit.uid, cellSide: foeSide, ...(astray && { astray }), ...(feel && { feel }), ...(thrown && { thrown: thrown.unit.uid }) };
+    const aims = { move, special, actor: unit.uid, cellSide: foeSide, ...(astray && { astray }), ...(feel && { feel }), ...(thrown && { thrown: thrown.unit.uid }), ...(nth && { nth }), ...(unit.out && { sprang: unit.out }) };
     let target = null;
     /** What a draining special takes from everyone: one plain roll of its Special charge die. */
     const siphon = move.drain ? roll(rng, unit.spc) : null;
@@ -1418,9 +1439,6 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     let extra = 0;
     attackNo += 1;
     const gap = move.gap ? gapFor(foeSide, move, onto) : null;
-    /** The way the tide runs. */
-    const flow = move.tide ? rng.pick(FLOWS) : null;
-    if (flow) aims.flow = flow;
     const before = unit.stats.damage;
     /** The damage of the blow to the one it was meant for. */
     let landed = 0;
@@ -1465,7 +1483,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         if (cells.length > 1 && !path && !thrown && valueOf(foe, 'sidesteps')) { note(foe, { statuses: ['sidestepped'] }); continue; }
         const taken = siphon ? Math.min(foe.charge, siphon.kept) : 0;
         foe.charge -= taken;
-        const emptied = move.drain && foe.charge <= 0;
+        const emptied = move.drain && foe.charge <= 0 && !foe.def_.specials;
         if (softened < 1 && valueOf(foe, 'softensAreas')) note(foe, { statuses: ['softened'] });
         /** `feeds` on a status of whoever it hits: that much more power for each stack of it. */
         const stacked = move.feeds?.status ? foe.status[move.feeds.status]?.amount ?? 0 : 0;
@@ -1505,7 +1523,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         heal(unit, flat(unit, move.whiff.heal), unit);
       }
       thrown?.lands(landed);
-      beat('impact', { ...shot, target: target?.uid ?? null });
+      /** The way the tide runs, now that it is clear who is left to run into. */
+      const flow = move.tide ? wisestFlow(foeSide) : null;
+      beat('impact', { ...shot, ...(flow && { flow }), target: target?.uid ?? null });
       // The squad stands guard in the same column as the one it hit.
       if (move.curtain && unit.alive) {
         const behind = standing(unit.side).filter((ally) => depthOf(ally.cell) === depthOf(cells[0]));
@@ -1527,7 +1547,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       }
       if (move.tide && unit.alive && !over()) runTide(unit, foeSide, flow);
       if (move.shove && unit.alive && !missed.has(target)) shove(unit, target, move);
-      if (move.rams) comeHome(unit, struck.map(({ foe }) => foe).filter((foe) => !missed.has(foe)));
+      if (move.rams) throwAside(unit, struck.map(({ foe }) => foe).filter((foe) => !missed.has(foe)));
+      if (move.rams && !stays) comeHome(unit);
       if (move.scatters) scatter(unit, foeSide);
       thrown?.after();
     }
@@ -1706,8 +1727,34 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     return { ...move, name };
   };
 
-  /** Its special as it is right now: a transformed unit can have another one (`risen`). */
-  const specialOf = (unit) => { const { risen, ...move } = unit.def_.special; return unit.status.risen ? { ...move, ...risen } : move; };
+  /** A special as it is right now: that of a transformed unit can be another one (`risen`). */
+  const specialOf = (unit, { risen, ...move } = unit.def_.special) => (unit.status.risen ? { ...move, ...risen } : move);
+
+  /** It rams this many `times` in a row, each into the largest group there is by then, and the last one is the `finish`. Only then does it go home. */
+  const rampage = (unit, { times, finish, ...move }) => {
+    for (let i = 0; i < times && unit.alive && !over() && standing(1 - unit.side).length && freeCells(1 - unit.side).length; i += 1) {
+      const isLast = i === times - 1;
+      attack(unit, isLast ? { ...move, ...finish } : move, true, { again: i > 0, stays: !isLast, nth: i });
+    }
+    if (unit.out) comeHome(unit);
+  };
+
+  /**
+   * Whoever has `specials` instead of a special of its own uses one of them after its basic attack, every turn and at random. They take no charge, so
+   * a Shunt costs it one of them. One that `chains` goes on to the next enemy for as long as it knocks them out.
+   */
+  const followUp = (unit) => {
+    if (unit.status.shunt) {
+      delete unit.status.shunt;
+      beat('stunned', { actor: unit.uid, shunted: true, free: true });
+      return;
+    }
+    const move = specialOf(unit, rng.pick(unit.def_.specials));
+    cross(unit, move);
+    let target = null;
+    for (let i = 0; unit.alive && !over() && standing(1 - unit.side).length && (i === 0 || (move.chains && target && !target.alive)); i += 1) target = attack(unit, move, true, { again: i > 0, nth: i });
+    cross(unit, move, true);
+  };
 
   /** Uses its special, whatever that takes. */
   const cast = (unit) => {
@@ -1721,6 +1768,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     else if (move.drags) dragUnder(unit, move);
     else if (move.hurl) hurl(unit, move);
     else if (move.lane) sweep(unit, move);
+    else if (move.times) rampage(unit, move);
     else attack(unit, move, true);
   };
 
@@ -1828,6 +1876,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         target = swingAt(unit, dare ?? (fresh ? null : target), i > 0);
         cross(unit, unit.def_.attack, true);
       }
+      // Whoever is taunted does nothing but attack.
+      if (unit.def_.specials && !dare && unit.alive && !over()) followUp(unit);
     } else {
       cross(unit, unit.def_.special);
       if (unit.alive && !over()) cast(unit);

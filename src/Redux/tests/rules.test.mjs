@@ -212,6 +212,48 @@ test('no Explore comes twice on one level, and zone 6 is what the support says',
   }
 });
 
+test('Shiva finds a fight in the last zone before a Rest when she has had none, unless something else decides about it', () => {
+  const at = (hero, support, more) => ({ ...newRun({ hero, level: 5, cells: { 8: hero }, helpers: [support], taming: {}, log: newBook().log }, () => 1), ...more });
+  const done = (zone, next, more = {}) => ({ zone, next, phase: 'zone', here: { kind: 'treasure', stage: 'done', result: {} }, trail: {}, ...more });
+  const kinds = (run) => new Set(Array.from({ length: 60 }, (_, seed) => act(run, 'go', {}, dice(seed + 1).roll).run.here).map(({ kind, trouble }) => `${kind}${trouble ? ' she looked for' : ''}`));
+  const only = ['combat she looked for'];
+  const grades = {};
+  for (let seed = 1; seed <= 900; seed += 1) { const { grade } = act(at('shiva', 'belle', done(2, 3)), 'go', {}, dice(seed).roll).run.here; grades[grade] = (grades[grade] ?? 0) + 1; }
+  assert.deepEqual(Object.keys(grades).sort(), ['hard', 'medium'], 'never an easy one');
+  assert.ok(Math.abs(grades.medium - 600) < 60, JSON.stringify(grades));
+  assert.deepEqual([...kinds(at('shiva', 'belle', done(2, 3)))], only);
+  assert.deepEqual([...kinds(at('shiva', 'belle', done(5, 6, { fought: [1], rested: [4] })))], only, 'every level counts for itself');
+  assert.deepEqual([...kinds(at('shiva', 'belle', done(1, 3)))], only, 'also when she skips to it');
+  assert.deepEqual([...kinds(at('shiva', 'belle', done(4, 3, { fought: [], rested: [4] })))], only, 'or is lost, and comes back to it');
+  assert.equal(kinds(at('shiva', 'belle', done(1, 2))).size, 3, 'nowhere else');
+  assert.equal(kinds(at('shiva', 'belle', done(2, 3, { fought: [1] }))).size, 3, 'not after a fight');
+  assert.equal(kinds(at('shiva', 'belle', done(2, 3, { fought: undefined, trail: { 1: 'combat' } }))).size, 3, 'nor in a run from before this was counted');
+  assert.equal(kinds(at('garou', 'belle', done(2, 3))).size, 3, 'nobody else does');
+  assert.deepEqual([...kinds(at('shiva', 'belle', done(2, 3, { fate: { 3: 'treasure' } })))], ['treasure'], 'what is known already stays');
+  for (const support of ['cherry', 'phaethon']) assert.deepEqual([...kinds(at('shiva', support, done(5, 6, { rested: [4] })))], ['explore'], 'and a support has the last word about zone 6');
+  // In whole runs, with a fight in an event counted as one.
+  let forced = 0;
+  for (let seed = 1; seed < 400; seed += 1) {
+    const { rng, roll } = dice(seed);
+    const { run } = sendOff(confirmArmies(beginCycle({ ...newBook(), out: ['garou', 'renekton', 'marinska', 'remielle'] }, roll)), roll);
+    let fights = 0;
+    let level = 1;
+    let last = -1;
+    play(run, rng, { stopTired: false, onAct: ({ run: now, what }) => {
+      if (now.phase !== 'zone') return;
+      const here = Math.ceil(now.zone / 3);
+      if (here !== level) { level = here; fights = 0; }
+      if (what === 'fight') fights += 1;
+      if (now.count === last || now.zone % 3) return;
+      last = now.count;
+      const { sixth } = SUPPORTS[now.support];
+      if (what !== 'fight' && !fights && !(now.zone === 6 && sixth)) assert.equal(now.here.kind, 'combat', `zone ${now.zone}`);
+      if (now.here.trouble) forced += 1;
+    } });
+  }
+  assert.ok(forced > 60, `${forced}`);
+});
+
 test('fights, explores and treasures are equally likely', () => {
   const tally = {};
   for (let seed = 1; seed < 3000; seed += 1) { const { kind } = act(runWith('belle'), 'embark', {}, dice(seed).roll).run.here; tally[kind] = (tally[kind] ?? 0) + 1; }

@@ -11,7 +11,6 @@
  *   ignoresShields true             its damage goes past shields
  *   softensAreas   number           multiplies an attack that hits it and someone else, for all of them
  *   dodge          number           its chance to take nothing from an attack, or a function of ({ self, move })
- *   unfazed        true             no Tank gives it disadvantage
  *   actsFirst      true             takes its turn before anyone else in the round
  *   leads          true             while it stands, its whole squad takes its turns before anyone in the other one
  *   draws          number           how much of an ally's chance to be picked this Tank takes over, next to the usual
@@ -116,12 +115,11 @@ const RUTHLESS = 0.5;
 const [LURE, DOTING] = [2, 0.5];
 /** Cavacabra: the die it rolls, up to what it hits a friend, and how much harder it hits an enemy. */
 const FLAIL = { sides: 10, slips: 1, power: 3 };
-/** Shiva: the share of her health she gets up with, the first time and the second, and what every round adds to her damage. */
+/** Shiva: the share of her health she gets up with, the first time and the second. */
 const COMEBACKS = [0.5, 1];
-const CLIMB = 0.02;
 const comebacksOf = (self) => COMEBACKS.length - (self.memo.falls ?? 0);
 /** Garou: the power of a sweep, and of a bump when a gale sends an enemy into another one. */
-const SWEEP = 12;
+const SWEEP = 16;
 const BUMP = T.ATTACK_POWER / 3;
 /** Renekton: how many mines he lays as a fight begins (the owner). */
 const MINES = 2;
@@ -452,19 +450,15 @@ export const PASSIVES = {
     },
   },
 
-  looking_for_trouble: {
-    name: 'Looking for Trouble',
-    text: 'Basic attacks go for the enemy in reach with the most Attack. She rolls damage against Tanks as against anyone else, without disadvantage.',
-    unfazed: true,
-    attack: { pick: 'strongest' },
+  no_holds_barred: {
+    name: 'No Holds Barred',
+    text: 'She has no special charge. Every turn she makes a basic attack, and then uses one of her three specials, at random. Once Transformed all three are stronger.',
   },
 
-  climber: {
-    name: 'Climber',
-    text: `Does ${percent(CLIMB)} more damage for every round that is over.`,
-    tally: { icon: 'climber', hex: '#f2b441', label: 'Climber', quiet: true, count: (self) => Math.round((self.memo.rounds ?? 0) * CLIMB * 100), say: (n) => `Does ${n}% more damage, for the rounds that are over` },
-    dealt: ({ self }) => 1 + (self.memo.rounds ?? 0) * CLIMB,
-    onRoundOver: ({ self }) => { self.memo.rounds = (self.memo.rounds ?? 0) + 1; },
+  /** What it does is in src/Redux/rules/run.js: there are no zones in a fight. */
+  looking_for_trouble: {
+    name: 'Looking for Trouble',
+    text: 'In the swamp: when she comes to the last zone before a Rest and has not fought in the two before it, a fight waits there for sure, and never an easy one. An event that takes her past it, or a support who decides what is there, goes first.',
   },
 
   master_of_the_winds: {
@@ -506,7 +500,7 @@ export const PASSIVES = {
   /* Renekton's */
   minefield: {
     name: 'Minefield',
-    text: `Starts the fight by laying ${MINES} sea mines in free enemy cells. One goes off for massive damage when an enemy is moved into it, or when the tide carries it into one.`,
+    text: `Starts the fight by laying ${MINES} sea mines in free enemy cells. One goes off for massive damage when an enemy is moved into it, or when the tide carries it into one, and everyone next to that takes ${percent(T.SEA_SPLASH)} of it.`,
     legendary: true,
     onFightStart: ({ self, battle }) => battle.sow(self, MINES, 'Minefield'),
   },

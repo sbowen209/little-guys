@@ -58,6 +58,16 @@ And when they were online, the same day:
 
 (Read as Remielle's health. All of it is built. What came of it: `HEROES.md`.)
 
+> Go with option 3 for remedial special. So I want to change Shiva a bit. I want to change how our specials work. She shouldn't get a special meter. Instead, she can do a basic attack in one of 3 specials every turn. Cleave, like she currently has. Big punch, like Squash has. And something like Pounce, which should target the weakest enemy, ignoring... Actually, no, which should target the weakest enemy, and be that she jumps behind it and hits it for massive damage. Big Punch and Pounce should both have upgrades, just like when she's in her super form. That should be one of her passives. And then her other passive should be Looking for Trouble, which is if she goes to zone 3, having not had if she goes to the 3rd circle in a zone, having not fought, it's forced to be a fight. There could be some event logic that kind of avoids this, so think about how that works carefully. The event logic could supersede her passive. But I like these passives for her. Make sure the Pounce is an animation of kind of like her jumping behind. Put live the work you've done so far, and then make these. Don't do a big balance thing on all of them. I keep telling you to do that.
+
+> Oh, I also want to buff Renekton. We want to make it that these mines, when they explode, do splash damage to adjacent cells for 50%. We also want to make it so that his wave actually is smartly facing, so that way it will maximize number of explosions, also factoring in splash. So we want some kind of like optimal waves with the direction it chooses, and then he should make 2 mines at the end of every special if possible.
+
+> have the pounce be smart and avoid certain things. Like 1 health. Distractors.
+
+> Also, the fight Shiva's looking for trouble trigger should be either a medium or a hard fight. It can never be an easy fight.
+
+(Option 3 is Rampage. All of it is built, see `HEROES.md`.)
+
 > do you have marinska facing the wrong way?
 
 **What came of it**

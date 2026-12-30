@@ -183,7 +183,7 @@ const CREATURES = {
     stats: numbers(545, 153, 82, 90, 25), reach: 'melee', kind: 'physical', size: 1.14, look: { vfx: 'lash', tint: '#a855f7' }, passives: ['thorny_lasher', 'toxic_clusterbomb'],
     special: { name: 'Thorn Bush', attack: 'hybrid', shape: 'row', pick: 'widest', power: 62, inflict: [{ status: 'quills', amount: TO_FOUR }], vfx: 'briars' },
   }),
-  bramble: make('bramble', 'Bramble', ATTACKER, { hpPerLevel: 20 }, {
+  bramble: make('bramble', 'Bramble', ATTACKER, { hpPerLevel: 20, distracts: true }, {
     about: 'A frail tangle that shoots thorns at anyone.',
     // The friend: 40 health, 20 more a level, and "low-" damage. What that is in Attack is ours.
     stats: numbers(40, 60, 62, 70, 1), reach: 'hybrid', kind: 'physical', size: 0.86, look: { vfx: 'quills', tint: '#a8814b' }, passives: ['thorny'],

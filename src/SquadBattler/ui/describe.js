@@ -35,6 +35,7 @@ const TIMES = { 2: 'Hits twice', 3: 'Hits three times' };
 const PICKS = {
   healthiest: 'Aims for the highest health',
   strongest: 'Aims for the most Attack',
+  weakest: 'Goes for the enemy with the least health, wherever it stands, and leaves decoys, minions and the like alone while there is anybody else',
   widest: 'Aims where it covers the most units',
   counted: 'Aims for the most Stun Counters',
   toxic: 'Aims for the most Toxic',
@@ -124,7 +125,8 @@ export const moveEffects = (move, might = 1) => {
   if (move.lane) out.push('Moves within its own column first, to the row with the most enemies. With no enemy in a row it can get to, it waits');
   if (move.swell) out.push(`Everyone takes ${percent(move.swell)} more damage for every enemy it hits past the first`);
   if (move.gathers) out.push(`First takes every ${STATUSES[move.gathers.status].label} off its own team, and gains ${move.gathers.power} power for each`);
-  if (move.gap) out.push(move.gap === 'widest' ? 'Lands where it hits the most enemies' : 'Which free cell it lands on is random');
+  if (move.times) out.push(`Rams ${move.times} times in a row, each time into the largest group there is by then, and knocks everyone she hits a cell away. The last one stuns them all`);
+  else if (move.gap) out.push(move.gap === 'widest' ? 'Lands where it hits the most enemies' : 'Which free cell it lands on is random');
   if (move.stacks) out.push(`Gains ${move.stacks.power} power for every ${STATUSES[move.stacks.status].label} it has`);
   if (move.strips) out.push('Takes one random buff off everyone it hits');
   if (move.rends) out.push(`Adds 1 Torn: both defences are ${percent(move.rends)} lower for the rest of the fight`);
@@ -134,11 +136,11 @@ export const moveEffects = (move, might = 1) => {
     out.push(`With no ally left it throws the closest enemy at another one, and hits both with ${move.hurl.foe} power. The last enemy goes into the ground, with ${move.hurl.ground}`);
   }
   if (move.tide) {
-    out.push('The wave runs up, down, forwards or back over the enemy grid, at random', 'It takes every sea mine along that way, until the mine runs into an enemy and goes off, or gets to the edge');
-    out.push('Then it leaves one more sea mine in a free enemy cell');
+    out.push('The wave runs up, down, forwards or back over the enemy grid, whichever way sets off the most sea mines, with everyone they splash counted in', 'It takes every mine along that way, until the mine runs into an enemy and goes off, or gets to the edge');
+    out.push(`Then it leaves ${TUNING.TIDE_MINES} more sea mines in free enemy cells, if there is room`);
   }
   if (move.scatters) out.push('Pulls every enemy in, and spits each one out in another cell than before, at random');
-  if (move.risen) out.push(`Once ${STATUSES.risen.label}, it hits ${SHAPES[move.risen.shape].text}`);
+  if (move.risen) out.push(`Once ${STATUSES.risen.label}, ${move.risen.says ?? `it hits ${SHAPES[move.risen.shape].text}`}`);
   if (move.drags) out.push('Takes a random enemy down with it. Neither is on the board until the end of the next round, and poison and the like go on', `Then the enemy takes the damage and gains ${amountText(move.venom)} Poison, and it heals ${n(move.feeds.heal)} itself for every Poison the enemy has`);
   if (move.feeds?.status) out.push(`Gains ${move.feeds.power} power for every ${STATUSES[move.feeds.status].label} on the target${move.deepens ? ', and then adds from 1 to as many as there were' : ''}`);
   if (move.pours) out.push(move.pours.own ? `Leaves a small poison puddle in ${move.pours.count} free cells of its own side. It gains 1 Swamp Sipper when it moves into one` : `Puts a ${move.pours.kind} puddle in a free enemy cell`);
@@ -180,7 +182,8 @@ export const moveEffects = (move, might = 1) => {
 /** The die it rolls for special charge every turn, in words. `sides` is its Special charge stat, with any bond counted in. */
 export const chargeText = (role, sides) => (chargeEdge(role) > 0 ? `Rolls 1 to ${sides} charge twice every turn and keeps the higher` : `Rolls 1 to ${sides} charge every turn`);
 
-export const powerText = (move) => (move.attack === 'wild' ? (move.powers ? `${move.powers[0]} to ${move.powers[1]} power` : 'No damage') : move.storm ? (move.storm.blood ? `${move.storm.burst} power` : `${move.storm.power} power a strike`) : move.power ? `${move.power} power${move.hits > 1 ? ' a hit' : ''}` : null);
+export const powerText = (move) => (move.times ? `${move.power} power a ram` : plainPower(move));
+const plainPower = (move) => (move.attack === 'wild' ? (move.powers ? `${move.powers[0]} to ${move.powers[1]} power` : 'No damage') : move.storm ? (move.storm.blood ? `${move.storm.burst} power` : `${move.storm.power} power a strike`) : move.power ? `${move.power} power${move.hits > 1 ? ' a hit' : ''}` : null);
 
 export const shapeText = (move) => {
   if (move.attack === 'wild') return 'One pet, never itself';

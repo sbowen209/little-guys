@@ -4,13 +4,13 @@
  * Remielle is not in the Swamp: that she is level 5, like most of them, is ours. `stands` is the cell they begin in, and `wings` how far the sides of a
  * wide picture may lie over whoever is next, as a share of its height.
  */
-const hero = (id, name, level, { ready = true, stands = 8, wings = 0 } = {}) => ({ id, name, level, art: `/images/heroes/${id}.webp`, ready, stands, wings });
+const hero = (id, name, level, { ready = true, stands = 8, wings = 0, trouble = false } = {}) => ({ id, name, level, art: `/images/heroes/${id}.webp`, ready, stands, wings, trouble });
 export const HEROES = {
   // Only in the backline she is in the air.
   marinska: hero('marinska', 'Marinska', 4, { stands: 2, wings: 0.14 }),
   garou: hero('garou', 'Garou', 5),
   renekton: hero('renekton', 'Renekton', 5, { wings: 0.14 }),
-  shiva: hero('shiva', 'Shiva', 5),
+  shiva: hero('shiva', 'Shiva', 5, { trouble: true }),
   remielle: hero('remielle', 'Remielle', 5),
 };
 export const HERO_IDS = Object.keys(HEROES);

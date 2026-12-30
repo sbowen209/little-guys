@@ -17,7 +17,7 @@ import { LOOKS } from './looks.js';
 import Moments from './Moments.jsx';
 import { RedFlash } from './Blood.jsx';
 import { Passage, Strike } from './Strikes.jsx';
-import { waitOf } from './timing.js';
+import { AMBUSH, waitOf } from './timing.js';
 import { SWEEP_STEP, WAVE_STEP, sweepOf, waveAt } from './winds.js';
 import { HEART, KI, LIGHT, PARTY, SPARKLE, around, lightning, range, star } from './shapes.js';
 
@@ -127,14 +127,14 @@ const SIZE = { round: 184, usual: 134, big: 176 };
 const BACK = 12;
 
 /** `strike` is a mark from Strikes.jsx, `kind` one from here. An `aimed` one comes from the attacker's side. */
-function Mark({ arena, unit, kind, strike, type, colour, big, aimed }) {
+function Mark({ arena, unit, kind, strike, type, colour, big, aimed, late = 0 }) {
   const { x: middle, y: waist, scale } = arena.unit(unit);
   const round = ROUND.includes(kind);
   const size = SIZE[round ? 'round' : big ? 'big' : 'usual'] * scale;
   const [x, y] = round ? [middle, waist] : [middle + (unit.side === 0 ? -BACK : BACK) * scale, waist + 16 * scale];
   const Shape = MARKS[kind];
   return (
-    <svg className={`sq-mark sq-mark--${strike ? 'strike' : kind}`} viewBox="0 0 180 180" width={size} height={size} style={{ left: x - size / 2, top: y - size / 2 - 14, color: colour, ...(aimed && arena.tall ? { '--dir': 1, '--aim': FROM[unit.side] } : { '--dir': unit.side === 0 ? -1 : 1 }) }}>
+    <svg className={`sq-mark sq-mark--${strike ? 'strike' : kind} ${late ? 'is-late' : ''}`} viewBox="0 0 180 180" width={size} height={size} style={{ left: x - size / 2, top: y - size / 2 - 14, color: colour, ...(late && { '--at': `calc(${0.2 + late}s / var(--sp))` }), ...(aimed && arena.tall ? { '--dir': 1, '--aim': FROM[unit.side] } : { '--dir': unit.side === 0 ? -1 : 1 }) }}>
       {strike ? <Strike kind={strike} /> : <Shape type={type} big={big} />}
     </svg>
   );
@@ -328,7 +328,7 @@ function Fx({ arena, beat, fallen, lives }) {
       {look?.dust && (move.vfx === 'wave' ? beat.cells : [byUid.get(beat.target).cell]).map((cell, i) => <Dust key={cell} arena={arena} side={beat.cellSide} cell={cell} late={0.2 + i * 0.07} />)}
       {look?.travel && beat.target !== beat.actor && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
       {look?.passage && <Passage kind={look.passage} arena={arena} beat={beat} byUid={byUid} />}
-      {(look?.mark || look?.strike) && struck.filter((h) => !['dodged', 'shrugged'].some((word) => h.statuses.includes(word))).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
+      {(look?.mark || look?.strike) && struck.filter((h) => !['dodged', 'shrugged'].some((word) => h.statuses.includes(word))).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} late={move.vfx === 'ambush' ? AMBUSH : 0} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
 
       {(type === 'storm' || (landing && move.attack === 'storm')) && (beat.lances || move?.storm.blood ? <RedFlash /> : <Flash strong={beat.full || landing} />)}
 

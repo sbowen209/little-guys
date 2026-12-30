@@ -51,14 +51,14 @@ test('the Little Guys have a whole card, and are in no squad, team or list that 
     assert.equal(unit.passives.length, 3);
     assert.equal(unit.passives.filter((key) => PASSIVES[key].legendary).length, 1);
     assert.ok(unit.about.length < 200 && unit.about.split('. ').length <= 2, `${id}: one or two sentences`);
-    for (const move of [unit.attack, unit.special]) assert.ok(LOOKS[move.vfx], `${id}: ${move.vfx}`);
+    for (const move of [unit.attack, unit.special, ...(unit.specials ?? [])]) assert.ok(LOOKS[move.vfx], `${id}: ${move.vfx}`);
     assert.ok(![...PET_IDS, ...WILD_IDS].includes(id) && !MEASURED.pets[id]);
     assert.ok(!LORD_TEAMS.some(({ cells }) => Object.values(cells).includes(id)));
     assert.equal(drawTeams(WILD_IDS, [id])[0][0], id);
   }
   assert.ok(PET_IDS.every((id) => !PETS[id].hero));
   assert.match(moveEffects(HEROES.garou.special).join('. '), /spits each one out in another cell/);
-  assert.match(moveEffects(HEROES.shiva.special).join('. '), /Once Transformed, it hits everyone in the target's row/);
+  assert.match(moveEffects(HEROES.shiva.specials[0]).join('. '), /Once Transformed, it hits everyone in the target's row/);
   for (let seed = 1; seed < 30; seed += 1) assert.ok(!HERO_IDS.some((id) => JSON.stringify(newMatch(0, seed)).includes(id)), 'nobody draws one for the league');
 });
 
@@ -78,7 +78,7 @@ test('a team has one Little Guy at most, and another takes its place', () => {
 
 test('Shiva gets up at half health, then transformed in full health, and the third time she is out', () => {
   const seen = { up: 0, risen: 0, out: 0, twice: 0 };
-  for (const { beats } of fightsWith('shiva', 90)) {
+  for (const { beats } of fightsWith('shiva', 90, { against: 4 })) {
     const { uid, maxHp } = beats[0].units.find((u) => u.id === 'shiva');
     let falls = 0;
     beats.forEach((beat, i) => {
@@ -114,28 +114,44 @@ test('Shiva gets up at half health, then transformed in full health, and the thi
   assert.ok(STATUSES.risen.kept);
 });
 
-test('Shiva goes for the most Attack in reach, no Tank gives her disadvantage, and her special grows with her', () => {
-  const cleaves = { pierce: 0, row: 0 };
-  let tanks = 0;
-  for (const { beats } of fightsWith('shiva', 90)) {
+test('Shiva has no special charge: every turn she attacks, and then uses one of three specials, stronger once she is transformed', () => {
+  const seen = { Cleave: 0, 'Big Punch': 0, Pounce: 0, row: 0, pierce: 0, splash: 0, again: 0, left: 0 };
+  assert.deepEqual(HEROES.shiva.specials.map(({ name }) => name), ['Cleave', 'Big Punch', 'Pounce']);
+  for (const { beats } of [...fightsWith('shiva', 90), ...fightsWith('shiva', 90, { against: 4 })]) {
     const { uid } = beats[0].units.find((u) => u.id === 'shiva');
     beats.forEach((beat, i) => {
-      if (beat.actor !== uid || beat.type !== 'windup') return;
+      assert.equal(unitIn(beat, uid).charge, 0);
+      if (beat.actor !== uid || !beat.special || beat.type !== 'windup') return;
+      const was = unitIn(beats[i - 1], uid);
+      const { name } = beat.move;
       const target = unitIn(beat, beat.target);
-      const role = unitDef(target.id).role;
-      if (role?.endsWith('TANK')) { tanks += 1; assert.equal(beat.edge, 0); }
-      if (role === 'HEALER' || role === 'SUPPORT') assert.equal(beat.edge, 1, 'advantage stays');
-      if (!beat.special) return;
-      const shape = unitIn(beats[i - 1], uid).status.risen ? 'row' : 'pierce';
-      assert.deepEqual(beat.cells, shapeCells(shape, target.cell));
-      cleaves[shape] += 1;
+      if (!beat.again) {
+        seen[name] += 1;
+        const mine = beats.slice(0, i).findLastIndex((b) => b.actor === uid && ['impact', 'miss'].includes(b.type));
+        assert.ok(mine > 0 && !beats[mine].special && beats[mine].round === beat.round, 'after her basic attack of this turn');
+      }
+      if (name === 'Cleave') { const shape = was.status.risen ? 'row' : 'pierce'; assert.deepEqual(beat.cells, shapeCells(shape, target.cell)); seen[shape] += 1; }
+      if (name === 'Big Punch') { assert.equal(beat.cells.length > 1, Boolean(was.status.risen)); if (was.status.risen) seen.splash += 1; }
+      if (name === 'Pounce') {
+        const real = beats[i - 1].units.filter((u) => u.side === 1 && u.alive && !u.away && !u.decoy && !u.minion);
+        if (real.length) assert.equal(target.hp, Math.min(...real.map(({ hp }) => hp)), 'the weakest, wherever it stands');
+        if (real.length < beats[i - 1].units.filter((u) => u.side === 1 && u.alive && !u.away).length && real.length) seen.left += 1;
+        if (beat.again) { assert.ok(was.status.risen); seen.again += 1; }
+      }
     });
   }
-  assert.ok(tanks > 30 && cleaves.pierce > 30 && cleaves.row > 10, JSON.stringify({ tanks, ...cleaves }));
-  // With everyone in reach, whoever has the most Attack.
-  const { beats } = simulate({ teamA: [{ id: 'shiva', cell: 8 }], teamB: [{ id: 'cerberus', cell: 7 }, { id: 'mosstiff', cell: 8 }, { id: 'scruffy', cell: 9 }], seed: 5 });
-  const first = beats.filter((beat) => beat.type === 'windup' && beat.actor === 'a8' && !beat.special && !unitIn(beat, 'a8').status.taunt && unitIn(beat, 'b7').alive);
-  assert.ok(first.length && first.every((beat) => beat.target === 'b7'));
+  const all = seen.Cleave + seen['Big Punch'] + seen.Pounce;
+  for (const name of ['Cleave', 'Big Punch', 'Pounce']) assert.ok(Math.abs(seen[name] / all - 1 / 3) < 0.07, JSON.stringify(seen));
+  assert.ok(all > 500 && seen.row > 20 && seen.pierce > 60 && seen.splash > 20 && seen.again > 5 && seen.left > 5, JSON.stringify(seen));
+});
+
+test('a Taunt or a Shunt costs Shiva her special of that turn, and no more', () => {
+  for (const [key, on] of [['shunt', 1], ['taunt', { amount: 1, source: 'b8' }]]) for (let seed = 1; seed <= 20; seed += 1) {
+    const { beats } = simulate({ teamA: [{ id: 'shiva', cell: 8, level: 5, gifts: { [key]: on } }], teamB: [{ id: 'milk_truck', cell: 8, level: 5 }, { id: 'milk_truck', cell: 7, level: 5 }], seed });
+    const turns = [1, 2].map((round) => beats.filter((beat) => beat.round === round && beat.actor === 'a8' && ['windup', 'stunned'].includes(beat.type)));
+    assert.deepEqual(turns[0].map((beat) => (beat.shunted ? 'shunted' : Boolean(beat.special))), key === 'shunt' ? [false, 'shunted'] : [false], key);
+    assert.deepEqual(turns[1].slice(0, 2).map((beat) => Boolean(beat.special)), [false, true]);
+  }
 });
 
 test('Garou sweeps one row and then one column at the start of every round, with a Stun Counter for everyone there', () => {
@@ -290,6 +306,26 @@ test('a mine goes off under whoever ends up on it, once, and does far more than 
   assert.ok(mined / blown > 2.5 * (basic / basics), `${(mined / blown).toFixed(0)} next to ${(basic / basics).toFixed(0)}`);
 });
 
+test('whoever stands next to a mine that goes off takes half of it', () => {
+  // Knocked back from the front cell of the middle row into one, with others round that.
+  let [direct, beside, far] = [[], [], 0];
+  for (let seed = 1; seed <= 400; seed += 1) {
+    const { beats } = simulate({ teamA: [{ id: 'renekton', cell: 8 }], teamB: [{ id: 'milk_truck', cell: 8 }, { id: 'milk_truck', cell: 4 }, { id: 'milk_truck', cell: 3 }, { id: 'milk_truck', cell: 7 }], seed });
+    beats.forEach((beat, i) => {
+      if (beat.name !== 'Sea Mine' || beat.cells.length > 1) return;
+      const was = beats[i - 1].units.filter((u) => u.side === 1 && u.alive && !u.away);
+      for (const foe of was) {
+        const hit = beat.hits.find((h) => h.uid === foe.uid);
+        const done = hit ? hit.damage + hit.blocked : 0;
+        if (foe.cell === beat.cells[0]) direct.push(done); else if (areAdjacent(foe.cell, beat.cells[0])) { assert.ok(done > 0); assert.equal(poseOf(unitIn(beat, foe.uid), beat), hit.ko ? 'fall' : 'hurt'); beside.push(done); } else { assert.equal(done, 0); far += 1; }
+      }
+    });
+  }
+  const mean = (list) => list.reduce((n, one) => n + one, 0) / list.length;
+  assert.ok(direct.length > 60 && beside.length > 60 && far > 20, `${direct.length}, ${beside.length}, ${far}`);
+  assert.ok(Math.abs(mean(beside) / mean(direct) - TUNING.SEA_SPLASH) < 0.08, `${mean(beside)} next to ${mean(direct)}`);
+});
+
 test('no debuff sticks to Renekton, and every round begins with a Block for him', () => {
   let [blocks, kept] = [0, 0];
   for (const { beats, rounds } of fightsWith('renekton', 50)) {
@@ -341,8 +377,22 @@ test('Renekton knocks whoever he hits one step away along the line between them'
   assert.ok(moves > 100, `${moves}`);
 });
 
-test('the Tidal Wave hits every enemy, takes the mines one way until something stops them, and leaves one more', () => {
-  const seen = { waves: 0, carried: 0, blown: 0, more: 0, ways: new Set() };
+test('the Tidal Wave hits every enemy, takes the mines the way that makes the most of them, and leaves two more', () => {
+  const seen = { waves: 0, carried: 0, blown: 0, more: 0, wiser: 0, ways: new Set() };
+  /** What a wave this way is worth: the mines it sets off, and half for everyone next to each. Worked out apart from the engine. */
+  const worthOf = (beat, [row, depth]) => {
+    const step = (cell) => { const [r, d] = [rowOf(cell) + row, depthOf(cell) + depth]; return r < 0 || r > 2 || d < 0 || d > 2 ? null : d * 3 + r + 1; };
+    const lies = new Set(minesOf(beat).map(({ cell }) => cell));
+    let worth = 0;
+    for (const cell of [...lies].sort((a, b) => (rowOf(b) - rowOf(a)) * row + (depthOf(b) - depthOf(a)) * depth)) {
+      lies.delete(cell);
+      let at = cell;
+      while (step(at) && !lies.has(step(at)) && !foesAt(beat, step(at))) at = step(at);
+      if (step(at) && foesAt(beat, step(at))) worth += 1 + TUNING.SEA_SPLASH * beat.units.filter((u) => u.side === 1 && u.alive && !u.away && areAdjacent(u.cell, step(at))).length;
+      else lies.add(at);
+    }
+    return worth;
+  };
   for (const { beats } of fightsWith('renekton', 110)) {
     const { uid } = beats[0].units.find((u) => u.id === 'renekton');
     beats.forEach((beat, i) => {
@@ -351,6 +401,9 @@ test('the Tidal Wave hits every enemy, takes the mines one way until something s
       const { row, depth } = beat.flow;
       assert.equal(Math.abs(row) + Math.abs(depth), 1, 'one of the four ways');
       seen.ways.add(`${row}${depth}`);
+      const worths = [[1, 0], [-1, 0], [0, 1], [0, -1]].map((way) => worthOf(beat, way));
+      assert.equal(worthOf(beat, [row, depth]), Math.max(...worths), 'no other way would have been better');
+      if (new Set(worths).size > 1) seen.wiser += 1;
       const before = beats[i - 1];
       for (const foe of before.units.filter((u) => u.side === 1 && u.alive && !u.away)) if (foe.id !== 'jackalope') assert.ok(beat.hits.some((h) => h.uid === foe.uid), foe.id);
       const rest = beats.slice(i + 1);
@@ -373,11 +426,11 @@ test('the Tidal Wave hits every enemy, takes the mines one way until something s
         seen.carried += 1;
         seen.blown += struck.length;
       }
-      const more = after.find((b) => b.name === 'One more mine');
-      if (more) { assert.equal(more.cells.length, 1); assert.ok(!foesAt(more, more.cells[0])); seen.more += 1; }
+      const more = after.find((b) => b.name === 'More mines');
+      if (more) { assert.ok(more.cells.length === 2 || CELLS.filter((cell) => !foesAt(more, cell)).length < 5); assert.ok(more.cells.every((cell) => !foesAt(more, cell))); seen.more += 1; }
     });
   }
-  assert.ok(seen.waves > 60 && seen.carried > 25 && seen.blown > 10 && seen.more > 45 && seen.ways.size === 4, JSON.stringify({ ...seen, ways: [...seen.ways] }));
+  assert.ok(seen.waves > 60 && seen.carried > 25 && seen.blown > 10 && seen.more > 40 && seen.wiser > 20 && seen.ways.size === 4, JSON.stringify({ ...seen, ways: [...seen.ways] }));
   assert.match(moveEffects(HEROES.renekton.special).join('. '), /mine/i);
 });
 
@@ -521,7 +574,7 @@ test('in the air she lands in the free cell with the most enemies round it, hits
   for (const { beats } of fightsWith('remielle', 110)) {
     const { uid } = beats[0].units.find((u) => u.id === 'remielle');
     beats.forEach((beat, i) => {
-      if (beat.actor !== uid || beat.type !== 'impact' || !unitIn(beat, uid).out) return;
+      if (beat.actor !== uid || beat.type !== 'impact' || beat.special || !unitIn(beat, uid).out) return;
       const was = beats[i - 1];
       const { out, cell: home } = unitIn(beat, uid);
       const foes = was.units.filter((u) => u.side === 1 && u.alive && !u.away);
@@ -606,7 +659,7 @@ test('Sorrow makes the first two attacks of a round do nothing, and none after s
 
 test('Sorrow carries off melee attackers, two at most, who do nothing until she comes down, and then are back', () => {
   const seen = { seized: 0, two: 0, freed: 0, won: 0 };
-  for (const fight of [...fightsWith('remielle', 90), ...fightsWith('remielle', 170, { hp: 260, against: 4 })]) {
+  for (const fight of [...fightsWith('remielle', 90), ...fightsWith('remielle', 100, { hp: 260, against: 4 }), ...fightsWith('remielle', 110, { hp: 190, against: 6 })]) {
     const { beats, winner } = fight;
     const { uid } = beats[0].units.find((u) => u.id === 'remielle');
     beats.forEach((beat, i) => {
@@ -665,5 +718,32 @@ test('the Head Maid cleans herself and one ally next to her, once a turn', () =>
     });
   }
   assert.ok(cleaned > 60 && both > 5, `${cleaned}, ${both}`);
-  assert.ok(HEROES.remielle.special.none, 'no special of her own yet');
+});
+
+test('Rampage is three rams in a row, each into the largest group there is by then, and the last one stuns', () => {
+  const seen = { rampages: 0, rams: [0, 0, 0], stunned: 0, foot: 0 };
+  for (const { beats } of fightsWith('remielle', 200)) {
+    const { uid } = beats[0].units.find((u) => u.id === 'remielle');
+    beats.forEach((beat, i) => {
+      if (beat.actor !== uid || beat.type !== 'impact' || !beat.special) return;
+      const nth = beat.nth ?? 0;
+      seen.rams[nth] += 1;
+      if (!nth) seen.rampages += 1;
+      const was = beats[i - 1];
+      const now = unitIn(beat, uid);
+      if (!now.status.aloft) seen.foot += 1;
+      const foes = was.units.filter((u) => u.side === 1 && u.alive && !u.away);
+      const round = (cell) => foes.filter((foe) => !foe.decoy && areAdjacent(foe.cell, cell)).length;
+      const free = CELLS.filter((cell) => !was.units.some((u) => u.side === 1 && (u.alive || u.fading) && u.away !== 'held' && u.cell === cell));
+      assert.equal(now.out, beat.cells[0]);
+      assert.equal(round(now.out), Math.max(...free.map(round)));
+      assert.equal(poseOf(now, beat), 'ramming');
+      if (nth === 2) for (const hit of beat.hits.filter((h) => h.uid[0] === 'b' && h.statuses.includes('stun'))) { assert.ok(unitIn(beat, hit.uid).status.stun); seen.stunned += 1; } else assert.ok(!beat.hits.some((h) => h.uid[0] === 'b' && h.statuses.includes('stun')));
+      if (!now.alive || beats.at(-1).round === beat.round) return;
+      const home = beats.slice(i + 1).findIndex((b) => b.actor === uid && (b.name === 'Back to her place' || (b.type === 'windup' && b.special)));
+      const next = beats[i + 1 + home];
+      if (home >= 0 && unitIn(next, uid).alive) assert.equal(next.name === 'Back to her place', nth === 2 || !next.again, 'home after the last one, and not before');
+    });
+  }
+  assert.ok(seen.rampages > 90 && seen.rams[2] > 60 && seen.stunned > 60, JSON.stringify(seen));
 });

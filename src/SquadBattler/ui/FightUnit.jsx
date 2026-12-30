@@ -51,8 +51,8 @@ const fitted = ({ name, ace, plate, maxHp }) => {
 };
 /** How tall a pet of size 1 is drawn, if there is room for it. */
 const HEIGHT = 158;
-/** Onto a free cell it goes all the way. */
-const reachOf = (pose, tall) => (pose === 'leap' ? 0 : tall ? REACH.tall : REACH.wide);
+/** Onto a free cell it goes all the way, and in an ambush as far past its target. */
+const reachOf = (pose, tall) => (pose === 'leap' ? 0 : (tall ? REACH.tall : REACH.wide) * (pose === 'ambush' ? -1 : 1));
 
 /**
  * `pose` from poses.js. `turn` is a new number whenever it starts to move, so each movement plays
@@ -183,7 +183,7 @@ export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, gua
           <span className={`sq-hp__name ${long ? 'is-long' : ''}`} style={style}>{crown && <i aria-hidden="true">♛</i>}{name}</span>
           <span className="sq-hp__number" title={`${unit.hp} of ${unit.maxHp} health`}>{unit.hp}</span>
         </span>
-        {!unit.decoy && (
+        {!unit.decoy && !def.special?.none && (
           <span className={`sq-charge ${charging}`} title={unit.status.tantrum ? 'No more special charge in this fight' : `Special charge ${Math.floor(unit.charge)} of 100`}><span style={{ transform: `scaleX(${unit.charge / 100})` }} /></span>
         )}
         {type && <Emblem type={type} />}

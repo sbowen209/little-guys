@@ -10,6 +10,7 @@
  *     trail   { zone: kind } where you have been       fate { zone: kind } what is known of the zones ahead
  *     used    { level: [explore, ...] } none of them comes twice on a level       rested the Rests that are used up, by the zone after them
  *     marks   { curse, blessing } for the next treasure chest
+ *     fought  the levels on which there has been a fight, for whoever is looking for trouble
  *     end     'home' or 'lost'. With `isBeta` it ended because there is no more yet. With `saved` Angela kept the loot
  */
 
@@ -20,7 +21,8 @@ import { CELLS } from '../../SquadBattler/rules/grid.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import '../data/creatures.js';
 import { BERRIES, BUDDIES, DUST, EXPLORES, KINDS, LAST, POOLS, RELAX, RESTS, REST_HEALS, TAMES, TREASURES, barredIn, levelOf } from '../data/finds.js';
-import { GRADE_DIE, GROUNDS, GROUND_IDS, PLANT_LEVEL, PUDDLES, TEAMS, aceOn, foeOn, gradeOf } from '../data/teams.js';
+import { HEROES } from '../data/heroes.js';
+import { GRADE_DIE, GROUNDS, GROUND_IDS, NOT_EASY, PLANT_LEVEL, PUDDLES, TEAMS, aceOn, foeOn, gradeOf } from '../data/teams.js';
 import { BRIBE_FADES, SENTINEL, SUPPORTS, THINGS, TOXINS } from '../data/things.js';
 import { comeOut, debuffsOf, draw, heal, hurt, lineUp, muster, slotOf, wash } from './army.js';
 import * as water from './water.js';
@@ -39,13 +41,23 @@ export function newRun({ hero, level, cells, helpers, taming, log }, roll) {
   for (const one of gives) items[Array.isArray(one) ? pick(one) : one] = 1;
   return {
     hero, level, army: muster(cells, hero, level), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fate: {}, used: { 1: [], 2: sixth ? [sixth] : [] },
-    rested: [], marks: {}, haul: {}, exp: 0, wins: 0, taming: { ...taming }, log, end: null, count: 0,
+    fought: [], rested: [], marks: {}, haul: {}, exp: 0, wins: 0, taming: { ...taming }, log, end: null, count: 0,
   };
 }
 
 /* ── WHAT WAITS IN A ZONE ────────────────────────────────────────── */
 
-const kindOf = (run, zone, roll) => run.fate[zone] ?? (zone === LAST && SUPPORTS[run.support].sixth ? 'explore' : pickFrom(roll)(KINDS));
+/** What a support has made sure of. */
+const isSettled = (run, zone) => zone === LAST && Boolean(SUPPORTS[run.support].sixth);
+/** A run from before this was counted only has its trail. */
+const hasFought = (run, level) => (run.fought ? run.fought.includes(level) : Object.entries(run.trail).some(([zone, kind]) => kind === 'combat' && levelOf(Number(zone)) === level));
+/**
+ * Looking for Trouble (Shiva, the owner): the last zone before a Rest is a fight if there has been none in the two before it. A fight in an event counts
+ * as one. What is already known of that zone goes first, and so does a support who decides about it. Whoever skips it is past it, and whoever comes
+ * back to it, or skips to it, finds the fight there. It is never an easy one: medium two times out of three, and hard otherwise.
+ */
+export const isTrouble = (run, zone) => HEROES[run.hero].trouble && zone % 3 === 0 && zone <= LAST && !run.fate[zone] && !isSettled(run, zone) && !hasFought(run, levelOf(zone));
+const kindOf = (run, zone, roll) => run.fate[zone] ?? (isSettled(run, zone) ? 'explore' : isTrouble(run, zone) ? 'combat' : pickFrom(roll)(KINDS));
 
 function battlefield(run, foes, ground, level, roll) {
   const { puddle } = GROUNDS[ground];
@@ -62,9 +74,10 @@ function arrive(run, zone, roll) {
   delete fate[zone];
   const base = { ...run, zone, next: zone + 1, phase: 'zone', fate, trail: { ...run.trail, [zone]: kind }, count: run.count + 1 };
   if (kind === 'combat') {
-    const grade = gradeOf(roll(GRADE_DIE));
+    const trouble = isTrouble(run, zone);
+    const grade = gradeOf(trouble ? NOT_EASY + roll(GRADE_DIE - NOT_EASY) : roll(GRADE_DIE));
     const { name, foes } = pick(TEAMS[level][grade]);
-    return { ...base, here: { kind, grade, name, ...battlefield(run, foes, pick(GROUND_IDS), level, roll) } };
+    return { ...base, here: { kind, grade, name, ...(trouble && { trouble }), ...battlefield(run, foes, pick(GROUND_IDS), level, roll) } };
   }
   if (kind === 'treasure') {
     const isEmpty = Boolean(run.marks.curse);
@@ -215,7 +228,8 @@ const ACTS = {
     const teamA = living(run).map((one) => slotOf(one, here.gifts[one.id]));
     const teamB = here.foes.map((foe) => ({ ...foe, ...(here.against[foe.cell] && { gifts: here.against[foe.cell] }) }));
     const fight = simulate({ teamA, teamB, seed, puddles: here.puddles, swamp: true });
-    const now = { ...run, army: comeOut(run.army, fight.after), here: { ...here, stage: 'done' } };
+    const fought = [1, 2, 3, 4].filter((one) => one === level || hasFought(run, one));
+    const now = { ...run, fought, army: comeOut(run.army, fight.after), here: { ...here, stage: 'done' } };
     if (!captainOf(now).alive || fight.winner !== 0) return { run: over(done(now, {}), 'lost'), show: { fight } };
     const exp = level + (SUPPORTS[run.support].exp ?? 0);
     const result = { won: true, exp };

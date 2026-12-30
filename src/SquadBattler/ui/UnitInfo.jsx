@@ -46,7 +46,7 @@ export function UnitInfo({ unit, guards = [], ground = null }) {
         <div>
           <h2>{def.name}{level && <small>Level {level}</small>}</h2>
           <p className="sq-move__chips">{def.role && <RoleChip role={def.role} />}<TypeChip type={def.defenceType} />{unit.ace && <AceTag />}</p>
-          <p className="sq-info__meters"><span>Health <b>{unit.hp}</b> of {unit.maxHp}</span>{!def.decoy && <span>Special charge <b>{Math.floor(unit.charge)}</b> of 100</span>}</p>
+          <p className="sq-info__meters"><span>Health <b>{unit.hp}</b> of {unit.maxHp}</span>{!def.decoy && !def.special?.none && <span>Special charge <b>{Math.floor(unit.charge)}</b> of 100</span>}</p>
         </div>
       </header>
 
@@ -70,6 +70,11 @@ export function UnitInfo({ unit, guards = [], ground = null }) {
           )}
         </section>
 
+        {def.specials && <section>
+          <h3>Specials</h3>
+          <p>One of these every turn, at random, after its basic attack.</p>
+          {def.specials.map((one) => <p key={one.name}><strong>{one.name}.</strong> {powerText(one)}, {shapeText(one).replace(/^./, (c) => c.toLowerCase())}. {moveEffects(one, might).join('. ')}.</p>)}
+        </section>}
         {def.special?.none && !def.decoy ? null : def.decoy ? <section><h3>Decoy</h3><p>Covers whoever stands in front of or behind it, but takes no turns. A squad with nothing else standing has lost.</p></section> : <section>
           <h3>Special</h3>
           <p className="sq-special"><strong>{move.name}</strong>{powerText(move) && <span>{powerText(move)}</span>}</p>

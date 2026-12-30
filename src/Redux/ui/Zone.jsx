@@ -16,7 +16,7 @@ import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES } from '../data/heroes.js';
 import { EXPLORES } from '../data/finds.js';
 import { THINGS } from '../data/things.js';
-import { choices, living, usableNow } from '../rules/run.js';
+import { choices, isTrouble, living, usableNow } from '../rules/run.js';
 import Army from './Army.jsx';
 import Backdrop from './Backdrop.jsx';
 import Belongings from './Belongings.jsx';
@@ -110,7 +110,9 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
   const others = !here || (isDone && here.result?.won) || step === 'leave' ? [] : foes;
   const wet = here?.puddles?.length && !isDone ? here.puddles : null;
 
-  const crown = <Path zone={run.zone} trail={run.trail} fate={run.fate} rested={run.rested} isResting={phase === 'rest' ? here.at : null} big={step === 'path'} />;
+  /** Once it is clear that a fight has to come next, the way shows it. */
+  const ahead = isDone && phase === 'zone' && isTrouble(run, run.next) ? { ...run.fate, [run.next]: 'combat' } : run.fate;
+  const crown = <Path zone={run.zone} trail={run.trail} fate={ahead} rested={run.rested} isResting={phase === 'rest' ? here.at : null} big={step === 'path'} />;
   const backdrop = useMemo(() => function Swamp({ arena: size }) { return <Backdrop arena={size} ground={here?.ground} />; }, [here?.ground]);
 
   /* ── BY HAND ──────────────────────────────────────────────────── */

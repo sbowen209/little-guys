@@ -143,7 +143,7 @@ function SpecialText({ move, def, side, might }) {
           : <span className="sq-move__shape"><ShapeIcon shape={move.shape} own={help === (side === 0)} help={help} size={20} />{shapeText(move)}</span>}
       </div>
       {moveEffects(move, might).length > 0 && <p>{moveEffects(move, might).join('. ')}.</p>}
-      <p>{chargeText(def.role, def.spc)}. Fires at {TUNING.CHARGE_MAX}.</p>
+      {!def.specials && <p>{chargeText(def.role, def.spc)}. Fires at {TUNING.CHARGE_MAX}.</p>}
     </>
   );
 }
@@ -217,6 +217,13 @@ export function UnitCard({ focus, cells, ace, team, home, free = false, known = 
       </dl>
       {placed && <ExposureText info={exposure(cell, names(inTeam ? team.cells : cells))} />}
       {ground && <p className={`sq-panel__ground ${ground.good ? 'is-good' : 'is-bad'}`}><GroundBadge ground={ground} /><span><strong>{ground.name}.</strong> {ground.text}</span></p>}
+      {def.specials && (
+        <section>
+          <h3>Specials</h3>
+          <p>One of these every turn, at random, after the basic attack.</p>
+          {def.specials.map((move) => <SpecialText key={move.name} move={move} def={def} side={side} might={stats.might} />)}
+        </section>
+      )}
       {!def.special.none && (
         <section>
           <h3>Special</h3>

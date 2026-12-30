@@ -19,7 +19,7 @@ import { BRICK, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, G
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
 /** One big word, over the ears of whoever shouts it, and under the bars of whoever stands above. */
-const Shout = ({ at, word, tone = '#ffd23f', small = false }) => <span className={`fx-shout ${small ? 'is-small' : ''}`} style={{ left: at.x, top: Math.max(at.y - 126, at.y + 68 - at.tallest), '--tone': tone }}>{word}</span>;
+const Shout = ({ at, word, tone = '#ffd23f', small = false, late = 0 }) => <span className={`fx-shout ${small ? 'is-small' : ''}`} style={{ left: at.x, top: Math.max(at.y - 126, at.y + 68 - at.tallest), '--tone': tone, ...(late && { animationDelay: `calc(${late}s / var(--sp))` }) }}>{word}</span>;
 /** Little things that fly from one place to another, one after the other: an icon, or whatever is inside. */
 function Stream({ from, to, icon, count = 4, size = 34, tone, late = 0, children }) {
   return range(count).map((i) => (
@@ -359,7 +359,7 @@ export default function Moments({ arena, beat, byUid, look, lives }) {
   return (
     <>
       {Moment && <Moment arena={arena} byUid={byUid} beat={beat} cells={beat.cells ?? []} at={at} cellAt={cellAt} before={lives} struck={type === 'impact' ? onSide : struck} />}
-      {type === 'impact' && look?.word && <Shout at={['swoop', 'haymaker'].includes(look.pose) ? mouth : at} word={look.word} />}
+      {type === 'impact' && (look?.word || look?.words) && <Shout at={look.pose === 'ambush' ? arena.unit(byUid.get(beat.target)) : ['swoop', 'haymaker'].includes(look.pose) ? mouth : at} word={look.words?.[beat.nth ?? 0] ?? look.word} late={look.pose === 'ambush' ? 0.34 : 0} />}
       {type === 'impact' && struck.flatMap(({ uid, hit, place }) => [...new Set(hit.statuses)].filter((word) => ANSWERS[word]).map((word) => { const Answer = ANSWERS[word]; return <Answer key={`${uid}${word}`} place={place} at={at} mouth={mouth} dir={-rearOf(uid)} />; }))}
     </>
   );
