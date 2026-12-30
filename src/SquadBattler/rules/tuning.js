@@ -142,6 +142,8 @@ export const TUNING = {
   /** Below this much health Remielle comes down, at any level (the owner). How many attacks a round do nothing to her until then, and how many enemies Sorrow can carry (the owner). */
   GROUNDED: 100,
   SORROW_IGNORES: 2,
+  /** The power of a collision: on whoever she rams into the edge, or into somebody, and on that one too (the owner wants it, the number is not theirs). */
+  RAM_SLAM: 12,
   SORROW_HOLDS: 2,
 
   /** The share of its usual damage an enemy does to its own squad when Foxy fools it. */

@@ -11,7 +11,7 @@ import { ROLES } from '../../SquadBattler/data/roles.js';
 import { Carved, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES } from '../data/heroes.js';
-import { MOST, armyOf, benchOf, join, place, sendHome, whyNot } from '../rules/army.js';
+import { armyOf, benchOf, boundTo, join, limitOf, place, sendHome, whyNot } from '../rules/army.js';
 import { picture, backOf } from './looks.js';
 
 const NOTHING = { cells: {}, ace: null };
@@ -27,6 +27,7 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
   /** Where the pointer is, so that a card that floats is on the other side. */
   const [isLeft, setLeft] = useState(true);
   const bench = benchOf(armies);
+  const limit = limitOf(armies);
   const levelOf = (id) => (HEROES[id] ? book.heroes[id].level : unitDef(id).level);
   const settle = ({ armies: next, why }) => { setNotice(why ?? null); if (next) { onChange(next); setPicked(null); } };
   const press = (hero, cell) => {
@@ -40,30 +41,37 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
   const home = about && armyOf(armies, about);
   const cell = home ? Number(Object.keys(armies[home].cells).find((at) => armies[home].cells[at] === about)) : null;
   const pickedHome = picked && armyOf(armies, picked);
-  const canLeave = Boolean(pickedHome) && !HEROES[picked];
-  const card = about && <UnitCard key={about} focus={{ id: about, side: 0, cell }} cells={home ? armies[home].cells : {}} ace={null} team={NOTHING} home={null} known={levelOf(about)} swamp />;
+  const canLeave = Boolean(pickedHome) && !HEROES[picked] && !boundTo(armies[pickedHome]).includes(picked);
+  const count = Object.keys(armies).length;
+  /** With four or five armies there is room beside the last of them, and otherwise it is under all of them. */
+  const isBeside = hasColumn && count > 3;
+  const atHome = (
+    <div className={`rx-bench ${isBeside ? 'is-beside' : ''}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (unitDef(id) && armyOf(armies, id)) settle(sendHome(armies, id)); }}>
+      <h2>At home <small>{bench.length ? 'These pets stay behind.' : 'Everyone is going.'}</small></h2>
+      <div>
+        {bench.map((id) => (
+          <button key={id} type="button" draggable className={`sq-pet ${picked === id ? 'is-selected' : ''}`} onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => { setNotice(null); setPicked(picked === id ? null : id); }} onDoubleClick={() => { const hero = Object.keys(armies).filter((one) => !armies[one].locked).sort((a, b) => sizeOf(armies[a].cells) - sizeOf(armies[b].cells))[0]; settle(join(armies, id, hero)); }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(id); }} onPointerLeave={() => setHovered(null)}>
+            <Sprite def={unitDef(id)} side={0} /><strong>{unitDef(id).name}</strong><span style={{ color: ROLES[unitDef(id).role].hex }}>{ROLES[unitDef(id).role].label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const card = about && <UnitCard key={about} focus={{ id: about, side: 0, cell }} cells={home ? armies[home].cells : {}} ace={home ? armies[home].ace : null} team={NOTHING} home={null} known={levelOf(about)} swamp />;
   return (
     <div className="rx-page rx-armies">
-      <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Your armies</Carved><p>{notice ?? why ?? (picked ? `Choose a square for ${unitDef(picked).name}, or somebody to trade places with.` : 'Press a pet and then a square, or drag it. The armies must be within 1 of each other in size.')}</p></header>
+      <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Your armies</Carved><p>{notice ?? why ?? (picked ? `Choose a square for ${unitDef(picked).name}, or somebody to trade places with.` : `Aces stay with their hero. Press or drag the others. An army is ${limit} at most, and within 1 of the rest.`)}</p></header>
       <main onPointerMove={(e) => setLeft(e.clientX < width / 2)}>
-        <div className={`rx-armies__grids ${Object.keys(armies).length > 2 ? 'is-many' : ''}`}>
-          {Object.entries(armies).map(([hero, { cells, locked }]) => (
+        <div className={`rx-armies__grids ${count > 2 ? 'is-many' : ''}`}>
+          {Object.entries(armies).map(([hero, { cells, ace, locked }]) => (
             <section key={hero} className={locked ? 'is-locked' : ''} aria-label={`${HEROES[hero].name}'s army`}>
-              <h2><img src={picture(HEROES[hero].art)} alt="" />{HEROES[hero].name}<small>{locked ? 'sits this cycle out' : `${sizeOf(cells)} of ${MOST}`}</small></h2>
-              <Grid side={0} cells={cells} levelOf={levelOf} selected={pickedHome === hero ? { id: picked } : null} waiting={picked && !locked ? 'all' : null} onCell={(at) => press(hero, at)} onHover={(what) => setHovered(what?.id ?? null)} onDrop={(id, at) => { if (unitDef(id)) settle(place(armies, id, hero, at)); }} />
+              <h2><img src={picture(HEROES[hero].art)} alt="" />{HEROES[hero].name}<small>{locked ? 'sits this cycle out' : `${sizeOf(cells)} of ${limit}`}</small></h2>
+              <Grid side={0} cells={cells} ace={ace} levelOf={levelOf} selected={pickedHome === hero ? { id: picked } : null} waiting={picked && !locked ? 'all' : null} onCell={(at) => press(hero, at)} onHover={(what) => setHovered(what?.id ?? null)} onDrop={(id, at) => { if (unitDef(id)) settle(place(armies, id, hero, at)); }} />
             </section>
           ))}
+          {isBeside && atHome}
         </div>
-        <div className="rx-bench" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (unitDef(id) && armyOf(armies, id)) settle(sendHome(armies, id)); }}>
-          <h2>At home <small>{bench.length ? 'These pets stay behind.' : 'Everyone is going.'}</small></h2>
-          <div>
-            {bench.map((id) => (
-              <button key={id} type="button" draggable className={`sq-pet ${picked === id ? 'is-selected' : ''}`} onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => { setNotice(null); setPicked(picked === id ? null : id); }} onDoubleClick={() => { const hero = Object.keys(armies).filter((one) => !armies[one].locked).sort((a, b) => sizeOf(armies[a].cells) - sizeOf(armies[b].cells))[0]; settle(join(armies, id, hero)); }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(id); }} onPointerLeave={() => setHovered(null)}>
-                <Sprite def={unitDef(id)} side={0} /><strong>{unitDef(id).name}</strong><span style={{ color: ROLES[unitDef(id).role].hex }}>{ROLES[unitDef(id).role].label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        {!isBeside && atHome}
         {hasColumn && <div className="rx-about"><div>{card ?? <aside className="sq-panel sq-panel--empty"><h2>Who is who</h2><p>Point at anyone to read what they can do.</p></aside>}</div></div>}
         {!hasColumn && card && <div className={`rx-about is-floating ${isLeft ? 'is-right' : ''}`}>{card}</div>}
       </main>

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRng } from '../../Pets/engine/rng.js';
 import { cellOf, sizeOf } from '../../SquadBattler/rules/formation.js';
+import { areAdjacent } from '../../SquadBattler/rules/grid.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
 import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
 import { statsAt } from '../../SquadBattler/rules/levels.js';
@@ -11,7 +12,7 @@ import { READY } from '../data/heroes.js';
 import { BUDDIES, EXPLORES, POOLS, TREASURES } from '../data/finds.js';
 import { GROUNDS, TEAMS, gradeOf } from '../data/teams.js';
 import { SUPPORTS, SUPPORT_IDS, THINGS } from '../data/things.js';
-import { armyOf, benchOf, comeOut, dealArmies, fullOf, healthOf, hurt, join, muster, place, sendHome, slotOf, statusOf, wash, whyNot } from '../rules/army.js';
+import { armyOf, benchOf, comeOut, dealArmies, draw, fullOf, healthOf, hurt, join, limitOf, muster, place, sendHome, slotOf, statusOf, wash, whyNot, withMate } from '../rules/army.js';
 import { beginCycle, choose, confirmArmies, dealAgain, goersOf, mend, moveTo, nextCycle, newBook, orderOf, pardon, record, sendOff } from '../rules/book.js';
 import { act, captainOf, choices, living, newRun } from '../rules/run.js';
 import { anyBook, play, rollFrom } from '../tools/bot.mjs';
@@ -26,40 +27,147 @@ const runWith = (support, more = {}) => ({ ...newRun({ hero: 'shiva', level: 5, 
 const at = (run, id, zone = 2, more = {}) => ({ ...run, zone, next: zone + 1, phase: 'zone', here: { kind: 'explore', id, ground: 'poison', stage: 'waits', ...more } });
 const one = (run, id) => run.army.find((member) => member.id === id);
 
-test('every hero starts with two random pets, and nobody shares one', () => {
-  for (let seed = 1; seed < 40; seed += 1) {
+test('every hero starts with one random pet, their Ace, and Lovey and Dovey are always together', () => {
+  const aces = new Set();
+  let pairs = 0;
+  for (let seed = 1; seed < 400; seed += 1) {
     const armies = dealArmies([], dice(seed).roll);
     assert.deepEqual(Object.keys(armies), READY);
-    for (const id of READY) { assert.equal(sizeOf(armies[id].cells), 3); assert.ok(cellOf(armies[id].cells, id)); }
-    assert.equal(benchOf(armies).length, PET_IDS.length - 2 * READY.length);
+    for (const id of READY) {
+      const { cells, ace } = armies[id];
+      const pets = Object.values(cells).filter((one) => one !== id);
+      assert.deepEqual(pets.toSorted(), withMate(ace).toSorted());
+      assert.ok(cellOf(cells, id));
+      if (pets.length === 2) { pairs += 1; assert.ok(areAdjacent(cellOf(cells, 'lovey'), cellOf(cells, 'dovey')), 'next to each other'); }
+      aces.add(ace);
+    }
+    const all = Object.values(armies).flatMap(({ cells }) => Object.values(cells));
+    assert.equal(new Set(all).size, all.length, 'nobody shares one');
+    assert.equal(whyNot(armies), null, 'and they could go like that');
+  }
+  assert.ok(aces.size === PET_IDS.length && pairs > 200, `${aces.size}, ${pairs}`);
+});
+
+test('the largest army there can be goes by how many pets there are to share out', () => {
+  const armiesOf = (goers, out = [], kept = {}) => dealArmies(out, dice(5).roll, [...goers, ...out], kept);
+  const three = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, limitOf(armiesOf(READY.slice(0, n)))]));
+  assert.deepEqual(three, { 1: 5, 2: 5, 3: 5, 4: 4, 5: 4 }, 'eleven pets, and five is the most');
+  assert.equal(limitOf(armiesOf(READY.slice(0, 3), READY.slice(3), { [READY[3]]: 'lovey', [READY[4]]: 'peanut' })), 4, 'eight pets for three');
+  // However they are shared out, as long as all of them go and the armies are within 1, nobody gets past it, and somebody gets to it.
+  for (let seed = 1; seed < 120; seed += 1) for (const n of [2, 3, 4, 5]) {
+    const { roll } = dice(seed);
+    const heroes = READY.slice(0, n);
+    let armies = dealArmies([], roll, heroes);
+    // Lovey and Dovey first, as they need two places.
+    for (const id of draw(benchOf(armies), 11, roll).toSorted((a, b) => withMate(b).length - withMate(a).length)) for (const hero of heroes.toSorted((a, b) => sizeOf(armies[a].cells) - sizeOf(armies[b].cells))) { if (armyOf(armies, id)) break; armies = join(armies, id, hero).armies ?? armies; }
+    const sizes = heroes.map((id) => sizeOf(armies[id].cells));
+    assert.equal(Math.max(...sizes), limitOf(armies), `${n}: ${sizes}`);
+    if (n > 2) { assert.equal(benchOf(armies).length, 0); assert.equal(whyNot(armies), null, `${sizes}`); }
+    for (const id of heroes) assert.ok(cellOf(armies[id].cells, armies[id].ace), 'and every Ace is still where it was');
   }
 });
 
-test('armies: moving, swapping, five at most, and within 1 of each other', () => {
-  let armies = { shiva: { cells: { 8: 'shiva', 5: 'fuzzy', 2: 'syrup' } }, garou: { cells: { 8: 'garou', 5: 'lovey', 2: 'dovey' } } };
+test('armies: moving and swapping, an Ace that stays, and a pair that goes together', () => {
+  let armies = { shiva: { ace: 'fuzzy', cells: { 8: 'shiva', 5: 'fuzzy', 2: 'syrup' } }, garou: { ace: 'peanut', cells: { 8: 'garou', 7: 'peanut', 5: 'lovey', 2: 'dovey' } } };
+  const sizes = () => [sizeOf(armies.shiva.cells), sizeOf(armies.garou.cells)];
   assert.equal(whyNot(armies), null);
-  armies = place(armies, 'fuzzy', 'garou', 5).armies;
-  assert.equal(armyOf(armies, 'fuzzy'), 'garou');
-  assert.equal(armyOf(armies, 'lovey'), 'shiva', 'whoever stood there goes the other way');
-  for (const id of ['peanut', 'celery']) armies = join(armies, id, 'shiva').armies;
-  assert.equal(sizeOf(armies.shiva.cells), 5);
-  assert.ok(whyNot(armies), '5 and 3 is too far apart');
-  assert.ok(join(armies, 'fish_sticks', 'shiva').why);
+  // An Ace can stand anywhere in its own army, and nowhere else.
+  assert.equal(cellOf(place(armies, 'fuzzy', 'shiva', 9).armies.shiva.cells, 'fuzzy'), 9);
+  assert.ok(place(armies, 'fuzzy', 'garou', 1).why);
+  assert.ok(place(armies, 'syrup', 'garou', 7).why, 'nor can it be made to trade places');
+  assert.ok(sendHome(armies, 'fuzzy').why);
   assert.ok(place(armies, 'garou', 'shiva', 1).why, 'a hero does not change armies');
   assert.ok(sendHome(armies, 'shiva').why);
-  armies = sendHome(armies, 'celery').armies;
-  assert.equal(whyNot(armies), null);
+  // One for two: whoever takes the place of Lovey has Dovey go as well.
+  armies = place(armies, 'syrup', 'garou', 5).armies;
+  assert.deepEqual(sizes(), [4, 3]);
+  assert.deepEqual(['syrup', 'lovey', 'dovey'].map((id) => armyOf(armies, id)), ['garou', 'shiva', 'shiva']);
+  assert.equal(cellOf(armies.shiva.cells, 'lovey'), 2, 'where Syrup was');
+  // Either of them brings the other.
+  for (const id of ['lovey', 'dovey']) {
+    const next = place(armies, id, 'garou', 1).armies;
+    assert.deepEqual(['lovey', 'dovey'].map((one) => armyOf(next, one)), ['garou', 'garou']);
+    assert.ok(areAdjacent(cellOf(next.garou.cells, 'lovey'), cellOf(next.garou.cells, 'dovey')));
+    const home = sendHome(armies, id).armies;
+    assert.deepEqual(['lovey', 'dovey'].map((one) => armyOf(home, one)), [null, null]);
+    assert.deepEqual(['lovey', 'dovey'].map((one) => armyOf(join(home, id, 'garou').armies, one)), ['garou', 'garou']);
+  }
+  // Five at most here, and the two of them need two places.
+  armies = join(armies, 'celery', 'garou').armies;
+  assert.match(place(armies, 'lovey', 'garou', 1).why, /together/);
+  armies = join(armies, 'fish_sticks', 'shiva').armies;
+  assert.deepEqual(sizes(), [5, 4]);
+  assert.match(join(armies, 'fluffy', 'shiva').why, /5 at most/);
+  assert.equal(armyOf(place(armies, 'fluffy', 'shiva', cellOf(armies.shiva.cells, 'fish_sticks')).armies, 'fish_sticks'), null, 'but one can take the place of another');
+  // The mate of an Ace is as fixed as the Ace.
+  const wed = { shiva: { ace: 'dovey', cells: { 8: 'shiva', 5: 'lovey', 2: 'dovey' } }, garou: { ace: 'peanut', cells: { 8: 'garou', 7: 'peanut' } } };
+  for (const id of ['lovey', 'dovey']) assert.ok(place(wed, id, 'garou', 1).why && sendHome(wed, id).why, id);
+  assert.equal(whyNot({ ...wed, garou: { ace: null, cells: { 8: 'garou' } } }), 'The armies must be within 1 of each other in size.');
 });
 
-test('a hero who sits out keeps two pets, and does not count for the sizes', () => {
-  const armies = dealArmies(['garou'], dice(3).roll);
-  const [pet] = Object.values(armies.garou.cells).filter((id) => id !== 'garou');
-  assert.ok(place(armies, pet, 'shiva', 1).why);
-  let next = armies;
-  const more = benchOf(armies).slice(0, 2);
-  for (const id of more) next = join(next, id, 'shiva').armies;
-  assert.equal(sizeOf(next.shiva.cells), 3 + more.length);
-  assert.equal(whyNot(next), null);
+test('a Corpse Flower takes root after a tornado has let go of everyone, and still where its friend fell', () => {
+  let [rooted, sweeps] = [0, 0];
+  for (let seed = 1; seed <= 260; seed += 1) {
+    const { beats } = simulate({ teamA: [{ id: 'garou', cell: 8, level: 5, carry: { charge: 100 } }, { id: 'fuzzy', cell: 7, level: 1 }], teamB: [{ id: 'corpse_flower', cell: 5, level: 2 }, { id: 'mire_man', cell: 8, level: 2 }, { id: 'bramble', cell: 4, level: 1 }, { id: 'bog_bug', cell: 6, level: 1 }], seed, swamp: true });
+    beats.forEach((beat, i) => {
+      if (beat.name !== 'Corpse Plant') return;
+      const flower = beat.units.find(({ uid }) => uid === beat.actor);
+      assert.deepEqual([flower.cell, flower.status.ingrain >= 5], [beat.cells[0], true]);
+      const before = beats.slice(0, i).findLast((b) => ['impact', 'Spat out', 'Master of the Winds'].includes(b.name ?? b.type));
+      if (before.name === 'Master of the Winds') sweeps += 1;
+      if (before.name !== 'Spat out') { assert.ok(!before.move?.scatters, 'not while they are all in the air'); return; }
+      const hit = beats[beats.indexOf(before) - 1];
+      assert.ok(hit.hits.some((h) => h.ko && hit.units.find(({ uid }) => uid === h.uid).cell === beat.cells[0]), 'where one of them was knocked out');
+      rooted += 1;
+    });
+  }
+  assert.ok(rooted > 15 && sweeps > 15, `${rooted}, ${sweeps}`);
+});
+
+test('an Ace has 15% more Health and Attack, in every fight and between them', () => {
+  const [plain, ace] = [null, 'fuzzy'].map((id) => muster(CELLS, 'shiva', 5, id).find((member) => member.id === 'fuzzy'));
+  assert.ok(ace.ace && !plain.ace);
+  assert.equal(fullOf(ace), Math.round(fullOf(plain) * T.ACE.hp));
+  const [unit, other] = [ace, plain].map((member) => simulate({ teamA: [slotOf(member)], teamB: [{ id: 'bramble', cell: 5, level: 1 }], seed: 3 }).beats[0].units[0]);
+  assert.deepEqual([unit.ace, unit.maxHp, unit.hp], [true, fullOf(ace), fullOf(ace)]);
+  assert.equal(other.maxHp, fullOf(plain));
+  assert.equal(shownMember(ace).ace, true);
+  // It keeps it for the whole run, and so its health is never cut down to that of an ordinary one.
+  const after = comeOut([ace], [{ side: 0, id: 'fuzzy', alive: true, hp: fullOf(ace), shield: 0, charge: 0, memo: {}, status: {} }])[0];
+  assert.deepEqual([after.ace, healthOf(after)], [true, fullOf(ace)]);
+  const { run } = sendOff(confirmArmies(beginCycle(newBook(), dice(2).roll)), dice(2).roll);
+  assert.equal(run.army.filter((member) => member.ace).length, 1);
+});
+
+test('whoever fell sits out with the Ace they had, and with both when that is Lovey or Dovey', () => {
+  for (const [ace, away] of [['peanut', ['peanut']], ['dovey', ['dovey', 'lovey']]]) {
+    const { roll } = dice(4);
+    let book = beginCycle(newBook(), roll);
+    // Shiva has this Ace, and falls. Garou falls too, but Angela is there.
+    const others = PET_IDS.filter((id) => !withMate(ace).includes(id));
+    book = { ...book, stage: 'over', went: Object.fromEntries(READY.map((id) => [id, id === 'shiva' ? 'lost' : id === 'garou' ? 'saved' : 'home'])), armies: Object.fromEntries(READY.map((id, i) => [id, { ace: id === 'shiva' ? ace : others[i], cells: {} }])) };
+    const next = nextCycle(book);
+    assert.deepEqual([next.out, next.kept], [['shiva'], { shiva: ace }]);
+    for (let seed = 1; seed < 60; seed += 1) {
+      const { armies } = beginCycle(next, dice(seed).roll);
+      assert.deepEqual(Object.values(armies.shiva.cells).toSorted(), ['shiva', ...away].toSorted());
+      assert.ok(armies.shiva.locked && !benchOf(armies).some((id) => away.includes(id)));
+      for (const id of READY) if (id !== 'shiva') assert.ok(!withMate(armies[id].ace).some((one) => away.includes(one)));
+      for (const id of away) { assert.ok(place(armies, id, 'garou', 1).why && sendHome(armies, id).why !== undefined); assert.ok(!sendHome(armies, id).armies); }
+    }
+    // The cycle after that they are both back, and so they are when Shiva goes after all.
+    assert.deepEqual(pardon(next, 'shiva').kept, {});
+    const later = nextCycle({ ...beginCycle(next, roll), stage: 'over', went: Object.fromEntries(READY.filter((id) => id !== 'shiva').map((id) => [id, 'home'])) });
+    assert.deepEqual([later.out, later.kept], [[], {}]);
+  }
+  // Nobody sits out when everybody fell, their Aces neither.
+  const all = nextCycle({ ...beginCycle(newBook(), dice(1).roll), stage: 'over', went: Object.fromEntries(READY.map((id) => [id, 'lost'])) });
+  assert.deepEqual([all.out, all.kept], [[], {}]);
+  // Books from before there were Aces: a cycle that has not begun is dealt anew, and one under way goes on.
+  const old = { ...newBook(), armies: { shiva: { cells: { 8: 'shiva', 5: 'lovey' } } } };
+  delete old.kept;
+  for (const [stage, now] of [['armies', 'lobby'], ['biomes', 'lobby'], ['run', 'run'], ['over', 'over']]) { const is = mend({ ...old, stage }); assert.deepEqual([is.stage, is.kept, Boolean(is.armies)], [now, {}, now !== 'lobby']); }
+  assert.deepEqual(nextCycle(mend({ ...old, stage: 'over', went: { shiva: 'lost' } })).kept, {});
 });
 
 test('ten easy, five medium and three hard teams a level, in different cells, and the split is 3, 2 and 1 of 6', () => {
@@ -543,10 +651,10 @@ test('you send whom you like, in the order you like, and the pets of whoever sta
   assert.deepEqual([moveTo(book, 'shiva', -1), moveTo(book, 'shiva', 5)], [book, book], 'not past the ends');
   book = beginCycle(book, roll);
   assert.deepEqual(Object.keys(book.armies), ['shiva', 'renekton', 'remielle']);
-  assert.equal(benchOf(book.armies).length, PET_IDS.length - 6);
+  assert.equal(benchOf(book.armies).length, PET_IDS.length - Object.values(book.armies).flatMap(({ ace }) => withMate(ace)).length);
   assert.deepEqual([choose(book, 'shiva'), moveTo(book, 'shiva', 2)], [book, book], 'only at the camp');
   // Back at the camp another order leaves the armies as they are, and anybody more or less means new ones.
-  const pet = benchOf(book.armies)[0];
+  const pet = benchOf(book.armies).find((id) => withMate(id).length === 1);
   book = { ...book, armies: join(book.armies, pet, 'shiva').armies, stage: 'lobby' };
   const other = beginCycle(moveTo(book, 'remielle', 0), roll);
   assert.deepEqual(Object.keys(other.armies), ['remielle', 'shiva', 'renekton']);

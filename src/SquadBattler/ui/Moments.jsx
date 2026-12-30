@@ -5,6 +5,7 @@
  * A word that is shouted stands over whoever shouts it, never over whoever is hit.
  */
 
+import { Fragment } from 'react';
 import { sideOf, skyOver } from './layout.js';
 import { BeeSwarm, Crackle, Flower, HoneyPot, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
@@ -14,6 +15,7 @@ import { Crown, Downpour, Drunk, Lance, Orb, Sip, Siphon } from './Blood.jsx';
 import { Barrier, Duster, Gone } from './Sorrow.jsx';
 import { GREAT, WAVE_STEP, sweepOf, waveAt, wayOf } from './winds.js';
 import { PASSIVES } from '../data/passives.js';
+import { areAdjacent } from '../rules/grid.js';
 import { BLOOD, BRICK, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SEA, SPARKLE, TUFT, VENOM, WIND, WOOL, WRATH, range, star } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
@@ -143,6 +145,8 @@ const MOMENTS = {
   'Ram Force': ({ at }) => <><Shout at={{ ...at, y: at.y - 34 }} word="RAM FORCE!" tone={GHOST.light} />{[0.2, 0.7, 1.15].map((late, n) => <Petals key={late} at={at} tones={[WOOL.body, WOOL.shade, GHOST.light]} count={9} wide={100 + n * 22} high={120} shape={CURL} edge={WOOL.edge} late={late} />)}</>,
   'Comes down': ({ at }) => <Petals at={at} tones={[WOOL.body, WOOL.shade]} count={10} wide={110} high={54} shape={CURL} edge={WOOL.edge} late={0.5} />,
   'Thrown aside': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={['#e9cf9c', '#c79a5c']} count={6} wide={80} high={40} shape={TUFT} late={0.3} />),
+  /** Where it ran into something: on the far side of whoever she rammed. */
+  Collision: ({ cellAt, beat, byUid }) => { const { out } = byUid.get(beat.actor); return beat.cells.filter((cell) => out && areAdjacent(cell, out)).map((cell, i) => { const [a, from] = [cellAt(cell), cellAt(out)]; const spot = { x: a.x + (a.x - from.x) * 0.45, y: a.y + (a.y - from.y) * 0.45 }; return <Fragment key={cell}><Crash at={spot} tone="#fff27a" size={118} late={0.04 + i * 0.05} /><Petals at={spot} tones={['#fff27a', WOOL.body]} count={5} wide={64} high={46} shape={SPARKLE} late={0.08 + i * 0.05} /></Fragment>; }); },
   'Head Maid': ({ struck }) => struck.map(({ uid, place }, i) => <Duster key={uid} at={place} late={i * 0.1} />),
   'Sorrow lets go': ({ arena, beat, byUid }) => { const by = byUid.get(beat.actor); return beat.hits.map(({ uid }, i) => <Gone key={uid} at={arena.unit({ held: { side: by.side, cell: by.cell, hand: i % 2 } })} late={i * 0.06} />); },
   'Spat out': ({ cellAt, struck }) => <><Twister at={cellAt(5)} size={GREAT} className="is-leaving" front />{struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[WIND.light, WIND.body, WIND.dust]} count={6} wide={70} high={50} shape={LEAF} edge={WIND.edge} late={0.42} />)}</>,

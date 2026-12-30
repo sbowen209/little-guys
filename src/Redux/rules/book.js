@@ -2,9 +2,10 @@
  * @file rules/book.js
  * @description What stays between runs, and where a cycle is. In a cycle every hero you send has one run, in the order you put them in (the owner, 30 December 2026).
  *
- *   book = { made, cycle, stage, out, home, order, armies, biomes, went, supported, heroes, haul, taming, log, scars, rows, past }
+ *   book = { made, cycle, stage, out, kept, home, order, armies, biomes, went, supported, heroes, haul, taming, log, scars, rows, past }
  *     stage     'lobby', then 'armies', 'biomes', 'run', and 'over' when everybody has been
  *     out       heroes who sit this cycle out, because they fell in the last one     went   { hero: 'home', 'lost' or 'saved' }
+ *     kept      { hero: pet } for each of those: whoever was their Ace when they fell sits out with them (the owner, 30 December 2026)
  *     home      heroes you leave at home. They have no army, and can go in any later cycle
  *     order     all heroes, as they stand at the camp: whoever comes first sets out first
  *     supported { hero: support }, nobody supports twice in a cycle                  heroes { hero: { level, exp } }
@@ -18,7 +19,7 @@ import { dealArmies, whyNot } from './army.js';
 import { newRun } from './run.js';
 
 export const newBook = () => ({
-  made: 1, cycle: 1, stage: 'lobby', out: [], home: [], order: READY, armies: null, biomes: {}, went: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
+  made: 1, cycle: 1, stage: 'lobby', out: [], kept: {}, home: [], order: READY, armies: null, biomes: {}, went: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
   haul: {}, taming: {}, log: newLog(), scars: {}, rows: [], past: [],
 });
 
@@ -28,33 +29,37 @@ const canChoose = ({ stage }) => stage === 'lobby';
 export const orderOf = ({ order }) => [...order.filter((id) => READY.includes(id)), ...READY.filter((id) => !order.includes(id))];
 /** Whoever you send in this cycle, the first one first. A hero who became ready in the middle of a cycle begins with the next one. */
 export const goersOf = (book) => orderOf(book).filter((id) => !book.out.includes(id) && !book.home.includes(id) && (canChoose(book) || !book.armies || book.armies[id]));
-/** Whoever sits the cycle out has an army too, so that nobody else can have those pets (the friend). Whoever you leave at home has none, and all pets are there for the others. */
+/** Whoever sits the cycle out has an army too, with the Ace who sits it out as well. Whoever you leave at home has none, and all pets are there for the others. */
 const armedOf = (book) => orderOf(book).filter((id) => book.out.includes(id) || !book.home.includes(id));
 /** Leaves a hero at home, or takes them along after all. */
 export const choose = (book, id) => (canChoose(book) && !book.out.includes(id) ? { ...book, home: book.home.includes(id) ? book.home.filter((one) => one !== id) : [...book.home, id] } : book);
 /** Puts a hero in this place in the order, counted from 0. */
 export const moveTo = (book, id, at) => { const others = orderOf(book).filter((one) => one !== id); return canChoose(book) && at >= 0 && at <= others.length ? { ...book, order: others.toSpliced(at, 0, id) } : book; };
 
-export const dealAgain = (book, roll) => (goersOf(book).length ? { ...book, stage: 'armies', armies: dealArmies(book.out, roll, armedOf(book)), biomes: {} } : book);
+export const dealAgain = (book, roll) => (goersOf(book).length ? { ...book, stage: 'armies', armies: dealArmies(book.out, roll, armedOf(book), book.kept), biomes: {} } : book);
 /** Armies that were put together before you went back to the camp are still there, as long as the same heroes go. */
 export function beginCycle(book, roll) {
   const ids = armedOf(book);
   const isSame = book.armies && Object.keys(book.armies).length === ids.length && ids.every((id) => book.armies[id] && Boolean(book.armies[id].locked) === book.out.includes(id));
   return isSame ? { ...book, stage: 'armies', armies: Object.fromEntries(ids.map((id) => [id, book.armies[id]])), biomes: {} } : dealAgain(book, roll);
 }
-/** A book from before, brought up to date: heroes who were not ready then get their page in it. */
-export const mend = (book) => { const fresh = newBook(); return { ...fresh, ...book, heroes: { ...fresh.heroes, ...book?.heroes } }; };
+/** A book from before, brought up to date: heroes who were not ready then get their page in it. Armies from before there were Aces are dealt anew, unless somebody has set out already. */
+export function mend(book) {
+  const fresh = newBook();
+  const isOld = book?.armies && book.stage !== 'run' && book.stage !== 'over' && Object.values(book.armies).some(({ ace }) => ace === undefined);
+  return { ...fresh, ...book, heroes: { ...fresh.heroes, ...book?.heroes }, ...(isOld && { stage: 'lobby', armies: null, biomes: {} }) };
+}
 export const confirmArmies = (book) => (whyNot(book.armies) ? book : { ...book, stage: 'biomes', biomes: Object.fromEntries(goersOf(book).map((id) => [id, null])) });
 export const assign = (book, id, biome) => ({ ...book, biomes: { ...book.biomes, [id]: biome } });
 export const isAssigned = (book) => goersOf(book).every((id) => book.biomes[id]);
-/** Whoever was knocked out goes after all, if the story allows it (the friend, 29 December 2026). */
-export const pardon = (book, id) => (canChoose(book) ? { ...book, out: book.out.filter((one) => one !== id), home: book.home.filter((one) => one !== id) } : book);
+/** Whoever was knocked out goes after all, if the story allows it (the friend, 29 December 2026), and so can whoever was their Ace. */
+export const pardon = (book, id) => (canChoose(book) ? { ...book, kept: Object.fromEntries(Object.entries(book.kept).filter(([one]) => one !== id)), out: book.out.filter((one) => one !== id), home: book.home.filter((one) => one !== id) } : book);
 
 /** The next hero in the order. Returns { book, run }. */
 export function sendOff(book, roll) {
   const hero = goersOf(book).find((id) => !book.went[id]);
   const helpers = SUPPORT_IDS.filter((id) => !Object.values(book.supported).includes(id));
-  const run = { ...newRun({ hero, level: book.heroes[hero].level, cells: book.armies[hero].cells, helpers, taming: book.taming, log: book.log }, roll), scars: book.scars };
+  const run = { ...newRun({ hero, level: book.heroes[hero].level, cells: book.armies[hero].cells, ace: book.armies[hero].ace, helpers, taming: book.taming, log: book.log }, roll), scars: book.scars };
   return { book: { ...book, stage: 'run', supported: { ...book.supported, [hero]: run.support } }, run };
 }
 
@@ -82,5 +87,6 @@ export function record(before, run) {
 /** Everybody has been. Whoever fell sits the next one out, unless there would be nobody to go: whoever stayed at home can. */
 export function nextCycle(book) {
   const lost = READY.filter((id) => book.went[id] === 'lost');
-  return { ...book, cycle: book.cycle + 1, stage: 'lobby', out: READY.every((id) => lost.includes(id) || book.out.includes(id)) ? [] : lost, armies: null, biomes: {}, went: {}, supported: {}, rows: [], past: [...book.past, { cycle: book.cycle, rows: book.rows }] };
+  const out = READY.every((id) => lost.includes(id) || book.out.includes(id)) ? [] : lost;
+  return { ...book, cycle: book.cycle + 1, stage: 'lobby', out, kept: Object.fromEntries(out.map((id) => [id, book.armies[id].ace]).filter(([, ace]) => ace)), armies: null, biomes: {}, went: {}, supported: {}, rows: [], past: [...book.past, { cycle: book.cycle, rows: book.rows }] };
 }

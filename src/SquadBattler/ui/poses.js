@@ -34,7 +34,7 @@ export const shownAs = ({ id, status = {} }) => {
 };
 
 /** What a unit does in a beat that is about itself, by the name of the beat. */
-const OWN = { Minefield: 'stomp', 'More mines': 'cast', 'Sea Mine': 'idle', 'Carried by the tide': 'idle', Descends: 'descend', 'Takes to the air': 'soar', 'Ram Force': 'levitate', 'Comes down': 'touchdown', 'Thrown aside': 'idle', 'Back to her place': 'homecoming', 'Head Maid': 'tidy', Sorrow: 'beckon', 'Sorrow lets go': 'idle', 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', 'Sips the swamp': 'sip', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
+const OWN = { Minefield: 'stomp', 'More mines': 'cast', 'Sea Mine': 'idle', 'Carried by the tide': 'idle', Descends: 'descend', 'Takes to the air': 'soar', 'Ram Force': 'levitate', 'Comes down': 'touchdown', 'Thrown aside': 'idle', Collision: 'idle', 'Back to her place': 'homecoming', 'Head Maid': 'tidy', Sorrow: 'beckon', 'Sorrow lets go': 'idle', 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', 'Sips the swamp': 'sip', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
 /** And what is done to it, by the word on its hit. */
 const DONE = { banished: 'sink', dragged: 'sink', sunk: 'sink', surfaced: 'surface', seized: 'seized', released: 'released', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
 /** The cell a pose carries a unit to, or null when it stays where it is. */
@@ -50,12 +50,12 @@ export const flightOf = (unit, pose, beat, byUid, arena) => {
   // Out of the middle of the orb: hers is above the middle of her cell.
   if (pose === 'descend') return [0, skyOver(home).y - home.y + 46 * home.scale, 0, 0].map((n) => n.toFixed(1)).join(' ');
   // Into the tornado in the middle of its squad, and out of it again.
-  if (['swept', 'spat'].includes(pose)) {
+  if (['swept', 'swallowed', 'spat'].includes(pose)) {
     const eye = arena.centre(unit.side, 5);
     // Each has a place of its own in there, by the cell it began the fight in, or they would all be on top of each other.
     const turn = (Number(unit.uid.at(-1)) / 9) * Math.PI * 2;
     const there = [eye.x - home.x + Math.cos(turn) * 74 * eye.scale, eye.y - home.y + Math.sin(turn) * 40 * eye.scale];
-    return [...(pose === 'swept' ? [0, 0, ...there] : [...there, 0, 0])].map((n) => n.toFixed(1)).join(' ');
+    return [...(pose === 'spat' ? [...there, 0, 0] : [0, 0, ...there])].map((n) => n.toFixed(1)).join(' ');
   }
   // From the hand that held it, back to its own side.
   if (pose === 'released') {
@@ -91,6 +91,9 @@ export const poseOf = (unit, beat) => {
   const flying = Object.keys(THROWN).find((word) => hit?.statuses.includes(word));
   if (flying) return THROWN[flying];
   if (beat.type === 'impact' && beat.thrown === unit.uid) return !unit.alive && !unit.fading ? 'spent' : beat.target === unit.uid ? 'slammed' : 'crash';
+  // Knocked out by the wind: it takes them along.
+  if (hit?.ko && beat.name === 'Master of the Winds' && beat.cells.includes(unit.cell)) return `taken-${sweepOf(beat.cells).indexOf(unit.cell)}`;
+  if (hit?.ko && beat.type === 'impact' && beat.move.scatters && beat.cellSide === unit.side) return 'swallowed';
   if (hit?.ko || hit?.statuses.includes('surrendered')) return 'fall';
   const done = Object.keys(DONE).find((word) => hit?.statuses.includes(word));
   if (done) return DONE[done];

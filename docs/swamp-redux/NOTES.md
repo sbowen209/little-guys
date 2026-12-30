@@ -8,6 +8,28 @@ The owner's notes, word for word, the newest first. What came of each is under i
 
 Built. "Base" was read as before she is transformed, so the stun is still there after that. "The order of the fights" was read as the order the heroes set out in. The rest is in `HEROES.md` and `DECISIONS.md`.
 
+And when that was online:
+
+> lower remielles health a bit more. give her ram force attacks knock back damage when enemies colide (on both) with each other or into the boundary. lower her special gain substancially. up her atk.
+>
+> Instead of two pets fixed to each unit. assign one to each unit with a ace buff. if a hero is given either lovey or dovey they have to bring the other. also add a max team size (smartly figured out so if each pet was assigned no team would be 2 bigger than the smallest team)
+>
+> Marinska should only have a 1/6 chance of dodging melee specials.
+
+> and if a hero is defeated on a cycle, the ace pet is unavailable the following cycle (if dovey or lovey is unavailable, both are unavail)
+
+> lower her base health from 300 to 250. also
+
+> when you're done with that, can you fix the tornado for garou? it does some weird stuff when things die or spawn in it like the corpse flower. also replace shivas cleave with something inspired by cerberus/hellberus (no fire aff)
+
+> the collisions from rem don't put on stun do they?
+
+(They do not.)
+
+> lover her defenses and attack. no need to test. push live
+
+(Remielle.) All of it is built, see `HEROES.md` and `DECISIONS.md`.
+
 ## 30 December 2026, later: Renekton, Marinska and Remielle
 
 > I want you to add 3 units to our little guys adventure mode (this is what Im calling the one with the heros)

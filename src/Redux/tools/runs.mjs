@@ -33,7 +33,7 @@ function work({ from, runs }) {
   for (let i = 0; i < runs; i += 1) {
     const armies = armiesOf(rng);
     for (const hero of READY) {
-      const army = muster(armies[hero].cells, hero, HEROES[hero].level);
+      const army = muster(armies[hero].cells, hero, HEROES[hero].level, armies[hero].ace);
       const level = 1 + (i % 2);
       for (const grade of ['easy', 'medium', 'hard']) {
         const { foes } = TEAMS[level][grade][roll(TEAMS[level][grade].length) - 1];

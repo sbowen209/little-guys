@@ -218,7 +218,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   const effects = [index - 1, index].filter((i) => i === index || fight.beats[i]?.quick);
   const knockout = beat.hits.some((h) => h.ko);
   const heavy = (beat.type === 'impact' && beat.special && isHit(beat.move) && beat.move.power !== 0) || beat.type === 'storm' || beat.type === 'fit' || (beat.type === 'impact' && ['thunder', 'howl'].includes(beat.move.vfx))
-    || ['Super Simian', 'Transformed', 'Knocked into', 'Back from Perdition', 'Sea Mine'].includes(beat.name) || (beat.type === 'impact' && beat.move.vfx === 'ramforce');
+    || ['Super Simian', 'Transformed', 'Knocked into', 'Collision', 'Back from Perdition', 'Sea Mine'].includes(beat.name) || (beat.type === 'impact' && beat.move.vfx === 'ramforce');
   // Two names for the same shake, so one straight after another starts again.
   const shake = heavy || knockout ? `sq-shake--${index % 2}` : '';
   const roar = (heavy && beat.type !== 'storm' && (beat.special || beat.type === 'fit' || beat.type === 'effect')) || knockout || beat.rises || beat.type === 'end' ? 'is-roar' : '';

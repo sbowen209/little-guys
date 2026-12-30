@@ -2,8 +2,8 @@
  * @file rules/army.js
  * @description Putting the armies together, before a cycle and in it. Pure: no React, no Math.random.
  *
- *   armies = { heroId: { cells: { cell: unitId }, locked } }     `locked` for a hero who sits this cycle out: its pets cannot go with anyone else
- *   member = { id, cell, level, hp, shield, charge, status, raised, falls, alive, captain, guest, warded, lost }     one of a run. `hp` is null while it is unhurt.
+ *   armies = { heroId: { cells: { cell: unitId }, ace, locked } }     `ace` is the pet that was drawn for this hero. `locked` for a hero who sits this cycle out: its pets cannot go with anyone else
+ *   member = { id, cell, level, ace, hp, shield, charge, status, raised, falls, alive, captain, guest, warded, lost }     one of a run. `hp` is null while it is unhurt.
  *            `cell` is where you put it, and `ended` where the last fight left it, until it walks off to the next zone.
  *            `raised` is all that raised its stats for good, in that order: [[status, share], ...], as simulate() has it
  */
@@ -12,37 +12,65 @@ import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { spotFor } from '../../SquadBattler/rules/builder.js';
 import { cellOf, sizeOf, without } from '../../SquadBattler/rules/formation.js';
-import { CELLS } from '../../SquadBattler/rules/grid.js';
+import { CELLS, areAdjacent } from '../../SquadBattler/rules/grid.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
 import { STATUSES, isDebuff } from '../../SquadBattler/data/statuses.js';
 import { HEROES, READY } from '../data/heroes.js';
 
-export const MOST = T.MAX_SQUAD;
-/** Everybody starts with so many random pets (the friend). */
-const DEALT = 2;
+/** These two go together: whoever has one of them has the other (the owner, 30 December 2026). */
+const MATES = { lovey: 'dovey', dovey: 'lovey' };
+/** A pet, and whoever goes wherever it goes. */
+export const withMate = (id) => (MATES[id] ? [id, MATES[id]] : [id]);
 
 /** `roll(n)` is 1 to n. */
 export const draw = (list, count, roll) => { const pool = [...list]; return Array.from({ length: Math.min(count, pool.length) }, () => pool.splice(roll(pool.length) - 1, 1)[0]); };
-const withPet = (cells, id) => ({ ...cells, [spotFor({ cells }, id) ?? CELLS.find((cell) => !cells[cell])]: id });
+/** Where somebody who comes along stands: where it belongs if that is next to its mate, or else next to it, or else wherever there is room. */
+const spotBeside = (cells, id, cell) => {
+  const free = CELLS.filter((one) => !cells[one]);
+  const best = spotFor({ cells }, id);
+  const near = free.filter((one) => areAdjacent(one, cell));
+  return near.includes(best) || !near.length ? best ?? free[0] : near[0];
+};
+/** Puts a pet in a cell, and its mate beside it. */
+const seat = (cells, id, cell) => { const [, mate] = withMate(id); const next = { ...cells, [cell]: id }; return mate ? { ...next, [spotBeside(next, mate, cell)]: mate } : next; };
 
-/** Each of these heroes with two random pets. Those who sit out get theirs too, and keep them. */
-export function dealArmies(out, roll, heroes = READY) {
-  const pets = draw(PET_IDS, PET_IDS.length, roll);
+/**
+ * Each of these heroes with one random pet, which is their Ace: it has the Ace's buff, and it stays with them (the owner, 30 December 2026). `kept` is { hero: pet }
+ * for those who sit out: whoever was their Ace when they fell sits out with them.
+ */
+export function dealArmies(out, roll, heroes = READY, kept = {}) {
+  let pets = draw(PET_IDS, PET_IDS.length, roll).filter((id) => !Object.values(kept).flatMap(withMate).includes(id));
   return Object.fromEntries(heroes.map((id) => {
-    const cells = pets.splice(0, DEALT).reduce(withPet, { [HEROES[id].stands]: id });
-    return [id, { cells, ...(out.includes(id) && { locked: true }) }];
+    const isOut = out.includes(id);
+    const ace = isOut ? kept[id] ?? null : pets[0];
+    const start = { [HEROES[id].stands]: id };
+    if (ace) pets = pets.filter((one) => !withMate(ace).includes(one));
+    return [id, { cells: ace ? seat(start, ace, spotFor({ cells: start }, ace)) : start, ace, ...(isOut && { locked: true }) }];
   }));
 }
 export const benchOf = (armies) => PET_IDS.filter((id) => !Object.values(armies).some(({ cells }) => cellOf(cells, id)));
 export const armyOf = (armies, id) => Object.keys(armies).find((hero) => cellOf(armies[hero].cells, id)) ?? null;
 const goers = (armies) => Object.keys(armies).filter((id) => !armies[id].locked);
+/** Who does not leave this army: its Ace, and the mate of its Ace. */
+export const boundTo = ({ ace }) => (ace ? withMate(ace) : []);
+/**
+ * How large an army can be, hero included: as large as the largest one is when every pet there is goes along and they are shared out evenly, so that none
+ * is two larger than another (the owner, 30 December 2026). Pets who sit out do not count, and five is the most a fight has room for.
+ */
+export const limitOf = (armies) => {
+  const pets = PET_IDS.filter((id) => !armies[armyOf(armies, id)]?.locked).length;
+  return Math.min(T.MAX_SQUAD, 1 + Math.ceil(pets / goers(armies).length));
+};
 
-/** Puts a pet, or a hero in its own army, in a cell. Whoever stands there trades places with it, or goes to the bench. Returns { armies } or { why }. */
+/**
+ * Puts a pet, or a hero in its own army, in a cell. Whoever stands there trades places with it, or goes to the bench. Lovey and Dovey always go together,
+ * whichever of them you move, and also when they are the ones who make room. Returns { armies } or { why }.
+ */
 export function place(armies, id, hero, cell) {
   const target = armies[hero];
   const from = armyOf(armies, id);
   if (!target || target.locked) return { why: 'That army stays at home this cycle.' };
-  if (from && armies[from].locked) return { why: 'That pet stays with its hero this cycle.' };
+  if (from && armies[from].locked) return { why: `${unitDef(id).name} sits this cycle out.` };
   if (armies[id] && id !== hero) return { why: 'Every hero leads an army of their own.' };
   const there = target.cells[cell] ?? null;
   if (there === id) return { armies };
@@ -52,25 +80,33 @@ export function place(armies, id, hero, cell) {
     return { armies: { ...armies, [hero]: { ...target, cells } } };
   }
   if (there === hero) return { why: 'The hero stays. Pick another square.' };
-  if (!there && sizeOf(target.cells) >= MOST) return { why: `An army is ${MOST} at most, hero included. Put it on another pet to swap them.` };
-  const next = { ...armies, [hero]: { ...target, cells: { ...target.cells, [cell]: id } } };
+  const bound = (army, who) => `${unitDef(who).name} ${army.ace === who ? 'is the Ace here' : 'stays with the Ace here'}, and does not leave.`;
+  if (from && boundTo(armies[from]).includes(id)) return { why: bound(armies[from], id) };
+  if (there && boundTo(target).includes(there)) return { why: bound(target, there) };
+  const [comes, goes] = [withMate(id), there ? withMate(there) : []];
+  const limit = limitOf(armies);
+  const leave = (cells, who) => who.reduce(without, cells);
+  if (sizeOf(target.cells) - goes.length + comes.length > limit) return { why: comes.length > goes.length && comes.length > 1 ? `Lovey and Dovey go together, and an army is ${limit} at most now, hero included.` : `An army is ${limit} at most now, hero included. Put it on another pet to swap them.` };
+  if (from && sizeOf(armies[from].cells) - comes.length + goes.length > limit) return { why: `Lovey and Dovey go together, and an army is ${limit} at most now, hero included.` };
+  const next = { ...armies, [hero]: { ...target, cells: seat(leave(target.cells, goes), id, cell) } };
   if (from) {
-    const old = cellOf(armies[from].cells, id);
-    next[from] = { ...armies[from], cells: { ...without(armies[from].cells, id), ...(there && { [old]: there }) } };
+    const left = leave(armies[from].cells, comes);
+    next[from] = { ...armies[from], cells: there ? seat(left, there, cellOf(armies[from].cells, id)) : left };
   }
   return { armies: next };
 }
 /** Adds a pet where one like it belongs. */
 export const join = (armies, id, hero) => {
   const { cells } = armies[hero];
-  const cell = sizeOf(cells) < MOST ? spotFor({ cells }, id) ?? CELLS.find((one) => !cells[one]) : null;
-  return cell ? place(armies, id, hero, cell) : { why: `An army is ${MOST} at most, hero included.` };
+  const cell = spotFor({ cells }, id) ?? CELLS.find((one) => !cells[one]);
+  return cell ? place(armies, id, hero, cell) : { why: `An army is ${limitOf(armies)} at most now, hero included.` };
 };
 /** Sends a pet home. */
 export const sendHome = (armies, id) => {
   const hero = armyOf(armies, id);
   if (!hero || armies[hero].locked || armies[id]) return { why: armies[id] ? 'The hero leads this army.' : null };
-  return { armies: { ...armies, [hero]: { ...armies[hero], cells: without(armies[hero].cells, id) } } };
+  if (boundTo(armies[hero]).includes(id)) return { why: `${unitDef(id).name} goes with ${unitDef(hero).name} this cycle.` };
+  return { armies: { ...armies, [hero]: { ...armies[hero], cells: withMate(id).reduce(without, armies[hero].cells) } } };
 };
 /** Why these armies cannot go yet, or null. All that go must be within 1 of each other in size (the friend). */
 export function whyNot(armies) {
@@ -80,14 +116,14 @@ export function whyNot(armies) {
 
 /* ── IN A RUN ────────────────────────────────────────────────────── */
 
-export const muster = (cells, hero, level) => Object.entries(cells).map(([cell, id]) => ({
-  id, cell: Number(cell), level: id === hero ? level : unitDef(id).level ?? 1, hp: null, charge: T.CHARGE_START, status: {}, falls: 0, alive: true, ...(id === hero && { captain: true }),
+export const muster = (cells, hero, level, ace = null) => Object.entries(cells).map(([cell, id]) => ({
+  id, cell: Number(cell), level: id === hero ? level : unitDef(id).level ?? 1, hp: null, charge: T.CHARGE_START, status: {}, falls: 0, alive: true, ...(id === hero && { captain: true }), ...(id === ace && { ace: true }),
 }));
 /** Shiva has come back for the second time, and stays as she is. */
 const isRisen = ({ falls }) => falls >= 2;
 const raisedOf = (member) => member.raised ?? (isRisen(member) ? [['risen', T.RISEN]] : []);
 /** Full health as its card has it, and with all that raised it. */
-export const firstOf = (member) => statsAt(unitDef(member.id), member.level).hp;
+export const firstOf = (member) => statsAt(unitDef(member.id), member.level, member.ace).hp;
 export const fullOf = (member) => raisedOf(member).reduce((hp, [, share]) => hp + Math.round(hp * share), firstOf(member));
 export const healthOf = (member) => (member.alive ? member.hp ?? fullOf(member) : 0);
 
@@ -109,7 +145,7 @@ export const debuffsOf = ({ status }) => Object.keys(status).filter((key) => STA
 
 /** How a member goes into a fight: a slot of simulate(). */
 export const slotOf = (member, gifts = {}) => ({
-  id: member.id, cell: member.cell, level: member.level, ...(member.captain && { captain: true }),
+  id: member.id, cell: member.cell, level: member.level, ...(member.captain && { captain: true }), ...(member.ace && { ace: true }),
   gifts: Object.fromEntries(Object.entries(gifts).map(([key, n]) => [key, plus(member.status, gifts)[key] ?? n]).concat(member.warded ? [['warded', 1]] : [])),
   carry: {
     charge: member.charge, status: member.status, ...(member.hp !== null && { hp: member.hp }), ...(member.shield && { shield: member.shield }), ...(member.falls && { memo: { falls: member.falls } }),

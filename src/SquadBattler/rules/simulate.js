@@ -409,7 +409,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   const strike = (attacker, target, { type, power, using, basic = false, echo = false, credit = attacker, ...move }) => {
     if (volley && target.status.warded) { note(target, { statuses: ['immune'] }); return null; }
     const agile = valueOf(target, 'dodge') ?? 0;
-    if (!echo && !target.status.petrify && rng.float() < (typeof agile === 'function' ? agile({ self: target, move }) : agile)) {
+    if (!echo && !target.status.petrify && rng.float() < (typeof agile === 'function' ? agile({ self: target, move, basic }) : agile)) {
       note(target, { statuses: ['dodged'] });
       fire(target, 'onDodge', { attacker, battle });
       return null;
@@ -1075,14 +1075,16 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     return Math.round(sum * 1e6);
   };
 
+  /** The cell straight behind this one as seen from the other, or null past the edge. */
+  const beyond = (from, cell) => cellAt(2 * rowOf(cell) - rowOf(from), 2 * depthOf(cell) - depthOf(from));
   /** A free cell for a special that lands on one: any of them, or one with the most enemies round it. */
   const gapFor = (side, { gap, rams }, onto, unit) => {
     const free = freeCells(side, rams && onto ? adjacentCells(onto.cell) : CELLS);
     // Whoever rams looks for the most enemies too. Of cells with as many it is not the one it came down in last, so that it bounces around, then the
-    // one where most of them have room to be thrown, and then not the one before that.
+    // one that has the most of them run into something or somebody, and then not the one before that.
     if (rams) {
       const [last, earlier] = unit.landed ?? [];
-      return best(free, (cell) => standing(side).filter((foe) => areAdjacent(foe.cell, cell)).reduce((n, foe) => { const past = cellAt(2 * rowOf(foe.cell) - rowOf(cell), 2 * depthOf(foe.cell) - depthOf(cell)); return n + 1000 + (past && freeCells(side, [past]).length ? 10 : 0); }, 0) - (cell === last ? 500 : cell === earlier ? 1 : 0));
+      return best(free, (cell) => standing(side).filter((foe) => areAdjacent(foe.cell, cell)).reduce((n, foe) => { const past = beyond(cell, foe.cell); return n + 1000 + 10 * (past ? 2 * Number(Boolean(at(side, past))) : 1); }, 0) - (cell === last ? 500 : cell === earlier ? 1 : 0));
     }
     return gap === 'widest' ? best(free, (cell) => standing(side).filter((foe) => areAdjacent(foe.cell, cell)).length) : rng.pick(free);
   };
@@ -1158,29 +1160,34 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
 
   /**
    * Puts everyone in a squad in another cell than the one they stood in, at random. Whoever is too quick for an area stays
-   * put, and so does the last one of a squad with no free cell left.
+   * put, and so does the last one of a squad with no free cell left. Nobody comes down where somebody was knocked out just now: that cell can mean something.
    */
   const scatter = (unit, side) => {
     const caught = present(side).filter((foe) => !valueOf(foe, 'sidesteps'));
-    const open = [...freeCells(side), ...caught.map((foe) => foe.cell)];
+    const open = [...freeCells(side).filter((cell) => !fallen.some(({ unit: gone }) => gone.side === side && gone.cell === cell)), ...caught.map((foe) => foe.cell)];
     if (open.length < 2 || !caught.length || over()) return;
     let cells;
     do cells = draw(open, caught.length); while (caught.some((foe, i) => foe.cell === cells[i]));
     battle.effect(unit, 'Spat out', () => caught.forEach((foe, i) => battle.move(foe, cells[i])), cells, side);
   };
 
-  /** Everyone it has just rammed is knocked away from it. */
-  const throwAside = (unit, struck) => {
+  /** Everyone it has just rammed is knocked away from it. Whoever has no room runs into the edge, or into whoever is in the way, and all of those are hit with `slam` power. */
+  const throwAside = (unit, struck, slam) => {
+    const side = 1 - unit.side;
     const cells = [];
+    const stuck = [];
     if (!unit.alive || over()) return;
     battle.effect(unit, 'Thrown aside', () => {
-      for (const foe of struck) {
-        const to = here(foe) && !foe.decoy && awayFrom(unit, foe);
-        if (!to) continue;
-        battle.move(foe, to);
-        cells.push(to);
+      for (const foe of struck.filter((one) => here(one) && !one.decoy)) {
+        const to = awayFrom(unit, foe);
+        if (to) { battle.move(foe, to); cells.push(to); }
+        else if (areAdjacent(foe.cell, unit.out)) stuck.push(foe);
       }
-    }, cells, 1 - unit.side);
+    }, cells, side);
+    if (!slam || !unit.alive || over()) return;
+    // A cell that is kept for somebody who is away is neither the edge nor somebody.
+    const crashes = stuck.filter((foe) => foe.alive).flatMap((foe) => { const past = beyond(unit.out, foe.cell); const other = past && at(side, past); return past && !other ? [] : [foe, ...(other ? [other] : [])]; });
+    if (crashes.length) battle.effect(unit, 'Collision', () => { for (const foe of crashes) if (foe.alive) battle.echo(unit, foe, slam); }, crashes.map((foe) => foe.cell), side);
   };
   /**
    * After it has rammed them it goes back to its own side, to the free cell where the enemies are most likely to go for it. Of several like that it
@@ -1490,6 +1497,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       const meant = target;
       /** Whoever this did not touch is not knocked anywhere either. */
       const missed = new Set();
+      /** Whoever took a blow of somebody who rams: those are knocked away. */
+      const rammed = new Set();
       /** A Protector in the area softens it for everyone there. */
       const softened = !thrown && new Set(struck.map(({ foe }) => foe)).size > 1 ? Math.min(...struck.map(({ foe }) => valueOf(foe, 'softensAreas') ?? 1)) : 1;
       for (const { foe, share: portion } of struck) {
@@ -1508,7 +1517,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         /** Usually the one it was meant for. Whoever steps in takes everything that comes with the blow too. */
         const body = power > 0 ? strike(unit, foe, { ...move, power, basic }) : foe;
         if (main && body && power > 0) landed = force;
-        if (body === null) { if (move.rams || move.shove === 'vector') missed.add(foe); continue; }
+        if (body === null) { if (move.shove === 'vector') missed.add(foe); continue; }
+        if (move.rams) rammed.add(body);
         const dazed = Boolean(body.status.stun);
         if (emptied) inflict(unit, foe, { status: 'shunt' });
         if (basic && unit.def_.role === ROLE.STUNNER && (main || move.counts !== 'main')) inflict(unit, body, { status: 'counter', basic, amount: !body.status.counter && valueOf(unit, 'thumps') ? 2 : 1 });
@@ -1554,6 +1564,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         const covered = struck.map(({ foe }) => foe).filter((foe) => foe.alive && foe.status.honeycoat);
         if (power && covered.length) battle.effect(unit, 'Here Come the Bees', () => { for (const foe of covered) battle.echo(unit, foe, power); }, covered.map((foe) => foe.cell), foeSide);
       }
+      // Whoever is in the air comes down first, and what the knockouts set off waits for that.
+      if (move.scatters) scatter(unit, foeSide);
       settleFallen();
       savour();
       if (move.pours && unit.alive && !over()) pour(unit, move.pours.name, move.pours.own ? unit.side : foeSide, move.pours);
@@ -1564,9 +1576,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       }
       if (move.tide && unit.alive && !over()) runTide(unit, foeSide, flow);
       if (move.shove && unit.alive && !missed.has(target)) shove(unit, target, move);
-      if (move.rams) throwAside(unit, struck.map(({ foe }) => foe).filter((foe) => !missed.has(foe)));
+      if (move.rams) throwAside(unit, [...rammed], move.slam);
       if (move.rams && !stays) comeHome(unit);
-      if (move.scatters) scatter(unit, foeSide);
       thrown?.after();
     }
     if (basic && unit.alive && unit.def_.role === ROLE.HEALER) addHearts(unit, 1);

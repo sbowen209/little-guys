@@ -63,10 +63,10 @@ export const LOOKS = {
   rainbow: { passage: 'rainbow', strike: 'sparkled' },
   beam: { travel: 'beam', mark: 'party', behind: 'arch' },
 
-  /** Shiva: one heavy cut, and for her special the ground splits under everyone in the way of it. */
+  /** Shiva: one heavy cut. For her specials two sets of fangs in everyone in a column, */
   cleaver: { strike: 'cleaved' },
-  cleave: { behind: 'crack', strike: 'cleft', pose: 'slam', dust: true, word: 'CLEAVE!' },
-  /** The other two: a punch like Squash's, and a leap over whoever is weakest to hit it from behind. */
+  feralfangs: { strike: 'feralfangs', dust: true, word: 'RAAAWR!' },
+  /** a punch like Squash's, and a leap over whoever is weakest to hit it from behind. */
   bigpunch: { behind: 'shatter', strike: 'pawnch', aimed: true, pose: 'haymaker', dust: true, word: 'BIG PUNCH!' },
   ambush: { behind: 'vault', strike: 'cleft', pose: 'ambush', word: 'BEHIND YOU!' },
   /** Garou: claws with the wind behind them. The special is one tornado over the whole squad, and then it spits them out (Behind.jsx). */

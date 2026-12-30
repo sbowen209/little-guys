@@ -168,6 +168,8 @@ const MARKS = {
   /** Cerberus: a mouth on fire. */
   hellbite: () => <Jaws gum="#c2260c" tooth="#fff0d0" mouth="canine" flames size={0.86} />,
   /** Its special: both heads, one after the other. */
+  /** Shiva's: the two mouths of the hounds, and no fire in them. */
+  feralfangs: () => <><Jaws gum="#a4672a" tooth="#fffdf6" mouth="canine" size={0.78} turn={-26} /><Jaws gum="#6d3d14" tooth="#fff2d6" mouth="canine" size={0.88} turn={24} at={0.26} /></>,
   twinbite: () => <><Jaws gum="#c2260c" tooth="#fff0d0" mouth="canine" flames size={0.76} turn={-26} /><Jaws gum="#7a1a03" tooth="#ffe3ad" mouth="canine" flames size={0.86} turn={24} at={0.3} /></>,
   /** Thunder Mane: teeth of lightning. */
   zapbite: () => <Jaws gum="#1c8fdc" tooth="#fff06a" jagged />,

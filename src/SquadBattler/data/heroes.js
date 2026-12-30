@@ -10,6 +10,7 @@
  */
 
 import { ELEMENT, ROLE } from '../../Pets/data/constants.js';
+import { TUNING } from '../rules/tuning.js';
 import { unitFromCard } from './cards.js';
 
 /** Every hero defends as Shadow, those who are still to come too (the owner, 29 December 2026). What they attack with is `strikes` in their kit. */
@@ -18,14 +19,16 @@ const card = (id, name, role) => ({ id, name, species: name, role, typing: { off
 const KITS = {
   shiva: [card('shiva', 'Shiva', ROLE.ATTACKER), {
     strikes: ELEMENT.EARTH,
-    about: 'Melee attacker that gets up again twice, the second time transformed and stronger. Every turn she attacks, and then cleaves, throws a big punch or pounces on the weakest.',
+    about: 'Melee attacker that gets up again twice, the second time transformed and stronger. Every turn she attacks, and then bites a whole column, throws a big punch or pounces on the weakest.',
     reach: 'melee', passives: ['not_done_yet', 'no_holds_barred', 'looking_for_trouble'], size: 1.24,
     forms: { risen: { name: 'Transformed', art: '/images/heroes/shiva_risen.webp', faces: 'right', size: 1.32 } },
     look: { vfx: 'cleaver', tint: '#f2b441' },
     // One of these every turn, so they are announced a little quicker than others (`brisk`), and none is as strong as a special that has to be charged.
     special: { name: 'One of three, every turn', none: true, attack: 'melee', shape: 'single' },
     specials: [
-      { name: 'Cleave', attack: 'melee', shape: 'pierce', pick: 'widest', power: 36, brisk: true, risen: { shape: 'row', tint: '#ef3340' }, vfx: 'cleave' },
+      // After Twin Fang of Cerberus and Hellberus, without the fire (the owner, 30 December 2026).
+      { name: 'Feral Fangs', attack: 'melee', shape: 'column', pick: 'widest', power: 24, spill: 0.6, spoils: [{ status: 'strength' }], brisk: true, vfx: 'feralfangs',
+        risen: { spill: 1, tint: '#ef3340', says: 'everyone in the column is bitten just as hard' } },
       { name: 'Big Punch', attack: 'melee', shape: 'single', pick: 'forward', power: 43, shove: 'launch', crash: 22, soft: true, brisk: true, tint: '#f97316', vfx: 'bigpunch',
         risen: { shape: 'splash', spill: 0.5, crash: 44, soft: false, tint: '#ef3340', says: 'everyone next to the target takes half of it too, and whoever it ends up against is hit twice as hard and stunned' } },
       { name: 'Pounce', attack: 'hybrid', shape: 'single', pick: 'weakest', power: 58, brisk: true, tint: '#8b5cf6', vfx: 'ambush',
@@ -59,7 +62,7 @@ const KITS = {
     reach: 'melee', passives: ['ram_force', 'sorrow', 'head_maid'], size: 1.27,
     forms: { aloft: { name: 'Ram Force', art: '/images/heroes/remielle_aloft.webp', faces: 'left', size: 1.33, hovers: true } },
     look: { vfx: 'cane', tint: '#b9a8e8' },
-    special: { name: 'Rampage', attack: 'melee', shape: 'splash', gap: 'widest', rams: true, airborne: true, times: 3, power: 19, vfx: 'rampage' },
+    special: { name: 'Rampage', attack: 'melee', shape: 'splash', gap: 'widest', rams: true, airborne: true, times: 3, power: 19, slam: TUNING.RAM_SLAM, vfx: 'rampage' },
   }],
 };
 

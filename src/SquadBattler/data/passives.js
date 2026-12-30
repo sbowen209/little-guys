@@ -538,18 +538,18 @@ export const PASSIVES = {
 
   airborne: {
     name: 'Airborne',
-    text: 'In the backline she is up in the air: she dodges 5 in 6 melee attacks on her alone, and 1 in 6 of all others, from afar or on an area. Nothing that lies on the ground gets to her there, like puddles and sea mines.',
-    tag: { icon: 'airborne', title: 'Airborne: dodges 5 in 6 melee attacks and 1 in 6 others. Puddles and sea mines do not get to her', when: isUp },
+    text: 'In the backline she is up in the air: she dodges 5 in 6 basic melee attacks on her alone, and 1 in 6 of everything else: specials, attacks from afar and those on an area. Nothing that lies on the ground gets to her there, like puddles and sea mines.',
+    tag: { icon: 'airborne', title: 'Airborne: dodges 5 in 6 basic melee attacks and 1 in 6 others. Puddles and sea mines do not get to her', when: isUp },
     floats: isUp,
-    dodge: ({ self, move }) => (!isUp({ self }) ? 0 : move.attack === 'melee' && (move.shape ?? 'single') === 'single' ? ALOOF : WARY),
+    dodge: ({ self, move, basic }) => (!isUp({ self }) ? 0 : basic && move.attack === 'melee' && (move.shape ?? 'single') === 'single' ? ALOOF : WARY),
   },
 
   /* Remielle's */
   ram_force: {
     name: 'Ram Force',
-    text: `As the fight starts she rises into the air, if she has at least ${T.GROUNDED} health. Her basic attacks carry her to the free enemy cell with the most enemies next to it. She hits all of those and knocks them a cell away from her, where there is room, and then she is back on her side, in the free cell where the enemies are most likely to go for her. Below ${T.GROUNDED} health she comes down, and stays down until the next fight.`,
+    text: `As the fight starts she rises into the air, if she has at least ${T.GROUNDED} health. Her basic attacks carry her to the free enemy cell with the most enemies next to it. She hits all of those and knocks them a cell away from her. Whoever runs into the edge or into somebody else takes ${T.RAM_SLAM} power more, and so does whoever is in the way. Then she is back on her side, in the free cell where the enemies are most likely to go for her. Below ${T.GROUNDED} health she comes down, and stays down until the next fight.`,
     legendary: true,
-    attack: { aloft: { shape: 'splash', gap: 'widest', rams: true, vfx: 'ramforce' } },
+    attack: { aloft: { shape: 'splash', gap: 'widest', rams: true, slam: T.RAM_SLAM, vfx: 'ramforce' } },
     onFightStart: ({ self, battle }) => {
       if (self.hp < T.GROUNDED) { self.memo.grounded = true; return; }
       battle.effect(self, 'Ram Force', () => battle.inflict(self, self, { status: 'aloft' }), [self.cell], self.side);

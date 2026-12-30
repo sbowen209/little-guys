@@ -58,7 +58,7 @@ test('the Little Guys have a whole card, and are in no squad, team or list that 
   }
   assert.ok(PET_IDS.every((id) => !PETS[id].hero));
   assert.match(moveEffects(HEROES.garou.special).join('. '), /spits each one out in another cell/);
-  assert.match(moveEffects(HEROES.shiva.specials[0]).join('. '), /Once Transformed, it hits everyone in the target's row/);
+  assert.match(moveEffects(HEROES.shiva.specials[0]).join('. '), /Once Transformed, everyone in the column is bitten just as hard/);
   for (let seed = 1; seed < 30; seed += 1) assert.ok(!HERO_IDS.some((id) => JSON.stringify(newMatch(0, seed)).includes(id)), 'nobody draws one for the league');
 });
 
@@ -115,8 +115,10 @@ test('Shiva gets up at half health, then transformed in full health, and the thi
 });
 
 test('Shiva has no special charge: every turn she attacks, and then uses one of three specials, stronger once she is transformed', () => {
-  const seen = { Cleave: 0, 'Big Punch': 0, Pounce: 0, row: 0, pierce: 0, splash: 0, again: 0, left: 0 };
-  assert.deepEqual(HEROES.shiva.specials.map(({ name }) => name), ['Cleave', 'Big Punch', 'Pounce']);
+  const seen = { 'Feral Fangs': 0, 'Big Punch': 0, Pounce: 0, column: 0, several: 0, strength: 0, splash: 0, again: 0, left: 0 };
+  const names = ['Feral Fangs', 'Big Punch', 'Pounce'];
+  assert.deepEqual(HEROES.shiva.specials.map(({ name }) => name), names);
+  assert.ok(HEROES.shiva.specials.every(({ type }) => type === 'EARTH'), 'no fire');
   for (const { beats } of [...fightsWith('shiva', 90), ...fightsWith('shiva', 90, { against: 4 })]) {
     const { uid } = beats[0].units.find((u) => u.id === 'shiva');
     beats.forEach((beat, i) => {
@@ -130,7 +132,15 @@ test('Shiva has no special charge: every turn she attacks, and then uses one of 
         const mine = beats.slice(0, i).findLastIndex((b) => b.actor === uid && ['impact', 'miss'].includes(b.type));
         assert.ok(mine > 0 && !beats[mine].special && beats[mine].round === beat.round, 'after her basic attack of this turn');
       }
-      if (name === 'Cleave') { const shape = was.status.risen ? 'row' : 'pierce'; assert.deepEqual(beat.cells, shapeCells(shape, target.cell)); seen[shape] += 1; }
+      if (name === 'Feral Fangs') {
+        assert.deepEqual(beat.cells, shapeCells('column', target.cell));
+        assert.equal(beat.move.spill, was.status.risen ? 1 : 0.6);
+        seen[was.status.risen ? 'column' : 'several'] += 1;
+        const bite = beats.slice(i).find((b) => b.type === 'impact' && b.actor === uid);
+        // One Strength for each enemy it knocks out, for her next basic attack.
+        const felled = bite.hits.filter((h) => h.uid[0] === 'b' && h.ko && !unitIn(bite, h.uid).decoy).length;
+        if (felled && unitIn(bite, uid).alive) { assert.ok((unitIn(bite, uid).status.strength ?? 0) >= felled, 'and she is stronger for it'); seen.strength += 1; }
+      }
       if (name === 'Big Punch') { assert.equal(beat.cells.length > 1, Boolean(was.status.risen)); if (was.status.risen) seen.splash += 1; }
       if (name === 'Pounce') {
         const real = beats[i - 1].units.filter((u) => u.side === 1 && u.alive && !u.away && !u.decoy && !u.minion);
@@ -140,9 +150,9 @@ test('Shiva has no special charge: every turn she attacks, and then uses one of 
       }
     });
   }
-  const all = seen.Cleave + seen['Big Punch'] + seen.Pounce;
-  for (const name of ['Cleave', 'Big Punch', 'Pounce']) assert.ok(Math.abs(seen[name] / all - 1 / 3) < 0.07, JSON.stringify(seen));
-  assert.ok(all > 500 && seen.row > 20 && seen.pierce > 60 && seen.splash > 20 && seen.again > 5 && seen.left > 5, JSON.stringify(seen));
+  const all = names.reduce((n, name) => n + seen[name], 0);
+  for (const name of names) assert.ok(Math.abs(seen[name] / all - 1 / 3) < 0.07, JSON.stringify(seen));
+  assert.ok(all > 500 && seen.column > 20 && seen.several > 60 && seen.strength > 20 && seen.splash > 20 && seen.again > 5 && seen.left > 5, JSON.stringify(seen));
 });
 
 test('whoever the Big Punch sends its target into is only stunned once Shiva is transformed', () => {
@@ -186,7 +196,7 @@ test('Garou sweeps one row and then one column at the start of every round, with
         assert.equal(new Set(beat.cells.map(n ? depthOf : rowOf)).size, 1, n ? 'a column' : 'a row');
         const path = sweepOf(beat.cells);
         assert.equal(depthOf(path[0]), n ? depthOf(path[2]) : 2, 'a row is swept from its front');
-        for (const hit of beat.hits) { const foe = unitIn(beat, hit.uid); if (foe.alive) assert.equal(poseOf(foe, beat), `whisked-${path.indexOf(foe.cell)}`); }
+        for (const hit of beat.hits) { const foe = unitIn(beat, hit.uid); if (foe.alive || hit.ko) assert.equal(poseOf(foe, beat), `${hit.ko ? 'taken' : 'whisked'}-${path.indexOf(foe.cell)}`); }
         assert.equal(beat.cellSide, 1);
         for (const foe of beats[i - 1].units.filter((u) => u.side === 1 && u.alive && !u.away && beat.cells.includes(u.cell))) {
           const hit = beat.hits.find((h) => h.uid === foe.uid);
@@ -205,12 +215,19 @@ test('Garou sweeps one row and then one column at the start of every round, with
 });
 
 test('the Tornado damages everyone, and spits each one out in another cell', () => {
-  let [casts, moved, spared] = [0, 0, 0];
+  let [casts, moved, spared, gone] = [0, 0, 0, 0];
   for (const { beats } of fightsWith('garou', 80, { foe: 'jackalope' })) {
     const { uid } = beats[0].units.find((u) => u.id === 'garou');
     beats.forEach((beat, i) => {
       for (const side of [0, 1]) { const taken = beat.units.filter((u) => u.side === side && (u.alive || u.fading)).map((u) => u.cell); assert.equal(new Set(taken).size, taken.length, 'nobody shares a cell'); }
-      if (beat.actor === uid && beat.type === 'impact' && beat.special) { casts += 1; assert.equal(beat.cells.length, 9); }
+      if (beat.actor === uid && beat.type === 'impact' && beat.special) {
+        casts += 1;
+        assert.equal(beat.cells.length, 9);
+        // Nothing comes between: whatever a knockout sets off waits until everyone is down again.
+        const swept = beat.units.filter((u) => poseOf(u, beat) === 'swept').length;
+        assert.ok(beats[i + 1].name === 'Spat out' || !swept || !beats.slice(i + 1).some((b) => b.name === 'Spat out' && beats.indexOf(b) < i + 6), `${beats[i + 1].name ?? beats[i + 1].type}`);
+        for (const hit of beat.hits.filter((h) => h.ko && h.uid[0] === 'b')) { assert.equal(poseOf(unitIn(beat, hit.uid), beat), 'swallowed'); gone += 1; if (beats[i + 1].name === 'Spat out') assert.ok(!beats[i + 1].units.some((u) => u.side === 1 && u.alive && u.cell === unitIn(beat, hit.uid).cell && u.id !== 'jackalope'), 'nobody comes down where it stood'); }
+      }
       if (beat.name !== 'Spat out') return;
       const before = beats[i - 1];
       for (const unit of before.units.filter((u) => u.side === 1 && u.alive && !u.away)) {
@@ -221,12 +238,12 @@ test('the Tornado damages everyone, and spits each one out in another cell', () 
         // From its own place in the tornado, where it was held a beat ago, to the cell it stands in now.
         const arena = { centre: () => ({ x: 5, y: 5, scale: 0 }), unit: () => ({ x: 2, y: 1 }) };
         const byUid = new Map(beat.units.map((u) => [u.uid, u]));
-        assert.deepEqual(['swept', 'spat'].map((pose) => flightOf(now, pose, beat, byUid, arena)), ['0.0 0.0 3.0 4.0', '3.0 4.0 0.0 0.0']);
+        assert.deepEqual(['swept', 'swallowed', 'spat'].map((pose) => flightOf(now, pose, beat, byUid, arena)), ['0.0 0.0 3.0 4.0', '0.0 0.0 3.0 4.0', '3.0 4.0 0.0 0.0']);
         moved += 1;
       }
     });
   }
-  assert.ok(casts > 40 && moved > 100 && spared > 20, `${casts}, ${moved}, ${spared}`);
+  assert.ok(casts > 40 && moved > 100 && spared > 20 && gone > 20, `${casts}, ${moved}, ${spared}, ${gone}`);
 });
 
 test('after a stun Garou attacks twice', () => {
@@ -520,18 +537,22 @@ test('a basic attack of Marinska gives her some health back', () => {
   assert.ok(sips > 90, `${sips}`);
 });
 
-test('in the backline Marinska dodges 5 in 6 melee attacks and 1 in 6 others, and nothing anywhere else', () => {
-  const chance = (cell, move) => PASSIVES.airborne.dodge({ self: { cell }, move });
+test('in the backline Marinska dodges 5 in 6 basic melee attacks and 1 in 6 others, specials too, and nothing anywhere else', () => {
+  const chance = (cell, move, basic = true) => PASSIVES.airborne.dodge({ self: { cell }, move, basic });
   const [bite, shot, cleave] = [{ attack: 'melee', shape: 'single' }, { attack: 'ranged', shape: 'single' }, { attack: 'melee', shape: 'row' }];
   for (const cell of [1, 2, 3]) assert.deepEqual([bite, shot, cleave].map((move) => chance(cell, move)), [5 / 6, 1 / 6, 1 / 6]);
-  for (const cell of [4, 5, 6, 7, 8, 9]) assert.deepEqual([bite, shot, cleave].map((move) => chance(cell, move)), [0, 0, 0]);
-  // And in fights: alone in the backline, against somebody with a plain bite.
+  assert.deepEqual([bite, shot, cleave].map((move) => chance(2, move, false)), [1 / 6, 1 / 6, 1 / 6], 'a special');
+  for (const cell of [4, 5, 6, 7, 8, 9]) for (const basic of [true, false]) assert.deepEqual([bite, shot, cleave].map((move) => chance(cell, move, basic)), [0, 0, 0]);
+  // And in fights: alone in the backline, against somebody with a plain bite, and somebody with a melee special on one target.
   const seen = { dodged: 0, all: 0 };
-  for (let seed = 1; seed <= 60; seed += 1) {
-    const { beats } = simulate({ teamA: [{ id: 'marinska', cell: 2 }], teamB: [{ id: 'balto', cell: 8 }], seed });
-    for (const beat of beats) if (beat.type === 'impact' && beat.actor === 'b8' && !beat.special) { const hit = beat.hits.find((h) => h.uid === 'a2'); if (!hit) continue; seen.all += 1; seen.dodged += Number(hit.statuses.includes('dodged')); }
+  const special = { dodged: 0, all: 0 };
+  for (const [foe, tally, seeds] of [['balto', seen, 60], ['fuzzy', special, 500]]) for (let seed = 1; seed <= seeds; seed += 1) {
+    if (tally === special) assert.deepEqual([unitDef(foe).special.attack, unitDef(foe).special.shape], ['melee', 'single']);
+    const { beats } = simulate({ teamA: [{ id: 'marinska', cell: 2 }], teamB: [{ id: foe, cell: 8, ...(tally === special && { carry: { charge: 100 } }) }], seed });
+    for (const beat of beats) if (beat.type === 'impact' && beat.actor === 'b8' && Boolean(beat.special) === (tally === special)) { const hit = beat.hits.find((h) => h.uid === 'a2'); if (!hit) continue; tally.all += 1; tally.dodged += Number(hit.statuses.includes('dodged')); }
   }
   assert.ok(seen.all > 200 && Math.abs(seen.dodged / seen.all - 5 / 6) < 0.07, JSON.stringify(seen));
+  assert.ok(special.all > 300 && Math.abs(special.dodged / special.all - 1 / 6) < 0.06, JSON.stringify(special));
 });
 
 test('Blood Rain falls on everyone at once and for three more rounds, and she drinks half of it', () => {
@@ -626,11 +647,11 @@ test('in the air she lands in the free cell with the most enemies round it, hits
       if (!unitIn(was, uid).status.taunt && !beat.astray) {
         assert.equal(round(out), Math.max(...free.map(round)), 'where she hits the most');
         const past = (cell, foe) => { const [r, d] = [2 * rowOf(foe) - rowOf(cell), 2 * depthOf(foe) - depthOf(cell)]; return r < 0 || r > 2 || d < 0 || d > 2 ? null : d * 3 + r + 1; };
-        const room = (cell) => foes.filter((foe) => !foe.decoy && areAdjacent(foe.cell, cell) && free.includes(past(cell, foe.cell))).length;
+        const thuds = (cell) => foes.filter((foe) => !foe.decoy && areAdjacent(foe.cell, cell)).reduce((n, foe) => { const to = past(cell, foe.cell); return n + (to === null ? 1 : foes.some((one) => one.cell === to) ? 2 : 0); }, 0);
         const last = beats.slice(0, i).findLast((b) => b.actor === uid && b.type === 'impact' && unitIn(b, uid).out)?.cells[0];
         const alike = free.filter((cell) => round(cell) === round(out));
         if (alike.length > 1) assert.notEqual(out, last, 'not where she came down the time before');
-        assert.equal(room(out), Math.max(...alike.filter((cell) => cell !== last || alike.length === 1).map(room)), 'and of those, where the most of them have somewhere to go');
+        assert.equal(thuds(out), Math.max(...alike.filter((cell) => cell !== last || alike.length === 1).map(thuds)), 'and of those, where the most of them run into something');
       }
       const struck = foes.filter((foe) => areAdjacent(foe.cell, out) && foe.id !== 'jackalope');
       for (const foe of struck) assert.ok(beat.hits.some((h) => h.uid === foe.uid), foe.id);
@@ -675,7 +696,46 @@ test('in the air she lands in the free cell with the most enemies round it, hits
       seen.back += 1;
     });
   }
-  assert.ok(seen.rams > 250 && seen.several > 120 && seen.thrown > 100 && seen.most > 60 && seen.moved > 30, JSON.stringify(seen));
+  assert.ok(seen.rams > 250 && seen.several > 120 && seen.thrown > 50 && seen.most > 60 && seen.moved > 30, JSON.stringify(seen));
+});
+
+test('whoever she rams into the edge or into somebody takes damage once more, and so does whoever is in the way', () => {
+  const seen = { edge: 0, both: 0, rampage: 0, ram: 0, moved: 0 };
+  let [slams, hits] = [0, 0];
+  const beyond = (from, to) => { const [r, d] = [2 * rowOf(to) - rowOf(from), 2 * depthOf(to) - depthOf(from)]; return r < 0 || r > 2 || d < 0 || d > 2 ? null : d * 3 + r + 1; };
+  for (const { beats } of fightsWith('remielle', 200)) {
+    const { uid } = beats[0].units.find((u) => u.id === 'remielle');
+    beats.forEach((beat, i) => {
+      if (beat.actor !== uid || beat.type !== 'impact' || !unitIn(beat, uid).out) return;
+      const { out } = unitIn(beat, uid);
+      const rest = beats.slice(i + 1);
+      const until = rest.findIndex((b) => b.type === 'windup' || b.name === 'Back to her place' || b.type === 'end' || b.type === 'roundEnd');
+      const after = rest.slice(0, until < 0 ? rest.length : until);
+      const crash = after.find((b) => b.name === 'Collision');
+      const before = crash ? beats[beats.indexOf(crash) - 1] : beat;
+      const foeAt = (cell) => before.units.find((u) => u.side === 1 && u.alive && !u.away && u.cell === cell);
+      // When somebody stepped in, whoever they did it for was only moved.
+      const kept = beat.hits.some((h) => h.statuses.includes('stepped_in'));
+      const missed = new Set(beat.hits.filter((h) => h.statuses.some((word) => ['dodged', 'sidestepped'].includes(word)) || (kept && h.statuses.includes('moved') && !h.statuses.includes('stepped_in'))).map((h) => h.uid));
+      const rammed = beat.hits.filter((h) => h.uid[0] === 'b' && !missed.has(h.uid)).map((h) => foeAt(unitIn(before, h.uid)?.cell)).filter((foe) => foe && beat.hits.some((h) => h.uid === foe.uid) && !foe.decoy && areAdjacent(foe.cell, out));
+      if (!crash) { if (!rest.slice(0, until + 1).some((b) => b.type === 'end')) assert.ok(!rammed.some((foe) => beyond(out, foe.cell) === null && unitIn(rest[Math.max(0, until)], foe.uid)?.alive && !unitIn(rest[Math.max(0, until)], foe.uid).away && unitIn(rest[0], foe.uid).cell === foe.cell && unitIn(rest[0], uid).alive && after.length === 0 && rest[0].name === 'Back to her place'), 'nobody at the edge gets away with it'); return; }
+      const told = new Set(crash.hits.map((h) => h.uid));
+      const due = new Set();
+      for (const foe of rammed) {
+        const to = beyond(out, foe.cell);
+        // Whoever was knocked on is somewhere else by now, and not next to her.
+        if (to === null) { due.add(foe.uid); seen.edge += 1; } else if (foeAt(to)) { due.add(foe.uid); due.add(foeAt(to).uid); seen.both += 1; }
+      }
+      assert.deepEqual([...told].filter((id) => id[0] === 'b').sort(), [...due].sort());
+      for (const h of crash.hits) { slams += h.damage + h.blocked; hits += 1; }
+      seen[beat.special ? 'rampage' : 'ram'] += 1;
+      if (after.some((b) => b.name === 'Thrown aside')) seen.moved += 1;
+    });
+  }
+  assert.ok(seen.edge > 150 && seen.both > 40 && seen.rampage > 10 && seen.ram > 100 && seen.moved > 10, JSON.stringify(seen));
+  assert.ok(slams / hits > 5, `${(slams / hits).toFixed(1)} each`);
+  assert.match(PASSIVES.ram_force.text, new RegExp(`takes ${TUNING.RAM_SLAM} power more`));
+  assert.match(moveEffects(HEROES.remielle.special).join('. '), new RegExp(`takes ${TUNING.RAM_SLAM} power`));
 });
 
 test('Sorrow makes the first two attacks of a round do nothing, and none after she comes down', () => {

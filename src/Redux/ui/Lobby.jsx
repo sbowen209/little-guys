@@ -8,8 +8,10 @@ import { shownAs } from '../../SquadBattler/ui/poses.js';
 import { HEROES, LEVEL_COST } from '../data/heroes.js';
 import { TAMES } from '../data/finds.js';
 import { SUPPORTS } from '../data/things.js';
+import { withMate } from '../rules/army.js';
 import { goersOf, orderOf } from '../rules/book.js';
 import { picture } from './looks.js';
+import { nameOf } from './words.js';
 
 const HOW = { home: 'Home safe', lost: 'Defeated', saved: 'Defeated, and carried home' };
 export function Row({ hero, end, haul, exp, zone, wins, isLost }) {
@@ -51,7 +53,7 @@ export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onSta
                   <button type="button" className="rx-hero" disabled={isOut} aria-pressed={turn > 0} aria-label={`${name} goes`} draggable={!isOut} onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => onChoose(id)}><img src={picture(art)} alt="" draggable="false" style={{ '--wings': wings }} /></button>
                   <b>{name}</b>
                   <small>{`Level ${now.level}, ${now.exp} of ${LEVEL_COST} EXP`}</small>
-                  {isOut ? <><em>Sits this cycle out</em><Plaque size={isSmall ? 13 : 16} onClick={() => onPardon(id)}>Goes after all</Plaque></> : (
+                  {isOut ? <><em>Sits this cycle out{book.kept[id] && ` with ${withMate(book.kept[id]).map(nameOf).join(' and ')}`}</em><Plaque size={isSmall ? 13 : 16} onClick={() => onPardon(id)}>Goes after all</Plaque></> : (
                     <div className="rx-turn">
                       <Round icon="back" label={`${name} earlier`} disabled={at === 0} onClick={() => onMove(id, at - 1)} />
                       {turn ? <strong aria-label={`Number ${turn}`}>{turn}</strong> : <em>At home</em>}

@@ -85,8 +85,16 @@
 
 /* Up, round and down again, as the small one goes by. Keep in step with SWEEP_STEP in winds.js. */
 [class*="is-whisked-"] > .sq-unit__body { animation: hrWhisked calc(0.66s / var(--sp)) calc((0.14s + var(--turn, 0) * 0.2s) / var(--sp)) both; transform-origin: 50% 55%; }
-.is-whisked-1 { --turn: 1; }
-.is-whisked-2 { --turn: 2; }
+:is(.is-whisked-1, .is-taken-1) { --turn: 1; }
+:is(.is-whisked-2, .is-taken-2) { --turn: 2; }
+/* Whoever that was the end of goes up in it, and does not come down. */
+[class*="is-taken-"] > .sq-unit__body { animation: hrTaken calc(0.72s / var(--sp)) calc((0.14s + var(--turn, 0) * 0.2s) / var(--sp)) both; transform-origin: 50% 55%; }
+@keyframes hrTaken {
+  0% { transform: none; }
+  12% { transform: translateX(calc(var(--dir) * -10px)) scale(1.08, 0.86); filter: brightness(1.9); }
+  45% { opacity: 1; transform: translate(16px, -70px) rotate(calc(var(--dir) * -190deg)) scale(0.86); filter: grayscale(0.5); }
+  100% { opacity: 0; transform: translate(-8px, -190px) rotate(calc(var(--dir) * -560deg)) scale(0.36); filter: grayscale(1); }
+}
 @keyframes hrWhisked {
   0% { transform: none; }
   12% { transform: translateX(calc(var(--dir) * -10px)) scale(1.08, 0.86); filter: brightness(1.5); }
@@ -97,7 +105,9 @@
 }
 
 /* Dragged over the sand, up into it, round and round, and held there until it lets go. */
-.is-swept > .sq-unit__body { animation: hrSwept calc(1.66s / var(--sp)) both; transform-origin: 50% 55%; }
+:is(.is-swept, .is-swallowed) > .sq-unit__body { animation: hrSwept calc(1.66s / var(--sp)) both; transform-origin: 50% 55%; }
+/* Whoever it knocks out is drawn in like the others, and is gone before it lets go of them. */
+.is-swallowed > .sq-unit__body > * { animation: hrFades calc(1.3s / var(--sp)) both; } @keyframes hrFades { 0%, 45% { opacity: 1; filter: none; } 100% { opacity: 0; filter: grayscale(1) brightness(0.7); } }
 @keyframes hrSwept {
   0%, 12% { transform: none; }
   20% { transform: translate(calc(var(--bx) * -0.08), 0) scale(1.08, 0.9) rotate(-6deg); filter: brightness(1.5); }
@@ -125,7 +135,7 @@
 .is-light .hr-orbit:nth-of-type(2n), .is-light .hr-puff:nth-of-type(2n) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hr-band, .hr-streaks, .hr-eye, .hr-cut, .hr-whirl svg, .is-swept > .sq-unit__body, .is-spat > .sq-unit__body, [class*="is-whisked-"] > .sq-unit__body { animation: none; }
+  .hr-band, .hr-streaks, .hr-eye, .hr-cut, .hr-whirl svg, .is-swept > .sq-unit__body, .is-spat > .sq-unit__body, [class*="is-whisked-"] > .sq-unit__body { animation: none; } :is(.is-swallowed, [class*="is-taken-"]) > .sq-unit__body { animation: none; opacity: 0; }
   .hr-puff, .hr-whip, .hr-orbit { display: none; }
   .hr-cut { opacity: 1; }
 }

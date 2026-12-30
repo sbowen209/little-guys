@@ -33,14 +33,14 @@ export const captainOf = (run) => run.army.find((one) => one.captain);
 export const living = (run) => run.army.filter((one) => one.alive);
 const freeCells = (run) => CELLS.filter((cell) => !living(run).some((one) => one.cell === cell));
 
-export function newRun({ hero, level, cells, helpers, taming, log }, roll) {
+export function newRun({ hero, level, cells, ace, helpers, taming, log }, roll) {
   const pick = pickFrom(roll);
   const support = pick(helpers);
   const { gives, sixth } = SUPPORTS[support];
   const items = {};
   for (const one of gives) items[Array.isArray(one) ? pick(one) : one] = 1;
   return {
-    hero, level, army: muster(cells, hero, level), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fate: {}, used: { 1: [], 2: sixth ? [sixth] : [] },
+    hero, level, army: muster(cells, hero, level, ace), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fate: {}, used: { 1: [], 2: sixth ? [sixth] : [] },
     fought: [], rested: [], marks: {}, haul: {}, exp: 0, wins: 0, taming: { ...taming }, log, end: null, count: 0,
   };
 }

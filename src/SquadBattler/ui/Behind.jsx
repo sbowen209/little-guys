@@ -291,6 +291,7 @@ const MOMENTS = {
   'Ram Force': ({ at }) => <><Rays at={at} tones={['rgb(217 208 255 / 0.7)', 'rgb(244 237 226 / 0.6)']} late={0.7} /><Lift at={at} /></>,
   'Comes down': ({ at }) => <Rings at={at} tone={GHOST.light} count={3} flat />,
   'Thrown aside': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#e9cf9c" count={2} flat />),
+  Collision: ({ places }) => places.map((place, i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: place.x, top: place.y + 44, borderColor: '#fff27a', '--late': `${i * 0.05}s` }} />),
   'Back to her place': ({ places: [place] }) => <Rings at={place} tone={GHOST.light} count={1} flat />,
   Sorrow: ({ places: [place] }) => <Rings at={place} tone={GHOST.body} count={3} flat />,
   'Sorrow lets go': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#e9cf9c" count={2} flat />),

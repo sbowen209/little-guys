@@ -126,7 +126,7 @@ export const moveEffects = (move, might = 1) => {
   if (move.lane) out.push('Moves within its own column first, to the row with the most enemies. With no enemy in a row it can get to, it waits');
   if (move.swell) out.push(`Everyone takes ${percent(move.swell)} more damage for every enemy it hits past the first`);
   if (move.gathers) out.push(`First takes every ${STATUSES[move.gathers.status].label} off its own team, and gains ${move.gathers.power} power for each`);
-  if (move.times) out.push(`Rams ${move.times} times in a row, each time into the largest group there is by then, and knocks everyone she hits a cell away`, `Only while she is in the air: never below ${TUNING.GROUNDED} health`);
+  if (move.times) out.push(`Rams ${move.times} times in a row, each time into the largest group there is by then, and knocks everyone she hits a cell away. Whoever runs into the edge or into somebody else takes ${move.slam} power, and so does whoever is in the way`, `Only while she is in the air: never below ${TUNING.GROUNDED} health`);
   else if (move.gap) out.push(move.gap === 'widest' ? 'Lands where it hits the most enemies' : 'Which free cell it lands on is random');
   if (move.stacks) out.push(`Gains ${move.stacks.power} power for every ${STATUSES[move.stacks.status].label} it has`);
   if (move.strips) out.push('Takes one random buff off everyone it hits');

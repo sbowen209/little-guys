@@ -4,18 +4,21 @@ import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES } from '../data/heroes.js';
 import { SUPPORTS } from '../data/things.js';
+import { withMate } from '../rules/army.js';
 import { picture } from './looks.js';
+import { nameOf } from './words.js';
 
 export default function End({ run, book, onOver }) {
   const { isNarrow, isLow } = useScreen();
   const { name, art } = HEROES[run.hero];
   const isLost = run.end === 'lost';
   const isGone = isLost && !run.saved;
+  const ace = run.army.find((one) => one.ace)?.id;
   const haul = Object.entries(run.haul);
   const risen = run.hero === 'shiva' && run.army.find((one) => one.captain)?.falls >= 2;
   const text = !isLost ? `${name} comes home with everything.`
     : run.saved ? `${SUPPORTS[run.support].name} sees to the wounds. ${name} keeps everything, and can go again in the next cycle.`
-      : `Everything on the way is lost, and ${name} sits out the next cycle.`;
+      : `Everything on the way is lost, and ${name} sits out the next cycle${ace ? `, together with ${withMate(ace).map(nameOf).join(' and ')}` : ''}.`;
   return (
     <div className={`rx-end ${isLost ? 'is-lost' : ''}`}>
       <img src={picture(risen ? '/images/heroes/shiva_risen.webp' : art)} alt="" className="rx-end__hero" />

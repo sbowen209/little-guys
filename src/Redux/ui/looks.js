@@ -26,7 +26,7 @@ export const amidThem = (arena) => arena.centre(1, 5);
 
 /** One of yours, as the fight screen has them. `gifts` are what it will begin the next fight with. */
 export const shownMember = (one, gifts = {}) => ({
-  uid: `a-${one.id}`, id: one.id, side: 0, cell: one.ended ?? one.cell, hp: healthOf(one), maxHp: fullOf(one), firstHp: firstOf(one), shield: one.shield ?? 0, charge: one.charge, alive: one.alive, ready: false, odds: 0, ace: false, tallies: {}, swamp: true,
+  uid: `a-${one.id}`, id: one.id, side: 0, cell: one.ended ?? one.cell, hp: healthOf(one), maxHp: fullOf(one), firstHp: firstOf(one), shield: one.shield ?? 0, charge: one.charge, alive: one.alive, ready: false, odds: 0, ace: Boolean(one.ace), tallies: {}, swamp: true,
   status: statusOf(one, gifts),
 });
 /** And whoever waits on the other side. */
