@@ -2,7 +2,7 @@
  * @file rules/book.js
  * @description What stays between runs, and where a cycle is. In a cycle every hero you send has one run, in the order you put them in (the owner, 30 December 2026).
  *
- *   book = { made, cycle, stage, out, kept, home, order, armies, biomes, went, supported, heroes, haul, taming, log, scars, pity, pond, rows, past }
+ *   book = { made, cycle, stage, out, kept, home, order, armies, biomes, went, supported, heroes, haul, taming, log, scars, pity, pond, battle, rows, past }
  *     stage     'lobby', then 'armies', 'biomes', 'run', and 'over' when everybody has been
  *     out       heroes who sit this cycle out, because they fell in the last one     went   { hero: 'home', 'lost' or 'saved' }
  *     kept      { hero: pet } for each of those: whoever was their Ace when they fell sits out with them (the owner, 30 December 2026)
@@ -11,17 +11,19 @@
  *     supported { hero: support }, nobody supports twice in a cycle                  heroes { hero: { level, exp } }
  *     haul      everything that came home     log   the fishing log and the rods, see src/Adventure/rules/angler.js
  *     pity      how long the rarer Explores have stayed away, from run to run and cycle to cycle (PITY in data/finds.js)     pond   the free fishing, see pond.js
+ *     battle    the two teams of a free battle, see battle.js
  *     rows      the runs of this cycle, and past those of the ones before: { hero, end, haul, exp, zone, wins, isLost }
  */
 import { newLog } from '../../Adventure/rules/angler.js';
 import { HEROES, LEVEL_COST, READY } from '../data/heroes.js';
 import { SUPPORT_IDS } from '../data/things.js';
 import { dealArmies, whyNot } from './army.js';
+import { cleanBattle, newBattle } from './battle.js';
 import { newRun } from './run.js';
 
 export const newBook = () => ({
   made: 1, cycle: 1, stage: 'lobby', out: [], kept: {}, home: [], order: READY, armies: null, biomes: {}, went: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
-  haul: {}, taming: {}, log: newLog(), scars: {}, pity: {}, pond: null, rows: [], past: [],
+  haul: {}, taming: {}, log: newLog(), scars: {}, pity: {}, pond: null, battle: newBattle(), rows: [], past: [],
 });
 
 /** Who goes, and in which order, is only up to you at the camp. */
@@ -48,7 +50,7 @@ export function beginCycle(book, roll) {
 export function mend(book) {
   const fresh = newBook();
   const isOld = book?.armies && book.stage !== 'run' && book.stage !== 'over' && Object.values(book.armies).some(({ ace }) => ace === undefined);
-  return { ...fresh, ...book, heroes: { ...fresh.heroes, ...book?.heroes }, ...(isOld && { stage: 'lobby', armies: null, biomes: {} }) };
+  return { ...fresh, ...book, heroes: { ...fresh.heroes, ...book?.heroes }, battle: cleanBattle(book?.battle), ...(isOld && { stage: 'lobby', armies: null, biomes: {} }) };
 }
 export const confirmArmies = (book) => (whyNot(book.armies) ? book : { ...book, stage: 'biomes', biomes: Object.fromEntries(goersOf(book).map((id) => [id, null])) });
 export const assign = (book, id, biome) => ({ ...book, biomes: { ...book.biomes, [id]: biome } });

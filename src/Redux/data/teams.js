@@ -109,7 +109,7 @@ export function outlandTeam(level, grade, roll) {
   return { name: 'Poachers', foes: placed.map((one) => (one === best ? aceOn : foeOn)(level, one.id, one.cell)) };
 }
 
-function entropyTeam(level, grade) {
+export function entropyTeam(level, grade) {
   const cells = [8, 5, 4, 6];
   return { name: 'Entropy Elemental', foes: cells.slice(0, SIZES[grade]).map((cell, i) => (i ? foeOn(level, 'lesser_entropy', cell) : aceOn(level, 'entropy_elemental', cell))) };
 }

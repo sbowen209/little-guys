@@ -39,6 +39,9 @@ const JOBS = [
 ];
 const ROLE_ORDER = ['TANK', 'AFF_TANK', 'ATTACKER', 'AFF_ATTACKER', 'STUNNER', 'HEALER', 'SUPPORT'];
 const EVERYONE = PICKABLE.map(unitDef).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || a.name.localeCompare(b.name));
+/** Who there is to choose from, and in which lists. Another game can have others (src/Redux): `noteOf` is what stands under a name instead of the role, or null. */
+const ROSTER = { everyone: EVERYONE, filters: FILTERS, kindOf, noteOf: () => null };
+const upper = (text) => text.replace(/^./, (c) => c.toUpperCase());
 
 /** A number with a button on either side. */
 export function Stepper({ label, value, least = 1, most = MAX_LEVEL, onChange }) {
@@ -68,14 +71,14 @@ export function LoadTeam({ teams, onLoad }) {
 }
 
 /** What can be done with the pet you chose on a grid. */
-function Controls({ team, focus, swapping, onTeam, onSwap, onOff }) {
+function Controls({ team, focus, swapping, leads, onTeam, onSwap, onOff }) {
   const def = unitDef(focus.id);
   const isAce = focus.cell === aceCellOf(team);
   const several = Object.values(team.cells).filter((id) => id === focus.id).length > 1;
   const level = levelIn(team, focus.id);
   return (
     <div className="sq-controls">
-      <button type="button" className={`sq-btn ${isAce ? 'sq-btn--go' : 'sq-btn--quiet'}`} aria-pressed={isAce} disabled={team.ace === focus.id} title={several ? 'With several of one pet, the one furthest in front is the Ace' : undefined} onClick={() => onTeam({ ...team, ace: focus.id })}>♛ {isAce ? 'Ace' : 'Make Ace'}</button>
+      <button type="button" className={`sq-btn ${isAce ? 'sq-btn--go' : 'sq-btn--quiet'}`} aria-pressed={isAce} disabled={!leads || team.ace === focus.id} title={!leads ? 'A hero is never the Ace' : several ? 'With several of one pet, the one furthest in front is the Ace' : undefined} onClick={() => onTeam({ ...team, ace: focus.id })}>♛ {isAce ? 'Ace' : 'Make Ace'}</button>
       <span className="sq-controls__level"><span>Level</span> <Stepper label={`Level of ${def.name}`} value={level} onChange={(by) => onTeam(setLevel(team, focus.id, level + by))} /></span>
       <button type="button" className={`sq-btn sq-btn--quiet ${swapping ? 'is-on' : ''}`} aria-pressed={swapping} onClick={onSwap}>Swap</button>
       <button type="button" className="sq-btn sq-btn--quiet" onClick={onOff}>Remove</button>
@@ -88,10 +91,13 @@ function Controls({ team, focus, swapping, onTeam, onSwap, onOff }) {
  *     label    what it is called in a tab and in a sentence, such as "First team"
  *     name     what stands above the grid: the team's name, or a field for it. `tools` stand next to it
  *     first    { label, ids }: a filter of its own for the list, while this grid is the one you work on
+ *     called   what it is called in the middle of a sentence, if that is not "the" and its label
  *   onChange(index, team)
  *   actions    the buttons at the end of the bar, and `status` a line about what is missing
+ *   roster     who there is to choose from, see ROSTER, `canLead(id)` says who can be the Ace, and `swamp` is for the Redux, where some things last longer
  */
-export default function TeamBuilder({ boards, onChange, actions, status }) {
+export default function TeamBuilder({ boards, onChange, actions, status, roster = ROSTER, canLead = () => true, swamp = false }) {
+  const { everyone, filters } = roster;
   const oneGrid = useMedia(ONE_GRID);
   const withCard = useMedia(ROOM_FOR_CARD);
   /** The grid you touched last: whoever you pick from the list goes there. */
@@ -111,10 +117,12 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
   /** Whoever stands in the chosen cell. */
   const mine = chosen && at(chosen) ? { ...chosen, id: at(chosen) } : null;
   const focus = hovered ?? mine;
-  const { team: current, label: currentLabel, first } = boards[active];
+  const { team: current, first } = boards[active];
+  const calledOf = ({ label, called }) => called ?? `the ${label.toLowerCase()}`;
+  const currentName = calledOf(boards[active]);
   const shown = filter === 'first' && !first ? 'all' : filter;
   const wanted = search.trim().toLowerCase();
-  const list = EVERYONE.filter((def) => (shown === 'all' || (shown === 'first' ? first.ids.includes(def.id) : kindOf(def) === shown))
+  const list = everyone.filter((def) => (shown === 'all' || (shown === 'first' ? first.ids.includes(def.id) : roster.kindOf(def) === shown))
     && (!job || JOBS.find(([key]) => key === job)[2](def)) && def.name.toLowerCase().includes(wanted));
 
   const settle = (where = null) => { setChosen(where); setSwapping(false); setNotice(''); };
@@ -124,7 +132,7 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
   const put = (id, index, cell) => {
     const { team } = boards[index];
     const next = putIn(team, id, cell);
-    if (!next) { setNotice(`The ${boards[index].label.toLowerCase()} already has ${TUNING.MAX_SQUAD} pets. Drop it on one of them to take its place.`); return; }
+    if (!next) { setNotice(`${upper(calledOf(boards[index]))} already has ${TUNING.MAX_SQUAD} pets. Drop it on one of them to take its place.`); return; }
     change(index, next);
     settle();
     const gone = HERO_IDS.includes(id) && Object.values(team.cells).find((other) => HERO_IDS.includes(other) && !Object.values(next.cells).includes(other));
@@ -143,7 +151,7 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
     if (chosen && chosen.board === active) { put(id, active, chosen.cell); return; }
     const cell = spotFor(current, id);
     if (cell) put(id, active, cell);
-    else setNotice(`The ${currentLabel.toLowerCase()} is full. Choose the one ${unitDef(id).name} should replace first.`);
+    else setNotice(`${upper(currentName)} is full. Choose the one ${unitDef(id).name} should replace first.`);
   };
   const click = (index, cell) => {
     const there = boards[index].team.cells[cell];
@@ -157,7 +165,7 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
     const from = what.match(/^(\d):([1-9])$/);
     setActive(index);
     if (from && at({ board: Number(from[1]), cell: Number(from[2]) })) move({ board: Number(from[1]), cell: Number(from[2]) }, index, cell);
-    else if (PICKABLE.includes(what)) put(what, index, cell);
+    else if (everyone.some(({ id }) => id === what)) put(what, index, cell);
   };
 
   useEffect(() => {
@@ -171,11 +179,11 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
   });
 
   const team = boards[focus?.board ?? active].team;
-  const card = focus && <UnitCard key={`${focus.id}${focus.board}${focus.cell}`} focus={{ id: focus.id, side: boards[focus.board ?? active].side, cell: focus.cell ?? null }} team={team} free />;
+  const card = focus && <UnitCard key={`${focus.id}${focus.board}${focus.cell}`} focus={{ id: focus.id, side: boards[focus.board ?? active].side, cell: focus.cell ?? null }} team={team} free swamp={swamp} />;
   const hint = notice
     || (swapping && mine ? `Now choose who trades places with ${unitDef(mine.id).name}.`
       : chosen && !mine ? 'Choose a pet from the list for this cell.'
-        : status || (sizeOf(current.cells) < TUNING.MAX_SQUAD ? `Click a pet to add it to the ${currentLabel.toLowerCase()}, then drag it where you want.` : 'Click a pet on a grid to change it, or drag it to another cell.'));
+        : status || (sizeOf(current.cells) < TUNING.MAX_SQUAD ? `Click a pet to add it to ${currentName}, then drag it where you want.` : 'Click a pet on a grid to change it, or drag it to another cell.'));
   const about = focus && unitDef(focus.id);
 
   return (
@@ -200,6 +208,7 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
               </header>
               <Grid
                 free
+                named={swamp}
                 board={index}
                 side={side}
                 cells={cells}
@@ -220,7 +229,7 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
       <div className={withCard ? 'sq-build__under has-card' : 'sq-build__under'}>
         <section className="sq-build__list" aria-label="Every pet" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const from = e.dataTransfer.getData('text/plain').match(/^(\d):([1-9])$/); if (from) off({ board: Number(from[1]), cell: Number(from[2]) }); }}>
           <div className="sq-build__filters" role="group" aria-label="Which pets to show">
-            {[...(first ? [['first', first.label]] : []), ...FILTERS].map(([key, label]) => <button key={key} type="button" aria-pressed={shown === key} onClick={() => setFilter(key)}>{label}</button>)}
+            {[...(first ? [['first', first.label]] : []), ...filters].map(([key, label]) => <button key={key} type="button" aria-pressed={shown === key} onClick={() => setFilter(key)}>{label}</button>)}
             <select className="sq-select" aria-label="Role" value={job} onChange={(e) => setJob(e.target.value)}><option value="">Any role</option>{JOBS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
             <input type="search" placeholder="Search" aria-label="Search for a pet" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
@@ -234,14 +243,14 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
                   draggable
                   onDragStart={(e) => { e.dataTransfer.setData('text/plain', def.id); e.dataTransfer.effectAllowed = 'move'; }}
                   className={`sq-pet ${count ? 'is-in' : ''}`}
-                  aria-label={`${def.name}, ${ROLES[def.role].label}${count ? `, ${count} in the ${currentLabel.toLowerCase()}` : ''}`}
+                  aria-label={`${def.name}, ${ROLES[def.role].label}${count ? `, ${count} in ${currentName}` : ''}`}
                   onClick={() => add(def.id)}
                   onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered({ id: def.id }); }}
                   onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHovered(null); }}
                 >
                   <Sprite def={def} side={0} />
                   <strong>{def.name}</strong>
-                  <span style={{ color: ROLES[def.role].hex }}>{ROLES[def.role].label.replace('Affinity ', '')}</span>
+                  <span style={{ color: ROLES[def.role].hex }}>{roster.noteOf(def) ?? ROLES[def.role].label.replace('Affinity ', '')}</span>
                   {count > 0 && <em>{count > 1 ? `×${count}` : '✓'}</em>}
                 </button>
               );
@@ -261,11 +270,11 @@ export default function TeamBuilder({ boards, onChange, actions, status }) {
             </>
           ) : <p role="status" className={notice ? 'is-notice' : ''}>{hint}</p>}
         </div>
-        {mine && <Controls team={boards[mine.board].team} focus={mine} swapping={swapping} onTeam={(next) => change(mine.board, next)} onSwap={() => { setNotice(''); setSwapping(!swapping); }} onOff={() => off(mine)} />}
+        {mine && <Controls team={boards[mine.board].team} focus={mine} leads={canLead(mine.id)} swapping={swapping} onTeam={(next) => change(mine.board, next)} onSwap={() => { setNotice(''); setSwapping(!swapping); }} onOff={() => off(mine)} />}
         {mine && !withCard && <button type="button" className="sq-btn sq-btn--quiet sq-build__more" onClick={() => setOpen(true)}>About</button>}
         <div className="sq-rail__actions">{actions}</div>
       </div>
-      {open && mine && !withCard && <Sheet label={unitDef(mine.id).name} onClose={() => setOpen(false)}><UnitCard focus={{ id: mine.id, side: boards[mine.board].side, cell: mine.cell }} team={boards[mine.board].team} free /></Sheet>}
+      {open && mine && !withCard && <Sheet label={unitDef(mine.id).name} onClose={() => setOpen(false)}><UnitCard focus={{ id: mine.id, side: boards[mine.board].side, cell: mine.cell }} team={boards[mine.board].team} free swamp={swamp} /></Sheet>}
     </div>
   );
 }

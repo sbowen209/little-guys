@@ -55,6 +55,8 @@ export function useRedux() {
     /** The next hero sets out. */
     send: useCallback(() => { const { book: after, run: fresh } = sendOff(now.current.book, roll); keep(after, fresh); }, [keep]),
     leave: useCallback(() => keep(now.current.book, null), [keep]),
+    /** The teams of a free battle: `how` makes a new book of the old one. */
+    battle: turn,
     startOver: useCallback(() => keep(newBook(), null), [keep]),
   };
 }

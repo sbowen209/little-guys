@@ -26,7 +26,7 @@ export function Row({ hero, end, haul, exp, zone, wins, isLost }) {
 }
 
 const TABS = { heroes: 'Heroes', loot: 'Everything home', past: 'Past cycles', pond: 'Go fishing', fish: 'Fishing log', pets: 'Taming' };
-export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onFish, onBack }) {
+export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onFish, onBattle, onBack }) {
   const { isNarrow, isLow } = useScreen();
   const isSmall = isNarrow || isLow;
   const [tab, setTab] = useState('heroes');
@@ -75,6 +75,7 @@ export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onSta
       <footer>
         {onBack && <Plaque size={isSmall ? 17 : 20} onClick={onBack}>Menu</Plaque>}
         {isSure ? <><Plaque size={isSmall ? 17 : 20} color="red" onClick={() => { setSure(false); onStartOver(); }}>Erase everything</Plaque><Plaque size={isSmall ? 17 : 20} onClick={() => setSure(false)}>Keep it</Plaque></> : <Plaque size={isSmall ? 17 : 20} onClick={() => setSure(true)}>Start over</Plaque>}
+        <Plaque color="red" size={isSmall ? 20 : 26} className="rx-tobattle" onClick={onBattle}>Free battle</Plaque>
         <Plaque color="green" size={isSmall ? 24 : 34} className="is-main" autoFocus disabled={!goers.length} onClick={onBegin}>Begin the cycle</Plaque>
       </footer>
     </div>

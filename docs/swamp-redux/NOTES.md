@@ -2,6 +2,19 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 30 December 2026, after that: free battles
+
+> make a free battle set up on the homescreen so we can make our team and chose enemies. build it and make it live
+
+**What came of it**
+- **Free battle** is a red button on the home screen. You put together your team and the enemies, and they fight by the rules of the swamp. Nothing of it counts.
+- **From the Squad Battler's Free build**, that has these rules already: anybody on either side, five at most, one Little Guy to a team, levels 1 to 10, an Ace, and the same pet more than once. It is the same builder on screen too (`TeamBuilder.jsx`).
+- **Mine:** a small round button with two swords opens it in the middle of a run too, which waits. The home screen cannot be reached before a cycle is over, so there would be no way to it otherwise.
+- **Mine:** your side has lost when your hero falls, as in a run. A hero among the enemies is only one of them. A hero is never the Ace.
+- **Mine:** heroes come at the level they have by now, farm pets of yours at theirs, everybody else at the level of the team. Every level can be changed.
+- **Mine:** "Random team" is a hero with three farm pets. "Random enemies" are teams as you meet them, by level and by how hard they are, or the poachers, the Mimic or the Entropy Elemental.
+- **Not there:** puddles, Brambles that come with a place, champions, and Viralphages that live in somebody from the start. A Viralphage can be chosen, and looks for somebody by itself.
+
 ## 30 December 2026, last thing: the start of a run, and the Mimic
 
 > -only have the support and items in the bottom left corner after they have been revealed at the start intro

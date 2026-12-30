@@ -94,7 +94,7 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
           <Exposure info={info} />
           <span className="sq-slab__info">
             {ground && <GroundBadge ground={ground} />}
-            <span className="sq-slab__name">{briefName(def.name)}</span>
+            <span className="sq-slab__name">{state.named ? def.name : briefName(def.name)}</span>
             <span className="sq-slab__kind"><AttackIcon attack={def.reach} size={12} />{ATTACK_LABEL[def.reach]}<i style={{ '--type': typeMeta(def.attackType).hex }} />{typeMeta(def.attackType).label} {statsAt(def, state.level, state.ace).atk}</span>
           </span>
         </>
@@ -103,7 +103,8 @@ function SetupCell({ side, cell, id, info, state, onClick, onHover, onDrop }) {
   );
 }
 
-export function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, targeted = [], waiting = null, free = false, board = 0, onCell, onHover, onDrop }) {
+/** `named` has whole names on it, where two of them would be the same if they were shorter (src/Redux). */
+export function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, targeted = [], waiting = null, free = false, named: isNamed = false, board = 0, onCell, onHover, onDrop }) {
   const named = names(cells);
   const columns = side === 0 ? COLUMNS : [...COLUMNS].reverse();
   return (
@@ -116,7 +117,7 @@ export function Grid({ side, cells, levelOf, ace, home, fixed = [], selected, ta
             cell={cell}
             id={cells[cell]}
             info={cells[cell] ? exposure(cell, named) : null}
-            state={{ ground: groundUnder(home, cell), free, board, selected: Boolean(selected) && cells[cell] === selected.id && ((side === 0 && !free) || cell === selected.cell), targeted: targeted.includes(cell), waiting: waiting === 'all' || (waiting === 'swap' && Boolean(cells[cell])) || (waiting === 'free' && !cells[cell]), level: cells[cell] && levelOf(cells[cell]), ace: cell === aceCellOf({ cells, ace }), fixed: fixed.includes(cells[cell]) }}
+            state={{ ground: groundUnder(home, cell), free, named: isNamed, board, selected: Boolean(selected) && cells[cell] === selected.id && ((side === 0 && !free) || cell === selected.cell), targeted: targeted.includes(cell), waiting: waiting === 'all' || (waiting === 'swap' && Boolean(cells[cell])) || (waiting === 'free' && !cells[cell]), level: cells[cell] && levelOf(cells[cell]), ace: cell === aceCellOf({ cells, ace }), fixed: fixed.includes(cells[cell]) }}
             onClick={() => onCell(cell)}
             onHover={(id) => onHover(id ? { id, side, cell } : null)}
             onDrop={(id) => onDrop?.(id, cell)}

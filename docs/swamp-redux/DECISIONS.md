@@ -8,6 +8,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 ## The guide of 30 December 2026: what the owner said about it
 - **Do not change the farm pets, or any pet of the Squad Battler.** So the friend's new numbers for Poison, Toxic and Burn are only in the Redux, though his guide wants them in pet battles too.
 - **The Beast Tamer** is the man with the bare chest and the dark beard (`Kong1.png`). The one with the grey beard waits for a unit of his own.
+- **A free battle is on the home screen** (the owner, the same day): your team against enemies you choose, and nothing of it counts. What is mine in it: `NOTES.md`.
 - **Canon fishing is an option of the main menu** and has nothing to do with cycles, so you can fish as often as you like.
 - **The Bog Bat and the Bog Bully are Healers**, as written, though none of their moves heal.
 - **Ram's Blessing** is for the whole team, the hero too.
@@ -71,7 +72,7 @@ Both are in the Swamp that is online too.
 - Mine: a caught fish that is not perfect goes in the haul without a sex. The log and the rods stay, also when the hero is defeated.
 
 ## Where it stands (30 December 2026)
-Built: the camp, the armies, the biome screen, zones 1 to 9 with all three Rests, all fights, plants, events, treasure, the merchant, fishing in a run and from the main menu, taming, emblems, champions, and the end of a run and of a cycle. After zone 9 the beta ends and everything goes home.
+Built: the camp, the armies, the biome screen, zones 1 to 9 with all three Rests, all fights, plants, events, treasure, the merchant, fishing in a run and from the main menu, taming, emblems, champions, free battles, and the end of a run and of a cycle. After zone 9 the beta ends and everything goes home.
 Not built: what is in `GAPS.md`. This version is online since the same evening ("Put it live").
 
 **Mine, and not confirmed**: every stat of the swamp creatures (`src/Redux/data/creatures.js`), the numbers under "Only in the Redux" in `src/SquadBattler/rules/tuning.js`, and what a won fight gives.
@@ -81,6 +82,7 @@ Not built: what is in `GAPS.md`. This version is online since the same evening (
 ## Working on it
 - Rules in `src/Redux/rules`, what there is to find and fight in `src/Redux/data`, pages in `src/Redux/ui`. Dev page: `/little-guys/#redux`. Everything is kept in the browser, under `swamp_redux_book_v1` and `swamp_redux_run_v1`.
 - It fights with the Squad Battler's engine and shows it on the Squad Battler's fight screen, and fishes with the Swamp's pages. A change to any of those reaches the beta too, once it is built again.
+- **A free battle** is `src/Redux/rules/battle.js` and `ui/FreeBattle.jsx`, on the Squad Battler's `TeamBuilder.jsx` and `builder.js`: a change there reaches both. Tests: `battle.test.mjs`.
 - Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for two things: there they still defend as Earth and Air, and here as Shadow, and here they have more Health, and Garou more of everything (`HEROES.md`). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
 - Tests: `node --test src/Redux/tests/*.test.mjs`, a quarter of a minute. `guide30.test.mjs` has what is new since 30 December. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
 - What the creatures do in a fight is in `src/SquadBattler/rules/simulate.js` too, behind things that no pet has. **A pet must fight as before**: compare thousands of fights beat by beat before and after a change there.

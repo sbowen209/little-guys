@@ -19,6 +19,7 @@ import { PETS } from '../data/pets.js';
 import { isTank } from '../data/roles.js';
 import { CELLS, adjacentCells, canReach } from './grid.js';
 import { isFull, sizeOf } from './formation.js';
+import { unitDef } from './simulate.js';
 import { TUNING } from './tuning.js';
 
 /** Everyone a team can have: not those that are still in the works. */
@@ -73,7 +74,6 @@ export const shiftLevels = (team, by) => {
 
 /* ── WHERE PETS BELONG ──────────────────────────────────────────── */
 
-const cardOf = (id) => PETS[id] ?? ENEMIES[id] ?? HEROES[id];
 const isSoft = ({ role }) => role === 'HEALER' || role === 'SUPPORT';
 /** Where each kind of pet likes to stand, best first: Tanks in front, fighters beside them, the soft ones behind somebody. */
 const SPOTS = { tank: [8, 5, 2, 7, 9, 4, 6, 1, 3], melee: [7, 9, 8, 4, 6, 5, 1, 3, 2], far: [4, 6, 5, 1, 3, 2, 7, 9, 8], soft: [5, 2, 4, 6, 1, 3, 8, 7, 9] };
@@ -82,7 +82,7 @@ export const spotFor = ({ cells }, id) => {
   const [taken] = inTheWay({ cells }, id, null);
   if (taken) return Number(taken);
   if (isFull(cells)) return null;
-  const card = cardOf(id);
+  const card = unitDef(id);
   return SPOTS[isTank(card.role) ? 'tank' : isSoft(card) ? 'soft' : card.reach === 'melee' ? 'melee' : 'far'].find((cell) => !cells[cell]);
 };
 
@@ -94,7 +94,7 @@ const isFrail = ({ hp, physDef, affDef, hero }) => !hero && (hp * Math.sqrt(phys
 export const adviceFor = ({ cells }) => {
   if (!isFull(cells)) return [];
   const taken = new Set(Object.keys(cells).map(Number));
-  const units = [...taken].map((cell) => ({ cell, card: cardOf(cells[cell]) }));
+  const units = [...taken].map((cell) => ({ cell, card: unitDef(cells[cell]) }));
   const tanks = units.filter(({ card }) => isTank(card.role));
   const [open, rear] = ['melee', 'ranged'].map((reach) => (cell) => canReach(reach, cell, taken));
   /** Whoever nobody can leave alone draws attacks from the whole team, wherever it stands. */
@@ -113,14 +113,14 @@ export const adviceFor = ({ cells }) => {
 const object = (value) => (value && typeof value === 'object' ? value : {});
 const words = (value, most) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, most) : '');
 const levelOf = (value) => (Number.isInteger(value) ? inRange(value) : 1);
-const cleanRaised = (raised, level) => Object.fromEntries(Object.entries(object(raised)).filter(([id, own]) => PICKABLE.includes(id) && Number.isInteger(own) && inRange(own) !== level).map(([id, own]) => [id, inRange(own)]));
+const cleanRaised = (raised, level, known = PICKABLE) => Object.fromEntries(Object.entries(object(raised)).filter(([id, own]) => known.includes(id) && Number.isInteger(own) && inRange(own) !== level).map(([id, own]) => [id, inRange(own)]));
 
-/** A team this version of the game understands. Pets that have left the game leave a gap. */
-export const cleanTeam = (raw) => {
+/** A team this version of the game understands. Pets that have left the game leave a gap. `known` is everyone there is, where that is not the Squad Battler (src/Redux). */
+export const cleanTeam = (raw, known = PICKABLE) => {
   const { name, cells, ace, level, raised } = object(raw);
   let heroes = 0;
-  const placed = CELLS.map((cell) => [cell, object(cells)[cell]]).filter(([, id]) => PICKABLE.includes(id) && (!isHero(id) || (heroes += 1) <= TUNING.MAX_HEROES)).slice(0, TUNING.MAX_SQUAD);
-  return withCells({ name: words(name, LONGEST_NAME), ace, level: levelOf(level), raised: cleanRaised(raised, levelOf(level)) }, Object.fromEntries(placed));
+  const placed = CELLS.map((cell) => [cell, object(cells)[cell]]).filter(([, id]) => known.includes(id) && (!isHero(id) || (heroes += 1) <= TUNING.MAX_HEROES)).slice(0, TUNING.MAX_SQUAD);
+  return withCells({ name: words(name, LONGEST_NAME), ace, level: levelOf(level), raised: cleanRaised(raised, levelOf(level), known) }, Object.fromEntries(placed));
 };
 
 /** What keeps a lord from being saved, in words, or null. */

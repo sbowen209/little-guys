@@ -13,16 +13,18 @@ import { createServer } from 'vite';
 const LONG = 1000 * (Number(process.argv[2]) || 20);
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 const load = (path) => server.ssrLoadModule(`/src/${path}`);
-const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }] = await Promise.all([
+const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle] = await Promise.all([
   'SquadBattler/ui/UnitInfo.jsx', 'SquadBattler/ui/FightHud.jsx', 'SquadBattler/ui/FightUnit.jsx', 'SquadBattler/ui/Fx.jsx', 'SquadBattler/ui/Behind.jsx', 'SquadBattler/ui/poses.js', 'Redux/ui/looks.js', 'Redux/tools/bot.mjs',
   'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js',
-  'Redux/ui/Opposite.jsx', 'Redux/ui/Belongings.jsx', 'Redux/ui/Path.jsx', 'Redux/ui/Cards.jsx', 'Redux/ui/End.jsx', 'Redux/rules/run.js'].map(load));
+  'Redux/ui/Opposite.jsx', 'Redux/ui/Belongings.jsx', 'Redux/ui/Path.jsx', 'Redux/ui/Cards.jsx', 'Redux/ui/End.jsx', 'Redux/rules/run.js',
+  'SquadBattler/ui/SquadBoard.jsx', 'Redux/ui/FreeBattle.jsx', 'Redux/rules/battle.js'].map(load));
 
 /** The bars measure how wide a name is with a canvas. Here every letter is as wide as half its height. */
 globalThis.document = { querySelector: () => null, createElement: () => ({ getContext: () => ({ font: '', measureText: (text) => ({ width: text.length * 8 }) }) }) };
 globalThis.window = { innerWidth: 1280, innerHeight: 800, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) };
 globalThis.getComputedStyle = () => ({ fontFamily: 'sans-serif', getPropertyValue: () => '' });
 
+const Builder = await load('SquadBattler/rules/builder.js');
 const arenas = [{ width: 1280, height: 800 }, { width: 390, height: 844 }].map(Looks.swampArena);
 const wrong = new Map();
 const drawn = { fights: 0, beats: 0, cards: 0, zones: 0 };
@@ -44,6 +46,11 @@ for (const id of Object.keys(GUESTS)) for (const side of [0, 1]) for (const stat
 }
 
 for (const support of SUPPORT_IDS) for (const arena of arenas) { draw(`${support}`, Opposite, { arena, run: { phase: 'start', support }, step: 'support' }, 'before you go'); draw(`the card of ${support}`, SupportCard, { support }, 'before you go'); }
+
+// The page of a free battle, and the card of everybody who can be in one, at home and on a square of either side.
+const NOTHING = { cells: {}, ace: null, level: 3 };
+for (const id of Battle.FIGHT_IDS) for (const side of [0, 1]) for (const cell of [null, 5]) { drawn.cards += 1; draw(`the large card of ${id}`, UnitCard, { focus: { id, side, cell }, team: cell ? { ...NOTHING, cells: { 5: id }, ace: id } : NOTHING, free: true, swamp: true }, 'in a free battle'); }
+for (let seed = 1; seed <= 40; seed += 1) { const roll = rollFrom(createRng(seed)); const made = Battle.drawFoes(Battle.drawOwn(Book.newBook(), roll), Battle.ENCOUNTERS[seed % Battle.ENCOUNTERS.length].id, roll); draw('the page of a free battle', FreeBattle, { book: seed % 8 ? made : Book.newBook(), onChange: () => {}, onBack: () => {}, isWaiting: seed % 2 > 0 }, `teams ${seed}`); }
 
 /** One moment in three is drawn in full, or it would take minutes. Every card that says something new is drawn. */
 const seen = new Set();
@@ -83,6 +90,10 @@ const start = Date.now();
 for (let seed = 1; Date.now() - start < LONG; seed += 1) {
   const rng = createRng(seed);
   const roll = rollFrom(rng);
+  // A free battle now and then: anybody, on either side.
+  let free = Book.newBook();
+  for (const side of [0, 1]) for (let n = 0; n < 4; n += 1) { const id = Battle.FIGHT_IDS[roll(Battle.FIGHT_IDS.length) - 1]; const team = free.battle.sides[side]; const cell = Builder.spotFor(team, id); if (cell) free = Battle.change(free, side, Builder.putIn(team, id, cell)); }
+  fightOf(Battle.fight(free, seed), `free battle ${seed}: ${free.battle.sides.map(({ cells }) => Object.values(cells).join(', ')).join(' against ')}`);
   let book = Book.confirmArmies(Book.beginCycle(anyBook(roll), roll));
   if (book.stage !== 'biomes') continue;
   for (const id of Object.keys(book.biomes)) book = Book.assign(book, id, 'swamp');

@@ -22,4 +22,6 @@ export const useMedia = (query) => useSyncExternalStore(
     return () => list.removeEventListener('change', changed);
   }, [query]),
   () => window.matchMedia(query).matches,
+  // Drawn without a browser, as tools/draws.mjs of the Redux does.
+  () => window.matchMedia(query).matches,
 );

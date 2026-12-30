@@ -47,7 +47,7 @@ const Lit = ({ arena, side, cells, tone }) => (
   </svg>
 );
 
-export default function Zone({ run, go, book, onOver, onMenu }) {
+export default function Zone({ run, go, book, onOver, onMenu, onBattle }) {
   const { here, phase, support } = run;
   const { frame, top, bottom, stage: arena, zoom } = useStage(swampArena);
   const { isNarrow, isLow } = useScreen();
@@ -248,7 +248,7 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
           </div>
         </div>
       </div>
-      <div className="rx-tools">{picked && <Round icon="log" label={`About ${nameOf(picked)}`} onClick={() => setReading(`a-${picked}`)} />}{onMenu && <Round icon="back" label="To the menu" onClick={onMenu} />}</div>
+      <div className="rx-tools">{picked && <Round icon="log" label={`About ${nameOf(picked)}`} onClick={() => setReading(`a-${picked}`)} />}{onBattle && <Round icon="swords" label="A free battle, while your run waits" onClick={onBattle} />}{onMenu && <Round icon="back" label="To the menu" onClick={onMenu} />}</div>
     </div>
     {playing && <FightScreen key={playing.seed} fight={playing} team={{ name: here.name ?? headOf(here).title }} title={HEROES[run.hero].name} startSpeed={speed} quiet={!playing.rounds} layout={swampArena} crown={crown} backdrop={backdrop} onDone={(last) => { setSpeed(last); setPlaying(null); }} />}
     {isOver && <End run={run} book={book} onOver={onOver} />}

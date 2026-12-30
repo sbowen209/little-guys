@@ -241,3 +241,29 @@
 .rx-free { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; width: 100%; } .rx-free h3 { margin: 12px 0 6px; font-size: 1.1em; } .rx-free nav { margin-top: 14px; display: flex; justify-content: center; }
 .rx-picks { display: flex; flex-wrap: wrap; gap: 8px; } .rx-pick { width: 104px; padding: 8px 6px; display: grid; justify-items: center; gap: 4px; border-radius: 12px; border: 2px solid #6b4d24; background: rgb(20 12 4 / 0.45); color: inherit; font: inherit; font-size: 0.86em; line-height: 1.15; cursor: pointer; } .rx-pick img { height: 52px; max-width: 88px; object-fit: contain; } .rx-pick b { font-weight: 600; } .rx-pick[aria-pressed='true'] { border-color: #ffd873; background: rgb(255 216 115 / 0.2); box-shadow: 0 0 12px rgb(255 216 115 / 0.35); } .rx-pick:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .rx-emblems b, .rx-stands.is-springing, .rx-stands.is-shut { animation: none; } .rx-orbs { display: none; } }
+
+/* ── A FREE BATTLE ─────────────────────────────────────────────────── */
+
+/* The team builder of the Squad Battler, on moss. Its own style is in build.css. On a computer all of it is in sight, and only the list scrolls. */
+.rx-battle > header { padding: 10px 16px 6px; gap: 0; } .rx-battle > main { display: block; justify-items: stretch; align-content: start; padding: 4px 18px 0; } .rx-battle .sq-boardbar { margin-inline: -18px; padding-inline: 18px; background: rgb(24 17 9 / 0.97); border-top-color: #a97c45; box-shadow: 0 -8px 22px rgb(0 0 0 / 0.5); }
+.rx-battle .sq-bteam { border-color: rgb(190 146 86 / 0.35); background: rgb(8 16 6 / 0.55); } .rx-battle .sq-bteam.is-active { border-color: #d9a548; background: rgb(12 24 8 / 0.74); box-shadow: 0 0 0 1px #d9a548; } .rx-battle .sq-bteam__label { font-size: 17px; color: #ffe2ae; } .rx-battle .sq-bteam__label i { color: #dcc295; }
+.rx-battle .sq-bteam__top .sq-btn, .rx-select { min-height: 34px; padding: 2px 12px; font-size: 16px; } .rx-battle .sq-bteam__top .sq-btn:not(:disabled):hover { background: rgb(255 226 174 / 0.16); } .rx-battle .sq-controls__level { font-size: 16px; }
+.rx-select { max-width: 100%; border: 2px solid #efdcbd; border-radius: 10px; background: #1b2813; color: #efdcbd; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; } .rx-select :is(option, optgroup) { background: #1b2813; color: #efdcbd; }
+.rx-battle .sq-bteam__advice { color: #b5dd96; } .rx-battle .sq-bteam__advice.is-warning { color: #ffb793; } .rx-battle .sq-grid__columns { color: #d9e6bd; }
+.rx-battle .sq-slab:not(.has-unit) { background: rgb(214 232 176 / 0.14); border-color: rgb(190 220 150 / 0.55); } .rx-battle .sq-slab--foe:not(.has-unit) { background: rgb(240 190 160 / 0.13); border-color: rgb(235 150 120 / 0.55); } .rx-battle .sq-slab:not(.has-unit) .sq-slab__id { color: #dfe9c4; } .rx-battle .sq-slab.is-selected:not(.has-unit) { border-color: var(--gold); } .rx-battle .sq-slab.is-free.is-selected:not(.has-unit)::after { color: #ffd873; }
+@media (hover: hover) { .rx-battle .sq-slab:not(.has-unit):hover { background: rgb(255 240 200 / 0.26); } }
+.rx-battle .sq-build__filters button { border-color: #7b6137; background: rgb(20 30 14 / 0.85); color: #e6cf9f; font-size: 16px; } .rx-battle .sq-build__filters button[aria-pressed='true'] { border-color: #a97c45; background: #a97c45; color: #1d1208; } .rx-battle .sq-build__filters :is(.sq-select, input) { border-color: #7b6137; }
+.rx-root .rx-page > footer .rx-tobattle { min-height: 64px; }
+@media (min-width: 901px) and (min-height: 700px) { .rx-battle > main { overflow: hidden; } .rx-battle .sq-build { height: 100%; } }
+@media (max-width: 1199px), (max-height: 639px) { .rx-root .rx-page > footer .rx-tobattle { min-height: 50px; } }
+@media (max-width: 900px), (max-height: 699px) { .rx-battle > main { padding-inline: 12px; } .rx-battle .sq-boardbar { margin-inline: -12px; padding-inline: 12px; } }
+/* One team at a time: the tab above it has its name already. */
+@media (max-width: 900px) { .rx-battle .sq-bteam__label { display: none; } .rx-battle .sq-bteam__top { gap: 6px; } .rx-battle .sq-bteam__top .sq-btn, .rx-select { padding-inline: 9px; font-size: 15px; } .rx-battle .sq-controls__level { gap: 5px; font-size: 15px; } .rx-battle .sq-bteam .sq-stepper button { width: 36px; } .rx-select { flex: 1 1 110px; min-width: 0; max-width: 220px; } }
+/* A phone on its side: the bar is one row, or it would cover the squares. */
+@media (max-height: 520px) {
+  .rx-battle > header { padding: 3px 12px 1px; display: flex; justify-content: center; align-items: center; gap: 14px; } .rx-battle > header > p { font-size: 15px; } .rx-battle .sq-build { gap: 5px; } .rx-battle .sq-bteam { padding: 5px 9px 4px; } .rx-battle .sq-bteam__advice { display: none; }
+  .rx-battle .sq-build__tabs button { min-height: 32px; padding: 1px 8px; display: flex; justify-content: center; align-items: baseline; gap: 10px; } .rx-battle .sq-build .sq-slab { height: 60px; }
+}
+@media (max-height: 520px) and (min-width: 640px) {
+  .rx-battle .sq-build__bar { flex-flow: row nowrap; min-height: 0; padding-block: 4px 5px; gap: 8px; } .rx-battle .sq-build__bar .sq-build__about { flex: 1 1 0; } .rx-battle .sq-build__bar:has(.sq-controls) .sq-build__about { display: none; } .rx-battle .sq-build__bar .sq-controls { order: 0; flex: 1; width: auto; } .rx-battle .sq-build__bar .sq-rail__actions { order: 0; width: auto; } .rx-battle .sq-build__bar .sq-btn { min-height: 42px; }
+}
