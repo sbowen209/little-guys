@@ -18,6 +18,8 @@
  *   lures          number           how many times as often as anyone else a move with a single target picks it, and no Tank covers it from those
  *   outfoxes       true             an enemy whose basic attack goes astray hits one of its own squad instead
  *   sidesteps      true             an attack that covers more than one cell does nothing to it
+ *   enters         true             it is not on the field yet as the fight starts. Its onFightStart comes first, and has to set `self.entering` to false
+ *   floats         ({ self })       -> whether it is up in the air where it stands, so that no puddle or sea mine gets to it
  *   thumps         true             its basic attacks add 2 Stun Counters to an enemy without any
  *   petrifies      true             whoever it gives a third Stun Counter turns to stone instead of being stunned
  *   lifts          number           how much more every roll for special charge on its squad is worth, while it stands
@@ -123,10 +125,12 @@ const SWEEP = 12;
 const BUMP = T.ATTACK_POWER / 3;
 /** Renekton: how many mines he lays as a fight begins (the owner). */
 const MINES = 2;
-/** Marinska: the power of her pool on everyone, the share of a basic attack that heals her, and her chances to dodge in the backline: a melee attack on her alone, and anything else (the owner). */
-const POOL = 8;
+/** Marinska: the power of her pool on everyone, once as the fight starts, the share of a basic attack that heals her, and her chances to dodge in the backline: a melee attack on her alone, and anything else (the owner). */
+const POOL = 60;
 const DRINKS = 0.35;
 const [ALOOF, WARY] = [5 / 6, 1 / 6];
+/** She is in the air there (the owner). */
+const isUp = ({ self }) => depthOf(self.cell) === 0;
 /** Remielle: the chance that Sorrow takes hold of whoever hits her (the owner). */
 const SEIZES = 1 / 4;
 /** In the air, and not on her way down. */
@@ -522,15 +526,15 @@ export const PASSIVES = {
 
   /* Marinska's */
   pool_of_blood: {
-    name: 'Pool of Blood',
-    text: 'Starts the fight by raising a pool of blood under the whole enemy team. Every round starts with a little damage from it to all of them, and all of that heals her. It is there as long as she stands.',
+    name: 'Pool of Blood', enters: true,
+    text: 'She is nowhere to be seen as the fight starts. A pool of blood rises under the whole enemy team and does heavy damage to all of them, once. What it draws out of them gathers above her cell, and she comes down out of it, healed for all of that damage.',
     legendary: true,
-    onFightStart: ({ self, battle }) => battle.effect(self, 'Pool of Blood', () => battle.flood(self), CELLS, 1 - self.side, { always: true }),
-    onRoundStart: ({ self, battle }) => battle.effect(self, 'The pool drinks', () => {
+    onFightStart: ({ self, battle }) => {
       const before = self.stats.damage;
-      for (const foe of battle.foesOf(self)) battle.echo(self, foe, POOL);
-      battle.drink(self, self.stats.damage - before);
-    }, CELLS, 1 - self.side),
+      battle.effect(self, 'Pool of Blood', () => { for (const foe of battle.foesOf(self)) battle.echo(self, foe, POOL); }, CELLS, 1 - self.side, { always: true, settles: false });
+      self.entering = false;
+      battle.effect(self, 'Descends', () => battle.drink(self, self.stats.damage - before), [self.cell], self.side, { always: true });
+    },
   },
 
   blood_drinker: {
@@ -541,15 +545,16 @@ export const PASSIVES = {
 
   airborne: {
     name: 'Airborne',
-    text: 'In the backline she is up in the air: she dodges 5 in 6 melee attacks on her alone, and 1 in 6 of all others, from afar or on an area.',
-    tag: { icon: 'airborne', title: 'Airborne: dodges 5 in 6 melee attacks, and 1 in 6 others', when: ({ self }) => depthOf(self.cell) === 0 },
-    dodge: ({ self, move }) => (depthOf(self.cell) !== 0 ? 0 : move.attack === 'melee' && (move.shape ?? 'single') === 'single' ? ALOOF : WARY),
+    text: 'In the backline she is up in the air: she dodges 5 in 6 melee attacks on her alone, and 1 in 6 of all others, from afar or on an area. Nothing that lies on the ground gets to her there, like puddles and sea mines.',
+    tag: { icon: 'airborne', title: 'Airborne: dodges 5 in 6 melee attacks and 1 in 6 others. Puddles and sea mines do not get to her', when: isUp },
+    floats: isUp,
+    dodge: ({ self, move }) => (!isUp({ self }) ? 0 : move.attack === 'melee' && (move.shape ?? 'single') === 'single' ? ALOOF : WARY),
   },
 
   /* Remielle's */
   ram_force: {
     name: 'Ram Force',
-    text: `As the fight starts she rises into the air, if she has at least ${T.GROUNDED} health. Her basic attacks carry her to the free enemy cell with the most enemies next to it. She hits all of those and knocks them a cell away from her, where there is room, and then she is back on her side, in front of the ally with the least health that has room there. Below ${T.GROUNDED} health she comes down, and stays down until the next fight.`,
+    text: `As the fight starts she rises into the air, if she has at least ${T.GROUNDED} health. Her basic attacks carry her to the free enemy cell with the most enemies next to it. She hits all of those and knocks them a cell away from her, where there is room, and then she is back on her side, in the free cell where the enemies are most likely to go for her. Below ${T.GROUNDED} health she comes down, and stays down until the next fight.`,
     legendary: true,
     attack: { aloft: { shape: 'splash', gap: 'widest', rams: true, vfx: 'ramforce' } },
     onFightStart: ({ self, battle }) => {

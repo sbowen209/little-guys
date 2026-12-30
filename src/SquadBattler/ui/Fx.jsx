@@ -340,7 +340,7 @@ function Fx({ arena, beat, fallen, lives }) {
       {hits.filter((h) => h.broke > 0).map((h) => <Shards key={h.uid} arena={arena} unit={byUid.get(h.uid)} />)}
       <Moments arena={arena} beat={beat} byUid={byUid} look={look} lives={lives} />
       {type === 'effect' && PLAIN.has(name) && !beat.quick && hits.map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind="burst" type="SPIRIT" colour={colour} />)}
-      {hits.filter((h) => h.heal > 0).map((h) => <Rising key={h.uid} arena={arena} unit={byUid.get(h.uid)} />)}
+      {name !== 'Descends' && hits.filter((h) => h.heal > 0).map((h) => <Rising key={h.uid} arena={arena} unit={byUid.get(h.uid)} />)}
     </div>
   );
 }

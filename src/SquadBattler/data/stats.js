@@ -23,10 +23,10 @@ export const HERO_STATS = {
   /*          power  health attack phys.  aff.   charge */
   shiva: pet(15,     660,  143,  95,  81, 31),
   garou: pet(15,     1000, 115,  112, 98, 27),
-  /* A first guess of 30 December 2026. The owner: Renekton at least 1200 Health, Remielle 500 and the best of everything else, all five about as strong, Remielle and then Shiva the strongest. */
+  /* A first guess of 30 December 2026. The owner: Renekton at least 1200 Health, Remielle 400 (500 at first) and the best of everything else, all five about as strong, Remielle and then Shiva the strongest. */
   renekton: pet(15,  1200, 70,   124, 102, 25),
-  marinska: pet(15,  440,  102,  68,  90, 30),
-  remielle: pet(16,  500,  120,  130, 142, 30),
+  marinska: pet(15,  600,  102,  68,  90, 30),
+  remielle: pet(16,  400,  120,  130, 142, 30),
 };
 
 /** What Lovey and Dovey should each be worth side by side: D tier apart, C tier together. */

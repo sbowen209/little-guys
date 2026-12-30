@@ -152,7 +152,7 @@ const roomFor = (arena, side, { x, tallest }) => {
   return { high, rows, most: Math.min(4, rows * 2), out: Math.min(BESIDE_TWO, (side === 0 ? x : arena.width - x) - TWO_WIDE * grown) };
 };
 
-const SHOWN = ['cell', 'out', 'hp', 'shield', 'charge', 'ready', 'alive', 'away', 'fading'];
+const SHOWN = ['cell', 'out', 'entering', 'hp', 'shield', 'charge', 'ready', 'alive', 'away', 'fading'];
 const sameReadout = (a, b) => a.arena === b.arena && a.pace === b.pace && a.falling === b.falling && a.guards.length === b.guards.length
   && SHOWN.every((key) => a.unit[key] === b.unit[key]) && JSON.stringify([a.unit.status, a.unit.tallies]) === JSON.stringify([b.unit.status, b.unit.tallies]);
 
@@ -161,7 +161,7 @@ export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, gua
   const def = unitDef(unit.id);
   const place = arena.unit(unit);
   const { x, y, plate } = place;
-  if (unit.held || (!unit.alive && !unit.fading && !falling)) return null;
+  if (unit.held || (unit.entering && unit.alive) || (!unit.alive && !unit.fading && !falling)) return null;
   const health = unit.hp / unit.maxHp;
   const badges = unit.alive && !unit.away ? badgesOf(unit, guards) : [];
   // Where they do not all fit, the last one says how many more there are. The card has them all.

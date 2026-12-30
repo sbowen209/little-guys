@@ -5,12 +5,12 @@
  * A word that is shouted stands over whoever shouts it, never over whoever is hit.
  */
 
-import { sideOf } from './layout.js';
+import { sideOf, skyOver } from './layout.js';
 import { BeeSwarm, Crackle, Flower, HoneyPot, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import Twister from './Twister.jsx';
 import { Shrapnel, Tide } from './Sea.jsx';
-import { Crown, Downpour, Drunk, Lance, Sip } from './Blood.jsx';
+import { Crown, Downpour, Drunk, Lance, Orb, Sip, Siphon } from './Blood.jsx';
 import { Barrier, Duster, Gone } from './Sorrow.jsx';
 import { GREAT, WAVE_STEP, sweepOf, waveAt, wayOf } from './winds.js';
 import { PASSIVES } from '../data/passives.js';
@@ -134,8 +134,9 @@ const MOMENTS = {
   Minefield: ({ at }) => <><Shout at={at} word="MIND YOUR STEP!" tone={SEA.light} small /><Petals at={at} tones={[SEA.body, SEA.light, SEA.foam]} count={10} wide={120} high={56} shape={DROPLET} edge={SEA.edge} spin={false} late={0.12} /></>,
   'Sea Mine': ({ cellAt, beat }) => beat.cells.map((cell) => <Shrapnel key={cell} at={cellAt(cell)} />),
   'Knocked back': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={['#e9cf9c', SEA.light, '#c79a5c']} count={6} wide={80} high={36} shape={TUFT} late={0.06} />),
-  /** Marinska: out of every one of them, and into her. */
-  'The pool drinks': ({ at, beat, struck }) => <>{struck.filter(({ uid }) => uid !== beat.actor).map(({ uid, place }, i) => <Sip key={uid} from={place} to={at} count={4} late={0.12 + i * 0.05} />)}<Drunk at={at} late={0.24} /></>,
+  /** Marinska: out of every one of them, up over the cell she is not in yet, and then she is. */
+  'Pool of Blood': ({ arena, at, beat, struck }) => <Siphon arena={arena} to={skyOver(at)} from={struck.filter(({ uid }) => uid !== beat.actor).map(({ place }) => place)} />,
+  Descends: ({ at, beat }) => <><Orb at={skyOver(at)} bursts />{beat.hits.some((hit) => hit.heal) && <Drunk at={at} late={1.3} />}</>,
   'Blood Drinker': ({ at, beat, arena, byUid }) => <>{byUid.has(beat.from) && <Sip from={arena.unit(byUid.get(beat.from))} to={at} />}<Drunk at={at} late={0.1} /></>,
   /** Remielle: from now on nobody touches her. */
   'Ram Force': ({ at }) => <><Shout at={{ ...at, y: at.y - 34 }} word="RAM FORCE!" tone={GHOST.light} />{[0.2, 0.7, 1.15].map((late, n) => <Petals key={late} at={at} tones={[WOOL.body, WOOL.shade, GHOST.light]} count={9} wide={100 + n * 22} high={120} shape={CURL} edge={WOOL.edge} late={late} />)}</>,

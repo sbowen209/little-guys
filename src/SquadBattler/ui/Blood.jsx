@@ -1,6 +1,6 @@
 /**
- * What Marinska lives on: the pool under her enemies, what goes from them to her, and the rain of her special, with a red moon behind it.
- * The pool is there for as long as the beats say so. The clouds and the rain are those of every storm, in red (Sky.jsx). Styles are in guys.css.
+ * What Marinska lives on: the pool she comes into the fight on, what goes from her enemies to her, and the rain of her special, with a red moon
+ * behind it. The pool is there for the two beats of her entrance: it rises, and it drains. The clouds and the rain are those of every storm, in red (Sky.jsx). Styles are in guys.css.
  */
 
 import { memo } from 'react';
@@ -36,13 +36,13 @@ const shoreOf = (arena, side, inset) => {
 };
 /** Currents in it: long, thin, and never quite closed. */
 const SWIRLS = ['M-150-26C-92-58-8-56 46-34 98-14 92 22 34 30-20 38-62 18-40 0', 'M150 30C104 62 18 66-40 44-88 26-84-8-34-18 18-28 62-10 46 10', 'M-60 66C10 84 96 78 158 48', 'M70-74C10-90-84-86-152-56'];
-export const BloodPool = memo(function BloodPool({ arena, side }) {
+export const BloodPool = memo(function BloodPool({ arena, side, drains = false }) {
   const eye = arena.centre(side, 5);
   const [near, far] = [arena.centre(side, 7), arena.centre(side, 3)];
   const [wide, high] = [Math.abs(far.x - near.x) * 0.92, Math.abs(far.y - near.y) * 0.92];
   const id = `gy-blood-${side}`;
   return (
-    <svg className="sq-layer gy-pool" viewBox={`0 0 ${arena.width} ${arena.height}`} style={{ '--x': `${eye.x}px`, '--y': `${eye.y + 40}px` }} aria-hidden="true">
+    <svg className={`sq-layer gy-pool ${drains ? 'is-draining' : ''}`} viewBox={`0 0 ${arena.width} ${arena.height}`} style={{ '--x': `${eye.x}px`, '--y': `${eye.y + 40}px` }} aria-hidden="true">
       <defs>
         <radialGradient id={id} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform={`translate(${eye.x} ${eye.y + 36}) scale(${wide} ${high})`}><stop offset="0" stopColor="#b5142f" stopOpacity="0.62" /><stop offset="0.6" stopColor="#8b0c24" stopOpacity="0.74" /><stop offset="1" stopColor="#4d0514" stopOpacity="0.9" /></radialGradient>
         <linearGradient id={`${id}-shine`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd5db" stopOpacity="0.5" /><stop offset="1" stopColor="#ff8c9c" stopOpacity="0" /></linearGradient>
@@ -84,6 +84,58 @@ export const Sip = ({ from, to, count = 7, late = 0 }) => range(count).map((i) =
 ));
 /** What it does to whoever drinks: a red glow that closes in. */
 export const Drunk = ({ at: { x, y, scale }, late = 0 }) => <i className="gy-drunk" style={{ left: x, top: y - 14, '--k': scale, '--late': `${late}s` }} />;
+
+/* ── HOW SHE COMES IN ────────────────────────────────────────────── */
+
+/** It gets dark while the pool is there, and light again as she comes down. */
+export const Dusk = ({ lifts }) => <div className={`sq-layer gy-dusk ${lifts ? 'is-lifting' : ''}`} />;
+
+/** Tongues of it that trail around the orb as it turns, long and short. */
+const FLARES = range(7).map((i) => `rotate(${(i * 360) / 7 + (i % 3) * 8}) scale(${[1, 0.8, 1.1, 0.72][i % 4]})`);
+/** Everything that was drawn out of them, in one place. It grows with every stream that reaches it, and in the end it `bursts`. */
+export const Orb = ({ at: { x, y, scale }, bursts = false }) => (
+  <span className={`gy-orb ${bursts ? 'is-bursting' : ''}`} style={{ left: x, top: y, '--k': scale }}>
+    <svg viewBox="-150 -150 300 300">
+      <defs>
+        <radialGradient id="gy-orb-glow"><stop offset="0" stopColor="#ff5a72" stopOpacity="0.95" /><stop offset="0.42" stopColor={BLOOD.bright} stopOpacity="0.6" /><stop offset="1" stopColor={BLOOD.bright} stopOpacity="0" /></radialGradient>
+        <radialGradient id="gy-orb-core"><stop offset="0" stopColor="#fff" /><stop offset="0.34" stopColor="#ffd5db" /><stop offset="0.66" stopColor="#ff4663" /><stop offset="1" stopColor={BLOOD.body} /></radialGradient>
+      </defs>
+      <circle r="148" fill="url(#gy-orb-glow)" />
+      <g className="gy-orb__flares">{FLARES.map((turn, i) => <path key={turn} transform={turn} d="M-34-46C-4-74 44-78 92-44 60-60 26-58 14-40 4-30-20-34-34-46Z" fill={i % 2 ? BLOOD.body : BLOOD.bright} stroke={BLOOD.edge} strokeWidth="3" strokeLinejoin="round" />)}</g>
+      <circle r="58" fill="url(#gy-orb-core)" stroke={BLOOD.edge} strokeWidth="5" />
+      <g className="gy-orb__bands" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="5" strokeLinecap="round"><path d="M-40-18C-22-40 14-44 36-24" /><path d="M42 14C26 38-10 44-34 28" /><path d="M-26 6C-12-10 12-12 24 2" strokeOpacity="0.55" /></g>
+    </svg>
+    {bursts && range(12).map((i) => <i key={i} style={{ '--turn': `${i * 30 + (i % 2) * 11}deg`, '--far': `${150 + ((i * 53) % 90)}px`, '--long': `${54 + ((i * 31) % 40)}px` }} />)}
+  </span>
+);
+/** Streams of it go up out of everyone, and come together over the cell where she will be. Thicker below, and always in the same curves. */
+export const Siphon = ({ arena, from, to }) => (
+  <>
+    <svg className="sq-layer gy-siphon" viewBox={`0 0 ${arena.width} ${arena.height}`} fill="none" aria-hidden="true">
+      {from.flatMap(({ x, y, scale }, n) => [-1, 1].map((way) => {
+        const [low, high] = [y + 26 * scale, Math.min(y, to.y) - 40 - ((n * 37 + way * 26) % 70)];
+        const d = `M${(x + way * 20 * scale).toFixed(0)} ${low.toFixed(0)}C${(x + way * 74 * scale).toFixed(0)} ${(y - 90 * scale).toFixed(0)} ${(x + (to.x - x) * 0.3 - way * 50).toFixed(0)} ${high.toFixed(0)} ${to.x.toFixed(0)} ${to.y.toFixed(0)}`;
+        const style = { '--late': `${(0.62 + n * 0.09 + (way > 0 ? 0.16 : 0)).toFixed(2)}s` };
+        return (
+          <g key={`${n}${way}`} className="gy-stream" style={style}>
+            <path d={d} pathLength="100" stroke={BLOOD.edge} strokeWidth={17 * scale} strokeOpacity="0.55" />
+            <path d={d} pathLength="100" stroke={way > 0 ? BLOOD.bright : '#c01a38'} strokeWidth={11 * scale} />
+            <path className="gy-stream__run" d={d} pathLength="100" stroke="#ffc2cb" strokeWidth={4 * scale} strokeLinecap="round" />
+          </g>
+        );
+      }))}
+    </svg>
+    <Orb at={to} />
+    {from.map((place, i) => <Sip key={i} from={place} to={{ x: to.x, y: to.y + 26 }} count={5} late={0.7 + i * 0.09} />)}
+  </>
+);
+/** The light she comes down in, from the orb to the ground, and her wings, that come down with her. */
+export const Descent = ({ at: { x, y, scale }, sky }) => (
+  <>
+    <i className="gy-shaft" style={{ left: x, top: sky.y - 40, height: y + 52 - sky.y + 40, '--k': scale }} />
+    <span className="gy-descent" style={{ left: x, top: y, '--down': `${(sky.y - y + 46 * scale).toFixed(0)}px` }}><Wings at={{ x: 0, y: 0, scale }} /></span>
+  </>
+);
 
 /* ── HER ARROWS ──────────────────────────────────────────────────── */
 

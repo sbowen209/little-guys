@@ -3,7 +3,7 @@
  * laid over it at their own size. Nothing here decides anything: it only draws the current beat.
  */
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { assetUrl } from '../../utils/assets.js';
 import { unitDef } from '../rules/simulate.js';
 import { groundUnder } from '../rules/home.js';
@@ -28,7 +28,7 @@ import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
 import Fx, { Numbers } from './Fx.jsx';
 import Behind, { Pit } from './Behind.jsx';
-import { BloodPool } from './Blood.jsx';
+import { BloodPool, Dusk } from './Blood.jsx';
 import { Mines } from './Sea.jsx';
 import { Captives } from './Sorrow.jsx';
 import { Clouds, Rain } from './Sky.jsx';
@@ -179,7 +179,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   /** Whoever is nearest to a pointer, no further off than this many arena units. */
   const nearest = (e, reach) => {
     const [x, y] = onStage(frame.current, arena, turned, e);
-    const near = beat.units.filter((u) => u.alive && !u.away).map((u) => { const at = arena.unit(u); return { uid: u.uid, far: Math.hypot(at.x - x, at.y - y) }; }).sort((a, b) => a.far - b.far)[0];
+    const near = beat.units.filter((u) => u.alive && !u.away && !u.entering).map((u) => { const at = arena.unit(u); return { uid: u.uid, far: Math.hypot(at.x - x, at.y - y) }; }).sort((a, b) => a.far - b.far)[0];
     return near && near.far <= reach ? near.uid : null;
   };
   const read = (e) => {
@@ -232,7 +232,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
             {beat.weather?.map(({ side, full, blood }) => <Clouds key={side} arena={arena} side={side} full={full} blood={blood} />)}
             <Floor arena={arena} beat={beat} byUid={byUid} home={fight.home} />
-            {beat.blood?.map((side) => <BloodPool key={side} arena={arena} side={side} />)}
+            {['Pool of Blood', 'Descends'].includes(beat.name) && <Fragment key={beat.actor}><Dusk lifts={beat.name === 'Descends'} /><BloodPool arena={arena} side={1 - byUid.get(beat.actor).side} drains={beat.name === 'Descends'} /></Fragment>}
             {beat.puddles && <Puddles arena={arena} of={JSON.stringify(beat.puddles)} />}
             {beat.roads && <Roads arena={arena} roads={beat.roads.map(({ kind = 'rainbow', left }) => `${kind}${left < 2 ? ' fading' : ''}`).join()} />}
             <Bond arena={arena} units={beat.units} />
@@ -247,7 +247,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
                 const { uid, side, cell, alive, shield } = unit;
                 const pose = poseOf(unit, beat);
                 const still = ['idle', 'gone', 'felled'].includes(pose);
-                const there = alive && !unit.away;
+                const there = alive && !unit.away && !unit.entering;
                 return <FightUnit key={uid} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} />;
               })}
               <Captives arena={arena} units={beat.units} paceOf={(uid) => paceOf(byUid.get(uid), beat)} />

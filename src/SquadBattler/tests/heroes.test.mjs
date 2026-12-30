@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate, unitDef } from '../rules/simulate.js';
 import { PICKABLE, cleanTeam, emptyTeam, putIn, spotFor } from '../rules/builder.js';
-import { CELLS, adjacentCells, areAdjacent, depthOf, rowOf, shapeCells } from '../rules/grid.js';
+import { CELLS, adjacentCells, areAdjacent, canReach, depthOf, rowOf, shapeCells } from '../rules/grid.js';
 import { newMatch } from '../rules/league.js';
 import { TUNING } from '../rules/tuning.js';
 import { HEROES, HERO_IDS } from '../data/heroes.js';
@@ -16,6 +16,7 @@ import { LORD_TEAMS } from '../data/lords.js';
 import { MEASURED } from '../data/measured.js';
 import { PASSIVES } from '../data/passives.js';
 import { PETS, PET_IDS } from '../data/pets.js';
+import { isTank } from '../data/roles.js';
 import { WILD_IDS } from '../data/enemies.js';
 import { HERO_STATS } from '../data/stats.js';
 import { STATUSES, isDebuff } from '../data/statuses.js';
@@ -382,25 +383,58 @@ test('the Tidal Wave hits every enemy, takes the mines one way until something s
 
 /* ── MARINSKA ────────────────────────────────────────────────────── */
 
-test('the pool hurts every enemy as a round begins, and all of it heals Marinska', () => {
-  let [ticks, full] = [0, 0];
-  for (const { beats } of fightsWith('marinska', 60)) {
+test('Marinska is not there as the fight starts: the pool hurts every enemy, once, and she comes down out of it with all of that as health', () => {
+  let healed = 0;
+  // She goes into some of them hurt, as she can in the Swamp.
+  for (const { beats } of [...fightsWith('marinska', 60), ...fightsWith('marinska', 60, { hp: 200 })]) {
     const { uid } = beats[0].units.find((u) => u.id === 'marinska');
-    assert.equal(beats.filter((beat) => beat.name === 'Pool of Blood').length, 1);
+    const at = beats.findIndex((beat) => beat.name === 'Pool of Blood');
+    const [before, pool, down] = beats.slice(at - 1, at + 2);
+    assert.deepEqual([at, before.type, down.name, pool.actor, down.actor], [1, 'round', 'Descends', uid, uid], 'before anything else happens');
+    assert.equal(beats.filter(({ name }) => ['Pool of Blood', 'Descends'].includes(name)).length, 2, 'in the first round, and never again');
+    beats.forEach((beat, i) => assert.equal(Boolean(unitIn(beat, uid).entering), i <= at));
+    assert.deepEqual([before, pool, down].map((beat) => poseOf(unitIn(beat, uid), beat)), ['gone', 'gone', 'descend']);
+    for (const foe of before.units.filter((u) => u.side === 1 && !u.decoy)) assert.ok(pool.hits.some((h) => h.uid === foe.uid && h.damage + h.blocked > 0));
+    assert.ok(pool.hits.every((h) => h.uid !== uid));
+    const done = pool.hits.reduce((n, h) => n + Math.min(h.damage, unitIn(before, h.uid).hp) + h.blocked, 0);
+    const [was, now] = [unitIn(pool, uid), unitIn(down, uid)];
+    assert.equal(now.hp, Math.min(now.maxHp, was.hp + done), 'every bit of it');
+    if (now.hp > was.hp) healed += 1;
+  }
+  assert.equal(healed, 60);
+});
+
+test('two of them can meet, and a pool can win a fight before anybody has a turn', () => {
+  const { beats } = simulate({ teamA: [{ id: 'marinska', cell: 2 }], teamB: [{ id: 'marinska', cell: 2 }], seed: 3 });
+  assert.deepEqual(beats.slice(1, 5).map(({ name }) => name), ['Pool of Blood', 'Descends', 'Pool of Blood', 'Descends']);
+  const short = simulate({ teamA: [{ id: 'marinska', cell: 2, level: 5 }], teamB: [{ id: 'fuzzy', cell: 8, carry: { hp: 1, memo: {}, status: {} } }], seed: 3, swamp: true });
+  assert.deepEqual([short.winner, ...short.beats.map(({ type, name }) => name ?? type)], [0, 'round', 'Pool of Blood', 'Descends', 'end']);
+});
+
+test('in the backline no puddle and no sea mine gets to Marinska, and anywhere else they do', () => {
+  const seen = { over: 0, into: 0, mined: 0, spared: 0 };
+  for (let seed = 1; seed <= 260; seed += 1) {
+    // Everywhere she can be sent there is a puddle. Or she stands in the front line on her own, and is knocked back over the mines.
+    const alone = seed % 2 === 0;
+    const uid = alone ? 'a8' : 'a2';
+    const puddles = alone ? [] : [1, 3, 4, 5, 6, 7, 9].map((cell) => ({ side: 0, cell, kind: 'poison', harm: 5, stacks: 1 }));
+    const { beats } = simulate({ teamA: alone ? [{ id: 'marinska', cell: 8, level: 5 }] : [{ id: 'marinska', cell: 2, level: 5 }, { id: 'syrup', cell: 8 }], teamB: [{ id: alone ? 'renekton' : 'garou', cell: 8 }, { id: 'fuzzy', cell: 5 }], seed, swamp: true, puddles });
     beats.forEach((beat, i) => {
       const [was, now] = [beats[i - 1], beat].map((b) => b && unitIn(b, uid));
-      if (i && beats.slice(0, i).some((b) => b.name === 'Pool of Blood')) assert.equal(Boolean(beat.blood), now.alive && !now.away, 'as long as she stands');
-      if (beat.name !== 'The pool drinks') return;
-      const foes = beats[i - 1].units.filter((u) => u.side === 1 && u.alive && !u.away && !u.decoy);
-      for (const foe of foes) assert.ok(beat.hits.some((h) => h.uid === foe.uid && h.damage + h.blocked > 0));
-      ticks += 1;
-      const done = beat.hits.filter((h) => h.uid !== uid).reduce((n, h) => n + Math.min(h.damage, unitIn(beats[i - 1], h.uid).hp) + h.blocked, 0);
-      if (was.status.mortal || beat.stagnation.level) return;
-      assert.equal(now.hp, Math.min(now.maxHp, was.hp + done), 'every bit of it');
-      if (now.hp > was.hp) full += 1;
+      if (!i || !now.alive) return;
+      const hit = beat.hits.find((h) => h.uid === uid);
+      const wet = (b, cell) => Boolean(b.puddles?.some((one) => one.side === 0 && one.cell === cell));
+      if (was.cell !== now.cell && wet(beats[i - 1], now.cell)) {
+        const high = now.cell <= 3;
+        assert.equal(Boolean(hit?.statuses.includes('waded')), !high);
+        assert.equal(wet(beat, now.cell), high, 'one she is over stays where it is');
+        seen[high ? 'over' : 'into'] += 1;
+      }
+      if (now.cell <= 3 && beat.mines?.some((mine) => mine.side === 0 && mine.cell === now.cell)) seen.spared += 1;
+      if (beat.name === 'Sea Mine' && hit) { assert.ok(was.cell > 3); seen.mined += 1; }
     });
   }
-  assert.ok(ticks > 250 && full > 80, `${ticks}, ${full}`);
+  assert.ok(seen.over > 10 && seen.into > 10 && seen.mined > 10 && seen.spared > 10, JSON.stringify(seen));
 });
 
 test('a basic attack of Marinska gives her some health back', () => {
@@ -483,7 +517,7 @@ test('Remielle rises as the fight starts, comes down below 100 health, and stays
 });
 
 test('in the air she lands in the free cell with the most enemies round it, hits them all and knocks them away from her', () => {
-  const seen = { rams: 0, several: 0, thrown: 0, back: 0, front: 0 };
+  const seen = { rams: 0, several: 0, thrown: 0, back: 0, most: 0, moved: 0 };
   for (const { beats } of fightsWith('remielle', 110)) {
     const { uid } = beats[0].units.find((u) => u.id === 'remielle');
     beats.forEach((beat, i) => {
@@ -520,14 +554,30 @@ test('in the air she lands in the free cell with the most enemies round it, hits
       const now = unitIn(back, uid);
       assert.ok(!now.out);
       const mates = back.units.filter((u) => u.side === 0 && u.uid !== uid && u.alive && !u.away && !u.decoy && !u.minion);
-      const inFront = ({ cell }) => (depthOf(cell) < 2 ? cell + 3 : null);
-      const open = mates.filter((mate) => inFront(mate) && (inFront(mate) === home || !back.units.some((u) => u.side === 0 && u.uid !== uid && (u.alive || u.fading) && u.cell === inFront(mate))) && !back.puddles?.length);
-      if (back.puddles?.length || back.mines?.length) return;
-      if (open.length) { assert.ok(open.filter((mate) => mate.hp === Math.min(...open.map(({ hp }) => hp))).some((mate) => inFront(mate) === now.cell), 'in front of the ally with the least health'); seen.front += 1; } else assert.equal(now.cell, home);
+      // Where they go for her most, worked out apart from the engine, for enemies who pick any target they can reach.
+      const attacks = back.units.filter((u) => u.side === 1 && u.alive && !u.away && !u.decoy).map(({ id }) => unitDef(id).attack);
+      const own = back.units.filter((u) => u.side === 0 && u.alive && !u.away && u.uid !== uid);
+      if (back.puddles?.length || back.mines?.length || attacks.some((move) => move.pick || move.lean || move.attack === 'wild') || own.some(({ id }) => unitDef(id).passives?.some((p) => PASSIVES[p].lures || PASSIVES[p].draws))) return;
+      const aggro = (cell) => {
+        const all = [...own.map((u) => ({ cell: u.cell, tank: isTank(unitDef(u.id).role) })), { cell, tank: true, her: true }];
+        const taken = new Set(all.map((u) => u.cell));
+        return attacks.reduce((sum, move) => {
+          const pool = all.filter((u) => canReach(move.attack, u.cell, taken));
+          const me = pool.find((u) => u.her);
+          if (!me) return sum;
+          const taking = pool.filter((u) => !u.tank && areAdjacent(u.cell, cell)).reduce((n, u) => n + TUNING.TANK_SHARE / pool.filter((one) => one.tank && areAdjacent(one.cell, u.cell)).length, 1);
+          return sum + taking / pool.length;
+        }, 0);
+      };
+      const open = CELLS.filter((cell) => cell === home || !back.units.some((u) => u.side === 0 && u.uid !== uid && (u.alive || u.fading) && u.away !== 'held' && u.cell === cell));
+      const [mine, top] = [aggro(now.cell), Math.max(...open.map(aggro))];
+      assert.ok(mine > top - 1e-6, `${mine} in ${now.cell}, where ${top} was to be had`);
+      if (now.cell !== home) seen.moved += 1;
+      if (open.some((cell) => aggro(cell) < top - 1e-6)) seen.most += 1;
       seen.back += 1;
     });
   }
-  assert.ok(seen.rams > 250 && seen.several > 120 && seen.thrown > 100 && seen.front > 120, JSON.stringify(seen));
+  assert.ok(seen.rams > 250 && seen.several > 120 && seen.thrown > 100 && seen.most > 60 && seen.moved > 30, JSON.stringify(seen));
 });
 
 test('Sorrow makes the first two attacks of a round do nothing, and none after she comes down', () => {

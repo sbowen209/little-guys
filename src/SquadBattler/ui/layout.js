@@ -25,6 +25,8 @@ export const sideOf = (uid) => (uid[0] === 'a' ? 0 : 1);
 export const HANDS = [{ x: 98, y: -104 }, { x: -104, y: -116 }];
 /** How small whoever is carried is drawn. */
 export const CARRIED = 0.74;
+/** The place in the air above a unit where what Marinska draws out of her enemies gathers, and where she comes from. Never so high that the bars at the top cover it. */
+export const skyOver = ({ x, y, scale }) => ({ x, y: Math.max(y - 268 * scale, 118), scale });
 export const cellName = ({ side, cell }) => `${side === 0 ? 'a' : 'b'}${cell}`;
 
 const clamp = (low, value, high) => Math.max(low, Math.min(high, value));

@@ -48,6 +48,16 @@ And while they were being built:
 
 (Garou, who won 29% of the hard fights on level 2.)
 
+And when they were online, the same day:
+
+> pitch me ideas for remielles special. also marinskas legendary passive should just be the first turn of combat. up the damage. the animation should start with her not on the fight screen. red energy should pull from each unit to above her starting square and she decends onto the map (ending by hovering over the square if she backline). up her health. give her immunity to certain things like the puddles if shes hovering in the backline
+
+> remielle shouldn't show the horns when her passive starts at combat and she levitates, but keep them when she attacks. also when her ram force passive places her back on the ally map, she should be placed wherever gives her the highest overall aggro
+
+> also her level 1 health should be 400
+
+(Read as Remielle's health. All of it is built. What came of it: `HEROES.md`.)
+
 > do you have marinska facing the wrong way?
 
 **What came of it**

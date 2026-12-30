@@ -6,12 +6,12 @@
  */
 
 import { memo } from 'react';
-import { sideOf } from './layout.js';
+import { sideOf, skyOver } from './layout.js';
 import { LOOKS } from './looks.js';
 import { Lightning, Uprush } from './Sky.jsx';
 import Twister, { Trail, Whirl } from './Twister.jsx';
 import { Blast, Splash, Wake, Wet } from './Sea.jsx';
-import { Crown, Wings } from './Blood.jsx';
+import { Crown, Descent, Wings } from './Blood.jsx';
 import { Horns, Landing, Lift, Streaks } from './Sorrow.jsx';
 import { GREAT, sweepOf, wayOf } from './winds.js';
 import { BLOOD, CRYSTAL, FIRE, FLAME, FLAME_IN, GHOST, HEX, HONEY, ICE, INK, KI, PARTY, QUILL, SEA, VENOM, WIND, WRATH, around, lightning, range } from './shapes.js';
@@ -19,7 +19,7 @@ import { BLOOD, CRYSTAL, FIRE, FLAME, FLAME_IN, GHOST, HEX, HONEY, ICE, INK, KI,
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
 /** Rings of sound, or of something dropped in water: those lie `flat`. */
-const Rings = ({ at, tone, count = 3, flat }) => range(count).map((i) => <i key={i} className={`fx-sound ${flat ? 'fx-sound--flat' : ''}`} style={{ left: at.x, top: at.y + (flat ? 42 : -14), '--late': `${i * 0.13}s`, '--tone': tone }} />);
+const Rings = ({ at, tone, count = 3, flat, late = 0 }) => range(count).map((i) => <i key={i} className={`fx-sound ${flat ? 'fx-sound--flat' : ''}`} style={{ left: at.x, top: at.y + (flat ? 42 : -14), '--late': `${late + i * 0.13}s`, '--tone': tone }} />);
 /** Poison that a Bog Bug drinks up. It lies before it, `dir` says on which side. */
 const SipPool = ({ at, dir }) => (
   <span className="fx-sip" style={{ left: at.x + dir * 90, top: at.y + 27, '--dir': dir, '--tone': VENOM.body }}>
@@ -270,11 +270,11 @@ const MOMENTS = {
   'Carried by the tide': ({ places }) => places.map((place, i) => <Wake key={i} at={place} late={0.2} />),
   'Sea Mine': ({ places }) => places.map((place, i) => <Blast key={i} at={place} />),
   'Knocked back': ({ places: [place], moved }) => <>{moved && <><Tracks from={moved} to={place} kind="skid" /><Rings at={moved} tone={SEA.light} count={2} flat /></>}</>,
-  /** Marinska: everybody has something to give. */
-  'Pool of Blood': ({ at }) => <><Wings at={at} /><Rings at={at} tone={BLOOD.bright} count={3} flat /></>,
-  'The pool drinks': ({ at, struck }) => struck.filter(({ place }) => place !== at).map(({ place }, i) => <Crown key={i} at={place} size={0.74} late={0.04 + i * 0.04} />),
+  /** Marinska: the pool reaches up under everyone, and later she comes down in a red light with her wings wide. */
+  'Pool of Blood': ({ struck }) => struck.map(({ place }, i) => <Crown key={i} at={place} late={0.42 + i * 0.05} />),
+  Descends: ({ at }) => <><Descent at={at} sky={skyOver(at)} /><Rings at={at} tone={BLOOD.bright} count={3} flat late={1.35} /></>,
   /** Remielle: off the ground, down again, and through the lot of them. */
-  'Ram Force': ({ at }) => <><Rays at={at} tones={['rgb(217 208 255 / 0.7)', 'rgb(244 237 226 / 0.6)']} late={0.7} /><Lift at={at} /><Horns at={at} size={1.3} className="is-slow" /></>,
+  'Ram Force': ({ at }) => <><Rays at={at} tones={['rgb(217 208 255 / 0.7)', 'rgb(244 237 226 / 0.6)']} late={0.7} /><Lift at={at} /></>,
   'Comes down': ({ at }) => <Rings at={at} tone={GHOST.light} count={3} flat />,
   'Thrown aside': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#e9cf9c" count={2} flat />),
   'Back to her place': ({ places: [place] }) => <Rings at={place} tone={GHOST.light} count={1} flat />,

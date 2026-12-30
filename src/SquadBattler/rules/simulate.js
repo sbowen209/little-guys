@@ -74,7 +74,10 @@
  * What the Little Guys brought along (data/heroes.js):
  *   mines     sea mines on the grid of whoever they are meant for: { id, side, cell, unit }. Whoever ends up in a cell with one sets it off, and
  *             so does whoever one is swept into (`tide` on a special, with the way it runs as `flow` in its beats). They outlast whoever laid them
- *   blood     a pool of blood under a squad, for as long as whoever made it stands. `blood` on a storm is rain of the same (bleedOn)
+ *   entering  not on the field yet as the fight starts (`enters` in passives.js). It arrives in the first round before anyone does anything,
+ *             and until then nobody sees it
+ *   floats    in passives.js: whoever does is up in the air where it stands, and no puddle or sea mine gets to it. They stay where they are
+ *   blood     on a storm: it rains blood (bleedOn)
  *   out       a unit that `rams` is in this cell of the other grid while it does. Its own cell stays taken until it is back
  *   held      carried around by somebody of the other side (battle.seize). It is `away`, but its cell is free, nothing hurts or heals it, and
  *             it does not count: a squad with nobody else left has lost
@@ -174,13 +177,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /** Sea mines, and how many there have been. */
   let mines = [];
   let laid = 0;
-  /** Whoever keeps a pool of blood under the other squad. */
-  let pools = [];
   /** Whoever is about to be carried off, once its turn is over: { by, foe }. */
   const grabs = [];
   /** Counts attacks, so that one that strikes more than once is still one. */
   let attackNo = 0;
   const captain = units.find((u) => u.captain) ?? null;
+  if (!volley) for (const unit of units) if (valueOf(unit, 'enters')) unit.entering = true;
 
   /** The roads there are right now. */
   const lying = () => roads.filter(({ unit, whileUp }) => !whileUp || here(unit));
@@ -253,7 +255,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     const odds = oddsOf(u);
     return {
       uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, ...(swamp && { swamp }), ...(u.decoy && { decoy: true }), ...(u.minion && { minion: true }),
-      ...(u.away && { away: u.away.held ? 'held' : u.away.mire ? 'mire' : true }), ...(u.out && { out: u.out }), ...(u.away?.held && { held: { by: u.away.by.uid, side: u.away.by.side, cell: u.away.by.cell, out: u.away.by.out ?? 0, hand: u.away.hand } }), ...(u.fading && { fading: true }), ...(u.egg && { egg: true }),
+      ...(u.away ? { away: u.away.held ? 'held' : u.away.mire ? 'mire' : true } : u.entering && { entering: true }), ...(u.out && { out: u.out }), ...(u.away?.held && { held: { by: u.away.by.uid, side: u.away.by.side, cell: u.away.by.cell, out: u.away.by.out ?? 0, hand: u.away.hand } }), ...(u.fading && { fading: true }), ...(u.egg && { egg: true }),
       // What raises its full health leaves this, which says its level.
       ...(u.firstHp && { firstHp: u.firstHp }),
       hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge,
@@ -273,8 +275,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     const paved = lie.length ? { roads: lie.map(({ unit, left, kind }) => ({ side: unit.side, ...(left && { left }), ...(kind && { kind }) })) } : null;
     const wet = puddles.length ? { puddles: puddles.map(({ side, cell, kind, small }) => ({ side, cell, kind, ...(small && { small }) })) } : null;
     const sown = mines.length ? { mines: mines.map(({ id, side, cell }) => ({ id, side, cell })) } : null;
-    const red = pools.some(here) ? { blood: pools.filter(here).map((unit) => 1 - unit.side) } : null;
-    if (record) beats.push({ type, round, stagnation, ...weather, ...paved, ...wet, ...sown, ...red, ...payload, ...turn, ...(called && { called }), hits, units: snapshot() });
+    if (record) beats.push({ type, round, stagnation, ...weather, ...paved, ...wet, ...sown, ...payload, ...turn, ...(called && { called }), hits, units: snapshot() });
     hits = [];
   };
 
@@ -714,8 +715,6 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     wasDry: (side) => dry[side],
     /** Lays this many sea mines in free cells of the other grid. */
     sow: (unit, count, name) => sow(unit, count, name),
-    /** Raises a pool of blood under the other squad. */
-    flood: (unit) => { pools = [...pools.filter((one) => one !== unit), unit]; },
     /** Heals whoever drinks for this much. What it has no need for goes to its most hurt ally, if it `spills`. */
     drink,
     /** Carries an enemy off when its turn is over, if there is a hand free. */
@@ -739,11 +738,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     randomDebuffs: (source, target, count, { liked = false } = {}) => {
       for (const status of draw((liked && treatsOf(source, target)?.debuffs) || RANDOM_DEBUFFS, count)) inflict(source, target, { status, amount: RANDOM_AMOUNT[status] ?? 1 });
     },
-    /** A passive going off: run it, then show it as its own beat. Lightning is shown even when it strikes nobody, and so is what is `always`. `from` is somebody it is taken from. `turn` when that is all its unit does with its turn. */
-    effect: (unit, name, run, cells, side, { quick = false, bolts = false, always = false, turn = false, from = null } = {}) => {
+    /** A passive going off: run it, then show it as its own beat. Lightning is shown even when it strikes nobody, and so is what is `always`. `from` is somebody it is taken from. `turn` when that is all its unit does with its turn. Unless it `settles`, whoever it knocks out waits for the next one. */
+    effect: (unit, name, run, cells, side, { quick = false, bolts = false, always = false, turn = false, from = null, settles = true } = {}) => {
       run();
       if (hits.length || bolts || always || !record) beat('effect', { actor: unit.uid, name, cells, cellSide: side, quick, ...(turn && { turn }), ...(from && { from: from.uid }), ...(bolts && { bolts: cells }) });
-      settleFallen();
+      if (settles) settleFallen();
     },
   };
 
@@ -781,8 +780,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     battle.effect(unit, name, () => { for (const cell of cells) puddles.push({ side, cell, kind, ...(small ? { small, for: unit.id } : { harm: flat(unit, harm), stacks }) }); }, cells, side, { always: true });
   }
 
+  /** Up in the air where it stands, so nothing that lies on the ground gets to it. */
+  const floats = (unit) => Boolean(valueOf(unit, 'floats')?.({ self: unit }));
+  /** Whoever stands on the ground in a cell. */
+  const treads = (side, cell) => { const one = at(side, cell); return one && !floats(one) ? one : null; };
+
   /** Whoever moves into a puddle uses it up. */
   function wade(unit) {
+    if (floats(unit)) return;
     const mine = mines.find(({ side, cell }) => side === unit.side && cell === unit.cell);
     // It goes off once everyone has seen who came by.
     if (mine && unit.alive) later.push(() => blow([mine]));
@@ -808,7 +813,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
 
   /** These go off under whoever is in their cell. One that nobody stands on any more stays where it is. */
   function blow(list) {
-    const live = list.filter((mine) => mines.includes(mine) && at(mine.side, mine.cell));
+    const live = list.filter((mine) => mines.includes(mine) && treads(mine.side, mine.cell));
     if (!live.length) return;
     const [{ unit, side }] = live;
     mines = mines.filter((mine) => !live.includes(mine));
@@ -824,7 +829,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       let to = cellAt(rowOf(mine.cell) + row, depthOf(mine.cell) + depth);
       while (to && !striking.includes(mine) && !adrift.some((other) => other.cell === to && !striking.includes(other))) {
         mine.cell = to;
-        if (at(side, to)) striking.push(mine);
+        if (treads(side, to)) striking.push(mine);
         to = cellAt(rowOf(to) + row, depthOf(to) + depth);
       }
     }
@@ -969,12 +974,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   };
 
   /**
-   * One of these at random. A Tank takes half the chance of every ally beside it that could be
+   * How likely each of these is to be picked: { odds, all }, with a share of `all` for each. A Tank takes half the chance of every ally beside it that could be
    * picked too, shared if there are two Tanks. So next to one ally it is 75 to 25. Some Tanks `draw`
    * more than that, and the one that draws the most says how much an ally loses. `weigh` says how much
    * likelier each is than the others to begin with. Someone who `lures` a `single` move is likelier still, and no Tank covers it.
    */
-  const draw1 = (pool, weigh = () => 1, single = false) => {
+  const oddsAmong = (pool, weigh = () => 1, single = false) => {
     const tanks = pool.filter((foe) => isTank(foe.def_.role));
     const lureOf = (foe) => (single ? valueOf(foe, 'lures') ?? 1 : 1);
     const first = new Map(pool.map((foe) => [foe, weigh(foe) * lureOf(foe)]));
@@ -988,7 +993,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       odds.set(foe, first.get(foe) - lost);
       beside.forEach((tank, i) => odds.set(tank, odds.get(tank) + (lost * pull[i]) / all));
     }
-    let left = rng.float() * pool.reduce((n, foe) => n + first.get(foe), 0);
+    return { odds, all: pool.reduce((n, foe) => n + first.get(foe), 0) };
+  };
+  const drawBy = ({ odds, all }) => {
+    const pool = [...odds.keys()];
+    let left = rng.float() * all;
     return pool.find((foe) => (left -= odds.get(foe)) < 0) ?? pool.at(-1);
   };
   /** What makes a move `lean` towards some of those it could pick, without ruling out the others. */
@@ -1018,18 +1027,31 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     honed: (foe, move, taken, unit) => (['slice', 'dice'].some((blade) => unit.status[`keen_${blade}`] && foe.status[blade]) ? 1 : 0),
   };
 
-  const pickEnemy = (unit, move) => {
-    // Anyone at all, and no Tank changes that.
-    if (move.pick === 'anyone' && standing(1 - unit.side).length) return rng.pick(standing(1 - unit.side));
+  /** Everyone a move of this unit can pick, and how likely each of them is. */
+  const prospects = (unit, move) => {
     const taken = occupied(1 - unit.side);
     // A shape that is fixed on the board lands on whoever stands in it.
     const there = SHAPES[move.shape].fixed ? shapeCells(move.shape) : CELLS;
     const legal = present(1 - unit.side).filter((foe) => there.includes(foe.cell) && canReach(move.attack, foe.cell, taken));
     const score = PICKS[move.pick];
     const single = move.shape === 'single';
-    if (!score) return draw1(legal, LEANS[move.lean], single);
+    if (!score) return oddsAmong(legal, LEANS[move.lean], single);
     const scores = legal.map((foe) => score(foe, move, taken, unit));
-    return draw1(legal.filter((_, i) => scores[i] === Math.max(...scores)), LEANS[move.lean], single);
+    return oddsAmong(legal.filter((_, i) => scores[i] === Math.max(...scores)), LEANS[move.lean], single);
+  };
+  const pickEnemy = (unit, move) => {
+    // Anyone at all, and no Tank changes that.
+    if (move.pick === 'anyone' && standing(1 - unit.side).length) return rng.pick(standing(1 - unit.side));
+    return drawBy(prospects(unit, move));
+  };
+  /** How much a unit would draw to itself from this cell: the chance of every enemy that its basic attack picks it, added up. */
+  const aggroFrom = (unit, cell) => {
+    const own = unit.cell;
+    unit.cell = cell;
+    const sum = standing(1 - unit.side).filter((foe) => foe.def_.attack.pick !== 'anyone').reduce((n, foe) => { const { odds, all } = prospects(foe, foe.def_.attack); return n + (odds.get(unit) ?? 0) / (all || 1); }, 0);
+    unit.cell = own;
+    // Two ways to the same number can differ in the last digit.
+    return Math.round(sum * 1e6);
   };
 
   /** A free cell for a special that lands on one: any of them, or one with the most enemies round it. */
@@ -1123,8 +1145,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   };
 
   /**
-   * After it has rammed whoever stood round it: they are all knocked away from it, and it goes back to its own side, in front of the ally with
-   * the least health that has room there. With no room in front of anyone it is back where it came from.
+   * After it has rammed whoever stood round it: they are all knocked away from it, and it goes back to its own side, to the free cell where the
+   * enemies are most likely to go for it. Of several like that it takes the one in front of the ally with the least health, and otherwise its own.
    */
   const comeHome = (unit, struck) => {
     const cells = [];
@@ -1141,8 +1163,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     unit.out = null;
     if (!unit.alive) return;
     const room = [unit.cell, ...safeCells(unit.side)];
-    const spots = pets(unit.side).filter((ally) => ally !== unit).map((ally) => ({ ally, cell: cellAt(rowOf(ally.cell), depthOf(ally.cell) + 1) })).filter(({ cell }) => cell && room.includes(cell));
-    const to = spots.length ? best(spots, ({ ally }) => -ally.hp).cell : unit.cell;
+    const aggro = room.map((cell) => aggroFrom(unit, cell));
+    const most = room.filter((_, i) => aggro[i] === Math.max(...aggro));
+    const spots = pets(unit.side).filter((ally) => ally !== unit).map((ally) => ({ ally, cell: cellAt(rowOf(ally.cell), depthOf(ally.cell) + 1) })).filter(({ cell }) => cell && most.includes(cell));
+    const to = spots.length ? best(spots, ({ ally }) => -ally.hp).cell : most.includes(unit.cell) ? unit.cell : rng.pick(most);
     battle.effect(unit, 'Back to her place', () => { unit.cell = to; note(unit, { statuses: ['moved'] }); }, [to], unit.side, { always: true });
   };
 
@@ -1905,7 +1929,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     for (const unit of units) { unit.acted = unit.decoy; unit.hurt = 0; }
     dry = [0, 1].map((s) => !puddles.some(({ side: there, kind, small }) => there === s && kind === 'toxic' && !small));
     beat('round');
-    if (round === 1) for (const unit of [...units]) fire(unit, 'onFightStart', { battle });
+    // Whoever is not there yet arrives before anything else happens, and that can be the end of a fight already.
+    if (round === 1) for (const unit of [...units].sort((a, b) => Boolean(b.entering) - Boolean(a.entering))) if (!over()) fire(unit, 'onFightStart', { battle });
     // Whoever laid an egg hatches first, so it is there for everything else.
     for (const unit of units.filter((u) => u.egg)) {
       const free = freeCells(unit.side);

@@ -103,10 +103,10 @@ export const Gone = ({ at: { x, y, scale }, late = 0 }) => (
 const HORN = 'M-6 8C10-58 82-92 134-54 178-20 168 52 112 60 74 64 50 34 66 8 78-10 104-6 104 12 104 22 94 28 86 24 92 38 110 40 122 28 142 8 132-26 104-34 64-44 30-4 28 34 18 30 2 22-6 8Z';
 const RIDGES = 'M22-18 40-2M46-46 58-24M80-58 82-34M114-54 104-32M140-26 120-16M146 8 126 6M132 36 116 24';
 /** Both of them behind her, as large as she is, in the light of a ghost. */
-export const Horns = ({ at: { x, y, scale }, size = 1, className = '' }) => {
+export const Horns = ({ at: { x, y, scale }, size = 1 }) => {
   const k = scale * size;
   return (
-    <svg className={`gy-horns ${className}`} viewBox="-190 -120 380 200" width={330 * k} height={174 * k} style={{ left: x - 165 * k, top: y - 196 * k }} strokeLinejoin="round" strokeLinecap="round">
+    <svg className="gy-horns" viewBox="-190 -120 380 200" width={330 * k} height={174 * k} style={{ left: x - 165 * k, top: y - 196 * k }} strokeLinejoin="round" strokeLinecap="round">
       {[1, -1].map((way) => <g key={way} transform={`scale(${way} 1) translate(18 10)`}><path d={HORN} fill={GHOST.body} fillOpacity="0.8" stroke={GHOST.edge} strokeWidth="7" /><path d={RIDGES} fill="none" stroke={GHOST.edge} strokeWidth="5" opacity="0.7" /><path d="M14-22C38-64 88-80 124-56" fill="none" stroke={GHOST.core} strokeWidth="6" opacity="0.9" /></g>)}
     </svg>
   );

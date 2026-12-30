@@ -40,7 +40,7 @@ const KITS = {
   }],
   marinska: [card('marinska', 'Marinska', ROLE.AFF_ATTACKER), {
     strikes: ELEMENT.SHADOW, kind: 'affinity', faces: 'right',
-    about: 'Ranged attacker that lives off the blood of her enemies: there is a pool of it under them all fight, and her special makes it rain. In the backline she is hard to hit.',
+    about: 'Ranged attacker that lives off the blood of her enemies: she comes into the fight on it, and her special makes it rain. In the backline she is hard to hit, and nothing on the ground gets to her.',
     reach: 'ranged', passives: ['pool_of_blood', 'blood_drinker', 'airborne'], size: 1.28, hovers: 'backline',
     look: { vfx: 'bloodarrow', tint: '#dc1f3f' },
     special: { name: 'Blood Rain', attack: 'storm', shape: 'all', vfx: 'bloodrain', storm: { rounds: 3, burst: 22, rain: 10, lance: 42, blood: 0.5 } },
