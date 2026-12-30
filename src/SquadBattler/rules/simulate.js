@@ -223,6 +223,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
    */
   const lanesOf = (unit) => [unit.cell, ...freeCells(unit.side)].filter((cell) => depthOf(cell) === depthOf(unit.cell))
     .map((cell) => ({ cell, foes: standing(1 - unit.side).filter((foe) => rowOf(foe.cell) === rowOf(cell)) }));
+  /** Remielle: up in the air, and not on her way down. */
+  const isAloft = (unit) => Boolean(unit.status.aloft) && !unit.memo.grounded;
   /** Does this unit's special have anything to do right now? If not, it keeps attacking and holds its charge. */
   const specialOpen = (unit) => {
     if (unit.decoy || !canCharge(unit)) return false;
@@ -230,6 +232,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (special.aim === 'mostHurt') return !nobodyHurt(unit.side);
     if (special.attack === 'curse') return standing(1 - unit.side).some((foe) => canCurse(foe, special));
     if (special.summon) return freeCells(unit.side).length > 0;
+    if (special.airborne && !isAloft(unit)) return false;
     if (special.gap) return freeCells(1 - unit.side).length > 0;
     if (special.aim === 'owner') return here(unit.owner);
     if (special.aim === 'mate' && pets(unit.side).length < 2) return !awaited(unit);
@@ -1562,7 +1565,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   const attackOf = (unit, onto) => {
     const { aloft, ...move } = unit.def_.attack;
     if (!aloft) return unit.def_.attack;
-    const flies = unit.status.aloft && !unit.memo.grounded && freeCells(1 - unit.side, onto ? adjacentCells(onto.cell) : CELLS).length;
+    const flies = isAloft(unit) && freeCells(1 - unit.side, onto ? adjacentCells(onto.cell) : CELLS).length;
     return flies ? { ...move, ...aloft } : move;
   };
 
@@ -1730,9 +1733,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /** A special as it is right now: that of a transformed unit can be another one (`risen`). */
   const specialOf = (unit, { risen, ...move } = unit.def_.special) => (unit.status.risen ? { ...move, ...risen } : move);
 
-  /** It rams this many `times` in a row, each into the largest group there is by then, and the last one is the `finish`. Only then does it go home. */
+  /** It rams this many `times` in a row, each into the largest group there is by then, and the last one is the `finish`. Only then does it go home, or as soon as it comes down. */
   const rampage = (unit, { times, finish, ...move }) => {
-    for (let i = 0; i < times && unit.alive && !over() && standing(1 - unit.side).length && freeCells(1 - unit.side).length; i += 1) {
+    for (let i = 0; i < times && unit.alive && isAloft(unit) && !over() && standing(1 - unit.side).length && freeCells(1 - unit.side).length; i += 1) {
       const isLast = i === times - 1;
       attack(unit, isLast ? { ...move, ...finish } : move, true, { again: i > 0, stays: !isLast, nth: i });
     }

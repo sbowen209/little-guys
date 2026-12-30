@@ -64,6 +64,10 @@ And when they were online, the same day:
 
 > have the pounce be smart and avoid certain things. Like 1 health. Distractors.
 
+> great. do a really quick upgrade to garous tornado's and special damage. then put all these new changes live in the beta
+
+> remielle cannot do her special at below 100hp
+
 > Also, the fight Shiva's looking for trouble trigger should be either a medium or a hard fight. It can never be an easy fight.
 
 (Option 3 is Rampage. All of it is built, see `HEROES.md`.)

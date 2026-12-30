@@ -721,17 +721,18 @@ test('the Head Maid cleans herself and one ally next to her, once a turn', () =>
 });
 
 test('Rampage is three rams in a row, each into the largest group there is by then, and the last one stuns', () => {
-  const seen = { rampages: 0, rams: [0, 0, 0], stunned: 0, foot: 0 };
-  for (const { beats } of fightsWith('remielle', 200)) {
+  const seen = { rampages: 0, rams: [0, 0, 0], stunned: 0, full: 0 };
+  for (const { beats } of [...fightsWith('remielle', 160), ...fightsWith('remielle', 90, { hp: 190, against: 6 })]) {
     const { uid } = beats[0].units.find((u) => u.id === 'remielle');
     beats.forEach((beat, i) => {
+      if (unitIn(beat, uid).charge >= 100 && !unitIn(beat, uid).status.aloft) { assert.equal(unitIn(beat, uid).odds, 0); seen.full += 1; }
       if (beat.actor !== uid || beat.type !== 'impact' || !beat.special) return;
       const nth = beat.nth ?? 0;
       seen.rams[nth] += 1;
       if (!nth) seen.rampages += 1;
       const was = beats[i - 1];
       const now = unitIn(beat, uid);
-      if (!now.status.aloft) seen.foot += 1;
+      assert.ok(unitIn(was, uid).status.aloft && unitIn(was, uid).hp >= TUNING.GROUNDED, 'never below 100 health');
       const foes = was.units.filter((u) => u.side === 1 && u.alive && !u.away);
       const round = (cell) => foes.filter((foe) => !foe.decoy && areAdjacent(foe.cell, cell)).length;
       const free = CELLS.filter((cell) => !was.units.some((u) => u.side === 1 && (u.alive || u.fading) && u.away !== 'held' && u.cell === cell));
@@ -745,5 +746,5 @@ test('Rampage is three rams in a row, each into the largest group there is by th
       if (home >= 0 && unitIn(next, uid).alive) assert.equal(next.name === 'Back to her place', nth === 2 || !next.again, 'home after the last one, and not before');
     });
   }
-  assert.ok(seen.rampages > 90 && seen.rams[2] > 60 && seen.stunned > 60, JSON.stringify(seen));
+  assert.ok(seen.rampages > 90 && seen.rams[2] > 60 && seen.stunned > 60 && seen.full > 0, JSON.stringify(seen));
 });
