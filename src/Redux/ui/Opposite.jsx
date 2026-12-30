@@ -42,7 +42,7 @@ export function Opposite({ arena, run, step, isDone }) {
   if (phase === 'rest') return <><Stands arena={arena} src={thing('tent')} tall={TALL.tent} side={18} lift={92} /><Stands arena={arena} src={thing('campfire')} tall={TALL.campfire} side={-46} className="is-fire" /></>;
   // The friend's new chest, closed and open, and a good deal smaller than the old one (30 December 2026). A Mimic looks just like it.
   if (here.kind === 'treasure' && here.stage !== 'waits') return <Stands key="open" arena={arena} src={thing('chest_open')} tall={TALL.chest * OPENED} className="is-chest is-open is-springing" />;
-  if (here.kind === 'treasure' || (here.id === 'mimic' && here.stage === 'waits')) return <Stands key="closed" arena={arena} src={thing('chest')} tall={TALL.chest} className="is-chest" />;
+  if (here.kind === 'treasure' || (here.id === 'mimic' && here.stage === 'waits')) return <Stands key="closed" arena={arena} src={thing('chest')} tall={TALL.chest} className="is-chest is-shut" />;
   if (here.kind !== 'explore') return null;
   const { kind, art } = EXPLORES[here.id];
   if (kind === 'event') return <Stands arena={arena} src={thing('event')} tall={TALL.event} lift={34} className={`is-floating ${isDone ? 'is-gone' : ''}`} />;
@@ -56,12 +56,13 @@ export function Opposite({ arena, run, step, isDone }) {
   return null;
 }
 
-/** The question mark can be pressed, and has to be, before you know what it is (the friend). It lies over the picture. */
-export function Reveal({ arena, onReveal }) {
+/** The question mark can be pressed, and has to be, before you know what it is (the friend), and a chest before it opens (the owner). It lies over the picture. */
+export function Reveal({ arena, chest = false, onReveal }) {
   const { x, y, scale } = amidThem(arena);
   const small = arena.tall ? 0.72 : 1;
-  const size = 236 * scale * small;
-  return <button type="button" className="rx-reveal" aria-label="See what it is" autoFocus style={{ left: x, top: y + 52 - 34 * small - (TALL.event * small * scale) / 2, width: size, height: size }} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={onReveal} />;
+  const size = (chest ? 214 : 236) * scale * small;
+  const middle = chest ? y + 52 - (TALL.chest * small * scale) / 2 : y + 52 - 34 * small - (TALL.event * small * scale) / 2;
+  return <button type="button" className={`rx-reveal ${chest ? 'is-chest' : ''}`} aria-label={chest ? 'Open the chest' : 'See what it is'} autoFocus style={{ left: x, top: middle, width: size, height: size }} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={onReveal} />;
 }
 
 /** Who supports you, in the empty space across from your army, before you go. */

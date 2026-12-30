@@ -2,6 +2,31 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 30 December 2026, late at night: after playing the second guide
+
+> Fix
+> The ingrain animation and art looks weird and off position. fix and improve
+> improve the floating rocks of fthe champions substatinals. right now they too big and crude looking
+> bog bully should throw his toxic cluster bombs at the targets like projectiles
+> when u have multiple stacks of an item in the chest rewards combine those stacks into one
+> when shiva revives, she should clear her buffs too
+> keep the axe poacher height the same but up the width
+> renek can have at most up to 2 mines on the field (so nerf the special to be up to 2 gened)
+> improve the logic on the chest health orb. so the increased health and charge after they orbs hit the units. u also need to click the chest to open it
+> also fix the cards so 3 stacks don't spill over
+> in the beast tamer/poacher fight there needs to be an ace. strong pref to the tamer pet to be the ace
+
+**What came of it**
+- **Ingrain**: thorny roots that come out of the ground round the feet, behind and before whoever stands there. They were drawn beside it by mistake.
+- **An earth champion** has small broken stones that go round it, before and behind.
+- **Bog Bully** takes one cluster after the other into its hand and hurls it. **Mine:** when the target falls, those that are left are thrown after it and do nothing.
+- **One stack** of everything, on a card, over several cards and in what you are told, also when a support has it rolled twice. Up to four stacks fit on a card.
+- **Shiva** loses the buffs that can be taken off her. **Mine:** what raised her for good, like Sweet Tooth, stays, because its own text says that nothing takes it off. So do shields.
+- **The Poacher** is 1.22 times as wide (the number is mine).
+- **Renekton** never has more than two mines out. His special fills them up to two.
+- **A chest** has to be pressed, and so has a Mimic, or it would give itself away. An orb brings its health or charge when it lands.
+- **The Ace of the poachers** is the strongest tamed pet, 9 times in 10 (the number is mine). There was an Ace before too, but it was often a poacher.
+
 ## 30 December 2026, night: the friend's second guide
 
 > I just downloaded a bunch of images and a update doc from my friend. go through it and update the little guys adventure game. try to not make stuff up if you are unclear and instead ask for clarification. also becareful not to change of the the farm battle pets or any of the pets from the squad battler

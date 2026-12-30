@@ -430,7 +430,7 @@ export const PASSIVES = {
   /* ── The Little Guys (heroes.js) ────────────────────────────────── */
   not_done_yet: {
     name: 'Not Done Yet', lasts: true,
-    text: `The first time she is knocked down, she gets up at once with ${percent(COMEBACKS[0])} of her health. The second time she comes back transformed: in full health, with every stat ${percent(T.RISEN)} higher for the rest of the fight. The third time she is out. Both times she loses every debuff that can be cleared.`,
+    text: `The first time she is knocked down, she gets up at once with ${percent(COMEBACKS[0])} of her health. The second time she comes back transformed: in full health, with every stat ${percent(T.RISEN)} higher for the rest of the fight. The third time she is out. Both times she loses every debuff that can be cleared, and every buff that can be taken off her.`,
     legendary: true,
     tally: { icon: 'comeback', hex: '#e11d2e', label: 'Comebacks left', most: COMEBACKS.length, count: comebacksOf, say: (n) => (n === 1 ? 'Gets up once more, transformed' : `Gets up ${n} more times`) },
     onFalling: ({ self }) => {
@@ -442,6 +442,7 @@ export const PASSIVES = {
       const last = !comebacksOf(self);
       battle.effect(self, last ? 'Transformed' : 'Not Done Yet', () => {
         battle.washAll(self);
+        battle.strip(self);
         if (last) battle.raise(self, T.RISEN, 'risen');
         else battle.mark(self, 'got_up');
         battle.revive(self, COMEBACKS[self.memo.falls - 1]);
@@ -499,7 +500,7 @@ export const PASSIVES = {
   /* Renekton's */
   minefield: {
     name: 'Minefield',
-    text: `Starts the fight by laying ${MINES} sea mines in free enemy cells. One goes off for massive damage when an enemy is moved into it, or when the tide carries it into one, and everyone next to that takes ${percent(T.SEA_SPLASH)} of it.`,
+    text: `Starts the fight by laying ${MINES} sea mines in free enemy cells. There are never more than ${T.MOST_MINES} of his. One goes off for massive damage when an enemy is moved into it, or when the tide carries it into one, and everyone next to that takes ${percent(T.SEA_SPLASH)} of it.`,
     legendary: true,
     onFightStart: ({ self, battle }) => battle.sow(self, MINES, 'Minefield'),
   },

@@ -81,6 +81,8 @@ function swampTeam(level, grade, roll) {
   return { name: titled(ids), foes };
 }
 
+/** So often it is the pet, when there is one. The number is ours. */
+const PET_ACE = { times: 9, of: 10 };
 /** Rows, as pairs of front and middle: a tamer and his pet are in one of them. */
 const PAIRS = [[8, 5], [7, 4], [9, 6]];
 export function outlandTeam(level, grade, roll) {
@@ -99,9 +101,11 @@ export function outlandTeam(level, grade, roll) {
   }
   const taken = () => placed.map(({ cell }) => cell);
   for (const one of placed) one.cell ??= likes(one.id).find((cell) => !taken().includes(cell));
-  /** The Ace is whoever stands highest on the tier list. All three poachers are C-, which is 4.2 there. */
-  const power = ({ id }) => PET_STATS[id]?.power ?? 4.2;
-  const best = placed.reduce((top, one) => (power(one) > power(top) ? one : top));
+  // There is always an Ace, and nearly always it is a pet somebody has tamed, the strongest one there is (the owner, 30 December 2026).
+  const pets = placed.filter(({ id }) => PET_STATS[id]);
+  const others = placed.filter((one) => !pets.includes(one));
+  const isPet = pets.length > 0 && roll(PET_ACE.of) <= PET_ACE.times;
+  const best = isPet ? pets.reduce((top, one) => (PET_STATS[one.id].power > PET_STATS[top.id].power ? one : top)) : pickFrom(others, roll);
   return { name: 'Poachers', foes: placed.map((one) => (one === best ? aceOn : foeOn)(level, one.id, one.cell)) };
 }
 

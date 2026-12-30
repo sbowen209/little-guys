@@ -32,7 +32,7 @@ export default function Cards({ run, arena, onCard, onCoin, onLeave }) {
           const taken = here.taken.find((one) => one.at === at);
           return (
             <button key={at} type="button" className={`rx-card ${taken ? 'is-turned' : ''} ${isOver && !taken ? 'is-burnt' : ''}`} style={{ '--i': at, '--to': at - 1 }} disabled={Boolean(taken) || isOver} aria-label={taken ? 'Your treasure' : `Card ${at + 1}, face down`} onClick={() => onCard(at)}>
-              <span><img src={thing('card')} alt="" draggable="false" /><b>{taken && (taken.loot.length ? <Found loot={taken.loot} after={null} /> : <em>Nothing</em>)}</b></span>
+              <span><img src={thing('card')} alt="" draggable="false" /><b className={taken ? `has-${Math.min(4, taken.loot.length)}` : ''}>{taken && (taken.loot.length ? <Found loot={taken.loot} after={null} /> : <em>Nothing</em>)}</b></span>
             </button>
           );
         })}

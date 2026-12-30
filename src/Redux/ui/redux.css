@@ -91,13 +91,16 @@
 .rx-cards > p { margin: 0; min-height: 1.3em; font-weight: 700; font-size: 26px; color: #fff3d8; text-shadow: 0 0 6px #000, 0 1px 3px #000; } .rx-cards > nav { min-height: 70px; } .rx-cards > div { display: flex; gap: min(34px, 3cqw); }
 /* Anything see-through would press it flat, and then its back shows through. */
 .rx-root .rx-card:disabled { opacity: 1; cursor: default; }
-.rx-card { position: relative; width: min(236px, 29cqw, 38cqh); aspect-ratio: 544 / 760; padding: 0; border: 0; background: none; transform-style: preserve-3d; animation: rxDealt 0.75s calc(var(--i) * 0.13s) both cubic-bezier(0.2, 0.75, 0.3, 1); }
+.rx-card { --wide: min(236px, 29cqw, 38cqh); position: relative; width: var(--wide); aspect-ratio: 544 / 760; padding: 0; border: 0; background: none; transform-style: preserve-3d; animation: rxDealt 0.75s calc(var(--i) * 0.13s) both cubic-bezier(0.2, 0.75, 0.3, 1); }
 @keyframes rxDealt { from { transform: translate(calc(var(--from) - var(--to) * 250px), var(--low)) rotate(calc(160deg + var(--to) * 40deg)) scale(0.12); } }
 .rx-card > span { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1); } .rx-card.is-turned > span { transform: rotateY(180deg); }
 .rx-card img:not(.ad-loot img), .rx-card > span > b { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 12px; }
 .rx-card > span > img { width: 100%; height: 100%; filter: drop-shadow(0 12px 14px rgb(0 0 0 / 0.65)); }
-.rx-card > span > b { transform: rotateY(180deg); display: grid; place-items: center; padding: 10px; border: 9px solid #8d7135; background: radial-gradient(ellipse at 50% 40%, #35491f, #141b0c 75%); box-shadow: 0 12px 22px rgb(0 0 0 / 0.65), 0 0 34px rgb(255 206 100 / 0.45); --thing: 104px; } .rx-card em { font: 34px/1 "Modern Antiqua", serif; color: #cbb996; }
-.rx-card .ad-loot { flex-direction: column; } .rx-card .ad-loot.has-words > li { font-size: 21px; color: #fff3d8; }
+.rx-card > span > b { transform: rotateY(180deg); display: grid; place-items: center; padding: calc(var(--wide) * 0.035); border: calc(var(--wide) * 0.036) solid #8d7135; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #35491f, #141b0c 75%); box-shadow: 0 12px 22px rgb(0 0 0 / 0.65), 0 0 34px rgb(255 206 100 / 0.45); --thing: calc(var(--wide) * 0.46); --word: calc(var(--wide) * 0.092); }
+/* What is on a card goes by how wide it is and how much there is on it, so that nothing runs over its edge. */
+.rx-card > span > b.has-2 { --thing: calc(var(--wide) * 0.33); } .rx-card > span > b.has-3 { --thing: calc(var(--wide) * 0.215); --word: calc(var(--wide) * 0.082); } .rx-card > span > b.has-4 { --thing: calc(var(--wide) * 0.26); --word: calc(var(--wide) * 0.074); } .rx-card em { font: 34px/1 "Modern Antiqua", serif; color: #cbb996; }
+.rx-root .rx-card .ad-loot { flex-flow: column nowrap; gap: calc(var(--wide) * 0.035); width: 100%; } .rx-root .rx-card .ad-loot.has-words > li { min-width: 0; font-size: max(10.5px, var(--word)); line-height: 1.08; gap: calc(var(--wide) * 0.012); color: #fff3d8; text-wrap: balance; }
+.rx-root .rx-card .has-4 .ad-loot { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
 @media (hover: hover) { .rx-card:not(:disabled):hover > span { transform: translateY(-14px); filter: brightness(1.12); } }
 /* Those you leave burn away, from below. */
 .rx-card.is-burnt > span { animation: rxBurns 1.15s both ease-in; } @keyframes rxBurns { 0% { mask: linear-gradient(#000 100%, transparent 130%); filter: none; } 30% { filter: sepia(1) saturate(5) hue-rotate(-22deg) brightness(1.5); } 100% { mask: linear-gradient(#000 -40%, transparent -5%); filter: sepia(1) saturate(7) hue-rotate(-30deg) brightness(0.5); transform: translateY(-22px) scale(0.95); } }
@@ -168,7 +171,7 @@
   .rx-path { padding: 5px 8px 4px; } .rx-path > li > span { min-width: 25px; height: 25px; font-size: 14px; box-shadow: 0 0 0 2px #a97c45, 0 2px 5px rgb(0 0 0 / 0.75); } .rx-path > :is(.is-start, .is-temple, .is-rest) > span { height: 21px; padding: 0 5px; font-size: 12px; }
   .rx-head > p { font-size: 15px; } .rx-tools { top: 44px; right: 8px; } .rx-dock { min-height: 58px; padding: 0 10px 8px; gap: 8px; } .rx-root .rx-dock__go .is-main { min-width: 130px; min-height: 58px; } .rx-dock__middle p { font-size: 15px; }
   .rx-own__face { width: 48px; height: 48px; } .rx-own__things > button { width: 44px; height: 44px; } .rx-own__things > button > :is(img, svg) { width: 34px; height: 34px; } .rx-own__loot .ad-loot { --thing: 22px; }
-  .rx-talk p, .rx-support p { font-size: 17px; } .rx-root .rx-talk p.is-large { font-size: 20px; } .rx-root .rx-talk { top: 38px; gap: 5px; padding: 8px 14px 10px; } .rx-card > span > b { --thing: 62px; border-width: 6px; } .rx-card .ad-loot.has-words > li { font-size: 15px; } .rx-cards > p { font-size: 20px; } .rx-said { bottom: 88px; font-size: 16px; }
+  .rx-talk p, .rx-support p { font-size: 17px; } .rx-root .rx-talk p.is-large { font-size: 20px; } .rx-root .rx-talk { top: 38px; gap: 5px; padding: 8px 14px 10px; } .rx-cards > p { font-size: 20px; } .rx-said { bottom: 88px; font-size: 16px; }
   .rx-armies > main { grid-template: "grids" auto "bench" auto / minmax(0, 1fr); } .rx-page > header > p { font-size: 16px; } .rx-root .rx-page > footer .is-main { min-width: 150px; min-height: 58px; }
   .rx-rows > li { grid-template-columns: 48px minmax(0, 1fr); } .rx-rows .ad-loot { grid-column: 1 / -1; }
 }
@@ -218,14 +221,21 @@
 @media (max-width: 600px) { .rx-own__things { max-width: calc(100vw - 214px); overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; } .rx-own__things > * { flex: none; } }
 .rx-got.rx-flag { width: 74px; height: 74px; border-radius: 14px; font-size: 46px; margin-inline: auto; border: 3px solid #1d1208; }
 
-/* Orbs out of a chest: up first, and then to whoever they are for. */
-.rx-orbs { pointer-events: none; z-index: 55; } .rx-orbs i { position: absolute; width: 26px; height: 26px; margin: -13px; border-radius: 50%; opacity: 0; animation: rxOrb 0.95s cubic-bezier(0.45, 0, 0.6, 1) both; }
-.rx-orbs .is-red { background: radial-gradient(circle at 35% 30%, #fff, #ff5a4d 42%, #a30f12); box-shadow: 0 0 16px #ff5a4d; } .rx-orbs .is-blue { background: radial-gradient(circle at 35% 30%, #fff, #4db4ff 42%, #0f4fa8); box-shadow: 0 0 16px #4db4ff; }
-@keyframes rxOrb { 0% { opacity: 0; transform: scale(0.3); } 12% { opacity: 1; } 42% { opacity: 1; transform: translate(var(--sx), var(--sy)); } 92% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.5); } } .rx-orbs .is-lost { filter: saturate(0.4); }
+/* Orbs out of a chest: up first, and then to whoever they are for. There it lights up, and what it brought rises. */
+.rx-orbs { pointer-events: none; z-index: 55; } .rx-orbs i { position: absolute; width: 26px; height: 26px; margin: -13px; border-radius: 50%; opacity: 0; animation: rxOrb var(--way) var(--late) cubic-bezier(0.45, 0, 0.6, 1) both; }
+.rx-orbs .is-red { --orb: #ff5a4d; --deep: #a30f12; --light: #ffd9d2; } .rx-orbs .is-blue { --orb: #4db4ff; --deep: #0f4fa8; --light: #d6efff; } .rx-orbs i { background: radial-gradient(circle at 35% 30%, #fff, var(--orb) 42%, var(--deep)); box-shadow: 0 0 16px var(--orb); }
+@keyframes rxOrb { 0% { opacity: 0; transform: scale(0.3); } 12% { opacity: 1; } 42% { opacity: 1; transform: translate(var(--sx), var(--sy)); } 96% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.6); } }
+@keyframes rxLost { 0% { opacity: 0; transform: scale(0.3); } 12% { opacity: 1; } 42% { opacity: 1; transform: translate(var(--sx), var(--sy)); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.4); } } .rx-orbs .is-lost i { animation-name: rxLost; }
+.rx-orbs u { position: absolute; width: 70px; height: 70px; margin: -35px; border-radius: 50%; border: 5px solid var(--orb); background: radial-gradient(closest-side, var(--light), transparent 75%); opacity: 0; animation: rxLands 0.42s calc(var(--late) + var(--way) - 30ms) ease-out both; } @keyframes rxLands { 0% { opacity: 0.95; transform: scale(0.2); } 100% { opacity: 0; transform: scale(1.15); } }
+.rx-orbs b { position: absolute; translate: -50% -50%; font: 800 25px/1 "Alegreya Sans", sans-serif; color: var(--light); text-shadow: 0 0 4px var(--deep), 0 0 3px #000, 0 2px 3px #000; opacity: 0; animation: rxRises 0.75s calc(var(--late) + var(--way)) ease-out both; } @keyframes rxRises { 0% { opacity: 0; transform: translateY(8px) scale(0.7); } 18%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px); } }
+/* The bars follow each orb at once. */
+.rx-army .sq-hp__fill, .rx-army .sq-charge > span { transition-delay: 0s; }
+/* A shut chest says that it can be opened. */
+.rx-stands.is-shut { transform-origin: 50% 100%; animation: rxAppear 0.4s both, rxNudge 2.4s 0.9s ease-in-out infinite; } @keyframes rxNudge { 0%, 62%, 100% { transform: none; } 68% { transform: rotate(-2.4deg) scale(1.02, 0.99); } 74% { transform: rotate(2.4deg) translateY(-5px); } 80% { transform: rotate(-1.5deg); } 86% { transform: rotate(1deg); } } .rx-reveal.is-chest { border-radius: 26px; }
 
 .rx-pond { position: fixed; inset: 0; background: #0a140c center / cover; } .rx-pond::before { content: ''; position: absolute; inset: 0; background: rgb(6 16 10 / 0.45); }
 .rx-pond > header { position: absolute; left: 14px; top: 12px; z-index: 96; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 8px; pointer-events: none; } .rx-pond > header > * { pointer-events: auto; } .rx-pond > header p { margin: 0; padding: 4px 14px; border-radius: 999px; background: rgb(12 22 12 / 0.75); }
 .rx-pond > .rx-talk { inset: auto; left: 50%; top: 50%; right: auto; bottom: auto; translate: -50% -50%; margin: 0; } .rx-lobby main { scrollbar-color: #8a6a35 transparent; }
 .rx-free { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; width: 100%; } .rx-free h3 { margin: 12px 0 6px; font-size: 1.1em; } .rx-free nav { margin-top: 14px; display: flex; justify-content: center; }
 .rx-picks { display: flex; flex-wrap: wrap; gap: 8px; } .rx-pick { width: 104px; padding: 8px 6px; display: grid; justify-items: center; gap: 4px; border-radius: 12px; border: 2px solid #6b4d24; background: rgb(20 12 4 / 0.45); color: inherit; font: inherit; font-size: 0.86em; line-height: 1.15; cursor: pointer; } .rx-pick img { height: 52px; max-width: 88px; object-fit: contain; } .rx-pick b { font-weight: 600; } .rx-pick[aria-pressed='true'] { border-color: #ffd873; background: rgb(255 216 115 / 0.2); box-shadow: 0 0 12px rgb(255 216 115 / 0.35); } .rx-pick:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .rx-emblems b, .rx-stands.is-springing { animation: none; } .rx-orbs { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rx-emblems b, .rx-stands.is-springing, .rx-stands.is-shut { animation: none; } .rx-orbs { display: none; } }

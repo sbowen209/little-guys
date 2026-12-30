@@ -11,7 +11,7 @@ import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { FISH } from '../../Adventure/data/fish.js';
 import { CREATURES, GOONS } from '../data/creatures.js';
 import { EXPLORES, PITY, TREASURES, poolFor, tierOf } from '../data/finds.js';
-import { CATCHES, CHAMPIONS, RANKS, isBulky, teamFor } from '../data/teams.js';
+import { CATCHES, CHAMPIONS, RANKS, isBulky, outlandTeam, teamFor } from '../data/teams.js';
 import { emblemsOf } from '../data/things.js';
 import { fullOf, healthOf } from '../rules/army.js';
 import { newBook, record, sendOff, beginCycle, confirmArmies } from '../rules/book.js';
@@ -61,6 +61,19 @@ test('poachers keep to themselves, with a pet of tier B or below for every tamer
   assert.deepEqual([...caught].sort(), CATCHES.toSorted());
   for (const id of CATCHES) assert.ok(PET_STATS[id].power < 7);
   for (const id of ['cockatrice', 'cerberus', 'royal_grouse']) assert.ok(!CATCHES.includes(id), id);
+});
+
+test('the poachers always have an Ace, and nearly always it is the strongest pet one of them has tamed', () => {
+  let [pets, humans, alone] = [0, 0, 0];
+  for (const level of [1, 2, 3]) for (const grade of ['easy', 'medium', 'hard']) for (let seed = 1; seed < 400; seed += 1) {
+    const { foes } = outlandTeam(level, grade, dice(seed * 11 + level).roll);
+    const [ace, ...more] = foes.filter((foe) => foe.ace);
+    assert.ok(ace && !more.length);
+    assert.equal(ace.level, level + 1);
+    const tamed = foes.filter(({ id }) => ENEMIES[id]);
+    if (!tamed.length) alone += 1; else if (ENEMIES[ace.id]) { pets += 1; assert.equal(PET_STATS[ace.id].power, Math.max(...tamed.map(({ id }) => PET_STATS[id].power))); } else humans += 1;
+  }
+  assert.ok(Math.abs(pets / (pets + humans) - 0.9) < 0.03 && alone > 100, `${pets} pets, ${humans} humans, ${alone} without a pet`);
 });
 
 test('an Entropy Elemental comes with small ones only, never in an easy fight and not before level 3', () => {
@@ -401,6 +414,36 @@ test('a card has two treasures, or nothing if the first is nothing, and orbs onl
     }
   }
   assert.ok(double > 1000 && empty > 40, `${double} double, ${empty} empty`);
+});
+
+test('there is one stack of everything, also when a support has it rolled twice, and from several cards at once', () => {
+  let merged = 0;
+  for (let seed = 1; seed < 300; seed += 1) {
+    const { roll } = dice(seed);
+    let run = act({ ...runWith({ support: 'akiza', items: { lucky_coin: 1 }, marks: {} }), fate: { 1: 'treasure' }, phase: 'start' }, 'embark', {}, roll).run;
+    const cards = run.here.cards;
+    run = act(meet(run, roll), 'use', { thing: 'lucky_coin' }, roll).run;
+    for (const at_ of [0, 1, 2]) run = act(run, 'card', { at: at_ }, roll).run;
+    const { taken, result } = run.here;
+    for (const { loot } of [...taken, result]) assert.equal(new Set(loot.map(({ item }) => item)).size, loot.length);
+    for (const { item, n } of result.loot) if (item !== 'exp') assert.equal(run.haul[item], n);
+    for (const { at: at_, loot } of taken) { assert.ok(loot.length <= 4); if (loot.length < cards[at_].length) merged += 1; }
+  }
+  assert.ok(merged > 40, `${merged}`);
+});
+
+test('a Bog Bully throws its clusters one after the other, and each does its harm', () => {
+  let throws = 0;
+  for (const { beats } of fights([foe('bog_bully', 5, 3, { carry: { charge: 100 } }), foe('viralmander', 9)], 60)) {
+    const at_ = beats.findIndex((beat) => beat.move?.flings && beat.type === 'windup');
+    if (at_ < 0) continue;
+    const there = beats[at_].units.filter(({ id, alive }) => id === 'toxic_cluster' && alive).length;
+    const flung = beats.slice(at_).filter((beat) => beat.flung && beat.round === beats[at_].round);
+    assert.ok(there > 0 && flung.length > 0);
+    assert.equal(flung.flatMap(({ from }) => from).length, there, 'all of them');
+    for (const beat of flung) { throws += 1; const [hit] = beat.hits.filter(({ uid }) => uid === beat.target); assert.ok(hit.damage || hit.blocked || hit.statuses.length); assert.ok(!beat.units.some(({ id, alive, cell }) => id === 'toxic_cluster' && alive && beat.from.includes(cell))); }
+  }
+  assert.ok(throws > 100, `${throws}`);
 });
 
 test('a Red Herring stands in a free square and distracts them', () => {

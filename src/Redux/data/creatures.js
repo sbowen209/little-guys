@@ -332,7 +332,7 @@ Object.assign(CREATURES, {
     types: [SHADOW, EARTH], stats: numbers(270, 66, 64, 74, 26), hearts: 62, reach: 'ranged', size: 0.66, look: { vfx: 'entropyray', tint: '#8fe32a' }, passives: ['elemental_enhancement', 'entropy_infusion'],
     special: { name: 'Entropy Resonance', attack: 'hybrid', shape: 'single', beams: 2, power: 44, hastens: 'entropy_elemental', vfx: 'entropybeam' },
   }),
-  poacher_bruiser: make('poacher_bruiser', 'Poacher', ATTACKER, { human: true }, {
+  poacher_bruiser: make('poacher_bruiser', 'Poacher', ATTACKER, { human: true, wide: 1.22 }, {
     about: 'Big, dumb, and here to make a bit of Delc. He gets angry when he is hit, and has one more swing in him when he goes down.',
     from: 'Outlands', faces: 'right', stats: numbers(622, 186, 74, 70, 24), reach: 'melee', kind: 'physical', size: 1.2, look: { vfx: 'cleaver', tint: '#d6a35a' }, passives: ['anger', 'juggernaut'],
     special: { name: 'Whirlwind', attack: 'melee', shape: 'splash', gap: 'widest', power: 50, vfx: 'axewhirl' },

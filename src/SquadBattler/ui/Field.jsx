@@ -63,7 +63,7 @@ const Light = memo(function Light({ arena, side, cell, kind, colour }) {
 });
 
 export function Floor({ arena, beat, byUid, home }) {
-  const down = beat.units.filter((u) => !u.alive).map((u) => `${u.side}${u.cell}`).sort().join(' ');
+  const down = beat.units.filter((u) => !u.alive && !u.swept).map((u) => `${u.side}${u.cell}`).sort().join(' ');
   const colour = helps(beat) ? HELP : SIDE[beat.actor ? sideOf(beat.actor) : 1];
   const target = beat.target ? byUid.get(beat.target).cell : null;
   const actor = beat.actor && byUid.get(beat.actor);

@@ -107,7 +107,7 @@ export const moveEffects = (move, might = 1) => {
   if (move.slurps) out.push(`First breathes in every ${STATUSES[move.slurps.kind].label} puddle on the enemy grid: ${move.slurps.power} more power for each, and 1 ${STATUSES[move.slurps.kind].label} for everyone it hits`);
   if (move.beams) out.push(`${move.beams} beams, one after the other, each on a random cell of the enemy grid, and it can be the same one again`);
   if (move.hastens) out.push('Then an Entropy Elemental on its side takes a turn at once, on top of its own');
-  if (move.flings) out.push('Puts a Toxic Cluster in every free cell next to it, and then throws all of them on its side at one random enemy, who takes the damage and the Toxic of each', 'With none to throw it loses its turn');
+  if (move.flings) out.push('Puts a Toxic Cluster in every free cell next to it, and then throws all of them on its side at one random enemy, one after the other. Each does its damage and adds its Toxic', 'With none to throw it loses its turn');
   if (move.commands) out.push(`A random beast on its side attacks ${move.commands} times at once. It gains charge for it, but does not use its special. Without a beast it only attacks`);
   if (move.incubates) out.push(`Moves into somebody on its side who has no Viralphage yet and is no elemental. That one gets ${percent(TUNING.PHAGE_HEALTH)} more health and ${percent(TUNING.PHAGE_MENDS)} of what it misses back, does ${percent(TUNING.PHAGE_DAMAGE)} more damage, and takes a turn at once`, `With nobody to move into it loses ${percent(TUNING.PHAGE_STARVES)} of the health it has left`);
   if (move.hides) out.push('Fills its side with chests of 1 health, and is one of them. Whoever hits the right one does no damage, but all the others are gone', 'If it strikes first, it does triple damage');
@@ -146,7 +146,7 @@ export const moveEffects = (move, might = 1) => {
   }
   if (move.tide) {
     out.push('The wave runs up, down, forwards or back over the enemy grid, whichever way sets off the most sea mines, with everyone they splash counted in', 'It takes every mine along that way, until the mine runs into an enemy and goes off, or gets to the edge');
-    out.push(`Then it leaves ${TUNING.TIDE_MINES} more sea mines in free enemy cells, if there is room`);
+    out.push(`Then it lays new sea mines in free enemy cells, until there are ${TUNING.MOST_MINES} again`);
   }
   if (move.scatters) out.push('Pulls every enemy in, and spits each one out in another cell than before, at random');
   if (move.risen) out.push(`Once ${STATUSES.risen.label}, ${move.risen.says ?? `it hits ${SHAPES[move.risen.shape].text}`}`);

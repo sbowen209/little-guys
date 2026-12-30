@@ -25,10 +25,11 @@ import End from './End.jsx';
 import Path from './Path.jsx';
 import Water from './Water.jsx';
 import { Opposite, Reveal, SupportCard, Talk } from './Opposite.jsx';
-import Orbs, { ORBS_FLY } from './Orbs.jsx';
+import Orbs from './Orbs.jsx';
+import { useOrbs } from './useOrbs.js';
 import { shownFoe, shownHerring, shownMember, swampArena } from './looks.js';
 import { roll } from './useRedux.js';
-import { headOf, isMystery, nameOf, usedWords } from './words.js';
+import { headOf, isChest, isMystery, nameOf, usedWords } from './words.js';
 
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How long each step takes, in milliseconds. In rx.css as well. */
@@ -86,8 +87,8 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
     }, isStill() ? 250 : TIMES[step]);
     return () => clearTimeout(timer);
   }, [step, phase, go]);
-  // Once everybody stands there, what waits begins by itself. A question mark has to be pressed (the friend).
-  const isHidden = isIn && phase === 'zone' && here.stage === 'waits' && isMystery(here);
+  // Once everybody stands there, what waits begins by itself. A question mark has to be pressed (the friend), and so has a chest (the owner).
+  const isHidden = isIn && phase === 'zone' && here.stage === 'waits' && (isMystery(here) || isChest(here));
   const waits = isIn && phase === 'zone' && here.stage === 'waits' && !isHidden;
   useEffect(() => {
     if (!waits) return undefined;
@@ -103,12 +104,7 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
   }, [goesOn, leave]);
   // First the orbs out of a chest, and then the cards.
   const hasOrbs = isIn && here?.kind === 'treasure' && here.stage === 'asks' && Boolean(here.orbs) && !here.taken.length;
-  const [orbsGone, setOrbsGone] = useState(false);
-  useEffect(() => {
-    if (!hasOrbs) return undefined;
-    const timer = setTimeout(() => setOrbsGone(true), isStill() ? 250 : ORBS_FLY);
-    return () => clearTimeout(timer);
-  }, [hasOrbs]);
+  const { orbs, isOver: orbsGone, before } = useOrbs(here?.orbs, hasOrbs);
   const flies = hasOrbs && !orbsGone;
   useEffect(() => {
     if (!said) return undefined;
@@ -116,14 +112,16 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
     return () => clearTimeout(timer);
   }, [said]);
 
-  const mine = useMemo(() => living(run).map((one) => shownMember(one, here?.stage === 'setup' ? here.gifts[one.id] : undefined)), [run, here]);
+  const army = useMemo(() => living(run).map((one) => shownMember(one, here?.stage === 'setup' ? here.gifts[one.id] : undefined)), [run, here]);
+  // In the moment the chest opens, before anything is drawn, all orbs are still in it.
+  const mine = flies ? army.map(before) : army;
   const foes = useMemo(() => (here?.foes ?? []).map((foe) => shownFoe(foe, here.against?.[foe.cell])), [here]);
   const herrings = useMemo(() => (here?.stage === 'setup' ? here.herrings ?? [] : []).map(shownHerring), [here]);
   const isPlants = here?.kind === 'explore' && EXPLORES[here.id].kind === 'volley';
   /** A Mimic is a chest until it opens. */
-  const isChest = here?.id === 'mimic' && here.stage === 'waits';
+  const isDisguised = here?.id === 'mimic' && here.stage === 'waits';
   /** Whoever was beaten is gone, and so is what the plants guarded. */
-  const others = !here || isChest || (isDone && (here.result?.won || here.result?.left)) || step === 'leave' ? [] : foes;
+  const others = !here || isDisguised || (isDone && (here.result?.won || here.result?.left)) || step === 'leave' ? [] : foes;
   const wet = here?.puddles?.length && !isDone ? here.puddles : null;
 
   /** Once it is clear that a fight has to come next, the way shows it. */
@@ -213,10 +211,10 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
           {isSetup && (held || picked) && <Lit arena={arena} side={0} cells={held?.over ? [held.over] : CELLS.filter((cell) => !wet?.some((one) => one.cell === cell))} tone={held?.over && wet?.some((one) => one.cell === held.over) ? 'no' : 'go'} />}
           {askFor && <Lit arena={arena} side={askFor === 'foe' ? 1 : 0} cells={(askFor === 'foe' ? others : canPick).map(({ cell }) => cell)} tone={askFor === 'foe' ? 'aim' : 'go'} />}
           <Opposite arena={arena} run={run} step={step} isDone={isDone} />
-          {isHidden && <Reveal arena={arena} onReveal={() => doIt('meet', { seed: roll(SEED) })} />}
+          {isHidden && <Reveal arena={arena} chest={isChest(here)} onReveal={() => doIt('meet', { seed: roll(SEED) })} />}
           {others.length > 0 && <div className="rx-foes"><Army arena={arena} units={others} bare={isPlants} /></div>}
           <div className={`rx-army is-${step}`}><Army arena={arena} units={herrings.length ? [...mine, ...herrings] : mine} held={held} /></div>
-          {flies && <Orbs arena={arena} orbs={here.orbs} mine={mine} />}
+          {flies && <Orbs arena={arena} orbs={orbs} mine={army} />}
         </div>
       )}
 

@@ -11,6 +11,8 @@ export const nameOf = (id) => unitDef(id).name;
 export const pct = (share) => `${Math.round(share * 100)}%`;
 /** Whether a large question mark stands there, that has to be pressed before you know what it is (the friend, 30 December 2026). */
 export const isMystery = ({ kind, id, detour }) => kind === 'explore' && !detour && (EXPLORES[id].kind === 'event' || EXPLORES[id].art === 'event');
+/** Whether a chest stands there. A Mimic is one too, until it opens its mouth. */
+export const isChest = ({ kind, id, stage }) => kind === 'treasure' || (id === 'mimic' && stage === 'waits');
 const article = (name) => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
 
 /** The heading of a zone, and one line under it. */
@@ -18,8 +20,7 @@ export function headOf(here) {
   const { kind, id, name, ground, stage, trouble, champion, detour } = here;
   if (isMystery(here) && stage === 'waits') return { title: 'Something is here', line: 'Press it to see what it is.' };
   if (detour) return { title: EXPLORES[id].name, line: `The detour goes on. ${EXPLORES[id].says}` };
-  // It looks like any other chest until it opens its mouth.
-  if (id === 'mimic' && stage === 'waits') return { title: 'Treasure', line: '' };
+  if (isChest(here) && stage === 'waits') return { title: 'Treasure', line: 'Press the chest to open it.' };
   if (kind === 'combat') return { title: name, line: `${champion ? `The Ace is a champion of ${CHAMPIONS[champion].name}. ` : ''}${trouble ? 'She was looking for trouble, and here it is. ' : ''}Fight in the ${GROUNDS[ground].name}. ${GROUNDS[ground].says}` };
   if (kind === 'treasure') return { title: 'Treasure', line: '' };
   if (kind === 'rest') return { title: 'Rest', line: stage === 'beta' ? '' : 'A campfire, and a moment of peace.' };
@@ -65,7 +66,7 @@ export function linesOf(run) {
     ...(detour ? [result.isOut ? 'And there is the path again.' : 'There is no way back to the path yet.'] : []),
     ...(own?.() ?? []),
     ...(result.thing ? [`${THINGS[result.thing].name}: ${THINGS[result.thing].says}`] : []),
-    ...((result.loot ?? []).filter(({ rolls }) => rolls).map(({ item, rolls }) => `${ITEMS[item].many}: ${rolls.join(' and ')}, and ${SUPPORTS[support].name} keeps the higher.`)),
+    ...((result.loot ?? []).filter(({ rolled }) => rolled).map(({ item, rolled }) => `${ITEMS[item].many}: ${rolled.map((rolls) => rolls.join(' and ')).join(', and then ')}. ${SUPPORTS[support].name} keeps the higher${rolled.length > 1 ? ' each time' : ''}.`)),
   ];
 }
 

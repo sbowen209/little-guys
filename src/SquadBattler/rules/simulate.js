@@ -75,7 +75,7 @@
  *   phage     on a slot: the id of a Viralphage that is inside that unit as the fight starts. `host` on the card of a Viralphage says what that one gets.
  *             The phage is `away` in its host, has no cell and counts as standing. When the host falls it comes out, in the same cell
  * What its creatures can do (src/Redux/data/creatures.js), on a special: `slurps` puddles for power, `beams` on random cells, `flings` whatever it has
- * lying around, `commands` a beast, `incubates` in somebody, `hides` among decoys, `volleys` a basic attack at several, and `hastens` an ally to a turn.
+ * lying around (which is `swept` off the field, and was not knocked out), `commands` a beast, `incubates` in somebody, `hides` among decoys, `volleys` a basic attack at several, and `hastens` an ally to a turn.
  * Someone can be dragged under (`drags` on a special). The two are `away` until the end of the next round, and what hurts or heals
  * them every round still does. If the ones who drag are all that is left of a side, they are gone, and whoever they took with them.
  *
@@ -279,7 +279,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     const odds = oddsOf(u);
     return {
       uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, ...(swamp && { swamp }), ...(u.decoy && { decoy: true }), ...(u.minion && { minion: true }),
-      ...(u.phage && { phage: u.phage.id }), ...(u.champion && { champion: u.champion.type }), ...(u.away ? { away: u.away.held ? 'held' : u.away.host ? 'host' : u.away.mire ? 'mire' : true } : u.entering && { entering: true }), ...(u.out && { out: u.out }), ...(u.away?.held && { held: { by: u.away.by.uid, side: u.away.by.side, cell: u.away.by.cell, out: u.away.by.out ?? 0, hand: u.away.hand } }), ...(u.fading && { fading: true }), ...(u.egg && { egg: true }),
+      ...(u.phage && { phage: u.phage.id }), ...(u.swept && { swept: true }), ...(u.champion && { champion: u.champion.type }), ...(u.away ? { away: u.away.held ? 'held' : u.away.host ? 'host' : u.away.mire ? 'mire' : true } : u.entering && { entering: true }), ...(u.out && { out: u.out }), ...(u.away?.held && { held: { by: u.away.by.uid, side: u.away.by.side, cell: u.away.by.cell, out: u.away.by.out ?? 0, hand: u.away.hand } }), ...(u.fading && { fading: true }), ...(u.egg && { egg: true }),
       // What raises its full health leaves this, which says its level.
       ...(u.firstHp && { firstHp: u.firstHp }),
       hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge,
@@ -750,7 +750,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     wasDry: (side) => dry[side],
     round: () => round,
     /** Takes everything of this kind off a side, as if it had fallen apart. */
-    vanish: (side, id) => { for (const one of teams[side]) if (one.alive && one.id === id) { Object.assign(one, { alive: false, hp: 0, status: {} }); one.stats.fellIn = round; note(one, { ko: true }); } },
+    vanish: (side, id) => { for (const one of teams[side]) if (one.alive && one.id === id) { Object.assign(one, { alive: false, hp: 0, status: {}, swept: true }); one.stats.fellIn = round; note(one, { ko: true }); } },
     /** Lays this many sea mines in free cells of the other grid. */
     sow: (unit, count, name) => sow(unit, count, name),
     /** Heals whoever drinks for this much. What it has no need for goes to its most hurt ally, if it `spills`. */
@@ -848,7 +848,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
 
   function sow(unit, count, name) {
     const side = 1 - unit.side;
-    const cells = draw(freeCells(side).filter((cell) => !mines.some((mine) => mine.side === side && mine.cell === cell)), count);
+    // Never more of his own out there than this, however many he would lay (the owner).
+    const left = T.MOST_MINES - mines.filter((mine) => mine.side === side && mine.unit === unit).length;
+    const cells = draw(freeCells(side).filter((cell) => !mines.some((mine) => mine.side === side && mine.cell === cell)), Math.min(count, left));
     if (cells.length) battle.effect(unit, name, () => { for (const cell of cells) mines.push({ id: (laid += 1), side, cell, unit }); }, cells, side, { always: true });
   }
 
@@ -883,7 +885,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   };
   /** The way that makes the most of the mines: one for each that goes off, and its share for everyone next to that. A tie is drawn. */
   const wisestFlow = (side) => best(FLOWS, (flow) => { const { ends, striking } = driftOf(side, flow); return striking.reduce((n, mine) => n + 1 + T.SEA_SPLASH * besideMine(side, ends.get(mine)).length, 0); });
-  /** The tide takes the mines along, and leaves two more behind. */
+  /** The tide takes the mines along, and leaves new ones behind for those that went off. */
   const runTide = (unit, side, flow) => {
     const { ends, striking } = driftOf(side, flow);
     for (const [mine, cell] of ends) mine.cell = cell;
@@ -1871,12 +1873,20 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (!heap.length) { beat('stunned', { actor: unit.uid, frustrated: true }); return; }
     const target = rng.pick(standing(1 - unit.side));
     if (!target) return;
-    const shot = { actor: unit.uid, target: target.uid, move, special: true, cells: [target.cell], cellSide: target.side, from: heap.map((one) => one.cell) };
+    /** Off the field at once: what is drawn from then on is the one that flies. */
+    const take = (one) => { Object.assign(one, { alive: false, hp: 0, status: {}, swept: true }); one.stats.fellIn = round; };
+    const shot = { actor: unit.uid, target: target.uid, move, special: true, cells: [target.cell], cellSide: target.side };
     beat('windup', shot);
-    battle.vanish(unit.side, move.flings);
-    for (const one of heap) fire(one, 'onFlung', { target, battle });
-    beat('impact', shot);
-    settleFallen();
+    // One throw after the other. If that one falls, whatever is left goes the same way and does nothing.
+    for (let swing = 0; heap.length && !over() && unit.alive; swing += 1) {
+      const one = heap.shift();
+      take(one);
+      fire(one, 'onFlung', { target, battle });
+      const rest = target.alive ? [] : heap.splice(0);
+      rest.forEach(take);
+      beat('impact', { ...shot, from: [one, ...rest].map(({ cell }) => cell), flung: true, swing });
+      settleFallen();
+    }
   };
 
   /** A tamer has a beast attack this often. It gains charge as if it were its turn, but has no special now. */

@@ -100,7 +100,7 @@ export const LOOKS = {
   /** Bog Bat: a high lob, and one sneeze for all of them. Bog Bully: everything it has, at one of them. */
   snotlob: { passage: 'highlob', strike: 'venomous', pose: 'shoot' },
   snotblast: { passage: 'sneeze', strike: 'venomous', pose: 'howl', word: 'ACHOO!' },
-  clusterlob: { passage: 'heap', strike: 'toxined', pose: 'howl' },
+  clusterlob: { passage: 'hurled', pose: 'shoot' },
   /** The elementals of the Void Spheres: a heavy blow, and green light. */
   entropyfist: { strike: 'punch', dust: true },
   entropyray: { passage: 'ray', mark: 'burst', pose: 'shoot' },

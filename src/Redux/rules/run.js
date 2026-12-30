@@ -147,7 +147,13 @@ function goRound(run, roll) {
 
 /* ── WHAT YOU GET ────────────────────────────────────────────────── */
 
-/** Adds finds to a run. Returns the run and [{ item, n, rolls }]: `rolls` when a support had it rolled twice. */
+/** One stack of everything, however often it is in there (the owner, 30 December 2026). */
+function stacked(loot) {
+  const all = new Map();
+  for (const { item, n, rolled = [] } of loot) { const had = all.get(item) ?? { item, n: 0, rolled: [] }; all.set(item, { item, n: had.n + n, rolled: [...had.rolled, ...rolled] }); }
+  return [...all.values()].map(({ rolled, ...one }) => (rolled.length ? { ...one, rolled } : one));
+}
+/** Adds finds to a run. Returns the run and [{ item, n, rolled }]: `rolled` has every roll that a support had made twice. */
 function grant(run, does, roll) {
   const { knack = [], sigils = false } = SUPPORTS[run.support];
   const next = { ...run, haul: { ...run.haul } };
@@ -161,11 +167,9 @@ function grant(run, does, roll) {
     if (what === 'sigil') { const { id } = rollSigil(roll, sigils); put(id, 1); continue; }
     if (!d) { put(what, n ?? 1); continue; }
     const rolls = knack.includes(what) ? [roll(d), roll(d)] : [roll(d)];
-    put(what, Math.max(...rolls), rolls.length > 1 ? { rolls } : {});
+    put(what, Math.max(...rolls), rolls.length > 1 ? { rolled: [rolls] } : {});
   }
-  // The same thing twice is one stack, unless there is something to say about how each of them was rolled.
-  const sums = loot.reduce((all, one) => { const same = !one.rolls && all.find((other) => other.item === one.item && !other.rolls); if (same) same.n += one.n; else all.push({ ...one }); return all; }, []);
-  return { run: next, loot: sums };
+  return { run: next, loot: stacked(loot) };
 }
 
 const done = (run, result) => ({ ...run, here: { ...run.here, stage: 'done', result } });
@@ -314,7 +318,7 @@ const ACTS = {
     const got = grant(run, run.here.cards[at], roll);
     const taken = [...run.here.taken, { at, loot: got.loot }];
     const now = { ...got.run, here: { ...run.here, taken } };
-    return { run: taken.length >= run.here.picks ? done(now, { loot: taken.flatMap(({ loot }) => loot) }) : now };
+    return { run: taken.length >= run.here.picks ? done(now, { loot: stacked(taken.flatMap(({ loot }) => loot)) }) : now };
   },
 
   /** Moves one of yours before a fight. Whoever stands there trades places. Nobody can be put in a puddle. */

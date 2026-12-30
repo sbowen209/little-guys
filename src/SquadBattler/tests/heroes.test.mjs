@@ -417,7 +417,7 @@ test('Renekton knocks whoever he hits one step away along the line between them'
   assert.ok(moves > 100, `${moves}`);
 });
 
-test('the Tidal Wave hits every enemy, takes the mines the way that makes the most of them, and leaves two more', () => {
+test('the Tidal Wave hits every enemy, takes the mines the way that makes the most of them, and lays new ones until there are two', () => {
   const seen = { waves: 0, carried: 0, blown: 0, more: 0, wiser: 0, ways: new Set() };
   /** What a wave this way is worth: the mines it sets off, and half for everyone next to each. Worked out apart from the engine. */
   const worthOf = (beat, [row, depth]) => {
@@ -467,7 +467,7 @@ test('the Tidal Wave hits every enemy, takes the mines the way that makes the mo
         seen.blown += struck.length;
       }
       const more = after.find((b) => b.name === 'More mines');
-      if (more) { assert.ok(more.cells.length === 2 || CELLS.filter((cell) => !foesAt(more, cell)).length < 5); assert.ok(more.cells.every((cell) => !foesAt(more, cell))); seen.more += 1; }
+      if (more) { const kept = minesOf(after[after.indexOf(more) - 1] ?? beat).length; assert.ok(more.cells.length === 2 - kept || CELLS.filter((cell) => !foesAt(more, cell)).length < 5, 'as many as there are missing'); assert.ok(more.cells.every((cell) => !foesAt(more, cell))); seen.more += 1; }
     });
   }
   assert.ok(seen.waves > 60 && seen.carried > 25 && seen.blown > 10 && seen.more > 40 && seen.wiser > 20 && seen.ways.size === 4, JSON.stringify({ ...seen, ways: [...seen.ways] }));
@@ -872,4 +872,24 @@ test('Rampage is three rams in a row, each into the largest group there is by th
     });
   }
   assert.ok(seen.rampages > 90 && seen.rams[2] > 60 && seen.bounced > 120 && seen.full > 0, JSON.stringify(seen));
+});
+
+test('there are never more than two of Renekton\'s mines, whatever he does', () => {
+  const most = {};
+  for (const { beats } of fightsWith('renekton', 120)) for (const beat of beats) { const n = minesOf(beat).length; assert.ok(n <= TUNING.MOST_MINES, `${n}`); most[n] = (most[n] ?? 0) + 1; }
+  assert.ok(TUNING.MOST_MINES === 2 && most[2] > 100);
+});
+
+test('when Shiva gets up, every buff that can be taken off her is gone too, and what raised her for good is not', () => {
+  let got = 0;
+  for (let seed = 1; seed < 120; seed += 1) {
+    const { beats } = simulate({ teamA: [{ id: 'shiva', cell: 8, level: 1, gifts: { strength: 9, block: 1, lifebloom: 4, poison: 2, sweet: 2 } }], teamB: [7, 8, 9].map((cell) => ({ id: 'cerberus', cell, level: 4 })), seed });
+    for (const beat of beats.filter(({ name }) => ['Not Done Yet', 'Transformed'].includes(name))) {
+      const { status } = beat.units.find(({ id }) => id === 'shiva');
+      got += 1;
+      assert.deepEqual(Object.keys(status).filter((key) => !STATUSES[key].kept), [], Object.keys(status).join());
+      assert.ok(status.sweet);
+    }
+  }
+  assert.ok(got > 100, `${got}`);
 });

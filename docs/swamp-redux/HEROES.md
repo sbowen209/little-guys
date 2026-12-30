@@ -9,7 +9,7 @@ Tank, melee. Attacks as Water, defends as Shadow. 1200 Health, 65 Attack, 100 / 
 - **Minefield** (legendary): the fight starts with two sea mines in open enemy squares, or as many as there is room for. One goes off for massive damage (power 84, mine; it was 100 for a few hours) when somebody hits it, and everyone in a square next to that takes 50% of it (the owner).
 - **Thick Hide**: immune to debuffs, and 1 Block at the start of a round, **only if he has none left** (the owner, later on 30 December). It was one every round, and they piled up.
 - **Shove Off**: basic attacks knock the enemy in a vector away from him.
-- **Special, Tidal Wave** (power 40, mine): a wave in one of four directions. It damages every enemy, takes every mine along until it hits an enemy or the edge, and leaves two more mines if there is room. **It picks the smartest direction** (the owner): the one that sets off the most mines, with everyone they splash counted as half. It is chosen after the wave has done its damage, so whoever that knocked out no longer counts. A tie is drawn.
+- **Special, Tidal Wave** (power 40, mine): a wave in one of four directions. It damages every enemy, takes every mine along until it hits an enemy or the edge, and then lays new ones **until there are two again** (the owner: "at most up to 2 mines on the field"; before, it always laid two more). **It picks the smartest direction** (the owner): the one that sets off the most mines, with everyone they splash counted as half. It is chosen after the wave has done its damage, so whoever that knocked out no longer counts. A tie is drawn.
 - Mine: the names. A mine also goes off when an enemy is moved into it by anything at all. The knock is one square, straight back or at an angle, and slides along where it is blocked. A mine stops behind another one.
 
 ## Marinska
@@ -35,7 +35,7 @@ Affinity Tank ("Tank or Aff Tank. decide whats better"), melee. Attacks as Earth
 
 ## Shiva
 Attacker, melee. Attacks as Earth, defends as Shadow. 660 Health, 140 Attack, 95 / 81 defence. **No special charge** (the owner, 30 December): every turn she makes a basic attack, and then uses one of three specials.
-- **Not Done Yet** (legendary): gets up at half health, and the second time transformed in full health. As it was.
+- **Not Done Yet** (legendary): gets up at half health, and the second time transformed in full health. Both times all debuffs are gone, **and all buffs that can be taken off her** (the owner). Mine: what raised her stats for good stays.
 - **No Holds Barred**: the three specials, and that all of them are stronger once she is transformed (the owner).
   - **Feral Fangs**, power 24, in the place of Cleave ("something inspired by cerberus/hellberus, no fire"). Like their Twin Fang: two bites into everyone in the target's column, 60% on the others, and 1 Strength for every enemy it knocks out. Transformed: full damage on all of them. It is Earth. Mine: the name, all numbers and the upgrade. The power is such that she is as strong as with Cleave.
   - **Big Punch**, power 43, "like Squash has": sends the target flying, and whoever it hits takes 22. **It stuns nobody before she is transformed** (the owner). Transformed: everyone next to the target takes half too, and whoever it hits takes 44 instead of 22 and is stunned.
