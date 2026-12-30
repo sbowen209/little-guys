@@ -50,7 +50,9 @@ const seen = new Set();
 function fightOf(fight, where) {
   drawn.fights += 1;
   draw('the log', Hud.FightLog, { beats: fight.beats, index: fight.beats.length - 1 }, where);
-  fight.beats.forEach((beat, i) => {
+  fight.beats.forEach((told, i) => {
+    // The field, and the bars above and below it, as in FightScreen.jsx.
+    const beat = Poses.seenIn(told);
     const at = `${where}, beat ${i} (${beat.type} ${beat.name ?? ''})`;
     const byUid = new Map(beat.units.map((unit) => [unit.uid, unit]));
     const sides = [0, 1].map((side) => beat.units.filter((unit) => unit.side === side));
@@ -63,12 +65,12 @@ function fightOf(fight, where) {
     if (i % 3 && beat.type !== 'effect') return;
     drawn.beats += 1;
     const arena = arenas[i % 2];
-    draw('the bars at the top', Hud.TopBar, { beat, sides, names: ['Shiva', 'Them'] }, at);
-    draw('the bar at the bottom', Hud.Dock, { beat, byUid, logOpen: false, touch: false, play: { paused: false, speed: 1 } }, at);
-    draw('an effect', Fx, { arena, beat, fallen: null, lives: null }, at);
+    draw('the bars at the top', Hud.TopBar, { beat: told, sides: [0, 1].map((side) => told.units.filter((unit) => unit.side === side)), names: ['Shiva', 'Them'] }, at);
+    draw('the bar at the bottom', Hud.Dock, { beat: told, byUid: new Map(told.units.map((unit) => [unit.uid, unit])), logOpen: false, touch: false, play: { paused: false, speed: 1 } }, at);
+    draw('an effect', Fx, { arena, beat: told, fallen: null, lives: null }, at);
     const mover = i > 0 && beat.hits.find((hit) => hit.statuses.includes('moved'))?.uid;
-    draw('what lies behind', Behind, { arena, beat, moved: mover ? fight.beats[i - 1].units.find((unit) => unit.uid === mover)?.cell ?? null : null }, at);
-    draw('the numbers', Numbers, { arena, beat, after: null }, at);
+    draw('what lies behind', Behind, { arena, beat: told, moved: mover ? fight.beats[i - 1].units.find((unit) => unit.uid === mover)?.cell ?? null : null }, at);
+    draw('the numbers', Numbers, { arena, beat: told, after: null }, at);
     for (const unit of beat.units) {
       const pose = Poses.poseOf(unit, beat);
       draw(`${unit.id} itself`, Unit, { arena, def: Poses.shownAs(unit), side: unit.side, cell: unit.cell, pose, turn: i, towards: Poses.towardsOf(pose, beat, byUid), flight: Poses.flightOf(unit, pose, beat, byUid, arena), worn: Poses.wornBy(unit), fury: Poses.furyOf(unit) }, at);

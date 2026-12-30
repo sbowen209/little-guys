@@ -163,34 +163,32 @@ const sameReadout = (a, b) => a.arena === b.arena && a.pace === b.pace && a.fall
 
 /** `falling` keeps the readout up while its unit is being knocked out, and `pace` moves it as fast as its unit when that is not the usual way. */
 export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, guards, pace = '' }) {
-  /** One of nine chests, and nothing gives it away. */
-  const masked = Boolean(unit.status.masked);
-  const def = masked ? shownAs(unit) : unitDef(unit.id);
+  const def = unitDef(unit.id);
   const place = arena.unit(unit);
   const { x, y, plate } = place;
   if (unit.held || unit.away === 'host' || (unit.entering && unit.alive) || (!unit.alive && !unit.fading && !falling)) return null;
-  const health = masked ? 1 : unit.hp / unit.maxHp;
-  const badges = unit.alive && !unit.away && !masked ? badgesOf(unit, guards) : [];
+  const health = unit.hp / unit.maxHp;
+  const badges = unit.alive && !unit.away ? badgesOf(unit, guards) : [];
   // Where they do not all fit, the last one says how many more there are. The card has them all.
   const { high, rows, most, out } = roomFor(arena, unit.side, place);
-  const name = masked ? 'Chest' : def.brief ?? briefName(def.name);
-  const { crown, long, style } = fitted({ name, ace: unit.ace && !masked, plate, maxHp: unit.maxHp });
+  const name = def.brief ?? briefName(def.name);
+  const { crown, long, style } = fitted({ name, ace: unit.ace, plate, maxHp: unit.maxHp });
   const shown = badges.length > most ? badges.slice(0, most - 1) : badges;
   /** Its attack and its special have the same type. */
-  const type = unit.decoy || masked ? null : unit.champion ?? def.special.type;
+  const type = unit.decoy ? null : unit.champion ?? def.special.type;
   const charging = unit.status.tantrum ? 'is-spent' : unit.status.shunt ? 'is-locked' : unit.ready ? 'is-full' : unit.status.energized ? 'is-doubled' : '';
 
   return (
     <div className={`sq-unit sq-unit--${unit.side === 0 ? 'own' : 'foe'} ${unit.fading ? 'is-fading' : ''} ${unit.away ? 'is-away-for-now' : ''} ${pace}`} style={{ left: x, top: y }}>
-      <div className={`sq-plate ${unit.ace && !masked ? 'is-ace' : ''} ${unit.phage ? 'is-infested' : ''} ${type ? 'has-emblem' : ''}`} style={{ '--w': `${plate}px` }} title={unit.phage ? `${unitDef(unit.phage).name} lives in it` : unit.ace && !masked ? ACE_TEXT : undefined}>
+      <div className={`sq-plate ${unit.ace ? 'is-ace' : ''} ${unit.phage ? 'is-infested' : ''} ${type ? 'has-emblem' : ''}`} style={{ '--w': `${plate}px` }} title={unit.phage ? `${unitDef(unit.phage).name} lives in it` : unit.ace ? ACE_TEXT : undefined}>
         <span className={`sq-hp ${health < 0.35 ? 'is-low' : ''}`} style={{ '--tick': `${(TICK / unit.maxHp) * 100}%` }}>
           <span className="sq-hp__ghost" style={{ transform: `scaleX(${health})` }} />
           <span className="sq-hp__fill" style={{ transform: `scaleX(${health})` }} />
           {unit.shield > 0 && <span className="sq-hp__shield" style={{ width: `${Math.min(100, (unit.shield / unit.maxHp) * 100)}%` }} />}
           <span className={`sq-hp__name ${long ? 'is-long' : ''}`} style={style}>{crown && <i aria-hidden="true">♛</i>}{name}</span>
-          <span className="sq-hp__number" title={`${masked ? 1 : unit.hp} of ${masked ? 1 : unit.maxHp} health`}>{masked ? 1 : unit.hp}</span>
+          <span className="sq-hp__number" title={`${unit.hp} of ${unit.maxHp} health`}>{unit.hp}</span>
         </span>
-        {!unit.decoy && !masked && !def.special?.none && (
+        {!unit.decoy && !def.special?.none && (
           <span className={`sq-charge ${charging}`} title={unit.status.tantrum ? 'No more special charge in this fight' : `Special charge ${Math.floor(unit.charge)} of 100`}><span style={{ transform: `scaleX(${unit.charge / 100})` }} /></span>
         )}
         {type && <Emblem type={type} />}

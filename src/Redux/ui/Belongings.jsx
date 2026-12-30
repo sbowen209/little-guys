@@ -1,4 +1,4 @@
-/** The bottom left: who supports you, what you can use, omens, and what you have found. Press one to use it, or to read what it does. */
+/** The bottom left: who supports you, what you can use, omens, and what you have found. Press one to use it, or to read what it does. `isNew` before you go: it comes once the card has said who supports you. */
 import { useState } from 'react';
 import { Loot } from '../../Adventure/ui/Parts.jsx';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
@@ -10,7 +10,7 @@ import Icon from './Icon.jsx';
 import { picture, thing } from './looks.js';
 
 const WHEN = { setup: 'Use it before a fight.', rest: 'Use it at a Rest.', cards: 'Use it at a treasure chest.' };
-export default function Belongings({ run, can, using, onUse }) {
+export default function Belongings({ run, can, using, onUse, isNew = false }) {
   const [open, setOpen] = useState(null);
   const { items, marks, haul, exp, support, emblems = [] } = run;
   /** Each emblem once, and how many of it. */
@@ -24,7 +24,7 @@ export default function Belongings({ run, can, using, onUse }) {
   const champions = marks.champions ?? [];
   const read = open === 'champions' && champions.length ? ['A champion waits', `The Ace of your next fight is a champion of ${CHAMPIONS[champions[0]].name}.`] : open === 'support' ? [one.name, one.says] : OMENS[open] ?? (THINGS[open] && items[open] ? [THINGS[open].name, THINGS[open].says, WHEN[THINGS[open].when]] : null);
   return (
-    <aside className="rx-own" aria-label="What you have">
+    <aside className={`rx-own ${isNew ? 'is-new' : ''}`} aria-label="What you have">
       <button type="button" className="rx-own__face" title={`Your support: ${one.name}`} aria-expanded={open === 'support'} onClick={() => toggle('support')}><img src={picture(one.art)} alt={one.name} /></button>
       <div>
         <button type="button" className="rx-own__loot" aria-expanded={open === 'haul'} title="What you have found" onClick={() => toggle('haul')}><Loot entries={loot} /></button>

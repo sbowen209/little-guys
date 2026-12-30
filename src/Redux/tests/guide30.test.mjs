@@ -8,6 +8,7 @@ import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
 import { depthOf, rowOf } from '../../SquadBattler/rules/grid.js';
 import { isDebuff } from '../../SquadBattler/data/statuses.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
+import { poseOf, seenAs, seenIn } from '../../SquadBattler/ui/poses.js';
 import { FISH } from '../../Adventure/data/fish.js';
 import { CREATURES, GOONS } from '../data/creatures.js';
 import { EXPLORES, PITY, TREASURES, poolFor, tierOf } from '../data/finds.js';
@@ -181,6 +182,30 @@ test('the Mimic: first in the first round with double damage, nothing sticks to 
   // "Roughly 200 per level."
   const health = (level) => simulate({ teamA: yours(), teamB: [foe('mimic', 5, level)], seed: 1 }).beats[0].units.find(({ id }) => id === 'mimic').maxHp;
   assert.equal(health(4) - health(3), 200);
+});
+
+test('on the field nothing tells a hidden Mimic from the chests round it, whoever fights it', () => {
+  /** All that is drawn of somebody, but for who and where they are. */
+  const looksOf = ({ uid, cell, hidden, firstHp, acted, ...rest }) => rest;
+  let looked = 0;
+  for (const [i, pair] of [['shiva', 'garou'], ['renekton', 'marinska'], ['remielle', 'syrup']].entries()) for (let seed = 1; seed <= 40; seed += 1) {
+    const { beats } = simulate({ teamA: pair.map((id, n) => ({ id, cell: 4 + n, level: 5 })), teamB: [foe('mimic', 5, 3, { ace: true })], seed: seed + i * 100, swamp: true });
+    beats.forEach((beat, n) => {
+      const real = beat.units.find(({ status }) => status.masked);
+      if (!real) { assert.equal(seenIn(beat), beat); return; }
+      const seen = seenIn(beat);
+      const [it, chest] = [seen.units.find(({ uid }) => uid === real.uid), seen.units.find(({ id, uid, alive }) => id === 'mimic_chest' && alive && uid !== real.uid)];
+      if (!chest) return;
+      looked += 1;
+      assert.deepEqual(looksOf(it), looksOf(chest));
+      assert.equal(poseOf(it, seen), 'idle', `${beat.type} ${beat.name ?? ''}, beat ${n}`);
+      assert.notEqual(seen.actor, real.uid);
+      // Whoever goes for it is seen to go for that square, as for any chest.
+      if (beat.actor !== real.uid) assert.equal(seen.target, beat.target);
+      assert.equal(seenAs(real).id, 'mimic_chest');
+    });
+  }
+  assert.ok(looked > 300, `${looked}`);
 });
 
 test('the Entropy Elemental opens with ten beams, and small ones look after it', () => {

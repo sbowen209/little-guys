@@ -57,6 +57,18 @@ export const shownAs = ({ id, status = {} }) => {
   return FORMS.get(key);
 };
 
+/** What there is to see of a unit: whoever is hidden among decoys (`hides` in simulate.js) is one of them, down to its card. `hidden` says so to whoever draws it. */
+export const seenAs = (unit) => (unit.status.masked ? { ...unit, id: unitDef(unit.id).special.hides, hidden: true, decoy: true, ace: false, hp: 1, maxHp: 1, shield: 0, charge: 0, ready: false, odds: 0, status: {}, tallies: {} } : unit);
+/**
+ * A beat as the field shows it. With somebody hidden among decoys nothing in it may tell which one it is, so it is not known either whose special that was.
+ * The bars, which say who acts and how much health a side has left, go by the beat itself.
+ */
+export const seenIn = (beat) => {
+  const hidden = beat.units.filter((unit) => unit.status.masked).map(({ uid }) => uid);
+  if (!hidden.length) return beat;
+  return { ...beat, units: beat.units.map(seenAs), ...(hidden.includes(beat.actor) && { actor: null, target: null }) };
+};
+
 /** What a unit does in a beat that is about itself, by the name of the beat. */
 const OWN = { Juggernaut: 'rise', 'Breathes it all in': 'howl', 'Snot Glob': 'idle', 'Toxic Boils': 'idle', 'Toxic Clusters': 'howl', 'Entropy Unleashed': 'howl', 'Springs out': 'pounce', 'Found out': 'dizzy', Minefield: 'stomp', 'More mines': 'cast', 'Sea Mine': 'idle', 'Carried by the tide': 'idle', Descends: 'descend', 'Takes to the air': 'soar', 'Ram Force': 'levitate', 'Comes down': 'touchdown', 'Thrown aside': 'idle', Collision: 'idle', 'Back to her place': 'homecoming', 'Head Maid': 'tidy', Sorrow: 'beckon', 'Sorrow lets go': 'idle', 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', 'Sips the swamp': 'sip', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
 /** And what is done to it, by the word on its hit. */

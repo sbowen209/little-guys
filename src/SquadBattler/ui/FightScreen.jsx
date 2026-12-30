@@ -22,7 +22,7 @@ import { AttackChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor, Roads } from './Field.jsx';
 import Terrain from './Terrain.jsx';
-import { flightOf, furyOf, guardsOf, paceOf, poseOf, shownAs, towardsOf, wornBy } from './poses.js';
+import { flightOf, furyOf, guardsOf, paceOf, poseOf, seenIn, shownAs, towardsOf, wornBy } from './poses.js';
 import { Die } from './Dice.jsx';
 import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
@@ -125,9 +125,14 @@ const pastOf = (beats) => {
   return past;
 };
 
+/** Everybody in a beat by their uid, and by side. */
+const sorted = ({ units }) => ({ byUid: new Map(units.map((u) => [u.uid, u])), sides: [0, 1].map((s) => units.filter((u) => u.side === s)) });
+
 /** A tap this close to a unit, in arena units, is meant for it. A mouse has to be on it. */
 const TAP = 125;
 const POINT = 82;
+/** Whoever hides among decoys is new there, as they are, or it would be the only one that is seen on its way to its cell. */
+const keyOf = ({ uid, hidden }) => (hidden ? `${uid} hidden` : uid);
 /** How long a mouse rests on a unit before its card comes up, unless the fight is paused. */
 const DWELL = 350;
 
@@ -142,7 +147,9 @@ const Puddles = memo(function Puddles({ arena, of }) {
  * Without `onLeave` there is no way out but to the end.
  */
 export default function FightScreen({ fight, team, title = 'Your squad', startSpeed, onDone, onLeave, backdrop: Backdrop = null, crown = null, layout = arenaFor, quiet = false }) {
-  const { index, beat, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(fight.beats, { startSpeed });
+  const { index, beat: told, speed, setSpeed, paused, setPaused, finished, skip } = usePlayback(fight.beats, { startSpeed });
+  /** What the field shows of it, where somebody can be hidden. The bars above and below go by `told`. */
+  const beat = useMemo(() => seenIn(told), [told]);
   const { frame, top, bottom, stage: arena, zoom } = useStage(layout);
   const light = useMedia(TOUCH);
   useStillness(frame, paused);
@@ -154,8 +161,8 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   const [logOpen, setLogOpen] = useState(false);
   /** The unit you are reading about, and whether the fight goes on after. */
   const [reading, setReading] = useState(null);
-  const byUid = useMemo(() => new Map(beat.units.map((u) => [u.uid, u])), [beat]);
-  const sides = useMemo(() => [0, 1].map((s) => beat.units.filter((u) => u.side === s)), [beat]);
+  const { byUid, sides } = useMemo(() => sorted(beat), [beat]);
+  const bars = useMemo(() => sorted(told), [told]);
 
   useEffect(() => { if (finished) onDone(speed); }, [finished, onDone, speed]);
   // The first fight on a phone waits for your answer.
@@ -251,7 +258,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
                 const pose = poseOf(unit, beat);
                 const still = ['idle', 'gone', 'felled'].includes(pose);
                 const there = alive && !unit.away && !unit.entering;
-                return <FightUnit key={uid} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid && !unit.status.masked} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} rider={there ? unit.phage : null} champion={there ? unit.champion : null} rooted={there && Boolean(unit.status.ingrain)} />;
+                return <FightUnit key={keyOf(unit)} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} rider={there ? unit.phage : null} champion={there ? unit.champion : null} rooted={there && Boolean(unit.status.ingrain)} />;
               })}
               <Captives arena={arena} units={beat.units} paceOf={(uid) => paceOf(byUid.get(uid), beat)} />
             </div>
@@ -259,7 +266,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             {beat.weather?.map(({ side, full, blood }) => <Rain key={side} arena={arena} side={side} full={full} blood={blood} />)}
             {effects.map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} lives={past[i].lives} />)}
             <div className="sq-layer sq-readouts">
-              {beat.units.map((unit) => <UnitReadout key={unit.uid} arena={arena} unit={unit} pace={paceOf(unit, beat)} falling={beat.hits.some((h) => h.uid === unit.uid && (h.ko || h.statuses.includes('surrendered')))} guards={guardsOf(unit, sides[unit.side])} />)}
+              {beat.units.map((unit) => <UnitReadout key={keyOf(unit)} arena={arena} unit={unit} pace={paceOf(unit, beat)} falling={beat.hits.some((h) => h.uid === unit.uid && (h.ko || h.statuses.includes('surrendered')))} guards={guardsOf(unit, sides[unit.side])} />)}
             </div>
           </div>
           {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}
@@ -272,11 +279,11 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
       {beat.type === 'windup' && beat.special && !beat.again && <CutIn key={index} beat={beat} byUid={byUid} light={light} speed={speed} />}
       {beat.type === 'end' && !quiet && <div className={`sq-round sq-round--end ${beat.winner === 0 ? 'is-win' : 'is-loss'}`}><strong>{beat.winner === 0 ? 'Victory' : 'Defeat'}</strong></div>}
 
-      <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}>{crown}{!quiet && <TopBar beat={beat} sides={sides} names={[title, team.name]} />}</div></div>
+      <div ref={top} className="sq-bars sq-bars--top"><div style={{ zoom, '--zoom': zoom }}>{crown}{!quiet && <TopBar beat={told} sides={bars.sides} names={[title, team.name]} />}</div></div>
       {logOpen && <FightLog beats={fight.beats} index={index} />}
       <div ref={bottom} className="sq-bars sq-bars--bottom" onClick={letGo}>
         <div style={{ zoom, '--zoom': zoom }}>
-          <Dock beat={beat} byUid={byUid} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} touch={phone} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: skip }} />
+          <Dock beat={told} byUid={bars.byUid} logOpen={logOpen} onLog={toggleLog} onLeave={onLeave} touch={phone} play={{ paused, onPause: togglePause, speed, onSpeed: setSpeed, onSkip: skip }} />
         </div>
       </div>
       {shown && <UnitCard arena={arena} unit={shown} ground={groundOf(shown)} guards={guardsOf(shown, sides[shown.side])} />}

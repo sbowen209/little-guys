@@ -13,7 +13,7 @@ import Dice from './Dice.jsx';
 import FullScreenButton from './FullScreenButton.jsx';
 import { AttackChip, Pips, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
 import StatusIcon from './StatusIcon.jsx';
-import { isEndless, leaderOf, shownAs } from './poses.js';
+import { isEndless, leaderOf, seenAs, shownAs } from './poses.js';
 
 const SIDE = ['own', 'foe'];
 /** The most rounds a storm can last. */
@@ -232,7 +232,9 @@ function ActionBar({ beat, byUid }) {
   /** Two with a lot to say do not fit in full either. */
   const said = beat.hits.reduce((n, hit) => n + new Set(hit.statuses).size + (effectWord(hit.effect) ? 1 : 0), 0);
   const many = count > 2 || (count === 2 && said > MOST_SAID);
-  const target = type === 'windup' && (beat.target !== beat.actor || move.attack === 'wild') ? byUid.get(beat.target) : null;
+  /** Nobody in particular, for what goes for a whole area. */
+  const aimed = type === 'windup' && (beat.target !== beat.actor || move.attack === 'wild') ? byUid.get(beat.target) : null;
+  const target = aimed && seenAs(aimed);
   const stagnant = !actor && beat.stagnation?.level > 0;
   // With nothing to show beside it, the title may use the whole bar.
   /** Its roll for special charge, as its turn begins, and what a draining special rolled. */

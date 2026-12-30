@@ -237,7 +237,8 @@ export default function Zone({ run, go, book, onOver, onMenu }) {
       <div ref={bottom} className="sq-bars sq-bars--bottom">
         <div style={{ zoom, '--zoom': zoom }}>
           <div className="rx-dock">
-            <Belongings key={run.count} run={run} can={isIn ? can : []} using={using} onUse={use} />
+            {/* Nobody knows who supports you, or what they give you, before they are there (the owner). Until then the corner is empty. */}
+            {step === 'path' ? <span /> : <Belongings key={run.count} run={run} can={isIn ? can : []} using={using} onUse={use} isNew={phase === 'start'} />}
             <div className="rx-dock__middle">{hint && <p>{hint}</p>}</div>
             <div className="rx-dock__go">
               {step === 'support' && <Plaque color="green" size={isSmall ? 26 : 38} className="is-main" autoFocus onClick={leave}>Embark</Plaque>}

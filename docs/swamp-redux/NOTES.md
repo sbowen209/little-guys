@@ -2,6 +2,16 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 30 December 2026, last thing: the start of a run, and the Mimic
+
+> -only have the support and items in the bottom left corner after they have been revealed at the start intro
+> -the animation for the mimic speial reveals which is the real one, and we don't want that
+
+**What came of it**
+- **The corner at the bottom left** is empty at the start of a run. It comes once whoever supports you has walked in and the card has said what they give you. **Mine:** that is before you press Embark, so you can read what you have got, and see which potion Jinny gave you.
+- **The Mimic** slid from its old square to its new one, while the other chests were just there. It also moved differently, its square lit up as the target, its health bar had other notches, and its card said Mimic. Now the field shows it as a chest like the others in everything, until it is hit or springs out (`seenIn` in `src/SquadBattler/ui/poses.js`). The bars above and below still say that it was the Mimic who did it.
+- **Not changed, it is a rule:** when it hides on a square with one of Renekton's mines, that mine does not go off, and under any other chest it does after the next attack. Whoever knows that can tell.
+
 ## 30 December 2026, late at night: after playing the second guide
 
 > Fix
