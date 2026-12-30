@@ -25,10 +25,10 @@ const DEALT = 2;
 export const draw = (list, count, roll) => { const pool = [...list]; return Array.from({ length: Math.min(count, pool.length) }, () => pool.splice(roll(pool.length) - 1, 1)[0]); };
 const withPet = (cells, id) => ({ ...cells, [spotFor({ cells }, id) ?? CELLS.find((cell) => !cells[cell])]: id });
 
-/** Every hero with two random pets. Those who sit out come first: they get theirs too, and keep them. */
-export function dealArmies(out, roll) {
+/** Each of these heroes with two random pets. Those who sit out get theirs too, and keep them. */
+export function dealArmies(out, roll, heroes = READY) {
   const pets = draw(PET_IDS, PET_IDS.length, roll);
-  return Object.fromEntries(READY.map((id) => {
+  return Object.fromEntries(heroes.map((id) => {
     const cells = pets.splice(0, DEALT).reduce(withPet, { [HEROES[id].stands]: id });
     return [id, { cells, ...(out.includes(id) && { locked: true }) }];
   }));

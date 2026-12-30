@@ -2,6 +2,12 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 30 December 2026, last: Shiva's punch, Renekton, and who goes
+
+> Can we remove the stun on base Shiva's big punch? Let's also change Renekton's passive so he only gains a block if he doesn't currently have any blocks. Also, you can lower his mine damage back from the previous update I had on him. And on the title select, I want to actually make it so that we don't have to send out everyone we want, and we could also change the order of the fights we have there.
+
+Built. "Base" was read as before she is transformed, so the stun is still there after that. "The order of the fights" was read as the order the heroes set out in. The rest is in `HEROES.md` and `DECISIONS.md`.
+
 ## 30 December 2026, later: Renekton, Marinska and Remielle
 
 > I want you to add 3 units to our little guys adventure mode (this is what Im calling the one with the heros)

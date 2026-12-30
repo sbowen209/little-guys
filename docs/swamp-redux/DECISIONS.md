@@ -8,6 +8,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 ## What the owner decided (29 December 2026)
 - **All five heroes** can go since 30 December 2026, at **their Swamp level**: 5, and 4 for Marinska. What each does, and what of that is mine: `HEROES.md`. Until then only Shiva and Garou could.
 - **The five are Marinska, Garou, Renekton, Shiva and Remielle**, in that order. Remielle takes the place of Virgil (30 December 2026).
+- **You choose who goes, and in which order** (30 December 2026): on the title page, press a hero to leave them at home, and use the arrows or drag them to change who sets out first. Before, everybody went, in a random order. Mine: at least one has to go; whoever stays at home has no army, so all pets are there for the others; nothing else comes of staying at home; and what you chose stays for the next cycles. Whoever fell still sits out and keeps two pets. Going back to that page leaves the armies as they were, as long as the same heroes go.
 - **All 11 farm pets** of the Squad Battler can join, at their levels there. Some can stay at home.
 - **A pet that falls, or gets lost in the woods,** is gone for that run and back in the next cycle.
 - **Shiva's two comebacks count once each per run.** She stays red until the run ends.

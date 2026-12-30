@@ -61,7 +61,7 @@
  *     drain    { power }: rolls the user's Special charge once, takes that much from everyone, and hits
  *              with this much power for each point it got
  *     shove    'swap' | 'drag' | 'back' | 'gust' | 'launch': moves the target afterwards. One that is launched flies back along its
- *              row, and whoever it ends up against is hit with `crash` power and stunned
+ *              row, and whoever it ends up against is hit with `crash` power and stunned, or only hit when it is `soft`
  *     hurl     { ally, foe, ground }: comes to the front and throws an ally at any enemy, for `power`, and the ally takes
  *              `ally` of the damage that did. Without allies it throws the closest enemy at another, both for `foe`, or the last one into the ground
  *     buffs / debuffs   for wild specials: how many random ones an ally or an enemy gets

@@ -13,7 +13,7 @@ import { createServer } from 'vite';
 const LONG = 1000 * (Number(process.argv[2]) || 20);
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 const load = (path) => server.ssrLoadModule(`/src/${path}`);
-const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }] = await Promise.all([
+const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }] = await Promise.all([
   'SquadBattler/ui/UnitInfo.jsx', 'SquadBattler/ui/FightHud.jsx', 'SquadBattler/ui/FightUnit.jsx', 'SquadBattler/ui/Fx.jsx', 'SquadBattler/ui/Behind.jsx', 'SquadBattler/ui/poses.js', 'Redux/ui/looks.js', 'Redux/tools/bot.mjs',
   'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js',
   'Redux/ui/Opposite.jsx', 'Redux/ui/Belongings.jsx', 'Redux/ui/Path.jsx', 'Redux/ui/Cards.jsx', 'Redux/ui/End.jsx', 'Redux/rules/run.js'].map(load));
@@ -81,7 +81,7 @@ const start = Date.now();
 for (let seed = 1; Date.now() - start < LONG; seed += 1) {
   const rng = createRng(seed);
   const roll = rollFrom(rng);
-  let book = Book.confirmArmies(Book.beginCycle(Book.newBook(), roll));
+  let book = Book.confirmArmies(Book.beginCycle(anyBook(roll), roll));
   if (book.stage !== 'biomes') continue;
   for (const id of Object.keys(book.biomes)) book = Book.assign(book, id, 'swamp');
   // With one of everything, so that all of it is used and seen.

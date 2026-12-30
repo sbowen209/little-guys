@@ -1,9 +1,13 @@
 /** Somebody who plays a whole run by itself, for the tests and for tools/runs.mjs. `greedy` uses what it has. */
 import { living, act, choices } from '../rules/run.js';
 import { THINGS } from '../data/things.js';
-import { fullOf, healthOf } from '../rules/army.js';
+import { READY } from '../data/heroes.js';
+import { draw, fullOf, healthOf } from '../rules/army.js';
+import { newBook } from '../rules/book.js';
 import { OWNED } from '../rules/water.js';
 
+/** A new book with the heroes in a random order, as whoever comes first sets out first. */
+export const anyBook = (roll) => ({ ...newBook(), order: draw(READY, READY.length, roll) });
 export const rollFrom = (rng) => (n) => 1 + Math.floor(rng.float() * n);
 /** Below this share of its health the hero goes home at a Rest. */
 const TIRED = 0.3;

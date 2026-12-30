@@ -145,6 +145,25 @@ test('Shiva has no special charge: every turn she attacks, and then uses one of 
   assert.ok(all > 500 && seen.row > 20 && seen.pierce > 60 && seen.splash > 20 && seen.again > 5 && seen.left > 5, JSON.stringify(seen));
 });
 
+test('whoever the Big Punch sends its target into is only stunned once Shiva is transformed', () => {
+  const seen = { base: 0, risen: 0 };
+  for (const { beats } of [...fightsWith('shiva', 90), ...fightsWith('shiva', 90, { against: 4 })]) {
+    const { uid } = beats[0].units.find((u) => u.id === 'shiva');
+    for (const beat of beats.filter((b) => b.actor === uid && b.name === 'Knocked into')) {
+      const isRisen = Boolean(unitIn(beat, uid).status.risen);
+      const [hit] = beat.hits;
+      assert.ok(hit.damage + hit.blocked > 0);
+      if (!isRisen) assert.ok(!hit.statuses.includes('stun'), 'not before');
+      else if (hit.statuses.includes('stun')) seen.risen += 1;
+      if (!isRisen) seen.base += 1;
+    }
+  }
+  assert.ok(seen.base > 20 && seen.risen > 5, JSON.stringify(seen));
+  const [, punch] = HEROES.shiva.specials;
+  assert.match(moveEffects(punch).join('. '), /is hit with 22 power(\.|$)/);
+  assert.match(moveEffects(punch).join('. '), /Once Transformed, .*hit twice as hard and stunned/);
+});
+
 test('a Taunt or a Shunt costs Shiva her special of that turn, and no more', () => {
   for (const [key, on] of [['shunt', 1], ['taunt', { amount: 1, source: 'b8' }]]) for (let seed = 1; seed <= 20; seed += 1) {
     const { beats } = simulate({ teamA: [{ id: 'shiva', cell: 8, level: 5, gifts: { [key]: on } }], teamB: [{ id: 'milk_truck', cell: 8, level: 5 }, { id: 'milk_truck', cell: 7, level: 5 }], seed });
@@ -326,8 +345,8 @@ test('whoever stands next to a mine that goes off takes half of it', () => {
   assert.ok(Math.abs(mean(beside) / mean(direct) - TUNING.SEA_SPLASH) < 0.08, `${mean(beside)} next to ${mean(direct)}`);
 });
 
-test('no debuff sticks to Renekton, and every round begins with a Block for him', () => {
-  let [blocks, kept] = [0, 0];
+test('no debuff sticks to Renekton, and every round begins with a Block for him if he has none left', () => {
+  let [blocks, kept, still] = [0, 0, 0];
   for (const { beats, rounds } of fightsWith('renekton', 50)) {
     const { uid } = beats[0].units.find((u) => u.id === 'renekton');
     for (const beat of beats) for (const key of Object.keys(unitIn(beat, uid).status)) assert.ok(!isDebuff(key), key);
@@ -337,11 +356,12 @@ test('no debuff sticks to Renekton, and every round begins with a Block for him'
       const own = beats.filter((beat) => beat.round === round && beat.actor === uid && beat.name === 'Thick Hide');
       const i = beats.findIndex((beat) => beat.round === round && beat.type === 'round');
       if (i < 0 || !unitIn(beats[i], uid).alive || beats[i].units.filter((u) => u.uid === uid && u.away).length) continue;
-      assert.equal(own.length, 1, `round ${round}`);
-      blocks += 1;
+      const had = unitIn(beats[own.length ? beats.indexOf(own[0]) - 1 : i], uid).status.block ?? 0;
+      assert.equal(own.length, had ? 0 : 1, `round ${round}, with ${had}`);
+      if (had) still += 1; else { blocks += 1; assert.equal(unitIn(own[0], uid).status.block, 1); }
     }
   }
-  assert.ok(blocks > 200 && kept > 60, `${blocks}, ${kept}`);
+  assert.ok(blocks > 100 && still > 5 && kept > 60, `${blocks}, ${still}, ${kept}`);
 });
 
 test('Renekton knocks whoever he hits one step away along the line between them', () => {

@@ -147,7 +147,7 @@ export const moveEffects = (move, might = 1) => {
   if (move.pours) out.push(move.pours.own ? `Leaves a small poison puddle in ${move.pours.count} free cells of its own side. It gains 1 Swamp Sipper when it moves into one` : `Puts a ${move.pours.kind} puddle in a free enemy cell`);
   if (move.sips) out.push(`Heals ${n(move.sips.heal)} for every ${STATUSES[move.sips.status].label} on the enemies`);
   if (move.shove) out.push(SHOVES[move.shove]);
-  if (move.crash) out.push(`Whoever it ends up against is hit with ${move.crash} power and stunned`);
+  if (move.crash) out.push(`Whoever it ends up against is hit with ${move.crash} power${move.soft ? '' : ' and stunned'}`);
   if (move.summon) out.push(`Puts a decoy in a free cell of its own grid. ${DECOYS[move.summon].does}`);
   if (move.road) {
     out.push(`Lies between the squads until the end of next round`, `Allies who cross it for a melee attack are healed for ${n(move.road.heal)} on the way there, and again on the way back`);

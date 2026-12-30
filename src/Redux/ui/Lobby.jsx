@@ -2,12 +2,13 @@
 import { useState } from 'react';
 import { Loot } from '../../Adventure/ui/Parts.jsx';
 import FishLog from '../../Adventure/ui/FishLog.jsx';
-import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
+import { Carved, Panel, Plaque, Round } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { shownAs } from '../../SquadBattler/ui/poses.js';
-import { HEROES, HERO_IDS, LEVEL_COST } from '../data/heroes.js';
+import { HEROES, LEVEL_COST } from '../data/heroes.js';
 import { TAMES } from '../data/finds.js';
 import { SUPPORTS } from '../data/things.js';
+import { goersOf, orderOf } from '../rules/book.js';
 import { picture } from './looks.js';
 
 const HOW = { home: 'Home safe', lost: 'Defeated', saved: 'Defeated, and carried home' };
@@ -22,32 +23,41 @@ export function Row({ hero, end, haul, exp, zone, wins, isLost }) {
 }
 
 const TABS = { heroes: 'Heroes', loot: 'Everything home', past: 'Past cycles', fish: 'Fishing log', pets: 'Taming' };
-export default function Lobby({ book, onBegin, onPardon, onStartOver, onBack }) {
+export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onBack }) {
   const { isNarrow, isLow } = useScreen();
   const isSmall = isNarrow || isLow;
   const [tab, setTab] = useState('heroes');
   const [isSure, setSure] = useState(false);
   const haul = Object.entries(book.haul);
+  const order = orderOf(book);
+  const goers = goersOf(book);
   return (
     <div className="rx-page rx-lobby">
       <header>
         <Carved as="h1" size={isSmall ? 34 : 62}>The Swamp</Carved>
-        <p>Beta. Cycle {book.cycle}.</p>
+        <p>Beta. Cycle {book.cycle}. {tab !== 'heroes' ? '' : goers.length ? 'Press a hero to leave them at home or take them along. The first one sets out first.' : 'Nobody goes yet. Press a hero to take them along.'}</p>
         <nav aria-label="What to look at">{Object.entries(TABS).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</nav>
       </header>
       <main>
         {tab === 'heroes' && (
           <ul className="rx-heroes">
-            {HERO_IDS.map((id) => {
-              const { name, art, ready, wings } = HEROES[id];
+            {order.map((id, at) => {
+              const { name, art, wings } = HEROES[id];
               const isOut = book.out.includes(id);
+              const turn = goers.indexOf(id) + 1;
               const now = book.heroes[id];
               return (
-                <li key={id} className={!ready ? 'is-later' : isOut ? 'is-out' : ''}>
-                  <img src={picture(art)} alt="" draggable="false" style={{ '--wings': wings }} />
+                <li key={id} className={turn ? '' : 'is-out'} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const who = e.dataTransfer.getData('text/plain'); if (order.includes(who)) onMove(who, at); }}>
+                  <button type="button" className="rx-hero" disabled={isOut} aria-pressed={turn > 0} aria-label={`${name} goes`} draggable={!isOut} onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => onChoose(id)}><img src={picture(art)} alt="" draggable="false" style={{ '--wings': wings }} /></button>
                   <b>{name}</b>
-                  <small>{ready ? `Level ${now.level}, ${now.exp} of ${LEVEL_COST} EXP` : 'Not ready yet'}</small>
-                  {isOut && <><em>Sits this cycle out</em><Plaque size={16} onClick={() => onPardon(id)}>Goes after all</Plaque></>}
+                  <small>{`Level ${now.level}, ${now.exp} of ${LEVEL_COST} EXP`}</small>
+                  {isOut ? <><em>Sits this cycle out</em><Plaque size={isSmall ? 13 : 16} onClick={() => onPardon(id)}>Goes after all</Plaque></> : (
+                    <div className="rx-turn">
+                      <Round icon="back" label={`${name} earlier`} disabled={at === 0} onClick={() => onMove(id, at - 1)} />
+                      {turn ? <strong aria-label={`Number ${turn}`}>{turn}</strong> : <em>At home</em>}
+                      <Round icon="next" label={`${name} later`} disabled={at === order.length - 1} onClick={() => onMove(id, at + 1)} />
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -61,7 +71,7 @@ export default function Lobby({ book, onBegin, onPardon, onStartOver, onBack }) 
       <footer>
         {onBack && <Plaque size={isSmall ? 17 : 20} onClick={onBack}>Menu</Plaque>}
         {isSure ? <><Plaque size={isSmall ? 17 : 20} color="red" onClick={() => { setSure(false); onStartOver(); }}>Erase everything</Plaque><Plaque size={isSmall ? 17 : 20} onClick={() => setSure(false)}>Keep it</Plaque></> : <Plaque size={isSmall ? 17 : 20} onClick={() => setSure(true)}>Start over</Plaque>}
-        <Plaque color="green" size={isSmall ? 24 : 34} className="is-main" autoFocus onClick={onBegin}>Begin the cycle</Plaque>
+        <Plaque color="green" size={isSmall ? 24 : 34} className="is-main" autoFocus disabled={!goers.length} onClick={onBegin}>Begin the cycle</Plaque>
       </footer>
     </div>
   );

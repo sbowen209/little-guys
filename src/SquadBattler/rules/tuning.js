@@ -133,7 +133,7 @@ export const TUNING = {
   /** What Shiva gains on every stat when she comes back transformed. */
   RISEN: 0.25,
   /** The power of a sea mine that goes off under somebody (Renekton). */
-  SEA_MINE: 100,
+  SEA_MINE: 84,
   /** The share of that for everyone next to it, and how many mines a Tidal Wave leaves (the owner). */
   SEA_SPLASH: 0.5,
   TIDE_MINES: 2,

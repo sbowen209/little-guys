@@ -1115,11 +1115,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /**
    * Moves whoever was hit, after the hit. 'vector' knocks it a step away from whoever hit it (awayFrom). 'swap' trades places with an ally beside it, the one
    * behind it first. 'drag' takes it to a free cell beside it, and 'back' to one in its backline. 'launch' sends
-   * it back along its row as far as it goes. If it ends up against someone, that one is hit with `crash` power and stunned.
+   * it back along its row as far as it goes. If it ends up against someone, that one is hit with `crash` power and stunned, or only hit when the move is `soft`.
    * That one flies even when the blow knocked it out, and has its last turn where it lands. 'gust' picks any cell next to it, and when
    * someone stands there nobody moves: both are hit with `bump` power and gain 1 Stun Counter.
    */
-  const shove = (unit, target, { shove: how, crash, bump }) => {
+  const shove = (unit, target, { shove: how, crash, soft, bump }) => {
     if (!(here(target) || (how === 'launch' && target.fading)) || target.decoy || over()) return;
     const { side, cell } = target;
     const go = (name, to, run) => battle.effect(unit, name, run, to, side, { quick: true });
@@ -1128,7 +1128,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       while (cellBehind(to) && freeCells(side, [cellBehind(to)]).length) to = cellBehind(to);
       if (to !== cell) battle.effect(unit, 'Sent flying', () => battle.move(target, to), [to], side);
       const other = target.cell === to && cellBehind(to) && at(side, cellBehind(to));
-      if (other && crash && !over()) battle.effect(unit, 'Knocked into', () => { battle.echo(unit, other, crash); inflict(unit, other, { status: 'stun' }); }, [other.cell, to], side);
+      if (other && crash && !over()) battle.effect(unit, 'Knocked into', () => { battle.echo(unit, other, crash); if (!soft) inflict(unit, other, { status: 'stun' }); }, [other.cell, to], side);
       return;
     }
     if (how === 'vector') {

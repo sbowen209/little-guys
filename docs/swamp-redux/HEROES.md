@@ -6,8 +6,8 @@ Marinska, Garou, Renekton, Shiva and Remielle, all in the beta since 30 December
 
 ## Renekton
 Tank, melee. Attacks as Water, defends as Shadow. 1200 Health, 65 Attack, 100 / 82 defence, 25 Special charge.
-- **Minefield** (legendary): the fight starts with two sea mines in open enemy squares, or as many as there is room for. One goes off for massive damage (power 100, mine) when somebody hits it, and everyone in a square next to that takes 50% of it (the owner).
-- **Thick Hide**: immune to debuffs, and 1 Block every round.
+- **Minefield** (legendary): the fight starts with two sea mines in open enemy squares, or as many as there is room for. One goes off for massive damage (power 84, mine; it was 100 for a few hours) when somebody hits it, and everyone in a square next to that takes 50% of it (the owner).
+- **Thick Hide**: immune to debuffs, and 1 Block at the start of a round, **only if he has none left** (the owner, later on 30 December). It was one every round, and they piled up.
 - **Shove Off**: basic attacks knock the enemy in a vector away from him.
 - **Special, Tidal Wave** (power 40, mine): a wave in one of four directions. It damages every enemy, takes every mine along until it hits an enemy or the edge, and leaves two more mines if there is room. **It picks the smartest direction** (the owner): the one that sets off the most mines, with everyone they splash counted as half. It is chosen after the wave has done its damage, so whoever that knocked out no longer counts. A tie is drawn.
 - Mine: the names. A mine also goes off when an enemy is moved into it by anything at all. The knock is one square, straight back or at an angle, and slides along where it is blocked. A mine stops behind another one.
@@ -37,7 +37,7 @@ Attacker, melee. Attacks as Earth, defends as Shadow. 660 Health, 140 Attack, 95
 - **Not Done Yet** (legendary): gets up at half health, and the second time transformed in full health. As it was.
 - **No Holds Barred**: the three specials, and that all of them are stronger once she is transformed (the owner).
   - **Cleave**, power 36: the target and whoever is behind it. Transformed: the whole row. It was 105 when it had to be charged.
-  - **Big Punch**, power 43, "like Squash has": sends the target flying, and whoever it hits takes 22 and is stunned. Transformed: everyone next to the target takes half too, and 44 instead of 22.
+  - **Big Punch**, power 43, "like Squash has": sends the target flying, and whoever it hits takes 22. **It stuns nobody before she is transformed** (the owner). Transformed: everyone next to the target takes half too, and whoever it hits takes 44 instead of 22 and is stunned.
   - **Pounce**, power 58: she jumps over the weakest enemy, wherever it stands, and hits it from behind. "Smart": she leaves decoys, minions, Brambles and anything with 1 health alone while there is anybody else. Transformed: she pounces again whenever that knocks somebody out.
 - **Looking for Trouble**: if she comes to the third zone of three without having fought in the other two, a fight waits there. It is medium or hard and **never easy** (the owner): medium two times in three, as those two are to each other everywhere (mine). **Events and supports go first** ("the event logic could supersede her passive"): Skip Ahead from the second zone takes her past it, and Cherry or Phaethon still decide about zone 6. Skipping to the third zone, or getting lost and coming back to it, does not get her out of it. A fight in an event counts as a fight, the plants do not. The way at the top shows it in red once it is certain.
 - Each of them has the banner and the wind-up of any other special ("a little bit more fanfare"), in a colour of its own and a little quicker.
@@ -61,6 +61,7 @@ The owner, 30 December 2026: Remielle and Shiva win the most fights, all five fa
 | Remielle | 98% | 78% (83%) | 39% (52%) | 78% (83%) |
 | Garou | 94% | 65% (65%) | 26% (26%) | 63% (66%) |
 
+- **Since then**, and not measured: no stun on Shiva's Big Punch before she is transformed, mines back at 84, and a Block for Renekton only when he has none. So Shiva and Renekton do a little worse than this table says.
 - **Remielle** lost a lot with less Health, no stun and one cleanse instead of two: 67%, 34% and 74%. The owner had her strengthened again before it went live, from 100 Attack and 118 / 128 defence. Shiva and Renekton still win more of the hard fights.
 - With five heroes an army is a hero and two pets. With only Shiva and Garou it was a hero and four.
 - Remielle is level 5, which is mine: she is not in the Swamp. Marinska is level 4 there, and so here.

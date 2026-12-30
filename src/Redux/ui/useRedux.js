@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GUESTS } from '../../SquadBattler/rules/simulate.js';
-import { assign, beginCycle, confirmArmies, during, mend, newBook, nextCycle, pardon, record, sendOff } from '../rules/book.js';
+import { assign, beginCycle, choose, confirmArmies, dealAgain, during, mend, moveTo, newBook, nextCycle, pardon, record, sendOff } from '../rules/book.js';
 import { act } from '../rules/run.js';
 
 const [BOOK, RUN] = ['swamp_redux_book_v1', 'swamp_redux_run_v1'];
@@ -43,7 +43,7 @@ export function useRedux() {
   const turn = useCallback((how, ...args) => keep(how(now.current.book, ...args)), [keep]);
   return {
     book, run, go,
-    begin: useCallback(() => keep(beginCycle(now.current.book, roll)), [keep]),
+    begin: () => turn(beginCycle, roll), deal: () => turn(dealAgain, roll), choose: (id) => turn(choose, id), moveTo: (id, at) => turn(moveTo, id, at),
     setArmies: useCallback((armies) => keep({ ...now.current.book, armies }), [keep]),
     confirm: () => turn(confirmArmies), assign: (id, biome) => turn(assign, id, biome), pardon: (id) => turn(pardon, id), turnOver: () => turn(nextCycle),
     back: (stage) => turn((it) => ({ ...it, stage })),

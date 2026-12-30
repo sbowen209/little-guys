@@ -26,8 +26,8 @@ const KITS = {
     special: { name: 'One of three, every turn', none: true, attack: 'melee', shape: 'single' },
     specials: [
       { name: 'Cleave', attack: 'melee', shape: 'pierce', pick: 'widest', power: 36, brisk: true, risen: { shape: 'row', tint: '#ef3340' }, vfx: 'cleave' },
-      { name: 'Big Punch', attack: 'melee', shape: 'single', pick: 'forward', power: 43, shove: 'launch', crash: 22, brisk: true, tint: '#f97316', vfx: 'bigpunch',
-        risen: { shape: 'splash', spill: 0.5, crash: 44, tint: '#ef3340', says: 'everyone next to the target takes half of it too, and whoever it ends up against is hit twice as hard' } },
+      { name: 'Big Punch', attack: 'melee', shape: 'single', pick: 'forward', power: 43, shove: 'launch', crash: 22, soft: true, brisk: true, tint: '#f97316', vfx: 'bigpunch',
+        risen: { shape: 'splash', spill: 0.5, crash: 44, soft: false, tint: '#ef3340', says: 'everyone next to the target takes half of it too, and whoever it ends up against is hit twice as hard and stunned' } },
       { name: 'Pounce', attack: 'hybrid', shape: 'single', pick: 'weakest', power: 58, brisk: true, tint: '#8b5cf6', vfx: 'ambush',
         risen: { chains: true, tint: '#ef3340', says: 'she pounces on the next one whenever it knocks its target out' } },
     ],

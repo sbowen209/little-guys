@@ -506,9 +506,9 @@ export const PASSIVES = {
 
   thick_hide: {
     name: 'Thick Hide', lasts: true,
-    text: 'No debuff sticks to him, not even a stun. Every round starts with 1 Block for him.',
+    text: 'No debuff sticks to him, not even a stun. Every round starts with 1 Block for him, unless he still has one.',
     debuffImmune: true,
-    onRoundStart: ({ self, battle }) => battle.effect(self, 'Thick Hide', () => battle.inflict(self, self, { status: 'block' }), [self.cell], self.side, { quick: true }),
+    onRoundStart: ({ self, battle }) => { if (!self.status.block) battle.effect(self, 'Thick Hide', () => battle.inflict(self, self, { status: 'block' }), [self.cell], self.side, { quick: true }); },
   },
 
   shove_off: {

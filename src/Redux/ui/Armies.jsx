@@ -88,7 +88,7 @@ export function Biomes({ book, onAssign, onStart, onBack }) {
   const chosen = picked && free.includes(picked) ? picked : free[0];
   return (
     <div className="rx-page rx-biomes">
-      <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Who goes where?</Carved><p>{free.length ? `Choose a biome for ${HEROES[chosen].name}.` : 'Everyone knows where to go. Who sets out first is up to chance.'}</p></header>
+      <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Who goes where?</Carved><p>{free.length ? `Choose a biome for ${HEROES[chosen].name}.` : `Everyone knows where to go. ${HEROES[Object.keys(book.biomes)[0]].name} sets out first.`}</p></header>
       <main>
         <ul className="rx-waiting">{free.map((id) => <li key={id}><button type="button" className={chosen === id ? 'is-on' : ''} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', id)} onClick={() => setPicked(id)}><img src={picture(HEROES[id].art)} alt="" /><b>{HEROES[id].name}</b></button></li>)}</ul>
         {BIOMES.map(({ id, name, says }) => (

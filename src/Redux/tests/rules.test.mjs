@@ -12,9 +12,9 @@ import { BUDDIES, EXPLORES, POOLS, TREASURES } from '../data/finds.js';
 import { GROUNDS, TEAMS, gradeOf } from '../data/teams.js';
 import { SUPPORTS, SUPPORT_IDS, THINGS } from '../data/things.js';
 import { armyOf, benchOf, comeOut, dealArmies, fullOf, healthOf, hurt, join, muster, place, sendHome, slotOf, statusOf, wash, whyNot } from '../rules/army.js';
-import { beginCycle, confirmArmies, nextCycle, newBook, record, sendOff } from '../rules/book.js';
+import { beginCycle, choose, confirmArmies, dealAgain, goersOf, mend, moveTo, nextCycle, newBook, orderOf, pardon, record, sendOff } from '../rules/book.js';
 import { act, captainOf, choices, living, newRun } from '../rules/run.js';
-import { play, rollFrom } from '../tools/bot.mjs';
+import { anyBook, play, rollFrom } from '../tools/bot.mjs';
 import { shownMember } from '../ui/looks.js';
 
 const dice = (seed) => { const rng = createRng(seed); return { rng, roll: rollFrom(rng) }; };
@@ -199,7 +199,7 @@ test('a shortcut skips a zone, but not the Rest on the way', () => {
 test('no Explore comes twice on one level, and zone 6 is what the support says', () => {
   for (let seed = 1; seed < 250; seed += 1) {
     const { rng, roll } = dice(seed);
-    const { run } = sendOff(confirmArmies(beginCycle(newBook(), roll)), roll);
+    const { run } = sendOff(confirmArmies(beginCycle(anyBook(roll), roll)), roll);
     const seen = { 1: [], 2: [] };
     const counts = new Set();
     play(run, rng, { stopTired: false, onAct: ({ run: now }) => {
@@ -518,7 +518,7 @@ test('taming: 1d10 of 50, twice for Belle, and it stays when the run is lost', (
 test('nobody supports twice in a cycle, and whoever fell sits the next one out', () => {
   for (let seed = 1; seed < 60; seed += 1) {
     const { rng, roll } = dice(seed);
-    let book = confirmArmies(beginCycle(newBook(), roll));
+    let book = confirmArmies(beginCycle(anyBook(roll), roll));
     const ends = {};
     while (book.stage !== 'over') {
       const sent = sendOff(book, roll);
@@ -535,10 +535,59 @@ test('nobody supports twice in a cycle, and whoever fell sits the next one out',
   assert.equal(SUPPORT_IDS.length, 9);
 });
 
+test('you send whom you like, in the order you like, and the pets of whoever stays at home are free', () => {
+  const { roll } = dice(8);
+  let book = moveTo(choose(choose(newBook(), 'marinska'), 'garou'), 'shiva', 0);
+  assert.deepEqual(orderOf(book), ['shiva', 'marinska', 'garou', 'renekton', 'remielle']);
+  assert.deepEqual(goersOf(book), ['shiva', 'renekton', 'remielle']);
+  assert.deepEqual([moveTo(book, 'shiva', -1), moveTo(book, 'shiva', 5)], [book, book], 'not past the ends');
+  book = beginCycle(book, roll);
+  assert.deepEqual(Object.keys(book.armies), ['shiva', 'renekton', 'remielle']);
+  assert.equal(benchOf(book.armies).length, PET_IDS.length - 6);
+  assert.deepEqual([choose(book, 'shiva'), moveTo(book, 'shiva', 2)], [book, book], 'only at the camp');
+  // Back at the camp another order leaves the armies as they are, and anybody more or less means new ones.
+  const pet = benchOf(book.armies)[0];
+  book = { ...book, armies: join(book.armies, pet, 'shiva').armies, stage: 'lobby' };
+  const other = beginCycle(moveTo(book, 'remielle', 0), roll);
+  assert.deepEqual(Object.keys(other.armies), ['remielle', 'shiva', 'renekton']);
+  assert.deepEqual(other.armies.shiva, book.armies.shiva);
+  assert.notDeepEqual(dealAgain(other, roll).armies, other.armies);
+  assert.deepEqual(goersOf(choose(book, 'garou')), ['shiva', 'garou', 'renekton', 'remielle'], 'also before they have an army');
+  assert.deepEqual(Object.keys(beginCycle(choose(book, 'garou'), roll).armies), ['shiva', 'garou', 'renekton', 'remielle']);
+  // Everyone who goes has one run, in that order, and then the cycle is over.
+  let now = confirmArmies(other);
+  assert.deepEqual(Object.keys(now.biomes), ['remielle', 'shiva', 'renekton']);
+  const went = [];
+  while (now.stage !== 'over') {
+    const sent = sendOff(now, roll);
+    went.push(sent.run.hero);
+    ({ book: now } = record(sent.book, { ...sent.run, end: 'lost' }));
+  }
+  assert.deepEqual(went, ['remielle', 'shiva', 'renekton']);
+  // All who went fell. They sit out, as there are two at home who can go, and what you chose stays.
+  const next = nextCycle(now);
+  assert.deepEqual([next.out.toSorted(), next.home, orderOf(next)[0]], [went.toSorted(), ['marinska', 'garou'], 'remielle']);
+  assert.deepEqual(goersOf(next), []);
+  assert.equal(beginCycle(next, roll).stage, 'lobby', 'somebody has to go');
+  assert.equal(choose(next, 'shiva'), next, 'whoever fell is not yours to send');
+  assert.deepEqual(goersOf(pardon(next, 'shiva')), ['shiva']);
+  // Their pets stay with them, and those of whoever is at home do not.
+  const later = beginCycle(choose(next, 'garou'), roll);
+  assert.deepEqual(Object.keys(later.armies).filter((id) => !later.armies[id].locked), ['garou']);
+  assert.equal(Object.keys(later.armies).length, 4);
+});
+
+test('a book from before you could choose sends everybody, in the usual order', () => {
+  const { home, order, ...old } = newBook();
+  assert.deepEqual([home, order], [[], READY]);
+  assert.deepEqual(goersOf(mend(old)), READY);
+  assert.deepEqual(orderOf(mend({ ...old, order: ['shiva', 'gil'] })), ['shiva', ...READY.filter((id) => id !== 'shiva')]);
+});
+
 test('whole runs: nobody shares a cell, nobody has more health than fits, and every end is one', () => {
   for (let seed = 1; seed < 160; seed += 1) {
     const { rng, roll } = dice(seed * 31);
-    const { run } = sendOff(confirmArmies(beginCycle(newBook(), roll)), roll);
+    const { run } = sendOff(confirmArmies(beginCycle(anyBook(roll), roll)), roll);
     const last = play(run, rng, { onAct: ({ run: now }) => {
       const up = living(now);
       assert.equal(new Set(up.map(({ cell }) => cell)).size, up.length);

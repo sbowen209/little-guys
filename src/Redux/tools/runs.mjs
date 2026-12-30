@@ -13,9 +13,9 @@ import { HEROES, READY } from '../data/heroes.js';
 import { TEAMS } from '../data/teams.js';
 import { comeOut, dealArmies, draw, fullOf, healthOf, join, benchOf, muster, slotOf } from '../rules/army.js';
 import { captainOf } from '../rules/run.js';
-import { beginCycle, confirmArmies, newBook, sendOff } from '../rules/book.js';
+import { beginCycle, confirmArmies, sendOff } from '../rules/book.js';
 import { simulate } from '../../SquadBattler/rules/simulate.js';
-import { play, rollFrom } from './bot.mjs';
+import { anyBook, play, rollFrom } from './bot.mjs';
 
 /** Two armies as large as they can be, with everyone where the builder would put them. */
 const armiesOf = (rng) => {
@@ -44,7 +44,7 @@ function work({ from, runs }) {
         add(table, `fight ${level} ${grade}`, { won: fight.winner === 0, health: sum(healthOf) / sum((one) => fullOf({ ...one, falls: 0, raised: [] })), pets: after.filter((one) => !one.alive).length, rounds: fight.rounds });
       }
     }
-    let { book, run } = sendOff({ ...confirmArmies({ ...beginCycle(newBook(), roll), armies }) }, roll);
+    let { book, run } = sendOff({ ...confirmArmies({ ...beginCycle(anyBook(roll), roll), armies }) }, roll);
     const met = { fights: 0 };
     run = play(run, rng, { onAct: ({ what }) => { if (what === 'fight') met.fights += 1; } });
     add(table, `run ${book && run.hero}`, { beta: Boolean(run.isBeta), early: run.end === 'home' && !run.isBeta, lost: run.end === 'lost', zone: run.zone, fights: met.fights, pets: run.army.filter((one) => !one.alive && !one.captain).length, hero: healthOf(captainOf(run)) / fullOf(captainOf(run)) });
