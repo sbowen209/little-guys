@@ -72,6 +72,12 @@ And when they were online, the same day:
 
 (Option 3 is Rampage. All of it is built, see `HEROES.md`.)
 
+> Great. So now I want you to do a big balance pass on all of the heroes, being careful not to touch any of the pets. Right now I think the heroes are a bit too strong overall. I don't want them nerfed too severely, but we want to bring them down a bit. And again, I want Remiel and Shiva as the best. In fights, I want Shiva a little handicapped in her success rate, or very handicapped in her success rate by her passive. I want the heroes a bit closer together, but they don't need to be super close with regards to their success rate. Again, I want Remiel to stay very low health, 400 base at most at level 1. Also give Shiva a little bit more fanfare on using her special each turn, like specials usually have.
+
+> yeah, nerf them a bit harder. marins start of fight ability does too much dmg
+
+> Also, make it a bit more noticeable when Marichka is airborne, and add to her special that she returns to the back row if possible, if she's not in the back row.
+
 > do you have marinska facing the wrong way?
 
 **What came of it**

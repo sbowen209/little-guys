@@ -133,10 +133,12 @@ export const TUNING = {
   /** What Shiva gains on every stat when she comes back transformed. */
   RISEN: 0.25,
   /** The power of a sea mine that goes off under somebody (Renekton). */
-  SEA_MINE: 130,
+  SEA_MINE: 84,
   /** The share of that for everyone next to it, and how many mines a Tidal Wave leaves (the owner). */
   SEA_SPLASH: 0.5,
   TIDE_MINES: 2,
+  /** The power of Marinska's pool on every enemy, once as the fight starts. */
+  BLOOD_POOL: 28,
   /** Below this much health Remielle comes down, at any level (the owner). How many attacks a round do nothing to her until then, and how many enemies Sorrow can carry (the owner). */
   GROUNDED: 100,
   SORROW_IGNORES: 2,

@@ -543,6 +543,28 @@ test('Blood Rain falls on everyone at once and for three more rounds, and she dr
   assert.doesNotMatch(moveEffects(HEROES.marinska.special).join('. '), /lightning|undefined|NaN/);
 });
 
+test('after Blood Rain Marinska is back in her backline, in her own row if that is free, when there is room', () => {
+  const seen = { back: 0, own: 0, full: 0, there: 0 };
+  for (const { beats } of fightsWith('marinska', 160)) {
+    const { uid } = beats[0].units.find((u) => u.id === 'marinska');
+    beats.forEach((beat, i) => {
+      if (beat.actor !== uid || beat.type !== 'impact' || !beat.special) return;
+      const was = unitIn(beat, uid);
+      const free = [1, 2, 3].filter((cell) => !beat.units.some((u) => u.side === 0 && (u.alive || u.fading) && u.cell === cell));
+      const rest = beats.slice(i + 1);
+      const flight = rest.slice(0, rest.findIndex((b) => ['windup', 'round', 'roundEnd', 'end', 'stunned', 'miss'].includes(b.type))).find((b) => b.name === 'Takes to the air');
+      if (depthOf(was.cell) === 0) { assert.ok(!flight); seen.there += 1; return; }
+      if (!flight) { if (!free.length) seen.full += 1; else assert.ok(!was.alive || rest.some((b, n) => n < 12 && b.type === 'end') || !unitIn(rest[0], uid).alive, 'there was room'); return; }
+      const now = unitIn(flight, uid);
+      assert.equal(depthOf(now.cell), 0);
+      assert.equal(poseOf(now, flight), 'soar');
+      if (free.includes(rowOf(was.cell) + 1)) { assert.equal(rowOf(now.cell), rowOf(was.cell)); seen.own += 1; }
+      seen.back += 1;
+    });
+  }
+  assert.ok(seen.back > 40 && seen.own > 20 && seen.there > 10, JSON.stringify(seen));
+});
+
 /* ── REMIELLE ────────────────────────────────────────────────────── */
 
 test('Remielle rises as the fight starts, comes down below 100 health, and stays down', () => {

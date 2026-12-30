@@ -1280,6 +1280,15 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     settleFallen();
   };
 
+  /** Back to a free cell of its own backline when it is not there: the one in its own row, or else the nearest. */
+  const flyBack = (unit) => {
+    if (depthOf(unit.cell) === 0) return;
+    const free = freeCells(unit.side, CELLS.filter((cell) => depthOf(cell) === 0));
+    if (!free.length) return;
+    const to = best(free, (cell) => -Math.abs(rowOf(cell) - rowOf(unit.cell)));
+    battle.effect(unit, 'Takes to the air', () => battle.move(unit, to), [to], unit.side);
+  };
+
   /** Calls up a storm over the enemy, or feeds the one that is still there: then it strikes everywhere. */
   const brew = (unit, move, special) => {
     const shot = { actor: unit.uid, target: unit.uid, move, special, cells: CELLS, cellSide: 1 - unit.side };
@@ -1296,6 +1305,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     }
     beat('impact', shot);
     if (move.storm.blood) settleFallen();
+    if (move.storm.retreats && unit.alive && !over()) flyBack(unit);
   };
 
   /** A rain of blood falls on every enemy, and a lance of it on one of them, or on each when it is full. Whoever called it drinks a share. */

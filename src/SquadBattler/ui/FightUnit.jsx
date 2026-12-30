@@ -14,6 +14,7 @@ import { depthOf } from '../rules/grid.js';
 import Badge from './Badge.jsx';
 import { Sprite } from './Parts.jsx';
 import { Ascended, Egg, IceBlock, Worn } from './Worn.jsx';
+import { Updraft } from './Blood.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { TYPES } from './shapes.js';
 
@@ -51,6 +52,8 @@ const fitted = ({ name, ace, plate, maxHp }) => {
 };
 /** How tall a pet of size 1 is drawn, if there is room for it. */
 const HEIGHT = 158;
+/** How far off the ground Marinska is in the backline. Keep in step with .is-high in guys.css. */
+const HIGH = 40;
 /** Onto a free cell it goes all the way, and in an ambush as far past its target. */
 const reachOf = (pose, tall) => (pose === 'leap' ? 0 : (tall ? REACH.tall : REACH.wide) * (pose === 'ambush' ? -1 : 1));
 
@@ -66,10 +69,11 @@ const beforeOf = (pose, { id }) => (pose === 'levitate' ? unitDef(id) : pose ===
 function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, ice, fading, egg }) {
   const { x, y, scale, tallest } = out ? arena.centre(1 - side, out) : arena.centre(side, cell);
   const hovers = pose !== 'gone' && (def.hovers === true || (def.hovers === 'backline' && depthOf(cell) === 0));
+  const high = hovers && def.hovers === 'backline';
   const before = beforeOf(pose, def);
   // Never so tall that its head is behind the bars of whoever stands above it.
   const sink = def.sink ?? 0;
-  const height = Math.min(HEIGHT * (def.size ?? 1), tallest / scale + sink);
+  const height = Math.min(HEIGHT * (def.size ?? 1), tallest / scale + sink - (high ? HIGH : 0));
   const ahead = arena.ahead(side);
 
   const vars = { '--dir': side === 0 ? 1 : -1, '--fx': ahead.x, '--fy': ahead.y, '--k': scale };
@@ -88,8 +92,9 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
   const raging = worn.includes('tantrum');
 
   return (
-    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${ice ? 'is-ice' : ''} ${fading ? 'is-fading' : ''} ${hovers ? 'is-hovering' : ''}`} style={{ left: x, top: y, zIndex: flight || out ? 45 : front ? 40 : 10 + Math.round(y / 100), ...vars }}>
+    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${ice ? 'is-ice' : ''} ${fading ? 'is-fading' : ''} ${hovers ? 'is-hovering' : ''} ${high ? 'is-high' : ''}`} style={{ left: x, top: y, zIndex: flight || out ? 45 : front ? 40 : 10 + Math.round(y / 100), ...vars }}>
       {pose !== 'gone' && <span className="sq-unit__shadow" />}
+      {high && <Updraft />}
       {ready && <span className="sq-unit__glow" />}
       {acting && <span className="sq-unit__ring" />}
       {egg && <Egg />}

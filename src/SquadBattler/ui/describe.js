@@ -111,6 +111,7 @@ export const moveEffects = (move, might = 1) => {
     out.push(`Pours down on every enemy at once. Then, at the start of the next ${rounds} rounds, it rains on all of them with ${rain} power, and a lance of blood strikes one at random with ${lance}`);
     out.push(`Heals her for ${percent(blood)} of all that damage. What she has no need for goes to her most hurt ally`);
     out.push('Used again before the rain is over, it lasts as long again and a lance strikes every enemy');
+    if (move.storm.retreats) out.push('Then she flies back to her backline, if she is not there and has a free cell in it');
   } else if (move.storm) {
     const { rounds, power, spare, inflict } = move.storm;
     out.push(`At the start of the next ${rounds} rounds, lightning strikes a random enemy, and for ${percent(spare / power)} of the damage one other cell, empty or not`);

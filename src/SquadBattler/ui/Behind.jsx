@@ -286,6 +286,7 @@ const MOMENTS = {
   /** Marinska: the pool reaches up under everyone, and later she comes down in a red light with her wings wide. */
   'Pool of Blood': ({ struck }) => struck.map(({ place }, i) => <Crown key={i} at={place} late={0.42 + i * 0.05} />),
   Descends: ({ at }) => <><Descent at={at} sky={skyOver(at)} /><Rings at={at} tone={BLOOD.bright} count={3} flat late={1.35} /></>,
+  'Takes to the air': ({ places: [place], moved }) => <>{moved && <Rings at={moved} tone={BLOOD.bright} count={3} flat />}<Rings at={place} tone={BLOOD.light} count={2} flat late={0.62} /></>,
   /** Remielle: off the ground, down again, and through the lot of them. */
   'Ram Force': ({ at }) => <><Rays at={at} tones={['rgb(217 208 255 / 0.7)', 'rgb(244 237 226 / 0.6)']} late={0.7} /><Lift at={at} /></>,
   'Comes down': ({ at }) => <Rings at={at} tone={GHOST.light} count={3} flat />,

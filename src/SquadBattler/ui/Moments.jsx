@@ -14,7 +14,7 @@ import { Crown, Downpour, Drunk, Lance, Orb, Sip, Siphon } from './Blood.jsx';
 import { Barrier, Duster, Gone } from './Sorrow.jsx';
 import { GREAT, WAVE_STEP, sweepOf, waveAt, wayOf } from './winds.js';
 import { PASSIVES } from '../data/passives.js';
-import { BRICK, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SEA, SPARKLE, TUFT, VENOM, WIND, WOOL, WRATH, range, star } from './shapes.js';
+import { BLOOD, BRICK, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SEA, SPARKLE, TUFT, VENOM, WIND, WOOL, WRATH, range, star } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -137,6 +137,7 @@ const MOMENTS = {
   /** Marinska: out of every one of them, up over the cell she is not in yet, and then she is. */
   'Pool of Blood': ({ arena, at, beat, struck }) => <Siphon arena={arena} to={skyOver(at)} from={struck.filter(({ uid }) => uid !== beat.actor).map(({ place }) => place)} />,
   Descends: ({ at, beat }) => <><Orb at={skyOver(at)} bursts />{beat.hits.some((hit) => hit.heal) && <Drunk at={at} late={1.3} />}</>,
+  'Takes to the air': ({ at }) => <Petals at={at} tones={[BLOOD.bright, BLOOD.body, BLOOD.light]} count={10} wide={120} high={110} shape={DROPLET} edge={BLOOD.edge} spin={false} late={0.1} />,
   'Blood Drinker': ({ at, beat, arena, byUid }) => <>{byUid.has(beat.from) && <Sip from={arena.unit(byUid.get(beat.from))} to={at} />}<Drunk at={at} late={0.1} /></>,
   /** Remielle: from now on nobody touches her. */
   'Ram Force': ({ at }) => <><Shout at={{ ...at, y: at.y - 34 }} word="RAM FORCE!" tone={GHOST.light} />{[0.2, 0.7, 1.15].map((late, n) => <Petals key={late} at={at} tones={[WOOL.body, WOOL.shade, GHOST.light]} count={9} wide={100 + n * 22} high={120} shape={CURL} edge={WOOL.edge} late={late} />)}</>,

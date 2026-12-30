@@ -65,7 +65,7 @@ export const LOOKS = {
 
   /** Shiva: one heavy cut, and for her special the ground splits under everyone in the way of it. */
   cleaver: { strike: 'cleaved' },
-  cleave: { behind: 'crack', strike: 'cleft', pose: 'slam', dust: true },
+  cleave: { behind: 'crack', strike: 'cleft', pose: 'slam', dust: true, word: 'CLEAVE!' },
   /** The other two: a punch like Squash's, and a leap over whoever is weakest to hit it from behind. */
   bigpunch: { behind: 'shatter', strike: 'pawnch', aimed: true, pose: 'haymaker', dust: true, word: 'BIG PUNCH!' },
   ambush: { behind: 'vault', strike: 'cleft', pose: 'ambush', word: 'BEHIND YOU!' },

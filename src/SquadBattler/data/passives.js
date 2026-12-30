@@ -123,8 +123,7 @@ const SWEEP = 16;
 const BUMP = T.ATTACK_POWER / 3;
 /** Renekton: how many mines he lays as a fight begins (the owner). */
 const MINES = 2;
-/** Marinska: the power of her pool on everyone, once as the fight starts, the share of a basic attack that heals her, and her chances to dodge in the backline: a melee attack on her alone, and anything else (the owner). */
-const POOL = 60;
+/** Marinska: the share of a basic attack that heals her, and her chances to dodge in the backline: a melee attack on her alone, and anything else (the owner). */
 const DRINKS = 0.35;
 const [ALOOF, WARY] = [5 / 6, 1 / 6];
 /** She is in the air there (the owner). */
@@ -525,7 +524,7 @@ export const PASSIVES = {
     legendary: true,
     onFightStart: ({ self, battle }) => {
       const before = self.stats.damage;
-      battle.effect(self, 'Pool of Blood', () => { for (const foe of battle.foesOf(self)) battle.echo(self, foe, POOL); }, CELLS, 1 - self.side, { always: true, settles: false });
+      battle.effect(self, 'Pool of Blood', () => { for (const foe of battle.foesOf(self)) battle.echo(self, foe, T.BLOOD_POOL); }, CELLS, 1 - self.side, { always: true, settles: false });
       self.entering = false;
       battle.effect(self, 'Descends', () => battle.drink(self, self.stats.damage - before), [self.cell], self.side, { always: true });
     },
