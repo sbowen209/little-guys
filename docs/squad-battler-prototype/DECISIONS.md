@@ -340,10 +340,18 @@ Not confirmed:
 - **The season was played again**, since the teams are new. That lifts the hold of 2026-12-25 on `lords.mjs` for this patch only.
 - What a level adds to each pet (`growth`) was measured again too, because the stats changed.
 
+### The stun nerf, asked for by the owner on 2026-12-30
+"nerf to stun in both little guys and pet battler. units canot gain stun counters until end of turn AFTER they missed due to stun"
+- **Built in the engine both games share** (`recovers` in `rules/simulate.js`), so it counts here and in the Redux. The original Pet Battler (`src/Pets`) was left alone.
+- A unit that loses its turn to a stun gains no Stun Counters until its next turn is over. "Immune" comes up over it when one does not stick.
+- Not confirmed: it gains none while it is still waiting to lose that turn either. Before, those were cleared with the turn, but a third one set off what goes with a stun once more, and could turn it to stone.
+- Not confirmed: what stuns at once, without counters, still does (Big Pawnch, Sonic Swan Song, Tussle), and a lost turn to stone, Paralyze or Shunt gives no such rest.
+- What it did, in 4,500 random fights with the old rules and the new: turns lost to a stun went from 4.3 to 3.9 a fight, and those right after another one from 0.20 to 0.05. Fights last as long as before. Peanut and Jackalope win about 2.5 points less, Punchadillo 1.4, and nobody else moved by more than 1.5. No stats were changed, and the tier list was not measured again.
+
 ### The balance patch, asked for by the owner on 2026-12-26
 - **Distracted** (changed again since: see the third notes): half the basic attacks of a Distracted pet go for a random other cell than the one it meant to, in reach or not. Before, they always went for an empty one. The bar and the log say "Goes astray", and the hit itself looks like any other.
   - Not confirmed: all eight other enemy cells are as likely, and an empty one is a miss, also for an attack that hits a shape. A shape lands around the new cell as it would around any target, so it can still touch the pet it was meant for. It never hits the attacker's own side. With both blades sharp, Celery's second blow goes for the pet it first meant to hit.
-- **Stun**: a turn lost to a stun clears the stun and every Stun Counter. A stun no longer piles up, so its badge has no number. A pet can still be stunned anew before its next turn.
+- **Stun**: a turn lost to a stun clears the stun and every Stun Counter. A stun no longer piles up, so its badge has no number. A pet can still be stunned anew before its next turn. (Since 30 December 2026 not by Stun Counters: see "The stun nerf".)
 - **Cerberus and Hellberus**: Twin Heads only bites the unit beside the target when nobody stands in front of that one. Basic attacks only (the owner): Twin Fang and Hellfangs still hit the whole column.
 - **Celery** looks at the enemy now: its picture faces left, and the card said right (`faces` in `data/pets.js`). The Pet Battler was left alone.
 - What it did, in 3,000 random fights with the old rules and the new: turns lost to a stun right after another one went from 0.44 to 0.16 a fight, and turns lost to stuns from 4.7 to 4.4. Misses went from 1.5 to 0.8 a fight, with 0.6 hits on someone else. Cerberus and Hellberus bite two in 48% of their basic attacks, down from 59%. Fights still last 10.4 rounds.

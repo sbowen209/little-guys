@@ -210,6 +210,9 @@ test('on the field nothing tells a hidden Mimic from the chests round it, whoeve
 
 test('the Entropy Elemental opens with ten beams, and small ones look after it', () => {
   let shields = 0;
+  // His basic attack was doubled (the owner), and his beams were not.
+  const { atk, special } = CREATURES.entropy_elemental;
+  assert.deepEqual([atk, atk * special.power], [2 * 180, 180 * 44]);
   for (const { beats } of fights([foe('entropy_elemental', 8), foe('lesser_entropy', 5, 3, { gifts: { heart: 2 } }), foe('lesser_entropy', 4, 3, { gifts: { heart: 2 } })], 60, { teamA: yours(1) })) {
     const first = beats.find(({ type }) => type === 'windup');
     assert.deepEqual([first.special, first.move.name], [true, 'Entropy Beams']);

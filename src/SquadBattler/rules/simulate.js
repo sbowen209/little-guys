@@ -547,6 +547,11 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         }
         return;
       }
+      // Whoever is stunned, or has just lost a turn to it, gets no new ones until the turn after that one is over (the owner).
+      if (target.status.stun || target.recovers) {
+        note(target, { statuses: ['immune'] });
+        return;
+      }
       const count = (current?.amount ?? 0) + amount;
       // On a unit that cannot be stunned they only add up.
       if (count >= T.STUN_COUNTERS && !immune(target, 'stun')) {
@@ -1982,14 +1987,19 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   };
 
   function act(unit) {
-    const { taunt } = unit.status;
+    const { recovers, status: { taunt } } = unit;
     takeTurn(unit);
+    // It had its turn after the one it lost. If it lost this one to a stun as well, it starts anew.
+    if (unit.recovers === recovers) unit.recovers = null;
     // It is over with the turn it was for, whatever became of that. One picked up during it stays.
     if (taunt && unit.status.taunt === taunt) delete unit.status.taunt;
   }
 
   /** What a status does every round where that goes by full health. */
   const shareOf = (unit, key) => { const { base = 0, each } = T.SWAMP[key]; const { amount, power = 1 } = unit.status[key]; return Math.max(1, Math.round(unit.maxHp * (base + each * amount) * power)); };
+
+  /** A turn lost to a stun. `recovers` says which one it was: no Stun Counter sticks to it until its next one is over (see inflict and act). */
+  const sitOut = (unit) => { delete unit.status.stun; delete unit.status.counter; unit.recovers = actions; };
 
   function takeTurn(unit) {
     unit.acted = true;
@@ -2005,14 +2015,13 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     }
     // Stone does nothing at all, and only an attack gets it out of that. A stun on top of it passes meanwhile.
     if (unit.status.petrify) {
-      if (unit.status.stun) { delete unit.status.stun; delete unit.status.counter; }
+      if (unit.status.stun) sitOut(unit);
       beat('stunned', { actor: unit.uid, petrified: true });
       return;
     }
     // The lost turn takes the Stun Counters along too, so nobody is stunned for good.
     if (unit.status.stun) {
-      delete unit.status.stun;
-      delete unit.status.counter;
+      sitOut(unit);
       beat('stunned', { actor: unit.uid });
       return;
     }

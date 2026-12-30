@@ -22,6 +22,15 @@ The owner's notes, word for word, the newest first. What came of each is under i
 - **Mine:** on a phone the title and the large buttons are gone while this tab is open, or there would be no room to read. Any other tab brings them back.
 - **Not in it:** what is only called up or stands around, such as Toxic Clusters, plants and Goose Goons.
 
+## 30 December 2026, after the free battles: the Entropy Elemental and stuns
+
+> double the basic attack dmg of the entropy elemental.
+> also nerf to stun in both little guys and pet battler. units canot gain stun counters until end of turn AFTER they missed due to stun
+
+**What came of it**
+- **The Entropy Elemental** has 360 Attack instead of 180. His beams have half the power for it, so they do as much as before. A fresh army beats him 46% of the time in a medium fight (59% before) and 36% in a hard one (49%).
+- **Stun Counters** do not stick to anyone from a stun until the turn after the lost one is over, heroes and creatures too. What of that is not confirmed: "The stun nerf" in `docs/squad-battler-prototype/DECISIONS.md`.
+
 ## 30 December 2026, after that: free battles
 
 > make a free battle set up on the homescreen so we can make our team and chose enemies. build it and make it live

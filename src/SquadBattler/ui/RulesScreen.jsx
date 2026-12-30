@@ -150,7 +150,7 @@ export default function RulesScreen({ onOpen }) {
           <li>Lifebloom heals.</li>
           <li>A Petrified unit does nothing, turn after turn, until an attack breaks the stone.</li>
           <li>A Frozen unit loses the turn here, and thaws.</li>
-          <li>A stunned unit loses the turn here, before it charges. That clears the stun and all its Stun Counters.</li>
+          <li>A stunned unit loses the turn here, before it charges. That clears the stun and all its Stun Counters, and it gains no new ones until its next turn is over.</li>
           <li>The unit rolls for special charge.</li>
           <li>Paralyze can cost it the turn.</li>
           <li>With {T.CHARGE_MAX} charge it uses its special, or loses the turn to Shunt. Otherwise it makes a basic attack, which misses if it is Blind, and can go for the wrong cell if it is Distracted.</li>

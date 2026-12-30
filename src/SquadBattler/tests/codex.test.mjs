@@ -77,7 +77,8 @@ test('a single fight can be saved too', () => {
 test('the Umbra timelines leave out what Sprinkles likes to give the farm pets', () => {
   const sides = {
     teamA: teamSlots({ cells: { 2: 'birthday_phoenix', 8: 'peanut', 1: 'fluffy', 7: 'fruit_punch', 9: 'celery' }, level: 1 }),
-    teamB: teamSlots(TEAMS[0]),
+    // One that wins often enough: against a team that hardly ever does, both shares can round to the same number.
+    teamB: teamSlots(TEAMS[1]),
   };
   const share = (treats) => {
     let wins = 0;

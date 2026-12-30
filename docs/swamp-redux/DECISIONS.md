@@ -16,7 +16,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **The Entropy Elemental** keeps the height he was first built with, and is 1.4 times as wide as his picture (the owner: "keep the height the same but scale the elemental so its wider"; the number is mine). Each of his beams comes out of another eye.
 
 **Mine, from the same day:**
-- **Stats of all new creatures**, fitted to the friend's tiers with `tools/power.mjs`. The Mimic and the Entropy Elemental never fight beside others of their size, so they were fitted in their own fights: the Mimic is beaten 90, 80 and 73% of the time on levels 1 to 3, the Elemental about 6 times in 10 in a medium and 5 in 10 in a hard fight.
+- **Stats of all new creatures**, fitted to the friend's tiers with `tools/power.mjs`. The Mimic and the Entropy Elemental never fight beside others of their size, so they were fitted in their own fights: the Mimic is beaten 90, 80 and 73% of the time on levels 1 to 3, the Elemental about 6 times in 10 in a medium and 5 in 10 in a hard fight, before his basic attack was doubled (`NOTES.md`): 46 and 36% since.
 - **Who is in a team** is drawn anew for every fight (`src/Redux/data/teams.js`), by the friend's rules. How often each kind comes is mine: 7 swamp, 3 poachers, 2 Entropy Elemental, that one only from level 3 on. A pet counts as bulky when it is a Tank, or has 520 Health and fights up close.
 - **How often Viralphages come**, and the numbers of the pity timers (`PITY` in `src/Redux/data/finds.js`). Fishing comes about every ninth Explore.
 - **A Viralphage comes out where its host fell**, with its own health, and fights on. None live in poachers or their pets. The enemy side has only lost when it is gone too.
