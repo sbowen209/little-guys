@@ -78,6 +78,12 @@ And when they were online, the same day:
 
 > Also, make it a bit more noticeable when Marichka is airborne, and add to her special that she returns to the back row if possible, if she's not in the back row.
 
+> actually, buff renektons mines a bit. put shivas attack to 140 then.
+
+> Remiel's cleanse passive should be herself or an ally, not both. Also, remove the stun from her special and make it that if she's in a situation where she's attacking the same target, I would like to avoid, if possible, her just staying in the same square. If all things equal, if she can move to another square that does the same number of hits, she should bounce to that. So that way it looks a little bit more dynamic. Also, lower her health a bit more.
+
+> you can do a new test of all the heroes' viability.
+
 > do you have marinska facing the wrong way?
 
 **What came of it**

@@ -1076,10 +1076,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   };
 
   /** A free cell for a special that lands on one: any of them, or one with the most enemies round it. */
-  const gapFor = (side, { gap, rams }, onto) => {
+  const gapFor = (side, { gap, rams }, onto, unit) => {
     const free = freeCells(side, rams && onto ? adjacentCells(onto.cell) : CELLS);
-    // Whoever rams looks for the most enemies too, and then for where most of them have room to be thrown.
-    if (rams) return best(free, (cell) => standing(side).filter((foe) => areAdjacent(foe.cell, cell)).reduce((n, foe) => { const past = cellAt(2 * rowOf(foe.cell) - rowOf(cell), 2 * depthOf(foe.cell) - depthOf(cell)); return n + 10 + (past && freeCells(side, [past]).length ? 1 : 0); }, 0));
+    // Whoever rams looks for the most enemies too. Of cells with as many it is not the one it came down in last, so that it bounces around, then the
+    // one where most of them have room to be thrown, and then not the one before that.
+    if (rams) {
+      const [last, earlier] = unit.landed ?? [];
+      return best(free, (cell) => standing(side).filter((foe) => areAdjacent(foe.cell, cell)).reduce((n, foe) => { const past = cellAt(2 * rowOf(foe.cell) - rowOf(cell), 2 * depthOf(foe.cell) - depthOf(cell)); return n + 1000 + (past && freeCells(side, [past]).length ? 10 : 0); }, 0) - (cell === last ? 500 : cell === earlier ? 1 : 0));
+    }
     return gap === 'widest' ? best(free, (cell) => standing(side).filter((foe) => areAdjacent(foe.cell, cell)).length) : rng.pick(free);
   };
 
@@ -1451,7 +1455,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (siphon) aims.siphon = siphon;
     let extra = 0;
     attackNo += 1;
-    const gap = move.gap ? gapFor(foeSide, move, onto) : null;
+    const gap = move.gap ? gapFor(foeSide, move, onto, unit) : null;
     const before = unit.stats.damage;
     /** The damage of the blow to the one it was meant for. */
     let landed = 0;
@@ -1481,7 +1485,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       }
 
       // It strikes from there.
-      if (move.rams) unit.out = gap;
+      if (move.rams) { unit.out = gap; unit.landed = [gap, unit.landed?.[0]]; }
 
       const meant = target;
       /** Whoever this did not touch is not knocked anywhere either. */
@@ -1743,11 +1747,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /** A special as it is right now: that of a transformed unit can be another one (`risen`). */
   const specialOf = (unit, { risen, ...move } = unit.def_.special) => (unit.status.risen ? { ...move, ...risen } : move);
 
-  /** It rams this many `times` in a row, each into the largest group there is by then, and the last one is the `finish`. Only then does it go home, or as soon as it comes down. */
-  const rampage = (unit, { times, finish, ...move }) => {
+  /** It rams this many `times` in a row, each into the largest group there is by then. Only after the last one does it go home, or as soon as it comes down. */
+  const rampage = (unit, { times, ...move }) => {
     for (let i = 0; i < times && unit.alive && isAloft(unit) && !over() && standing(1 - unit.side).length && freeCells(1 - unit.side).length; i += 1) {
-      const isLast = i === times - 1;
-      attack(unit, isLast ? { ...move, ...finish } : move, true, { again: i > 0, stays: !isLast, nth: i });
+      attack(unit, move, true, { again: i > 0, stays: i < times - 1, nth: i });
     }
     if (unit.out) comeHome(unit);
   };

@@ -59,7 +59,7 @@ const KITS = {
     reach: 'melee', passives: ['ram_force', 'sorrow', 'head_maid'], size: 1.27,
     forms: { aloft: { name: 'Ram Force', art: '/images/heroes/remielle_aloft.webp', faces: 'left', size: 1.33, hovers: true } },
     look: { vfx: 'cane', tint: '#b9a8e8' },
-    special: { name: 'Rampage', attack: 'melee', shape: 'splash', gap: 'widest', rams: true, airborne: true, times: 3, power: 19, finish: { inflict: [{ status: 'stun' }] }, vfx: 'rampage' },
+    special: { name: 'Rampage', attack: 'melee', shape: 'splash', gap: 'widest', rams: true, airborne: true, times: 3, power: 19, vfx: 'rampage' },
   }],
 };
 

@@ -584,13 +584,14 @@ export const PASSIVES = {
 
   head_maid: {
     name: 'Head Maid',
-    text: 'At the start of each of her turns she clears every debuff but a stun off herself, and off the ally next to her who has the most.',
+    text: 'At the start of each of her turns she clears every debuff but a stun off one of them: herself, or an ally next to her, whoever has the most.',
     onTurnStart: ({ self, battle }) => {
-      const beside = battle.besideOf(self).filter((ally) => !ally.decoy && battle.stainsOn(ally));
-      const most = Math.max(0, ...beside.map(battle.stainsOn));
-      const ally = battle.rng.pick(beside.filter((one) => battle.stainsOn(one) === most));
-      const cells = [self, ally].filter(Boolean).map(({ cell }) => cell);
-      battle.effect(self, 'Head Maid', () => { battle.cleanse(self); if (ally) battle.cleanse(ally); }, cells, self.side);
+      const stained = [self, ...battle.besideOf(self).filter((ally) => !ally.decoy)].filter(battle.stainsOn);
+      if (!stained.length) return;
+      const most = Math.max(...stained.map(battle.stainsOn));
+      // As many on her as on somebody else, and she comes first.
+      const one = battle.stainsOn(self) === most ? self : battle.rng.pick(stained.filter((ally) => battle.stainsOn(ally) === most));
+      battle.effect(self, 'Head Maid', () => battle.cleanse(one), [one.cell], self.side);
     },
   },
 

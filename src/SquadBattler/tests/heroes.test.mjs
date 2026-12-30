@@ -607,7 +607,10 @@ test('in the air she lands in the free cell with the most enemies round it, hits
         assert.equal(round(out), Math.max(...free.map(round)), 'where she hits the most');
         const past = (cell, foe) => { const [r, d] = [2 * rowOf(foe) - rowOf(cell), 2 * depthOf(foe) - depthOf(cell)]; return r < 0 || r > 2 || d < 0 || d > 2 ? null : d * 3 + r + 1; };
         const room = (cell) => foes.filter((foe) => !foe.decoy && areAdjacent(foe.cell, cell) && free.includes(past(cell, foe.cell))).length;
-        assert.equal(room(out), Math.max(...free.filter((cell) => round(cell) === round(out)).map(room)), 'and of those, where the most of them have somewhere to go');
+        const last = beats.slice(0, i).findLast((b) => b.actor === uid && b.type === 'impact' && unitIn(b, uid).out)?.cells[0];
+        const alike = free.filter((cell) => round(cell) === round(out));
+        if (alike.length > 1) assert.notEqual(out, last, 'not where she came down the time before');
+        assert.equal(room(out), Math.max(...alike.filter((cell) => cell !== last || alike.length === 1).map(room)), 'and of those, where the most of them have somewhere to go');
       }
       const struck = foes.filter((foe) => areAdjacent(foe.cell, out) && foe.id !== 'jackalope');
       for (const foe of struck) assert.ok(beat.hits.some((h) => h.uid === foe.uid), foe.id);
@@ -722,28 +725,35 @@ test('Sorrow carries off melee attackers, two at most, who do nothing until she 
   assert.ok(ends > 0, 'it happens');
 });
 
-test('the Head Maid cleans herself and one ally next to her, once a turn', () => {
-  let [cleaned, both] = [0, 0];
-  for (const { beats } of fightsWith('remielle', 90)) {
+test('the Head Maid cleans one of them once a turn: herself or an ally next to her, whoever has the most on them', () => {
+  const seen = { self: 0, ally: 0 };
+  const stains = (unit) => Object.keys(unit.status).filter((key) => isDebuff(key) && !STATUSES[key].lasting && key !== 'stun').length;
+  for (const { beats } of fightsWith('remielle', 120)) {
     beats.forEach((beat, i) => {
       if (beat.name !== 'Head Maid') return;
-      assert.ok(beat.hits.length <= 2);
-      const own = unitIn(beats[i - 1], beat.actor);
-      for (const hit of beat.hits) {
-        const [was, now] = [beats[i - 1], beat].map((b) => unitIn(b, hit.uid));
-        assert.ok(hit.uid === beat.actor || areAdjacent(was.cell, own.cell));
-        assert.deepEqual(Object.keys(now.status).filter((key) => isDebuff(key) && !STATUSES[key].lasting && key !== 'stun'), []);
-        cleaned += 1;
+      const before = beats[i - 1];
+      const own = unitIn(before, beat.actor);
+      assert.equal(beat.hits.length, 1, 'not both');
+      const [was, now] = [before, beat].map((b) => unitIn(b, beat.hits[0].uid));
+      const near = before.units.filter((u) => u.side === own.side && u.alive && !u.away && !u.decoy && (u.uid === own.uid || areAdjacent(u.cell, own.cell)));
+      assert.ok(near.includes(was));
+      assert.ok(stains(was) > 0);
+      assert.equal(stains(now), 0);
+      // As it was for the others at that very moment: what lasts for one turn, like Slow or Weaken, can have gone in between.
+      for (const other of near) if (other !== was) {
+        const left = stains(unitIn(beat, other.uid));
+        assert.ok(!beat.hits.some((h) => h.uid === other.uid), 'nobody else');
+        assert.ok(other === own ? left < stains(was) : left <= stains(was), 'whoever has the most, and she comes first');
       }
-      if (beat.hits.length === 2) both += 1;
-      assert.ok(!beats[i - 1] || beats[i - 1].name !== 'Head Maid');
+      seen[was.uid === own.uid ? 'self' : 'ally'] += 1;
+      assert.notEqual(before.name, 'Head Maid');
     });
   }
-  assert.ok(cleaned > 60 && both > 5, `${cleaned}, ${both}`);
+  assert.ok(seen.self > 30 && seen.ally > 30, JSON.stringify(seen));
 });
 
-test('Rampage is three rams in a row, each into the largest group there is by then, and the last one stuns', () => {
-  const seen = { rampages: 0, rams: [0, 0, 0], stunned: 0, full: 0 };
+test('Rampage is three rams in a row, each into the largest group there is by then, and never twice from one square if another is as good', () => {
+  const seen = { rampages: 0, rams: [0, 0, 0], bounced: 0, stayed: 0, full: 0 };
   for (const { beats } of [...fightsWith('remielle', 160), ...fightsWith('remielle', 90, { hp: 190, against: 6 })]) {
     const { uid } = beats[0].units.find((u) => u.id === 'remielle');
     beats.forEach((beat, i) => {
@@ -761,12 +771,17 @@ test('Rampage is three rams in a row, each into the largest group there is by th
       assert.equal(now.out, beat.cells[0]);
       assert.equal(round(now.out), Math.max(...free.map(round)));
       assert.equal(poseOf(now, beat), 'ramming');
-      if (nth === 2) for (const hit of beat.hits.filter((h) => h.uid[0] === 'b' && h.statuses.includes('stun'))) { assert.ok(unitIn(beat, hit.uid).status.stun); seen.stunned += 1; } else assert.ok(!beat.hits.some((h) => h.uid[0] === 'b' && h.statuses.includes('stun')));
+      assert.ok(!beat.hits.some((h) => h.uid[0] === 'b' && h.statuses.includes('stun')), 'it stuns nobody');
+      if (nth) {
+        const last = was.units.find((u) => u.uid === uid).out;
+        const others = free.filter((cell) => cell !== last && round(cell) === round(now.out));
+        if (now.out === last) { assert.equal(others.length, 0, 'only where there is no other square like it'); seen.stayed += 1; } else seen.bounced += 1;
+      }
       if (!now.alive || beats.at(-1).round === beat.round) return;
       const home = beats.slice(i + 1).findIndex((b) => b.actor === uid && (b.name === 'Back to her place' || (b.type === 'windup' && b.special)));
       const next = beats[i + 1 + home];
       if (home >= 0 && unitIn(next, uid).alive) assert.equal(next.name === 'Back to her place', nth === 2 || !next.again, 'home after the last one, and not before');
     });
   }
-  assert.ok(seen.rampages > 90 && seen.rams[2] > 60 && seen.stunned > 60 && seen.full > 0, JSON.stringify(seen));
+  assert.ok(seen.rampages > 90 && seen.rams[2] > 60 && seen.bounced > 120 && seen.full > 0, JSON.stringify(seen));
 });

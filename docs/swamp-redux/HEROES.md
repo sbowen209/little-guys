@@ -21,14 +21,15 @@ Affinity Attacker, ranged, Shadow. 560 Health (440 until the owner said "up her 
 - Mine: a melee attack on an area counts as an area. The energy comes out of enemies only, because only they are hurt. What the pool heals above full health is lost. Before a fight she cannot be put over a puddle, like anybody else.
 
 ## Remielle
-Affinity Tank ("Tank or Aff Tank. decide whats better"), melee. Attacks as Earth, defends as Shadow. 340 Health (the owner: 400 at most), 100 Attack, 118 / 128 defence. The best defences of the five.
+Affinity Tank ("Tank or Aff Tank. decide whats better"), melee. Attacks as Earth, defends as Shadow. 300 Health (the owner: 400 at most, and later "lower her health a bit more"), 116 Attack, 128 / 139 defence. The best defences of the five.
 - **Ram Force** (legendary): she rises as the fight starts. Her attack takes her to the open enemy square where she hits the most, she hits everyone next to it and knocks them away, and then she is back on her own side, in the square that "gives her the highest overall aggro". Below 100 health she is back to her normal picture, and that is over until the next fight, if she starts that one with 100 or more.
 - **Sorrow**: the first two attacks on her every turn do nothing. After those, a melee attacker does its damage and then has a 1 in 4 chance of being carried off. It is next to her, does nothing and cannot be targeted, until she falls below 100. Two at most. If those are the last ones left, the fight is won.
-- **Head Maid**: once a turn she cleans herself and an ally next to her.
-- **Special, Rampage** (picked by the owner out of five ideas): three rams in a row, each into the biggest group left, and the last one stuns. Mine: 19 power each, everyone she hits is knocked away every time, the last one stuns all it hits, and she only goes home after the third. **Not below 100 health** (the owner): then she only attacks, and if she drops below it between two rams the rest does not come. As with Ram Force that is until the next fight, also when she is healed (mine).
+- **Head Maid**: once a turn she cleans herself **or** an ally next to her, not both (the owner). Mine: whoever has the most debuffs, and she comes first when it is as many.
+- **Special, Rampage** (picked by the owner out of five ideas): three rams in a row, each into the biggest group left. **It stuns nobody any more** (the owner). Mine: 19 power each, everyone she hits is knocked away every time, and she only goes home after the third. **Not below 100 health** (the owner): then she only attacks, and if she drops below it between two rams the rest does not come. As with Ram Force that is until the next fight, also when she is healed (mine).
 - **Where she lands**: for every free square the game works out how likely each enemy is to pick her with its basic attack, with who can reach whom and what a Tank takes over from the allies next to it, and adds that up. The highest wins. Mine: she never lands in a puddle or on a mine, and between equal squares she takes the one in front of the ally with the least health.
+- **She bounces around** (the owner): of several squares where she hits as many, she never takes the one she came down in last, neither within a Rampage nor from one turn to the next. Of the rest she takes the one with the most room to knock them away (mine).
 - The large ghostly horns are only there when she attacks, and not when she rises (the owner).
-- Mine: Affinity Tank, because most of the swamp does affinity damage and Renekton is the Tank for the other kind. 100 health is 100 at every level. Of several squares where she hits as many, she takes the one with the most room to knock them away. Ignoring attacks stops below 100 too. "Turn" is a round. She does not clean off a stun. A special that strikes more than once counts as one attack. Damage over time and what passives do are no attacks, so Sorrow does not stop them. The ones she carries do not lose health to poison either.
+- Mine: Affinity Tank, because most of the swamp does affinity damage and Renekton is the Tank for the other kind. 100 health is 100 at every level.  Ignoring attacks stops below 100 too. "Turn" is a round. She does not clean off a stun. A special that strikes more than once counts as one attack. Damage over time and what passives do are no attacks, so Sorrow does not stop them. The ones she carries do not lose health to poison either.
 - **Good to know**: against one or two enemies who each attack once a round, nothing they attack with ever hurts her.
 
 ## Shiva
@@ -48,21 +49,19 @@ Buffed on 30 December ("u can buff him a bit then"): 1000 Health, 115 Attack, 11
 Later that day "a really quick upgrade to garous tornado's and special damage": a sweep of Master of the Winds has power 16 (12 before), and his special Tornado 64 (48 before). The numbers are mine.
 
 ## How strong they are
-**The balance pass of 30 December 2026.** The owner: the heroes were too strong, bring them down and closer together, not too severely, and then "nerf them a bit harder". Remielle and Shiva win the most fights. Shiva may finish far fewer runs, because Looking for Trouble makes her fight more. No pet was touched: 420 fights without heroes are the same as before, beat by beat.
+The owner, 30 December 2026: Remielle and Shiva win the most fights, all five fairly close together, and Shiva may finish far fewer runs, because Looking for Trouble makes her fight more. No pet was touched.
 
-Each at their own level with two random pets, 900 to 3,500 fights for every number:
+**Measured last after the changes to Remielle's cleanse, special and Health**, with 140 Attack for Shiva and mines of 100 power. Each at their own level with two random pets, 1,300 to 2,000 fights and 700 to 1,000 runs for every number. In brackets: right after the balance pass, before those changes.
 
 | | Medium fight, level 2 | Hard fight, level 2 | The same three levels higher | Finishes the beta |
 |---|---|---|---|---|
-| Remielle | 98% | 83% (97%) | 52% (74%) | 83% (89%) |
-| Shiva | 97% | 86% (98%) | 36% (75%) | 38% (62%) |
-| Renekton | 96% | 79% (99%) | 18% (77%) | 60% (76%) |
-| Marinska | 95% | 78% (78%) | 26% (26%) | 66% (70%) |
-| Garou | 94% | 65% (65%) | 26% (26%) | 66% (66%) |
+| Shiva | 97% | 92% (86%) | 48% (36%) | 48% (38%) |
+| Renekton | 96% | 88% (79%) | 24% (18%) | 63% (60%) |
+| Marinska | 95% | 77% (78%) | 25% (26%) | 65% (66%) |
+| Remielle | 98% | 78% (83%) | 39% (52%) | 78% (83%) |
+| Garou | 94% | 65% (65%) | 26% (26%) | 63% (66%) |
 
-- **Shiva has 140 Attack since then**, and had 126 in these numbers. **Renekton's mines** have power 100, and had 84 ("buff renektons mines a bit"). Not measured again, as the owner asked.
-- In brackets: before the pass. The one three levels higher is there because ordinary fights were won nearly always, which says little.
-- **Garou was not touched**: he was the weakest already. **Marinska** lost half of her pool and some Health, and got her way back to the back row, so she is about as strong as she was.
+- **Remielle** lost a lot with less Health, no stun and one cleanse instead of two: 67%, 34% and 74%. The owner had her strengthened again before it went live, from 100 Attack and 118 / 128 defence. Shiva and Renekton still win more of the hard fights.
 - With five heroes an army is a hero and two pets. With only Shiva and Garou it was a hero and four.
 - Remielle is level 5, which is mine: she is not in the Swamp. Marinska is level 4 there, and so here.
 
