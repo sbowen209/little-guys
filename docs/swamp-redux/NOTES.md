@@ -16,7 +16,7 @@ The owner's notes, word for word, the newest first. What came of each is under i
   - **D**: Rogue Sharpshooter 3.9, tame Mire Man 3.2, Mire Man 2.8, the Viralphages about 0, Lesser Entropy Elemental -3.6, Bramble -5.9.
 - **The heroes in another order than in a run** (`HEROES.md`): here Garou is first, because his tornadoes sweep five enemies and not two to four.
 - **By the rules of the swamp** the Mire Man would be at about 4.0 and the Bog Bug at 5.2, because Poison does more there (a quick look, give or take 0.4: `tiers.mjs --swamp`). So nothing says that the Mire Man is too weak where he lives.
-- **Measured on the version that was online then**: without the stun nerf, and with an Entropy Elemental of 180 Attack. Measure again when those go online.
+- **Measured on the version that was online then**: without the stun nerf, and with an Entropy Elemental of 180 Attack. **Measured again on 31 December**, when those two went online: the Entropy Elemental 17.3 instead of 16.9, Mire Man 2.5, and nobody else moved by more than 0.3.
 - **Mine:** by the rules of the Squad Battler, so Poison and the like do what they do there, and not a share of full health. Level 1 for everyone, heroes too. A hero is one of five there, and the fight goes on when they fall.
 - **Mine:** all the words on the pages (`src/Redux/data/placements.js`), and "planned", which is the tier in the friend's guide, next to the one that was measured.
 - **Mine:** on a phone the title and the large buttons are gone while this tab is open, or there would be no room to read. Any other tab brings them back.
