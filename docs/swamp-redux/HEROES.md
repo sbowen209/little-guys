@@ -32,7 +32,7 @@ Affinity Tank ("Tank or Aff Tank. decide whats better"), melee. Attacks as Earth
 - **Good to know**: against one or two enemies who each attack once a round, nothing they attack with ever hurts her.
 
 ## Shiva
-Attacker, melee. Attacks as Earth, defends as Shadow. 660 Health, 132 Attack, 95 / 81 defence. **No special charge** (the owner, 30 December): every turn she makes a basic attack, and then uses one of three specials.
+Attacker, melee. Attacks as Earth, defends as Shadow. 660 Health, 145 Attack, 95 / 81 defence. **No special charge** (the owner, 30 December): every turn she makes a basic attack, and then uses one of three specials.
 - **Not Done Yet** (legendary): gets up at half health, and the second time transformed in full health. As it was.
 - **No Holds Barred**: the three specials, and that all of them are stronger once she is transformed (the owner).
   - **Cleave**, power 36: the target and whoever is behind it. Transformed: the whole row. It was 105 when it had to be charged.
@@ -60,7 +60,7 @@ Each at their own level with two random pets, 900 to 3,500 fights for every numb
 | Marinska | 95% | 78% (78%) | 26% (26%) | 66% (70%) |
 | Garou | 94% | 65% (65%) | 26% (26%) | 66% (66%) |
 
-- **Shiva has 132 Attack since then**, and had 126 in these numbers ("buff shivas attack slightly"). Not measured again, as the owner asked.
+- **Shiva has 145 Attack since then**, and had 126 in these numbers ("buff shivas attack slightly", and then "make it 145"). Not measured again, as the owner asked.
 - In brackets: before the pass. The one three levels higher is there because ordinary fights were won nearly always, which says little.
 - **Garou was not touched**: he was the weakest already. **Marinska** lost half of her pool and some Health, and got her way back to the back row, so she is about as strong as she was.
 - With five heroes an army is a hero and two pets. With only Shiva and Garou it was a hero and four.
