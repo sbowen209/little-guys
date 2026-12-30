@@ -1122,6 +1122,31 @@ test('a tantrum raises what is dealt and what is taken by half', () => {
 
 /* ── PEANUT ──────────────────────────────────────────────────────── */
 
+test('no Stun Counter sticks to anyone from a stun until the turn after the lost one is over', () => {
+  let [lost, kept, later] = [0, 0, 0];
+  for (let seed = 0; seed < 80; seed += 1) {
+    const { beats } = simulate({ teamA: [{ id: 'peanut', cell: 8, level: 3 }, { id: 'punchadillo', cell: 7, level: 3 }], teamB: [{ id: 'balto', cell: 8, level: 3 }, { id: 'mosstiff', cell: 7, level: 3 }, { id: 'milk_truck', cell: 5, level: 3 }], seed });
+    /** Who is safe from them, and whether the turn after the lost one has begun. */
+    const safe = new Map();
+    const freed = new Set();
+    let turnOf = null;
+    beats.forEach((beat, i) => {
+      if (isTurn(beat) || ['round', 'roundEnd', 'end'].includes(beat.type)) {
+        if (safe.get(turnOf) === 'next') { safe.delete(turnOf); freed.add(turnOf); }
+        turnOf = isTurn(beat) ? beat.actor : null;
+        if (beat.type === 'stunned' && !beat.paralyzed && !beat.shunted) { lost += 1; safe.set(beat.actor, 'lost'); } else if (safe.get(turnOf) === 'lost') safe.set(turnOf, 'next');
+      }
+      for (const { uid, status, alive } of beat.units) {
+        if (alive && (safe.has(uid) || status.stun)) assert.ok(!status.counter, `${uid} in fight ${seed}`);
+        const hit = beat.hits.find((h) => h.uid === uid);
+        if (safe.has(uid) && hit?.statuses.includes('immune')) kept += 1;
+        if (freed.has(uid) && (status.counter ?? 0) > (beats[i - 1]?.units.find((u) => u.uid === uid).status.counter ?? 0)) { later += 1; freed.delete(uid); }
+      }
+    });
+  }
+  assert.ok(lost > 60 && kept > 60 && later > 20, `${lost} lost turns, ${kept} counters kept off, ${later} times they stuck again after it`);
+});
+
 test('Rolling Thunder hits a whole column, gives everyone a Stun Counter, and shares out the damage', () => {
   const each = { 1: [], 2: [], 3: [] };
   for (const cells of [[8], [8, 7], [8, 7, 9]]) {
@@ -1185,7 +1210,7 @@ test('T-Storm strikes at the start of the next three rounds, and everywhere when
       const standing = beats[i - 1].units.filter((u) => u.side === 1 && u.alive);
       assert.equal(beat.cells[0], standing.find((u) => u.uid === beat.target).cell);
       assert.deepEqual(beat.hits.map((h) => h.uid).sort(), standing.filter((u) => beat.cells.includes(u.cell)).map((u) => u.uid).sort());
-      for (const hit of beat.hits) assert.ok(hit.ko || (hit.statuses.includes('paralyzed') && (hit.statuses.includes('counter') || hit.statuses.includes('stun'))), hit.uid);
+      for (const hit of beat.hits) assert.ok(hit.ko || (hit.statuses.includes('paralyzed') && ['counter', 'stun', 'immune'].some((word) => hit.statuses.includes(word))), hit.uid);
       if (fed) full += 1; else single += 1;
       if (!beat.units.find((u) => u.uid === 'a8').alive) outlived += 1;
     });
@@ -1450,7 +1475,7 @@ test('Sonar Wave runs down its own row, where it hits the most, and waits when i
     const dazed = beat.hits.filter((h) => h.uid[0] === 'b' && h.statuses.includes('stun') && !unitOf(previous, h.uid).status.stun).length;
     stunned += dazed;
     assert.equal((unitOf(beat, 'a2').status.block ?? 0) - (unitOf(previous, 'a2').status.block ?? 0), 2 * dazed);
-    for (const h of beat.hits.filter((x) => x.uid[0] === 'b' && !x.ko)) assert.ok(h.statuses.includes('disoriented') && (h.statuses.includes('counter') || h.statuses.includes('stun')));
+    for (const h of beat.hits.filter((x) => x.uid[0] === 'b' && !x.ko)) assert.ok(h.statuses.includes('disoriented') && ['counter', 'stun', 'immune'].some((word) => h.statuses.includes(word)));
   });
   assert.ok(waves > 150 && slid > 40 && stunned > 20, `${waves} waves, ${slid} slid, ${stunned} stunned`);
   // Walled in, with the only enemy in another row.
@@ -2316,7 +2341,7 @@ test('Jackalope: nothing on an area reaches it, its first kick counts double, an
     }
     if (beat.type === 'impact' && beat.actor === 'a8' && !beat.special) {
       const [was, now] = [before, beat].map((b) => unitIn(b, beat.target));
-      if (!now.alive || was.status.stun || now.status.stun || now.status.petrify) return;
+      if (!now.alive || was.status.stun || now.status.stun || now.status.petrify || beat.hits.find((h) => h.uid === beat.target)?.statuses.includes('immune')) return;
       const gained = (now.status.counter ?? 0) - (was.status.counter ?? 0);
       if (!was.status.counter) { assert.equal(gained, 2); double += 1; } else { assert.equal(gained, 1); single += 1; }
     }
