@@ -34,6 +34,8 @@ UNITS = {
     # The third guide, of the same night. His second Corpse Flower is the Corpse Garden: "a more advanced corpse flower".
     'snapdragon': 'later-snake', 'mire_mantis': 'later-mantis', 'paralisk': 'paralisk', 'blightmaw': 'blightmaw', 'willow_wasp': 'willow-wasp', 'phage_contagion': 'phage-contagion',
     'hydra': 'hydra', 'vile_wurm': 'vile-wurm', 'corpse_garden': '625c5495-b4db-4369-bd11-1022d3777ede',
+    # 31 December 2026: "You made his larvae him." The large picture is the Wurm, and the one he had is a grub. The older man is the Beast Master.
+    'grub': 'wurm-larva', 'beast_master': 'later-grey-whip-man',
     'red_death': 'boss-red-death', 'end_times': 'boss-end-times', 'decay': 'boss-decay', 'cage': 'prop-cage-empty',
 }
 THINGS = {
@@ -43,6 +45,7 @@ THINGS = {
     'chest': ('chest-closed', 760), 'chest_open': ('chest-open', 760), 'cage': ('prop-cage-empty', 760),
     'sea_mine': ('sea-mine', 420),
     'sign_danger': ('prop-sign-skull-red', 640), 'sign': ('prop-sign-skull-white', 640),
+    'hunny': ('item-hunny', 560), 'fallen_hero': ('fallen-hero', 1000),
     'vex': ('vex', 1000), 'banner': ('emblem-banner', 560), 'crest': ('darkstalkers-crest', 640),
 }
 
@@ -99,21 +102,20 @@ for name, (unit, turn, light) in TAMED.items():
     im = recolour(read(UNITS[unit]), turn, light)
     save(fit(im, 820), f'{TO}/units/{name}.webp')
     save(fit(im, 384), f'{SMALL}/units/{name}.webp')
-# A grub has no picture of its own: a small, greener Vile Wurm.
-if wanted('grub'):
-    grub = Image.blend(read(UNITS['vile_wurm']), recolour(read(UNITS['vile_wurm']), 0, 1.0), 0.5)
-    tint = Image.new('RGBA', grub.size, (176, 214, 92, 255)); tint.putalpha(grub.getchannel('A'))
-    save(fit(Image.blend(grub, tint, 0.34), 384), f'{TO}/units/grub.webp')
-    save(fit(Image.blend(grub, tint, 0.34), 240), f'{SMALL}/units/grub.webp')
-
 # "ndc425" and the like are numbers of New Donk City on his Roll20 map. Here they have the numbers of roll20-art.local/index.csv.
 for name, source in {'turtle': '090', 'whiteolope': '091', 'batty': '092', 'weasel': '082'}.items():
     if wanted(name): save(fit(solid(Image.open(f'roll20-art.local/characters/{source}.png')), 900), f'{TO}/{name}.webp')
 
-# "For things like the orbs of the champions use recolored versions of the green mote" (the friend).
-mote = Image.open('public/images/adventure/items/motes.webp').convert('RGBA')
-for name, turn, light in (('orb_fire', 175, 1.15), ('orb_frost', 60, 1.25), ('orb_thunder', 215, 1.35), ('orb_earth', 195, 0.85), ('orb_shadow', 118, 0.55), ('orb_spirit', 235, 1.6)):
-    if wanted(name): save(recolour(mote, turn, light), f'public/images/adventure/items/{name}.webp')
+# The six orbs of the champions, all on one sheet (31 December 2026): what a beaten one leaves, what goes round it, and what waits where one is announced.
+ORBS = ('orb_fire', 'orb_frost', 'orb_earth', 'orb_thunder', 'orb_shadow', 'orb_spirit')
+if any(wanted(name) for name in ORBS):
+    sheet = Image.open(f'{FROM}/orbs-sheet.png').convert('RGBA')
+    wide, high = sheet.width // 3, sheet.height // 2
+    for i, name in enumerate(ORBS):
+        if wanted(name): save(fit(solid(sheet.crop((i % 3 * wide, i // 3 * high, (i % 3 + 1) * wide, (i // 3 + 1) * high))), 300), f'public/images/adventure/items/{name}.webp')
+# And icons of his own for five things you can use, that were drawn until then.
+for name, source in {'bribe_bag': 'item-money-bag', 'smoke_bomb': 'item-smoke-bomb', 'forge_hammer': 'item-forge-hammer', 'bandaid': 'item-medic-bag', 'itinerary': 'item-itinerary'}.items():
+    if wanted(name): save(fit(read(source), 300), f'{TO}/items/{name}.webp')
 
 for name, (source, side) in THINGS.items():
     if wanted(name): save(fit(read(source), side), f'{TO}/{name}.webp')

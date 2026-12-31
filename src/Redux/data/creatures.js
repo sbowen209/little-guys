@@ -62,8 +62,10 @@ const hosted = (more) => `Whoever it lives in has ${T.PHAGE_HEALTH * 100}% more 
 
 /** A third, and a quarter: the friend's chances. */
 const [PREYS, HIDES] = [1 / 3, 0.25];
-/** How many Grubs a round brings, "1-3" (the friend). Every one of them takes a blow that was meant for somebody else, so more than one is seldom. */
+/** How many Grubs a round brings, "1-3" (the friend, who is fine with more than one being seldom). Every one of them takes a blow that was meant for somebody else. */
 const GRUBS = [1, 1, 1, 1, 1, 2, 3];
+/** What a toxic puddle gives a Hydra that drinks it, of its full health: "heals a little bit of hp" (the friend, the number is ours). */
+const LAPS = 0.03;
 /** What the Hydra breathes and the Wurm spits next to their basic attacks. The powers are ours. */
 const EARTHLY = { type: ELEMENT.EARTH, kind: 'affinity' };
 const BREATH = { name: 'Hemotoxic Breath', attack: 'hybrid', shape: 'square', power: 5, inflict: [{ status: 'toxic' }], leaves: { name: 'Toxic pools', kind: 'toxic', stacks: SOME }, vfx: 'hemobreath', tint: '#d0368f', ...EARTHLY };
@@ -286,11 +288,14 @@ const SWAMP_PASSIVES = {
     },
   },
   last_whisper: {
-    name: 'Deadly Last Whisper', text: 'When it falls, it sprays one last time at a random enemy cell. Whoever stands there gains 8 Toxic, and feels them at once.',
+    name: 'Deadly Last Whisper', text: 'When it falls, it sprays one last time at an enemy cell. It draws two at random, and takes the one with somebody in it if only one of them has. Whoever stands there gains 8 Toxic, and feels them at once.',
     onKO: ({ self, battle }) => {
-      const [side, cell] = [1 - self.side, battle.rng.pick(CELLS)];
+      const side = 1 - self.side;
+      const drawn = [battle.rng.pick(CELLS), battle.rng.pick(CELLS)];
+      const taken = drawn.filter((cell) => battle.at(side, cell));
+      const cell = battle.rng.pick(taken.length === 1 ? taken : drawn);
       const foe = battle.at(side, cell);
-      battle.effect(self, 'Deadly Last Whisper', () => { if (foe) { battle.inflict(self, foe, { status: 'toxic', amount: 8 }); battle.tick(foe); } }, [cell], side, { always: true });
+      battle.effect(self, 'Deadly Last Whisper', () => { if (foe) { battle.inflict(self, foe, { status: 'toxic', amount: 8 }); battle.tick(foe, 'toxic'); } }, [cell], side, { always: true });
     },
   },
 
@@ -350,7 +355,9 @@ const SWAMP_PASSIVES = {
     onFalling: ({ self, battle }) => { if (!self.memo.split) { self.memo.split = true; battle.summon(self, 'contagion_spawn', beside(self, battle)); } return {}; },
   },
 
-  twin_heads_toxic: { name: 'Twin Heads', text: 'Basic attacks hit a whole row, everybody but the target for half the damage, and add 1 Toxic to all of them.', attack: { shape: 'row', spill: 0.5, inflict: [{ status: 'toxic' }] } },
+  // "Hydra's basic attack should hit entire column, not row. Document had typo originally" (the friend, 31 December 2026).
+  twin_heads_toxic: { name: 'Twin Heads', text: 'Basic attacks hit a whole column, everybody but the target for half the damage, and add 1 Toxic to all of them.', attack: { shape: 'column', spill: 0.5, inflict: [{ status: 'toxic' }] } },
+  king_of_the_swamps: { name: 'King of the Swamps', legendary: true, text: `Its basic attacks drink up every toxic puddle in the cells they hit, and heal it for ${LAPS * 100}% of its full health for each.`, attack: { laps: { kind: 'toxic', share: LAPS } } },
   hemotoxic_breath: {
     name: 'Hemotoxic Breath', text: 'At the end of every round it breathes over a random square of four enemy cells: earth damage, and 1 Toxic for everybody in it. Where nobody stands it leaves a toxic puddle.',
     onRoundOver: ({ self, battle }) => battle.breathe(self, BREATH),
@@ -395,6 +402,8 @@ const make = (id, name, role, own, { faces = 'left', stats, types = [ELEMENT.EAR
   return { ...unitFromCard(card, { level: 1, passives: [], look: { vfx: 'venom' }, ...kit, special: kit.special ?? { name: 'No special', none: true, attack: 'hybrid', shape: 'single' } }), region: from, wild: true, ...own };
 };
 
+/** How much more of every stat a Beast Master has than a Beast Tamer. */
+const MASTERY = 1.15;
 const { ATTACKER, AFF_ATTACKER, STUNNER, TANK, HEALER } = ROLE;
 const { EARTH, AIR, SHADOW, SPIRIT } = ELEMENT;
 /** The four strains are alike but for what whoever they live in can do, and what they add by themselves (the friend). */
@@ -468,13 +477,19 @@ Object.assign(CREATURES, {
   }),
   poacher_bruiser: make('poacher_bruiser', 'Poacher', ATTACKER, { human: true, wide: 1.22 }, {
     about: 'Big, dumb, and here to make a bit of Delc. He gets angry when he is hit, and has one more swing in him when he goes down.',
-    from: 'Outlands', faces: 'right', stats: numbers(520, 150, 72, 69, 23, 0.72), reach: 'melee', kind: 'physical', size: 1.2, look: { vfx: 'cleaver', tint: '#d6a35a' }, passives: ['anger', 'juggernaut'],
+    from: 'Outlands', faces: 'right', stats: numbers(494, 150, 72, 69, 23, 0.72), reach: 'melee', kind: 'physical', size: 1.2, look: { vfx: 'cleaver', tint: '#d6a35a' }, passives: ['anger', 'juggernaut'],
     special: { name: 'Whirlwind', attack: 'melee', shape: 'splash', gap: 'widest', power: 98, vfx: 'axewhirl' },
   }),
   beast_tamer: make('beast_tamer', 'Beast Tamer', STUNNER, { human: true }, {
     about: 'Catches wild beasts and has them fight for him. His whip makes everyone bleed.',
     from: 'Outlands', faces: 'right', stats: numbers(502, 107, 85, 78, 30, 1.6), reach: 'hybrid', kind: 'physical', size: 1.12, look: { vfx: 'whip', tint: '#c2703a' }, passives: ['beast_master', 'lashes'],
     special: { name: 'Kill Command', attack: 'support', shape: 'single', aim: 'self', commands: 2, vfx: 'command' },
+  }),
+  // A tamer with one of the three strongest pets of Konga (OUTLANDS in data/teams.js): "call them beast masters, use the older man version, and give them a stat boost across the board" (the friend). The boost is ours.
+  beast_master: make('beast_master', 'Beast Master', STUNNER, { human: true }, {
+    about: 'He was taming beasts before the others could hold a whip, and only the strongest are good enough for him.',
+    from: 'Outlands', faces: 'right', stats: numbers(...[502, 107, 85, 78, 30].map((n) => Math.round(n * MASTERY)), 1.6), reach: 'hybrid', kind: 'physical', size: 1.12, look: { vfx: 'whip', tint: '#c2703a' }, passives: ['beast_master', 'lashes'],
+    special: { name: 'Kill Command', attack: 'support', shape: 'single', aim: 'self', commands: 2, emboldens: 2, vfx: 'command' },
   }),
   sharpshooter: make('sharpshooter', 'Rogue Sharpshooter', ATTACKER, { human: true }, {
     about: 'An archer who marks whoever she hits, and now and then hits twice as hard.',
@@ -513,6 +528,7 @@ Object.assign(CREATURES, {
     special: { name: 'Nerve Venom', attack: 'melee', shape: 'single', pick: 'paralysed', power: 82, inflict: [{ status: 'paralyzed', amount: 3 }], vfx: 'nervebite' },
   }),
   blightmaw: make('blightmaw', 'Blightmaw', TANK, {}, {
+    faces: 'right',
     about: 'A centipede with a shell that hardly anything gets through. It runs right through its enemies, and drags one of them home with it.',
     stats: numbers(564, 117, 132, 98, 28, 1.04), reach: 'melee', kind: 'physical', size: 1.42, look: { vfx: 'skitter', tint: '#8fbf2f' }, passives: ['skitter', 'deadly_mandibles'],
     special: { name: 'Wrap', attack: 'melee', shape: 'single', power: 22, wraps: true, vfx: 'wrap' },
@@ -527,12 +543,13 @@ Object.assign(CREATURES, {
     types: [SHADOW, SHADOW], stats: numbers(444, 94, 80, 124, 30, 1.25), hearts: 96, reach: 'hybrid', kind: 'physical', size: 0.96, hovers: true, look: { vfx: 'pulse', tint: '#c026d3' }, passives: ['repair_strand', 'mitosis'],
     special: { name: 'Modify Strand', attack: 'support', shape: 'single', aim: 'self', modifies: STRANDS, vfx: 'modify' },
   }),
-  hydra: make('hydra', 'Hemotoxic Hydra', ATTACKER, { spans: { row: -1, depth: 0 }, stunsAt: 6, heavy: true, towers: true, eyes: [[0.2, 0.33]], ratio: 0.78, brief: 'Hydra' }, {
+  hydra: make('hydra', 'Hemotoxic Hydra', ATTACKER, { spans: { row: -1, depth: 0 }, stunsAt: 6, heavy: true, towers: true, eyes: [[0.82, 0.27]], ratio: 0.78, brief: 'Hydra' }, {
+    faces: 'right',
     about: 'The king of the swamps. It is so large that it stands in two cells, and one of its heads is always breathing.',
-    stats: numbers(690, 141, 90, 99, 17, 0.88), reach: 'melee', kind: 'physical', size: 2.0, look: { vfx: 'hydrabite', tint: '#b0379b' }, passives: ['twin_heads_toxic', 'hemotoxic_breath'],
+    stats: numbers(690, 141, 90, 99, 17, 0.88), reach: 'melee', kind: 'physical', size: 2.0, look: { vfx: 'hydrabite', tint: '#b0379b' }, passives: ['king_of_the_swamps', 'twin_heads_toxic', 'hemotoxic_breath'],
     special: { name: '5-headed Execution', attack: 'melee', shape: 'single', hits: 5, sticks: true, plain: true, power: T.ATTACK_POWER, inflict: [{ status: 'toxic' }], vfx: 'execution' },
   }),
-  vile_wurm: make('vile_wurm', 'Vile Wurm', TANK, { spans: { row: 0, depth: -1 }, stunsAt: 6, heavy: true, towers: true, eyes: [[0.1, 0.44]], ratio: 1.7, brief: 'Wurm' }, {
+  vile_wurm: make('vile_wurm', 'Vile Wurm', TANK, { spans: { row: 0, depth: -1 }, stunsAt: 6, heavy: true, towers: true, eyes: [[0.18, 0.42]], ratio: 1.84, brief: 'Wurm' }, {
     about: 'A gigantic slug, two cells long, that swims round the swamp and gorges on poison. Its grubs are everywhere.',
     stats: numbers(735, 70, 76, 100, 15, 1.08), reach: 'hybrid', size: 1.5, look: { vfx: 'biglob', tint: '#a3e635' }, passives: ['grubs', 'acid_spray'],
     special: { name: 'Grub Time', attack: 'hybrid', shape: 'splash', pelts: 6, power: 5, inflict: [{ status: 'poison' }, { status: 'frayed' }], vfx: 'grubfall' },
@@ -610,6 +627,6 @@ for (const [id, name] of Object.entries({ poison_poppy: 'Poison Poppy', tox_spew
 Object.assign(GUESTS, CREATURES, PLANTS);
 export { CREATURES };
 /** Those a team can be made of, from weak to strong by the friend's tiers. */
-export const FIGHTERS = ['bramble', 'phage_germ', 'phage_scourge', 'phage_pandemic', 'phage_apocalypse', 'phage_contagion', 'lesser_entropy', 'bog_bug', 'corpse_flower', 'bramble_elemental', 'bog_bat', 'poacher_bruiser', 'beast_tamer', 'sharpshooter', 'mire_man', 'viralmander', 'swamp_dragon', 'bog_bully', 'mire_mantis', 'willow_wasp', 'snapdragon', 'paralisk', 'blightmaw', 'mimic', 'entropy_elemental', 'corpse_garden', 'hydra', 'vile_wurm'];
+export const FIGHTERS = ['bramble', 'phage_germ', 'phage_scourge', 'phage_pandemic', 'phage_apocalypse', 'phage_contagion', 'lesser_entropy', 'bog_bug', 'corpse_flower', 'bramble_elemental', 'bog_bat', 'poacher_bruiser', 'beast_tamer', 'sharpshooter', 'mire_man', 'viralmander', 'swamp_dragon', 'bog_bully', 'beast_master', 'mire_mantis', 'willow_wasp', 'snapdragon', 'paralisk', 'blightmaw', 'mimic', 'entropy_elemental', 'corpse_garden', 'hydra', 'vile_wurm'];
 /** The three that only Vex brings you to. */
 export const LEGENDS = ['red_death', 'end_times', 'decay'];

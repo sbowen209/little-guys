@@ -5,20 +5,23 @@
  *   fishing = { step, of, nth, lure, prev, on, called, got, angler, scars }
  *     step   'lure' to choose one, 'line' with a fish on it, 'fish' when the Koi lets you choose, 'rod' when a perfect one makes a rod of your choice stronger,
  *            'landed' when one is caught or gone
- *     got    [{ fish, sex }] what you caught here. `sex` only for a perfect one
+ *     got    [{ fish, item, perfect }] what you caught here     hooked   what else was on the hook (rules/run.js)
  */
-import { BAIT, FISH, LASTING, LURE, LURES, MEETS } from '../../Adventure/data/fish.js';
+import { BAIT, FISH, LASTING, LURE, LURES } from '../../Adventure/data/fish.js';
 import { caughtAs } from '../../Adventure/data/items.js';
 import { UPGRADE, isPerfect, strengthen, writeDown } from '../../Adventure/rules/angler.js';
 import { biteOf, castLine, hook } from '../../Adventure/rules/fishing.js';
-import { LURE_BAR } from '../data/finds.js';
+import { LURE_BAR, MEETS } from '../data/finds.js';
 
-/** The Bramblelure has to be earned first: its bar fills up every time you fish at the fishing hole of a run (LURE_BAR in data/finds.js). */
+/** The Bramblelure has to be earned first: its bar fills up with every fish you catch at the fishing hole of a run (LURE_BAR in data/finds.js). */
 export const OWNED = Object.keys(LURES).filter((id) => !LURES[id].needs);
 export const BRAMBLE = 'maiev_bramblelure';
 /** In the Redux it helps with every fish, and not with every cast, and it has the friend's own picture. */
 export const LURES_HERE = { ...LURES, [BRAMBLE]: { ...LURES[BRAMBLE], says: `With every fish, another one of your five rods rolls up to ${LURE} higher.`, art: 'bramblelure' } };
 export const ownedBy = ({ taming }) => ((taming?.lure ?? 0) >= LURE_BAR.need ? Object.keys(LURES) : OWNED);
+/** The last fish of the list. It only comes by itself, 1 time in 100, wherever you fish: the Koi cannot call it (the friend, 31 December 2026). */
+export const FINAL = FISH.at(-1);
+export const CALLED = FISH.filter((one) => one !== FINAL).map(({ id }) => id);
 /** After so many tries for another fish than the last one, the next larger one comes. */
 const PATIENCE = 20;
 
@@ -32,14 +35,18 @@ const bite = (run, fishing, id, roll) => ({ ...fishing, step: 'line', nth: fishi
 function next(run, fishing, roll) {
   if (fishing.called) return { ...fishing, step: 'fish', on: null, called: false };
   let id = biteOf(roll(BAIT));
-  for (let i = 0; i < PATIENCE && isTwin(fishing, id); i += 1) id = biteOf(roll(BAIT));
-  if (isTwin(fishing, id)) id = FISH[(FISH.findIndex((one) => one.id === id) + 1) % FISH.length].id;
+  // Another try is never for the last one, or it would come more often than it should.
+  for (let i = 0; i < PATIENCE && isTwin(fishing, id); i += 1) id = biteOf(roll(FINAL.from - 1));
+  if (isTwin(fishing, id)) id = CALLED[(CALLED.indexOf(id) + 1) % CALLED.length];
   return bite(run, fishing, id, roll);
 }
 
 const ACTS = {
   lure: (run, { id }, roll) => ({ fishing: next(run, { ...run.here.fishing, lure: id }, roll) }),
-  fish: (run, { id }, roll) => ({ fishing: bite(run, run.here.fishing, id, roll) }),
+  fish(run, { id }, roll) {
+    if (!CALLED.includes(id)) throw new Error(`The Koi cannot call ${id}.`);
+    return { fishing: bite(run, run.here.fishing, id, roll) };
+  },
   cast(run, _, roll) {
     const { fishing } = run.here;
     const { cast, on } = castLine(fishing.on, roll, fishing.angler ? [fishing.angler.points] : [], run.log.rods.map((sides, i) => (i === (fishing.rod ?? null) ? sides + LURE : sides)));
@@ -57,7 +64,7 @@ const ACTS = {
     if (isNew) { landed.upgrade = { rod: roll(log.rods.length) - 1, by: roll(UPGRADE) }; landed.upgrade.from = log.rods[landed.upgrade.rod]; log = strengthen(log, landed.upgrade.rod, landed.upgrade.by); }
     if (perfect) landed.sex = roll(2) === 1 ? 'm' : 'f';
     const item = landed.sex ? caughtAs(fish, landed.sex) : fish;
-    return { fishing: { ...now, step: isFirstPerfect ? 'rod' : 'landed', landed, got: [...fishing.got, { fish, item }] }, log, scars, haul: { ...run.haul, [item]: (run.haul[item] ?? 0) + 1 }, water: { cast: shown, landed } };
+    return { fishing: { ...now, step: isFirstPerfect ? 'rod' : 'landed', landed, got: [...fishing.got, { fish, item, perfect }] }, log, scars, haul: { ...run.haul, [item]: (run.haul[item] ?? 0) + 1 }, water: { cast: shown, landed } };
   },
   /** Which rod the first perfect one of a kind makes stronger. */
   rod(run, { at }, roll) {
@@ -74,5 +81,5 @@ const ACTS = {
 export const act = (what, { done }) => (run, args, roll) => {
   const { fishing, over, water = {}, ...changes } = ACTS[what](run, args, roll);
   const now = { ...run, ...changes, here: { ...run.here, fishing: fishing ?? over } };
-  return { run: over ? done(now, { loot: Object.entries(over.got.reduce((sum, { item }) => ({ ...sum, [item]: (sum[item] ?? 0) + 1 }), {})).map(([item, n]) => ({ item, n })), fished: over.of }) : now, show: { water } };
+  return { run: over ? done(now, { loot: Object.entries(over.got.reduce((sum, { item }) => ({ ...sum, [item]: (sum[item] ?? 0) + 1 }), {})).map(([item, n]) => ({ item, n })), fished: over.of, caught: over.got.length }) : now, show: { water } };
 };

@@ -3,7 +3,7 @@
  * @description Fishing without a run, from the camp (the friend, 30 December 2026; the owner: "its a main menu option", so as often as you like).
  *
  *   practice   you choose the lure and the fish, and nothing of it is written down
- *   canon      four fish, as at the fishing hole. What you catch goes home and in the log, and makes the rods stronger
+ *   canon      as many fish as at the fishing hole. What you catch goes home and in the log, and makes the rods stronger
  *
  *   pond = { mode, hero, here: { fishing }, log, haul, scars, isOver }     what water.js needs of a run
  */

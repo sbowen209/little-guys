@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ENEMIES } from '../../SquadBattler/data/enemies.js';
 import { PET_STATS } from '../../SquadBattler/data/stats.js';
+import { depthOf } from '../../SquadBattler/rules/grid.js';
 import { simulate } from '../../SquadBattler/rules/simulate.js';
 import { CREATURES, FIGHTERS, TAMED_FROM, farmId } from '../data/creatures.js';
 import { GIANTS, aceOn, asMet, bossTeam, foeOn } from '../data/teams.js';
@@ -25,7 +26,9 @@ const worth = (word) => { const [, base, sign] = word.match(/^(VL|L|M|H|VH)([+-]
 test('whoever has the higher word in the guide has the higher number, in every stat', () => {
   KEYS.forEach((key, at) => {
     const rows = Object.entries(WORDS).map(([id, words]) => ({ id, word: words.split(' ')[at], n: CREATURES[id][key] }));
-    for (const a of rows) for (const b of rows) if (worth(a.word) > worth(b.word)) assert.ok(a.n > b.n, `${key}: ${a.id} ${a.word} has ${a.n}, ${b.id} ${b.word} has ${b.n}`);
+    // The Poacher has 5% less health than his word, because the friend wanted it (31 December 2026).
+    const off = ({ id }) => key === 'hp' && id === 'poacher_bruiser';
+    for (const a of rows) for (const b of rows) if (!off(a) && !off(b) && worth(a.word) > worth(b.word)) assert.ok(a.n > b.n, `${key}: ${a.id} ${a.word} has ${a.n}, ${b.id} ${b.word} has ${b.n}`);
   });
   // "Hydra and garden like the elemental, the garden less, the wurm the most": of the large ones the order of their health and defences.
   const of = (key) => Object.fromEntries(Object.keys(GIANTS).map((id) => [id, CREATURES[id][key]]));
@@ -95,11 +98,11 @@ test('whoever came out of a cage can be shot at by the plants of an event, a Cla
   }
 });
 
-test('the Hydra hits the one it goes for the hardest, and everybody in that row gains Toxic', () => {
-  let rows = 0;
+test('the Hydra hits the one it goes for the hardest, and everybody in that column gains Toxic', () => {
+  let columns = 0;
   for (let seed = 1; seed < 12; seed += 1) {
-    const { beats } = simulate({ teamA: [{ id: 'hydra', cell: 8, level: 3 }], teamB: [7, 4, 1].map((cell) => ({ id: 'ironback_badger', cell, level: 3 })), seed, swamp: true });
-    for (const { type, special, hits, move, cells } of beats) if (type === 'impact' && !special && move?.name === 'Attack' && cells.length === 3 && hits.length === 3) { rows += 1; assert.ok(hits.every(({ statuses, ko }) => ko || statuses.includes('toxic'))); }
+    const { beats } = simulate({ teamA: [{ id: 'hydra', cell: 8, level: 3 }], teamB: [7, 8, 9].map((cell) => ({ id: 'ironback_badger', cell, level: 3 })), seed, swamp: true });
+    for (const { type, special, hits, move, cells } of beats) if (type === 'impact' && !special && move?.name === 'Attack' && cells.length === 3 && hits.length === 3) { columns += 1; assert.equal(new Set(cells.map(depthOf)).size, 1); assert.ok(hits.every(({ statuses, ko }) => ko || statuses.includes('toxic'))); }
   }
-  assert.ok(rows > 5, `${rows}`);
+  assert.ok(columns > 5, `${columns}`);
 });

@@ -186,7 +186,7 @@ test('a Taunt or a Shunt costs Shiva her special of that turn, and no more', () 
   }
 });
 
-test('Garou sweeps one row and then one column at the start of every round, with a Stun Counter for everyone there', () => {
+test('Garou sweeps one row and then one column at the start of every round, with one Stun Counter for everyone there, also when both hit them', () => {
   let [swept, both, stunned] = [0, 0, 0];
   for (const { beats, rounds } of fightsWith('garou', 60, { pool: WILD_IDS.filter((id) => !HEROES[id]) })) {
     const { uid } = beats[0].units.find((u) => u.id === 'garou');
@@ -208,8 +208,9 @@ test('Garou sweeps one row and then one column at the start of every round, with
           const was = foe.status.counter ?? 0;
           const now = unitIn(beat, foe.uid);
           if (!now.alive || foe.decoy || hit.statuses.some((word) => ['immune', 'returned'].includes(word))) continue;
+          // The friend, 31 December 2026: never more than one a round from him.
+          if (n && sweeps[0].beat.cells.includes(beats[sweeps[0].i - 1].units.find((u) => u.uid === foe.uid)?.cell)) { both += 1; assert.ok(!hit.statuses.some((word) => ['counter', 'stun'].includes(word))); assert.equal(now.status.counter ?? 0, was); continue; }
           if (hit.statuses.includes('stun')) { assert.ok(was >= TUNING.STUN_COUNTERS - 1); stunned += 1; } else assert.equal(now.status.counter, was + 1);
-          if (n && sweeps[0].beat.hits.some((h) => h.uid === foe.uid)) both += 1;
         }
       });
     }

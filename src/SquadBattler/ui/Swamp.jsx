@@ -1,5 +1,5 @@
 /**
- * What only the creatures of the swamp bring along (src/Redux/data/creatures.js): what lives in somebody and circles their head, what surrounds a
+ * What only the creatures of the swamp bring along (src/Redux/data/creatures.js): what lives in somebody and circles their head, the orb of a
  * champion, roots, and what they throw, shoot and breathe. Styles are in swamp.css. It keeps to the rules of strikes.css: only places, turns, sizes and
  * fades move, and whoever is hit stays in sight.
  */
@@ -8,7 +8,7 @@ import { assetUrl } from '../../utils/assets.js';
 import { unitDef } from '../rules/simulate.js';
 import { AcidRain, Breath, GreatLob, GrubFall, Jet, Stampede, Strand, Swarm } from './Mire.jsx';
 import { eyesOf, standsOn } from './poses.js';
-import { CRYSTAL, FEATHER, FIRE, FLAME, FLAME_IN, ICE, INK, SPARKLE, TOXIN, VENOM, around, range } from './shapes.js';
+import { INK, SPARKLE, TOXIN, VENOM, around, range } from './shapes.js';
 
 const RAY = { edge: '#12330a', body: '#7be021', core: '#f3ffd6' };
 /** Decay's are black (the friend), with a rim of violet so that they can be seen at all. */
@@ -20,64 +20,9 @@ const DARK_RAY = { edge: '#7c3aed', body: '#0c0a09', core: '#2e1065' };
 const NTH = ['', 'is-second', 'is-third', 'is-fourth'];
 export const Rider = ({ id, height, nth = 0 }) => <span className={`sw-rider ${NTH[nth]}`} style={{ bottom: height * 0.8 }}><i><img src={assetUrl(unitDef(id).art.replace('/images/', '/images/small/'))} alt="" draggable="false" /></i></span>;
 
-const PIECES = {
-  FIRE: (i) => <><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="2.2" /><path d={FLAME_IN} transform="translate(0 3)" fill={i % 2 ? FIRE.inner : FIRE.core} /></>,
-  WATER: (i) => <path d={CRYSTAL} transform="scale(0.72)" fill={i % 2 ? ICE.light : ICE.body} stroke={ICE.edge} strokeWidth="3" strokeLinejoin="round" />,
-  SHADOW: (i) => <path d="M-13 12C-18-8-2-22 15-16 4-11-1-2 4 11-2 19-10 19-13 12Z" fill={i % 2 ? '#1a0b2e' : '#4c1d95'} stroke="#0c0616" strokeWidth="2.4" strokeLinejoin="round" />,
-  SPIRIT: (i) => (i % 3 ? <path d={SPARKLE} transform="scale(1.35)" fill={i % 2 ? '#fff8dc' : '#ffe27a'} stroke="#a8760a" strokeWidth="1.8" strokeLinejoin="round" /> : <path d={FEATHER} transform="scale(1.1)" fill="#fffdf2" stroke="#a8760a" strokeWidth="1.8" strokeLinejoin="round" />),
-  AIR: () => <path d="M3-18-9 2-1 3-6 18 10-3 2-4 8-17Z" fill="#fff27a" stroke="#6b5200" strokeWidth="2.4" strokeLinejoin="round" />,
-};
-/** What surrounds a champion at all times: flames, ice or lightning. Rocks are not behind it but go round it, see Rocks. */
-export const Aura = ({ type, height }) => (type === 'EARTH' ? <Rocks height={height} /> : (
-  <span className={`sw-aura is-${type.toLowerCase()}`} style={{ '--high': `${height}px` }} aria-hidden="true">
-    <b />
-    {range(10).map((i) => { const { x, y } = around(i, 10, 1, 0.4); return <i key={i} style={{ '--x': x.toFixed(2), '--y': y.toFixed(2), '--n': i }}><svg viewBox="-20 -24 40 48">{PIECES[type](i)}</svg></i>; })}
-  </span>
-));
-
-/** A number from 0 to 1 that is always the same for the same two. */
-const chance = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-/** From the shade to the light, for stone that is brown, grey or sandy. */
-const STONE = [[[58, 45, 34], [222, 203, 170]], [[52, 47, 43], [206, 198, 186]], [[66, 46, 28], [228, 196, 148]]];
-const shadeOf = (kind, light) => `rgb(${STONE[kind].reduce((dark, bright) => dark.map((n, k) => Math.round(n + (bright[k] - n) * light))).join(' ')})`;
-/**
- * A broken stone: an uneven rim, a smaller uneven face on top of it, and a slope for every side between the two. Every slope is as light as it is turned
- * towards the light, that comes from the upper left. Returns { rim, faces: [{ d, fill }], cracks }.
- */
-function stoneOf(n) {
-  const sides = 8 + (n % 3);
-  const flat = 0.74 + chance(n, 1) * 0.2;
-  const ring = (far, uneven, dx, dy) => range(sides).map((i) => { const turn = ((i + chance(n, i + far) * 0.55) / sides) * Math.PI * 2; const r = far * (1 - uneven + chance(n * 3, i + far) * uneven * 2); return [Math.cos(turn) * r + dx, Math.sin(turn) * r * flat + dy]; });
-  const [rim, top] = [ring(11, 0.13, 0, 0), ring(5.4, 0.26, -1.6, -2.4)];
-  const path = (points) => `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
-  const kind = n % STONE.length;
-  const faces = range(sides).flatMap((i) => {
-    const k = (i + 1) % sides;
-    const middle = Math.atan2(rim[i][1] + rim[k][1], rim[i][0] + rim[k][0]);
-    const light = 0.36 + 0.36 * Math.cos(middle + 2.2);
-    // Each slope is broken in two, and no two are quite as light.
-    return [[rim[i], rim[k], top[i]], [rim[k], top[k], top[i]]].map((points, half) => ({ d: path(points), fill: shadeOf(kind, Math.max(0.03, Math.min(0.92, light + (half ? 0.07 : -0.04) + (chance(n, i * 7 + half) - 0.5) * 0.14))) }));
-  });
-  const [a, b, c] = [top[1], top[4], rim[(5 + n) % sides]];
-  return { rim: path(rim), faces: [...faces, { d: path(top), fill: shadeOf(kind, 0.86) }], cracks: `M${a.map((v) => (v * 0.8).toFixed(1)).join(' ')}L${((a[0] + b[0]) / 2 + 0.8).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}L${b.map((v) => v.toFixed(1)).join(' ')}L${c.map((v) => (v * 0.86).toFixed(1)).join(' ')}` };
-}
-const STONES = range(5).map((i) => stoneOf(i + 2));
-/** Each has its own size, height, distance, pace and place on its way. The largest is a sixth as tall as a unit. */
-const ORBIT = [[30, 0.2, 80, 8.5, 0], [16, 0.36, 94, 6.8, 0.31], [23, 0.52, 76, 7.6, 0.62], [13, 0.64, 90, 6.1, 0.15], [26, 0.74, 72, 9.2, 0.47], [15, 0.9, 80, 7.1, 0.8], [18, 0.12, 96, 7.9, 0.7], [11, 0.46, 100, 5.8, 0.92], [9, 0.8, 94, 6.4, 0.55]];
-/** Half of the way they are in front of it and half behind, so they are drawn twice, and each time only seen for that half. */
-export const Rocks = ({ height, front = false }) => (
-  <span className={`sw-rocks ${front ? 'is-front' : ''}`} aria-hidden="true">
-    {!front && <b />}
-    {ORBIT.map(([size, high, far, pace, at], i) => {
-      const { rim, faces, cracks } = STONES[i % STONES.length];
-      return (
-        <i key={i} style={{ bottom: height * high, width: size, height: size, margin: -size / 2, '--far': `${far}px`, '--deep': `${9 + (i % 3) * 3}px`, '--half': `${pace / 2}s`, '--from': `${(-at * pace).toFixed(2)}s` }}>
-          <i><svg viewBox="-13 -13 26 26" strokeLinejoin="round"><path d={rim} fill="#2a2019" stroke="#1c1510" strokeWidth="1.5" />{faces.map(({ d, fill }, k) => <path key={k} d={d} fill={fill} stroke={fill} strokeWidth="0.35" />)}<path d={cracks} fill="none" stroke="#2a2019" strokeWidth="0.55" opacity="0.6" /></svg></i>
-        </i>
-      );
-    })}
-  </span>
-);
+/** The orb of the type somebody is a champion of. It goes round their head as a Viralphage does, instead of what used to surround them (the owner, 31 December 2026). With both, each has its own side. */
+const ORBS = { FIRE: ['orb_fire', '#ff8a2a'], WATER: ['orb_frost', '#7ed6ff'], AIR: ['orb_thunder', '#ffe34d'], EARTH: ['orb_earth', '#e0a458'], SHADOW: ['orb_shadow', '#a24dff'], SPIRIT: ['orb_spirit', '#fff0c2'] };
+export const Orb = ({ type, height }) => <span className="sw-rider is-orb" style={{ bottom: height * 0.8, '--glow': ORBS[type][1] }}><i><img src={assetUrl(`/images/adventure/items/${ORBS[type][0]}.webp`)} alt="" draggable="false" /></i></span>;
 
 /* ── ROOTS ───────────────────────────────────────────────────────── */
 
@@ -222,7 +167,7 @@ export function SwampPassage({ kind, ...props }) { const Piece = PASSAGES[kind];
 /** An axe that goes round and round over the cell it came down in. */
 export const AxeWhirl = ({ places: [{ x, y, scale }] }) => <svg className="sw-axes" viewBox="-190 -190 380 380" style={{ left: x, top: y + 20, '--k': scale }}><g fill="none" strokeLinecap="round">{range(3).map((i) => <g key={i} transform={`rotate(${i * 120})`}><path d="M0-160A160 160 0 0 1 139-80" stroke={INK} strokeWidth="26" /><path d="M0-160A160 160 0 0 1 139-80" stroke="#dfe7ef" strokeWidth="16" /></g>)}</g></svg>;
 /** Puddles on their way into a very large nose. */
-export const Inhale = ({ at, places }) => places.map((place, i) => <img key={i} className="sw-inhale" src={assetUrl('/images/redux/puddle_poison.webp')} alt="" draggable="false" style={{ ...vars({ x: place.x, y: place.y + 40 }, { x: at.x, y: at.y - 20 }, 0), '--k': place.scale, '--late': `${i * 0.09}s` }} />);
+export const Inhale = ({ at, places, kind = 'poison' }) => places.map((place, i) => <img key={i} className="sw-inhale" src={assetUrl(`/images/redux/puddle_${kind}.webp`)} alt="" draggable="false" style={{ ...vars({ x: place.x, y: place.y + 40 }, { x: at.x, y: at.y - 20 }, 0), '--k': place.scale, '--late': `${i * 0.09}s` }} />);
 /** The shot of a Bog Bat goes on from whoever it hit. */
 export const Bounce = ({ arena, beat, byUid }) => { const from = beat.from && byUid.get(beat.from); return from ? <HighLob from={arena.unit(from)} to={arena.centre(beat.cellSide, beat.cells[0])} /> : null; };
 /** Sparks of the Void where something is called up. */

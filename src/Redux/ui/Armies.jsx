@@ -60,17 +60,17 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
       </div>
     </div>
   );
-  const card = about && <UnitCard key={about} focus={{ id: about, side: 0, cell }} cells={home ? armies[home].cells : {}} ace={home ? armies[home].ace : null} team={NOTHING} home={null} known={levelOf(about)} swamp />;
+  const card = about && <UnitCard key={about} focus={{ id: about, side: 0, cell }} cells={home ? armies[home].cells : {}} ace={null} team={NOTHING} home={null} known={levelOf(about)} swamp />;
   const learned = about && !HEROES[about] && <p className="rx-learned">{`Level ${levelOf(about)} in the swamp, ${expOf(about)} of ${PET_COST} EXP to the next one.`}</p>;
   return (
     <div className="rx-page rx-armies">
-      <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Your armies</Carved><p>{notice ?? why ?? (picked ? `Choose a square for ${unitDef(picked).name}, or somebody to trade places with.` : `Aces stay with their hero. Press or drag the others. An army is ${limit} at most, and within 1 of the rest.`)}</p></header>
+      <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Your armies</Carved><p>{notice ?? why ?? (picked ? `Choose a square for ${unitDef(picked).name}, or somebody to trade places with.` : `Everybody starts with two pets who stay with them. Press or drag the others. An army is ${limit} at most, and within 1 of the rest.`)}</p></header>
       <main onPointerMove={(e) => setLeft(e.clientX < width / 2)}>
         <div className={`rx-armies__grids ${count > 2 ? 'is-many' : ''}`}>
-          {Object.entries(armies).map(([hero, { cells, ace, locked }]) => (
+          {Object.entries(armies).map(([hero, { cells, locked }]) => (
             <section key={hero} className={locked ? 'is-locked' : ''} aria-label={`${HEROES[hero].name}'s army`}>
               <h2><img src={picture(HEROES[hero].art)} alt="" />{HEROES[hero].name}<small>{locked ? 'sits this cycle out' : `${sizeOf(cells)} of ${limit}`}</small></h2>
-              <Grid side={0} cells={cells} ace={ace} levelOf={levelOf} selected={pickedHome === hero ? { id: picked } : null} waiting={picked && !locked ? 'all' : null} onCell={(at) => press(hero, at)} onHover={(what) => setHovered(what?.id ?? null)} onDrop={(id, at) => { if (unitDef(id)) settle(place(armies, id, hero, at, farm)); }} />
+              <Grid side={0} cells={cells} ace={null} fixed={boundTo(armies[hero])} levelOf={levelOf} selected={pickedHome === hero ? { id: picked } : null} waiting={picked && !locked ? 'all' : null} onCell={(at) => press(hero, at)} onHover={(what) => setHovered(what?.id ?? null)} onDrop={(id, at) => { if (unitDef(id)) settle(place(armies, id, hero, at, farm)); }} />
             </section>
           ))}
           {isBeside && atHome}

@@ -1,39 +1,38 @@
 /** What stands in the centre of the enemy's grid when it is nobody to fight, and what is said about it. */
 import { useState } from 'react';
 import { shownAs } from '../../SquadBattler/ui/poses.js';
-import { HoneyPot } from '../../SquadBattler/ui/Worn.jsx';
 import { assetUrl } from '../../utils/assets.js';
 import { Found } from '../../Adventure/ui/Show.jsx';
 import { ItemIcon } from '../../Adventure/ui/Parts.jsx';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
-import { TRADERS } from '../../Adventure/data/traders.js';
 import { GOONS } from '../data/creatures.js';
 import { EXPLORES } from '../data/finds.js';
+import { TRADERS } from '../data/trade.js';
 import { EMBLEMS, SUPPORTS } from '../data/things.js';
 import { Sign } from './Emblems.jsx';
 import Bar from './Bar.jsx';
 import Icon from './Icon.jsx';
-import { amidThem, asShiva, picture, thing } from './looks.js';
+import { amidThem, asShiva, chestAt, picture, thing } from './looks.js';
 import { amount, linesOf, nameOf, pct } from './words.js';
 
 /** In arena units, how tall each of them is drawn. */
-const TALL = { campfire: 215, tent: 168, event: 215, whirlpool: 250, chest: 138, plant: 190, sign: 190, sign_danger: 190, mote: 120, spring: 210, cage: 168, bush: 178, honeypot: 128, gate: 372, fire: 176 };
+const TALL = { campfire: 215, tent: 168, event: 215, whirlpool: 250, chest: 138, plant: 190, sign: 190, sign_danger: 190, mote: 120, spring: 210, cage: 168, bush: 178, hunny: 150, orb: 172, gate: 372, fire: 176 };
 /** The same chest, open: that picture is a little taller, and as wide. */
 const OPENED = 1.058;
 /** What some of them are pictures of, when it is not one of the Redux's own. */
-const SIGHTS = { spring: '/images/adventure/show/whirlpool.webp', mote: '/images/adventure/items/motes.webp', bush: '/images/adventure/show/bush.webp', sphinx: '/images/adventure/folk/sphinx.webp' };
-/** Whoever is a person is measured by Shiva (asShiva in looks.js), next to whom they stand: the merchant with his pack, the Friendly Sentinel, those with a blessing, Vex, and the Sphinx on all fours. */
-const PEOPLE = { trader: 1.05, sentinel: 0.97, turtle: 0.92, whiteolope: 1.14, batty: 0.84, weasel: 0.94, vex: 1.02, sphinx: 0.98 };
+const SIGHTS = { spring: '/images/adventure/show/whirlpool.webp', mote: '/images/adventure/items/motes.webp', bush: '/images/adventure/show/bush.webp', sphinx: '/images/adventure/folk/sphinx.webp', ...Object.fromEntries(['fire', 'frost', 'thunder', 'earth', 'shadow', 'spirit'].map((of) => [`orb_${of}`, `/images/adventure/items/orb_${of}.webp`])) };
+/** Whoever is a person is measured by Shiva (asShiva in looks.js), next to whom they stand: the merchant with his pack, the Friendly Sentinel, those with a blessing, Vex, the Sphinx on all fours, and the fallen hero, who sits, under a banner that is a good deal taller. */
+const PEOPLE = { trader: 1.05, sentinel: 0.97, turtle: 0.92, whiteolope: 1.14, batty: 0.84, weasel: 0.94, vex: 1.02, sphinx: 0.98, fallen_hero: 1.34 };
 /** Their pictures look away from your army, so they are turned round. */
-const TURNED = ['whiteolope', 'batty', 'weasel', 'sphinx'];
+const TURNED = ['whiteolope', 'batty', 'weasel', 'sphinx', 'fallen_hero'];
 
-function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
-  const { x, y, scale } = amidThem(arena);
+function Stands({ arena, src, tall, className = '', lift = 0, side = 0, wide = 1, at = null }) {
+  const { x, y, scale } = at ?? amidThem(arena);
   // Upright, what is said has the top of that side. Whoever supports you comes before there is anything to say.
   const isPerson = /is-support|is-person/.test(className);
   const small = arena.tall && !isPerson ? 0.72 : 1;
-  return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side * small, top: y + 52 - lift * small, height: (isPerson ? tall : Math.min(tall, arena.tall ? 230 : 999)) * small * scale }} />;
+  return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side * small, top: y + 52 - lift * small, height: (isPerson ? tall : Math.min(tall, arena.tall ? 230 : 999)) * small * scale, ...(wide !== 1 && { scale: `${/is-mirrored/.test(className) ? -wide : wide} 1` }) }} />;
 }
 
 /** A tent, and the fire before it. */
@@ -41,15 +40,20 @@ const Camp = ({ arena }) => <><Stands arena={arena} src={thing('tent')} tall={TA
 
 export function Opposite({ arena, run, step, isDone }) {
   const { phase, here, support } = run;
-  if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={asShiva(arena) * SUPPORTS[support].size} className={`is-support ${SUPPORTS[support].looks === 'right' ? 'is-mirrored' : ''}`} />;
+  if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={asShiva(arena) * SUPPORTS[support].size} wide={SUPPORTS[support].wide} className={`is-support ${SUPPORTS[support].looks === 'right' ? 'is-mirrored' : ''}`} />;
   if (!here || step === 'path') return null;
   if (phase === 'rest') return <Camp arena={arena} />;
   if (phase === 'temple') return <><Stands arena={arena} src={thing('temple_gate')} tall={TALL.gate} lift={40} className="is-gate" />{[-1, 1].map((way) => <Stands key={way} arena={arena} src={thing('temple_fire')} tall={TALL.fire} side={way * 205} lift={-34} className={`is-fire ${way > 0 ? '' : 'is-mirrored'}`} />)}</>;
   // The friend's new chest, closed and open, and a good deal smaller than the old one (30 December 2026). A Mimic looks just like it.
   if (here.kind === 'treasure') {
-    /** The others wait behind the one that is open, or about to be. */
-    const others = Array.from({ length: Math.max(0, (here.of ?? 1) - (here.nth ?? 1)) }, (_, i) => <Stands key={`other${i}`} arena={arena} src={thing('chest')} tall={TALL.chest * 0.8} side={(i % 2 ? -1 : 1) * (112 + Math.floor(i / 2) * 84)} lift={48 + Math.floor(i / 2) * 26} className="is-chest" />);
-    return <>{others}{here.stage === 'waits' ? <Stands key="closed" arena={arena} src={thing('chest')} tall={TALL.chest} className="is-chest is-shut" /> : <Stands key={`open${here.nth}`} arena={arena} src={thing('chest_open')} tall={TALL.chest * OPENED} className="is-chest is-open is-springing" />}</>;
+    const { of = 1, nth = 1 } = here;
+    /** Each has a square of its own. Those you have been at stay open. */
+    return Array.from({ length: of }, (_, i) => i + 1).map((n) => {
+      const isOpen = n < nth || (n === nth && here.stage !== 'waits');
+      return isOpen
+        ? <Stands key={`open${n}`} arena={arena} at={chestAt(arena, n)} src={thing('chest_open')} tall={TALL.chest * OPENED} className={`is-chest ${n === nth ? 'is-open is-springing' : 'is-emptied'}`} />
+        : <Stands key={`closed${n}`} arena={arena} at={chestAt(arena, n)} src={thing('chest')} tall={TALL.chest} className={`is-chest ${n === nth ? 'is-shut' : ''}`} />;
+    });
   }
   if ( (here.id === 'mimic' && here.stage === 'waits')) return <Stands key="closed" arena={arena} src={thing('chest')} tall={TALL.chest} className="is-chest is-shut" />;
   if (here.kind !== 'explore') return null;
@@ -60,13 +64,13 @@ export function Opposite({ arena, run, step, isDone }) {
   if (here.id === 'poacher_camp') return ['waits', 'asks'].includes(here.stage) ? <Stands arena={arena} src={thing('tent')} tall={TALL.tent * 1.25} lift={44} /> : null;
   if (kind === 'sphinx') return <Stands arena={arena} src={assetUrl(SIGHTS.sphinx)} tall={asShiva(arena) * PEOPLE.sphinx} className={`is-person is-mirrored ${isDone && here.result?.unworthy ? 'is-fading' : ''}`} />;
   if (art === 'camp') return <Camp arena={arena} />;
-  if (art === 'honeypot') { const { x, y, scale } = amidThem(arena); const tall = TALL.honeypot * scale * (arena.tall ? 0.8 : 1); return <span className={`rx-stands rx-pot ${isDone && here.result?.bear ? 'is-eaten' : ''}`} style={{ left: x, top: y + 52 }}><HoneyPot size={tall} /></span>; }
+  if (art === 'hunny') { const { x, y, scale } = amidThem(arena); return <span className={`rx-stands rx-pot ${isDone && here.result?.bear ? 'is-eaten' : ''}`} style={{ left: x, top: y + 52 }}><img src={thing('hunny')} alt="" draggable="false" style={{ height: TALL.hunny * scale * (arena.tall ? 0.8 : 1) }} /></span>; }
   if (here.id === 'goon_squad') return isDone ? null : GOONS.map((id, i) => { const { x, y, scale } = arena.centre(1, [8, 5, 2][i]); return <img key={id} className="rx-stands" src={picture(shownAs({ id }).art)} alt="" draggable="false" style={{ left: x, top: y + 52, height: 117 * scale }} />; });
   if (here.id === 'wandering_buddy') return isDone ? null : <Stands arena={arena} src={picture(shownAs({ id: here.who }).art)} tall={200} />;
   if (kind === 'fishing') return <Stands arena={arena} src={assetUrl('/images/adventure/show/whirlpool.webp')} tall={TALL.whirlpool} lift={-6} className="is-pool" />;
   if (kind === 'merchant') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/trader.webp')} tall={asShiva(arena) * PEOPLE.trader} className="is-person is-mirrored" />;
   if (art === 'event') return <Stands arena={arena} src={thing('event')} tall={TALL.event} lift={34} className={`is-floating ${isDone ? 'is-gone' : ''}`} />;
-  if (kind === 'sight') return <Stands arena={arena} src={SIGHTS[art] ? assetUrl(SIGHTS[art]) : thing(art)} tall={PEOPLE[art] ? asShiva(arena) * PEOPLE[art] : TALL[art] ?? TALL.plant} className={PEOPLE[art] ? `is-person ${TURNED.includes(art) ? 'is-mirrored' : ''}` : art === 'campfire' ? 'is-fire' : art === 'spring' ? 'is-pool' : isDone && ['healthy_herbs', 'natures_bounty'].includes(here.id) ? 'is-gone' : art === 'mote' ? 'is-floating' : ''} />;
+  if (kind === 'sight') return <Stands arena={arena} src={SIGHTS[art] ? assetUrl(SIGHTS[art]) : thing(art)} tall={PEOPLE[art] ? asShiva(arena) * PEOPLE[art] : TALL[art] ?? (EXPLORES[here.id].champion ? TALL.orb : TALL.plant)} className={PEOPLE[art] ? `is-person ${TURNED.includes(art) ? 'is-mirrored' : ''}` : art === 'campfire' ? 'is-fire' : art === 'spring' ? 'is-pool' : isDone && ['healthy_herbs', 'natures_bounty'].includes(here.id) ? 'is-gone' : art === 'mote' ? 'is-floating' : EXPLORES[here.id].champion ? 'is-floating is-orb' : ''} lift={EXPLORES[here.id].champion ? (arena.tall ? -60 : 46) : art === 'fallen_hero' ? (arena.tall ? -112 : 86) : 0} />;
   return null;
 }
 
@@ -92,7 +96,7 @@ export function SupportCard({ support }) {
   );
 }
 
-const Offer = ({ title, item, n }) => <span className="rx-offer"><small>{title}</small><ItemIcon id={item} /><b>{amount(item, n)}</b></span>;
+const Offer = ({ title, item, n, pet = null }) => <span className={`rx-offer ${pet ? 'has-pet' : ''}`}><small>{title}</small><ItemIcon id={item} /><b>{amount(item, n)}</b>{pet && <img src={picture(shownAs({ id: pet }).art)} alt="" className="rx-offer__pet" />}</span>;
 
 const Tamed = ({ tamed: { id, from, to, need } }) => <Bar src={picture(shownAs({ id }).art)} title={to >= need ? `${nameOf(id)} is tame, and comes home with you!` : `Taming ${nameOf(id)}`} from={from} to={to} need={need} />;
 
@@ -135,13 +139,17 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
       return <Panel className="rx-talk"><Carved as="h2" size={size * 1.2}>{isTaming ? nameOf(here.who) : 'Poachers'}</Carved><p>{EXPLORES[here.id].says}</p><nav>{button(isTaming ? 'Leave it' : 'Walk on', () => onDo('leave'), 'slate')}{button(isTaming ? 'Fight it' : 'Fight them', () => onDo('stand'), 'red', { autoFocus: true })}</nav></Panel>;
     }
     if (here.id === 'poacher_camp' && here.stage === 'asks') {
-      const { item, n } = here.price;
+      const { items, more } = here.price;
+      const canDeal = can.includes('deal');
+      // Three of them have to fit beside each other.
+      const small = isLow ? 13 : isNarrow ? 15 : 22;
+      const caged = here.foes.find(({ holds }) => holds)?.holds;
       return (
         <Panel className="rx-talk is-toll" role="group" aria-label="What they want">
           <Carved as="h2" size={size}>Poacher Camp</Carved>
-          <p>&quot;Lost, are you? Hand that over, all of it, and we never saw you.&quot;</p>
-          <Offer title="They want" item={item} n={n} />
-          <nav>{button('Hand it over', () => onDo('pay'), 'slate')}{button('Fight them', () => onDo('stand'), 'red', { autoFocus: true })}</nav>
+          <p>{`"Lost, are you? Hand ${items.length > 1 ? 'those two' : 'that'} over, all of it, and we never saw you.${canDeal ? ` Throw in the third, and you can have the ${nameOf(caged.id)} in the cage."` : '"'}`}</p>
+          <div className="rx-toll">{items.map(({ item, n }) => <Offer key={item} title="They want" item={item} n={n} />)}{canDeal && <Offer title={`For ${nameOf(caged.id)}`} item={more.item} n={more.n} pet={caged.id} />}</div>
+          <nav>{button(items.length > 1 ? 'Give two' : 'Hand it over', () => onDo('pay'), 'slate', { size: small })}{canDeal && button('Give all three', () => onDo('deal'), 'gold', { size: small })}{button('Fight them', () => onDo('stand'), 'red', { autoFocus: true, size: small })}</nav>
         </Panel>
       );
     }

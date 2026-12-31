@@ -465,10 +465,12 @@ export const PASSIVES = {
 
   master_of_the_winds: {
     name: 'Master of the Winds',
-    text: 'Every round starts with a tornado that sweeps one row of the enemy grid, and then one column, both at random. Each does air damage to everyone there and adds 1 Stun Counter.',
+    text: 'Every round starts with a tornado that sweeps one row of the enemy grid, and then one column, both at random. Each does air damage to everyone there, and whoever is hit gains 1 Stun Counter, also when both hit them.',
     legendary: true,
     onRoundStart: ({ self, battle }) => {
       const foes = 1 - self.side;
+      /** One Stun Counter a round for anybody, at most (the friend, 31 December 2026). */
+      const dazed = new Set();
       for (const line of [rowOf, depthOf]) {
         // The first one can be the end of them.
         if (!battle.foesOf(self).length) return;
@@ -477,7 +479,8 @@ export const PASSIVES = {
         battle.effect(self, 'Master of the Winds', () => {
           for (const foe of cells.map((cell) => battle.at(foes, cell)).filter(Boolean)) {
             battle.echo(self, foe, SWEEP);
-            battle.inflict(self, foe, { status: 'counter' });
+            if (!dazed.has(foe)) battle.inflict(self, foe, { status: 'counter' });
+            dazed.add(foe);
           }
         }, cells, foes, { always: true });
       }

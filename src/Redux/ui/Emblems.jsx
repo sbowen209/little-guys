@@ -6,8 +6,19 @@ import StatusIcon from '../../SquadBattler/ui/StatusIcon.jsx';
 import { EMBLEMS } from '../data/things.js';
 import { thing } from './looks.js';
 
-/** The sign on each, from the statuses it has to do with. A ram's horns are drawn. */
-export const Sign = ({ id }) => (EMBLEMS[id].sign ? <StatusIcon of={EMBLEMS[id].sign} /> : <svg viewBox="0 0 24 24" width="1em" height="1em" className="sq-icon" aria-hidden="true"><path d="M12 9c-2-5-10-5-10 2 0 5 6 6 7 2 .6-2.600-2.600-3.400-3-1.400M12 9c2-5 10-5 10 2 0 5-6 6-7 2-.6-2.600 2.600-3.400 3-1.400M12 9v9" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" /></svg>);
+/** Signs that are of no status: a ram's horns, a halo over two wings, and a fish. */
+const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.6, strokeLinecap: 'round', strokeLinejoin: 'round' };
+const SIGNS = {
+  horns: <path d="M12 9c-2-5-10-5-10 2 0 5 6 6 7 2 .6-2.600-2.600-3.400-3-1.400M12 9c2-5 10-5 10 2 0 5-6 6-7 2-.6-2.600 2.600-3.400 3-1.400M12 9v9" {...line} />,
+  halo: <><ellipse cx="12" cy="3.600" rx="4.600" ry="1.900" {...line} strokeWidth="1.900" /><path d="M12 22.500c-1.200-1.500-1.800-3-1.800-4.800C5.500 17.500 3 15.500 2.600 13c1.200.5 2.300.6 3.400.4C3 12.600 1.200 10.300 1 7.500c1.500.9 2.900 1.200 4.300 1.100C3.500 7.700 2.600 6.200 2.500 4.500 6.500 6.300 10.500 8.500 12 13c1.500-4.500 5.500-6.700 9.500-8.500-.1 1.700-1 3.200-2.800 4.100 1.400.1 2.800-.2 4.300-1.100-.2 2.800-2 5.100-5 5.900 1.100.2 2.200.1 3.400-.4-.4 2.500-2.900 4.500-7.600 4.700 0 1.800-.6 3.300-1.800 4.800Z" fill="currentColor" /></>,
+  fish: <path d="M1.500 12C4.500 6.500 8.500 5 12 5c3 0 5 1.500 6.500 4L23 5.500v13L18.500 15c-1.500 2.500-3.500 4-6.500 4-3.500 0-7.500-1.500-10.500-7Zm6-3a1.600 1.600 0 1 0 0 3.200A1.600 1.600 0 0 0 7.500 9Z" fill="currentColor" fillRule="evenodd" />,
+};
+/** The sign on each, from the statuses it has to do with, or one of its own ('own:...' in data/things.js). */
+export const Sign = ({ id }) => {
+  const { sign } = EMBLEMS[id];
+  const own = sign ? sign.startsWith('own:') && sign.slice(4) : 'horns';
+  return own ? <svg viewBox="0 0 24 24" width="1em" height="1em" className="sq-icon" aria-hidden="true">{SIGNS[own]}</svg> : <StatusIcon of={sign} />;
+};
 
 /** One banner, `tall` in pixels. Without an `id` it is that of the Darkstalkers, with their crest on it. */
 export function Banner({ id = null, tall, className = '', style }) {

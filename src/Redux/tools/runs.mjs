@@ -41,7 +41,7 @@ function work({ from, runs, solo }) {
   for (let i = 0; i < runs; i += 1) {
     const armies = armiesOf(rng);
     for (const hero of READY) {
-      const army = muster(armies[hero].cells, hero, HEROES[hero].level, armies[hero].ace);
+      const army = muster(armies[hero].cells, hero, HEROES[hero].level);
       for (const [name, foes] of Object.entries(solo ? SOLO : {})) { const fight = simulate({ teamA: army.map((one) => slotOf(one)), teamB: foes, seed: roll(2 ** 31), record: false, swamp: true }); add(table, `solo ${name}`, { won: fight.winner === 0, pets: comeOut(army, fight.after).filter((one) => !one.alive).length, rounds: fight.rounds }); }
       if (solo) continue;
       const level = 1 + (i % 3);

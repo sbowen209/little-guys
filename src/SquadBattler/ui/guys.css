@@ -9,6 +9,12 @@
 /* It glides to wherever it lies now, whirlpool and all, and never stops bobbing. */
 .gy-mine { position: absolute; width: 0; height: 0; transition: left calc(0.8s / var(--sp)) cubic-bezier(0.35, 0, 0.45, 1), top calc(0.8s / var(--sp)) cubic-bezier(0.35, 0, 0.45, 1); }
 .gy-mine > span { position: absolute; left: 0; top: 0; }
+/* Caught by the wave: up on its crest, along with it, and down again where it leaves the mine. */
+/* Only while it is up there it is in front of the wave (.sq-fx in fight.css). */
+.gy-mine.is-riding { animation: gyOnTop calc((var(--ride) + 0.26s) / var(--sp)) calc((var(--late) - 0.06s) / var(--sp)) linear; transition: left calc(var(--ride) / var(--sp)) calc(var(--late) / var(--sp)) linear, top calc(var(--ride) / var(--sp)) calc(var(--late) / var(--sp)) linear; }
+.gy-mine.is-riding > span { animation: gyRides calc((var(--ride) + 0.34s) / var(--sp)) calc((var(--late) - 0.06s) / var(--sp)) ease-in-out both; }
+@keyframes gyOnTop { from, to { z-index: 61; } }
+@keyframes gyRides { 0%, 100% { transform: none; } 24% { transform: translateY(-92px) rotate(-16deg); } 62% { transform: translateY(-84px) rotate(14deg); } 88% { transform: translateY(6px) rotate(-3deg); } }
 /* The whirlpool is a circle that turns, laid flat by what is round it: that is what makes it lie on the ground. */
 .gy-whirl { position: absolute; left: calc(-90px * var(--k)); top: calc(-56px * var(--k)); width: calc(180px * var(--k)); height: calc(180px * var(--k)); transform: scaleY(0.44); animation: gyOpen calc(0.62s / var(--sp)) calc((0.02s + var(--n) * 0.05s) / var(--sp)) cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 .gy-whirl > i { display: block; width: 100%; height: 100%; animation: gySpinUp calc(1.1s / var(--sp)) calc((0.02s + var(--n) * 0.05s) / var(--sp)) cubic-bezier(0.15, 0.7, 0.4, 1) both; }
@@ -300,5 +306,5 @@
   .gy-sorrow__turn { animation: none; transform: rotate(calc(var(--ah) + 90deg)); }
   .gy-sorrow__catch, .gy-sorrow__fingers { animation: none; }
   .gy-pool__bubble, .gy-siphon, .gy-orb, .gy-shaft, .gy-shard, .gy-fall, .gy-flash, .gy-redflash, .gy-streak, .gy-dash, .gy-suds, .gy-duster { display: none; }
-  .gy-mine, .gy-sorrow { transition: none; }
+  .gy-mine, .gy-mine.is-riding, .gy-sorrow { transition: none; } .gy-mine.is-riding > span { animation: none; }
 }

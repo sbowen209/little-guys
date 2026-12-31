@@ -34,7 +34,7 @@ export function headOf(here) {
 
 /** What a zone is, in the plural. */
 const PLURAL = { combat: 'fights', explore: 'for exploring', treasure: 'treasure' };
-const listed = (loot) => loot.map(({ item, n }) => amount(item, n)).join(' and ');
+const listed = (loot) => loot.map(({ item, n }) => amount(item, n)).reduce((all, one, i, { length }) => (i ? `${all}${i === length - 1 ? ' and ' : ', '}${one}` : one), '');
 /** What came of it, line by line. What you found lies beside it as pictures. */
 export function linesOf(run) {
   const { here, support, next, zone } = run;
@@ -53,7 +53,7 @@ export function linesOf(run) {
     sphinx: () => [...(result.guess !== undefined ? [`There was ${result.fill.toLocaleString('en')} in it${result.guess === null ? ', and you said nothing' : `, and you said ${result.guess.toLocaleString('en')}`}.`] : []), ...(result.unworthy ? ['She fades away.'] : [])],
     vex: () => [`Zone ${LAST} is a fight now, whatever happens.`],
     taming: () => (result.left ? ['You leave it in peace. It looks after you for a long time.'] : []),
-    poacher_camp: () => (result.gave ? [`They count it twice, and look the other way. Gone: ${listed(result.gave)}.`] : []),
+    poacher_camp: () => (result.gave ? [`They count it twice, and look the other way. Gone: ${listed(result.gave)}.`, ...(result.bought ? [`They open the cage. ${article(nameOf(result.bought))[0].toUpperCase()}${article(nameOf(result.bought)).slice(1)} comes out, and joins you for the rest of this run.`] : [])] : []),
     goon_squad: () => ['Honk! They stand where they like, and you cannot move them.'],
     abnormality: () => [`Zone ${next} is one of level 4.`],
     detour: () => ['It takes you past something that grows there, once at least and four times at most.'],
@@ -63,12 +63,12 @@ export function linesOf(run) {
     poachers: () => (result.left ? ['You walk on. Something rattles its cage behind you.'] : []),
     merchant_two: () => (result.left ? ['Maybe next time.'] : ['He shakes your hand, and packs up.']),
     merchant: () => (result.isGift ? ['You have nothing he deals in. He feels for you, and gives you something.'] : result.left ? ['Maybe next time.'] : ['He shakes your hand, and packs up.']),
-    fishing_hole: () => [`${result.fished} fish came, and you caught ${result.loot.reduce((n, one) => n + one.n, 0) || 'none'}.`],
+    fishing_hole: () => [`${result.fished} fish came, and you caught ${(result.caught ?? result.loot.reduce((n, one) => n + one.n, 0)) || 'none'}.`],
   }[here.id];
   const { detour } = here;
   return [
     ...(result.isEmpty ? ['The curse! The chest is empty.'] : []),
-    ...(result.won ? [`${result.exp} EXP for everyone who is still up${SUPPORTS[support].exp ? `, 1 of it thanks to ${SUPPORTS[support].name}` : ''}.`] : []),
+    ...(result.won ? [`${result.exp} EXP for everyone who went into it${SUPPORTS[support].exp ? `, 1 of it thanks to ${SUPPORTS[support].name}` : ''}.`] : []),
     ...(run.here.boss && result.won ? [`${run.here.name} is beaten, and the Temple is open.`] : []),
     ...(result.freed?.length ? [`${result.freed.map(nameOf).join(' and ')} was in the cage, and stays with you for the rest of this run.`] : []),
     ...(result.joined && result.tamed ? [`The cage opens. ${article(TAMES[result.tamed.id].name)[0].toUpperCase()}${article(TAMES[result.tamed.id].name).slice(1)} comes out, and joins you for the rest of this run.`] : []),

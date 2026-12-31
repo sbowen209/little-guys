@@ -1,10 +1,10 @@
 /** Red and blue orbs that fly out of a chest: health and special charge, each to whoever has use for it (the friend). Those that nobody needs fade away. When each of them lands: useOrbs.js. */
 import { ORBS } from '../data/finds.js';
-import { amidThem } from './looks.js';
+import { chestAt } from './looks.js';
 import { EACH, WAY } from './useOrbs.js';
 
-export default function Orbs({ arena, orbs, mine }) {
-  const from = amidThem(arena);
+export default function Orbs({ arena, orbs, mine, nth = 1 }) {
+  const from = chestAt(arena, nth);
   return (
     <div className="sq-layer rx-orbs" aria-hidden="true">
       {orbs.map(({ id, tone }, i) => {

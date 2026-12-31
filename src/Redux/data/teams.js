@@ -4,8 +4,9 @@
  * level higher and with the Ace's extra Health and Attack (the friend, 29 December 2026). Since his guide of 30 December every fight is put together anew, by his rules:
  *
  *   swamp      creatures by their tier. The stronger ones can be there early, but seldom, and later on no team is all weak ones
- *   outlands   only his poachers, and one Kongan pet for every Beast Tamer, who stands before it, or behind it if it can take a blow
- *   boss       one of the four large ones with some of its own. Before zone 12 only on level 4, and seldom
+ *   outlands   only his poachers, and one Kongan pet for every Beast Tamer, who stands before it, or behind it if it can take a blow. On level 4 that can be one of the
+ *              three strongest, and then he is a Beast Master
+ *   boss       one of the four large ones with some of its own. Only in zone 12, never in a zone on the way (the friend, 31 December 2026)
  *   Viralphages live in some of the swamp creatures as the fight starts, come on top of the team, and never in an elemental
  *
  * How often each of them comes is ours. A Bramble only comes with a Bramble Thicket, on top of these.
@@ -24,13 +25,18 @@ export const PLANT_LEVEL = { 1: 2, 2: 5, 3: 8, 4: 11 };
  * The large ones where you meet them. As a pet each of them is as strong as its tier, so that a tame one can fight beside others (data/creatures.js). Here one stands
  * alone against an army, or nearly, and is meant to be hard (the friend): this much more health, and this much more from every attack. The numbers are ours, chosen so that these
  * fights are as hard as before the balance pass (docs/swamp-redux/BALANCE.md). The Entropy Elemental's basic attack is still the one the owner doubled.
+ *
+ * On 31 December 2026 the friend wanted three of them far worse, "ridiculous dmg and in no way balanced": the Hydra twice as hard (it was 1.33), the Garden by half (1.9), the
+ * Wurm by "maybe not double, but substantial" (3.5, and 1.6 times that is ours), and its rain of Grubs by half again on top (`casts`, ours). `spc` is his "medium minus"
+ * for all three of them, and `calls` is for what they call up, ours. The three Vex hunts have all of it too.
  */
+const MEDIUM_MINUS = 25;
 export const GIANTS = {
   mimic: { health: 2.2, dealt: 2.6 },
   entropy_elemental: { health: 1.25, dealt: 2.6 },
-  hydra: { health: 1.25, dealt: 1.33 },
-  vile_wurm: { health: 1.65, dealt: 3.5 },
-  corpse_garden: { health: 1, dealt: 1.9 },
+  hydra: { health: 1.25, dealt: 2.66, spc: MEDIUM_MINUS },
+  vile_wurm: { health: 1.65, dealt: 5.6, casts: 1.5, calls: 1.5, spc: MEDIUM_MINUS },
+  corpse_garden: { health: 1, dealt: 2.85, calls: 1.5, spc: MEDIUM_MINUS },
 };
 /** Somebody as you meet them in the swamp: one of the large ones, wild, tamable or hunted by Vex, has what is above, and those Vex hunts have BOSS on top. Nobody else changes. */
 export function asMet(foe) {
@@ -38,7 +44,7 @@ export function asMet(foe) {
   const more = GIANTS[hunted ?? TAMED_FROM[foe.id] ?? foe.id];
   if (!more) return foe;
   const { health, dealt } = hunted ? BOSS : { health: 1, dealt: 1 };
-  return { ...foe, boss: { health: more.health * health, dealt: more.dealt * dealt } };
+  return { ...foe, boss: { ...more, health: more.health * health, dealt: more.dealt * dealt } };
 }
 /** Somebody on a level of the swamp, and the Ace of a team there. */
 export const foeOn = (level, id, cell) => ({ id, cell, level });
@@ -62,12 +68,15 @@ PLACES[4].easy = PLACES[4].medium;
 /** "Some units that if encountered late should be scaled higher level wise" (the friend): the weakest rank is a level higher from here on. */
 const GROWN = 3;
 const SIZES = { easy: 2, medium: 3, hard: 4 };
-/** Of so many fights, this many are against each of these. One of the four bosses is only met on level 4 before zone 12, and seldom (the friend). */
-const KINDS = { swamp: 7, outlands: 3, boss: 1 };
+/** Of so many fights, this many are against each of these. The four bosses are never among them (the friend, 31 December 2026). */
+const KINDS = { swamp: 7, outlands: 3 };
 const OUTLANDERS = ['poacher_bruiser', 'beast_tamer', 'sharpshooter'];
 /** "B tier or below", so no Cockatrice, no Cerberus and no Royal Grouse (the friend). A is 7 and up on the tier list. */
 const A_TIER = 7;
 export const CATCHES = Object.values(ENEMIES).filter(({ id, region, shelved, variantOf }) => region === 'Konga' && !shelved && !variantOf && PET_STATS[id].power < A_TIER).map(({ id }) => id);
+/** What only a tamer on level 4 can have, and he is a Beast Master then (the friend). Of a hundred tamers there so many have one: ours. */
+export const TROPHIES = ['royal_grouse', 'cockatrice', 'cerberus'];
+const [MASTERS_FROM, MASTERS] = [4, 40];
 /** Whether a pet can stand before its tamer: a Tank, or somebody with a good deal of health who fights up close. Ours. */
 const STURDY = 520;
 export const isBulky = (id) => isTank(ENEMIES[id].role) || (ENEMIES[id].hp >= STURDY && ENEMIES[id].reach === 'melee');
@@ -132,9 +141,12 @@ export function outlandTeam(level, grade, roll, caged = null) {
   while (left > 0) {
     const id = pickFrom(left > 1 ? OUTLANDERS : OUTLANDERS.filter((one) => one !== 'beast_tamer'), roll);
     if (id === 'beast_tamer') {
-      const pet = pickFrom(CATCHES.filter((one) => !placed.some((other) => other.id === one)), roll);
+      const fresh = (list) => list.filter((one) => !placed.some((other) => other.id === one));
+      const isMaster = level >= MASTERS_FROM && roll(100) <= MASTERS;
+      const pet = pickFrom(fresh(isMaster ? TROPHIES : CATCHES), roll);
+      const tamer = { id: isMaster ? 'beast_master' : id };
       const [front, middle] = pairs.shift();
-      placed.push(...(isBulky(pet) ? [{ id: pet, cell: front }, { id, cell: middle }] : [{ id, cell: front }, { id: pet, cell: middle }]));
+      placed.push(...(isBulky(pet) ? [{ id: pet, cell: front }, { ...tamer, cell: middle }] : [{ ...tamer, cell: front }, { id: pet, cell: middle }]));
       left -= 2;
       // With a tamer in an easy fight there is one more of them (the friend).
       if (grade === 'easy' && !left && size === SIZES.easy) { size += 1; left = 1; }
@@ -179,10 +191,9 @@ export function entropyTeam(level, grade) {
 
 /** `cagedBy` is asked for a pet when it is poachers: whoever is in their cage this time, or null. */
 export function teamFor(level, grade, roll, cagedBy = () => null) {
-  const kinds = Object.entries(KINDS).filter(([kind]) => kind !== 'boss' || (level > 3 && grade !== 'easy'));
+  const kinds = Object.entries(KINDS);
   let value = roll(kinds.reduce((n, [, of]) => n + of, 0));
   const [kind] = kinds.find(([, of]) => (value -= of) <= 0);
-  if (kind === 'boss') return { ...bossTeam(pickFrom(BOSSES, roll), level, roll, 'medium'), kind };
   return { ...(kind === 'swamp' ? swampTeam(level, grade, roll) : outlandTeam(level, grade, roll, cagedBy())), kind };
 }
 

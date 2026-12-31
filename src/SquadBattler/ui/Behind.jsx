@@ -241,7 +241,7 @@ const MOMENTS = {
   /** Renekton: up they come, and there they go. */
   Minefield: ({ places, at }) => <>{places.map((place, i) => <Splash key={i} at={place} late={0.12 + i * 0.12} />)}{[0, 1].map((i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: at.x, top: at.y + 44, borderColor: SEA.light, '--late': `${i * 0.1}s` }} />)}</>,
   'More mines': ({ places }) => places.map((place, i) => <Splash key={i} at={place} late={0.08} />),
-  'Carried by the tide': ({ places }) => places.map((place, i) => <Wake key={i} at={place} late={0.2} />),
+  'Carried by the tide': ({ places }) => places.map((place, i) => <Wake key={i} at={place} />),
   'Sea Mine': ({ arena, beat, places }) => <>{places.map((place, i) => <Blast key={i} at={place} />)}{beat.hits.map(({ uid }) => beat.units.find((u) => u.uid === uid)).filter((u) => u.side === beat.cellSide && !beat.cells.includes(u.cell)).map((u, i) => <Splash key={u.uid} at={arena.unit(u)} late={0.2 + i * 0.04} />)}</>,
   'Knocked back': ({ places: [place], moved }) => <>{moved && <><Tracks from={moved} to={place} kind="skid" /><Rings at={moved} tone={SEA.light} count={2} flat /></>}</>,
   /** Marinska: the pool reaches up under everyone, and later she comes down in a red light with her wings wide. */
@@ -314,6 +314,7 @@ const MOMENTS = {
   'Gone for good': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone={VENOM.dark} count={4} flat />),
   /** Bog Bat, Bog Bully, the Entropy Elemental and all the others of 30 December 2026. */
   'Breathes it all in': ({ at, places }) => <Inhale at={at} places={places} />,
+  'Laps it up': ({ at, places }) => <Inhale at={at} places={places} kind="toxic" />,
   'Snot Glob': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone={VENOM.body} count={2} flat late={0.42} />),
   'Toxic Boils': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#b04ff7" count={2} flat />),
   'Toxic Clusters': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#b04ff7" count={3} flat />),

@@ -5,6 +5,17 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## The friend's notes of 31 December 2026, later that day
+Word for word, with what is ours in them, in `NOTES.md`. They go before anything older in these files.
+- **Every hero starts with two random pets who stay with them, and nobody on your side is an Ace in a run** (the owner). Enemies still have theirs, and a free battle has one on both sides. Whoever is defeated sits the next cycle out together with those two.
+- **Fish Sticks never goes with Shiva**: not drawn for her, and not to be put in her army.
+- **Champions have the orb of their element going round their head**, as a Viralphage does, and no aura.
+- **The four bosses are only met in zone 12** or in an event of their own, never in a zone on the way.
+- **The Hydra, the Garden and the Wurm are not balanced on purpose**: "they should have ridiculous dmg".
+- **A fishing hole has 3 fish**, 6 with Cherry. In the Swamp that is online there are still 4.
+- **EXP of a fight is for everybody who went into it**, also when they fell.
+- **What starts a round starts in a random order**, unless it has to be first or last by design.
+
 ## The balance pass of 31 December 2026
 - **Every swamp pet is on the scale of the pets of Konga**, by the friend's words and tiers, "so that these pets will be able to play against each other". What came of it, all numbers and what is not confirmed: `BALANCE.md`. It goes before older numbers in these files.
 - **Do not change the pets of Konga or the farm pets** (the owner, once more).
@@ -86,7 +97,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **The Sap Sipper fights as a Bog Bug** in other colours for now. **Taking Sigil Dust is always safe**: since the third guide a Mech Mage sits beside one pile in four, with an emblem.
 - **Pictures**: the three new fish take the place of the Bramble Balloonfish, the S. Bramble Balloonfish and the Bramble Terror, in any order. The big purple sac is the Toxic Cluster. Healthy Herb and Pricklethorn get any plant picture for now, "we'll replace later".
 - **It is a page of its own.** The Swamp that is online stays as it is, apart from the fishing and the merchant.
-- **Every hero gets one random pet, and it is their Ace** (30 December 2026, instead of two ordinary ones). It has the buff of an Ace in the Squad Battler: 15% more Health and Attack. All others you share out yourself. Mine: the Ace stays with its hero and cannot be left at home, because the owner called the old ones "fixed"; the grid is theirs to stand anywhere in.
+- **Changed on 31 December 2026, see above.** Every hero got one random pet, and it was their Ace (30 December 2026, instead of two ordinary ones). It has the buff of an Ace in the Squad Battler: 15% more Health and Attack. All others you share out yourself. Mine: the Ace stays with its hero and cannot be left at home, because the owner called the old ones "fixed"; the grid is theirs to stand anywhere in.
 - **Lovey and Dovey always go together**: whoever gets one of them has the other too. Mine: only the one that was drawn is the Ace, and they are put next to each other.
 - **An army has a largest size**, "smartly figured out so if each pet was assigned no team would be 2 bigger than the smallest team": all pets that can go, shared out evenly over the heroes that go, rounded up, and the hero. That is 4 with five or four heroes, and 5 with fewer, as five is the most a fight has room for. The armies still have to be within 1 of each other (the friend). A Wandering Buddy can be one more.
 - **Whoever is defeated sits the next cycle out together with the Ace they had**, and with both when that is Lovey or Dovey. That takes the place of the random pets the friend's guide keeps out of play. Mine: when everybody fell nobody sits out, and Aces do not either; "Goes after all" brings the Ace back too; and with Angela, who saves the hero, the Ace can go as well.
@@ -128,7 +139,7 @@ Built: everything the third guide describes but for what is in `GAPS.md`. That i
 - **A free battle** is `src/Redux/rules/battle.js` and `ui/FreeBattle.jsx`, on the Squad Battler's `TeamBuilder.jsx` and `builder.js`: a change there reaches both. Tests: `battle.test.mjs`.
 - **The tier list and the unit guide** of the home screen are `src/Redux/ui/Tiers.jsx`. The marks in `data/tiers.js` are measured by `tools/tiers.mjs --save`, about ten minutes. They are from before the third guide, and the owner does not want them measured now, so `tiers.test.mjs` no longer asks for that. Then look at the words in `data/placements.js` again. After a change to where somebody belongs or what they do, `--seats [name]` comes first.
 - Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for two things: there they still defend as Earth and Air, and here as Shadow, and here they have more Health, and Garou more of everything (`HEROES.md`). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
-- Tests: `node --test src/Redux/tests/*.test.mjs`, a quarter of a minute. `guide30.test.mjs` has what is new since 30 December, and `guide31.test.mjs` the third guide, with how its creatures look in a fight. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
+- Tests: `node --test src/Redux/tests/*.test.mjs`, a quarter of a minute. `guide30.test.mjs` has what is new since 30 December, `notes31.test.mjs` the friend's notes of 31 December, and `guide31.test.mjs` the third guide, with how its creatures look in a fight. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
 - What the creatures do in a fight is in `src/SquadBattler/rules/simulate.js` too, behind things that no pet has. **A pet must fight as before**: compare thousands of fights beat by beat before and after a change there.
 - Pictures are made by `src/Redux/tools/art.py [name ...]` from `roll20-art.local/redux/originals`.
 - **What the creatures of the third guide have of their own in a fight** is `src/SquadBattler/ui/Mire.jsx` and `mire.css`. The pages it brought are `Riddle.jsx`, `Temple.jsx`, `Visits.jsx` (Vex, and the bear and his honey), `Lineup.jsx`, `Taming.jsx` and `Upgrades.jsx`, with their style in `depths.css`.

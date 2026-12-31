@@ -1,4 +1,4 @@
-/** Fishing from the main menu (the friend, 30 December 2026): practice with any lure and any fish, or four fish that count. */
+/** Fishing from the main menu (the friend, 30 December 2026): practice with any lure and any fish, or a few fish that count. */
 import { useState } from 'react';
 import { FISH } from '../../Adventure/data/fish.js';
 import { LURES_HERE as LURES } from '../rules/water.js';
@@ -6,6 +6,7 @@ import { badgeArt, itemArt } from '../../Adventure/ui/art.js';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { PRACTICE_LURES } from '../rules/pond.js';
+import { MEETS } from '../data/finds.js';
 
 const Pick = ({ picture, name, isOn, onClick }) => <button type="button" className="rx-pick" aria-pressed={isOn} onClick={onClick}><img src={picture} alt="" /><b>{name}</b></button>;
 
@@ -19,7 +20,7 @@ export default function FreeFishing({ onFish }) {
     <div className="rx-free">
       <Panel role="group" aria-label="Canon fishing">
         <Carved as="h2" size={size}>Canon fishing</Carved>
-        <p>Four fish, one after the other, and all of it counts: what you catch goes home and in the log, and a new or a perfect one makes a rod stronger.</p>
+        <p>{`${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][MEETS]} fish, one after the other, and all of it counts: what you catch goes home and in the log, and a new or a perfect one makes a rod stronger.`}</p>
         <nav><Plaque color="green" size={press} onClick={() => onFish('canon')}>Cast for real</Plaque></nav>
       </Panel>
       <Panel role="group" aria-label="Practice">

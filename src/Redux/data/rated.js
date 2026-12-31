@@ -11,7 +11,7 @@ import { HERO_IDS } from './heroes.js';
 import { PLACEMENTS } from './placements.js';
 import { TIERS_MEASURED } from './tiers.js';
 
-export const POACHERS = ['poacher_bruiser', 'beast_tamer', 'sharpshooter'];
+export const POACHERS = ['poacher_bruiser', 'beast_tamer', 'beast_master', 'sharpshooter'];
 const TAME = Object.keys(TAMES);
 export const RATED = [...HERO_IDS, ...FIGHTERS.toReversed(), ...TAME];
 /** Those who have been measured. Whoever is newer than that has no mark yet, and is only counted on the page. */

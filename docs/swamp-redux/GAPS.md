@@ -8,15 +8,15 @@ The friend: "Please make a note of the gaps, but ultimately ignore what u cant d
 3. **What does the Sphinx give when her bar is full?** It stops at 50 and says "She trusts you". Nothing else happens ("that's on our end").
 4. **How do a tame Hydra and a tame Wurm fit into an army?** Each needs two squares, and an army is put together square by square. They are on the Taming page once they are tame, and cannot be sent along yet.
 5. **What does the Corpse Garden leave behind?** He names the Hydra and the Wurm for the golden skull. Here the Corpse Garden leaves one too.
-6. **Is there a picture of the Mech Mage, of the grubs and of the Temple?** See below for what stands there now.
+6. **Is there a picture of the Mech Mage and of the Temple?** See below for what stands there now.
 
 ## Pictures that are missing
 - **The Mech Mage**: a question mark stands there, for the Sigil and for the one who sits beside Sigil Dust.
-- **Grubs** are the Vile Wurm, small and greener. **Wasplings** are the Willow Wasp at about 40%, as he said.
+- **Wasplings** are the Willow Wasp at about 40%, as he said.
 - **The Temple**: the gate and the two fire bearers are his own, from his Roll20 map of the farm.
 - **Everybody who can be tamed** is the usual picture in other colours, as he said.
 - **Healthy Herb and Pricklethorn** still have any plant picture.
-- Without a unit yet: the man with the grey beard and the whip, and the antler slime.
+- Without a unit yet: the antler slime. The man with the grey beard is the Beast Master since 31 December.
 
 ## Made up, because he said "use your imagination"
 Everything here can be changed: a name, what it does, how strong it is, or the whole thing. How strong one is goes by the level of the zone, and now and then it is one step weaker or stronger. All of it is in `src/Redux/data/things.js`.
@@ -60,6 +60,8 @@ Everything here can be changed: a name, what it does, how strong it is, or the w
 | Friendly Sentinel | weaker things | better things | The weaker ones on level 1, the better ones from level 2 |
 | Puddles and Brambles in a fight | as many as the level | 1dX, X is the level | 1dX, "so, there will always be one" |
 | Points to tame somebody | 50 for each animal | 25, 30, 50 and 100 by tier ("as law") | By tier |
+| Infestation, when it is cleansed | nothing hatches | one Waspling for each stack (his notes of 31 December, "I know this contradicts what i said in the document") | As in his notes |
+| The Hydra's basic attack | a row | a column (his notes: "Document had typo originally") | A column |
 | Those who stand beside what Vex hunts | she "holds off its minions" | "still given armies" | They have their armies, and she says that she holds off the rest |
 | "Lost" | "cannot be rolled on level 1" | in zones 2 and 3, not in zone 1 (the owner) | As the owner decided |
 | An army | two random pets for each hero | one, who is the Ace (the owner) | As the owner decided |

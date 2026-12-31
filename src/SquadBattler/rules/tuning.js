@@ -150,6 +150,8 @@ export const TUNING = {
   TIDE_MINES: 2,
   /** And how many of his can lie there at once (the owner, 30 December 2026). */
   MOST_MINES: 2,
+  /** The share of what Marinska has no need for that goes to an ally (the friend, 31 December 2026). */
+  SPILLS: 0.5,
   /** The power of Marinska's pool on every enemy, once as the fight starts. */
   BLOOD_POOL: 28,
   /** Below this much health Remielle comes down, at any level (the owner). How many attacks a round do nothing to her until then, and how many enemies Sorrow can carry (the owner). */
@@ -165,8 +167,12 @@ export const TUNING = {
   EXPOSED: 0.5,
   /** How much less often somebody with Concealment is picked: "by around half". */
   STEALTH_DRAWS: 0.5,
-  /** What a Broodling eats every round, of full health. */
+  /** What a Broodling eats every round, of full health, how many Wasplings hatch at most when it has had its fill, and how many when somebody takes it along to the next fight (the friend, 31 December 2026). */
   BROOD: 0.05,
+  BROOD_HATCHES: 3,
+  BROOD_LATE: 3,
+  /** The power of a fish that leaps out of its emblem: "a tiny bit of damage" (the friend, the number is ours). */
+  FLYING_FISH: 9,
 
   /** The share of its usual damage an enemy does to its own squad when Foxy fools it. */
   OUTFOXED: 0.5,

@@ -22,12 +22,6 @@
 .is-veiled:is(.is-ambush, .is-lunge, .is-gather) > .sq-unit__body { opacity: 0.95; }
 .mi-coils { position: absolute; left: 50%; bottom: -6px; width: 180px; height: 120px; margin-left: -90px; overflow: visible; z-index: -1; transform-origin: 50% 100%; transform: scale(1, var(--high)); } .mi-coils.is-front { z-index: 4; }
 .mi-coils g { animation: miSqueeze 1.1s calc(var(--n) * -0.3s) ease-in-out infinite alternate; transform-origin: 0 0; } @keyframes miSqueeze { from { transform: scaleX(1.05); } to { transform: scaleX(0.93); } }
-.mi-halo { position: absolute; left: 50%; width: 104px; height: 38px; margin-left: -52px; overflow: visible; filter: drop-shadow(0 0 8px #ffe27a); animation: miHalo 2s ease-in-out infinite alternate; } @keyframes miHalo { from { transform: translateY(2px); } to { transform: translateY(-6px); } }
-
-/* Shadow and Spirit, next to the auras in swamp.css. */
-.sw-aura.is-shadow { --glow: rgb(46 12 86 / 0.96); } .sw-aura.is-spirit { --glow: rgb(255 236 158 / 0.95); }
-.sw-aura.is-shadow > i { animation: miSmoke 2.1s calc(var(--n) * -0.55s) ease-in infinite; } @keyframes miSmoke { 0% { opacity: 0; transform: translateY(22px) scale(0.6) rotate(0); } 28% { opacity: 0.95; } 100% { opacity: 0; transform: translateY(-64px) scale(1.7) rotate(120deg); } }
-.sw-aura.is-spirit > i { animation: miShine 2.6s calc(var(--n) * -0.61s) ease-in-out infinite; } @keyframes miShine { 0% { opacity: 0; transform: translateY(18px) scale(0.3); } 40% { opacity: 1; transform: translateY(-8px) scale(1.05) rotate(40deg); } 100% { opacity: 0; transform: translateY(-46px) scale(0.4) rotate(90deg); } }
 
 /* More than one Viralphage: each has its own place on the way round. */
 .sw-rider.is-second { animation-delay: -1.3s; margin-bottom: -16px; } .sw-rider.is-third { animation-delay: -0.65s; margin-bottom: 14px; } .sw-rider.is-fourth { animation-delay: -1.95s; margin-bottom: -30px; }
@@ -126,6 +120,11 @@
 .mi-strand { position: absolute; width: 0; height: 0; opacity: 0; animation: swAcross calc(0.55s / var(--sp)) calc(var(--late) / var(--sp)) ease-in-out both; } .mi-strand > i { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff, var(--tone) 55%); box-shadow: 0 0 10px var(--tone); animation: miWeave calc(0.5s / var(--sp)) var(--at) ease-in-out infinite alternate; } .mi-strand > .is-other { animation-direction: alternate-reverse; } @keyframes miWeave { from { transform: translateY(-30px) scale(0.75); } to { transform: translateY(30px) scale(1.1); } }
 .mi-dust { position: absolute; width: calc(48px * var(--k)); height: calc(40px * var(--k)); margin: calc(-20px * var(--k)) calc(-24px * var(--k)); border-radius: 50%; background: radial-gradient(circle, #f3e3c0 0 24%, rgb(214 180 118 / 0.85) 52%, transparent 72%); opacity: 0; animation: miDust calc(0.6s / var(--sp)) calc((0.34s + var(--late)) / var(--sp)) ease-out both; } @keyframes miDust { 0% { opacity: 0.95; transform: scale(0.3); } 100% { opacity: 0; transform: translate(var(--out), -40px) scale(1.7); } }
 .mi-last { position: absolute; width: 0; height: 0; opacity: 0; animation: swAcross calc(0.44s / var(--sp)) calc(var(--late) / var(--sp)) ease-in both; } .mi-last > i { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; animation: miBow calc(0.44s / var(--sp)) calc(var(--late) / var(--sp)) ease-in-out both; } @keyframes miBow { 50% { transform: translateY(var(--bow)); } } .mi-last svg { width: 100%; height: 100%; transform: scale(var(--size)); overflow: visible; }
+/* A fish out of its emblem: across, up and down, and over and over all the way. It lands 0.66 seconds in (waitOf in timing.js). */
+.mi-fish { position: absolute; width: 0; height: 0; z-index: 3; animation: miFishGoes calc(0.95s / var(--sp)) linear both; } .mi-fish > i { position: absolute; left: 0; top: 0; animation: miFishLeaps calc(0.66s / var(--sp)) both; }
+.mi-fish img { position: absolute; left: calc(-68px * var(--k)); top: calc(-68px * var(--k)); width: calc(136px * var(--k)); height: calc(136px * var(--k)); max-width: none; object-fit: contain; filter: brightness(1.18) drop-shadow(0 0 2px #e0f7ff) drop-shadow(0 0 8px rgb(125 211 252 / 0.85)); animation: miFishFlips calc(0.66s / var(--sp)) linear both; }
+@keyframes miFishGoes { 0% { opacity: 0; transform: scale(0.5); } 8% { opacity: 1; transform: translate(calc(var(--tx) * 0.116), calc(var(--ty) * 0.116)); } 69% { opacity: 1; transform: translate(var(--tx), var(--ty)); } 84% { opacity: 1; transform: translate(calc(var(--tx) * 1.04), calc(var(--ty) + 16px)); } 100% { opacity: 0; transform: translate(calc(var(--tx) * 1.05), calc(var(--ty) + 30px)) scale(0.8); } }
+@keyframes miFishLeaps { 0% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); } 50% { transform: translateY(-190px); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); } 100% { transform: none; } } @keyframes miFishFlips { to { transform: rotate(var(--spin)); } }
 .mi-shot { position: absolute; width: 0; height: 0; opacity: 0; animation: swAcross calc(0.24s / var(--sp)) linear both; } .mi-shot svg { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; overflow: visible; }
 
 /* ── ON THE GROUND, AND WHAT STANDS THERE ─────────────────────────── */
@@ -138,9 +137,9 @@
 
 /* ── PHONES, AND LESS MOTION ──────────────────────────────────────── */
 
-.is-light :is(.mi-fume, .mi-acid, .mi-dust, .mi-last, .mi-strand, .mi-spore, .mi-knot):nth-of-type(2n) { display: none; } .is-light :is(.mi-halo, .mi-coils g) { animation: none; } .is-light .mi-halo { filter: none; }
+.is-light :is(.mi-fume, .mi-acid, .mi-dust, .mi-last, .mi-strand, .mi-spore, .mi-knot):nth-of-type(2n) { display: none; } .is-light .mi-coils g { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.is-skitter, .is-stalk, .is-stalked, .is-snapping, .is-snapped, .is-roar, .is-rumble, .is-spew, .is-slither, .is-squash, .is-float, .is-hauled, .is-freed, .is-popup, .is-sprout, .is-freedom) > :is(.sq-unit__body, .sq-unit__shadow), :is(.is-skitter, .is-scuttle) .sq-unit__art, .mi-quake, .mi-coils g, .mi-halo, .mi-grub img { animation: none; }
+  :is(.is-skitter, .is-stalk, .is-stalked, .is-snapping, .is-snapped, .is-roar, .is-rumble, .is-spew, .is-slither, .is-squash, .is-float, .is-hauled, .is-freed, .is-popup, .is-sprout, .is-freedom) > :is(.sq-unit__body, .sq-unit__shadow), :is(.is-skitter, .is-scuttle) .sq-unit__art, .mi-quake, .mi-coils g, .mi-grub img, .mi-fish > i, .mi-fish img { animation: none; }
   .is-squashed > .sq-unit__body { opacity: 0; animation: none; } .mi-loud { animation-name: miQuiet; } .mi-loud i { animation: none; } .mi-fume, .mi-acid, .mi-dust, .mi-last, .mi-strand, .mi-spat { display: none; }
 }
 @keyframes miQuiet { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }

@@ -11,7 +11,7 @@ import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { poseOf, seenAs, seenIn } from '../../SquadBattler/ui/poses.js';
 import { FISH } from '../../Adventure/data/fish.js';
 import { CREATURES, GOONS } from '../data/creatures.js';
-import { EXPLORES, PITY, TREASURES, poolFor, tierOf } from '../data/finds.js';
+import { MEETS, EXPLORES, PITY, TREASURES, poolFor, tierOf } from '../data/finds.js';
 import { BOSS, BOSSES, CATCHES, CHAMPIONS, GIANTS, LEGENDS, RANKS, asMet, bossTeam, isBulky, outlandTeam, teamFor } from '../data/teams.js';
 import { emblemsOf } from '../data/things.js';
 import { fullOf, healthOf } from '../rules/army.js';
@@ -30,6 +30,7 @@ const one = (run, id) => run.army.find((member) => member.id === id);
 const setup = (run, foes, more = {}) => ({ ...run, phase: 'zone', here: { kind: 'combat', level: 1, stage: 'setup', gifts: {}, against: {}, herrings: [], puddles: [], ground: 'poison', foes, ...more } });
 const teams = (level, grade, n = 500) => Array.from({ length: n }, (_, seed) => teamFor(level, grade, dice(seed * 7 + level).roll));
 const HUMANS = ['poacher_bruiser', 'beast_tamer', 'sharpshooter'];
+const TAMERS = ['beast_tamer', 'beast_master'];
 
 /* ── WHO YOU FIGHT ───────────────────────────────────────────────── */
 
@@ -39,8 +40,7 @@ test('teams of 2, 3 and 4 in cells of their own, with one Ace a level higher', (
   for (const level of [1, 2, 3, 4]) for (const [grade, size] of [['easy', 2], ['medium', 3], ['hard', 4]]) if (level < 4 || grade !== 'easy') for (const { name, foes } of teams(level, grade, 200)) {
     assert.ok(name);
     // With a tamer in an easy fight there is one more of them (the friend).
-    // And one of the bosses never has more than two with it before the last zone.
-    assert.equal(foes.length, foes.some(({ id }) => BOSSES.includes(id)) ? 3 : size + Number(grade === 'easy' && foes.some(({ id }) => id === 'beast_tamer')));
+    assert.equal(foes.length, size + Number(grade === 'easy' && foes.some(({ id }) => TAMERS.includes(id))));
     const cells = foes.flatMap(({ id, cell }) => footprint(unitDef(id).spans, cell));
     assert.equal(new Set(cells).size, cells.length);
     for (const foe of foes) assert.ok(isAtLevel(foe, level), `${foe.id} ${foe.level} on ${level}`);
@@ -82,23 +82,15 @@ test('the poachers always have an Ace, and nearly always it is the strongest pet
   assert.ok(Math.abs(pets / (pets + humans) - 0.9) < 0.03 && alone > 100, `${pets} pets, ${humans} humans, ${alone} without a pet`);
 });
 
-test('one of the four bosses is only met on level 4, seldom, and with its own', () => {
-  let seen = 0;
-  for (const level of [1, 2, 3, 4]) for (const grade of ['easy', 'medium', 'hard']) for (const { foes } of teams(level, grade)) {
-    const boss = foes.find(({ id }) => BOSSES.includes(id));
-    assert.equal(foes.some(({ id }) => id === 'lesser_entropy'), boss?.id === 'entropy_elemental');
-    if (!boss) continue;
-    seen += 1;
-    assert.ok(level > 3 && grade !== 'easy' && boss.ace && foes.length === 3, `${boss.id} on level ${level}`);
-  }
-  assert.ok(seen > 40 && seen < 160, `${seen} of 1000`);
+test('none of the four bosses is met in a zone on the way, and at the end of it each has its own', () => {
+  for (const level of [1, 2, 3, 4]) for (const grade of ['easy', 'medium', 'hard']) for (const { foes } of teams(level, grade)) assert.ok(!foes.some(({ id }) => BOSSES.includes(id) || id === 'lesser_entropy'), `level ${level}`);
   const WITH = { hydra: ['swamp_dragon', 'viralmander', 'snapdragon'], entropy_elemental: ['lesser_entropy', 'bramble'], corpse_garden: ['corpse_flower'], vile_wurm: ['bog_bug', 'mire_mantis', 'willow_wasp'] };
   for (const id of [...BOSSES, ...Object.keys(LEGENDS)]) for (let seed = 1; seed < 40; seed += 1) {
     const [boss, ...others] = bossTeam(id, 4, dice(seed).roll).foes;
     assert.deepEqual([boss.id, boss.level, boss.ace], [id, 5, true]);
     // Each is far more than a pet here, and those Vex hunts 30% and 15% more than that (the friend).
     const more = GIANTS[LEGENDS[id] ?? id];
-    assert.deepEqual(boss.boss, LEGENDS[id] ? { health: more.health * BOSS.health, dealt: more.dealt * BOSS.dealt } : more);
+    assert.deepEqual(boss.boss, LEGENDS[id] ? { ...more, health: more.health * BOSS.health, dealt: more.dealt * BOSS.dealt } : more);
     assert.ok(others.length >= 3 && others.every((one_) => WITH[LEGENDS[id] ?? id].includes(one_.id)), id);
     const cells = [boss, ...others].flatMap((one_) => footprint(unitDef(one_.id).spans, one_.cell));
     assert.ok(cells.every(Boolean) && new Set(cells).size === cells.length, id);
@@ -124,7 +116,7 @@ test('Viralphages: none on level 1, each strain where it belongs, on top of the 
 test('everyone who has a kit can be met, stronger ones seldom early, and no late team is all weak ones', () => {
   const met = {};
   for (const level of [1, 2, 3, 4]) for (const [grade, n] of [['easy', 900], ['medium', 600], ['hard', 300]]) for (const { foes } of teams(level, grade, n)) for (const { id } of foes) { met[id] ??= [0, 0, 0, 0]; met[id][level - 1] += 1; }
-  for (const id of [...RANKS.flat(), ...HUMANS, ...BOSSES, 'phage_contagion']) assert.ok(met[id], id);
+  for (const id of [...RANKS.flat(), ...HUMANS, 'beast_master', 'phage_contagion']) assert.ok(met[id], id);
   for (const id of RANKS[2]) assert.ok(met[id][0] < met[id][1] / 3, `${id} ${met[id]}`);
   for (const id of RANKS[3]) assert.ok(!met[id][0] && !met[id][1] && met[id][2] > 0 && met[id][3] > met[id][2], `${id} ${met[id]}: only on levels 3 and 4`);
   for (const grade of ['easy', 'medium', 'hard']) for (const { foes } of teams(3, grade)) if (foes.every(({ id }) => RANKS.flat().includes(id))) assert.ok(foes.some(({ id }) => !RANKS[0].includes(id)));
@@ -312,8 +304,11 @@ test('every Explore comes up where it may and nowhere else, and what has stayed 
     pity = end.pity;
   }
   const every = (tier) => met.length / met.filter((id) => tierOf(id) === tier).length;
-  assert.ok(every('high') > 5 && every('high') < 13, `fishing every ${every('high').toFixed(1)}`);
-  assert.ok(every('medium') < every('high'));
+  const often = (is) => met.length / met.filter(is).length;
+  // The six champions and the Sphinx are of the same tier as fishing now (the friend, 31 December 2026).
+  const [fishing, sphinx, champions] = [often((id) => id === 'fishing_hole'), often((id) => id === 'sphinx'), often((id) => EXPLORES[id].champion)];
+  assert.ok(fishing > 6 && fishing < 15 && sphinx < 28 && champions < 12, `fishing every ${fishing.toFixed(1)}, the Sphinx ${sphinx.toFixed(1)}, champions ${champions.toFixed(1)}`);
+  assert.ok(every('high') < every('medium') && every('medium') < every('low'));
   // What is only there in the last three zones is seldom met by somebody who plays like this.
   const missing = Object.keys(EXPLORES).filter((id) => !met.includes(id) && EXPLORES[id].levels?.join() !== '4');
   assert.deepEqual(missing, [], 'and all of them have been there');
@@ -531,13 +526,13 @@ test('practice writes nothing down, with any lure and any fish', () => {
   }
 });
 
-test('fishing in earnest: four fish, which go home and in the log, and make the rods stronger', () => {
+test('fishing in earnest: three fish, which go home and in the log, and make the rods stronger', () => {
   let grown = 0;
   for (let seed = 1; seed < 60; seed += 1) {
     const book = newBook();
     const { book: after } = fishAll({ ...book, pond: openPond(book, 'canon') }, dice(seed).roll);
     const { got, of } = after.pond.here.fishing;
-    assert.equal(of, 4);
+    assert.equal(of, MEETS);
     assert.equal(Object.values(after.haul).reduce((n, one_) => n + one_, 0), got.length);
     const caught = (log) => Object.values(log.caught).reduce((n, one_) => n + one_, 0);
     assert.equal(caught(after.log) - caught(book.log), got.length);

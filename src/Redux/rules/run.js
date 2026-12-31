@@ -11,19 +11,20 @@
  *     rested  the Rests that are used up, by the zone after them                  pity   { high, medium, low } how many Explores each has not come up in
  *     marks   { curse, blessing } for the next treasure chest, { champions: [...] } for the next fights, and { abnormal } for the next zone
  *     emblems [id, ...] what stands behind your army       detour how many times you have gone round already, or null
+ *     fights  { zone: { level, grade, name, ground, foes, champion, boss, won } } what you fought or are about to fight there, for the way at the top
  *     fought  the levels on which there has been a fight, for whoever is looking for trouble       easies, wasEasy   how many easy fights there were, and whether the last one was
  *     learned { pet: exp } what each pet has learned, and keeps whatever becomes of it              prize   what the wheel of the temple stopped at
  *     end     'home' or 'lost'. With `isClear` it went all the way. With `saved` Angela kept the loot
  */
 
-import { RATES, offerFor, traderOf, TRADERS, TRADER_DIE } from '../../Adventure/data/traders.js';
 import { rollSigil } from '../../Adventure/data/sigils.js';
 import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
 import { CELLS, footprint } from '../../SquadBattler/rules/grid.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
 import { GOONS } from '../data/creatures.js';
-import { BERRIES, BOUNTY_EACH, CAGE, DETOURS, DETOUR_ENDS, DUSTY, DUST_EACH, EXPLORES, HONEY, KINDS, LAST, LEFT_BEHIND, LURE_BAR, MAGE, ORBS, PITY, RELAX, RESTS, REST_HEALS, RIDDLE, SIXTH, SPHINX, TAMES, TEMPLE, TEMPLE_PICKS, TREASURES, buddiesFor, cagedFor, chestsOn, dropsOf, levelOf, nextRest, poolFor, tamable, tierOf, weightOf } from '../data/finds.js';
+import { RATES, offerFor, traderOf, TRADERS, TRADER_DIE } from '../data/trade.js';
+import { BERRIES, BOUNTY_EACH, CAGE, CAMP, DETOURS, DETOUR_ENDS, DUSTY, DUST_EACH, EXPLORES, HONEY, HOOKED, KINDS, LAST, LEFT_BEHIND, LURE_BAR, MAGE, ORBS, PITY, RELAX, RESTS, REST_HEALS, RIDDLE, SIXTH, SPHINX, TAMES, TEMPLE, TEMPLE_PICKS, TREASURES, buddiesFor, cagedFor, chestsOn, dropsOf, levelOf, nextRest, poolFor, tamable, tierOf, treasureOn, weightOf } from '../data/finds.js';
 import { HEROES } from '../data/heroes.js';
 import { BOSSES, CATCHES, CHAMPIONS, GROUNDS, GROUND_IDS, LEGENDS, PLANT_LEVEL, PUDDLES, aceOn, bossTeam, foeOn, gradeFor, outlandTeam, promote, teamFor } from '../data/teams.js';
 import { BRIBE_FADES, EMBLEMS, INVENTED, INVENTED_EMBLEMS, PRIZES, SENTINEL, SUPPORTS, THINGS, TOXINS, emblemsOf, strengthOn } from '../data/things.js';
@@ -38,23 +39,31 @@ const freeCells = (run) => CELLS.filter((cell) => !living(run).some((one) => one
 /** The level of the zone you stand in. A run from before an Abnormality could raise it goes by the zone. */
 export const levelHere = (run) => run.here?.level ?? levelOf(run.zone);
 
-export function newRun({ hero, level, cells, ace, helpers, taming, log, pity = {}, levelOf: levels }, roll) {
+export function newRun({ hero, level, cells, helpers, taming, log, pity = {}, levelOf: levels }, roll) {
   const pick = pickFrom(roll);
   const support = pick(helpers);
   const { gives } = SUPPORTS[support];
   const items = {};
   for (const one of gives) items[Array.isArray(one) ? pick(one) : one] = 1;
   return {
-    hero, level, army: muster(cells, hero, level, ace, levels), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fate: {}, pity: { ...pity }, emblems: [], detour: null,
+    hero, level, army: muster(cells, hero, level, levels), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fights: {}, fate: {}, pity: { ...pity }, emblems: [], detour: null,
     fought: [], easies: 0, wasEasy: false, learned: {}, rested: [], marks: {}, haul: {}, exp: 0, wins: 0, taming: { ...taming }, log, end: null, count: 0,
   };
 }
 
+/** From before the notes of 31 December 2026: nobody of yours is an Ace any more, and the poachers in their camp asked for one stack. */
+function modern(run) {
+  const { here } = run;
+  if (run.fights && !here?.price?.item && !run.army.some(({ ace }) => ace)) return run;
+  const army = run.army.map((one) => { const { ace, ...rest } = one; return ace ? { ...rest, hp: rest.hp === null ? null : Math.min(rest.hp, fullOf(rest)) } : one; });
+  return { ...run, army, fights: run.fights ?? {}, ...(here?.price?.item && { here: { ...here, price: { items: [here.price], more: null } } }) };
+}
 /**
  * A run that was stored before the third guide goes on: the end of the beta is a Rest like any other, and where something waits that is not in the game any more, there is a
  * campfire instead.
  */
-export function mendRun(run) {
+export function mendRun(old) {
+  const run = modern(old);
   const { here, phase } = run;
   if (phase === 'rest' && here?.stage === 'beta') return { ...run, here: { kind: 'rest', at: nextRest(run) ?? RESTS.at(-1), ground: 'poison', stage: 'asks' } };
   if (phase === 'zone' && here?.kind === 'explore' && !EXPLORES[here.id]) return { ...run, count: run.count + 1, here: { kind: 'explore', id: 'rest_and_relax', level: levelHere(run), ground: 'poison', stage: 'waits' } };
@@ -99,7 +108,7 @@ function planted(what, level, roll) {
 function cardOf(level, roll, emblems = []) {
   const isDusty = emblems.some((id) => EMBLEMS[id]?.dust);
   const dust = TREASURES[level].find(([find]) => find?.loot === 'sigil_dust');
-  const [first, second] = [0, 1].map(() => (isDusty && roll(100) <= DUSTY ? dust : pickFrom(roll)(TREASURES[level])));
+  const [first, second] = [0, 1].map(() => (isDusty && roll(100) <= DUSTY ? dust : treasureOn(level, roll)));
   return first.length ? [...first, ...second] : [];
 }
 const threeCards = (run, level, roll) => Array.from({ length: 3 }, () => cardOf(level, roll, run.emblems));
@@ -118,7 +127,11 @@ const waited = (pity = {}, id) => Object.fromEntries(Object.keys(PITY).map((tier
 
 /** A pet for the poachers' cage: one of those they may have (CATCHES), and nobody you have already. */
 const caughtFor = (run, roll) => { const free = CATCHES.filter((id) => !run.army.some((one) => one.alive && one.id === id)); return free.length ? pickFrom(roll)(free) : null; };
-const anyFrom = (run, roll) => { const list = Object.keys(run.haul); return list.length ? pickFrom(roll)(list) : null; };
+/** What the way at the top can say about a fight: how hard it is, where, and who stands there. */
+const sightOf = ({ level, grade, name, ground, foes, champion, boss }) => ({
+  level, name, ground, ...(grade && { grade }), ...(champion && { champion }), ...(boss && { boss: true }),
+  foes: foes.map(({ id, level: at, ace, phage }) => ({ id, level: at, ...(ace && { ace }), ...(phage && { phage }) })),
+});
 
 function arrive(before, zone, roll) {
   const pick = pickFrom(roll);
@@ -128,13 +141,16 @@ function arrive(before, zone, roll) {
   const kind = kindOf(run, zone, roll);
   const fate = { ...run.fate };
   delete fate[zone];
-  const base = { ...run, zone, next: zone + 1, phase: 'zone', detour: null, fate, trail: { ...run.trail, [zone]: kind }, count: run.count + 1 };
+  // Whoever comes to a zone once more, after "Lost", finds something else there.
+  const fights = Object.fromEntries(Object.entries(run.fights ?? {}).filter(([at]) => Number(at) !== zone));
+  const base = { ...run, zone, next: zone + 1, phase: 'zone', detour: null, fate, trail: { ...run.trail, [zone]: kind }, fights, count: run.count + 1 };
+  const meets = (here) => ({ here, fights: { ...fights, [zone]: sightOf(here) } });
   if (zone === LAST) {
     // The last one is always a boss, and everybody is healed on the way in (the friend). Whoever has met Vex finds one of the three she hunts.
     const id = pick(run.marks.vex ? Object.keys(LEGENDS) : BOSSES);
     const { name, foes } = bossTeam(id, level, roll);
     const ground = 'poison';
-    return { ...each(base, (one) => ({ ...one, hp: null })), here: { kind, level, grade: 'hard', name, boss: id, ...(LEGENDS[id] && { legend: id }), ground, foes, puddles: draw(freeCells(run), roll(level), roll).map((cell) => ({ side: 0, cell, kind: GROUNDS[ground].puddle, ...PUDDLES[level] })), ...FIGHT } };
+    return { ...each(base, (one) => ({ ...one, hp: null })), ...meets({ kind, level, grade: 'hard', name, boss: id, ...(LEGENDS[id] && { legend: id }), ground, foes, puddles: draw(freeCells(run), roll(level), roll).map((cell) => ({ side: 0, cell, kind: GROUNDS[ground].puddle, ...PUDDLES[level] })), ...FIGHT }) };
   }
   if (kind === 'combat') {
     const [champion, ...later] = run.marks.champions ?? [];
@@ -148,7 +164,7 @@ function arrive(before, zone, roll) {
     if (sort === 'outlands') base.pity = { ...run.pity, cage: hasCage ? 0 : (run.pity?.cage ?? 0) + 1 };
     if (champion) base.marks = { ...run.marks, champions: later };
     Object.assign(base, { easies: (run.easies ?? 0) + Number(grade === 'easy'), wasEasy: grade === 'easy' });
-    return { ...base, here: { kind, level, grade, name, ...(trouble && { trouble }), ...(champion && { champion }), ...battlefield(run, champion ? promote(foes, champion) : foes, pick(GROUND_IDS), level, roll) } };
+    return { ...base, ...meets({ kind, level, grade, name, ...(trouble && { trouble }), ...(champion && { champion }), ...battlefield(run, champion ? promote(foes, champion) : foes, pick(GROUND_IDS), level, roll) }) };
   }
   if (kind === 'treasure') {
     const isEmpty = Boolean(run.marks.curse);
@@ -163,11 +179,13 @@ function arrive(before, zone, roll) {
   if (what.kind === 'volley') here.foes = planted(what, level, roll);
   if (what.kind === 'fight') {
     if (what.tames) here.who = pick(tamable(run));
-    const grade = gradeFor({ level: 4 }, roll);
-    const { foes } = what.camp ? outlandTeam(level, grade, roll, caughtFor(run, roll)) : what.poachers ? outlandTeam(level, gradeFor({ level }, roll), roll) : { foes: [aceOn(level, what.tames ? here.who : id, what.mimic ? 5 : 8)] };
+    const grade = gradeFor({ level: what.poachers ? level : 4 }, roll);
+    if (what.camp || what.poachers) here.grade = grade;
+    const { foes } = what.camp ? outlandTeam(level, grade, roll, caughtFor(run, roll)) : what.poachers ? outlandTeam(level, grade, roll) : { foes: [aceOn(level, what.tames ? here.who : id, what.mimic ? 5 : 8)] };
     // Whoever is alone is its own Ace.
     Object.assign(here, FIGHT, { name: what.tames ? TAMES[here.who].name : what.name, foes, puddles: [], stage: 'waits' });
-    if (what.camp) { const item = anyFrom(run, roll); here.price = { item, n: run.haul[item] }; }
+    // Two stacks to walk on, and with a third one they throw in whoever is in their cage (the friend).
+    if (what.camp) { const stacks = draw(Object.keys(run.haul), CAMP.sells, roll).map((item) => ({ item, n: run.haul[item] })); here.price = { items: stacks.slice(0, CAMP.wants), more: stacks[CAMP.wants] ?? null }; }
     // It looks like any other chest, on the way at the top as well (the friend).
     if (what.mimic) base.trail = { ...base.trail, [zone]: 'treasure' };
   }
@@ -187,9 +205,9 @@ function goRound(run, roll) {
 
 /* ── WHAT YOU GET ────────────────────────────────────────────────── */
 
-/** EXP is for the hero and for every pet of the farm that is still up (the friend). It is never lost. */
+/** EXP is for the hero and for pets of the farm, and it is never lost. That of a fight is for everybody who went into it, whoever is still up after it (the friend, 31 December 2026). */
 export const isOwn = ({ id, guest }) => !guest && (PET_IDS.includes(id) || id.startsWith('own_'));
-const learn = (run, n) => ({ exp: run.exp + n, learned: living(run).filter(isOwn).reduce((all, { id }) => ({ ...all, [id]: (all[id] ?? 0) + n }), run.learned ?? {}) });
+const learn = (run, n, who = living(run)) => ({ exp: run.exp + n, learned: who.filter(isOwn).reduce((all, { id }) => ({ ...all, [id]: (all[id] ?? 0) + n }), run.learned ?? {}) });
 /** "Roll as if you already rolled a 20 on the first sigil roll" (the friend): the first throw is a 20, whatever else is asked for after it. */
 const highOf = (roll) => { let first = true; return (n) => { if (first) { first = false; return 20; } return roll(n); }; };
 
@@ -353,6 +371,25 @@ function volley(run, seed, roll) {
   return { run: { ...done(got.run, { loot: got.loot, isOut }), detour: isOut ? null : run.here.detour + 1 }, show: { fight } };
 }
 
+/** Who is in the cage of the camp you stand in, and whether there is a deal to be made for it: a third stack to give, and a free square. */
+const cagedAt = (run) => run.here.foes.find(({ holds }) => holds)?.holds ?? null;
+const canDeal = (run) => Boolean(run.here.price.more && cagedAt(run) && freeCells(run).length);
+function handOver(run, stacks) {
+  const haul = { ...run.haul };
+  for (const { item } of stacks) delete haul[item];
+  return done({ ...run, haul }, { left: true, gave: stacks });
+}
+/** What else can be on the hook of a fish you pull up: now and then a treasure of this level, and more seldom the emblem of the fish (the friend). */
+function hookedOn(run, roll) {
+  const value = roll(100);
+  if (value > HOOKED.emblem + HOOKED.treasure) return null;
+  if (value <= HOOKED.emblem) return { run: { ...run, emblems: [...run.emblems, 'fish'] }, hooked: { emblem: 'fish' } };
+  let does = [];
+  while (!does.length) does = treasureOn(levelHere(run), roll);
+  const got = grant(run, does, roll);
+  return { run: got.run, hooked: { loot: got.loot } };
+}
+
 /* ── WHAT YOU DO ─────────────────────────────────────────────────── */
 
 const ACTS = {
@@ -389,12 +426,15 @@ const ACTS = {
   },
   /** The poachers are there, and you take them on. */
   stand: (run) => ({ run: { ...run, here: { ...run.here, stage: 'setup' } } }),
-  /** A whole stack for the poachers, and they let you pass. */
-  pay(run) {
-    const { item, n } = run.here.price;
-    const haul = { ...run.haul };
-    delete haul[item];
-    return { run: done({ ...run, haul }, { left: true, gave: [{ item, n }] }) };
+  /** Whole stacks for the poachers, and they let you pass. */
+  pay: (run) => ({ run: handOver(run, run.here.price.items) }),
+  /** One more stack, and whoever is in their cage goes with you, at the level of the zone (the friend). */
+  deal(run, _, roll) {
+    const { items, more } = run.here.price;
+    const { id, level } = cagedAt(run);
+    const [cell] = draw(freeCells(run), 1, roll);
+    const now = handOver(run, [...items, more]);
+    return { run: joinArmy({ ...now, here: { ...now.here, result: { ...now.here.result, bought: id } } }, { id, cell, level }) };
   },
   /**
    * Which of the three the Sphinx tests (the friend). `mind`: a meter of up to 2000 that is filled so far, and you have to say how far. The two rolls for that go up to
@@ -460,11 +500,12 @@ const ACTS = {
     const teamB = here.foes.map((foe) => ({ ...foe, ...(here.against[foe.cell] && { gifts: here.against[foe.cell] }) }));
     const fight = simulate({ teamA, teamB, seed, puddles: here.puddles, swamp: true, emblems: flagsOf(run) });
     const fought = [1, 2, 3, 4].filter((one) => one === levelOf(run.zone) || hasFought(run, one));
-    const now = { ...after(run, fight), fought, here: { ...here, stage: 'done' } };
+    const sight = { ...sightOf(here), ...(fight.winner === 0 && { won: true }) };
+    const now = { ...after(run, fight), fought, fights: { ...run.fights, [run.zone]: sight }, here: { ...here, stage: 'done' } };
     if (!captainOf(now).alive || fight.winner !== 0) return { run: over(done(now, {}), 'lost'), show: { fight } };
     const exp = level + (SUPPORTS[run.support].exp ?? 0);
     const result = { won: true, exp };
-    let won = { ...now, ...learn(now, exp), wins: run.wins + 1 };
+    let won = { ...now, ...learn(now, exp, living(run)), wins: run.wins + 1 };
     const { poachers, mimic, tames } = EXPLORES[here.id] ?? {};
     // Whoever the poachers had in their cage comes along, and trusts you a little more for it.
     const caged = poachers ? cagedFor(won) : [];
@@ -551,14 +592,22 @@ const ACTS = {
   home: (run) => ({ run: over(run, 'home', run.phase === 'temple' ? { isClear: true } : {}) }),
 
   /* At the water, see water.js. */
-  lure: water.act('lure', { done }), cast: water.act('cast', { done }), rod: water.act('rod', { done }), fish: water.act('fish', { done }),
-  /** The last fish is in, and the Bramblelure is a little nearer (the friend). */
+  lure: water.act('lure', { done }), rod: water.act('rod', { done }), fish: water.act('fish', { done }),
+  cast(run, args, roll) {
+    const { run: now, show } = water.act('cast', { done })(run, args, roll);
+    const more = show.water.landed && hookedOn(now, roll);
+    if (!more) return { run: now, show };
+    const { fishing } = more.run.here;
+    return { run: { ...more.run, here: { ...more.run.here, fishing: { ...fishing, hooked: [...(fishing.hooked ?? []), more.hooked] } } }, show: { water: { ...show.water, landed: { ...show.water.landed, hooked: more.hooked } } } };
+  },
+  /** The last fish is in, and with every one you caught the Bramblelure is a little nearer (the friend). */
   reel(run, args, roll) {
-    return water.act('reel', { done: (now, result) => {
+    return water.act('reel', { done: (now, { loot, ...result }) => {
+      const { got, hooked = [] } = now.here.fishing;
+      const sum = { ...result, loot: stacked([...loot, ...hooked.flatMap((one) => one.loot ?? [])]), ...(hooked.some((one) => one.emblem) && { emblem: 'fish' }) };
       const from = now.taming.lure ?? 0;
-      if (from >= LURE_BAR.need) return done(now, result);
-      const to = Math.min(LURE_BAR.need, from + roll(LURE_BAR.die));
-      return done({ ...now, taming: { ...now.taming, lure: to } }, { ...result, lure: { from, to, need: LURE_BAR.need } });
+      const to = Math.min(LURE_BAR.need, from + got.reduce((n, { perfect }) => n + (perfect ? LURE_BAR.perfect : LURE_BAR.each), 0));
+      return to > from ? done({ ...now, taming: { ...now.taming, lure: to } }, { ...sum, lure: { from, to, need: LURE_BAR.need } }) : done(now, sum);
     } })(run, args, roll);
   },
 };
@@ -579,7 +628,7 @@ export function choices(run) {
   if (phase === 'rest') return ['rest', 'home', ...use];
   if (here.kind === 'treasure') return ['card', ...use];
   if (here.fishing) return water.choices(here.fishing);
-  return { immunity_plant: ['ally'], secret_spring: ['pet'], merchant: ['trade', 'leave'], merchant_two: ['trade', 'leave'], poachers: ['stand', 'leave'], taming: ['stand', 'leave'], poacher_camp: ['stand', 'pay'], sphinx: here.riddle ? ['answer'] : ['riddle'] }[here.id];
+  return { immunity_plant: ['ally'], secret_spring: ['pet'], merchant: ['trade', 'leave'], merchant_two: ['trade', 'leave'], poachers: ['stand', 'leave'], taming: ['stand', 'leave'], poacher_camp: ['stand', 'pay', ...(here.price && canDeal(run) ? ['deal'] : [])], sphinx: here.riddle ? ['answer'] : ['riddle'] }[here.id];
 }
 export const usableNow = (run) => (choices(run).includes('use') ? Object.keys(run.items).filter((id) => THINGS[id].when === { setup: 'setup' }[run.here.stage] || (run.phase === 'rest' && THINGS[id].when === 'rest') || (run.here.kind === 'treasure' && THINGS[id].when === 'cards')) : []);
 

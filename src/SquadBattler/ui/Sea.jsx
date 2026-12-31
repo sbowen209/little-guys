@@ -5,7 +5,7 @@
 
 import { memo } from 'react';
 import { CHUNK, DROPLET, FIRE, SEA, around, range, star } from './shapes.js';
-import { WAVE_STEP } from './winds.js';
+import { BEFORE, WAVE_STEP } from './winds.js';
 import { assetUrl } from '../../utils/assets.js';
 
 /** The gold of the mine, and the turquoise laid into it. */
@@ -24,11 +24,11 @@ const MineArt = () => (
     <span className="gy-mine__leap"><img className="gy-mine__body" src={assetUrl('/images/redux/sea_mine.webp')} alt="" draggable="false" /></span>
   </>
 );
-/** `of` is the list in one text, so it is only drawn again when that changes. */
+/** `of` is the list in one text, so it is only drawn again when that changes. One with a `ride` is caught by the wave, and goes along with it (ridesOf). */
 export const Mines = memo(function Mines({ arena, of }) {
-  return JSON.parse(of).map(({ id, side, cell }) => {
+  return JSON.parse(of).map(({ id, side, cell, ride }) => {
     const { x, y, scale } = arena.centre(side, cell);
-    return <span key={id} className="gy-mine" style={{ left: x, top: y + 12, '--k': scale, '--n': id % 5 }}><span><MineArt /></span></span>;
+    return <span key={id} className={`gy-mine ${ride ? 'is-riding' : ''}`} style={{ left: x, top: y + 12, '--k': scale, '--n': id % 5, ...(ride && { '--late': `${ride.late}s`, '--ride': `${ride.long}s` }) }}><span><MineArt /></span></span>;
   });
 });
 
@@ -113,8 +113,8 @@ const Swell = () => (
   </svg>
 );
 
-/** How many cells before the first line it comes up, and past the last one it falls apart. */
-const [BEFORE, PAST] = [0.95, 1.05];
+/** How many cells past the last line it falls apart. Where it comes up is in winds.js. */
+const PAST = 1.05;
 /** How long the crossing takes, in seconds at 1x. */
 const CROSSING = (BEFORE + 2 + PAST) * WAVE_STEP;
 /** Where the wave comes from and goes to over these three places, one after the other. */

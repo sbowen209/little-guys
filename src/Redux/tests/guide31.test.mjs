@@ -10,7 +10,7 @@ import { flightOf, poseOf, ridersOf, towardsOf } from '../../SquadBattler/ui/pos
 import { holdFor, waitOf } from '../../SquadBattler/ui/timing.js';
 import { LURE } from '../../Adventure/data/fish.js';
 import { CREATURES, FIGHTERS, LEGENDS as HUNTED, TAMED_FROM, farmId } from '../data/creatures.js';
-import { EXPLORES, HONEY, LAST, LURE_BAR, RIDDLE, SPHINX, TAMES, TAME_TIERS, chestsOn, isTame, tamable } from '../data/finds.js';
+import { EXPLORES, HONEY, LAST, LURE_BAR, MEETS, RIDDLE, SPHINX, TAMES, TAME_TIERS, chestsOn, isTame, tamable } from '../data/finds.js';
 import { LINEUP, PET_COST, READY } from '../data/heroes.js';
 import { BOSS, LEGENDS, asMet } from '../data/teams.js';
 import { EMBLEMS, INVENTED, INVENTED_EMBLEMS, PRIZES, SUPPORT_IDS, THINGS, UPGRADES, emblemsOf } from '../data/things.js';
@@ -107,7 +107,7 @@ test('pets learn in the swamp and nowhere else: 50 EXP a level, also when the ru
   assert.deepEqual([book.pets.fuzzy, book.pets.syrup], [{ exp: 60 - PET_COST, gained: 1 }, { exp: 20, gained: 0 }]);
   const { level } = unitDef('fuzzy');
   assert.deepEqual([petLevel(book, 'fuzzy'), unitDef('fuzzy').level, news.grown], [level + 1, level, [{ id: 'fuzzy', level: level + 1 }]], 'and the Squad Battler knows nothing of it');
-  // Whoever has fallen by then learns nothing from a fight.
+  // Whoever had fallen before a fight learns nothing from it.
   const won = go(mighty(at({ ...runWith(), army: runWith().army.map((member) => (member.id === 'syrup' ? { ...member, alive: false, hp: 0 } : member)) }, 'mimic', 5, { stage: 'setup', gifts: {}, against: {}, herrings: [], puddles: [], foes: [{ id: 'bramble', cell: 5, level: 1 }] })), 'fight', { seed: 1 });
   assert.deepEqual(won.learned, { fuzzy: 2, lovey: 2 });
   assert.equal(won.exp, 2);
@@ -129,7 +129,7 @@ test('taming: one tier after the other, and whoever is tame joins the farm at le
   for (const id of farm.slice(PET_IDS.length)) { assert.equal(petLevel(book, id), 1); assert.ok(!unitDef(id).passives.includes('immune_to_stun'), 'with no special exceptions'); }
   const armies = dealArmies([], dice(4), READY, {}, farm);
   assert.equal(limitOf(armies, farm), 5);
-  assert.ok(benchOf(armies, farm).length >= farm.length - 6);
+  assert.equal(benchOf(armies, farm).length, farm.length - 2 * READY.length);
 });
 
 test('the wild ones: a fight you can walk away from, on their own and never stunned', () => {
@@ -153,11 +153,13 @@ test('the Bramblelure: its bar fills up at the fishing hole, and then it helps a
     if (step === 'line' && helped.length < nth) helped.push(rod);
     if (step === 'line') { const { show, run: next } = act(run, 'cast', {}, roll); assert.deepEqual(show.water.cast.mine.map(({ sides }, k) => sides - run.log.rods[k]), run.log.rods.map((_, k) => (k === rod ? LURE : 0))); run = next; } else run = go(run, { landed: 'reel', rod: 'rod', fish: 'fish' }[step], { at: 0, id: 'goop_guppy' }, roll);
   }
-  assert.equal(helped.length, 4);
+  assert.equal(helped.length, MEETS);
   for (let i = 1; i < helped.length; i += 1) assert.notEqual(helped[i], helped[i - 1], 'never the same one twice in a row');
-  // Until it is there, every visit brings it a little nearer.
-  const early = go({ ...run, taming: { lure: 95 }, here: { ...run.here, stage: 'asks', fishing: { ...water.begin(null), nth: 4, step: 'landed' } } }, 'reel', {}, script(9));
-  assert.deepEqual([early.taming.lure, early.here.result.lure], [LURE_BAR.need, { from: 95, to: LURE_BAR.need, need: LURE_BAR.need }]);
+  // Until it is there every fish you catch is a point, and a perfect one two (the friend, 31 December 2026).
+  const after = (lure, got) => go({ ...run, taming: { lure }, here: { ...run.here, stage: 'asks', fishing: { ...water.begin(null), nth: MEETS, step: 'landed', got } } }, 'reel', {}, script());
+  const [plain, perfect] = [{ fish: 'goop_guppy', item: 'goop_guppy', perfect: false }, { fish: 'goop_guppy', item: 'goop_guppy_m', perfect: true }];
+  assert.deepEqual([LURE_BAR.need, after(10, [plain, perfect]).here.result.lure, after(49, [perfect]).taming.lure], [50, { from: 10, to: 13, need: 50 }, 50]);
+  assert.deepEqual([after(10, []).taming.lure, after(10, []).here.result.lure], [10, undefined]);
 });
 
 test('ten circles for every support, all off, and each one by itself', () => {
@@ -209,12 +211,18 @@ test('the Sphinx: within 3% for the mind, and an emblem and 1d10 of her trust fo
   }
 });
 
-test('the poachers\' camp: a whole stack and they let you pass, or a fight with somebody in the cage', () => {
+test('the poachers\' camp: two stacks and they let you pass, three for whoever is in the cage, or a fight with somebody in the cage', () => {
   const foes = [{ id: 'poacher_bruiser', cell: 8, level: 2, ace: true }, { id: 'cage', cell: 3, level: 2, holds: { id: 'honey_badger', level: 2 } }];
-  const camp = go(at(runWith({ haul: { delc: 40, motes: 3 } }), 'poacher_camp', 5, { foes, gifts: {}, against: {}, herrings: [], puddles: [], price: { item: 'delc', n: 40 } }), 'meet');
-  assert.deepEqual(choices(camp), ['stand', 'pay']);
+  const camp = go(at(runWith({ haul: { delc: 40, motes: 3, red_seed: 1, pet_food: 7 } }), 'poacher_camp', 5, { foes, gifts: {}, against: {}, herrings: [], puddles: [], price: { items: [{ item: 'delc', n: 40 }, { item: 'red_seed', n: 1 }], more: { item: 'pet_food', n: 7 } } }), 'meet');
+  assert.deepEqual(choices(camp), ['stand', 'pay', 'deal']);
+  const dealt = go(camp, 'deal', {}, dice(3));
+  assert.deepEqual([dealt.haul, dealt.here.stage, dealt.here.result.bought, one(dealt, 'honey_badger').level, one(dealt, 'honey_badger').guest], [{ motes: 3 }, 'done', 'honey_badger', 2, true]);
+  assert.match(linesOf(dealt).join(' '), /Honey Badger comes out, and joins you/);
+  // Without a third stack, or anybody in the cage, there is no such deal.
+  for (const more of [{ price: { ...camp.here.price, more: null } }, { foes: foes.slice(0, 1) }]) assert.deepEqual(choices({ ...camp, here: { ...camp.here, ...more } }), ['stand', 'pay']);
+  assert.ok(!EXPLORES.poacher_camp.needs({ run: runWith({ haul: { delc: 40 } }) }) && EXPLORES.poacher_camp.needs({ run: runWith({ haul: { delc: 40, motes: 1 } }) }));
   const paid = go(camp, 'pay');
-  assert.deepEqual([paid.haul, paid.here.stage, paid.here.result.gave], [{ motes: 3 }, 'done', [{ item: 'delc', n: 40 }]]);
+  assert.deepEqual([paid.haul, paid.here.stage, paid.here.result.gave], [{ motes: 3, pet_food: 7 }, 'done', camp.here.price.items]);
   let freed = 0;
   for (let seed = 1; seed < 40; seed += 1) {
     const after = go(mighty(go(camp, 'stand')), 'fight', { seed });
@@ -363,7 +371,7 @@ test('emblems in a fight: CRIT and DODGE, Toxic three times as bad, and the bann
 
 test('a cage that breaks: whoever was in it fights for you from then on', () => {
   let out = 0;
-  for (const fight of fights([{ id: 'poacher_bruiser', cell: 8, level: 6 }, { id: 'cage', cell: 5, level: 1, holds: { id: 'honey_badger', level: 4 } }], 60)) {
+  for (const fight of fights([{ id: 'poacher_bruiser', cell: 8, level: 6 }, { id: 'cage', cell: 5, level: 1, holds: { id: 'honey_badger', level: 4 } }], 260)) {
     const [beat] = named([fight], 'Out of the cage');
     assert.equal(Boolean(beat), Boolean(fight.recruits));
     if (!beat) continue;

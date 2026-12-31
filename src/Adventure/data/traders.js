@@ -31,15 +31,15 @@ export const RATES = {
   red_seed: [0.5, 1, 1.5, 2.5, 5], blue_seed: [0.5, 1, 1.5, 2.5, 5], yellow_seed: [0.2, 0.4, 0.6, 1, 2],
 };
 
-export function levelOf(item, n) {
-  const rates = [0, ...RATES[item]];
+export function levelOf(item, n, all = RATES) {
+  const rates = [0, ...all[item]];
   const at = Math.max(1, rates.findIndex((rate) => n <= rate));
   // More than level 5 has: it goes on as it went from 4 to 5.
   const to = n > rates.at(-1) ? rates.length - 1 : at;
   return to - 1 + (n - rates[to - 1]) / (rates[to] - rates[to - 1]);
 }
-export function amountAt(item, level) {
-  const rates = [0, ...RATES[item]];
+export function amountAt(item, level, all = RATES) {
+  const rates = [0, ...all[item]];
   const to = Math.min(rates.length - 1, Math.max(1, Math.ceil(level)));
   return rates[to - 1] + (level - to + 1) * (rates[to] - rates[to - 1]);
 }
@@ -49,17 +49,17 @@ const LEAST = 0.75;
 /** A little more or less, by a die: between 10% less and 10% more. */
 const SWAY = 21;
 
-/** { from, n, to, m, worth, gives }: n of `from` for m of `to`, and the levels of both. Null if you have nothing he deals in. */
-export function offerFor(haul, who, roll) {
-  const stacks = Object.keys(haul).filter((item) => RATES[item] && haul[item] > 0);
+/** { from, n, to, m, worth, gives }: n of `from` for m of `to`, and the levels of both. Null if you have nothing he deals in. The Redux has its own `rates` and `traders` (src/Redux/data/trade.js). */
+export function offerFor(haul, who, roll, { rates = RATES, traders = TRADERS } = {}) {
+  const stacks = Object.keys(haul).filter((item) => rates[item] && haul[item] > 0);
   if (!stacks.length) return null;
   const from = stacks[roll(stacks.length) - 1];
   const n = haul[from];
-  const worth = levelOf(from, n);
-  const gives = worth + TRADERS[who].more;
-  const others = Object.keys(RATES).filter((item) => item !== from && amountAt(item, gives) >= LEAST);
+  const worth = levelOf(from, n, rates);
+  const gives = worth + traders[who].more;
+  const others = Object.keys(rates).filter((item) => item !== from && amountAt(item, gives, rates) >= LEAST);
   const to = others[roll(others.length) - 1];
   const sway = 1 + (roll(SWAY) - (SWAY + 1) / 2) / 100;
   // Never less than what yours is worth, or a very large stack would lose by it.
-  return { from, n, to, m: Math.max(1, Math.round(Math.max(amountAt(to, worth), amountAt(to, gives) * sway))), worth, gives };
+  return { from, n, to, m: Math.max(1, Math.round(Math.max(amountAt(to, worth, rates), amountAt(to, gives, rates) * sway))), worth, gives };
 }

@@ -13,7 +13,7 @@ const WILD = {
   /* ── The Little Guys ────────────────────────────────────────────── */
   garou: {
     who: 'he',
-    why: 'His tornadoes hit a whole row and a whole column every round, on top of his own turn, and each brings a Stun Counter. A full team of five has no answer to that.',
+    why: 'His tornadoes hit a whole row and a whole column every round, on top of his own turn, and whoever they hit gains a Stun Counter. A full team of five has no answer to that.',
     good: 'Whole squads lose turns to him. His special throws everybody into other squares, so whoever hid behind a Tank may not be behind it any more.',
     bad: 'He is at his best against five. In a run you meet two to four enemies, so his tornadoes sweep a lot of empty squares, and there he is not the strongest hero.',
     tip: 'Save him for crowded fights. A Tank next to him takes some of the blows, and the longer he stands, the more turns they lose.',
@@ -42,12 +42,66 @@ const WILD = {
   marinska: {
     who: 'she',
     why: 'She hurts the whole enemy team before anybody has moved, and lives off the blood. She has no stuns, covers nobody and gets up from nothing, and that makes her the last of the five.',
-    good: 'Blood Rain hits everybody for three more rounds, and what she does not need of the healing goes to her most hurt ally.',
+    good: 'Blood Rain hits everybody for three more rounds, and half of what she does not need of the healing goes to her most hurt ally.',
     bad: 'She has the lowest physical defence of the five. Dodging only works in the backline, and hardly against specials.',
     tip: 'In the backline she dodges 5 in 6 basic melee attacks, and puddles do nothing to her. Put somebody sturdy in front.',
   },
 
   /* ── The swamp ──────────────────────────────────────────────────── */
+  hydra: {
+    why: 'It bites a whole column at a time and breathes over four squares at the end of every round, on top of its own turn. This is what it would be as one of five. Where you meet it, it has more health and hits far harder.',
+    good: 'Everybody it reaches gains Toxic, and what misses leaves a puddle that it can drink for health later. It takes 6 Stun Counters to stop it.',
+    bad: 'It fills two squares, so blows on a random square find it twice as often. Its special only goes for one target.',
+    tip: 'Do not line up in one column. Step into the puddles before it drinks them, and keep somebody sturdy in front for its five bites.',
+  },
+  vile_wurm: {
+    why: 'No pet has more health, and its Grubs keep taking blows that were meant for it. This is what it would be as one of five. Where you meet it, it has far more health and hits far harder.',
+    good: 'New Grubs come every round, and each has one last shot at whoever kills it. Its lance goes down a whole row, and its special rains on everybody.',
+    bad: 'Its own bite is weak, and it waits long for its special. When it slides to another row, it squashes its own Grubs.',
+    tip: 'Hit whole rows and columns, so that Grubs fall in passing. Do not stand in one row, or the lance goes through all of you.',
+  },
+  corpse_garden: {
+    why: 'Nothing sticks to it, nothing moves it, and it roots itself anew whenever a friend falls. This is what it would be as one of five. Where you meet it, one shot of it is a very hard one.',
+    good: 'Rooted, it heals a good part of its health every round, and every shot weakens its target more. It takes half the damage of blows on an area.',
+    bad: 'The roots need somebody to fall first. Its sprouts have 1 health, and in the way of its friends there is little room for them.',
+    tip: 'Hit it alone and hard, not all of them at once. Leave its Corpse Flowers for last if you can: each that falls plants it again.',
+  },
+  paralisk: {
+    why: 'Whoever touches it loses turns, and so does whoever it bites. Few can hold a whole team up like that, and it hits well on top of it.',
+    good: 'A melee attack on it costs a Stun Counter and Toxic. It goes for whoever is Paralyzed already, and its special adds three more of that.',
+    bad: 'It has to stand in front to bite, and shots from afar pay nothing for hitting it.',
+    tip: 'Shoot it, or send somebody no debuff sticks to. Wash the Paralyze off early, because it adds up.',
+  },
+  blightmaw: {
+    why: 'Hardly any physical attack gets through its shell, and it runs through a whole row or column every turn. It does not do much damage to any one of them.',
+    good: 'Everybody it runs over loses some defence for good. It drags one of you over to its side, who then takes every blow that is meant for it.',
+    bad: 'Its affinity defence is no better than that of others. The one it has dragged off is back when it takes its next turn.',
+    tip: 'Use affinity attacks. While it has one of yours, hit somebody else.',
+  },
+  snapdragon: {
+    why: 'Its venom works at once, and so does everything else that hurts you every round. It is frail, but it seldom falls for nothing.',
+    good: 'Every bite sets off Toxic, Poison and Burn right away. When it falls, somebody is likely to gain 8 Toxic and feel them at once.',
+    bad: 'It needs a turn or two before there is much to set off, and whoever washes debuffs off takes that away again.',
+    tip: 'Bring it down early, while few of you are ill, and cleanse whoever its last spray has hit.',
+  },
+  mire_mantis: {
+    why: 'It leaps over everybody and cuts down whoever stands at the back. It has the highest Attack in the swamp, and very little to protect itself with.',
+    good: 'In the backline its bite does double damage 1 time in 3. After its special nothing can hit it for a turn.',
+    bad: 'Against a team without a backline it is an ordinary Attacker, and it falls to nearly anything that finds it.',
+    tip: 'Put somebody sturdy at the back of every row it can reach. Hit it before its special is full.',
+  },
+  willow_wasp: {
+    why: 'It goes before everybody else and takes a friend along, so its team is always a step ahead. Its own health is low.',
+    good: 'At half its health it flies to the backline, and dodges most of what comes. What it lays in somebody eats them, and hatches.',
+    bad: 'Slow takes its head start away. Shots still find it in the backline.',
+    tip: 'Do not cleanse its brood in the middle of a fight unless you have to: as many hatch as there were stacks. After the fight do, or three more wait for you in the next one.',
+  },
+  phage_contagion: {
+    why: 'It looks after Viralphages, and among pets there are none. By itself it is a Healer that has nobody to heal.',
+    good: 'Next to somebody who has a strain in them it heals that one with every attack, and teaches them what the other strains do.',
+    bad: 'It hits softly, and what is left of it when it splits up has 1 health each.',
+    tip: 'Knock out the ones it looks after, and it is no danger any more. A blow on an area clears its copies.',
+  },
   entropy_elemental: {
     why: 'Its special goes off before anybody has moved: ten beams at once. This is what it would be as one of five. Where you meet it, it has more health and hits far harder.',
     good: 'As much health as the toughest pets, and it calls up Lesser Entropy Elementals that heal it and hurry it along.',

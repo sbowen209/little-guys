@@ -17,27 +17,9 @@
 /* The bar of whoever has one is purple (the friend). */
 .sq-unit .sq-plate.is-infested .sq-hp__fill { background: linear-gradient(#b768f0, #6d1fb0); }
 
-.sw-aura { position: absolute; left: 50%; bottom: 0; width: 0; height: var(--high); z-index: -1; }
-.sw-aura > b { position: absolute; left: -118px; bottom: -26px; width: 236px; height: calc(100% + 64px); border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); animation: swGlow 1.5s ease-in-out infinite alternate; }
-@keyframes swGlow { from { opacity: 0.78; transform: scale(0.95); } to { opacity: 1; transform: scale(1.05); } }
-.sw-aura.is-fire { --glow: rgb(255 122 26 / 0.95); } .sw-aura.is-water { --glow: rgb(120 214 255 / 0.95); } .sw-aura.is-air { --glow: rgb(255 238 120 / 0.9); }
-.sw-aura > i { position: absolute; left: calc(var(--x) * 88px); bottom: calc(44% + var(--y) * 46%); width: 44px; height: 52px; margin: -26px -22px; }
-.sw-aura svg { width: 100%; height: 100%; overflow: visible; }
-.sw-aura.is-fire > i { animation: swRise 1.1s calc(var(--n) * -0.29s) ease-in infinite; } @keyframes swRise { 0% { opacity: 0; transform: translateY(16px) scale(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(0.95); } }
-.sw-aura.is-water > i { animation: swDrift 2.8s calc(var(--n) * -0.5s) ease-in-out infinite alternate; } @keyframes swDrift { from { transform: translateY(-9px) rotate(-16deg); } to { transform: translateY(9px) rotate(16deg); } }
-.sw-aura.is-air > i { animation: swFlash 1.3s calc(var(--n) * -0.43s) steps(1) infinite; } @keyframes swFlash { 0% { opacity: 1; } 14% { opacity: 0; } 22% { opacity: 1; transform: scale(1.15); } 32%, 100% { opacity: 0; } }
-
-/* Stones on their way round a champion. The outer one goes across and back, the inner one down and up a quarter of the way behind, and that makes a ring. */
-.sw-rocks { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; z-index: -1; } .sw-rocks.is-front { z-index: 3; }
-.sw-rocks > b { position: absolute; left: -92px; bottom: -16px; width: 184px; height: 46px; border-radius: 50%; background: radial-gradient(closest-side, rgb(236 196 122 / 0.75), rgb(190 138 70 / 0.35) 60%, transparent); animation: swGlow 2.4s ease-in-out infinite alternate; }
-.sw-rocks > i { position: absolute; left: 0; animation: swAcrossRing var(--half) var(--from) ease-in-out infinite alternate, swBehind calc(var(--half) * 2) var(--from) steps(1) infinite; }
-.sw-rocks.is-front > i { animation-name: swAcrossRing, swBefore; }
-.sw-rocks > i > i { display: block; width: 100%; height: 100%; animation: swDownRing var(--half) calc(var(--from) - var(--half) / 2) ease-in-out infinite alternate; }
-.sw-rocks svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 1px rgb(20 12 4 / 0.55)); animation: swTumble calc(var(--half) * 1.3) var(--from) ease-in-out infinite alternate; }
-@keyframes swAcrossRing { from { transform: translateX(calc(var(--far) * -1)); } to { transform: translateX(var(--far)); } }
-@keyframes swDownRing { from { transform: translateY(calc(var(--deep) * -1)) scale(0.78); } to { transform: translateY(var(--deep)) scale(1.12); } }
-@keyframes swTumble { from { transform: rotate(-28deg); } to { transform: rotate(34deg); } }
-@keyframes swBefore { 0% { opacity: 1; } 50%, 100% { opacity: 0; } } @keyframes swBehind { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+/* The orb of a champion, on the other side of the way round from a Viralphage. It has light on it, so it does not turn. */
+.sw-rider.is-orb { animation-duration: 3s; animation-delay: -1.5s; margin-bottom: 8px; } .sw-rider.is-orb > i { left: -30px; top: -30px; width: 60px; height: 60px; animation: swPulse 1.4s ease-in-out infinite alternate; }
+.sw-rider.is-orb img { filter: drop-shadow(0 0 9px var(--glow)) drop-shadow(0 0 3px var(--glow)); } @keyframes swPulse { from { transform: scale(0.94); } to { transform: scale(1.06); } }
 
 /* Roots: they are part of the ground, so they lie outside of the body, that breathes and leans. Each grows out of its own hole, and its leaves open last. */
 .sw-vines { position: absolute; left: -106px; top: -54px; width: 212px; height: 121px; overflow: visible; pointer-events: none; }
@@ -78,5 +60,5 @@
 
 /* ── PHONES, AND LESS MOTION ──────────────────────────────────────── */
 
-.is-light .sw-aura > i:nth-of-type(2n), .is-light .sw-rocks > i:nth-of-type(3n), .is-light .sw-bit:nth-of-type(2n), .is-light .sw-spray:nth-of-type(2n), .is-light .sw-spore:nth-of-type(2n) { display: none; } .is-light :is(.sw-aura > b, .sw-rider > i, .sw-rocks > b, .sw-rocks svg, .sw-root > g, .sw-vines__glow) { animation: none; }
-@media (prefers-reduced-motion: reduce) { .sw-rider, .sw-rider > i, .sw-aura > b, .sw-aura > i, .sw-rocks > b, .sw-rocks i, .sw-rocks svg, .sw-root, .sw-root > g, .sw-leaf, .sw-vines__glow { animation: none; } .sw-rocks.is-front { display: none; } .sw-rocks > i:nth-of-type(2n) { transform: translateX(var(--far)); } .sw-rocks > i:nth-of-type(2n + 1) { transform: translateX(calc(var(--far) * -1)); } .sw-rider { transform: translate(48px, 0); } .sw-spray, .sw-spore, .sw-void { display: none; } }
+.is-light .sw-bit:nth-of-type(2n), .is-light .sw-spray:nth-of-type(2n), .is-light .sw-spore:nth-of-type(2n) { display: none; } .is-light :is(.sw-rider > i, .sw-root > g, .sw-vines__glow) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sw-rider, .sw-rider > i, .sw-root, .sw-root > g, .sw-leaf, .sw-vines__glow { animation: none; } .sw-rider { transform: translate(48px, 0); } .sw-rider.is-orb { transform: translate(-52px, 0); } .sw-spray, .sw-spore, .sw-void { display: none; } }

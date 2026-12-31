@@ -30,6 +30,7 @@ import Fx, { Numbers } from './Fx.jsx';
 import Behind, { Pit } from './Behind.jsx';
 import { BloodPool, Dusk } from './Blood.jsx';
 import { Mines } from './Sea.jsx';
+import { ridesOf } from './winds.js';
 import { Captives } from './Sorrow.jsx';
 import { Clouds, Rain } from './Sky.jsx';
 import Sheet from './Sheet.jsx';
@@ -223,6 +224,8 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   const groundOf = (unit) => (unit.side === 0 && !unit.decoy && !unit.minion ? groundUnder(fight.home, unit.cell) : null);
 
   const past = useMemo(() => pastOf(fight.beats), [fight]);
+  const rides = useMemo(() => ridesOf(fight.beats), [fight]);
+  const mines = rides.get(index) ?? beat.mines;
 
   const effects = [index - 1, index].filter((i) => i === index || fight.beats[i]?.quick);
   const knockout = beat.hits.some((h) => h.ko);
@@ -241,7 +244,8 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             {Backdrop ? <Backdrop arena={arena} light={light} /> : <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />}
             <Terrain arena={arena} units={beat.units} surge={past[index].swamp} />
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
-            {beat.weather?.map(({ side, full, blood }) => <Clouds key={side} arena={arena} side={side} full={full} blood={blood} />)}
+            {/* Two of them can hang over the same side: a thunderstorm, and a rain of blood. */}
+            {beat.weather?.map(({ side, full, blood }) => <Clouds key={`${side} ${Boolean(blood)}`} arena={arena} side={side} full={full} blood={blood} />)}
             <Floor arena={arena} beat={beat} byUid={byUid} home={fight.home} />
             {['Pool of Blood', 'Descends'].includes(beat.name) && <Fragment key={beat.actor}><Dusk lifts={beat.name === 'Descends'} /><BloodPool arena={arena} side={1 - byUid.get(beat.actor).side} drains={beat.name === 'Descends'} /></Fragment>}
             {beat.puddles && <Puddles arena={arena} of={JSON.stringify(beat.puddles)} />}
@@ -252,7 +256,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             {shown && <span className="sq-pointed" style={{ left: arena.unit(shown).x, top: arena.unit(shown).y + 44 }} />}
             {/* An effect goes when the next beat comes. Only if its beat was too short to show it, it stays for one more. */}
             {effects.map((i) => <Behind key={i} arena={arena} beat={fight.beats[i]} moved={past[i].moved} />)}
-            {beat.mines && <Mines arena={arena} of={JSON.stringify(beat.mines)} />}
+            {mines && <Mines arena={arena} of={JSON.stringify(mines)} />}
             <div className="sq-layer sq-units">
               {beat.units.map((unit) => {
                 const { uid, side, cell, alive, shield } = unit;
@@ -264,7 +268,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
               <Captives arena={arena} units={beat.units} paceOf={(uid) => paceOf(byUid.get(uid), beat)} />
             </div>
             <Bond arena={arena} units={beat.units} heart />
-            {beat.weather?.map(({ side, full, blood }) => <Rain key={side} arena={arena} side={side} full={full} blood={blood} />)}
+            {beat.weather?.map(({ side, full, blood }) => <Rain key={`${side} ${Boolean(blood)}`} arena={arena} side={side} full={full} blood={blood} />)}
             {effects.map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} lives={past[i].lives} />)}
             <div className="sq-layer sq-readouts">
               {beat.units.map((unit) => <UnitReadout key={keyOf(unit)} arena={arena} unit={unit} pace={paceOf(unit, beat)} falling={beat.hits.some((h) => h.uid === unit.uid && (h.ko || h.statuses.includes('surrendered')))} guards={guardsOf(unit, sides[unit.side])} />)}

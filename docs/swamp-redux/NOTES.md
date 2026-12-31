@@ -2,6 +2,80 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 31 December 2026, later: the friend's notes after playing, and the owner's own
+
+The friend (`Update_Notes_1231.txt`):
+
+> Notes:
+>
+> There is a victory question mark after spirit orb fight that looks odd
+> Marinska heals allies when she overheals - the amount of healing to allies should be 50% of this overheal, not 100%
+> Exp should be rganted to all unit that began the fight alive, not ended alive
+> Kancerous koi does not allow you to pick the final fish
+> The final fish should have only a 1% chance of being encountered. This will be true of all zones fishing rolls.
+> When pulling up a fish, there should be a rare chance of pulling up a treasure, and an even rarer chance of pulling up a fish emblem that, at the start of each round, has a fish leap from the emblem to a random enemy space and deal a tiny bit of damage if it strikes an enemy. Use a random fish sprite from the zone each time when flinging the fish. Have it do flips thru the air too on way to target
+> The healer Viralphage, when using his special, should wait the probabilities of the viralphage according to their strengths. So germ most common, apoch least common
+> Decrease fishing attempts from 4 to 3. Cheery stays at 6 though
+> For merchant, stick to loot obtained in treasure chests - green flowers don't exist anymore
+> Whole sigils in treasure chests should be more rare than other treasures, and high sigils should be remarkably rare to be in a chest
+> For the poacher event, they should select 2 random treasure stacks to demand or else a fight occurs. I think rn its only 1 stack. For 3 stacks tho, theyll offer to give you a random kongan animal companion, other than cock/cerb/grouse from the cage as your companion. as always level = level of encounter
+> Lower the HP of the axe wielding poacher a bit, maybe 5%
+> Beast tamers in lvl 4 can have grouses, cockatrices, and Cerberuses. In which case, call them beast masters, use the older man version, and give them a stat boost across the board from the beast tamer counterpart. Their special should also do the same thing, but grant 2 strength stacks to the pet prior to their two attacks
+> When infestation expires add 1-3 wasplings, randomly (pure random, not weighted). Also, for adventure mode, have a bonus effect. If the fight ends, and the unit doesn't have the infestion cleared by the next battle, the next battle at the start of the first round summons 3 wasplings for the enemy in random spaces.
+> For infestation, when cleansed, summon 1 waspling for each stack it still had left. I know this contradicts what i said in the document
+> You used the wrong image for the vile wurm. You made his larvae him. Use the correct image
+> We watched the vile wurm kill marinsha, then die to dots. He had a grub alive, but it gave marinska the victory. In theory, she dies, uses squashs attack to kill the grub, then dies b4 its attack, thus she should lose
+> Randomzie start of round effects to be in random ortder - against vile wurm, he always summoned adds, then marinksas ult always immediately killed them. The game should always randomize things that proc at the start of a round, unless one of those effects must be either first or last be design
+> Im not sure the wurm ever summoned 3 grubs - just check he summons 1-3 grubs. It's ok if you weighted them for balance
+> For the merchant trade, add a super low chance of offering a great +5.0 value deal
+> Hydras basic attack should hit entire column, not row. Document had typo originally
+> The boss monsters; the hydra, the corpse garden, the vile wurm, are not meant to fight other kongan pets. They should have ridiculous dmg and are in no way balanced. They all need way more dmg added to their basic attacks and abilities. The hydra, for example, should have his auto attack dmg doubled. the vile wurm could also use a dmg buff (maybe not double, but substantial). We haven't fought corpse garden, but its single target attack should hit luck an absolute truck. Prob a 50% buff. Increase their special stats from low to medium- (medioum minus). Buff vile wurms grub rain ability too.
+> The hydra should only ever get 1 stun counter from being hit by Garou's tornados. Even if they both hit him, just have him capped to 1 stun counter per round from that particular ability. Garou's tornado passive actually should only ever give units up to 1 stun counter at the start of the round, even if they are hit by two tornados
+> Renektons mines and wave should move in conjunction when hit so it visually appears as if the mines are hit by then ride the wave
+> Rather than add 1d10 lure points after fishing, add 1 point for each fish caught, with perfected fish adding two. Decrease requirement down to 50
+> Core passive for fish sticks - it is never randomly selected to be on shiva's team, and any attempt to place it on the team is negated during setup
+> The blightmaw needs to face the other way - hes looking backwards
+> Move sphinx event to high prio with fishing
+> Move champion event to high prio. Also, have the orb of whatever waiting in the opposite zone instead of the event "?" sprite
+> When you mouse over the top map on the zones, and a zone is/was a fight, it should tell you if the fight was "easy/medium/hard" as well as some other key information
+> The buffs to final bosses should also apply to the Vex bosses
+> When a treasure rolls multiple chests, just put additional full size chests but in different spaces of the enemy grid, as opposed to a small chest awkwardly next to first one
+> The boss units (hydra/vikle wurm/entropy ele/corpsegarden) should never be used during encounters randomly in the zones, and only ever fought thru special events or on zone 12
+> Flip the hydra around hes facing the wrong way
+> Add a legendary passive to hydra. When his aoe basic attack targets squares with toxic puddles, he consumes them and heals a little bit of hp
+> We have a new model for the fallen hero emblem event. Please use that when the event is encountered
+>
+> (Deadly Last Whisper) When defeated, shoots toxic spray into a random zone on the other team. If that zone contains a unit, that unit gains 8 stacks of toxic and immediately takes a dot tick from them as if it were the end of the round. Roll this zone twice, and, iof possible, select an occupied zone. If both or neither, choose randomly
+
+The owner, with it and while it was built:
+
+> also make jinny fae wider but at her current height. do not run a big balance script but add the new pets to the tier list pace if you have that handy
+
+> force two pets onto each team at the start. remove aces from the good guy teams for little guys runs
+
+> For champions, rather than auras, have the orb circling around them similar to the viralphage units
+
+> vile wurm (with his picture)
+
+> push all this live when you're done
+
+**What came of it.** All of it is built, and `notes31.test.mjs` has a test for everything that can be tried without a screen. What was read one way and could be another:
+- **"Kancerous koi does not allow you to pick the final fish"** was read as a rule, because until then it did: the Bramble Terror is not among those the Koi offers.
+- **The last fish** had its 1 in 100 already, but with the Seres Sapphire it came up to 1.4 times in 100. It is 1 in 100 with any lure now.
+- **The victory question mark** was the sign of the Emblem of Spirit, the "?" of Distracted, and it hung out of its tile. It is a halo over two wings now, and all signs there keep to their tile.
+- **"For the poacher event"**: their camp. The event only comes with two stacks or more. The third stack buys whoever is in the cage that stands there.
+- **The Wurm and Marinska**: with Squash in the fight both were down and waiting for a last turn, and the one who went down first had won. Whoever has a hero down has lost now if a Grub, or anything else that was called up, is still standing on the other side. Without one it is as before.
+- **The Wurm did bring three Grubs**: about one round in seven. That is as it was.
+- **Rounds start in a random order** in the swamp only. In the Squad Battler it is as it always was. Eggs still hatch before everything else, by design.
+- **"The Vex bosses"**: Red Death and End Times are the Hydra and the Wurm, so they have all of it. Decay is the Entropy Elemental, and that one was not on his list.
+- **Two fixed pets**: Lovey and Dovey are two already, so whoever draws one of them has just the two of them. With four heroes it can be that no army has room for both, and then they stay at home.
+
+**Mine, and not confirmed:** all numbers he left open. A treasure is on the hook of 6 fish in 100, and the emblem on that of 2, only at a fishing hole of a run. The fish out of the emblem has 9 power. A Sigil comes a quarter as often as other finds in a chest, and a high one a twentieth as often. The merchant with +5.0 is 1 in 100. The Hydra heals 3% of its full health for each puddle. The Wurm hits 1.6 times as hard as before, his rain of Grubs 2.4 times, and Grubs and Sprouts of a boss 1.5 times. A Beast Master has 15% more of every stat than a tamer, and 40 of 100 tamers on level 4 are one. Of the strains a Contagion Strain adds, Germ, Scourge, Pandemic and Apocalypse come 4 to 3 to 2 to 1. Jinny Fey is 1.22 times as wide.
+
+**How often some events come now** (990 runs before and after): champions every 8th Explore (it was every 9th), the Sphinx every 16th (62nd), and fishing every 10th (11th).
+
+**The tier list** has the nine creatures of the third guide now. They were measured in the balance pass and only had no words yet. The Beast Master has no mark. Hydra, Wurm, Garden, Poacher and Garou are a little different since they were measured.
+
 ## 31 December 2026: the third guide
 
 The friend's third version of his guide (`GUIDE.md`), and what the owner said while it was built:

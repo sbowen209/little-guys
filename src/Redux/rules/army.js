@@ -2,8 +2,8 @@
  * @file rules/army.js
  * @description Putting the armies together, before a cycle and in it. Pure: no React, no Math.random.
  *
- *   armies = { heroId: { cells: { cell: unitId }, ace, locked } }     `ace` is the pet that was drawn for this hero. `locked` for a hero who sits this cycle out: its pets cannot go with anyone else
- *   member = { id, cell, level, ace, hp, shield, charge, status, raised, falls, alive, captain, guest, fixed, warded, lost }     one of a run. `hp` is null while it is unhurt.
+ *   armies = { heroId: { cells: { cell: unitId }, fixed: [petId, ...], locked } }     `fixed` are the two pets that were drawn for this hero, who stay with them. `locked` for a hero who sits this cycle out: its pets cannot go with anyone else
+ *   member = { id, cell, level, hp, shield, charge, status, raised, falls, alive, captain, guest, fixed, warded, lost }     one of a run. `hp` is null while it is unhurt.
  *            A `guest` joined on the way, and one that is `fixed` cannot be moved by hand.
  *            `cell` is where you put it, and `ended` where the last fight left it, until it walks off to the next zone.
  *            `raised` is all that raised its stats for good, in that order: [[status, share], ...], as simulate() has it
@@ -35,26 +35,40 @@ const spotBeside = (cells, id, cell) => {
 /** Puts a pet in a cell, and its mate beside it. */
 const seat = (cells, id, cell) => { const [, mate] = withMate(id); const next = { ...cells, [cell]: id }; return mate ? { ...next, [spotBeside(next, mate, cell)]: mate } : next; };
 
+/** Who never goes with whom, a core passive that is on no card (the friend, 31 December 2026): Fish Sticks is never drawn for Shiva, and cannot be put in her army either. */
+const APART = { fish_sticks: 'shiva' };
+export const isApart = (id, hero) => APART[id] === hero;
+/** So many pets are drawn for every hero, and stay with them (the owner, 31 December 2026). */
+export const PETS_FIXED = 2;
+/** Those for one hero. Lovey and Dovey are two already, so they only come together and on their own. When nobody else is left for a second one, they take the place of the first. */
+function pairFor(hero, pets) {
+  const free = pets.filter((id) => !isApart(id, hero));
+  if (!free.length) return [];
+  const [first] = free;
+  if (MATES[first]) return withMate(first);
+  const alone = free.filter((id) => !MATES[id]).slice(0, PETS_FIXED);
+  return alone.length === PETS_FIXED || free.length === 1 ? alone : withMate(free.find((id) => MATES[id]));
+}
 /**
- * Each of these heroes with one random pet, which is their Ace: it has the Ace's buff, and it stays with them (the owner, 30 December 2026). `kept` is { hero: pet }
- * for those who sit out: whoever was their Ace when they fell sits out with them.
+ * Each of these heroes with two random pets, who stay with them (the owner, 31 December 2026). Nobody in an army of yours is an Ace. `kept` is { hero: [pets] } for those
+ * who sit out: whoever was drawn for them when they fell sits out with them.
  */
 export function dealArmies(out, roll, heroes = READY, kept = {}, farm = PET_IDS) {
-  let pets = draw(farm, farm.length, roll).filter((id) => !Object.values(kept).flatMap(withMate).includes(id));
+  let pets = draw(farm, farm.length, roll).filter((id) => !Object.values(kept).flat().includes(id));
   return Object.fromEntries(heroes.map((id) => {
     const isOut = out.includes(id);
-    const ace = isOut ? kept[id] ?? null : pets[0];
-    const start = { [HEROES[id].stands]: id };
-    if (ace) pets = pets.filter((one) => !withMate(ace).includes(one));
-    return [id, { cells: ace ? seat(start, ace, spotFor({ cells: start }, ace)) : start, ace, ...(isOut && { locked: true }) }];
+    const fixed = isOut ? kept[id] ?? [] : pairFor(id, pets);
+    pets = pets.filter((one) => !fixed.includes(one));
+    const cells = fixed.reduce((now, pet) => (cellOf(now, pet) ? now : seat(now, pet, spotFor({ cells: now }, pet))), { [HEROES[id].stands]: id });
+    return [id, { cells, fixed, ...(isOut && { locked: true }) }];
   }));
 }
 /** `farm` is every pet you have: the eleven, and whoever you have tamed since (farmOf in book.js). */
 export const benchOf = (armies, farm = PET_IDS) => farm.filter((id) => !Object.values(armies).some(({ cells }) => cellOf(cells, id)));
 export const armyOf = (armies, id) => Object.keys(armies).find((hero) => cellOf(armies[hero].cells, id)) ?? null;
 const goers = (armies) => Object.keys(armies).filter((id) => !armies[id].locked);
-/** Who does not leave this army: its Ace, and the mate of its Ace. */
-export const boundTo = ({ ace }) => (ace ? withMate(ace) : []);
+/** Who does not leave this army. One from before there were two of them has an Ace, and the mate of that. */
+export const boundTo = ({ fixed, ace }) => fixed ?? (ace ? withMate(ace) : []);
 /**
  * How large an army can be, hero included: as large as the largest one is when every pet there is goes along and they are shared out evenly, so that none
  * is two larger than another (the owner, 30 December 2026). Pets who sit out do not count, and five is the most a fight has room for.
@@ -82,10 +96,13 @@ export function place(armies, id, hero, cell, farm = PET_IDS) {
     return { armies: { ...armies, [hero]: { ...target, cells } } };
   }
   if (there === hero) return { why: 'The hero stays. Pick another square.' };
-  const bound = (army, who) => `${unitDef(who).name} ${army.ace === who ? 'is the Ace here' : 'stays with the Ace here'}, and does not leave.`;
-  if (from && boundTo(armies[from]).includes(id)) return { why: bound(armies[from], id) };
-  if (there && boundTo(target).includes(there)) return { why: bound(target, there) };
+  const bound = (who, whose) => `${unitDef(who).name} stays with ${unitDef(whose).name} this cycle.`;
+  if (from && boundTo(armies[from]).includes(id)) return { why: bound(id, from) };
+  if (there && boundTo(target).includes(there)) return { why: bound(there, hero) };
   const [comes, goes] = [withMate(id), there ? withMate(there) : []];
+  // Also when somebody would have to trade places with it.
+  const [shy, off] = comes.some((one) => isApart(one, hero)) ? [comes.find((one) => isApart(one, hero)), hero] : from ? [goes.find((one) => isApart(one, from)), from] : [];
+  if (shy) return { why: `${unitDef(shy).name} will not go anywhere with ${unitDef(off).name}.` };
   const limit = limitOf(armies, farm);
   const leave = (cells, who) => who.reduce(without, cells);
   if (sizeOf(target.cells) - goes.length + comes.length > limit) return { why: comes.length > goes.length && comes.length > 1 ? `Lovey and Dovey go together, and an army is ${limit} at most now, hero included.` : `An army is ${limit} at most now, hero included. Put it on another pet to swap them.` };
@@ -119,14 +136,14 @@ export function whyNot(armies) {
 /* ── IN A RUN ────────────────────────────────────────────────────── */
 
 /** `levelOf(id)` is the level a pet has by now. */
-export const muster = (cells, hero, level, ace = null, levelOf = (id) => unitDef(id).level ?? 1) => Object.entries(cells).map(([cell, id]) => ({
-  id, cell: Number(cell), level: id === hero ? level : levelOf(id), hp: null, charge: T.CHARGE_START, status: {}, falls: 0, alive: true, ...(id === hero && { captain: true }), ...(id === ace && { ace: true }),
+export const muster = (cells, hero, level, levelOf = (id) => unitDef(id).level ?? 1) => Object.entries(cells).map(([cell, id]) => ({
+  id, cell: Number(cell), level: id === hero ? level : levelOf(id), hp: null, charge: T.CHARGE_START, status: {}, falls: 0, alive: true, ...(id === hero && { captain: true }),
 }));
 /** Shiva has come back for the second time, and stays as she is. */
 const isRisen = ({ falls }) => falls >= 2;
 const raisedOf = (member) => member.raised ?? (isRisen(member) ? [['risen', T.RISEN]] : []);
 /** Full health as its card has it, and with all that raised it. */
-export const firstOf = (member) => statsAt(unitDef(member.id), member.level, member.ace).hp;
+export const firstOf = (member) => statsAt(unitDef(member.id), member.level).hp;
 export const fullOf = (member) => raisedOf(member).reduce((hp, [, share]) => hp + Math.round(hp * share), firstOf(member));
 export const healthOf = (member) => (member.alive ? member.hp ?? fullOf(member) : 0);
 
@@ -134,7 +151,7 @@ export const healthOf = (member) => (member.alive ? member.hp ?? fullOf(member) 
  * What does not go along to the next fight. Debuffs that somebody has to stand behind, and buffs that are over by themselves after a round or that a thing gives
  * for one fight. Remielle rises anew in every fight, if she has the health for it. A tantrum hurts as much as it helps, so it ends too. All other buffs stay, and so do shields (the friend, 29 December 2026).
  */
-const FLEETING = ['marked', 'taunt', 'honeycoat', 'slice', 'dice', 'cackled', 'torn', 'arrowed', 'bribed', 'arrowed_well', 'pricked', 'zaptap', 'keen_slice', 'keen_dice', 'keen_both', 'tantrum', 'concealed', 'forged', 'speared', 'speared_well', 'pure', 'cured', 'warded', 'aloft', 'ingrain', 'masked', 'cracked', 'frayed', 'exposed', 'stealth', 'brood'];
+const FLEETING = ['marked', 'taunt', 'honeycoat', 'slice', 'dice', 'cackled', 'torn', 'arrowed', 'bribed', 'arrowed_well', 'pricked', 'zaptap', 'keen_slice', 'keen_dice', 'keen_both', 'tantrum', 'concealed', 'forged', 'speared', 'speared_well', 'pure', 'cured', 'warded', 'aloft', 'ingrain', 'masked', 'cracked', 'frayed', 'exposed', 'stealth'];
 /** What raised its stats is in `raised`. */
 const lasting = (status, raised) => Object.fromEntries(Object.entries(status).filter(([key]) => !FLEETING.includes(key) && !raised.some(([by]) => by === key)).map(([key, { amount, power }]) => [key, { amount, power: power ?? 1 }]));
 const plus = (status, gifts) => Object.fromEntries([...new Set([...Object.keys(status), ...Object.keys(gifts)])].map((key) => [key, STATUSES[key].single ? 1 : (status[key]?.amount ?? 0) + (gifts[key] ?? 0)]));
@@ -148,7 +165,7 @@ export const debuffsOf = ({ status }) => Object.keys(status).filter((key) => STA
 
 /** How a member goes into a fight: a slot of simulate(). */
 export const slotOf = (member, gifts = {}) => ({
-  id: member.id, cell: member.cell, level: member.level, ...(member.captain && { captain: true }), ...(member.ace && { ace: true }),
+  id: member.id, cell: member.cell, level: member.level, ...(member.captain && { captain: true }),
   gifts: Object.fromEntries(Object.entries(gifts).map(([key, n]) => [key, plus(member.status, gifts)[key] ?? n]).concat(member.warded ? [['warded', 1]] : [])),
   carry: {
     charge: member.charge, status: member.status, ...(member.hp !== null && { hp: member.hp }), ...(member.shield && { shield: member.shield }), ...(member.falls && { memo: { falls: member.falls } }),

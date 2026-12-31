@@ -5,7 +5,7 @@
  *
  *   book.battle = { sides: [yours, theirs] }     each a team as in src/SquadBattler/rules/builder.js: { name, cells, ace, level, raised }
  *
- * What comes from there: five at most, one of the Little Guys, levels 1 to 10, and the same pet can be there more than once. Here a hero is never the Ace, as in a run.
+ * What comes from there: five at most, one of the Little Guys, levels 1 to 10, and the same pet can be there more than once. Here a hero is never the Ace, and one of the others always is. In a run nobody of yours is one any more.
  */
 import { PICKABLE, cleanTeam, emptyTeam, putIn, setLevel, spotFor } from '../../SquadBattler/rules/builder.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
@@ -19,9 +19,9 @@ import { TAMES } from '../data/finds.js';
 import { HEROES, READY } from '../data/heroes.js';
 import { BOSS, BOSSES, aceOn, asMet, bossTeam, entropyTeam, outlandTeam, teamFor } from '../data/teams.js';
 import { emblemsOf } from '../data/things.js';
-import { draw, withMate } from './army.js';
+import { draw, isApart, withMate } from './army.js';
 
-const POACHERS = ['poacher_bruiser', 'beast_tamer', 'sharpshooter'];
+const POACHERS = ['poacher_bruiser', 'beast_tamer', 'beast_master', 'sharpshooter'];
 const TAME = Object.keys(TAMES);
 /** Which list somebody is in. */
 export const kindOf = ({ id }) => (HEROES[id] ? 'hero' : PETS[id] ? 'farm' : TAME.includes(id) ? 'tame' : POACHERS.includes(id) ? 'poacher' : FIGHTERS.includes(id) || LEGENDS.includes(id) ? 'swamp' : 'kongan');
@@ -59,7 +59,7 @@ const PETS_EACH = 3;
 export function drawOwn(book, roll) {
   const [hero] = draw(READY, 1, roll);
   const pets = [];
-  for (const id of draw(PET_IDS, PET_IDS.length, roll)) { const both = withMate(id).filter((one) => !pets.includes(one)); if (pets.length + both.length <= PETS_EACH) pets.push(...both); }
+  for (const id of draw(PET_IDS.filter((one) => !isApart(one, hero)), PET_IDS.length, roll)) { const both = withMate(id).filter((one) => !pets.includes(one)); if (pets.length + both.length <= PETS_EACH) pets.push(...both); }
   const empty = { ...newBattle().sides[0], cells: { [HEROES[hero].stands]: hero } };
   const team = pets.reduce((now, id) => putIn(now, id, spotFor(now, id)), empty);
   return change(clear(book, 0), 0, { ...team, ace: pets[0] });

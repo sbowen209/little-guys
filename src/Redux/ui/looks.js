@@ -26,6 +26,10 @@ export const swampArena = (screen) => { const { top, bottom } = room(screen.widt
 /** The centre of the enemy's grid: where a camp is, and whatever else is nobody to fight (the owner, 29 December 2026). */
 export const amidThem = (arena) => arena.centre(1, 5);
 
+/** Where the chests of a zone stand, all of them as large as the first (the friend, 31 December 2026): the first one in the middle, and the others in the corners. */
+const CHEST_CELLS = [5, 7, 3, 9, 1];
+export const chestAt = (arena, nth = 1) => arena.centre(1, CHEST_CELLS[(nth - 1) % CHEST_CELLS.length]);
+
 /** Whoever is a person is measured by Shiva, next to whom they stand: this is how tall she is in the middle of your front, on any screen (the owner). 158 is a unit of size 1, see FightUnit.jsx. */
 export const asShiva = (arena) => { const { scale, tallest } = arena.centre(0, 8); return Math.min(158 * unitDef('shiva').size, tallest / scale); };
 

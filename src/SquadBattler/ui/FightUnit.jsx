@@ -15,8 +15,8 @@ import Badge from './Badge.jsx';
 import { Sprite } from './Parts.jsx';
 import { Ascended, Egg, IceBlock, Worn } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
-import { Aura, Rider, Rocks, Vines } from './Swamp.jsx';
-import { Coils, Halo } from './Mire.jsx';
+import { Orb, Rider, Vines } from './Swamp.jsx';
+import { Coils } from './Mire.jsx';
 import { TYPES } from './shapes.js';
 
 /** Health bars are marked off in steps of this much, so a big pet looks big at a glance. */
@@ -104,14 +104,12 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
       <div key={turn} className="sq-unit__body">
         {raging && <span className="sq-unit__fury" />}
         {ascended && <Ascended height={height} />}
-        {champion && <Aura type={champion} height={height} />}
-        {champion === 'SPIRIT' && <Halo height={height} />}
         {wrapped && <Coils height={height} />}
         {fading && <span className="fm-spite" />}
         <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink, ...(def.wide && { scale: `${def.wide} 1` }), ...(isVast && { maxWidth: VAST }) }} />
         {before && <Sprite def={before} side={side} shown={height * scale * arena.scale} className="sq-unit__art gy-before" style={{ height: Math.min(HEIGHT * before.size, tallest / scale) }} />}
-        {champion === 'EARTH' && <Rocks height={height} front />}
         {rider?.split(' ').map((id, i) => <Rider key={id} id={id} nth={i} height={height} />)}
+        {champion && <Orb type={champion} height={height} />}
         {wrapped && <Coils height={height} front />}
         {ice && <IceBlock height={Math.min(height - sink, 172)} />}
         {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.max(height - sink, Math.min(height + 6, 166))}px` }} />}

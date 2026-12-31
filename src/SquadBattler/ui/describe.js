@@ -109,12 +109,12 @@ export const moveEffects = (move, might = 1) => {
   if (move.beams) out.push(`${move.beams} beams, one after the other, each on a random cell of the enemy grid, and it can be the same one again`, ...(move.curses ? ['Everyone they hit gains a random debuff'] : []));
   if (move.hastens) out.push('Then an Entropy Elemental on its side takes a turn at once, on top of its own');
   if (move.flings) out.push('Puts a Toxic Cluster in every free cell next to it, and then throws all of them on its side at one random enemy, one after the other. Each does its damage and adds its Toxic', 'With none to throw it loses its turn');
-  if (move.commands) out.push(`A random beast on its side attacks ${move.commands} times at once. It gains charge for it, but does not use its special. Without a beast it only attacks`);
+  if (move.commands) out.push(`${move.emboldens ? `A random beast on its side gains ${move.emboldens} Strength and` : 'A random beast on its side'} attacks ${move.commands} times at once. It gains charge for it, but does not use its special. Without a beast it only attacks`);
   if (move.incubates) out.push(`Moves into somebody on its side who has no Viralphage yet and is no elemental. That one gets ${percent(TUNING.PHAGE_HEALTH)} more health and ${percent(TUNING.PHAGE_MENDS)} of what it misses back, does ${percent(TUNING.PHAGE_DAMAGE)} more damage, and takes a turn at once`, `With nobody to move into it loses ${percent(TUNING.PHAGE_STARVES)} of the health it has left`);
   if (move.hides) out.push('Makes a basic attack first', 'Then fills its side with chests of 1 health, and is one of them. Whoever hits the right one does no damage, but all the others are gone', 'If it strikes first, it does triple damage');
   if (move.pelts) out.push(`Grubs fall on ${move.pelts} random cells of the enemy grid, one after the other. Each bursts over everybody next to it, and does double damage to whoever it lands on`);
   if (move.grows) out.push('Clears its own side of puddles and mines, and has a Corpse Flower with 1 health grow in every free cell of it. Each of them attacks once, right away');
-  if (move.modifies) out.push('Floats over to an ally who has a Viralphage in them, and adds what another strain does, at random', 'With nobody to do that to it only attacks');
+  if (move.modifies) out.push('Floats over to an ally who has a Viralphage in them, and adds what another strain does, at random. The weaker a strain, the more often it is that one', 'With nobody to do that to it only attacks');
   if (move.wraps) out.push('Then pulls the target over to a free cell next to itself. Until its own next turn that one does nothing, and every blow that is meant for it lands on that one instead');
   if (move.sticks) out.push(`${move.hits} basic attacks in a row, all of them on the same enemy`);
   if (move.volleys) out.push(`A basic attack at ${move.volleys} random enemies at once`);
@@ -123,7 +123,7 @@ export const moveEffects = (move, might = 1) => {
   if (move.storm?.blood) {
     const { rounds, rain, lance, blood } = move.storm;
     out.push(`Pours down on every enemy at once. Then, at the start of the next ${rounds} rounds, it rains on all of them with ${rain} power, and a lance of blood strikes one at random with ${lance}`);
-    out.push(`Heals her for ${percent(blood)} of all that damage. What she has no need for goes to her most hurt ally`);
+    out.push(`Heals her for ${percent(blood)} of all that damage. Half of what she has no need for goes to her most hurt ally`);
     out.push('Used again before the rain is over, it lasts as long again and a lance strikes every enemy');
     if (move.storm.retreats) out.push('Then she flies back to her backline, if she is not there and has a free cell in it');
   } else if (move.storm) {

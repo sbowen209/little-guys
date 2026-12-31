@@ -44,8 +44,6 @@ export const Coils = ({ height, front = false }) => (
     })}
   </svg>
 );
-/** A ring of light over the head of a champion of Spirit, and what falls off its wings (Swamp.jsx has the rest of it). */
-export const Halo = ({ height }) => <svg className="mi-halo" viewBox="-60 -22 120 44" style={{ bottom: height * 0.93 }} fill="none" aria-hidden="true"><ellipse rx="46" ry="13" stroke="#b98a12" strokeWidth="11" /><ellipse rx="46" ry="13" stroke="#fff2b0" strokeWidth="6" /></svg>;
 
 /* ── WHAT CROSSES THE FIELD ──────────────────────────────────────── */
 
@@ -185,8 +183,17 @@ const Banner = ({ at }) => <span className="mi-banner" style={{ left: at.x - 66 
 /** A larva that eats its way out. */
 const Larva = ({ place, late }) => <svg className="mi-larva" viewBox="-40 -40 80 80" style={{ left: place.x, top: place.y + 16, '--late': `${late}s` }} strokeLinejoin="round"><path d="M0-34C20-34 30-12 30 6A30 30 0 0 1-30 6C-30-12-20-34 0-34Z" fill={LARVA.body} stroke={LARVA.edge} strokeWidth="5" /><path d="M-28 0-12-10-4 4 8-8 16 4 29-4" fill="none" stroke={LARVA.edge} strokeWidth="4" /></svg>;
 
+/** Out of its emblem, which stands behind the middle of the last row: one fish that turns over and over in the air, and lands with a smack (the friend). */
+const FlyingFish = ({ arena, beat, to }) => {
+  const side = 1 - beat.cellSide;
+  const [back, next] = [arena.centre(side, 2), arena.centre(side, 5)];
+  const from = { x: back.x - (next.x - back.x) * 0.8, y: back.y - (next.y - back.y) * 0.8 - 40 };
+  return <><span className="mi-fish" style={{ ...vars(from, { x: to.x, y: to.y - 4 }), '--k': to.scale, '--spin': side ? '-1080deg' : '1080deg' }}><i><img src={assetUrl(`/images/adventure/items/${beat.fish}.webp`)} alt="" draggable="false" /></i></span><Petals at={{ ...to, y: to.y + 14 }} tones={['#7dd3fc', '#38bdf8', '#e0f2fe']} count={11} wide={104} high={84} shape={DROPLET} edge="#0c4a6e" spin={false} late={0.66} /></>;
+};
+
 /** By the name of the beat, with everything a moment can use (Moments.jsx). */
 export const MIRE_MOMENTS = {
+  'Flying Fish': ({ arena, beat, cellAt }) => <FlyingFish arena={arena} beat={beat} to={cellAt(beat.cells[0])} />,
   'Fast Acting Venom': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[TOXIN.body, TOXIN.light, TOXIN.dark]} count={9} wide={60} high={92} shape={DROPLET} edge={TOXIN.edge} spin={false} />),
   'Deadly Last Whisper': ({ at, cellAt, beat }) => <LastSpray from={at} to={cellAt(beat.cells[0])} />,
   'Skitters back': ({ at }) => <Petals at={at} tones={['#e9cf9c', '#c79a5c']} count={7} wide={96} high={28} shape={TUFT} />,

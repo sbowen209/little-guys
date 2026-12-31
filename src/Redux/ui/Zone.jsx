@@ -144,7 +144,7 @@ export default function Zone({ run, go, book, onOver, onMenu, onBattle }) {
 
   /** Once it is clear that a fight has to come next, the way shows it. */
   const ahead = isDone && phase === 'zone' && isTrouble(run, run.next) ? { ...run.fate, [run.next]: 'combat' } : run.fate;
-  const crown = <Path zone={run.zone} trail={run.trail} fate={ahead} rested={run.rested} isResting={phase === 'rest' ? here.at : null} isTemple={phase === 'temple'} big={step === 'path'} />;
+  const crown = <Path zone={run.zone} trail={run.trail} fights={run.fights} fate={ahead} rested={run.rested} isResting={phase === 'rest' ? here.at : null} isTemple={phase === 'temple'} big={step === 'path'} />;
   const backdrop = useMemo(() => function Swamp({ arena: size }) { return <Backdrop arena={size} ground={here?.ground} emblems={playing?.flags} theirs={theirs} />; }, [here?.ground, playing, theirs]);
 
   /* ── BY HAND ──────────────────────────────────────────────────── */
@@ -239,7 +239,7 @@ export default function Zone({ run, go, book, onOver, onMenu, onBattle }) {
           <div className={`rx-army is-${step}`}><Army arena={arena} units={herrings.length ? [...mine, ...herrings] : mine} held={held} acts={acts} /></div>
           {acts && <Snacking arena={arena} />}
           {isVex && <VexComes arena={arena} units={mine} goes={isOff} />}
-          {flies && <Orbs arena={arena} orbs={orbs} mine={army} />}
+          {flies && <Orbs arena={arena} orbs={orbs} mine={army} nth={here.nth} />}
         </div>
       )}
 

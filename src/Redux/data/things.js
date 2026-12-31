@@ -10,6 +10,8 @@
  *            { shield } a share of full health, { sweet } so many times 2% more of every stat for the rest of the run
  */
 import { ITEMS } from '../../Adventure/data/items.js';
+import { FISH } from '../../Adventure/data/fish.js';
+import { MEETS } from './finds.js';
 
 const thing = (name, when, on, art, says, does) => ({ name, when, on, art, says, does });
 export const TOXINS = ['poison', 'toxic'];
@@ -17,20 +19,22 @@ export const TOXINS = ['poison', 'toxic'];
 const LITTLE = 0.15;
 const item = (id) => `/images/adventure/items/${id}.webp`;
 const drawn = (id) => `icon:${id}`;
+/** The friend's own icons of 31 December 2026. */
+const icon = (id) => `/images/redux/items/${id}.webp`;
 
 export const THINGS = {
   milk: thing('MooMooMilk', 'setup', 'ally', item('milk'), 'Heals one of yours for 50% of its full health and clears all its debuffs.', { heal: 0.5, wash: true }),
   blackthorn: thing('Blackthorn', 'setup', 'foe', '/images/redux/units/pricklethorn.webp', 'An enemy starts the fight with 1 to 5 Poison, and 10% less of every stat.', { poison: 5, gifts: { pricked: 1 } }),
-  forge_hammer: thing('Forge Hammer', 'setup', 'ally', drawn('hammer'), 'One of yours has 20% more of every stat in this fight.', { gifts: { forged: 1 } }),
-  bribe_bag: thing('Bribe Bag', 'setup', 'foe', item('delc'), 'An enemy may skip its first turn. It always works in zone 1, and 5% less often in every zone after that.', { bribe: true }),
+  forge_hammer: thing('Forge Hammer', 'setup', 'ally', icon('forge_hammer'), 'One of yours has 20% more of every stat in this fight.', { gifts: { forged: 1 } }),
+  bribe_bag: thing('Bribe Bag', 'setup', 'foe', icon('bribe_bag'), 'An enemy may skip its first turn. It always works in zone 1, and 5% less often in every zone after that.', { bribe: true }),
   potion_strength: thing('Potion of Strength', 'setup', 'ally', item('potion_rage'), 'One of yours starts with 5 Strength.', { gifts: { strength: 5 } }),
   potion_protection: thing('Potion of Protection', 'setup', 'ally', item('potion_protection'), 'One of yours starts with 5 Block.', { gifts: { block: 5 } }),
   potion_intuition: thing('Potion of Intuition', 'setup', 'ally', item('potion_intuition'), 'Fills the special charge of one of yours.', { charge: 100 }),
   potion_concealment: thing('Potion of Concealment', 'setup', 'ally', item('potion_concealment'), 'Nothing can damage one of yours in the first two rounds.', { gifts: { concealed: 2 } }),
   potion_cleansing: thing('Potion of Cleansing', 'setup', 'ally', item('potion_sensing'), 'Clears all debuffs of one of yours, and nothing new sticks to it in this fight, Stun Counters included.', { wash: true, gifts: { pure: 1 } }),
-  bandaid: thing('Band-Aid', 'setup', 'team', drawn('bandaid'), 'Heals all of yours for 15% of their full health.', { heal: 0.15 }),
-  smoke_bomb: thing('Smoke Bomb', 'setup', null, drawn('smoke'), 'Get away before the fight. The run is over, and you keep everything you found.', { flee: true }),
-  itinerary: thing('Itinerary', 'rest', null, drawn('scroll'), 'Shows whether the next two zones are a Fight, an Explore or a Treasure.', { foresee: 2 }),
+  bandaid: thing('Band-Aid', 'setup', 'team', icon('bandaid'), 'Heals all of yours for 15% of their full health.', { heal: 0.15 }),
+  smoke_bomb: thing('Smoke Bomb', 'setup', null, icon('smoke_bomb'), 'Get away before the fight. The run is over, and you keep everything you found.', { flee: true }),
+  itinerary: thing('Itinerary', 'rest', null, icon('itinerary'), 'Shows whether the next two zones are a Fight, an Explore or a Treasure.', { foresee: 2 }),
   lucky_coin: thing('Lucky Coin', 'cards', null, '/images/adventure/badges/coin.webp', 'Take all three treasure cards.', { coin: true }),
   healthy_herb: thing('Healthy Herb', 'setup', 'ally', '/images/redux/units/healthy_herb.webp', 'Heals one of yours for 15% of its full health and clears all its debuffs.', { heal: LITTLE, wash: true }),
   healing_herbs: thing('Healing Herbs', 'setup', 'ally', '/images/adventure/items/green_flower.webp', 'Heals one of yours for 30% of its full health and clears its Poison and Toxic.', { heal: 0.3, wash: TOXINS }),
@@ -76,7 +80,7 @@ export const POTIONS = ['potion_strength', 'potion_protection', 'potion_intuitio
 /** How much less often a bribe works in every zone past the first. */
 export const BRIBE_FADES = 0.05;
 
-/** `size` is how tall they are next to Shiva: Cherry is an otter, and Averna a giant (the owner; the numbers are ours). `looks` is 'right' for a picture that has to be turned round, so that they face your army. `knack` are the finds that are rolled twice, and the higher counts. `gives` is what you start with, or one of a list. */
+/** `size` is how tall they are next to Shiva: Cherry is an otter, and Averna a giant (the owner; the numbers are ours). `wide` how much wider than her picture somebody is drawn (the owner: "make jinny fae wider but at her current height"). `looks` is 'right' for a picture that has to be turned round, so that they face your army. `knack` are the finds that are rolled twice, and the higher counts. `gives` is what you start with, or one of a list. */
 const support = (name, art, says, more) => ({ name, art: `/images/adventure/folk/${art}.webp`, says, ...more });
 const FLOWERS = ['red_flower', 'blue_flower', 'yellow_flower', 'green_flower', 'black_flower'];
 export const SUPPORTS = {
@@ -84,11 +88,11 @@ export const SUPPORTS = {
   akiza: support('Akiza', 'akiza', 'Flowers are rolled twice, and the higher counts. She gives you a Blackthorn.', { size: 0.95, looks: 'right', gives: ['blackthorn'], knack: FLOWERS }),
   averna: support('Averna', 'averna', 'Sigils and Sigil Dust are rolled twice, and the higher counts. She gives you a Forge Hammer.', { size: 1.18, gives: ['forge_hammer'], knack: ['sigil_dust'], sigils: true }),
   castalan: support('Lady Castalan', 'castalan', 'Delc is rolled twice, and the higher counts. She gives you a Bribe Bag.', { size: 1, looks: 'right', gives: ['bribe_bag'], knack: ['delc'] }),
-  jinny: support('Jinny Fey', 'jinney', 'She gives you a random potion.', { size: 0.86, gives: [POTIONS] }),
+  jinny: support('Jinny Fey', 'jinney', 'She gives you a random potion.', { size: 0.86, wide: 1.22, gives: [POTIONS] }),
   angela: support('Angela', 'angela', 'Rests heal 30% instead of 20%. If your hero falls, you keep everything and can go again next cycle. She gives you a Band-Aid.', { size: 0.88, gives: ['bandaid'], nurse: 0.1, mends: true }),
   phaethon: support('Phaethon', 'cat_prince', 'Zone 6 is the merchant. He gives you a Smoke Bomb.', { size: 0.98, looks: 'right', gives: ['smoke_bomb'], sixth: 'merchant' }),
   joyce: support('Joyce', 'joyce', '1 more EXP for every fight you win. She gives you an Itinerary.', { size: 0.93, gives: ['itinerary'], exp: 1 }),
-  cherry: support('Cherry', 'cherry', 'Zone 6 is the fishing hole, with 2 more fish and 10 more on a random rod every cast. She gives you a Red Herring.', { size: 0.6, looks: 'right', gives: ['red_herring'], sixth: 'fishing_hole', angler: { tries: 2, points: 10 } }),
+  cherry: support('Cherry', 'cherry', `Zone 6 is the fishing hole, with ${MEETS} more fish and 10 more on a random rod every cast. She gives you a Red Herring.`, { size: 0.6, looks: 'right', gives: ['red_herring'], sixth: 'fishing_hole', angler: { tries: MEETS, points: 10 } }),
 };
 export const SUPPORT_IDS = Object.keys(SUPPORTS);
 
@@ -96,7 +100,7 @@ export const SUPPORT_IDS = Object.keys(SUPPORTS);
  * Emblems stand behind an army like flags, and nobody can touch them (the friend, 30 December 2026). What each of these does is in simulate.js, under
  * `emblems`: `dealt` is more damage, `guards` more of both defences, `lifts` more special charge, `crits` and `evades` chances of a basic attack, `eases` what is left of
  * the damage of Poison and Toxic, and `brand` what the basic attacks of your hero add. `only` in that zone, and `dust` is for chests. Two of one kind count twice, but for the one that eases and the banner.
- * `sign` is the picture on it (src/SquadBattler/ui/StatusIcon.jsx).
+ * `flings` is what leaps out of it every round. `sign` is the picture on it (src/SquadBattler/ui/StatusIcon.jsx, and SIGNS in ui/Emblems.jsx for some of its own).
  */
 const emblem = (name, sign, hex, says, does) => ({ name, sign, hex, says, ...does });
 export const EMBLEMS = {
@@ -111,10 +115,12 @@ export const EMBLEMS = {
   thunder: emblem('Emblem of Thunder', 'paralyzed', '#efc52e', 'Your hero\'s basic attacks add 1 Paralyze, unless the target has some already.', { brand: { status: 'paralyzed', unless: 'paralyzed' } }),
   earth: emblem('Emblem of Earth', 'block', '#b08146', 'Your hero gains 1 Block with every basic attack, unless there is one already.', { brand: { status: 'block', own: true, unless: 'block' } }),
   shadow: emblem('Emblem of Shadow', 'shunt', '#5b3a8c', 'Your hero\'s basic attacks add 1 Shunt, but not to somebody who has lost a special to it in that fight.', { brand: { status: 'shunt', once: true } }),
-  spirit: emblem('Emblem of Spirit', 'distracted', '#f0dfa0', 'Your hero\'s basic attacks add 1 Distracted.', { brand: { status: 'distracted' } }),
+  // Its sign was that of Distracted, a question mark, and that looked as if something was missing (the friend, 31 December 2026).
+  spirit: emblem('Emblem of Spirit', 'own:halo', '#c9982e', 'Your hero\'s basic attacks add 1 Distracted.', { brand: { status: 'distracted' } }),
   fallen: emblem('Banner of the Fallen Hero', 'heart', '#c02a2a', 'The first pet of yours that falls gets up again with full health, and without any buffs, debuffs or special charge. Then the banner is gone. It does nothing for a hero.', { banner: true }),
   vex: emblem('Vex\'s Emblem', 'marked', '#3b6ea8', 'All of yours do 10% more damage in zone 12.', { dealt: 0.1, only: 12 }),
   mech: emblem('Emblem of the Mech Mage', 'forged', '#5fb7c9', 'There is a good deal more Sigil Dust in the chests you find.', { dust: true }),
+  fish: emblem('Emblem of the Fish', 'own:fish', '#3aa7a0', 'Every round a fish leaps out of it at a random enemy square, and hurts whoever stands there a little.', { flings: FISH.map(({ id }) => id) }),
   mind: emblem('The Sphinx\'s Mind', 'special', '#7c6cf0', 'All of yours gain 5% more special charge.', { lifts: 0.05 }),
   body: emblem('The Sphinx\'s Body', 'strength', '#d8703a', 'All of yours do 10% more damage.', { dealt: 0.1 }),
   will: emblem('The Sphinx\'s Will', 'shield', '#3f9f8c', 'All of yours have 10% more of both defences.', { guards: 0.1 }),
@@ -147,7 +153,7 @@ export const emblemsOf = (list, zone = 0) => {
   const forAll = all.filter((one) => !one.pets);
   const hero = { guards: 1 + sum('guards', forAll), lifts: sum('lifts', forAll), crits: sum('crits', forAll), evades: sum('evades', forAll) };
   const first = (key) => all.find((one) => one[key])?.[key] ?? null;
-  return { dealt: 1 + sum('dealt'), guards: 1 + sum('guards'), lifts: sum('lifts'), crits: sum('crits'), evades: sum('evades'), starts: sum('starts'), thorns: sum('thorns'), leech: sum('leech'), mends: sum('mends'), blocks: sum('blocks'), eases: first('eases'), worsens: first('worsens'), feasts: first('feasts'), banner: Boolean(first('banner')), brands: [...brands.values()], ...(forAll.length < all.length && { hero }) };
+  return { dealt: 1 + sum('dealt'), guards: 1 + sum('guards'), lifts: sum('lifts'), crits: sum('crits'), evades: sum('evades'), starts: sum('starts'), thorns: sum('thorns'), leech: sum('leech'), mends: sum('mends'), blocks: sum('blocks'), eases: first('eases'), worsens: first('worsens'), feasts: first('feasts'), banner: Boolean(first('banner')), flings: all.filter((one) => one.flings).map((one) => one.flings), brands: [...brands.values()], ...(forAll.length < all.length && { hero }) };
 };
 
 /** What a beaten champion leaves. The Swamp that is online does not know them, so they are put with the other items here. */

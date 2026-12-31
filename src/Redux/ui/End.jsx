@@ -4,7 +4,7 @@ import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES } from '../data/heroes.js';
 import { SUPPORTS } from '../data/things.js';
-import { withMate } from '../rules/army.js';
+import { boundTo } from '../rules/army.js';
 import { picture } from './looks.js';
 import { nameOf } from './words.js';
 
@@ -16,13 +16,14 @@ export default function End({ run, book, onOver }) {
   const { name, art } = HEROES[run.hero];
   const isLost = run.end === 'lost';
   const isGone = isLost && !run.saved;
-  const ace = run.army.find((one) => one.ace)?.id;
+  /** The two pets who go wherever this hero goes, and stay at home with them as well. */
+  const pets = book.armies?.[run.hero] ? boundTo(book.armies[run.hero]) : [];
   const haul = Object.entries(run.haul);
   const risen = run.hero === 'shiva' && run.army.find((one) => one.captain)?.falls >= 2;
   const grown = run.news?.grown ?? [];
   const text = run.isClear ? `${name} has come all the way through the swamp, and brings everything home.` : !isLost ? `${name} comes home with everything.`
     : run.saved ? `${SUPPORTS[run.support].name} sees to the wounds. ${name} keeps everything, and can go again in the next cycle.`
-      : `Everything on the way is lost, and ${name} sits out the next cycle${ace ? `, together with ${withMate(ace).map(nameOf).join(' and ')}` : ''}.`;
+      : `Everything on the way is lost, and ${name} sits out the next cycle${pets.length ? `, together with ${pets.map(nameOf).join(' and ')}` : ''}.`;
   return (
     <div className={`rx-end ${isLost ? 'is-lost' : ''}`}>
       <img src={picture(risen ? '/images/heroes/shiva_risen.webp' : art)} alt="" className="rx-end__hero" />
