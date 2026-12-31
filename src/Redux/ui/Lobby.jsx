@@ -31,7 +31,8 @@ export function Row({ hero, end, haul, exp, zone, wins, isLost, isClear, prize, 
 }
 
 const TABS = { heroes: 'Heroes', loot: 'Everything home', levels: 'EXP and levels', past: 'Past cycles', records: 'Records', pond: 'Go fishing', fish: 'Fishing log', pets: 'Taming', upgrades: 'Upgrades', tiers: 'Tiers and units', runes: 'Runes' };
-export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onFish, onToggle, onStock, onExp, onBattle, onBack }) {
+/** `sign` says which save this is. Without `onStartOver` it cannot be erased. */
+export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onFish, onToggle, onStock, onExp, onBattle, onBack, sign = null }) {
   const { isNarrow, isLow } = useScreen();
   const isSmall = isNarrow || isLow;
   const [tab, setTab] = useState('heroes');
@@ -41,6 +42,7 @@ export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onSta
     <div className={`rx-page rx-lobby ${tab === 'tiers' ? 'is-reading' : ''} ${tab === 'heroes' ? 'is-home' : ''}`}>
       <header>
         <div className="rx-name"><img src={thing('crest')} alt="" draggable="false" /><Carved as="h1" size={isSmall ? 34 : 62}>{GAME}</Carved></div>
+        {sign}
         <p>Beta. Cycle {book.cycle}. {tab !== 'heroes' ? '' : goers.length ? 'Press a hero to leave them at home or take them along. The first one sets out first.' : 'Nobody goes yet. Press a hero to take them along.'}</p>
         <nav aria-label="What to look at">{Object.entries(TABS).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</nav>
       </header>
@@ -61,7 +63,8 @@ export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onSta
       </main>
       <footer>
         {onBack && <Plaque size={isSmall ? 17 : 20} onClick={onBack}>Menu</Plaque>}
-        {isSure ? <><Plaque size={isSmall ? 17 : 20} color="red" onClick={() => { setSure(false); onStartOver(); }}>Erase everything</Plaque><Plaque size={isSmall ? 17 : 20} onClick={() => setSure(false)}>Keep it</Plaque></> : <Plaque size={isSmall ? 17 : 20} onClick={() => setSure(true)}>Start over</Plaque>}
+        {/* The canon save cannot be erased from here. */}
+        {!onStartOver ? null : isSure ? <><Plaque size={isSmall ? 17 : 20} color="red" onClick={() => { setSure(false); onStartOver(); }}>Erase everything</Plaque><Plaque size={isSmall ? 17 : 20} onClick={() => setSure(false)}>Keep it</Plaque></> : <Plaque size={isSmall ? 17 : 20} onClick={() => setSure(true)}>Start over</Plaque>}
         <Plaque color="red" size={isSmall ? 20 : 26} className="rx-tobattle" onClick={onBattle}>Free battle</Plaque>
         <Plaque color="green" size={isSmall ? 24 : 34} className="is-main" autoFocus disabled={!goers.length} onClick={onBegin}>Begin the cycle</Plaque>
       </footer>

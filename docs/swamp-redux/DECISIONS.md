@@ -5,6 +5,13 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## The canon save (31 December 2026, after that)
+- **One save that the owner and their friend share, and that is canon** (the owner). It begins as the owner's own game, with the first cycle in it. Any other device is warned before it opens it. What is ours in it: `NOTES.md`.
+- **Never lose a cycle.** A device's own game is under its old keys, and nothing about the canon save writes to them. The database refuses whoever is behind, and keeps older copies (`supabase/README.md`, with how to bring one back).
+- **It went online on 31 December 2026** ("Put it live"). The database was made ready first. The canon save is empty until the owner presses "Make it canon" on the computer with the first cycle.
+- The rules are `src/Redux/save/canon.js`, what a browser keeps is `save/device.js`, and the pages are `ui/Canon.jsx` with `ui/useCanon.js`. Tests: `canon.test.mjs`.
+- **Whoever changes what is in a book or a run**: a page that is still open from before must not write over it. Raise `made` in `rules/book.js` when an old page could not read the new book.
+
 ## The night of 31 December 2026
 Word for word, with what is ours in them, in `NOTES.md`. They go before anything older in these files.
 - **The game and its heroes are called Dark Stalkers**, not Little Guys, and their emblem is the white and gold tree (`roll20-art.local/guild-hall/logo`).
@@ -152,7 +159,7 @@ Built: everything the third guide describes but for what is in `GAPS.md`. That i
 **How far a run comes**: heroes at their own level who always go on, played by the helper of the tests, get past zone 9 about 39 times in 100 and all the way to the end 6 times (330 runs, five heroes sent), or 55 and 10 times with two heroes sent. Whoever plays well will do better. Whether that is as hard as it should be is for the owner to say.
 
 ## Working on it
-- Rules in `src/Redux/rules`, what there is to find and fight in `src/Redux/data`, pages in `src/Redux/ui`. Dev page: `/little-guys/#redux`. Everything is kept in the browser, under `swamp_redux_book_v1` and `swamp_redux_run_v1`.
+- Rules in `src/Redux/rules`, what there is to find and fight in `src/Redux/data`, pages in `src/Redux/ui`. Dev page: `/little-guys/#redux`. Everything is kept in the browser, under `swamp_redux_book_v1` and `swamp_redux_run_v1`. The canon game is beside them, under `swamp_redux_canon_...`, and in Supabase. The dev page has no canon save, unless `.env.local` has the code of the test save.
 - It fights with the Squad Battler's engine and shows it on the Squad Battler's fight screen, and fishes with the Swamp's pages. A change to any of those reaches the beta too, once it is built again.
 - **A free battle** is `src/Redux/rules/battle.js` and `ui/FreeBattle.jsx`, on the Squad Battler's `TeamBuilder.jsx` and `builder.js`: a change there reaches both. Tests: `battle.test.mjs`.
 - **The tier list and the unit guide** of the home screen are `src/Redux/ui/Tiers.jsx`. The marks in `data/tiers.js` are measured by `tools/tiers.mjs --save`, about ten minutes. They are from before the third guide, and the owner does not want them measured now, so `tiers.test.mjs` no longer asks for that. Then look at the words in `data/placements.js` again. After a change to where somebody belongs or what they do, `--seats [name]` comes first.
@@ -167,6 +174,6 @@ Built: everything the third guide describes but for what is in `GAPS.md`. That i
   Its tier list test fails, and so do the season in `league.test.mjs` and one in `mvp.test.mjs`. The first two wait for the owner (`docs/squad-battler-prototype/NEXT.md`).
 
 ## Putting it online (only when the owner asks)
-Live page: https://sbowen209.github.io/little-guys/redux/, the `redux/` folder of the `gh-pages` branch. It is a page of its own: no menu, no other game, no shared save. The Squad Battler that is online does not have Shiva and Garou, and is not changed by this.
+Live page: https://sbowen209.github.io/little-guys/redux/, the `redux/` folder of the `gh-pages` branch. It is a page of its own: no menu, no other game, and of the shared saves only the canon save of this game. The Squad Battler that is online does not have Shiva and Garou, and is not changed by this.
 1. `npx vite build --config vite.redux.config.js` makes `dist/redux`. Try it with the server `redux-built` in `.claude/launch.json`.
 2. The rest is as for the Swamp: `docs/swamp/PLAN.md`, "Live since 29 December 2026", with the folder `redux` instead of `swamp`. Never `npm run deploy`.

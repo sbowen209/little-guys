@@ -2,6 +2,26 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 31 December 2026, after that: the canon save
+
+> We want to update our dark stalkers app. i have the first cycle in the books on my computer, but I want to save this to our supabase and this will be linked so its the canon cycles and my friend can access them with a warning (on a different advice that its canon) basically I awnt a shared save file we can use. be careful not to look the cycle currently on my device
+
+Read as "a different device" and "not to lose the cycle".
+
+**What came of it**
+- **There are two games on every device**: its own, as always, and the canon save, which everybody shares and which is kept in Supabase. The sign on the home screen says which one is open, and leads to the other. In the canon game "Canon" stands at the bottom of every page.
+- **"Make this game the canon save"** is on the home screen of a device that has runs in its book, as long as there is no canon save. It works once. The game is copied, and the one on the device stays as it is.
+- **Any other device gets a warning first**: that everything in it is real, where it is, and when it was last played.
+- **A run in the middle is in it too**, so a run can begin on one device and go on on another.
+
+**Mine, and not confirmed**
+- **The device that made it gets no warning.** Every other one gets it each time the page is opened anew, and not after a refresh.
+- **Take turns.** When another device has played, a page that has the canon game open stops, says so, and only goes on when somebody presses "Go on here". Without that a run would play itself on two devices, because some things in it begin by themselves.
+- **When two devices played at the same time** nothing is made into one, because a cycle cannot be played twice. Whoever comes second is asked which game stays. The other one is kept.
+- **Without a connection** the canon game goes on, and is sent later.
+- **"Start over" is not there in the canon game.** Changing things at home and EXP by hand is, and it counts for everybody.
+- **The teams of a free battle and practice fishing stay on each device**, as nothing there counts.
+
 ## 31 December 2026, the last of the night: levels, and Marinska
 
 > so we want to reset the heros levels. every hero starts at level 5 with the first cycle giving them their first xp. increase marinskas atk but don't do a big balance pass then put it live

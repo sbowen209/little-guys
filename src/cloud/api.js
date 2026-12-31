@@ -34,3 +34,9 @@ export const api = {
   load: (code) => call('load_squad_save', { save_code: code }),
   write: (code, revision, save) => call('write_squad_save', { save_code: code, last_revision: revision, new_save: save }),
 };
+
+/** The canon save of Dark Stalkers, in a table of its own that takes more and keeps copies. A save is text here. `known` is the revision this device has already. */
+export const canonApi = {
+  load: (code, known) => call('load_canon_save', { save_code: code, known_revision: known }),
+  write: (code, revision, save, keepCopy) => call('write_canon_save', { save_code: code, last_revision: revision, new_save: save, keep_copy: keepCopy }),
+};

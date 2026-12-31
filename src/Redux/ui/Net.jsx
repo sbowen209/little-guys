@@ -1,6 +1,8 @@
-/** Under the whole game: if a page breaks, this shows instead of nothing. A run that would break it again can be let go. Everything brought home stays, and so does the Swamp that is online. */
+/**
+ * Under the whole game: if a page breaks, this shows instead of nothing. A run that would break it again can be let go (`onLetGo`). Everything brought home stays, and so does the
+ * Swamp that is online.
+ */
 import { Component } from 'react';
-import { letRunGo } from './useRedux.js';
 
 export default class Net extends Component {
   state = { broken: null, turn: 0 };
@@ -19,7 +21,7 @@ export default class Net extends Component {
           <p>Something broke here. This is a beta, so please pass on what you did last, and this line:</p>
           <p><code>{String(broken.message ?? broken)}</code></p>
           <nav>
-            <button type="button" className="kt-plaque is-brown" onClick={() => { letRunGo(); this.again(); }}>Let this run go</button>
+            <button type="button" className="kt-plaque is-brown" onClick={() => { this.props.onLetGo(); this.again(); }}>{this.props.isShared ? 'Let this run go, for everybody' : 'Let this run go'}</button>
             <button type="button" className="kt-plaque is-red" onClick={this.again}>Try again</button>
           </nav>
         </div>

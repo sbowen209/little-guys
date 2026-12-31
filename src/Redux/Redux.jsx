@@ -4,8 +4,10 @@
  */
 import { useState } from 'react';
 import Net from './ui/Net.jsx';
+import { useCanon } from './ui/useCanon.js';
 import { useRedux } from './ui/useRedux.js';
 import { Armies, Biomes } from './ui/Armies.jsx';
+import CanonPage, { Mark, Sign } from './ui/Canon.jsx';
 import FreeBattle from './ui/FreeBattle.jsx';
 import Lobby, { CycleOver } from './ui/Lobby.jsx';
 import Pond from './ui/Pond.jsx';
@@ -21,9 +23,10 @@ import './ui/redux.css';
 import './ui/depths.css';
 import './ui/tally.css';
 import './ui/stock.css';
+import './ui/canon.css';
 
-function Game({ onBack }) {
-  const { book, run, go, ...more } = useRedux();
+function Game({ canon, onBack }) {
+  const { book, run, go, ...more } = useRedux({ slot: canon.slot, load: canon.load, onKeep: canon.changed });
   /** A free battle lies over everything else, and a run waits for it. Not in the book: if it ever breaks, the way out is always to the rest. */
   const [isBattling, setBattling] = useState(false);
   const battle = () => setBattling(true);
@@ -34,9 +37,18 @@ function Game({ onBack }) {
   if (book.stage === 'armies') return <Armies book={book} onChange={more.setArmies} onKeep={more.keepHome} onLetOut={more.letOut} onDeal={more.deal} onConfirm={more.confirm} onBack={() => more.back('lobby')} />;
   if (book.stage === 'biomes') return <Biomes book={book} onAssign={more.assign} onStart={more.send} onBack={() => more.back('armies')} />;
   if (book.stage === 'over' || book.stage === 'run') return <CycleOver book={book} onNext={more.turnOver} />;
-  return <Lobby book={book} onBegin={more.begin} onChoose={more.choose} onMove={more.moveTo} onPardon={more.pardon} onStartOver={more.startOver} onFish={more.goFishing} onToggle={more.toggle} onStock={{ set: more.setStock, add: more.addStock }} onExp={{ set: more.setExp, add: more.addExp }} onBattle={battle} onBack={onBack} />;
+  return <Lobby book={book} onBegin={more.begin} onChoose={more.choose} onMove={more.moveTo} onPardon={more.pardon} onStartOver={canon.slot === 'canon' ? null : more.startOver} sign={<Sign canon={canon} />} onFish={more.goFishing} onToggle={more.toggle} onStock={{ set: more.setStock, add: more.addStock }} onExp={{ set: more.setExp, add: more.addExp }} onBattle={battle} onBack={onBack} />;
 }
 
 export default function Redux({ onBack }) {
-  return <div className="ad-root sq-root rx-root"><Net><Game onBack={onBack} /></Net></div>;
+  const canon = useCanon();
+  const { slot, turn, page } = canon;
+  return (
+    <div className="ad-root sq-root rx-root">
+      <Net isShared={slot === 'canon'} onLetGo={canon.letRunGo}>
+        {page ? <CanonPage canon={canon} /> : <Game key={`${slot}${turn}`} canon={canon} onBack={onBack} />}
+        {!page && slot === 'canon' && <Mark cloud={canon.cloud} />}
+      </Net>
+    </div>
+  );
 }

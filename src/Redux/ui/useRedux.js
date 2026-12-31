@@ -1,35 +1,36 @@
 /**
  * @file ui/useRedux.js
  * @description The book and the run on screen. The rules decide at once, and that is stored at once, so a refresh cannot undo a bad roll. What a choice
- * brought to look at, such as a fight, is handed back to whoever asked. Everything is kept in this browser, apart from the Swamp that is online.
+ * brought to look at, such as a fight, is handed back to whoever asked. Everything is kept in this browser (save/device.js), apart from the Swamp that is online.
+ * The canon game goes to the cloud as well: `onKeep` hears about everything that changes (useCanon.js).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { unitDef } from '../../SquadBattler/rules/simulate.js';
-import { addExp, addStock, assign, beginCycle, choose, confirmArmies, dealAgain, during, keepHome, letOut, mend, moveTo, newBook, nextCycle, pardon, record, sendOff, setArmies, setExp, setStock, toggleUpgrade } from '../rules/book.js';
-import { act, mendRun } from '../rules/run.js';
+import { addExp, addStock, assign, beginCycle, choose, confirmArmies, dealAgain, during, keepHome, letOut, moveTo, newBook, nextCycle, pardon, record, sendOff, setArmies, setExp, setStock, toggleUpgrade } from '../rules/book.js';
+import { act } from '../rules/run.js';
 import { fishOn, leavePond, openPond } from '../rules/pond.js';
+import { loadGame, storeGame } from '../save/device.js';
 
-const [BOOK, RUN] = ['swamp_redux_book_v1', 'swamp_redux_run_v1'];
 export const roll = (n) => 1 + Math.floor(Math.random() * n);
-const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-const write = (key, value) => { try { if (value) localStorage.setItem(key, JSON.stringify(value)); else localStorage.removeItem(key); } catch { /* Storage can be off; the game still works. */ } };
-/** A run from an older version of this beta may have units that are gone. Then it is let go. */
-const isSound = (run) => Boolean(run?.army && run.support && [...run.army, ...(run.here?.foes ?? [])].every(({ id }) => unitDef(id)));
 
-export const letRunGo = () => write(RUN, null);
-
-export function useRedux() {
-  const [book, setBook] = useState(() => mend(read(BOOK)));
-  const [run, setRun] = useState(() => { const old = read(RUN); return isSound(old) ? mendRun(old) : null; });
+/** `slot` is which of the two games on this device it is, 'own' or 'canon', and `load` gets it. */
+export function useRedux({ slot = 'own', load = () => loadGame(slot), onKeep = null } = {}) {
+  const [first] = useState(load);
+  const [book, setBook] = useState(first.book);
+  const [run, setRun] = useState(first.run);
   // Two answers can come before the page is drawn again, so what counts is here.
   const now = useRef({ book, run });
+  /** A page that has made way for a newer game has nothing more to say. */
+  const isHere = useRef(true);
+  useEffect(() => { isHere.current = true; return () => { isHere.current = false; }; }, []);
   const keep = useCallback((next, nextRun = now.current.run) => {
+    if (!isHere.current) return;
     now.current = { book: next, run: nextRun };
-    write(BOOK, next);
-    write(RUN, nextRun);
+    // First that there is something to send, and then what: if the page is closed in between, nothing is forgotten.
+    onKeep?.(now.current);
+    storeGame(slot, now.current);
     setBook(next);
     setRun(nextRun);
-  }, []);
+  }, [slot, onKeep]);
   // While building: puts the page in any state, to look at it.
   useEffect(() => { if (import.meta.env?.DEV) Object.assign(window, { redux: { keep, now } }); }, [keep]);
 
