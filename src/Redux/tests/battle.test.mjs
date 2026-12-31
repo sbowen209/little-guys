@@ -11,6 +11,7 @@ import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { FIGHTERS } from '../data/creatures.js';
 import { TAMES } from '../data/finds.js';
 import { HEROES, READY } from '../data/heroes.js';
+import { BOSSES } from '../data/teams.js';
 import { ENCOUNTERS, FIGHT_IDS, canLead, change, clear, drawFoes, drawOwn, fight, isReady, kindOf } from '../rules/battle.js';
 import { mend, newBook } from '../rules/book.js';
 import { rollFrom } from '../tools/bot.mjs';
@@ -78,8 +79,8 @@ test('random enemies are teams as you meet them, with an Ace a level higher', ()
   for (const { id } of ENCOUNTERS) for (let seed = 1; seed <= 60; seed += 1) {
     const [, team] = drawFoes(newBook(), id, dice(seed)).battle.sides;
     const [level, grade] = id.split('-');
-    if (grade) {
-      assert.equal(sizeOf(team.cells), { easy: 2, medium: 3, hard: 4 }[grade]);
+    if (Number(level)) {
+      assert.equal(sizeOf(team.cells), Object.values(team.cells).some((one) => BOSSES.includes(one)) ? 3 : { easy: 2, medium: 3, hard: 4 }[grade] + Number(grade === 'easy' && Object.values(team.cells).includes('beast_tamer')));
       assert.equal(team.level, Number(level));
       assert.equal(levelIn(team, team.ace), team.level + 1);
       assert.equal(Object.values(team.cells).filter((one) => one === team.ace).length, 1);

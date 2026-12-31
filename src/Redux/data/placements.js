@@ -49,21 +49,21 @@ const WILD = {
 
   /* ── The swamp ──────────────────────────────────────────────────── */
   entropy_elemental: {
-    why: 'It is made to be fought by a whole team, and not to be one of five. Its special goes off before anybody has moved: ten beams at once.',
-    good: 'More health than any pet, and it calls up Lesser Entropy Elementals that heal it and hurry it along.',
+    why: 'Its special goes off before anybody has moved: ten beams at once. This is what it would be as one of five. Where you meet it, it has more health and hits far harder.',
+    good: 'As much health as the toughest pets, and it calls up Lesser Entropy Elementals that heal it and hurry it along.',
     bad: 'Its beams land on random squares, empty ones too. A turn in which it calls for help is one without an attack.',
     tip: 'Be spread out and in full health before the first round. Knock out the small ones only when you can do it in passing, because each that falls speeds up its next special.',
   },
   mimic: {
-    why: 'It has the health and the Attack of two pets, goes first, and nothing sticks to it. It is made to fight a whole team alone.',
+    why: 'It goes first, bites hard, and nothing sticks to it. This is what it would be as one of five. Where you meet it, it is alone against all of you, with far more health and Attack.',
     good: 'Its first bite does double damage. When it strikes out of its pile of chests it does triple.',
     bad: 'It has one attack and no friends when you meet it. Found among its chests, it loses all of them.',
     tip: 'Do not bother with stuns and debuffs. When it hides, hit as many squares at once as you can: whoever touches the right chest ends the trick.',
   },
   bog_bully: {
-    why: 'Few are harder to wear down, and few heal as much. No pet waits longer for its special though, and its clusters can burst before it throws them.',
+    why: 'Few are harder to wear down, because it heals itself every round. Hardly any pet waits longer for its special though, and its clusters can burst before it throws them.',
     good: 'It heals itself every round. Every time it is hurt, a Toxic Cluster may grow beside it, which bursts over whoever hits it up close.',
-    bad: 'Its own hits are weak. With all squares around it taken, nothing can grow there.',
+    bad: 'It heals its friends only a little. With all squares around it taken, nothing can grow there.',
     tip: 'Hit it hard and seldom, rather than often and softly. Ranged attacks burst its clusters without a price.',
   },
   swamp_dragon: {
@@ -79,7 +79,7 @@ const WILD = {
     tip: 'Leave it for last, or shoot it. Do not send anybody through the puddle.',
   },
   mire_man: {
-    why: 'It heals itself and poisons, but it hits softer than any pet and waits very long for its special. That is too little for one place out of five.',
+    why: 'It hits hard, heals itself, and its stench keeps handing out Stun Counters. It waits longer for its special than any pet, and its defences are nothing special.',
     good: 'Its special picks anybody, wherever they stand, and no Tank can cover them. In the swamp its Poison does more than among the pets.',
     bad: 'While it is under with somebody it does not help its team either. Its stench goes round a random square, and may reach nobody.',
     tip: 'It gets better the longer a fight takes. Finish it while its special is still charging, or wash the Poison off before it feeds on that.',
@@ -103,7 +103,7 @@ const WILD = {
     tip: 'Fell it with somebody who is full of Quills, or stands next to those who are: all of them lose them.',
   },
   bog_bug: {
-    why: 'It has the Attack of a much better pet, but a third of its turns go into sipping, and it does not live long.',
+    why: 'A third of its turns go into sipping, its plain shots are nothing much, and it does not live long.',
     good: 'After a sip or two its next shot is a very big one, with a lot of Poison, and in the swamp Poison does more than among the pets.',
     bad: 'It is frail. It hides behind its melee friends by itself, but without any it is out in the open.',
     tip: 'Reach over its cover with a ranged or hybrid attack. When it has sipped, get rid of it before its next turn.',
@@ -115,7 +115,7 @@ const WILD = {
     tip: 'With the big one around, every one that falls heals and charges it. Take them out with hits that are meant for others.',
   },
   phage_apocalypse: {
-    why: 'By itself it is feeble, like all Viralphages. That whoever knocks it out loses a quarter of their health does not make up for it.',
+    why: 'By itself it is feeble, like all Viralphages, and it has the least health of them. That whoever knocks it out loses a quarter of their health does not make up for it.',
     good: 'Until it has somebody to live in, its attacks reach your whole team and weaken it.',
     bad: 'It has less health than half a pet, and its special is a way into somebody else: then it is no fifth fighter any more.',
     tip: 'Let somebody with little health to lose knock it out: it takes a quarter of their full health, so never your hero.',
@@ -123,19 +123,19 @@ const WILD = {
   phage_pandemic: {
     why: 'By itself it is feeble. As one of five it is a place in the team that hardly fights.',
     good: 'In a host it is something else: that one is healed, has a quarter more health, and its blows spread to whoever stands next to the target.',
-    bad: 'It has less health than half a pet, and nothing it does alone makes up for that.',
+    bad: 'It has far less health than a pet, and nothing it does alone makes up for that.',
     tip: 'Knock it out before it finds somebody. If it has, stand apart.',
   },
   phage_scourge: {
     why: 'By itself it is feeble. As one of five it is a place in the team that hardly fights.',
     good: 'In a host it is something else: that one is healed, has a quarter more health, and goes for your weakest, whoever is in the way.',
-    bad: 'It has less health than half a pet, and nothing it does alone makes up for that.',
+    bad: 'It has far less health than a pet, and nothing it does alone makes up for that.',
     tip: 'Knock it out before it finds somebody. If it has, no Tank covers your weakest any more: heal or shield that one.',
   },
   phage_germ: {
     why: 'By itself it is feeble. A little Toxic for everybody is not enough for one place out of five.',
     good: 'In a host it is something else: that one is healed, has a quarter more health, and adds Toxic with every basic attack.',
-    bad: 'It has less health than half a pet, and it falls sooner than the other strains.',
+    bad: 'It has far less health than a pet, and it falls sooner than the other strains.',
     tip: 'Knock it out before it finds somebody. Whoever washes off debuffs takes care of the rest.',
   },
   bramble: {
@@ -173,6 +173,6 @@ export const PLACEMENTS = {
   tame_dragon: tame('swamp_dragon', 'A Swamp Dragon that never loses a turn to a stun, and one of the best you can tame.', 'Put it next to a second Stunner: it sprays everybody who is stunned, whoever did it.'),
   tame_flower: tame('corpse_flower', 'A Corpse Flower that cannot be stunned. It lasts long, and that makes it a good fifth one.', 'Let it stand behind somebody. When a friend falls it takes that place and roots there, so it is at its best when things go wrong.'),
   tame_mander: tame('viralmander', 'A Viralmander that cannot be stunned: a Tank that is always there, with little damage of its own.', 'In the front, next to your hero. Whoever knocks enemies around sends them through its puddle.'),
-  sap_sipper: tame('bog_bug', 'A Bog Bug in other colours that cannot be stunned. It hits hard, sits out a third of its turns, and falls quickly.', 'Give it a melee friend to hide behind, and leave a square behind that one free.'),
-  tame_mire: tame('mire_man', 'A Mire Man that cannot be stunned. It still hits softer than any pet and waits long for its special.', 'Take it for long fights, next to somebody else who poisons.'),
+  sap_sipper: tame('bog_bug', 'A Bog Bug in other colours that cannot be stunned. It sits out a third of its turns, hits hard after that, and falls quickly.', 'Give it a melee friend to hide behind, and leave a square behind that one free.'),
+  tame_mire: tame('mire_man', 'A Mire Man that cannot be stunned. It hits hard and heals itself, and waits long for its special.', 'Take it for long fights, next to somebody else who poisons.'),
 };

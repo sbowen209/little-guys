@@ -10,7 +10,7 @@ import { statsAt } from '../../SquadBattler/rules/levels.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { READY } from '../data/heroes.js';
 import { BUDDIES, TREASURES } from '../data/finds.js';
-import { GROUNDS, gradeOf } from '../data/teams.js';
+import { GROUNDS, GRADE_DIE, RANKS, gradeFor } from '../data/teams.js';
 import { SUPPORTS, SUPPORT_IDS, THINGS } from '../data/things.js';
 import { armyOf, benchOf, comeOut, dealArmies, draw, fullOf, healthOf, hurt, join, limitOf, muster, place, sendHome, slotOf, statusOf, wash, whyNot, withMate } from '../rules/army.js';
 import { beginCycle, choose, confirmArmies, dealAgain, goersOf, mend, moveTo, nextCycle, newBook, orderOf, pardon, record, sendOff } from '../rules/book.js';
@@ -170,8 +170,12 @@ test('whoever fell sits out with the Ace they had, and with both when that is Lo
   assert.deepEqual(nextCycle(mend({ ...old, stage: 'over', went: { shiva: 'lost' } })).kept, {});
 });
 
-test('of six fights three are easy, two medium and one is hard', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(gradeOf), ['easy', 'easy', 'easy', 'medium', 'medium', 'hard']);
+test('of six fights three are easy, two medium and one is hard, and every easy one makes the next less likely', () => {
+  /** Every way the two dice can fall, once each. */
+  const share = (what) => { const all = Array.from({ length: GRADE_DIE * 3 }, (_, i) => gradeFor({ level: 1, ...what }, script(1 + Math.floor(i / 3), 1 + (i % 3)))); return ['easy', 'medium', 'hard'].map((grade) => Math.round((6 * all.filter((one) => one === grade).length) / all.length * 100) / 100); };
+  assert.deepEqual(share({}), [3, 2, 1]);
+  assert.deepEqual([1, 2, 3, 4].map((easies) => share({ easies })[0]), [2, 1, 0, 0], 'a sixth less each time, until there are none');
+  for (const never of [{ wasEasy: true }, { level: 4 }, { trouble: true }]) assert.deepEqual(share(never), [0, 4, 2], JSON.stringify(never));
 });
 
 test('what is there when you arrive: everyone at the level of the zone, an Ace a level higher, and up to as many Brambles or puddles as the level', () => {
@@ -183,7 +187,8 @@ test('what is there when you arrive: everyone at the level of the zone, an Ace a
     const level = Math.ceil(zone / 3);
     seen.add(here.id ?? here.ground);
     assert.equal(here.foes.filter(({ ace }) => ace).length, 1);
-    for (const foe of here.foes) assert.equal(foe.level, level + Number(Boolean(foe.ace)));
+    // From level 3 on the weakest ones are a level higher.
+    for (const foe of here.foes) assert.ok(foe.level === level + Number(Boolean(foe.ace)) || (level > 2 && !foe.ace && RANKS[0].includes(foe.id) && foe.level === level + 1), `${foe.id} ${foe.level} on ${level}`);
     if (here.kind === 'combat') { const n = here.foes.filter(({ id }) => id === 'bramble').length + here.puddles.length; assert.ok(n >= 1 && n <= level); (many[level] ??= new Set()).add(n); assert.equal(Boolean(GROUNDS[here.ground].puddle), here.puddles.length > 0); }
     // The Ace has what an Ace of the Squad Battler has, and whoever hosts a Viralphage a quarter more.
     const ace = here.foes.find((foe) => foe.ace);
@@ -191,7 +196,7 @@ test('what is there when you arrive: everyone at the level of the zone, an Ace a
     const { hp } = statsAt(unitDef(ace.id), ace.level, true);
     assert.equal(show.fight.beats[0].units.find(({ side, cell, away }) => side === 1 && cell === ace.cell && !away).maxHp, hp + (ace.phage ? Math.round(hp * T.PHAGE_HEALTH) : 0));
   }
-  assert.deepEqual([...seen].sort(), ['bramble', 'poison', 'sap_sipper', 'tame_dragon', 'tame_flower', 'tame_mander', 'tame_mire', 'toxic']);
+  assert.deepEqual([...seen].sort(), ['bramble', 'poison', 'toxic']);
   assert.deepEqual(Object.values(many).map(({ size }) => size), [1, 2, 3]);
 });
 
@@ -271,7 +276,7 @@ test('Sprinkles hatches like anyone who moves: a puddle in that cell goes off', 
 });
 
 test('no treasure does harm', () => {
-  assert.deepEqual(Object.values(TREASURES).map(({ length }) => length), [16, 16, 16, 16]);
+  assert.deepEqual(Object.values(TREASURES).map(({ length }) => length), [11, 13, 14, 17]);
   for (const does of Object.values(TREASURES).flat()) for (const effect of does) assert.ok(effect.loot || effect.oneOf);
 });
 
@@ -532,15 +537,6 @@ test('a Rest: one debuff off, 20% back, 30% with Angela, and each only once', ()
   }
 });
 
-test('after zone 9 the beta is over, and everything comes home', () => {
-  let run = runWith('belle', { zone: 9, next: 10, rested: [4, 7], phase: 'zone', haul: { motes: 5 }, here: { kind: 'explore', id: 'lucky_coin', stage: 'done' } });
-  run = act(run, 'go', {}, () => 1).run;
-  assert.deepEqual(choices(run), ['home']);
-  run = act(run, 'home', {}, () => 1).run;
-  assert.ok(run.isBeta && run.end === 'home');
-  assert.deepEqual(record({ ...newBook(), stage: 'run' }, run).book.haul, { motes: 5 });
-});
-
 test('every thing does what it says', () => {
   const setup = (thing, more = {}) => runWith('belle', { zone: 3, phase: 'zone', items: { [thing]: 1 }, here: { kind: 'combat', stage: 'setup', gifts: {}, against: {}, puddles: [], ground: 'poison', foes: [{ id: 'bog_bug', cell: 5, level: 1 }] }, ...more });
   const hurtOne = (run) => ({ ...run, army: run.army.map((member) => (member.id === 'fuzzy' ? { ...member, hp: 50, status: { poison: { amount: 2, power: 1 }, quills: { amount: 2, power: 1 } } } : member)) });
@@ -600,13 +596,13 @@ test('a Wandering Buddy joins, a sixth if need be, and fights along', () => {
   assert.ok(act(run, 'fight', { seed: 2 }, () => 1).show.fight.beats[0].units.some(({ id, side }) => id === BUDDIES[1] && side === 0));
 });
 
-test('taming: 1d10 of 50, twice for Belle, and it stays when the run is lost', () => {
-  const loner = (support) => runWith(support, { zone: 2, phase: 'zone', taming: { sap_sipper: 45 }, here: { kind: 'explore', id: 'sap_sipper', stage: 'setup', gifts: {}, against: {}, puddles: [], ground: 'poison', foes: [{ id: 'sap_sipper', cell: 8, level: 1 }] } });
+test('taming: 1d10 points, twice for Belle, and they stay when the run is lost', () => {
+  const loner = (support) => runWith(support, { zone: 2, phase: 'zone', taming: { sap_sipper: 20 }, here: { kind: 'explore', id: 'taming', who: 'sap_sipper', stage: 'setup', gifts: {}, against: {}, puddles: [], ground: 'poison', foes: [{ id: 'sap_sipper', cell: 8, level: 1 }] } });
   const { run } = act(loner('belle'), 'fight', { seed: 4 }, script(3, 9));
   assert.deepEqual(run.here.result.tamed.rolls, [3, 9]);
-  assert.equal(run.taming.sap_sipper, 50);
+  assert.equal(run.taming.sap_sipper, 25, 'and no more than it needs');
   assert.deepEqual(act(loner('akiza'), 'fight', { seed: 4 }, script(3)).run.here.result.tamed.rolls, [3]);
-  assert.equal(record({ ...newBook(), stage: 'run' }, { ...run, end: 'lost' }).book.taming.sap_sipper, 50);
+  assert.equal(record({ ...newBook(), stage: 'run' }, { ...run, end: 'lost' }).book.taming.sap_sipper, 25);
 });
 
 test('nobody supports twice in a cycle, and whoever fell sits the next one out', () => {

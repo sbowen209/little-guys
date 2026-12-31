@@ -9,13 +9,14 @@ import { unitDef } from '../rules/simulate.js';
 import { STATUSES, kindOf, sayOf } from '../data/statuses.js';
 import { TUNING } from '../rules/tuning.js';
 import { ACE_TEXT, STATUS_ORDER, briefName, typeMeta } from './describe.js';
-import { ARMS, HEIGHT, countsOf, heightOf, REACH, shownAs } from './poses.js';
+import { ARMS, HEIGHT, VAST, countsOf, heightOf, REACH, shownAs } from './poses.js';
 import { depthOf } from '../rules/grid.js';
 import Badge from './Badge.jsx';
 import { Sprite } from './Parts.jsx';
 import { Ascended, Egg, IceBlock, Worn } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { Aura, Rider, Rocks, Vines } from './Swamp.jsx';
+import { Coils, Halo } from './Mire.jsx';
 import { TYPES } from './shapes.js';
 
 /** Health bars are marked off in steps of this much, so a big pet looks big at a glance. */
@@ -50,21 +51,23 @@ const fitted = ({ name, ace, plate, maxHp }) => {
   const size = Math.min(long ? NAME_LONG : NAME, room / widthOf(name));
   return { crown: ace && (widthOf(name) + CROWN) * size <= room, style: { fontSize: `${size.toFixed(1)}px` }, long };
 };
-/** Onto a free cell it goes all the way, and in an ambush as far past its target. */
-const reachOf = (pose, tall) => (pose === 'leap' ? 0 : (tall ? REACH.tall : REACH.wide) * (pose === 'ambush' ? -1 : 1));
+/** Onto a free cell it goes all the way, and so does what floats over somebody. In an ambush it is as far past its target. Whoever is two squares large stops sooner. */
+const reachOf = (pose, tall, isVast) => (['leap', 'float'].includes(pose) ? 0 : (tall ? REACH.tall : REACH.wide) * (pose === 'ambush' ? -1 : isVast ? 1.5 : 1));
 
 /**
  * `pose` from poses.js. `turn` is a new number whenever it starts to move, so each movement plays
  * from the start. `towards` is the enemy cell it charges at. `worn` lists what it wears on its body
  * for its statuses, `flight` is the way it is thrown (flightOf in poses.js), and `fury` is how angry Squash is. `def` is its card, or what a status has made of it (all from
  * poses.js). `out` is the cell of the other grid it is in for a moment. `stone` while it is Petrified, and `ice` while it is Frozen. `fading` while it is on a last turn, or waiting for it, and `egg` when it left one.
- * `rider` is the Viralphage that lives in it, `champion` the type it is a champion of, and `rooted` while it has Ingrain.
+ * `rider` has the Viralphages that live in it, as 'id id', `champion` the type it is a champion of, and `rooted` while it has Ingrain. `also` is the other cell of somebody who
+ * stands in two, `wrapped` while somebody of the other side has it over there, and `veiled` while nobody can see it.
  */
 /** The picture it had, while it turns from one into another: up into the air, and down again. */
 const beforeOf = (pose, { id }) => (pose === 'levitate' ? unitDef(id) : pose === 'touchdown' ? shownAs({ id, status: { aloft: 1 } }) : null);
 
-function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, ice, fading, egg, rider = null, champion = null, rooted = false }) {
-  const { x, y, scale, tallest } = out ? arena.centre(1 - side, out) : arena.centre(side, cell);
+function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, ice, fading, egg, rider = null, champion = null, rooted = false, also = null, wrapped = false, veiled = false }) {
+  const { x, y, scale, tallest } = arena.unit({ side, cell, also, out });
+  const isVast = Boolean(def.spans);
   const hovers = pose !== 'gone' && (def.hovers === true || (def.hovers === 'backline' && depthOf(cell) === 0));
   const high = hovers && def.hovers === 'backline';
   const before = beforeOf(pose, def);
@@ -74,21 +77,21 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
 
   const vars = { '--dir': side === 0 ? 1 : -1, '--fx': ahead.x, '--fy': ahead.y, '--k': scale };
   if (towards) {
-    const to = arena.centre(1 - side, towards);
-    const reach = reachOf(pose, arena.tall);
+    const to = towards < 0 ? arena.centre(side, -towards) : arena.centre(1 - side, towards);
+    const reach = reachOf(pose, arena.tall, isVast);
     vars['--dx'] = `${(to.x - x - ahead.x * reach) / scale}px`;
     vars['--dy'] = `${(to.y - y - ahead.y * reach) / scale}px`;
   }
   if (flight) {
     const way = flight.split(' ').map((n) => `${(Number(n) / scale).toFixed(1)}px`);
-    ['--ax', '--ay', '--bx', '--by'].forEach((key, i) => { vars[key] = way[i]; });
+    ['--ax', '--ay', '--bx', '--by', '--cx', '--cy'].slice(0, way.length).forEach((key, i) => { vars[key] = way[i]; });
     vars['--arms'] = `${ARMS}px`;
   }
   const front = Boolean(towards || flight) || pose === 'charge';
   const raging = worn.includes('tantrum');
 
   return (
-    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${ice ? 'is-ice' : ''} ${fading ? 'is-fading' : ''} ${hovers ? 'is-hovering' : ''} ${high ? 'is-high' : ''}`} style={{ left: x, top: y, zIndex: flight || out ? 45 : front ? 40 : 10 + Math.round(y / 100), ...vars }}>
+    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${ice ? 'is-ice' : ''} ${fading ? 'is-fading' : ''} ${hovers ? 'is-hovering' : ''} ${high ? 'is-high' : ''} ${isVast ? 'is-vast' : ''} ${wrapped ? 'is-wrapped' : ''} ${veiled ? 'is-veiled' : ''}`} style={{ left: x, top: y, zIndex: flight || (out && !wrapped) ? 45 : front ? 40 : 10 + Math.round(y / 100), ...vars }}>
       {pose !== 'gone' && <span className="sq-unit__shadow" />}
       {ready && <span className="sq-unit__glow" />}
       {acting && <span className="sq-unit__ring" />}
@@ -98,11 +101,14 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
         {raging && <span className="sq-unit__fury" />}
         {ascended && <Ascended height={height} />}
         {champion && <Aura type={champion} height={height} />}
+        {champion === 'SPIRIT' && <Halo height={height} />}
+        {wrapped && <Coils height={height} />}
         {fading && <span className="fm-spite" />}
-        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink, ...(def.wide && { scale: `${def.wide} 1` }) }} />
+        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink, ...(def.wide && { scale: `${def.wide} 1` }), ...(isVast && { maxWidth: VAST }) }} />
         {before && <Sprite def={before} side={side} shown={height * scale * arena.scale} className="sq-unit__art gy-before" style={{ height: Math.min(HEIGHT * before.size, tallest / scale) }} />}
         {champion === 'EARTH' && <Rocks height={height} front />}
-        {rider && <Rider id={rider} height={height} />}
+        {rider?.split(' ').map((id, i) => <Rider key={id} id={id} nth={i} height={height} />)}
+        {wrapped && <Coils height={height} front />}
         {ice && <IceBlock height={Math.min(height - sink, 172)} />}
         {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.max(height - sink, Math.min(height + 6, 166))}px` }} />}
         {(worn || fury > 0) && <Worn wears={worn} fury={fury} height={height - sink} room={Math.min(16, Math.round(tallest / scale + sink - height))} />}
@@ -133,7 +139,7 @@ const badgesOf = (unit, guards) => [
   ...ORDER.filter((key) => key in unit.status).map((key) => {
     const { hex, label, counted } = STATUSES[key];
     const amount = unit.status[key];
-    return { key, icon: key, hex, kind: kindOf(key), title: `${label}${counted ? ` ${amount}` : ''}. ${sayOf(key, unit)}`, of: RINGS[key], count: counted ? amount : 0 };
+    return { key, icon: key, hex, kind: kindOf(key), title: `${label}${counted ? ` ${amount}` : ''}. ${sayOf(key, unit)}`, of: key === 'counter' ? unitDef(unit.id).stunsAt ?? RINGS.counter : RINGS[key], count: counted ? amount : 0 };
   }),
 ].filter(Boolean);
 
@@ -145,19 +151,22 @@ const badgesOf = (unit, guards) => [
 const BADGE = { step: 31, gap: 3, high: 124, foot: 35, grown: 1.4 };
 /** How far from the middle of a unit they stand, with one column and with two, and how wide two are. */
 const [BESIDE, BESIDE_TWO, TWO_WIDE] = [70, 64, 70];
+/** And how much further out next to somebody who is two squares large. */
+const ASIDE_VAST = 62;
 /**
  * How many fit under each other, where they start and how far out they stand. With the squads one
  * above the other there is room for a second column, that stays on the screen.
  */
-const roomFor = (arena, side, { x, tallest }) => {
+const roomFor = (arena, side, { x, tallest }, isVast) => {
+  const more = isVast ? ASIDE_VAST : 0;
   const grown = Math.min(arena.readouts, BADGE.grown);
   const high = Math.min(BADGE.high, tallest - 50);
   const rows = Math.max(1, Math.floor(((high + BADGE.foot) / grown + BADGE.gap) / BADGE.step));
-  if (!arena.tall) return { high, rows, most: Math.min(4, rows), out: BESIDE };
-  return { high, rows, most: Math.min(4, rows * 2), out: Math.min(BESIDE_TWO, (side === 0 ? x : arena.width - x) - TWO_WIDE * grown) };
+  if (!arena.tall) return { high, rows, most: Math.min(4, rows), out: BESIDE + more };
+  return { high, rows, most: Math.min(4, rows * 2), out: Math.min(BESIDE_TWO + more, (side === 0 ? x : arena.width - x) - TWO_WIDE * grown) };
 };
 
-const SHOWN = ['phage', 'cell', 'out', 'entering', 'hp', 'shield', 'charge', 'ready', 'alive', 'away', 'fading'];
+const SHOWN = ['phage', 'cell', 'also', 'out', 'entering', 'hp', 'shield', 'charge', 'ready', 'alive', 'away', 'fading'];
 const sameReadout = (a, b) => a.arena === b.arena && a.pace === b.pace && a.falling === b.falling && a.guards.length === b.guards.length
   && SHOWN.every((key) => a.unit[key] === b.unit[key]) && JSON.stringify([a.unit.status, a.unit.tallies]) === JSON.stringify([b.unit.status, b.unit.tallies]);
 
@@ -170,7 +179,7 @@ export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, gua
   const health = unit.hp / unit.maxHp;
   const badges = unit.alive && !unit.away ? badgesOf(unit, guards) : [];
   // Where they do not all fit, the last one says how many more there are. The card has them all.
-  const { high, rows, most, out } = roomFor(arena, unit.side, place);
+  const { high, rows, most, out } = roomFor(arena, unit.side, place, Boolean(def.spans));
   const name = def.brief ?? briefName(def.name);
   const { crown, long, style } = fitted({ name, ace: unit.ace, plate, maxHp: unit.maxHp });
   const shown = badges.length > most ? badges.slice(0, most - 1) : badges;

@@ -13,7 +13,7 @@ import { createServer } from 'vite';
 const LONG = 1000 * (Number(process.argv[2]) || 20);
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 const load = (path) => server.ssrLoadModule(`/src/${path}`);
-const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers, Guide }, { RATED }] = await Promise.all([
+const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers, Guide }, { MARKED }] = await Promise.all([
   'SquadBattler/ui/UnitInfo.jsx', 'SquadBattler/ui/FightHud.jsx', 'SquadBattler/ui/FightUnit.jsx', 'SquadBattler/ui/Fx.jsx', 'SquadBattler/ui/Behind.jsx', 'SquadBattler/ui/poses.js', 'Redux/ui/looks.js', 'Redux/tools/bot.mjs',
   'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js',
   'Redux/ui/Opposite.jsx', 'Redux/ui/Belongings.jsx', 'Redux/ui/Path.jsx', 'Redux/ui/Cards.jsx', 'Redux/ui/End.jsx', 'Redux/rules/run.js',
@@ -54,7 +54,7 @@ for (let seed = 1; seed <= 40; seed += 1) { const roll = rollFrom(createRng(seed
 
 // The tier list of the home screen, and the page of everybody in its guide.
 draw('the tier list', Tiers, {}, 'on the home screen');
-for (const id of RATED) { drawn.cards += 1; draw(`the guide to ${id}`, Guide, { id, onOpen: () => {} }, 'on the home screen'); }
+for (const id of MARKED) { drawn.cards += 1; draw(`the guide to ${id}`, Guide, { id, onOpen: () => {} }, 'on the home screen'); }
 
 /** One moment in three is drawn in full, or it would take minutes. Every card that says something new is drawn. */
 const seen = new Set();
@@ -84,7 +84,7 @@ function fightOf(fight, where) {
     draw('the numbers', Numbers, { arena, beat: told, after: null }, at);
     for (const unit of beat.units) {
       const pose = Poses.poseOf(unit, beat);
-      draw(`${unit.id} itself`, Unit, { arena, def: Poses.shownAs(unit), side: unit.side, cell: unit.cell, pose, turn: i, towards: Poses.towardsOf(pose, beat, byUid), flight: Poses.flightOf(unit, pose, beat, byUid, arena), worn: Poses.wornBy(unit), fury: Poses.furyOf(unit) }, at);
+      draw(`${unit.id} itself`, Unit, { arena, def: Poses.shownAs(unit), side: unit.side, cell: unit.cell, pose, turn: i, towards: Poses.towardsOf(pose, beat, byUid), flight: Poses.flightOf(unit, pose, beat, byUid, arena), worn: Poses.wornBy(unit), fury: Poses.furyOf(unit), out: unit.out, also: unit.also, wrapped: Boolean(unit.wrapped), rider: Poses.ridersOf(unit), champion: unit.champion }, at);
       draw(`the bar of ${unit.id}`, UnitReadout, { arena, unit, falling: false, guards: [] }, at);
     }
   });

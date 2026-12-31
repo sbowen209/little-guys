@@ -1,6 +1,7 @@
 /** Fishing from the main menu (the friend, 30 December 2026): practice with any lure and any fish, or four fish that count. */
 import { useState } from 'react';
-import { FISH, LURES } from '../../Adventure/data/fish.js';
+import { FISH } from '../../Adventure/data/fish.js';
+import { LURES_HERE as LURES } from '../rules/water.js';
 import { badgeArt, itemArt } from '../../Adventure/ui/art.js';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';

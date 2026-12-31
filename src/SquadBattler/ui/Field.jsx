@@ -65,13 +65,14 @@ const Light = memo(function Light({ arena, side, cell, kind, colour }) {
 export function Floor({ arena, beat, byUid, home }) {
   const down = beat.units.filter((u) => !u.alive && !u.swept).map((u) => `${u.side}${u.cell}`).sort().join(' ');
   const colour = helps(beat) ? HELP : SIDE[beat.actor ? sideOf(beat.actor) : 1];
-  const target = beat.target ? byUid.get(beat.target).cell : null;
+  const aimed = byUid.get(beat.target);
+  const target = aimed ? (aimed.wrapped ? aimed.out : aimed.cell) : null;
   const actor = beat.actor && byUid.get(beat.actor);
   const lit = beat.type === 'round' ? [] : beat.cells ?? [];
   return (
     <>
       <Slabs arena={arena} down={down} home={home} />
-      {actor?.alive && !(actor.side === beat.cellSide && lit.includes(actor.cell)) && <Light arena={arena} side={actor.side} cell={actor.cell} kind="is-acting" />}
+      {actor?.alive && !(actor.side === beat.cellSide && lit.includes(actor.cell)) && [...new Set([actor.cell, actor.also ?? actor.cell])].map((cell) => <Light key={cell} arena={arena} side={actor.side} cell={cell} kind="is-acting" />)}
       {[...new Set(lit)].map((cell) => <Light key={`${beat.cellSide}${cell}`} arena={arena} side={beat.cellSide} cell={cell} kind={cell === target ? 'is-lit is-target' : 'is-lit'} colour={colour} />)}
     </>
   );

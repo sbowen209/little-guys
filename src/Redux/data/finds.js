@@ -7,27 +7,30 @@
  *     volley   plants do their thing once, and that is no fight. `who` stands there: { id: how many, or [least, most] }. `middle` stands in the middle
  *     event    a floating question mark that has to be pressed, large words, and a button
  *     sight    someone or something stands in the middle: `art`
- *     fight    set up as for any other fight. `mimic` looks like a chest first, and with `poachers` you can walk past
+ *     fight    set up as for any other fight. `mimic` looks like a chest first, and with `poachers` or `tames` you can walk past
  *     fishing, merchant
  *     asks     what you have to answer: 'ally', 'pet' (never the hero) or 'take'
  *     needs    ({ run, free, pets }) -> whether it can come up at all right now
  */
-import { TREASURE } from '../../Adventure/data/finds.js';
-import { GOONS } from './creatures.js';
+import { GOONS, TAMED_FROM } from './creatures.js';
 
 export const levelOf = (zone) => Math.ceil(zone / 3);
 export const ZONES = 12;
-/** This beta ends at the Rest after zone 9, level 3 (the friend, 30 December 2026). */
-export const LAST = 9;
+/** The last zone, where a boss waits. After it there is only the Temple. */
+export const LAST = 12;
 /** The zone some supports decide about. */
 export const SIXTH = 6;
 /** You come past a Rest before these zones. */
 export const RESTS = [4, 7, 10];
+/** The next Rest on the way that is still there, by the zone after it. */
+export const nextRest = ({ zone, rested }) => RESTS.find((at) => at > zone && !rested.includes(at)) ?? null;
 export const KINDS = ['combat', 'explore', 'treasure'];
 
 const event = (name, says, more = {}) => ({ kind: 'event', name, says, ...more });
 const volley = (name, says, who, more = {}) => ({ kind: 'volley', name, says, who, ...more });
 const sight = (name, says, art, more = {}) => ({ kind: 'sight', name, says, art, ...more });
+/** A champion waits in the next fight, and that must not be the last one: a boss is enough. */
+const CHAMPION_ENDS = LAST - 2;
 export const EXPLORES = {
   poison_bog: volley('Poison Bog', 'A poison plant sprays the row in front of it.', { poison_plant: 1 }, { ground: 'poison' }),
   toxic_swamp: volley('Toxic Swamp', 'A toxic plant spits at three squares.', { toxic_plant: 1 }, { ground: 'toxic' }),
@@ -36,26 +39,32 @@ export const EXPLORES = {
   poison_poppy: volley('Poison Poppy', 'A poppy, and a poison plant that guards it.', { poison_plant: 1 }, { middle: 'poison_poppy', loot: 'poison_poppy', ground: 'poison', levels: [1, 2] }),
   bramble_bush: volley('Bramble Bush', 'A bush worth taking home, and the brambles around it.', { bramble: [1, 6] }, { middle: 'bramble_bush', loot: 'bramble_bush', ground: 'bramble', levels: [1, 2] }),
   tox_spewer: volley('Tox Spewer', 'A tox spewer, and a toxic plant that guards it.', { toxic_plant: 1 }, { middle: 'tox_spewer', loot: 'tox_spewer', ground: 'toxic', levels: [1, 2] }),
-  poison_thistlevine: volley('Poison Thistlevine', 'A thistlevine, and two poison plants that guard it.', { poison_plant: 2 }, { middle: 'poison_thistlevine', loot: 'poison_thistlevine', ground: 'poison', levels: [3, 4] }),
-  toxic_thistlevine: volley('Toxic Thistlevine', 'A thistlevine, and two toxic plants that guard it.', { toxic_plant: 2 }, { middle: 'toxic_thistlevine', loot: 'toxic_thistlevine', ground: 'toxic', levels: [3, 4] }),
+  poison_thistlevine: volley('Poison Thistlevine', 'A thistlevine, and two poison plants that guard it.', { poison_plant: 2 }, { middle: 'poison_thistlevine', loot: 'poison_thistlevine', ground: 'poison', levels: [2, 3, 4] }),
+  face_melter: volley('Face Melter', 'A flower that nobody should look at for long, and three poison plants that guard it.', { poison_plant: 3 }, { middle: 'face_melter', loot: 'face_melter', ground: 'poison', levels: [4] }),
+  toxic_thistlevine: volley('Toxic Thistlevine', 'A thistlevine, and two toxic plants that guard it.', { toxic_plant: 2 }, { middle: 'toxic_thistlevine', loot: 'toxic_thistlevine', ground: 'toxic', levels: [2, 3, 4] }),
+  purple_death: volley('Purple Death', 'It is as bad as it sounds, and three toxic plants guard it.', { toxic_plant: 3 }, { middle: 'purple_death', loot: 'purple_death', ground: 'toxic', levels: [4] }),
   poison_windfall: volley('Poison Windfall', 'One poison plant, and enough for all of you: everyone gains 1 to 4 Poison.', {}, { middle: 'windfall_plant', ground: 'poison' }),
 
   treasure_lost: event('A bad omen', 'A curse. The next treasure chest you find is empty.'),
   treasure_doubled: event('A good omen', 'A blessing. You can take two cards from the next treasure chest you find.'),
   lucky_coin: event('Lucky Coin', 'You find a Lucky Coin. Use it at a treasure chest, and all three cards are yours.'),
-  lost: event('Lost', 'You have been walking in circles. You go back one zone.', { needs: ({ zone }) => zone > 1 }),
-  skip_ahead: event('A shortcut', 'You find a shortcut, and skip the next zone.'),
+  usable_item: event('Something useful', 'Somebody has left something here that you can use.'),
+  found_emblem: event('An emblem', 'An emblem stands in the mud, and nobody is left to carry it. Now it stands behind you.'),
+  fallen_banner: event('Banner of the Fallen Hero', 'A torn banner over a grave. You take it along.', { emblem: 'fallen', needs: ({ run }) => !run.emblems.includes('fallen') }),
+  lost: event('Lost', 'You have been walking in circles. You go back one zone.', { needs: ({ zone }) => zone > 1 && zone < LAST }),
+  skip_ahead: event('A shortcut', 'You find a shortcut, and skip the next zone.', { needs: ({ zone }) => zone < LAST - 1 }),
   immunity_plant: event('Immunity Plant', 'One of yours can eat it: that clears its Poison and Toxic, and makes it immune to both for the rest of this run. The plants of the swamp do it no damage either.', { asks: 'ally' }),
-  left_supplies: event('Left Supplies', 'Somebody left their supplies behind.'),
-  sigil_dust: event('Sigil Dust', 'A pile of Sigil Dust, and nobody around.', { asks: 'take' }),
-  poison_berries: event('Poison Berries', 'Everyone ate some. It hurts a little, and every stat is 10% lower until it is cleansed.'),
+  sigil_dust: event('Sigil Dust', 'A pile of Sigil Dust, and nobody around.'),
+  no_rest: event('No Rest', 'The next camp has been overrun. You cannot rest there, and you cannot turn back either.', { needs: ({ run }) => nextRest(run) !== null }),
   lost_in_woods: event('Lost in the woods', 'One of your pets has lost its way in the swamp.', { needs: ({ pets }) => pets > 0 }),
   champion_fire: event('Champion of Fire', 'Something burns ahead. The Ace of your next fight is a champion of Fire: a level higher again, with 30% more health, and its basic attacks burn.', { champion: 'fire' }),
   champion_ice: event('Champion of Ice', 'It grows cold ahead. The Ace of your next fight is a champion of Ice: a level higher again, with 30% more health, and its basic attacks slow you down.', { champion: 'ice' }),
   champion_storm: event('Champion of Storms', 'Thunder ahead. The Ace of your next fight is a champion of Storms: a level higher again, with 30% more health, and its basic attacks paralyze.', { champion: 'storm' }),
   champion_earth: event('Champion of Earth', 'The ground shakes ahead. The Ace of your next fight is a champion of Earth: a level higher again, with 30% more health, and its basic attacks give it Block.', { champion: 'earth' }),
+  champion_shadow: event('Champion of Shadow', 'It grows dark ahead. The Ace of your next fight is a champion of Shadow: a level higher again, with 30% more health, and its basic attacks shunt your specials.', { champion: 'shadow' }),
+  champion_spirit: event('Champion of Spirit', 'Something shines ahead. The Ace of your next fight is a champion of Spirit: a level higher again, with 30% more health, and its basic attacks distract you.', { champion: 'spirit' }),
   poison_resistant: event('Poison Resistant', 'You find an emblem. Poison and Toxic only do half their damage to all of yours.', { emblem: 'resist' }),
-  abnormality: event('Abnormality', 'Something is wrong here. The next zone is one of level 4.', { levels: [1, 2, 3] }),
+  abnormality: event('Abnormality', 'Something is wrong here. The next zone is one of level 4.', { levels: [1, 2, 3], needs: ({ zone }) => zone % 3 !== 0 || zone < LAST - 3 }),
   detour: event('Detour', 'The path is gone. You have to go around, past whatever grows there.'),
   doubling_season: event('Doubling Season', 'Everything you have found doubles, or it is gone. Each stack has a roll of its own.', { levels: [2, 3, 4], needs: ({ run }) => Object.keys(run.haul).length > 0 }),
   disaster: event('Disaster', 'Your bag is torn open, and everything you have found is gone.'),
@@ -64,7 +73,15 @@ export const EXPLORES = {
   healthy_herbs: sight('Healthy Herbs', 'A healthy herb. You take it along.', 'units/healthy_herb'),
   sentinel: sight('Friendly Sentinel', 'A friendly sentinel has something for you.', 'sentinel'),
   wandering_buddy: sight('Wandering Buddy', 'It would like to come along, and stays with you until it falls.', null, { needs: ({ run, free }) => free > 0 && buddiesFor(run).length > 0 }),
-  rams_blessing: sight('Ram\'s Blessing', 'An old ram woman gives you an emblem: all of yours do 5% more damage.', 'event', { emblem: 'ram' }),
+  turtles_blessing: sight('Turtle\'s Blessing', 'An old turtle woman gives you an emblem.', 'turtle', { emblem: 'turtle' }),
+  whiteolopes_blessing: sight('Whiteolope\'s Blessing', 'An antelope with a bow gives you an emblem.', 'whiteolope', { emblem: 'antelope' }),
+  battys_blessing: sight('Batty\'s Blessing', 'The Bat Bard plays you a song, and gives you an emblem.', 'batty', { emblem: 'bat' }),
+  weasels_blessing: sight('Weasel\'s Blessing', 'A weasel you had not seen until now gives you an emblem.', 'weasel', { emblem: 'weasel' }),
+  left_supplies: sight('Left Supplies', 'A tent and a warm fire, and nobody there. Somebody left their supplies behind.', 'camp'),
+  poison_berries: sight('Poison Berries', 'A bush full of berries. Everyone ate some. It hurts a little, and every stat is 10% lower until it is cleansed.', 'bush'),
+  honey: sight('Honey', 'A pot full of honey, and nobody there to say whose it is.', 'honeypot'),
+  vex: sight('Vex', '"Something terrible lives at the end of this path, and I am hunting it. Take this. If you get that far, I will be there."', 'vex', { emblem: 'vex', needs: ({ run, zone }) => !run.marks.vex && zone < LAST }),
+  sphinx: { kind: 'sphinx', name: 'The Sphinx\'s Riddle', says: '"Mind, body or will. Which of them shall I test?"' },
   sigil: sight('Sigil', 'A damaged Mech Mage lies here, and something falls out of it.', 'event'),
   caution_ahead: sight('Caution Ahead', 'A sign. It says what the next two zones are.', 'sign', { marks: 'any' }),
   danger_ahead: sight('Danger Ahead', 'A sign: danger ahead. The next two zones are fights.', 'sign_danger', { marks: 'combat' }),
@@ -75,11 +92,11 @@ export const EXPLORES = {
   natures_bounty: sight('Nature\'s Bounty', 'A green mote hangs in the air, and there are more where that came from.', 'mote'),
   merchant: { kind: 'merchant', name: 'Merchant', says: 'A merchant looks at what you carry.', art: 'trader' },
   merchant_two: { kind: 'merchant', name: 'Merchant', says: 'The merchant is in the mood for a gamble: all of one stack, to double another.', art: 'trader', swaps: true, needs: ({ run }) => Object.keys(run.haul).length > 1 },
+  poacher_camp: { kind: 'fight', name: 'Poacher Camp', says: 'You walk right into their camp.', camp: true, needs: ({ run }) => Object.keys(run.haul).length > 0 },
   poachers: { kind: 'fight', name: 'Poachers', says: 'Poachers, with something in a cage. You can fight them, or walk on.', poachers: true },
   mimic: { kind: 'fight', name: 'Mimic', says: 'That was no chest.', mimic: true },
   fishing_hole: { kind: 'fishing', name: 'Fishing Hole', says: 'Something moves under the water.', art: 'whirlpool', ground: 'poison' },
-  ...Object.fromEntries(Object.entries({ sap_sipper: 'Sap Sipper', tame_dragon: 'Swamp Dragon', tame_mander: 'Viralmander', tame_flower: 'Corpse Flower', tame_mire: 'Mire Man' })
-    .map(([id, name]) => [id, { kind: 'fight', name, says: `A lone ${name} in other colours. Win, and it runs off, but trusts you a little more.`, tames: true }])),
+  taming: { kind: 'fight', name: 'Somebody wild', says: 'It is on its own, and in no hurry. Win, and it runs off, but trusts you a little more.', tames: true, needs: ({ run }) => tamable(run).length > 0 },
 };
 /** What a detour leads past, and the chances that it is over after each of them (the friend). */
 export const DETOURS = ['poison_bog', 'toxic_swamp', 'brambles'];
@@ -88,38 +105,103 @@ export const DETOUR_ENDS = [0.25, 0.5, 0.75, 1];
 /**
  * "Pity timers" (the friend, 30 December 2026): every time an Explore is none of these, all of them get this much likelier (`step`), up to `most` times as
  * likely as any other, and one that comes up starts over. High goes up the most and low the least, he says. The numbers are ours. They go on from run to
- * run and from cycle to cycle. The Sphinx's Riddle is on his list too, but he has not written yet what it is.
+ * run and from cycle to cycle. `begins` is where a tier starts: there is one Explore for all that can be tamed now, where there were five.
  */
 export const PITY = {
-  high: { of: ['fishing_hole'], step: 0.6, most: 10 },
-  medium: { of: ['poison_poppy', 'bramble_bush', 'tox_spewer', 'poison_thistlevine', 'toxic_thistlevine', 'champion_fire', 'champion_ice', 'champion_storm', 'champion_earth', 'merchant'], step: 0.12, most: 2.5 },
-  low: { of: ['sap_sipper', 'tame_dragon', 'tame_mander', 'tame_flower', 'tame_mire'], step: 0.06, most: 1.8 },
+  high: { of: ['fishing_hole'], begins: 1, step: 0.6, most: 10 },
+  medium: { of: ['poison_poppy', 'bramble_bush', 'tox_spewer', 'poison_thistlevine', 'toxic_thistlevine', 'face_melter', 'purple_death', 'champion_fire', 'champion_ice', 'champion_storm', 'champion_earth', 'champion_shadow', 'champion_spirit', 'merchant', 'sphinx'], begins: 1, step: 0.12, most: 2.5 },
+  low: { of: ['taming'], begins: 3, step: 0.18, most: 6 },
 };
 export const tierOf = (id) => Object.keys(PITY).find((tier) => PITY[tier].of.includes(id)) ?? null;
 /** How likely an Explore is next to others: 1, or more the longer its tier has not come up. */
-export const weightOf = (id, pity = {}) => { const tier = tierOf(id); return tier ? Math.min(PITY[tier].most, 1 + PITY[tier].step * (pity[tier] ?? 0)) : 1; };
+export const weightOf = (id, pity = {}) => { const tier = tierOf(id); return tier ? Math.min(PITY[tier].most, PITY[tier].begins + PITY[tier].step * (pity[tier] ?? 0)) : 1; };
 /** Everything that can come up in a zone of this level right now. */
-export const poolFor = (level, what) => Object.keys(EXPLORES).filter((id) => { const { levels, needs } = EXPLORES[id]; return (!levels || levels.includes(level)) && (!needs || needs(what)); });
+export const poolFor = (level, what) => Object.keys(EXPLORES).filter((id) => { const { levels, needs, champion } = EXPLORES[id]; return (!levels || levels.includes(level)) && (!needs || needs(what)) && (!champion || what.zone < CHAMPION_ENDS); });
 
 /** What can come along as a Wandering Buddy (the friend). Nobody can be in an army twice. */
 export const BUDDIES = ['corpse_flower', 'swamp_dragon', 'bog_bug', 'viralmander', 'mire_man'];
 const newTo = (run, ids) => ids.filter((id) => !run.army.some((one) => one.alive && one.id === id));
 export const buddiesFor = (run) => newTo(run, BUDDIES);
-export const TAMES = Object.fromEntries(Object.entries(EXPLORES).filter(([, { tames }]) => tames).map(([id, { name }]) => [id, { name, need: 50, die: 10 }]));
-/** Whoever may sit in the poachers' cage. */
-export const cagedFor = (run) => newTo(run, Object.keys(TAMES));
+/**
+ * Who can be tamed, in four tiers, and how many points each needs (the friend: "as law"). One of a tier only comes up once everybody in the tier before it is
+ * tame. A won fight is worth 1d10 points, and nothing is lost if you walk on.
+ */
+export const TAME_TIERS = [
+  { name: 'Low', need: 25, of: ['tame_mire', 'sap_sipper', 'tame_flower', 'tame_bat'] },
+  { name: 'Medium', need: 30, of: ['tame_bully', 'tame_dragon', 'tame_mander', 'tame_mantis', 'tame_snap', 'tame_wasp'] },
+  { name: 'High', need: 50, of: ['tame_blight', 'tame_para'] },
+  { name: 'Legendary', need: 100, of: ['tame_hydra', 'tame_wurm', 'tame_garden'] },
+];
+const NAMES = { tame_mire: 'Mire Man', sap_sipper: 'Sap Sipper', tame_flower: 'Corpse Flower', tame_bat: 'Bog Bat', tame_bully: 'Bog Bully', tame_dragon: 'Swamp Dragon', tame_mander: 'Viralmander', tame_mantis: 'Mire Mantis', tame_snap: 'Toxic Snapdragon', tame_wasp: 'Willow Wasp', tame_blight: 'Blightmaw', tame_para: 'Paralisk', tame_hydra: 'Hemotoxic Hydra', tame_wurm: 'Vile Wurm', tame_garden: 'Corpse Garden' };
+export const TAMES = Object.fromEntries(TAME_TIERS.flatMap(({ need, of }) => of.map((id) => [id, { name: NAMES[id], need, die: 10, from: TAMED_FROM[id] }])));
+export const isTame = (taming, id) => (taming?.[id] ?? 0) >= TAMES[id].need;
+/** Whoever is left in the lowest tier that is not all tame yet. */
+export const tamable = ({ taming }) => (TAME_TIERS.find(({ of }) => of.some((id) => !isTame(taming, id)))?.of ?? []).filter((id) => !isTame(taming, id));
+/** Two more bars that fill up from run to run (the friend): what is in the first when it is full is not up to the game, and the second one is the Bramblelure. */
+export const SPHINX = { need: 50, die: 10 };
+export const LURE_BAR = { need: 100, die: 10 };
+/** Whoever may sit in the poachers' cage: somebody you could tame by now. */
+export const cagedFor = (run) => newTo(run, tamable(run));
 
-/** Shares of full health: what R and R gives back (30% from level 2 on is the friend's, "a bit" on level 1 is ours), and what Poison Berries take, ours. */
-export const RELAX = { 1: 0.1, 2: 0.3, 3: 0.3, 4: 0.3 };
+/** Shares of full health: what R and R gives back (20% is the friend's, "a bit" on level 1 is ours), and what Poison Berries take, ours. */
+export const RELAX = { 1: 0.1, 2: 0.2, 3: 0.2, 4: 0.2 };
 export const BERRIES = 0.05;
 /** The friend's: what a Rest gives back, the die for Sigil Dust and the Motes of Nature's Bounty for each zone you have come, and how many treasures somebody left behind. */
 export const REST_HEALS = 0.2;
 export const DUST_EACH = 10;
+/** Of a hundred piles of Sigil Dust so many bring a Mech Mage with an emblem (the friend), and how many finds of a hundred in a chest are Sigil Dust instead once you have it (ours: "greatly increases"). */
+export const MAGE = 25;
+export const DUSTY = 35;
+/** Honey for everybody, or all of it for the bear (the friend). */
+export const HONEY = { all: 2, bear: 10, eats: 'honey_buddy_bear' };
+/** The Sphinx: how close a guess has to be, how large the meter can be, and how many seconds there are (the friend). */
+export const RIDDLE = { near: 0.03, most: 2000, seconds: 30, within: 1 };
 export const BOUNTY_EACH = 50;
 export const LEFT_BEHIND = [3, 5];
 /** What flies out of a chest: up to so many red and blue orbs, the health and the charge in each. */
 export const ORBS = { die: 10, heals: 0.02, charges: 5 };
 
-/** Every Treasure of a level in one pool. A card has two of them (rules/run.js). They are as in the Swamp that is online, but for those that do harm. So Flowers and Motes, that all three zones have, come more often. */
-const harms = ({ does }) => does.some((effect) => effect.hurt || effect.toxicNext);
-export const TREASURES = Object.fromEntries([1, 2, 3, 4].map((level) => [level, ['A', 'B', 'C'].flatMap((zone) => TREASURE[`${level}${zone}`]).filter((find) => !harms(find)).map(({ does }) => does)]));
+/**
+ * What can be on a treasure card (the friend's own lists of 30 December 2026). Every die is half as large again on level 2, twice as large on level 3 and four times
+ * on level 4, rounded up, and each level adds something. A card has two of these, and nothing at all if the first is nothing (rules/run.js).
+ */
+const DICE = { poison_sludge: 4, toxic_sludge: 4, red_flower: 10, blue_flower: 10, motes: 100, delc: 50, pet_food: 10, mount_food: 10, sigil_dust: 20 };
+const TIMES = { 1: 1, 2: 1.5, 3: 2, 4: 4 };
+export const dieOn = (level, item) => Math.ceil(DICE[item] * TIMES[level]);
+const one = (loot) => [{ loot, n: 1 }];
+/** For everybody in the army who is still up. */
+const LEARNS = [{ loot: 'exp', n: 2 }];
+const ADDS = { 2: [one('red_seed'), one('blue_seed')], 3: [one('sigil')], 4: [one('high_sigil'), one('mount_food_seed'), one('pet_food_seed')] };
+export const TREASURES = Object.fromEntries([1, 2, 3, 4].map((level) => [level, [
+  ...Object.keys(DICE).map((item) => [{ loot: item, d: dieOn(level, item) }]), [], LEARNS,
+  ...[2, 3, 4].filter((from) => from <= level).flatMap((from) => ADDS[from]),
+]]));
+/** How many chests there are: of a hundred zones with treasure so many have this many, and all others one (the friend). */
+const CHESTS = { 1: [], 2: [[10, 2]], 3: [[1, 3], [15, 2]], 4: [[1, 5], [10, 3], [30, 2]] };
+export const chestsOn = (level, roll) => { let value = roll(100); return CHESTS[level].find(([of]) => (value -= of) <= 0)?.[1] ?? 1; };
+
+/** What whoever you beat leaves behind (the friend). `low` ones a die as large as their level, `mid` ones half of that, `large` ones one each. */
+const PARTS = { low: ['mire_man', 'bog_bug', 'bramble_elemental', 'corpse_flower', 'bog_bat'], mid: ['bog_bully', 'swamp_dragon', 'viralmander', 'mire_mantis', 'snapdragon', 'willow_wasp'], large: ['blightmaw', 'paralisk'] };
+/** He names the Hydra and the Wurm. That the Corpse Garden leaves one too is ours. */
+const LEGENDARY = ['hydra', 'vile_wurm', 'corpse_garden', 'red_death', 'end_times'];
+/** The level of the chest their sludge is rolled as, three times, and the lowest counts. */
+const STRAINS = { phage_germ: 1, phage_scourge: 2, phage_pandemic: 2, phage_contagion: 2, phage_apocalypse: 3 };
+const OUTLANDERS = ['poacher_bruiser', 'beast_tamer', 'sharpshooter'];
+export function dropsOf({ id, level, phage }) {
+  const sludge = (strain) => ['poison_sludge', 'toxic_sludge'].map((loot) => ({ loot, d: dieOn(STRAINS[strain], loot), low: 3 }));
+  return [
+    ...(PARTS.low.includes(id) ? [{ loot: 'part_small', d: level }] : []),
+    ...(PARTS.mid.includes(id) && level > 1 ? [{ loot: 'part_medium', d: Math.floor(level / 2) }] : []),
+    ...(PARTS.large.includes(id) ? [{ loot: 'part_large', n: 1 }] : []),
+    ...(LEGENDARY.includes(id) ? [{ loot: 'part_legendary', n: 1 }] : []),
+    ...(OUTLANDERS.includes(id) ? Array.from({ length: level }, () => ({ loot: 'delc', d: 10 })) : []),
+    ...(id === 'lesser_entropy' ? [{ loot: 'motes', d: 20 }] : ['entropy_elemental', 'decay'].includes(id) ? [{ loot: 'motes', d: 500 }] : []),
+    ...(STRAINS[id] ? sludge(id) : []), ...(phage ? sludge(phage) : []),
+  ];
+}
+
+/** The four cards of the temple, face down, of which you turn over two (the friend). */
+export const TEMPLE = [[{ loot: 'high_sigil', n: 1 }], [{ loot: 'exp', d: 50 }], [{ loot: 'delc', d: 500 }], [{ loot: 'motes', d: 1000 }]];
+export const TEMPLE_PICKS = 2;
+/** How likely there is a cage in a fight with poachers, and how much likelier it gets every time there was none, of a hundred. "Use it a bit sparingly, but give it a pity timer" (the friend); the numbers are ours. */
+export const CAGE = { begins: 12, step: 12 };

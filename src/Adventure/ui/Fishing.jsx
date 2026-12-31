@@ -150,7 +150,8 @@ const Choice = ({ picture, name, says, onClick, autoFocus }) => (
   <button type="button" className="kt-plaque is-brown fs-choice" onClick={onClick} autoFocus={autoFocus}><img src={picture} alt="" draggable="false" /><b>{name}</b>{says && <small>{says}</small>}</button>
 );
 
-export function LureChoice({ tries, open, choose }) {
+/** `lures` when a lure is something else somewhere (src/Redux). */
+export function LureChoice({ tries, open, choose, lures = LURES }) {
   const { isNarrow, isLow } = useScreen();
   return (
     <div className="fs-choose">
@@ -158,7 +159,7 @@ export function LureChoice({ tries, open, choose }) {
         <Carved as="h2" size={isNarrow || isLow ? 28 : 44}>Which lure?</Carved>
         <p>{`${tries} fish will come, one after the other. The lure stays on for all of them.`}</p>
         <div className="fs-choices">
-          {open.filter((choice) => LURES[choice.slice(5)]).map((choice, i) => { const { name, says, art } = LURES[choice.slice(5)]; return <Choice key={choice} picture={itemArt(art)} name={name} says={says} autoFocus={i === 0} onClick={() => choose(choice)} />; })}
+          {open.filter((choice) => lures[choice.slice(5)]).map((choice, i) => { const { name, says, art } = lures[choice.slice(5)]; return <Choice key={choice} picture={itemArt(art)} name={name} says={says} autoFocus={i === 0} onClick={() => choose(choice)} />; })}
           <Choice picture={badgeArt('fishing')} name="No lure" says="Any fish can come at any time." onClick={() => choose('lure_none')} />
         </div>
       </Panel>

@@ -7,13 +7,14 @@
  *
  *   node src/Redux/tools/tiers.mjs [name ...]      a quick look, 1000 fights for each: give or take 0.8. A minute and a half for everyone
  *   node src/Redux/tools/tiers.mjs --save          measure them well and save it in data/tiers.js, about a quarter of an hour. Everyone gets fights until the
- *                                                  mark is good to about 0.15, and whoever is close to the next tier gets twice as many
+ *                                                  mark is good to about 0.2, and whoever is close to the next tier gets twice as many
  *   node src/Redux/tools/tiers.mjs --seats [name ...]   learn first where they do best, as tests/learn.mjs does for a single pet, and save it in tools/seats.js.
  *                                                  Do that after adding somebody or changing what one does. About eight minutes for everyone
  *   --swamp   by the rules of the swamp instead, where poison and the like go by full health. Only to compare: it is not saved
  */
 import { writeFileSync } from 'node:fs';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { PLACEMENTS } from '../data/placements.js';
 import { RATED, WILD_ONE } from '../data/rated.js';
 import { TIERS } from '../data/tierlines.js';
 import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
@@ -24,6 +25,7 @@ import { MEASURED } from '../../SquadBattler/data/measured.js';
 import { ALL, FIELD, POINT, THREADS, mixer, runJobs } from '../../SquadBattler/tests/mixed.mjs';
 import { bestCells, describe, featuresOf, learnFrom, pairKey } from '../../SquadBattler/tests/seating.mjs';
 import { SEATS } from '../../SquadBattler/tests/seats.js';
+import { seated } from '../rules/battle.js';
 import { OWN_SEATS } from './seats.js';
 import { ratedFingerprint } from './fingerprint.mjs';
 
@@ -31,7 +33,8 @@ import { ratedFingerprint } from './fingerprint.mjs';
 const AVERAGE = FIELD.reduce((n, id) => n + PET_STATS[id].power, 0) / FIELD.length;
 const powerOf = (wins) => AVERAGE + (wins - 0.5) / POINT;
 const COUNTS = ['fought', 'won', 'dealt', 'soaked', 'helped', 'turns', 'rounds'];
-const seatsWith = (own) => ({ pets: { ...SEATS.pets, ...own.pets }, pairs: { ...SEATS.pairs, ...own.pairs } });
+/** Whoever can be tamed stands where its wild one does, also when it is newer than what was learned. */
+const seatsWith = (own) => ({ pets: { ...SEATS.pets, ...Object.fromEntries(Object.entries(WILD_ONE).filter(([, wild]) => own.pets[wild]).map(([id, wild]) => [id, own.pets[wild]])), ...own.pets }, pairs: { ...SEATS.pairs, ...own.pairs } });
 /** Each of them does half its work for the other, so a team with both says little about one (power.mjs). */
 const MATE = { lovey: 'dovey', dovey: 'lovey' };
 
@@ -44,7 +47,7 @@ const JOBS = {
     const pairs = {};
     const add = (of, key, won) => { const row = ((of[key] ??= [0, 0])); row[0] += 1; row[1] += Number(won); };
     for (let i = 0; i < fights; i += 1) {
-      const [teamA, teamB] = drawTeams(FIELD, guest ? [guest] : []).map((ids) => stand(ids, seats));
+      const [teamA, teamB] = drawTeams(FIELD, guest ? [guest] : []).map((ids) => seated(stand(ids, seats)));
       const fight = simulate({ teamA, teamB, seed: seed(), record: false, treats: false, swamp });
       const real = fight.stats.filter((s) => [teamA, teamB][s.side].some(({ id }) => id === s.id));
       for (const s of real) {
@@ -139,14 +142,15 @@ const LUCK = 3;
 const isEven = (wins) => wins > 0.35 && wins < 0.65;
 const QUICK = 1000;
 /** Saved marks are good to about this many points, and nobody gets fewer fights than that. */
-const [GOOD_TO, LEAST] = [0.15, 3000];
+const [GOOD_TO, LEAST] = [0.2, 3000];
 /** Whoever is this close to a line between two tiers gets more. */
 const CLOSE = 0.35;
 const PETS = 20_000;
 
 async function report() {
   const names = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
-  const ids = names.length ? RATED.filter((id) => names.includes(id)) : RATED;
+  // Whoever can be tamed is its wild one in everything but the stuns, so only those with a place on the page are measured too.
+  const ids = names.length ? RATED.filter((id) => names.includes(id)) : RATED.filter((id) => !WILD_ONE[id] || PLACEMENTS[id]);
   if (process.argv.includes('--seats')) { await learnSeats(ids); return; }
   const isSaving = process.argv.includes('--save');
   const swamp = process.argv.includes('--swamp');

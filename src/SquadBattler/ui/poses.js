@@ -6,12 +6,12 @@
 import { unitDef } from '../rules/simulate.js';
 import { PASSIVES, tagsOf } from '../data/passives.js';
 import { isHit } from './describe.js';
-import { HANDS, skyOver } from './layout.js';
+import { HANDS, lineOf, skyOver } from './layout.js';
 import { LOOKS } from './looks.js';
 import { sweepOf, waveAt } from './winds.js';
 
 /** Poses that carry a unit to whoever it hits. */
-const GOING = ['lunge', 'ram', 'pounce', 'leap', 'swoop', 'slam', 'spin', 'brawl', 'haymaker', 'ambush'];
+const GOING = ['lunge', 'ram', 'pounce', 'leap', 'swoop', 'slam', 'spin', 'brawl', 'haymaker', 'ambush', 'float', 'stalk', 'stalked', 'snapping', 'snapped'];
 /** What Man Boar Pig does while it throws someone. It walks over to an enemy it grabs, and an ally is beside it already. */
 const THROWING = ['seize', 'toss', 'homeward'];
 /** What whoever it throws does, by the word on its hit. */
@@ -25,6 +25,8 @@ const CLOSE = 46;
 /** How tall a pet of size 1 is drawn, if there is room for it, and how wide its picture can be before it is drawn smaller (.sq-unit__art in fight.css). */
 export const HEIGHT = 158;
 const WIDEST = 236;
+/** And that of somebody who stands in two cells. */
+export const VAST = 2 * WIDEST;
 /** How far off the ground Marinska is in the backline. Keep in step with .is-high in guys.css. */
 const HIGH = 40;
 /** How much taller than its place somebody who `towers` over everyone may be: "scaled way up as he is massive" (the friend). Whoever stands behind it is behind it. */
@@ -35,15 +37,15 @@ export const heightOf = (def, { tallest, scale }, high = false) => Math.min(HEIG
 const FEET = 50;
 /**
  * Where the eyes of a unit are, in arena units, for whatever it shoots out of them. `eyes` on its card has each as shares of its picture, from the left and
- * from the top. Without any it is the middle of the unit.
+ * from the top, and `ratio` how wide the picture is next to its height. Without any it is the middle of the unit.
  */
 export const eyesOf = (arena, unit) => {
   const def = shownAs(unit);
   const { x, y, scale, tallest } = arena.unit(unit);
   if (!def.eyes) return [{ x, y: y - 34 }];
-  const tall = Math.min(heightOf(def, { tallest, scale }), WIDEST) * scale;
+  const tall = Math.min(heightOf(def, { tallest, scale }), (def.spans ? VAST : WIDEST) / (def.ratio ?? 1)) * scale;
   const turned = (def.faces === 'right') !== (unit.side === 0) ? -1 : 1;
-  return def.eyes.map(([across, down]) => ({ x: x + (across - 0.5) * tall * (def.wide ?? 1) * turned, y: y + FEET * scale - (1 - down) * tall }));
+  return def.eyes.map(([across, down]) => ({ x: x + (across - 0.5) * tall * (def.ratio ?? 1) * (def.wide ?? 1) * turned, y: y + FEET * scale - (1 - down) * tall }));
 };
 
 /** What a unit looks like right now, for a Sprite: its card, or the form a status has turned it into (`forms` in data/cards.js). */
@@ -70,12 +72,33 @@ export const seenIn = (beat) => {
 };
 
 /** What a unit does in a beat that is about itself, by the name of the beat. */
-const OWN = { Juggernaut: 'rise', 'Breathes it all in': 'howl', 'Snot Glob': 'idle', 'Toxic Boils': 'idle', 'Toxic Clusters': 'howl', 'Entropy Unleashed': 'howl', 'Springs out': 'pounce', 'Found out': 'dizzy', Minefield: 'stomp', 'More mines': 'cast', 'Sea Mine': 'idle', 'Carried by the tide': 'idle', Descends: 'descend', 'Takes to the air': 'soar', 'Ram Force': 'levitate', 'Comes down': 'touchdown', 'Thrown aside': 'idle', Collision: 'idle', 'Back to her place': 'homecoming', 'Head Maid': 'tidy', Sorrow: 'beckon', 'Sorrow lets go': 'idle', 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', 'Sips the swamp': 'sip', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
+const OWN = { 'Fast Acting Venom': 'idle', 'Skitters back': 'scuttle', 'Wrapped up': 'idle', Unwrapped: 'idle', Hatchlings: 'idle', 'Floats over': 'idle', 'Toxic pools': 'idle', Grub: 'howl', Squish: 'squash', 'Slides over': 'slither', 'Banner of the Fallen Hero': 'rise', Juggernaut: 'rise', 'Breathes it all in': 'howl', 'Snot Glob': 'idle', 'Toxic Boils': 'idle', 'Toxic Clusters': 'howl', 'Entropy Unleashed': 'howl', 'Springs out': 'pounce', 'Found out': 'dizzy', Minefield: 'stomp', 'More mines': 'cast', 'Sea Mine': 'idle', 'Carried by the tide': 'idle', Descends: 'descend', 'Takes to the air': 'soar', 'Ram Force': 'levitate', 'Comes down': 'touchdown', 'Thrown aside': 'idle', Collision: 'idle', 'Back to her place': 'homecoming', 'Head Maid': 'tidy', Sorrow: 'beckon', 'Sorrow lets go': 'idle', 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', 'Sips the swamp': 'sip', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
 /** And what is done to it, by the word on its hit. */
-const DONE = { emerged: 'surface', banished: 'sink', dragged: 'sink', sunk: 'sink', surfaced: 'surface', seized: 'seized', released: 'released', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
+const DONE = { squished: 'squashed', wrapped: 'hauled', unwrapped: 'freed', emerged: 'surface', banished: 'sink', dragged: 'sink', sunk: 'sink', surfaced: 'surface', seized: 'seized', released: 'released', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
 /** The cell a pose carries a unit to, or null when it stays where it is. */
 const grabbedBy = (beat, byUid) => { const [held, thrower] = [byUid.get(beat.thrown ?? beat.hits[0]?.uid), byUid.get(beat.actor)]; return held && held.side !== thrower.side ? held.cell : null; };
-export const towardsOf = (pose, beat, byUid) => (pose === 'whirl' ? 5 : THROWING.includes(pose) ? grabbedBy(beat, byUid) : GOING.includes(pose) ? byUid.get(beat.target)?.cell ?? beat.cells[0] : null);
+/** The side of the field somebody stands on right now. */
+export const standsOn = ({ side, wrapped }) => (wrapped ? 1 - side : side);
+/** Where somebody stands: whoever was pulled over to the other side is in a cell of that one. */
+const cellNow = (unit) => unit && (unit.wrapped ? unit.out : unit.cell);
+/** Of the other side, or with a minus of its own: a Contagion Strain goes to its friends. */
+export const towardsOf = (pose, beat, byUid) => (pose === 'whirl' ? 5 : THROWING.includes(pose) ? grabbedBy(beat, byUid) : GOING.includes(pose) ? (beat.move?.mends ? -1 : 1) * (cellNow(byUid.get(beat.target)) ?? beat.cells[0]) : null);
+
+/** How far before the first square of a line a Blightmaw is when it starts to run, and how far off the screen it goes. */
+const [RUN_UP, OFF] = [120, 210];
+/** Its way: where the line begins, past the end of it off the screen, and off the screen behind its own squad. */
+const runOf = (home, beat, arena, side) => {
+  const line = lineOf(arena, beat.cellSide, beat.cells, home);
+  const [first, last] = [line[0], line.at(-1)];
+  const [dx, dy] = [last.x - first.x, last.y - first.y];
+  const long = Math.hypot(dx, dy) || 1;
+  const [ux, uy] = [dx / long, dy / long];
+  const leaves = (at, [x, y]) => Math.min(...[x > 0 && (arena.width + OFF - at.x) / x, x < 0 && (-OFF - at.x) / x, y > 0 && (arena.height + OFF - at.y) / y, y < 0 && (-OFF - at.y) / y].filter((n) => n !== false && n > 0));
+  const far = leaves(last, [ux, uy]);
+  const back = arena.ahead(side);
+  const near = leaves(home, [-back.x, -back.y]);
+  return [first.x - ux * RUN_UP - home.x, first.y - uy * RUN_UP - home.y, last.x + ux * far - home.x, last.y + uy * far - home.y, -back.x * near, -back.y * near];
+};
 
 /**
  * Where someone who is thrown comes from and goes to in this beat, as 'x y x y' in arena units from its own place, or ''. It is
@@ -85,6 +108,10 @@ export const flightOf = (unit, pose, beat, byUid, arena) => {
   const home = arena.unit(unit);
   // Out of the middle of the orb: hers is above the middle of her cell.
   if (pose === 'descend') return [0, skyOver(home).y - home.y + 46 * home.scale, 0, 0].map((n) => n.toFixed(1)).join(' ');
+  const text = (list) => list.map((n) => n.toFixed(1)).join(' ');
+  if (pose === 'skitter') return text(runOf(home, beat, arena, unit.side));
+  // Out of the wreck of its cage.
+  if (pose === 'freedom') { const from = arena.unit(byUid.get(beat.actor)); return text([from.x - home.x, from.y - home.y, 0, 0]); }
   // Into the tornado in the middle of its squad, and out of it again.
   if (['swept', 'swallowed', 'spat'].includes(pose)) {
     const eye = arena.centre(unit.side, 5);
@@ -134,6 +161,9 @@ export const poseOf = (unit, beat) => {
   const done = Object.keys(DONE).find((word) => hit?.statuses.includes(word));
   if (done) return DONE[done];
   if (unit.away) return 'gone';
+  // What has only just come up: out of the ground, or out of a cage.
+  if (beat.type === 'effect' && ['Grub', 'Hatchlings', 'Out of the cage'].includes(beat.name) && hit?.statuses.some((word) => ['summoned', 'joined'].includes(word))) return beat.name === 'Out of the cage' ? 'freedom' : 'popup';
+  if (beat.type === 'impact' && beat.move.grows && unit.id === beat.move.grows && beat.cells.includes(unit.cell) && unit.side === beat.cellSide) return 'sprout';
   // Before the next line: whoever was knocked out by the punch flies too.
   if (beat.type === 'effect' && ['Sent flying', 'Blown away'].includes(beat.name) && hit?.statuses.includes('moved')) return 'flung';
   if (beat.type === 'effect' && beat.name === 'Thrown aside' && hit?.statuses.includes('moved')) return 'flung';
@@ -145,10 +175,13 @@ export const poseOf = (unit, beat) => {
   if (beat.type === 'effect' && beat.name === 'Master of the Winds' && hit) return `whisked-${sweepOf(beat.cells).indexOf(unit.cell)}`;
   if (beat.flow && beat.type === 'impact' && hit && beat.cellSide === unit.side && (hit.damage || hit.blocked)) return `washed-${waveAt(beat.flow, unit.cell)}`;
   if (beat.name === 'Sea Mine' && hit && (hit.damage || hit.blocked)) return beat.cells.includes(unit.cell) ? 'blasted' : 'hurt';
-  if (beat.type === 'impact' && beat.move.vfx === 'ambush' && beat.target === unit.uid && !hit?.ko && hit && (hit.damage || hit.blocked)) return 'jolted';
+  if (beat.type === 'impact' && ['ambush', 'mantis'].includes(beat.move.vfx) && beat.target === unit.uid && !hit?.ko && hit && (hit.damage || hit.blocked)) return 'jolted';
   if (beat.name === 'Pool of Blood' && hit && (hit.damage || hit.blocked)) return 'drained';
   if (beat.type === 'impact' && beat.move.scatters && hit && beat.cellSide === unit.side && (hit.damage || hit.blocked)) return 'swept';
   if (beat.actor === unit.uid) {
+    if (beat.type === 'windup' && beat.move.pelts) return 'roar';
+    // It stays with whoever it bites until that one is down, or until the last bite.
+    if (beat.type === 'impact' && beat.move.sticks) { const isLast = beat.swing === beat.move.hits - 1 || beat.hits.some((h) => h.uid === beat.target && h.ko); return beat.swing === 0 ? (isLast ? 'stalked' : 'stalk') : isLast ? 'snapped' : 'snapping'; }
     if (beat.type === 'windup') return !beat.special || beat.again ? 'ready' : beat.move.brisk ? 'gather' : 'charge';
     if (beat.type === 'fit' || (beat.name === 'Sharpen' && hit?.look === 'blunt')) return 'fit';
     if (beat.type === 'storm') return 'cast';
@@ -159,7 +192,7 @@ export const poseOf = (unit, beat) => {
     if (beat.type === 'stunned') return beat.petrified || beat.frozen ? 'idle' : 'dizzy';
     if (beat.type === 'effect' || beat.type === 'hearts') return 'cast';
   }
-  if (hit?.statuses.includes('dodged')) return 'dodge';
+  if (hit?.statuses.some((word) => ['dodged', 'evaded'].includes(word))) return 'dodge';
   if (beat.fooled === unit.uid) return 'dizzy';
   if (hit && (hit.damage || hit.blocked)) return 'hurt';
   if (hit && (hit.heal || hit.shield)) return 'cast';
@@ -167,7 +200,7 @@ export const poseOf = (unit, beat) => {
 };
 
 /** Whoever moves from cell to cell faster than the others says so to all that goes with it: its bars, and whoever Sorrow carries (guys.css). */
-export const paceOf = (unit, beat) => { const pose = poseOf(unit, beat); return ['ramming', 'homecoming', 'knocked', 'descend', 'soar'].includes(pose) ? `is-${pose}` : ''; };
+export const paceOf = (unit, beat) => { const pose = poseOf(unit, beat); return ['ramming', 'homecoming', 'knocked', 'descend', 'soar', 'hauled', 'freed'].includes(pose) ? `is-${pose}` : ''; };
 
 /**
  * What a unit can wear for its statuses, by the place each one takes, so that no two are ever on top of
@@ -191,6 +224,9 @@ const levelOf = (key, amount) => 1 + (LEVELS[key] ?? []).filter((from) => amount
 export const wornBy = ({ alive, status }) => (alive ? [...WORN.map((place) => place.find((key) => status[key])).filter(Boolean).slice(0, MOST), ...(status.tantrum ? ['tantrum'] : [])].map((key) => `${key}${levelOf(key, status[key])}`).join(' ') : '');
 /** What a unit's passives count up, as [{ id, count, tally }]. An old recording can have some that no pet has any more. */
 export const countsOf = ({ tallies = {} }) => Object.entries(tallies).filter(([id]) => PASSIVES[id]?.tally).map(([id, count]) => ({ id, count, tally: PASSIVES[id].tally }));
+
+/** The Viralphages that live in somebody: the one that moved in, and what a Contagion Strain has added since. */
+export const ridersOf = ({ phage, strains = [] }) => (phage ? [phage, ...strains].join(' ') : null);
 
 /** How angry Squash is about the debuffs on it, 0 to 3. */
 export const furyOf = ({ alive, tallies }) => (alive && tallies?.peeved_off ? levelOf('peeved_off', tallies.peeved_off) : 0);

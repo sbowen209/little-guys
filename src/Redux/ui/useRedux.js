@@ -5,8 +5,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
-import { assign, beginCycle, choose, confirmArmies, dealAgain, during, mend, moveTo, newBook, nextCycle, pardon, record, sendOff } from '../rules/book.js';
-import { act } from '../rules/run.js';
+import { assign, beginCycle, choose, confirmArmies, dealAgain, during, mend, moveTo, newBook, nextCycle, pardon, record, sendOff, toggleUpgrade } from '../rules/book.js';
+import { act, mendRun } from '../rules/run.js';
 import { fishOn, leavePond, openPond } from '../rules/pond.js';
 
 const [BOOK, RUN] = ['swamp_redux_book_v1', 'swamp_redux_run_v1'];
@@ -20,7 +20,7 @@ export const letRunGo = () => write(RUN, null);
 
 export function useRedux() {
   const [book, setBook] = useState(() => mend(read(BOOK)));
-  const [run, setRun] = useState(() => { const old = read(RUN); return isSound(old) ? old : null; });
+  const [run, setRun] = useState(() => { const old = read(RUN); return isSound(old) ? mendRun(old) : null; });
   // Two answers can come before the page is drawn again, so what counts is here.
   const now = useRef({ book, run });
   const keep = useCallback((next, nextRun = now.current.run) => {
@@ -51,6 +51,7 @@ export function useRedux() {
     begin: () => turn(beginCycle, roll), deal: () => turn(dealAgain, roll), choose: (id) => turn(choose, id), moveTo: (id, at) => turn(moveTo, id, at),
     setArmies: useCallback((armies) => keep({ ...now.current.book, armies }), [keep]),
     confirm: () => turn(confirmArmies), assign: (id, biome) => turn(assign, id, biome), pardon: (id) => turn(pardon, id), turnOver: () => turn(nextCycle),
+    toggle: (id, at) => turn(toggleUpgrade, id, at),
     back: (stage) => turn((it) => ({ ...it, stage })),
     /** The next hero sets out. */
     send: useCallback(() => { const { book: after, run: fresh } = sendOff(now.current.book, roll); keep(after, fresh); }, [keep]),

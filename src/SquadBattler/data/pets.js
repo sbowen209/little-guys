@@ -151,7 +151,7 @@ const KITS = {
   syrup: {
     level: 1,
     about: 'Support that can hit anyone, and poisons whoever it attacks and whoever attacks it. Its special comes often, and poisons the whole enemy squad.',
-    reach: 'hybrid', passives: ['poison_spray', 'poison_barbs'], size: 0.9,
+    reach: 'hybrid', passives: ['poison_spray', 'poison_barbs'], secrets: ['swamp_born'], size: 0.9,
     treats: { buffs: ['zaptap', 'block', 'sweet'], debuffs: ['slow', 'disoriented', 'poison'] },
     look: { vfx: 'venom', tint: '#84cc16' },
     special: { name: 'Toxic Terrain', attack: 'hybrid', shape: 'all', power: 16, inflict: [{ status: 'poison', amount: [2, 3, 4] }], vfx: 'swamp' },

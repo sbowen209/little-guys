@@ -61,12 +61,17 @@ export const STATUSES = {
   aloft:   { label: 'Ram Force', icon: '⟰', hex: '#7c6cc4', good: true, kept: true, single: true, shelved: true, text: `She is in the air: her basic attacks carry her into the middle of the enemies, and Sorrow looks after her. It ends below ${T.GROUNDED} health, until the next fight.` },
   swift:   { label: 'Accelerated', icon: '»', hex: '#0ea5e9', counted: true, good: true, kept: true, text: 'Makes 1 more basic attack every turn for each stack, for the rest of the fight. Nothing takes it off.' },
   knighted: { label: 'Knighted', icon: '⚜', hex: '#c8960c', counted: true, good: true, kept: true, text: `Every stat is ${pct(T.KNIGHTED)} higher for the rest of the fight, each time. Nothing takes it off.` },
+  dusk:    { label: 'Dusk', icon: '☾', hex: '#a78bfa', counted: true, good: true, kept: true, shelved: true, text: 'Every stat is 2% higher for the rest of the fight for everybody who has fallen, on either side. Nothing takes it off.' },
   sweet:   { label: 'Sweet Tooth', icon: '+', hex: '#a16207', counted: true, good: true, kept: true, text: `Every stat is higher for the rest of the fight: ${pct(T.SWEET)} for each lick of Honey's honey or present from Sprinkles. Nothing takes it off.`, inSwamp: raised(pct(T.SWEET), " for each lick of Honey's honey or present from Sprinkles") },
   soul:    { label: 'Soul', icon: '👻', hex: '#e11d48', counted: true, good: true, text: `Deals ${pct(T.SOUL_POWER)} more damage per stack. Does not wear off.` },
   heart:   { label: 'Heal Charge', icon: '♥', hex: '#4ade80', counted: true, good: true, kept: true, text: `At ${T.HEART_COUNTERS} charges it heals the most hurt teammate and itself.` },
 
   /* These are only in the Redux (src/Redux), so the rules page leaves them out. */
   toxic:   { label: 'Toxic', icon: '☣', hex: '#a855f7', counted: true, shelved: true, text: toll('toxic', T.POISON_MAX) },
+  cracked: { label: 'Defense Break', icon: '⛨', hex: '#b45309', counted: true, plain: true, lasting: true, shelved: true, text: `Its physical defence is ${pct(T.CRACKED)} lower for each stack, for this fight. It is no debuff, so nothing clears it.` },
+  frayed:  { label: 'Affinity Defense Break', icon: '⛨', hex: '#7c3aed', counted: true, plain: true, lasting: true, shelved: true, text: `Its affinity defence is ${pct(T.CRACKED)} lower for each stack, for this fight. It is no debuff, so nothing clears it.` },
+  exposed: { label: 'Affinity Exposure', icon: '◬', hex: '#0f766e', single: true, plain: true, lasting: true, shelved: true, text: `It has ${pct(T.EXPOSED)} of its affinity defence, for this fight. It is no debuff, so nothing clears it.` },
+  brood:   { label: 'Broodling', icon: '❧', hex: '#ca8a04', counted: true, shelved: true, text: `Loses ${pct(T.BROOD)} of its full health at the end of every round. After as many rounds as there are stacks a Waspling hatches on the side of whoever laid it, and if it falls before that, as many as were left. A cleanse is the end of them.` },
   spores:  { label: 'Weaken Spores', icon: '⁂', hex: '#b45309', counted: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.SPORES)} lower per stack, until it is cleansed.` },
   thorned: { label: 'Thorned', icon: '†', hex: '#9f1239', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.THORNED)} lower, until it is cleansed.` },
   sickened: { label: 'Poison Berries', icon: '●', hex: '#6b7f1e', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.SICKENED)} lower, until it is cleansed.` },
@@ -80,6 +85,7 @@ export const STATUSES = {
   speared: { label: 'Spear', icon: '⚔', hex: '#0284c7', single: true, good: true, kept: true, shelved: true, text: `Does ${pct(T.SPEARED)} more damage in this fight.` },
   speared_well: { label: 'Fine Spear', icon: '⚔', hex: '#0369a1', single: true, good: true, kept: true, shelved: true, text: `Does ${pct(T.SPEARED_WELL)} more damage in this fight.` },
   masked:  { label: 'In disguise', icon: '▣', hex: '#92400e', single: true, good: true, kept: true, shelved: true, text: 'One of these chests is no chest. The first blow on it does nothing but show it. If it strikes before that, it does triple damage.' },
+  stealth: { label: 'Concealment', icon: '◍', hex: '#475569', counted: true, good: true, shelved: true, text: 'No attack can damage it, and it is picked half as often. One stack goes after each of its turns.' },
   concealed: { label: 'Concealed', icon: '◌', hex: '#64748b', counted: true, good: true, kept: true, shelved: true, text: 'Nothing can damage it. One stack goes at the end of every round.' },
   pure:    { label: 'Cleansing', icon: '✧', hex: '#0ea5e9', single: true, good: true, kept: true, shelved: true, text: 'No debuff and no Stun Counter sticks to it in this fight.' },
   cured:   { label: 'Cure Plant', icon: '✚', hex: '#16a34a', single: true, good: true, kept: true, shelved: true, text: 'Immune to Poison and Toxic.' },
@@ -101,7 +107,7 @@ export const sayOf = (key, { swamp = false } = {}) => (swamp && STATUSES[key].in
 
 /** What can cost a unit its turn, and what hurts it every round. The rest of the bad ones make it weaker. */
 const TURN = ['stun', 'bribed', 'petrify', 'frozen', 'taunt', 'shunt', 'distracted', 'blind', 'paralyzed', 'counter', 'stunt'];
-const HARM = ['burn', 'poison', 'toxic', 'bleed'];
+const HARM = ['burn', 'poison', 'toxic', 'bleed', 'brood'];
 /** What sort of thing a status is: 'good', 'turn', 'harm' or 'weak'. Its badge has a shape for each (ui/Badge.jsx). */
 export const kindOf = (key) => (STATUSES[key].good ? 'good' : TURN.includes(key) ? 'turn' : HARM.includes(key) ? 'harm' : 'weak');
 export const isDebuff = (key) => !STATUSES[key].good && !STATUSES[key].plain;

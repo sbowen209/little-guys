@@ -6,19 +6,25 @@
 
 import { assetUrl } from '../../utils/assets.js';
 import { unitDef } from '../rules/simulate.js';
-import { eyesOf } from './poses.js';
-import { CRYSTAL, FIRE, FLAME, FLAME_IN, ICE, INK, SPARKLE, TOXIN, VENOM, around, range } from './shapes.js';
+import { AcidRain, Breath, GreatLob, GrubFall, Jet, Stampede, Strand, Swarm } from './Mire.jsx';
+import { eyesOf, standsOn } from './poses.js';
+import { CRYSTAL, FEATHER, FIRE, FLAME, FLAME_IN, ICE, INK, SPARKLE, TOXIN, VENOM, around, range } from './shapes.js';
 
 const RAY = { edge: '#12330a', body: '#7be021', core: '#f3ffd6' };
+/** Decay's are black (the friend), with a rim of violet so that they can be seen at all. */
+const DARK_RAY = { edge: '#7c3aed', body: '#0c0a09', core: '#2e1065' };
 
 /* ── ON A UNIT ───────────────────────────────────────────────────── */
 
-/** The Viralphage inside of somebody, small, round and round their head (the friend). */
-export const Rider = ({ id, height }) => <span className="sw-rider" style={{ bottom: height * 0.8 }}><i><img src={assetUrl(unitDef(id).art.replace('/images/', '/images/small/'))} alt="" draggable="false" /></i></span>;
+/** The Viralphage inside of somebody, small, round and round their head (the friend). With more than one of them each has its own place on the way round. */
+const NTH = ['', 'is-second', 'is-third', 'is-fourth'];
+export const Rider = ({ id, height, nth = 0 }) => <span className={`sw-rider ${NTH[nth]}`} style={{ bottom: height * 0.8 }}><i><img src={assetUrl(unitDef(id).art.replace('/images/', '/images/small/'))} alt="" draggable="false" /></i></span>;
 
 const PIECES = {
   FIRE: (i) => <><path d={FLAME} fill={FIRE.outer} stroke={FIRE.edge} strokeWidth="2.2" /><path d={FLAME_IN} transform="translate(0 3)" fill={i % 2 ? FIRE.inner : FIRE.core} /></>,
   WATER: (i) => <path d={CRYSTAL} transform="scale(0.72)" fill={i % 2 ? ICE.light : ICE.body} stroke={ICE.edge} strokeWidth="3" strokeLinejoin="round" />,
+  SHADOW: (i) => <path d="M-13 12C-18-8-2-22 15-16 4-11-1-2 4 11-2 19-10 19-13 12Z" fill={i % 2 ? '#1a0b2e' : '#4c1d95'} stroke="#0c0616" strokeWidth="2.4" strokeLinejoin="round" />,
+  SPIRIT: (i) => (i % 3 ? <path d={SPARKLE} transform="scale(1.35)" fill={i % 2 ? '#fff8dc' : '#ffe27a'} stroke="#a8760a" strokeWidth="1.8" strokeLinejoin="round" /> : <path d={FEATHER} transform="scale(1.1)" fill="#fffdf2" stroke="#a8760a" strokeWidth="1.8" strokeLinejoin="round" />),
   AIR: () => <path d="M3-18-9 2-1 3-6 18 10-3 2-4 8-17Z" fill="#fff27a" stroke="#6b5200" strokeWidth="2.4" strokeLinejoin="round" />,
 };
 /** What surrounds a champion at all times: flames, ice or lightning. Rocks are not behind it but go round it, see Rocks. */
@@ -174,17 +180,17 @@ const Sneeze = ({ arena, beat, from }) => {
 const Nova = ({ arena, beat, byUid, from }) => (
   <>
     {range(18).map((i) => { const { x, y } = around(i, 18, 190 + ((i * 7) % 4) * 26); return <i key={i} className="sw-spore" style={{ ...vars(from, { x: from.x + x, y: from.y + y * 0.7 }, 20), '--late': `${(i % 3) * 0.03}s`, '--tone': beat.move.tint }} />; })}
-    {beat.hits.filter(({ uid }) => byUid.get(uid).side === beat.cellSide).flatMap(({ uid }) => range(3).map((i) => { const to = arena.unit(byUid.get(uid)); return <i key={`${uid}${i}`} className="sw-spore" style={{ ...vars(from, { x: to.x + (i - 1) * 22, y: to.y - 10 + (i % 2) * 18 }, 20), '--late': `${i * 0.04}s`, '--tone': beat.move.tint }} />; }))}
+    {beat.hits.filter(({ uid }) => standsOn(byUid.get(uid)) === beat.cellSide).flatMap(({ uid }) => range(3).map((i) => { const to = arena.unit(byUid.get(uid)); return <i key={`${uid}${i}`} className="sw-spore" style={{ ...vars(from, { x: to.x + (i - 1) * 22, y: to.y - 10 + (i % 2) * 18 }, 20), '--late': `${i * 0.04}s`, '--tone': beat.move.tint }} />; }))}
   </>
 );
 /** Into its new host. */
 const MoveIn = ({ beat, byUid, from, to }) => <span className="sw-movein" style={vars(from, to, 30)}><img src={assetUrl(unitDef(byUid.get(beat.actor).id).art.replace('/images/', '/images/small/'))} alt="" draggable="false" /></span>;
 /** Green light out of one of its eyes, straight, and gone at once. The next one comes out of another eye, and with ten of them that is a different one every time (the owner). */
-const Beam = ({ arena, beat, byUid, to, wide = 1 }) => {
+const Beam = ({ arena, beat, byUid, to, wide = 1, tone: ray = RAY }) => {
   const eyes = eyesOf(arena, byUid.get(beat.actor));
   const eye = eyes[((beat.swing ?? 0) + beat.round) % eyes.length];
   const line = `M${eye.x.toFixed(0)} ${eye.y.toFixed(0)}L${to.x.toFixed(0)} ${(to.y + 6).toFixed(0)}`;
-  return <svg className="sw-beam" viewBox={`0 0 ${arena.width} ${arena.height}`} strokeLinecap="round" fill="none">{[[RAY.body, 32, 0.35], [RAY.edge, 16], [RAY.body, 11], [RAY.core, 4.6]].map(([tone, thick, opacity]) => <path key={thick} d={line} pathLength="1" stroke={tone} strokeWidth={thick * wide} style={opacity && { '--full': opacity }} />)}</svg>;
+  return <svg className="sw-beam" viewBox={`0 0 ${arena.width} ${arena.height}`} strokeLinecap="round" fill="none">{[[ray === RAY ? ray.body : ray.edge, 32, ray === RAY ? 0.35 : 0.5], [ray.edge, 16], [ray.body, 11], [ray.core, 4.6]].map(([tone, thick, opacity]) => <path key={thick} d={line} pathLength="1" stroke={tone} strokeWidth={thick * wide} style={opacity && { '--full': opacity }} />)}</svg>;
 };
 const Arrow = ({ from, to }) => <svg className="sw-arrow" viewBox="-96 -14 112 28" style={vars(from, to)}><path d="M-92 0H4" stroke={INK} strokeWidth="7" strokeLinecap="round" /><path d="M-90 0H4" stroke="#b98a52" strokeWidth="3.6" strokeLinecap="round" /><path d="M14 0-6-9-1 0-6 9Z" fill="#e8eef5" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" /><path d="M-94-9-78-2-94 0ZM-94 9-78 2-94 0Z" fill="#c8453a" stroke={INK} strokeWidth="2.4" strokeLinejoin="round" /></svg>;
 /** A whip that uncoils on its way to them. */
@@ -204,6 +210,9 @@ const PASSAGES = {
   arrow: Arrow,
   arrows: ({ arena, beat, from }) => beat.cells.map((cell) => <Arrow key={cell} from={from} to={arena.centre(beat.cellSide, cell)} />),
   whip: Whip,
+  blackbeam: (props) => <Beam {...props} tone={DARK_RAY} />,
+  acid: AcidRain, stampede: Stampede, strand: Strand, breath: Breath, greatlob: GreatLob, jet: Jet, swarm: Swarm,
+  grubfall: GrubFall,
 };
 /** Every passage here, by the name in looks.js. */
 export function SwampPassage({ kind, ...props }) { const Piece = PASSAGES[kind]; return <Piece {...props} />; }

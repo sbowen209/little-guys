@@ -136,6 +136,26 @@ const MARKS = {
       <Scatter shape={CHUNK} count={9} far={116} size={1.5} fill={['currentColor', '#c79a5c', '#8f6a39']} />
     </>
   ),
+  /** The Mantis: both scythes at once, across each other. */
+  scythed: () => <><path className="hr-cut" d="M160 6C190 74 146 156 20 178 100 134 128 74 122 20Z" fill="#ecfccb" stroke="#1a2e05" strokeWidth="7" strokeLinejoin="round" /><g transform="matrix(-1 0 0 1 180 0)"><path className="hr-cut" d="M160 6C190 74 146 156 20 178 100 134 128 74 122 20Z" fill="#a3e635" stroke="#1a2e05" strokeWidth="7" strokeLinejoin="round" /></g><Scatter shape={LEAF} count={7} far={96} size={1.2} fill={['#a3e635', '#4d7c0f', '#ecfccb']} stroke="#1a2e05" /></>,
+  /** The Paralisk: long yellow needles from both sides, and sparks where they went in. */
+  needled: () => <><g className="fx-fangs" fill="#fde047" stroke="#4a044e" strokeWidth="5" strokeLinejoin="round">{[[34, -6], [66, 8], [104, 8], [138, -6]].map(([x, y]) => <path key={x} d={`M${x - 9} ${y}L${x + 9} ${y}L${x + (90 - x) * 0.2} ${y + 82}Z`} />)}</g><g className="fx-fangs fx-fangs--low" fill="#e879f9" stroke="#4a044e" strokeWidth="5" strokeLinejoin="round">{[[50, 184], [88, 192], [126, 184]].map(([x, y]) => <path key={x} d={`M${x - 9} ${y}L${x + 9} ${y}L${x + (90 - x) * 0.2} ${y - 76}Z`} />)}</g><Scatter shape={SPARKLE} count={6} far={88} size={1.1} fill={['#fef08a', '#fff']} stroke="#713f12" /></>,
+  /** Its special: every nerve there is lights up. */
+  nerved: () => <><Jaws gum="#86198f" tooth="#fef08a" mouth="canine" size={0.98} turn={-8} /><g className="fx-pow" fill="none" strokeLinejoin="round" strokeLinecap="round">{[['#4a044e', 11], ['#fde047', 6], ['#fff', 2.2]].map(([tone, wide]) => range(6).map((i) => <path key={`${tone}${i}`} transform={`rotate(${i * 60 + 14} 90 90)`} d="M90 62 80 44 98 34 84 12 96-8" stroke={tone} strokeWidth={wide} />))}</g><Scatter shape={SPARKLE} count={9} far={110} size={1.4} fill={['#fef08a', '#fff', '#f0abfc']} stroke="#713f12" /></>,
+  /** The Blightmaw, in passing: mandibles from both sides, and bits of armour. */
+  mangled: ({ late }) => <g style={{ '--wait': `${late}s` }}><g className="fx-pow" fill="#cfe58a" stroke="#1c2608" strokeWidth="6" strokeLinejoin="round"><path d="M8 34C36 26 70 44 84 84 66 72 52 72 44 78 40 60 26 46 8 34Z" /><path d="M172 34C144 26 110 44 96 84 114 72 128 72 136 78 140 60 154 46 172 34Z" /><path d="M18 146C42 156 72 140 84 104 66 116 52 114 46 108 42 124 32 138 18 146Z" fill="#8fae45" /><path d="M162 146C138 156 108 140 96 104 114 116 128 114 134 108 138 124 148 138 162 146Z" fill="#8fae45" /></g><Scatter shape={PLATE} count={6} far={96} size={1.15} fill={['#e2e8f0', '#94a3b8', '#64748b']} stroke="#1e293b" spin={320} /></g>,
+  /** Its special: the tail closes round them. */
+  coiled: () => <><g className="fx-pow" fill="none" strokeLinecap="round">{[[46, 70], [84, 82], [122, 70]].map(([y, r], i) => <g key={y} transform={`rotate(${i % 2 ? 7 : -7} 90 ${y})`}>{[['#141c07', 24], ['#5b7d2a', 17], ['#a5cf55', 4]].map(([tone, wide]) => <path key={tone} d={`M${90 - r} ${y - 6}Q90 ${y + 28} ${90 + r} ${y - 6}`} stroke={tone} strokeWidth={wide} />)}</g>)}</g><Scatter shape={TUFT} count={5} far={86} fill={['#e9cf9c', '#c79a5c']} /></>,
+  /** The Willow Wasp: one long stinger, straight through. */
+  stinger: () => <><g className="fx-tusks" strokeLinejoin="round"><path d="M-30 78C30 70 100 78 178 90 100 102 30 110-30 102-20 94-20 86-30 78Z" fill="#facc15" stroke="#1c1305" strokeWidth="6" /><path d="M14 74 22 106M46 74 54 107M78 77 84 103" stroke="#1c1305" strokeWidth="8" /></g><Pow points={9} far={64} near={42} open={34} fill="#fff7c2" /><Scatter shape={SPARKLE} count={5} far={86} fill={['#fde047', '#fff']} stroke="#713f12" /></>,
+  /** Its special: and something stays behind in there. */
+  infested: () => <><g className="fx-tusks" strokeLinejoin="round"><path d="M-30 78C30 70 100 78 178 90 100 102 30 110-30 102-20 94-20 86-30 78Z" fill="#facc15" stroke="#1c1305" strokeWidth="6" /></g><g className="fx-splat" fill="#f3dc8a" stroke="#4a3305" strokeWidth="4.500">{[[58, 62, 13], [118, 58, 15], [130, 112, 13], [74, 126, 15], [46, 98, 11], [98, 34, 11]].map(([x, y, r]) => <g key={x}><ellipse cx={x} cy={y} rx={r * 0.82} ry={r} /><path d={`M${x - r * 0.4} ${y - r * 0.4}q${r * 0.3}-${r * 0.3} ${r * 0.6} 0`} fill="none" stroke="#fff8d8" strokeWidth="3" /></g>)}</g><Scatter shape={DROPLET} count={8} far={104} size={1.2} fill={['#f3dc8a', '#c9a13a']} stroke="#4a3305" /></>,
+  /** The Contagion Strain: a wave that goes through them. */
+  pulsed: () => <><g className="fx-pow" fill="none">{[[74, 14, '#2e1065'], [74, 8, '#e879f9'], [48, 10, '#2e1065'], [48, 5, '#67e8f9']].map(([r, wide, tone], i) => <circle key={i} cx="90" cy="90" r={r} stroke={tone} strokeWidth={wide} strokeDasharray={`${r * 0.9} ${r * 0.3}`} strokeLinecap="round" />)}</g><Scatter shape={SPARKLE} count={6} far={92} fill={['#e879f9', '#67e8f9']} stroke="#2e1065" /></>,
+  /** The Hydra: a mouth, and every time it is another one of the five. */
+  hydrajaws: ({ late, swing }) => <><Jaws gum={['#7e2a6b', '#9d3a86', '#6b1f5a', '#a8478f', '#5e1450'][swing % 5]} tooth="#fdf2ff" mouth={['canine', 'even', 'crooked'][swing % 3]} size={swing === 4 ? 1.24 : 0.92} turn={[-10, 24, -34, 14, 0][swing % 5]} at={late} /><Scatter shape={DROPLET} count={7} far={swing === 4 ? 118 : 94} size={1.25} fill={[TOXIN.body, TOXIN.light]} stroke={TOXIN.edge} /></>,
+  /** The Corpse Garden: they burst all over them. */
+  spored: () => <><g className="fx-splat" fill="#c084fc" stroke="#3b0f4f" strokeWidth="5">{range(9).map((i) => { const { x, y } = around(i, 9, 56 + ((i * 7) % 3) * 8, 0.3); return <circle key={i} cx={90 + x} cy={90 + y} r={11 + ((i * 5) % 3) * 4} fill={i % 3 ? '#c084fc' : '#f5e1ff'} />; })}</g><Scatter shape={SPARKLE} count={7} far={100} fill={['#f5e1ff', '#a3e635']} stroke="#3b0f4f" /></>,
   /** Garou: three claws, and wisps of wind off them. */
   windswept: () => <><Rakes count={3} colour={WIND.light} edge={WIND.edge} /><Scatter shape={WISP} count={6} far={92} size={1.1} fill={[WIND.body, WIND.dark]} stroke={WIND.edge} /></>,
   /** Renekton: brass on bone, and the sea that comes with it. */
@@ -251,7 +271,8 @@ const MARKS = {
 };
 
 /** The mark a blow leaves. `kind` is a `strike` in looks.js. */
-export const Strike = ({ kind }) => MARKS[kind]();
+/** `late` is how much later than usual the blow lands, and `swing` which one of several it is. */
+export const Strike = ({ kind, late = 0, swing = 0 }) => MARKS[kind]({ late, swing });
 
 /* ── WHAT CROSSES THE SAND ───────────────────────────────────────── */
 

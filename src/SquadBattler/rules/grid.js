@@ -41,6 +41,12 @@ export const adjacentCells = (cell) =>
 
 export const areAdjacent = (a, b) => adjacentCells(a).includes(b);
 
+/**
+ * The cells somebody takes who stands in `cell`: that one, and for whoever `spans` another one ({ row, depth } from there) that one too. It is null
+ * where that would be off the grid.
+ */
+export const footprint = (spans, cell) => (spans ? [cell, offset(cell, spans.row, spans.depth)] : [cell]);
+
 /** Above and below: side by side as seen from the enemy. */
 export const columnAdjacent = (cell) => present([offset(cell, -1, 0), offset(cell, 1, 0)]);
 /** The cell right behind, or null at the back. */

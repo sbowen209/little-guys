@@ -12,19 +12,32 @@
  *     haul      everything that came home     log   the fishing log and the rods, see src/Adventure/rules/angler.js
  *     pity      how long the rarer Explores have stayed away, from run to run and cycle to cycle (PITY in data/finds.js)     pond   the free fishing, see pond.js
  *     battle    the two teams of a free battle, see battle.js
+ *     pets      { pet: { exp, gained } } what each pet has learned here, and how many levels that was. The Squad Battler knows nothing of it (the owner)
+ *     upgrades  { support: [true, false, ...] } the circles next to each support, for you to switch on and off. They do nothing yet
  *     rows      the runs of this cycle, and past those of the ones before: { hero, end, haul, exp, zone, wins, isLost }
  */
 import { newLog } from '../../Adventure/rules/angler.js';
-import { HEROES, LEVEL_COST, READY } from '../data/heroes.js';
-import { SUPPORT_IDS } from '../data/things.js';
+import { unitDef } from '../../SquadBattler/rules/simulate.js';
+import { PET_IDS } from '../../SquadBattler/data/pets.js';
+import { farmId } from '../data/creatures.js';
+import { TAMES, isTame } from '../data/finds.js';
+import { HEROES, LEVEL_COST, PET_COST, READY } from '../data/heroes.js';
+import { SUPPORT_IDS, UPGRADES } from '../data/things.js';
 import { dealArmies, whyNot } from './army.js';
 import { cleanBattle, newBattle } from './battle.js';
 import { newRun } from './run.js';
 
 export const newBook = () => ({
   made: 1, cycle: 1, stage: 'lobby', out: [], kept: {}, home: [], order: READY, armies: null, biomes: {}, went: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
-  haul: {}, taming: {}, log: newLog(), scars: {}, pity: {}, pond: null, battle: newBattle(), rows: [], past: [],
+  haul: {}, taming: {}, log: newLog(), scars: {}, pity: {}, pond: null, battle: newBattle(), pets: {}, upgrades: {}, rows: [], past: [],
 });
+
+/** Every pet you have: the eleven of the farm, and whoever you have tamed. One that needs two cells has no place in an army yet. */
+export const farmOf = ({ taming }) => [...PET_IDS, ...Object.keys(TAMES).filter((id) => isTame(taming, id) && !unitDef(id).spans).map(farmId)];
+/** The level of a pet here: the one it has anyway, and what it has gained in the swamp. */
+export const petLevel = ({ pets }, id) => (unitDef(id).level ?? 1) + (pets?.[id]?.gained ?? 0);
+export const isOn = ({ upgrades }, id, at) => Boolean(upgrades?.[id]?.[at]);
+export const toggleUpgrade = (book, id, at) => ({ ...book, upgrades: { ...book.upgrades, [id]: Array.from({ length: UPGRADES }, (_, i) => (i === at ? !isOn(book, id, i) : isOn(book, id, i))) } });
 
 /** Who goes, and in which order, is only up to you at the camp. */
 const canChoose = ({ stage }) => stage === 'lobby';
@@ -39,7 +52,7 @@ export const choose = (book, id) => (canChoose(book) && !book.out.includes(id) ?
 /** Puts a hero in this place in the order, counted from 0. */
 export const moveTo = (book, id, at) => { const others = orderOf(book).filter((one) => one !== id); return canChoose(book) && at >= 0 && at <= others.length ? { ...book, order: others.toSpliced(at, 0, id) } : book; };
 
-export const dealAgain = (book, roll) => (goersOf(book).length ? { ...book, stage: 'armies', armies: dealArmies(book.out, roll, armedOf(book), book.kept), biomes: {} } : book);
+export const dealAgain = (book, roll) => (goersOf(book).length ? { ...book, stage: 'armies', armies: dealArmies(book.out, roll, armedOf(book), book.kept, farmOf(book)), biomes: {} } : book);
 /** Armies that were put together before you went back to the camp are still there, as long as the same heroes go. */
 export function beginCycle(book, roll) {
   const ids = armedOf(book);
@@ -62,7 +75,7 @@ export const pardon = (book, id) => (canChoose(book) ? { ...book, kept: Object.f
 export function sendOff(book, roll) {
   const hero = goersOf(book).find((id) => !book.went[id]);
   const helpers = SUPPORT_IDS.filter((id) => !Object.values(book.supported).includes(id));
-  const run = { ...newRun({ hero, level: book.heroes[hero].level, cells: book.armies[hero].cells, ace: book.armies[hero].ace, helpers, taming: book.taming, log: book.log, pity: book.pity }, roll), scars: book.scars };
+  const run = { ...newRun({ hero, level: book.heroes[hero].level, cells: book.armies[hero].cells, ace: book.armies[hero].ace, helpers, taming: book.taming, log: book.log, pity: book.pity, levelOf: (id) => petLevel(book, id) }, roll), scars: book.scars };
   return { book: { ...book, stage: 'run', supported: { ...book.supported, [hero]: run.support } }, run };
 }
 
@@ -77,14 +90,21 @@ export function record(before, run) {
   const hero = { ...book.heroes[run.hero], exp: book.heroes[run.hero].exp + run.exp };
   const levels = [];
   while (hero.exp >= LEVEL_COST) { hero.exp -= LEVEL_COST; hero.level += 1; levels.push(hero.level); }
+  const pets = { ...book.pets };
+  const grown = [];
+  for (const [id, exp] of Object.entries(run.learned ?? {})) {
+    const pet = { gained: 0, ...pets[id], exp: (pets[id]?.exp ?? 0) + exp };
+    while (pet.exp >= PET_COST) { pet.exp -= PET_COST; pet.gained += 1; grown.push({ id, level: (unitDef(id).level ?? 1) + pet.gained }); }
+    pets[id] = pet;
+  }
   const went = { ...book.went, [run.hero]: run.saved ? 'saved' : run.end };
   return {
     book: {
-      ...book, went, heroes: { ...book.heroes, [run.hero]: hero }, haul: isLost ? book.haul : add(book.haul, run.haul),
-      rows: [...book.rows, { hero: run.hero, end: went[run.hero], haul: run.haul, exp: run.exp, zone: run.zone, wins: run.wins, isLost }],
+      ...book, went, pets, heroes: { ...book.heroes, [run.hero]: hero }, haul: isLost ? book.haul : add(book.haul, run.haul),
+      rows: [...book.rows, { hero: run.hero, end: went[run.hero], haul: run.haul, exp: run.exp, zone: run.zone, wins: run.wins, isLost, ...(run.isClear && { isClear: true, prize: run.prize }) }],
       stage: goersOf(book).every((id) => went[id]) ? 'over' : 'run',
     },
-    news: { exp: run.exp, levels },
+    news: { exp: run.exp, levels, grown },
   };
 }
 /** Everybody has been. Whoever fell sits the next one out, unless there would be nobody to go: whoever stayed at home can. */

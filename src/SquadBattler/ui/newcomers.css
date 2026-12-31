@@ -4,9 +4,10 @@
  * and fades move, a blow lands 0.2 seconds in, and everything is over before the next beat (timing.js).
  */
 
-/* Stone from head to foot. It stands as it was when it was caught. */
-.is-stone .sq-unit__art { filter: grayscale(1) sepia(0.14) contrast(0.88) brightness(0.98) drop-shadow(0 7px 7px rgb(84 58 24 / 0.4)); }
-.is-light .is-stone .sq-unit__art { filter: grayscale(1) contrast(0.88); }
+/* Stone from head to foot, and it stands as it was when it was caught. "Their entire sprite should be tint gray" (the friend): without the darker, flatter grey a pale pet looked as it always does. */
+.is-stone .sq-unit__art, .sq-unit.is-stone.is-high .sq-unit__art { filter: grayscale(1) contrast(0.6) brightness(0.72) drop-shadow(0 0 1.5px #1c1a18) drop-shadow(0 7px 7px rgb(84 58 24 / 0.4)); }
+.is-light .is-stone .sq-unit__art, .is-light .sq-unit.is-stone.is-high .sq-unit__art { filter: grayscale(1) contrast(0.6) brightness(0.72); }
+.is-stone :is(.sw-rider, .sw-aura, .sw-rocks, .mi-halo, .sq-worn) { filter: grayscale(1) brightness(0.8); }
 /* Frozen: blue with cold, in a block of ice. */
 .is-ice .sq-unit__art { filter: grayscale(0.55) sepia(0.4) hue-rotate(148deg) saturate(1.7) brightness(1.06); }
 .nw-ice { position: absolute; left: 50%; bottom: -8px; overflow: visible; animation: nwFreeze calc(0.4s / var(--sp)) ease-out backwards; }

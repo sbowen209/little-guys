@@ -4,7 +4,7 @@ import { THINGS } from '../data/things.js';
 import { READY } from '../data/heroes.js';
 import { draw, fullOf, healthOf } from '../rules/army.js';
 import { newBook } from '../rules/book.js';
-import { OWNED } from '../rules/water.js';
+import { ownedBy } from '../rules/water.js';
 
 /** A new book with the heroes in a random order, as whoever comes first sets out first. */
 export const anyBook = (roll) => ({ ...newBook(), order: draw(READY, READY.length, roll) });
@@ -24,11 +24,14 @@ export function play(run, rng, { onAct = null, stopTired = true } = {}) {
       const hurt = living(now).toSorted((a, b) => healthOf(a) / fullOf(a) - healthOf(b) / fullOf(b))[0];
       if (thing && (!THINGS[thing].does.heal || healthOf(hurt) / fullOf(hurt) < 0.75)) { const { on } = THINGS[thing]; go('use', { thing, on: on === 'ally' ? hurt.id : on === 'foe' ? now.here.foes[0].cell : null }); continue; }
     }
-    const what = can.find((one) => one !== 'use' && one !== 'place');
+    // Now and then it walks on, or pays, and it never wins more than two riddles in three.
+    const others = can.filter((one) => one !== 'use' && one !== 'place');
+    const what = others.length > 1 && others.includes('stand') ? (roll(5) === 1 ? others.find((one) => one !== 'stand') : 'stand') : others[0];
     if (what === 'rest') { const hero = now.army.find((one) => one.captain); go(stopTired && healthOf(hero) / fullOf(hero) < TIRED ? 'home' : 'rest'); continue; }
     const args = {
-      meet: { seed: roll(2 ** 31) }, fight: { seed: roll(2 ** 31) }, ally: { id: pick(living(now)).id }, pet: { id: pick(living(now).filter((one) => !one.captain))?.id }, rod: { at: roll(5) - 1 }, fish: { id: pick(['goop_guppy', 'poison_puffer']) }, lure: { id: pick([...OWNED, 'none']) },
-      card: { at: pick([0, 1, 2].filter((at) => !now.here?.taken?.some((one) => one.at === at))) },
+      meet: { seed: roll(2 ** 31) }, fight: { seed: roll(2 ** 31) }, ally: { id: pick(living(now)).id }, pet: { id: pick(living(now).filter((one) => !one.captain))?.id }, rod: { at: roll(5) - 1 }, fish: { id: pick(['goop_guppy', 'poison_puffer']) }, lure: { id: pick([...ownedBy(now), 'none']) },
+      riddle: { kind: pick(['mind', 'body', 'will']) }, answer: { value: now.here?.riddle?.kind === 'mind' ? now.here.riddle.fill + roll(3) * 20 : roll(3) > 1 },
+      card: { at: pick([0, 1, 2, 3].slice(0, now.here?.cards?.length ?? 3).filter((at) => !now.here?.taken?.some((one) => one.at === at))) },
     }[what];
     go(what, args);
   }

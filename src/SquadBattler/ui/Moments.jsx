@@ -9,41 +9,27 @@ import { Fragment } from 'react';
 import { sideOf, skyOver } from './layout.js';
 import { BeeSwarm, Crackle, Flower, HoneyPot, Mask, Stars } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
+import { Crash, Petals, Shout, Stream } from './Pieces.jsx';
+import { Loud, MIRE_CASTS, MIRE_MOMENTS } from './Mire.jsx';
+import { standsOn } from './poses.js';
 import Twister from './Twister.jsx';
 import { Shrapnel, Tide } from './Sea.jsx';
 import { Crown, Downpour, Drunk, Lance, Orb, Sip, Siphon } from './Blood.jsx';
 import { Barrier, Duster, Gone } from './Sorrow.jsx';
 import { GREAT, WAVE_STEP, sweepOf, waveAt, wayOf } from './winds.js';
+import { lateOf } from './timing.js';
 import { PASSIVES } from '../data/passives.js';
 import { areAdjacent } from '../rules/grid.js';
-import { BLOOD, BRICK, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SEA, SPARKLE, TUFT, VENOM, WIND, WOOL, WRATH, range, star } from './shapes.js';
+import { BLOOD, BRICK, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SEA, SPARKLE, TUFT, VENOM, WIND, WOOL, WRATH, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
-/** One big word, over the ears of whoever shouts it, and under the bars of whoever stands above. */
-const Shout = ({ at, word, tone = '#ffd23f', small = false, late = 0 }) => <span className={`fx-shout ${small ? 'is-small' : ''}`} style={{ left: at.x, top: Math.max(at.y - 126, at.y + 68 - at.tallest), '--tone': tone, ...(late && { animationDelay: `calc(${late}s / var(--sp))` }) }}>{word}</span>;
-/** Little things that fly from one place to another, one after the other: an icon, or whatever is inside. */
-function Stream({ from, to, icon, count = 4, size = 34, tone, late = 0, children }) {
-  return range(count).map((i) => (
-    <span key={i} className="fx-carry" style={{ left: from.x + ((i * 29) % 44) - 22, top: from.y - 10 - ((i * 17) % 30), '--tx': `${to.x - from.x}px`, '--ty': `${to.y - from.y}px`, '--late': `${late + i * 0.07}s`, color: tone }}><span>{children ?? <StatusIcon of={icon} size={size} />}</span></span>
-  ));
-}
 /** A slice of birthday cake with a candle in it. */
 const Slice = ({ size = 74 }) => (
   <svg viewBox="0 0 64 64" width={size} height={size} stroke={INK} strokeWidth="3" strokeLinejoin="round" className="fm-slice">
     <path d="M6 34 46 24 58 34V54H6Z" fill="#ffe7b0" /><path d="M6 42H58V47H6Z" fill="#f472b6" /><path d="M6 34 46 24 58 34 56 40C52 44 49 36 45 40 41 45 37 36 33 40 29 45 25 36 21 40 17 44 13 37 6 40Z" fill="#fff" /><path d="M36 10H42V27H36Z" fill="#7dd3fc" /><path d="M39-3C43 2 44 5 42 8 41 10 37 10 36 8 34 5 36 2 39-3Z" fill="#ffc93c" /><circle cx="22" cy="28" r="5" fill="#e11d48" />
   </svg>
 );
-/** Where two bodies meet: a burst between them, off both their faces. */
-const Crash = ({ at, tone, size = 150, late = 0.06 }) => <svg className="fm-crash" viewBox="0 0 180 180" width={size} height={size} style={{ left: at.x - size / 2, top: at.y - size / 2, '--late': `${late}s` }} strokeLinejoin="round"><path d={`${star(11, 86, 54, 0.2)}${star(11, 44, 32, 0.2)}`} fill={tone} fillRule="evenodd" stroke={INK} strokeWidth="7" /></svg>;
-/** Small things thrown up from someone's feet, drifting down: petals, leaves, drops or sparks. */
-function Petals({ at, tones, count = 12, wide = 120, high = 70, shape = LEAF, edge = INK, spin = true, late = 0 }) {
-  return range(count).map((i) => (
-    <svg key={i} className="fx-petal" viewBox="-15 -13 30 26" style={{ left: at.x, top: at.y + 24, '--x': `${(((i * 53) % 100) / 100 - 0.5) * wide * 2}px`, '--y': `${-high - ((i * 37) % 80)}px`, '--spin': `${spin ? (i % 2 ? 1 : -1) * (160 + i * 20) : 0}deg`, '--late': `${late + (i % 5) * 0.04}s` }}>
-      <path d={shape} fill={tones[i % tones.length]} stroke={edge} strokeWidth="2" strokeLinejoin="round" />
-    </svg>
-  ));
-}
 /** Flowers that shoot up in front of someone. */
 const Blossom = ({ at, count = 5, late = 0 }) => range(count).map((i) => (
   <span key={i} className="fx-bloom" style={{ left: at.x + (i - (count - 1) / 2) * 34, top: at.y + 50 - Math.abs(i - (count - 1) / 2) * 5, '--late': `${late + ((i * 3) % count) * 0.05}s`, '--size': i % 2 ? 0.98 : 0.74 }}><Flower tone={i % 2 ? 'pink' : 'white'} /></span>
@@ -71,6 +57,7 @@ const rearOf = (uid) => (sideOf(uid) === 0 ? -1 : 1);
 
 /** Everything a moment can use: where its actor is, whoever it touched, and any cell. */
 const MOMENTS = {
+  ...MIRE_MOMENTS,
   /** Honey Buddy Bear: never mind the fight, there is honey. */
   'Snack Time': ({ at, beat, arena }) => (
     <>
@@ -248,6 +235,7 @@ const Missed = ({ at }) => range(5).map((i) => <i key={i} className="sq-dust" st
 /* ── SPECIALS THAT DO NOT HIT, BY THEIR LOOK ─────────────────────── */
 
 const CASTS = {
+  ...MIRE_CASTS,
   /** Scruffy: the howl raises a low wall in front of everyone. */
   howl: ({ struck }) => <Walls struck={struck} late={0.14} />,
   /** Garou: the wind that passes in front of whoever is in the great one. */
@@ -320,6 +308,9 @@ const ANSWERS = {
   barbed: ({ place }) => <svg className="fx-guard" viewBox="-110 -110 220 220" style={{ left: place.x - 112, top: place.y - 118, width: 224, height: 224 }} fill="none" strokeLinejoin="round">{[[INK, 13], [VENOM.dark, 7]].map(([tone, wide]) => <circle key={tone} r="84" stroke={tone} strokeWidth={wide} strokeDasharray="62 26" />)}{range(12).map((i) => <path key={i} transform={`rotate(${i * 30 + 8}) translate(0 -88)`} d="M-9 6 0-20 9 6Z" fill={i % 2 ? VENOM.body : VENOM.light} stroke={VENOM.edge} strokeWidth="4" />)}</svg>,
   /** Remielle: Sorrow holds up a hand, and that is that. */
   shrugged: ({ place, dir }) => <Barrier at={place} dir={dir} />,
+  /** An emblem's doing: twice the damage, or none at all, "in big letters" (the friend). */
+  critical: ({ place }) => <Loud at={place} word="CRIT!" tone="#ffe14a" back="#dc2626" />,
+  evaded: ({ place }) => <Loud at={place} word="DODGE!" tone="#e2fbff" back="#0e7490" />,
   /** Double damage. */
   crit: ({ mouth }) => <Shout at={mouth} word="CRUNCH!" tone="#ff5a5a" small />,
 };
@@ -358,13 +349,13 @@ export default function Moments({ arena, beat, byUid, look, lives }) {
   }
   const struck = beat.hits.map((hit) => ({ uid: hit.uid, hit, place: hit.uid === beat.actor ? at : arena.unit(byUid.get(hit.uid)) }));
   const Moment = type === 'effect' || type === 'hearts' ? MOMENTS[beat.name] : type === 'impact' && beat.special ? CASTS[beat.move.vfx] : null;
-  const onSide = struck.filter(({ uid }) => sideOf(uid) === beat.cellSide);
+  const onSide = struck.filter(({ uid }) => standsOn(byUid.get(uid)) === beat.cellSide);
   /** A shout comes from where they are: some have left their cell by then. */
   const mouth = type === 'impact' && beat.target && beat.target !== beat.actor ? beside(arena, actor.side, arena.unit(byUid.get(beat.target))) : at;
   return (
     <>
       {Moment && <Moment arena={arena} byUid={byUid} beat={beat} cells={beat.cells ?? []} at={at} cellAt={cellAt} before={lives} struck={type === 'impact' ? onSide : struck} />}
-      {type === 'impact' && (look?.word || look?.words) && <Shout at={look.pose === 'ambush' ? arena.unit(byUid.get(beat.target)) : ['swoop', 'haymaker'].includes(look.pose) ? mouth : at} word={look.words?.[beat.nth ?? 0] ?? look.word} late={look.pose === 'ambush' ? 0.34 : 0} />}
+      {type === 'impact' && (look?.word || look?.words) && <Shout at={look.pose === 'ambush' ? arena.unit(byUid.get(beat.target)) : ['swoop', 'haymaker', 'stalk'].includes(look.pose) ? mouth : at} word={look.words?.[beat.nth ?? (beat.move.sticks ? beat.swing : 0)] ?? look.word} late={look.pose === 'ambush' ? 0.34 : beat.move.sticks ? lateOf(beat) + 0.16 : 0} />}
       {type === 'impact' && struck.flatMap(({ uid, hit, place }) => [...new Set(hit.statuses)].filter((word) => ANSWERS[word]).map((word) => { const Answer = ANSWERS[word]; return <Answer key={`${uid}${word}`} place={place} at={at} mouth={mouth} dir={-rearOf(uid)} />; }))}
     </>
   );

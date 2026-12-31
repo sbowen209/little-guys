@@ -1,9 +1,42 @@
 # Swamp Redux: decisions
 
 A beta of the big overhaul: a hero leads an army of farm pets along a path of 12 zones, and fights go as in the Squad Battler. For the owner and their friend to test and change.
-`GUIDE.md` is the friend's guide, word for word, since 30 December 2026 his second version. This file goes first where they differ. What is missing in his guide is in `GAPS.md`. What the owner says after playing is in `NOTES.md`. **"Mine" means Claude's reading or number, and nobody has confirmed it.**
+`GUIDE.md` is the friend's guide, word for word, since 31 December 2026 his third version. This file goes first where they differ. What is missing in his guide is in `GAPS.md`. What the owner says after playing is in `NOTES.md`. **"Mine" means Claude's reading or number, and nobody has confirmed it.**
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
+
+## The balance pass of 31 December 2026
+- **Every swamp pet is on the scale of the pets of Konga**, by the friend's words and tiers, "so that these pets will be able to play against each other". What came of it, all numbers and what is not confirmed: `BALANCE.md`. It goes before older numbers in these files.
+- **Do not change the pets of Konga or the farm pets** (the owner, once more).
+- **Syrup cannot be poisoned** (the owner, the same day): a core passive, so no card shows it, and Toxic still sticks. It is the only change to a farm pet, counts in the Squad Battler too, and was not measured on purpose.
+- **Those you fight to tame cannot be stunned in that fight only.** Once it is a pet it can be, like anybody (the owner). It was built like that already.
+
+## The guide of the night of 30 December 2026: what the owner answered
+- **The Paralisk** is the purple lizard with yellow spikes. Raydin is the Paralisk now, and Centipoison the Blightmaw, everywhere.
+- **The winged ram skull** is a placeholder emblem of the **Darkstalkers, who are our heroes**: it is on two banners on the home screen, and always behind your own army.
+- **The home screen**: the five stand as in the friend's picture (`originals/home-lineup.png`), with Remielle in the place of the rabbit: Remielle, Renekton, Marinska, Garou, Shiva. **Only how they stand is from it** (31 December: "I just wanted the lineup poses to mirror it"), so the background stays the swamp. They always stand in these places, and a number says who sets out when.
+- **Pets level up in Little Guys only**: 50 EXP a level, heroes 100. The Squad Battler and its pets stay exactly as they are. Whoever is tamed joins the farm at level 1.
+- **Made-up items and emblems**: yes, and every one of them is listed for the friend in `GAPS.md`.
+- **End Times**: 2% more of every stat whenever anybody falls, on either side (the friend, 31 December). What is ours in it: `GAPS.md`.
+- **It went online on 31 December 2026**, when the owner asked for it.
+- **The tier list does not matter now** ("you're wasting time with that"). It shows whoever has a mark, and says how many are newer.
+
+**Mine, and not confirmed.** How something is played or looks:
+- **All numbers of the new units**, and how often everything comes: in `GAPS.md`, for the friend.
+- **Weak creatures are a level higher from level 3 on**, and once there are no easy fights left the others are medium two times in three.
+- **One chest when an omen is on it**, whatever was rolled. **No champion comes right before the last zone.**
+- **EXP from cards and from the Temple goes to the pets too**, and only to whoever is still up.
+- **Who takes the blows of whoever is wrapped up**: it stands on the other side, and what is meant for the Blightmaw lands on it, also from its own friends, the hero too. That follows from his words.
+- **Sorrow cannot carry one of the four bosses**, and nobody can blow or swap away who stands in two squares.
+- **The rolls for the Sphinx's Mind go up to what the meter holds.** His are 2d2000 for a meter of any size. For Will a press up to a second after the end is right as well.
+- **Whoever you walk away from costs nothing**, neither the wild ones nor the poachers who guard a cage.
+- **Vex speaks when you press Fight**, after you have set up. She says that she holds off the rest of its brood, and those that stand there stay.
+- **The Temple**: his gate and fire bearers from the farm map stand there. Four cards, and then the wheel.
+- **CRIT!, DODGE! and SQUISH!** are in large letters on a burst. A unit nobody can see (Concealment) is see-through.
+- **The poachers sit round their tent** until it comes to a fight, and then walk to where they fight from.
+- **On an upright phone** the way at the top only shows the nine stops round where you are.
+
+**Two mistakes that were in it before**, found on the way: a unit that was **turned to stone never looked like it here**, and neither did a frozen one, because the swamp's own style lay over it. And small ones that somebody calls up said "Decoy".
 
 ## The guide of 30 December 2026: what the owner said about it
 - **Do not change the farm pets, or any pet of the Squad Battler.** So the friend's new numbers for Poison, Toxic and Burn are only in the Redux, though his guide wants them in pet battles too.
@@ -17,7 +50,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 
 **Mine, from the same day:**
 - **Stats of all new creatures**, fitted to the friend's tiers with `tools/power.mjs`. The Mimic and the Entropy Elemental never fight beside others of their size, so they were fitted in their own fights: the Mimic is beaten 90, 80 and 73% of the time on levels 1 to 3, the Elemental about 6 times in 10 in a medium and 5 in 10 in a hard fight, before his basic attack was doubled (`NOTES.md`): 46 and 36% since.
-- **Who is in a team** is drawn anew for every fight (`src/Redux/data/teams.js`), by the friend's rules. How often each kind comes is mine: 7 swamp, 3 poachers, 2 Entropy Elemental, that one only from level 3 on. A pet counts as bulky when it is a Tank, or has 520 Health and fights up close.
+- **Who is in a team** is drawn anew for every fight (`src/Redux/data/teams.js`), by the friend's rules. How often each kind comes is mine: 7 swamp, 3 poachers, and on level 4 one of the four bosses 1 time in 11. A pet counts as bulky when it is a Tank, or has 520 Health and fights up close.
 - **How often Viralphages come**, and the numbers of the pity timers (`PITY` in `src/Redux/data/finds.js`). Fishing comes about every ninth Explore.
 - **A Viralphage comes out where its host fell**, with its own health, and fights on. None live in poachers or their pets. The enemy side has only lost when it is gone too.
 - **An Explore can come twice on a level** now that there is one pool.
@@ -25,7 +58,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **A champion** comes in the next fight zone, not in a fight of an event. Two of them wait for two fights.
 - **Doubling Season** is a coin flip for each stack. EXP is neither doubled nor lost, there or in a Disaster.
 - **Goose Goons** stay until they fall, and there are never six.
-- **An Abnormality** has the teams of level 3 at level 4, and the treasure of level 4.
+- **An Abnormality** has the teams and the treasure of level 4.
 - **A sign does not change zone 6** when Phaethon or Cherry has decided about it.
 - **An orb nobody has use for** fades. Shiva takes no blue ones.
 
@@ -39,7 +72,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **Fight, Explore and Treasure are equally likely** in every zone.
 - **"Lost" can be rolled in zones 2 and 3, not in zone 1.** It takes you back one zone, and that zone is rolled anew.
 - **Bog Bug's special, Toxic Snot Spout** (the owner): "As always, shift before attacking, then attack a 2x2 square, dealing moderate dmg to enemies within and inflicting poison stacks. Then, on three random unoccupied friendly spaces, place a small poison puddle. If the bog bug shifts into them, automatically proc swamp sipper and gain a stack. If an ally shifts into them, the puddle is removed and nothing happens."
-- **The Sap Sipper fights as a Bog Bug** in other colours for now, and **taking Sigil Dust is always safe**: no Mech Mage yet.
+- **The Sap Sipper fights as a Bog Bug** in other colours for now. **Taking Sigil Dust is always safe**: since the third guide a Mech Mage sits beside one pile in four, with an emblem.
 - **Pictures**: the three new fish take the place of the Bramble Balloonfish, the S. Bramble Balloonfish and the Bramble Terror, in any order. The big purple sac is the Toxic Cluster. Healthy Herb and Pricklethorn get any plant picture for now, "we'll replace later".
 - **It is a page of its own.** The Swamp that is online stays as it is, apart from the fishing and the merchant.
 - **Every hero gets one random pet, and it is their Ace** (30 December 2026, instead of two ordinary ones). It has the buff of an Ace in the Squad Battler: 15% more Health and Attack. All others you share out yourself. Mine: the Ace stays with its hero and cannot be left at home, because the owner called the old ones "fixed"; the grid is theirs to stand anywhere in.
@@ -48,12 +81,12 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **Whoever is defeated sits the next cycle out together with the Ace they had**, and with both when that is Lovey or Dovey. That takes the place of the random pets the friend's guide keeps out of play. Mine: when everybody fell nobody sits out, and Aces do not either; "Goes after all" brings the Ace back too; and with Angela, who saves the hero, the Ace can go as well.
 - **No special home squares** in these fights. Health, debuffs and special charge go along to the next fight, and **so do buffs and shields** since the balance notes (`NOTES.md`). Only what a thing gives for one fight does not.
 - **Damage and healing over time go by full health** (the balance notes, and the guide of 30 December): Poison 1%, Toxic 2%, Burn 3%, Ingrain 15%.
-- **Enemies are at the level of the zone**, 2, 3 or 4 of them, and one is an Ace a level higher.
+- **Enemies are at the level of the zone**, 2, 3 or 4 of them, and one is an Ace a level higher. Since the third guide the weakest ones are a level higher from level 3 on, and an easy fight with a tamer has 3.
 - **Sprinkles** sets off a puddle she hatches in, and that is the end of her. If a fight is won while she is still an egg, she goes on with 1 health.
 - **All heroes defend as Shadow**. What they attack with stays their own.
 - Angela makes a Rest heal 30% instead of 20%. Skip Ahead still stops at a Rest on the way. Phaethon has the picture of the Cat Prince.
 - **Treasure**: all rolls of a level in one pool, without the poison and toxic ones. Since 30 December a card has two of them, or nothing if the first is nothing (the friend).
-- **Not answered yet**: what a won fight gives. Built meanwhile: 1 EXP for each level of the fight, for the hero, and nothing else (as suggested to the owner).
+- **What a won fight gives**: 1 EXP for each level of the fight, for the hero and for every pet that is still up (the third guide), and whatever they leave behind.
 
 ## The owner's notes on fishing and the merchant (the same day)
 Both are in the Swamp that is online too.
@@ -71,23 +104,24 @@ Both are in the Swamp that is online too.
 - Later the same evening: what a fish does stands right under it, casts are a third slower, and one flows into the next (`NOTES.md`).
 - Mine: a caught fish that is not perfect goes in the haul without a sex. The log and the rods stay, also when the hero is defeated.
 
-## Where it stands (30 December 2026)
-Built: the camp, the armies, the biome screen, zones 1 to 9 with all three Rests, all fights, plants, events, treasure, the merchant, fishing in a run and from the main menu, taming, emblems, champions, free battles, and the end of a run and of a cycle. After zone 9 the beta ends and everything goes home.
-Not built: what is in `GAPS.md`. This version is online since the same evening ("Put it live").
+## Where it stands (31 December 2026)
+Built: everything the third guide describes but for what is in `GAPS.md`. That is zones 1 to 12 with a boss in the last one, Vex and the three she hunts, the Temple with its four cards and the wheel, all creatures, events, treasure and drops, pets that learn and pets that are tamed, the Sphinx, the poachers' camp, the Bramblelure, and the page of upgrades.
+**This version is online since 31 December 2026**, with the balance pass, after the owner's "make sure everything is pushed to the live site".
 
-**Mine, and not confirmed**: every stat of the swamp creatures (`src/Redux/data/creatures.js`), the numbers under "Only in the Redux" in `src/SquadBattler/rules/tuning.js`, and what a won fight gives.
-
-**Tried**: whole cycles that played themselves, in the app and in the tests. Every kind of zone and every ending was looked at at 844x390, 390x844 and 1280x800. Not tried on a real phone.
+**Tried**: runs in the app, played by pressing what is on the page. One went from the home screen to the Temple and home again on the size of an upright phone, with a hero far above any normal level, and two on a wide screen as far as zones 8 and 12. None of them had an error. The new pages and events were looked at at 1280x800, 390x844 and 844x390, though not every event at all three, and a run stored by the version before goes on. Not tried on a real phone.
+**How far a run comes**: heroes at their own level who always go on, played by the helper of the tests, get past zone 9 about 39 times in 100 and all the way to the end 6 times (330 runs, five heroes sent), or 55 and 10 times with two heroes sent. Whoever plays well will do better. Whether that is as hard as it should be is for the owner to say.
 
 ## Working on it
 - Rules in `src/Redux/rules`, what there is to find and fight in `src/Redux/data`, pages in `src/Redux/ui`. Dev page: `/little-guys/#redux`. Everything is kept in the browser, under `swamp_redux_book_v1` and `swamp_redux_run_v1`.
 - It fights with the Squad Battler's engine and shows it on the Squad Battler's fight screen, and fishes with the Swamp's pages. A change to any of those reaches the beta too, once it is built again.
 - **A free battle** is `src/Redux/rules/battle.js` and `ui/FreeBattle.jsx`, on the Squad Battler's `TeamBuilder.jsx` and `builder.js`: a change there reaches both. Tests: `battle.test.mjs`.
-- **The tier list and the unit guide** of the home screen are `src/Redux/ui/Tiers.jsx`. The marks in `data/tiers.js` are measured by `tools/tiers.mjs --save`, about ten minutes, and `tiers.test.mjs` fails when anybody on it or the rules of a fight have changed since. Then look at the words in `data/placements.js` again. After a change to where somebody belongs or what they do, `--seats [name]` comes first.
+- **The tier list and the unit guide** of the home screen are `src/Redux/ui/Tiers.jsx`. The marks in `data/tiers.js` are measured by `tools/tiers.mjs --save`, about ten minutes. They are from before the third guide, and the owner does not want them measured now, so `tiers.test.mjs` no longer asks for that. Then look at the words in `data/placements.js` again. After a change to where somebody belongs or what they do, `--seats [name]` comes first.
 - Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for two things: there they still defend as Earth and Air, and here as Shadow, and here they have more Health, and Garou more of everything (`HEROES.md`). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
-- Tests: `node --test src/Redux/tests/*.test.mjs`, a quarter of a minute. `guide30.test.mjs` has what is new since 30 December. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
+- Tests: `node --test src/Redux/tests/*.test.mjs`, a quarter of a minute. `guide30.test.mjs` has what is new since 30 December, and `guide31.test.mjs` the third guide, with how its creatures look in a fight. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
 - What the creatures do in a fight is in `src/SquadBattler/rules/simulate.js` too, behind things that no pet has. **A pet must fight as before**: compare thousands of fights beat by beat before and after a change there.
 - Pictures are made by `src/Redux/tools/art.py [name ...]` from `roll20-art.local/redux/originals`.
+- **What the creatures of the third guide have of their own in a fight** is `src/SquadBattler/ui/Mire.jsx` and `mire.css`. The pages it brought are `Riddle.jsx`, `Temple.jsx`, `Visits.jsx` (Vex, and the bear and his honey), `Lineup.jsx`, `Taming.jsx` and `Upgrades.jsx`, with their style in `depths.css`.
+- **To look at one moment** without playing up to it: `roll20-art.local/redux/tools/put.js` (any zone, a boss, the Temple, and `auto()`, who plays by pressing what is on the page) and `stage.jsx` (any beat of a fight, held still). They are not in git.
 - **Before anything goes online**: `node src/Redux/tools/draws.mjs`, 20 seconds. It draws every card, bar, log and effect of many fights without a browser. The tests only know the rules, and never saw a page break.
 - **The long test of the Squad Battler** (`src/SquadBattler/tests/rules.test.mjs`) runs out of memory on a computer with 8 GB when it is cut into many pieces. Keep every test that uses `fights()` or `eachBeat()` in one process, and put the others in two more: about a minute and a half.
   Its tier list test fails, and so do the season in `league.test.mjs` and one in `mvp.test.mjs`. The first two wait for the owner (`docs/squad-battler-prototype/NEXT.md`).

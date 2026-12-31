@@ -6,7 +6,8 @@
  *     when   'setup' before a fight, 'rest' at a campfire, 'cards' while you choose a treasure
  *     on     'ally', 'foe', 'team' for all of yours, or null
  *     does   what rules/run.js does with it: { heal } a share of full health, { wash: true, or a list of debuffs }, { gifts } statuses for the next fight,
- *            { charge }, { poison } so many stacks at most for an enemy, { bribe }, { flee }, { foresee } so many zones, { coin }, { herring }
+ * *            { charge }, { poison } so many stacks at most for an enemy, { bribe }, { flee }, { foresee } so many zones, { coin }, { herring },
+ *            { shield } a share of full health, { sweet } so many times 2% more of every stat for the rest of the run
  */
 import { ITEMS } from '../../Adventure/data/items.js';
 
@@ -44,6 +45,28 @@ export const THINGS = {
   fine_arrow: thing('Fine Poison Arrow', 'setup', 'foe', drawn('arrow'), 'An enemy has 25% less of every stat in this fight.', { gifts: { arrowed_well: 1 } }),
   red_herring: thing('Red Herring', 'setup', null, '/images/pets/RedHerring.webp', 'Puts a Red Herring in a random free square of yours. It has 1 health, and distracts every enemy each round until somebody gets rid of it.', { herring: true }),
 };
+/**
+ * "Come up with a usable item. Scale the power with some variance, but consider the level" (the friend, 30 December 2026). All of these are ours, eight
+ * things in four strengths each, and none of them is confirmed. `INVENTED` has their names, without the strength.
+ */
+const SIZES = ['Small ', '', 'Fine ', 'Grand '];
+const some = (n) => (n === 1 ? '1' : `${n}`);
+const pct = (n) => `${Math.round(n * 1000) / 10}%`;
+const MADE_UP = {
+  war_drum: ['War Drum', 'team', 'drum', [1, 2, 3, 4], (n) => [`All of yours start the fight with ${some(n)} Strength.`, { gifts: { strength: n } }]],
+  iron_bark: ['Iron Bark', 'ally', 'bark', [0.15, 0.25, 0.35, 0.5], (n) => [`One of yours gets a shield of ${pct(n)} of its full health.`, { shield: n }]],
+  thunder_jar: ['Thunder Jar', 'foe', 'jar_thunder', [1, 2, 3, 4], (n) => [`An enemy starts the fight with ${some(n)} Paralyze.`, { gifts: { paralyzed: n } }]],
+  fire_jar: ['Fire Jar', 'foe', 'jar_fire', [2, 3, 4, 6], (n) => [`An enemy starts the fight with ${some(n)} Burn.`, { gifts: { burn: n } }]],
+  honey_cake: ['Honey Cake', 'ally', 'cake', [1, 2, 3, 5], (n) => [`One of yours has ${n * 2}% more of every stat for the rest of this run.`, { sweet: n }]],
+  smelling_salts: ['Smelling Salts', 'team', 'salts', [0.05, 0.08, 0.11, 0.15], (n) => [`Clears all debuffs of all of yours, and heals them for ${pct(n)} of their full health.`, { heal: n, wash: true }]],
+  spark_bottle: ['Spark Bottle', 'team', 'jar_spark', [10, 20, 30, 45], (n) => [`All of yours gain ${n} special charge.`, { charge: n }]],
+  fog_cloak: ['Cloak of Fog', 'ally', 'cloak', [1, 1, 2, 3], (n) => [`One of yours starts the fight with ${some(n)} Concealment: no attack can damage it until it has had ${n === 1 ? 'a turn' : `${n} turns`}.`, { gifts: { stealth: n } }]],
+};
+for (const [id, [name, on, art, sizes, make]] of Object.entries(MADE_UP)) sizes.forEach((n, i) => { const [says, does] = make(n); THINGS[`${id}_${i + 1}`] = thing(`${SIZES[i]}${name}`, 'setup', on, drawn(art), says, does); });
+export const INVENTED = Object.keys(MADE_UP);
+/** How strong something made up is: as strong as the level, and now and then one more or less. Strength 4 is the most there is. */
+export const strengthOn = (level, roll) => Math.max(1, Math.min(4, level + [-1, 0, 0, 0, 1][roll(5) - 1]));
+
 /** What a Friendly Sentinel can have for you. */
 const PLAIN = ['healing_herbs', 'cure_plant', 'map', 'spear', 'poison_arrow'];
 const FINE = ['fine_herbs', 'cure_plant', 'large_map', 'fine_spear', 'fine_arrow'];
@@ -70,25 +93,65 @@ export const SUPPORTS = {
 export const SUPPORT_IDS = Object.keys(SUPPORTS);
 
 /**
- * Emblems stand behind your army like flags, and nobody can touch them (the friend, 30 December 2026). `dealt` is more damage for everyone, `eases` what is left
- * of the damage of Poison and Toxic, and `brand` what the basic attacks of your hero add. Two of one kind count twice, but for the one that eases.
+ * Emblems stand behind an army like flags, and nobody can touch them (the friend, 30 December 2026). What each of these does is in simulate.js, under
+ * `emblems`: `dealt` is more damage, `guards` more of both defences, `lifts` more special charge, `crits` and `evades` chances of a basic attack, `eases` what is left of
+ * the damage of Poison and Toxic, and `brand` what the basic attacks of your hero add. `only` in that zone, and `dust` is for chests. Two of one kind count twice, but for the one that eases and the banner.
+ * `sign` is the picture on it (src/SquadBattler/ui/StatusIcon.jsx).
  */
+const emblem = (name, sign, hex, says, does) => ({ name, sign, hex, says, ...does });
 export const EMBLEMS = {
-  ram: { name: 'Emblem of the Ram', says: 'All of yours do 5% more damage.', hex: '#d9c39a', dealt: 0.05 },
-  resist: { name: 'Emblem of Resistance', says: 'Poison and Toxic only do half their damage to all of yours.', hex: '#7bbf4a', eases: { poison: 0.5, toxic: 0.5 } },
-  fire: { name: 'Emblem of Fire', says: 'Your hero\'s basic attacks add 1 Burn.', hex: '#f2662b', brand: { status: 'burn' } },
-  frost: { name: 'Emblem of Frost', says: 'Your hero\'s basic attacks add 1 Slow.', hex: '#58b8ea', brand: { status: 'slow' } },
-  thunder: { name: 'Emblem of Thunder', says: 'Your hero\'s basic attacks add 1 Paralyze.', hex: '#efc52e', brand: { status: 'paralyzed' } },
-  earth: { name: 'Emblem of Earth', says: 'Your hero\'s basic attacks give your hero 1 Block.', hex: '#b08146', brand: { status: 'block', own: true } },
+  ram: emblem('Emblem of the Ram', null, '#d9c39a', 'All of yours do 5% more damage.', { dealt: 0.05 }),
+  turtle: emblem('Emblem of the Turtle', 'guard', '#7f9a52', 'All of yours have 5% more of both defences.', { guards: 0.05 }),
+  antelope: emblem('Emblem of the Whiteolope', 'arrowed', '#e3d3a8', 'Every basic attack of yours has a 5% chance to do double damage.', { crits: 0.05 }),
+  bat: emblem('Emblem of the Bat Bard', 'note', '#c25ec4', 'All of yours gain 5% more special charge.', { lifts: 0.05 }),
+  weasel: emblem('Emblem of the Weasel', 'stealth', '#8d7a94', 'Every basic attack on one of yours has a 5% chance to do nothing at all.', { evades: 0.05 }),
+  resist: emblem('Emblem of Resistance', 'cured', '#7bbf4a', 'Poison and Toxic only do half their damage to all of yours.', { eases: { poison: 0.5, toxic: 0.5 } }),
+  fire: emblem('Emblem of Fire', 'burn', '#f2662b', 'Your hero\'s basic attacks add 1 Burn.', { brand: { status: 'burn' } }),
+  frost: emblem('Emblem of Frost', 'slow', '#58b8ea', 'Your hero\'s basic attacks add 1 Slow.', { brand: { status: 'slow' } }),
+  thunder: emblem('Emblem of Thunder', 'paralyzed', '#efc52e', 'Your hero\'s basic attacks add 1 Paralyze, unless the target has some already.', { brand: { status: 'paralyzed', unless: 'paralyzed' } }),
+  earth: emblem('Emblem of Earth', 'block', '#b08146', 'Your hero gains 1 Block with every basic attack, unless there is one already.', { brand: { status: 'block', own: true, unless: 'block' } }),
+  shadow: emblem('Emblem of Shadow', 'shunt', '#5b3a8c', 'Your hero\'s basic attacks add 1 Shunt, but not to somebody who has lost a special to it in that fight.', { brand: { status: 'shunt', once: true } }),
+  spirit: emblem('Emblem of Spirit', 'distracted', '#f0dfa0', 'Your hero\'s basic attacks add 1 Distracted.', { brand: { status: 'distracted' } }),
+  fallen: emblem('Banner of the Fallen Hero', 'heart', '#c02a2a', 'The first pet of yours that falls gets up again with full health, and without any buffs, debuffs or special charge. Then the banner is gone. It does nothing for a hero.', { banner: true }),
+  vex: emblem('Vex\'s Emblem', 'marked', '#3b6ea8', 'All of yours do 10% more damage in zone 12.', { dealt: 0.1, only: 12 }),
+  mech: emblem('Emblem of the Mech Mage', 'forged', '#5fb7c9', 'There is a good deal more Sigil Dust in the chests you find.', { dust: true }),
+  mind: emblem('The Sphinx\'s Mind', 'special', '#7c6cf0', 'All of yours gain 5% more special charge.', { lifts: 0.05 }),
+  body: emblem('The Sphinx\'s Body', 'strength', '#d8703a', 'All of yours do 10% more damage.', { dealt: 0.1 }),
+  will: emblem('The Sphinx\'s Will', 'shield', '#3f9f8c', 'All of yours have 10% more of both defences.', { guards: 0.1 }),
+  /* What stands behind the three that Vex hunts (the friend). */
+  red_death: emblem('Red Death', 'toxic', '#d11f2f', 'Toxic does three times its damage to your army.', { worsens: { toxic: 3 } }),
+  end_times: emblem('End Times', 'curse', '#e9e2f5', 'Whenever anybody falls, on either side, End Times has 2% more of every stat for the rest of the fight. Grubs count too, but not those it squashes.', { feasts: { id: 'end_times', status: 'dusk', share: 0.02 } }),
+  decay: emblem('Decay', 'blind', '#3a3530', 'Its beams are black, and everyone they hit gains a random debuff.', {}),
 };
-/** All of them together, as simulate() has them. */
-export const emblemsOf = (list) => {
-  if (!list?.length) return null;
-  const all = list.map((id) => EMBLEMS[id]);
+/** "Give the player an emblem of your own creation" (the friend): eight of them in four strengths each, all ours. */
+const OWN_EMBLEMS = {
+  lion: ['Lion', 'strength', '#e2a33a', [0.03, 0.05, 0.07, 0.1], (n) => [`All of yours do ${pct(n)} more damage.`, { dealt: n }]],
+  oak: ['Oak', 'guard', '#6f8f3c', [0.04, 0.06, 0.09, 0.12], (n) => [`All of yours have ${pct(n)} more of both defences.`, { guards: n }]],
+  hourglass: ['Hourglass', 'special', '#c9a45a', [10, 15, 20, 30], (n) => [`All of yours start every fight with ${n} more special charge.`, { starts: n }]],
+  briar: ['Briar', 'quills', '#8a5a34', [0.02, 0.03, 0.04, 0.06], (n) => [`Whoever hits one of yours with a melee attack loses ${pct(n)} of their full health.`, { thorns: n }]],
+  leech: ['Leech', 'bleed', '#a02846', [0.04, 0.06, 0.08, 0.12], (n) => [`Every basic attack heals whoever makes it for ${pct(n)} of the damage.`, { leech: n }]],
+  moss: ['Moss', 'ingrain', '#5d9a4f', [0.01, 0.015, 0.02, 0.03], (n) => [`All of yours heal ${pct(n)} of their full health at the end of every round.`, { mends: n }]],
+  wall: ['Wall', 'block', '#7d8fa6', [1, 1, 2, 3], (n) => [`All of yours start every fight with ${n} Block.`, { blocks: n }]],
+  clover: ['Clover', 'lifebloom', '#4fae6d', [0.04, 0.06, 0.08, 0.12], (n) => [`Every basic attack of yours has a ${pct(n)} chance to do double damage.`, { crits: n }]],
+};
+for (const [id, [name, sign, hex, sizes, make]] of Object.entries(OWN_EMBLEMS)) sizes.forEach((n, i) => { const [says, does] = make(n); EMBLEMS[`${id}_${i + 1}`] = emblem(`${SIZES[i]}Emblem of the ${name}`, sign, hex, says, does); });
+export const INVENTED_EMBLEMS = Object.keys(OWN_EMBLEMS);
+/** All of them together, as simulate() has them. `zone` for those that only do something in one of them. */
+export const emblemsOf = (list, zone = 0) => {
+  const all = (list ?? []).map((id) => EMBLEMS[id]).filter((one) => one && (!one.only || one.only === zone));
+  if (!all.length) return null;
   const brands = new Map();
   for (const { brand } of all) if (brand) brands.set(brand.status, { ...brand, amount: (brands.get(brand.status)?.amount ?? 0) + 1 });
-  return { dealt: 1 + all.reduce((n, { dealt = 0 }) => n + dealt, 0), eases: all.find(({ eases }) => eases)?.eases ?? null, brands: [...brands.values()] };
+  const sum = (key) => all.reduce((n, one) => n + (one[key] ?? 0), 0);
+  const first = (key) => all.find((one) => one[key])?.[key] ?? null;
+  return { dealt: 1 + sum('dealt'), guards: 1 + sum('guards'), lifts: sum('lifts'), crits: sum('crits'), evades: sum('evades'), starts: sum('starts'), thorns: sum('thorns'), leech: sum('leech'), mends: sum('mends'), blocks: sum('blocks'), eases: first('eases'), worsens: first('worsens'), feasts: first('feasts'), banner: Boolean(first('banner')), brands: [...brands.values()] };
 };
 
 /** What a beaten champion leaves. The Swamp that is online does not know them, so they are put with the other items here. */
-for (const [id, name] of Object.entries({ orb_fire: 'Orb of Fire', orb_frost: 'Orb of Frost', orb_thunder: 'Orb of Thunder', orb_earth: 'Orb of Earth' })) ITEMS[id] = { one: name, many: name.replace('Orb', 'Orbs'), art: id };
+for (const [id, name] of Object.entries({ orb_fire: 'Orb of Fire', orb_frost: 'Orb of Frost', orb_thunder: 'Orb of Thunder', orb_earth: 'Orb of Earth', orb_shadow: 'Orb of Shadow', orb_spirit: 'Orb of Spirit' })) ITEMS[id] = { one: name, many: name.replace('Orb', 'Orbs'), art: id };
+/** The t-rex skull, painted gold (the friend). */
+ITEMS.part_legendary = { one: 'legendary Monster Part', many: 'legendary Monster Parts', art: 'part_legendary' };
+/** What the wheel of the temple can stop at. What you get for it is not up to the game (the friend). */
+export const PRIZES = ['Mount', 'Pet', 'Potion', 'Blessed Item', 'Statue', 'Passive'];
+/** So many circles next to each support on the page of upgrades (the friend). What they do comes later. */
+export const UPGRADES = 10;

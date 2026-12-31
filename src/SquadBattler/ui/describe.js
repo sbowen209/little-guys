@@ -24,7 +24,7 @@ export const ATTACK_TEXT = {
   storm: 'Hangs over the enemy squad and strikes from above',
 };
 /** Who a move can pick, in words. */
-export const pickText = (move) => (move.gap ? 'Lands on a free cell of the enemy grid' : move.lane ? 'Goes for enemies straight ahead of it, wherever they stand' : ATTACK_TEXT[move.attack]);
+export const pickText = (move) => (move.either ? 'Runs through a whole row or a whole column, whichever comes up' : move.reachAs === 'ranged' ? 'Leaps behind a unit with nobody behind it' : move.gap ? 'Lands on a free cell of the enemy grid' : move.lane ? 'Goes for enemies straight ahead of it, wherever they stand' : ATTACK_TEXT[move.attack]);
 /** Is it a hit? The other specials do no damage, so their type does not matter. */
 export const isHit = (move) => !['support', 'curse', 'wild', 'storm'].includes(move.attack);
 /** Does this beat's move help whoever it lands on? A wild special helps its own side and harms the other. */
@@ -49,6 +49,7 @@ const PICKS = {
   grudge: 'Aims for whoever hurt it most this round',
   anyone: 'Any enemy at random, and no Tank can cover them',
   stunned: 'Goes for a stunned enemy first',
+  paralysed: 'Goes for whoever is Paralyzed first',
 };
 const LEANS = { hurt: `Goes for hurt enemies more often, up to ${1 + TUNING.LEAN_HURT} times` };
 const SHOVES = {
@@ -105,12 +106,17 @@ export const moveEffects = (move, might = 1) => {
   const out = [];
   const n = (amount) => flat({ might }, amount);
   if (move.slurps) out.push(`First breathes in every ${STATUSES[move.slurps.kind].label} puddle on the enemy grid: ${move.slurps.power} more power for each, and 1 ${STATUSES[move.slurps.kind].label} for everyone it hits`);
-  if (move.beams) out.push(`${move.beams} beams, one after the other, each on a random cell of the enemy grid, and it can be the same one again`);
+  if (move.beams) out.push(`${move.beams} beams, one after the other, each on a random cell of the enemy grid, and it can be the same one again`, ...(move.curses ? ['Everyone they hit gains a random debuff'] : []));
   if (move.hastens) out.push('Then an Entropy Elemental on its side takes a turn at once, on top of its own');
   if (move.flings) out.push('Puts a Toxic Cluster in every free cell next to it, and then throws all of them on its side at one random enemy, one after the other. Each does its damage and adds its Toxic', 'With none to throw it loses its turn');
   if (move.commands) out.push(`A random beast on its side attacks ${move.commands} times at once. It gains charge for it, but does not use its special. Without a beast it only attacks`);
   if (move.incubates) out.push(`Moves into somebody on its side who has no Viralphage yet and is no elemental. That one gets ${percent(TUNING.PHAGE_HEALTH)} more health and ${percent(TUNING.PHAGE_MENDS)} of what it misses back, does ${percent(TUNING.PHAGE_DAMAGE)} more damage, and takes a turn at once`, `With nobody to move into it loses ${percent(TUNING.PHAGE_STARVES)} of the health it has left`);
-  if (move.hides) out.push('Fills its side with chests of 1 health, and is one of them. Whoever hits the right one does no damage, but all the others are gone', 'If it strikes first, it does triple damage');
+  if (move.hides) out.push('Makes a basic attack first', 'Then fills its side with chests of 1 health, and is one of them. Whoever hits the right one does no damage, but all the others are gone', 'If it strikes first, it does triple damage');
+  if (move.pelts) out.push(`Grubs fall on ${move.pelts} random cells of the enemy grid, one after the other. Each bursts over everybody next to it, and does double damage to whoever it lands on`);
+  if (move.grows) out.push('Clears its own side of puddles and mines, and has a Corpse Flower with 1 health grow in every free cell of it. Each of them attacks once, right away');
+  if (move.modifies) out.push('Floats over to an ally who has a Viralphage in them, and adds what another strain does, at random', 'With nobody to do that to it only attacks');
+  if (move.wraps) out.push('Then pulls the target over to a free cell next to itself. Until its own next turn that one does nothing, and every blow that is meant for it lands on that one instead');
+  if (move.sticks) out.push(`${move.hits} basic attacks in a row, all of them on the same enemy`);
   if (move.volleys) out.push(`A basic attack at ${move.volleys} random enemies at once`);
   if (move.shields) out.push(`An ally gets a shield of ${n(move.shields[0])} to ${n(move.shields[1])} and ${move.buffs} different random buffs: ${anyOf(RANDOM_BUFFS)}`);
   if (move.powers) out.push(`An enemy is hit and gains ${move.debuffs} different random debuffs: ${anyOf(RANDOM_DEBUFFS)}`);
@@ -127,7 +133,7 @@ export const moveEffects = (move, might = 1) => {
     out.push('Used again before the storm is over, it lasts as long again and strikes all 8 other cells');
   }
   if (SHAPES[move.shape].fixed) out.push(`With nobody there it throws a fit instead: no more special charge for the rest of the fight, but it deals and takes ${percent(TUNING.TANTRUM)} more damage`);
-  if (move.hits > 1) out.push(`${TIMES[move.hits]}${move.retarget ? ', with a new target each time' : ''}`);
+  if (move.hits > 1 && !move.sticks) out.push(`${TIMES[move.hits]}${move.retarget ? ', with a new target each time' : ''}`);
   if (move.leap) out.push(`Can jump on: ${move.leap.chances.map(percent).join(', then ')}${move.leap.chances.length > 1 ? ' for every jump after' : ' for every jump'}. Each keeps ${percent(move.leap.keep)} of the damage`);
   if (move.drain) out.push('Rolls its special charge once and takes that much from every enemy. The more it takes, the more damage it does. Whoever is left with none gains 1 Shunt');
   if (move.sureWhenAlone) out.push('Always does double damage to an enemy with nobody next to it');
@@ -196,7 +202,10 @@ const plainPower = (move) => (move.attack === 'wild' ? (move.powers ? `${move.po
 
 export const shapeText = (move) => {
   if (move.attack === 'wild') return 'One pet, never itself';
-  if (move.beams) return 'Random cells of the enemy grid';
+  if (move.beams || move.pelts) return 'Random cells of the enemy grid';
+  if (move.grows) return 'Every free cell of its own grid';
+  if (move.modifies) return 'An ally with a Viralphage in them';
+  if (move.either) return 'Everyone in the target\'s row, or in its column';
   if (move.flings) return 'One random enemy';
   if (move.commands) return 'A random beast on its side';
   if (move.incubates) return 'A random ally';
@@ -239,8 +248,8 @@ export const exposure = (cell, named) => {
 
 /** The most pressing status first. */
 export const STATUS_ORDER = [
-  'stun', 'bribed', 'petrify', 'frozen', 'taunt', 'sticky', 'honeycoat', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'thorned', 'sickened', 'arrowed_well', 'arrowed', 'pricked', 'burn', 'toxic', 'poison', 'bleed', 'spores', 'quills', 'rend', 'torn', 'marked', 'sliced', 'damp', 'disadvantage', 'counter',
-  'risen', 'aloft', 'masked', 'warded', 'pure', 'cured', 'concealed', 'forged', 'speared_well', 'speared', 'sipped', 'ingrain', 'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
+  'stun', 'bribed', 'petrify', 'frozen', 'taunt', 'sticky', 'honeycoat', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'thorned', 'sickened', 'arrowed_well', 'arrowed', 'pricked', 'burn', 'toxic', 'poison', 'bleed', 'spores', 'brood', 'quills', 'rend', 'torn', 'exposed', 'cracked', 'frayed', 'marked', 'sliced', 'damp', 'disadvantage', 'counter',
+  'risen', 'aloft', 'masked', 'warded', 'pure', 'cured', 'stealth', 'concealed', 'forged', 'speared_well', 'speared', 'sipped', 'ingrain', 'dusk', 'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
 ];
 
 /** A name for a small space: one too long for it goes by its last word. The two hellhounds do not look alike. */
@@ -260,7 +269,7 @@ export const EVENT_WORDS = {
   got_up: 'Gets up',
   ruthless: 'Ruthless', lights_out: 'Lights out', barbed: 'Barbs', too_cute: 'Too cute',
   sidestepped: 'Too quick', shattered: 'Stone breaks',
-  emerged: 'Comes out', infested: 'Infested', unmasked: 'Found out!', commanded: 'Go!', took_root: 'Takes root',
+  emerged: 'Comes out', evaded: 'DODGE!', critical: 'CRIT!', bannered: 'Back on its feet!', squished: 'SQUISH!', wrapped: 'Wrapped up', unwrapped: 'Let go', modified: 'A new strain', infested: 'Infested', unmasked: 'Found out!', commanded: 'Go!', took_root: 'Takes root',
   braced: 'Impenetrable', softened: 'Protected', returned: 'Sent back', sprung: 'Trap!',
 };
 

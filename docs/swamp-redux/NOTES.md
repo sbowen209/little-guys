@@ -2,6 +2,20 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 31 December 2026: the third guide
+
+The friend's third version of his guide (`GUIDE.md`), and what the owner said while it was built:
+
+> what are you doing... are you trying to put that screenshot into the app??? I just wanted the lineup poses to mirror it
+
+(The home screen. For a moment it had the whole field, lake and yellow tree of the friend's picture.)
+
+**What came of it**
+- **The home screen**: the swamp again, and in front of it the five as they stand in that picture, with Remielle in the place of the rabbit. The pictures of the field, the lake and the tree are gone.
+- **Everything else of the third guide is built** and waits for the owner to look at it. What he answered before that is in `DECISIONS.md`, and what is missing or made up in `GAPS.md`.
+- **The four bosses once more.** Fresh armies as they are after ten zones, 390 fights each, first with five heroes sent (three in an army) and then with three (four or five in it): Hydra 27 and 70%, Entropy Elemental 34 and 60, Corpse Garden 14 and 71, Wurm 10 and 55. Those Vex hunts: Red Death 5 and 25, End Times 5 and 40, Decay 23 and 48. "In general we want this to be hard" (the friend).
+- **Turned to stone** is a clear, darker grey now. It did not show at all here before: the style of the swamp lay over it.
+
 ## 30 December 2026, in the evening: a tier list and a unit guide
 
 > look at our enemies/pets for the swamp in the little guys adventure as well as the 5 heros. than use whatever protocol we have to rate them as if they were battle pets in the squad battler tier list. push these results to the live site of the little guys redux page as a tab on the home screen along with a unit guide. DO NOT EDIT THE PETS FROM THE SQUAD BATTLER OR CHANGE THEIR STATS

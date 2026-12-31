@@ -31,6 +31,10 @@ UNITS = {
     'phage_germ': 'phage-germ', 'phage_scourge': 'phage-scourge', 'phage_pandemic': 'phage-pandemic', 'phage_apocalypse': 'phage-apocalypse',
     'entropy_elemental': 'entropy-elemental', 'lesser_entropy': 'lesser-entropy',
     'poacher_bruiser': 'poacher-bruiser', 'beast_tamer': 'beast-tamer', 'sharpshooter': 'sharpshooter',
+    # The third guide, of the same night. His second Corpse Flower is the Corpse Garden: "a more advanced corpse flower".
+    'snapdragon': 'later-snake', 'mire_mantis': 'later-mantis', 'paralisk': 'paralisk', 'blightmaw': 'blightmaw', 'willow_wasp': 'willow-wasp', 'phage_contagion': 'phage-contagion',
+    'hydra': 'hydra', 'vile_wurm': 'vile-wurm', 'corpse_garden': '625c5495-b4db-4369-bd11-1022d3777ede',
+    'red_death': 'boss-red-death', 'end_times': 'boss-end-times', 'decay': 'boss-decay', 'cage': 'prop-cage-empty',
 }
 THINGS = {
     'puddle_poison': ('6ac04b20-7bf0-4110-9073-edc25334f092', 700), 'puddle_toxic': ('puddle-purple', 700),
@@ -39,6 +43,7 @@ THINGS = {
     'chest': ('chest-closed', 760), 'chest_open': ('chest-open', 760), 'cage': ('prop-cage-empty', 760),
     'sea_mine': ('sea-mine', 420),
     'sign_danger': ('prop-sign-skull-red', 640), 'sign': ('prop-sign-skull-white', 640),
+    'vex': ('vex', 1000), 'banner': ('emblem-banner', 560), 'crest': ('darkstalkers-crest', 640),
 }
 
 def solid(im):
@@ -83,21 +88,31 @@ if wanted('sap_sipper'):
     save(fit(sipper, 820), f'{TO}/units/sap_sipper.webp')
     save(fit(sipper, 384), f'{SMALL}/units/sap_sipper.webp')
 
-# The same for the four others that can be tamed (30 December 2026). The friend sent a second Corpse Flower in other colours, so that is his own.
-TAMED = {'tame_dragon': ('swamp_dragon', 128, 1.1), 'tame_mander': ('viralmander', 90, 1.15), 'tame_mire': ('mire_man', 120, 1.1)}
+# The same for all others that can be tamed: how far each colour is turned round the wheel, and how light it is.
+TAMED = {
+    'tame_dragon': ('swamp_dragon', 128, 1.1), 'tame_mander': ('viralmander', 90, 1.15), 'tame_mire': ('mire_man', 120, 1.1), 'tame_flower': ('corpse_flower', 150, 1.1), 'tame_bat': ('bog_bat', 90, 1.15),
+    'tame_bully': ('bog_bully', 60, 1.15), 'tame_mantis': ('mire_mantis', 100, 1.15), 'tame_snap': ('snapdragon', 70, 1.0), 'tame_wasp': ('willow_wasp', 110, 1.15), 'tame_blight': ('blightmaw', 110, 1.15),
+    'tame_para': ('paralisk', 110, 1.1), 'tame_hydra': ('hydra', 120, 1.1), 'tame_wurm': ('vile_wurm', 60, 1.0), 'tame_garden': ('corpse_garden', 90, 1.1),
+}
 for name, (unit, turn, light) in TAMED.items():
     if not wanted(name): continue
     im = recolour(read(UNITS[unit]), turn, light)
     save(fit(im, 820), f'{TO}/units/{name}.webp')
     save(fit(im, 384), f'{SMALL}/units/{name}.webp')
-if wanted('tame_flower'):
-    flower = read('625c5495-b4db-4369-bd11-1022d3777ede')
-    save(fit(flower, 820), f'{TO}/units/tame_flower.webp')
-    save(fit(flower, 384), f'{SMALL}/units/tame_flower.webp')
+# A grub has no picture of its own: a small, greener Vile Wurm.
+if wanted('grub'):
+    grub = Image.blend(read(UNITS['vile_wurm']), recolour(read(UNITS['vile_wurm']), 0, 1.0), 0.5)
+    tint = Image.new('RGBA', grub.size, (176, 214, 92, 255)); tint.putalpha(grub.getchannel('A'))
+    save(fit(Image.blend(grub, tint, 0.34), 384), f'{TO}/units/grub.webp')
+    save(fit(Image.blend(grub, tint, 0.34), 240), f'{SMALL}/units/grub.webp')
+
+# "ndc425" and the like are numbers of New Donk City on his Roll20 map. Here they have the numbers of roll20-art.local/index.csv.
+for name, source in {'turtle': '090', 'whiteolope': '091', 'batty': '092', 'weasel': '082'}.items():
+    if wanted(name): save(fit(solid(Image.open(f'roll20-art.local/characters/{source}.png')), 900), f'{TO}/{name}.webp')
 
 # "For things like the orbs of the champions use recolored versions of the green mote" (the friend).
 mote = Image.open('public/images/adventure/items/motes.webp').convert('RGBA')
-for name, turn, light in (('orb_fire', 175, 1.15), ('orb_frost', 60, 1.25), ('orb_thunder', 215, 1.35), ('orb_earth', 195, 0.85)):
+for name, turn, light in (('orb_fire', 175, 1.15), ('orb_frost', 60, 1.25), ('orb_thunder', 215, 1.35), ('orb_earth', 195, 0.85), ('orb_shadow', 118, 0.55), ('orb_spirit', 235, 1.6)):
     if wanted(name): save(recolour(mote, turn, light), f'public/images/adventure/items/{name}.webp')
 
 for name, (source, side) in THINGS.items():
@@ -122,3 +137,52 @@ for name, source in {'poison_poppy': 'poison_poppy', 'tox_spewer': 'tox_spewer',
     im = solid(Image.open(f'public/images/adventure/items/{source}.webp'))
     save(im, f'{TO}/units/{name}.webp')
     save(fit(im, 384), f'{SMALL}/units/{name}.webp')
+
+for name in ('face_melter', 'purple_death'):
+    if not wanted(name): continue
+    im = solid(Image.open(f'public/images/adventure/items/{name}.webp'))
+    save(im, f'{TO}/units/{name}.webp')
+    save(fit(im, 384), f'{SMALL}/units/{name}.webp')
+# His own Bramblelure. Only the Redux and the fishing pages show it.
+if wanted('bramblelure'): save(fit(read('bramblelure'), 420), 'public/images/adventure/items/bramblelure.webp')
+# "Take the t-rex skull and just paint it bright gold and sparkly."
+if wanted('part_legendary'):
+    skull = Image.open('public/images/adventure/items/part_large.webp').convert('RGBA')
+    grey = skull.convert('L')
+    ramp = [(58, 30, 4), (150, 86, 8), (226, 156, 20), (255, 214, 64), (255, 250, 206)]
+    def gold(v):
+        at = min(3.999, max(0.0, (v / 255) ** 1.15 * 4)); i = int(at); t = at - i
+        return tuple(round(a + (b - a) * t) for a, b in zip(ramp[i], ramp[i + 1]))
+    out = Image.merge('RGB', [grey.point([gold(v)[k] for v in range(256)]) for k in range(3)]).convert('RGBA')
+    out.putalpha(skull.getchannel('A'))
+    from PIL import ImageDraw
+    w, h = out.size
+    big = Image.new('RGBA', (w * 4, h * 4)); pen = ImageDraw.Draw(big)
+    for x, y, r in ((0.16, 0.22, 0.13), (0.62, 0.12, 0.16), (0.88, 0.4, 0.1), (0.4, 0.62, 0.09), (0.74, 0.8, 0.12)):
+        cx, cy, far = x * w * 4, y * h * 4, r * w * 4 / 2 * 1.5
+        points = []
+        for i in range(8):
+            import math
+            d = far if i % 2 == 0 else far * 0.16
+            points.append((cx + math.cos(i * math.pi / 4) * d, cy + math.sin(i * math.pi / 4) * d))
+        pen.polygon(points, fill=(255, 255, 240, 255))
+    out.alpha_composite(big.resize(out.size, Image.LANCZOS))
+    save(out, 'public/images/adventure/items/part_legendary.webp')
+
+# His red banner in two: the cloth, grey, so that every emblem can have it in a colour of its own, and the pole with its gold (ui/Emblems.jsx).
+if wanted('banner_cloth'):
+    flag = Image.open(f'{TO}/banner.webp').convert('RGBA')
+    cloth, pole = flag.copy(), flag.copy()
+    spots, bars, seen = cloth.load(), pole.load(), flag.load()
+    for y in range(flag.height):
+        for x in range(flag.width):
+            r, g, b, a = seen[x, y]
+            red = max(0.0, min(1.0, ((r - max(g, b)) - 40) / 45)) * (1.0 if g < 78 and y < flag.height * 0.74 else 0.0)
+            grey = min(255, int(96 + r * 0.92))
+            spots[x, y] = (grey, grey, grey, int(a * red))
+            bars[x, y] = (r, g, b, int(a * (1 - red)))
+    save(cloth, f'{TO}/banner_cloth.webp', 92); save(pole, f'{TO}/banner_pole.webp', 92)
+
+# The Temple has no picture of its own yet: the gate and the fire bearers are the friend's own, from his map of the farm.
+for name, source, side in (('temple_gate', '011_491582282', 1000), ('temple_fire', '005_491577414', 760)):
+    if wanted(name): save(fit(solid(Image.open(f'roll20-art.local/guild-hall/from-roll20/Belle-s-Farm/pieces/{source}.png')), side), f'{TO}/{name}.webp')

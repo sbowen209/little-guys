@@ -14,15 +14,17 @@ import { moveEffects } from '../../SquadBattler/ui/describe.js';
 import { RoleChip, Sprite } from '../../SquadBattler/ui/Parts.jsx';
 import { UnitCard } from '../../SquadBattler/ui/SquadBoard.jsx';
 import { PLACEMENTS } from '../data/placements.js';
-import { PLANNED, RATED, listOf } from '../data/rated.js';
+import { MARKED, PLANNED, RATED, listOf } from '../data/rated.js';
 import { TIERS, tierOf } from '../data/tierlines.js';
 import { TIERS_MEASURED } from '../data/tiers.js';
 import './tiers.css';
 
 const LISTS = { hero: 'Little Guys', swamp: 'Swamp', poacher: 'Poachers', tame: 'Tame' };
 /** What somebody is called on this page, where a tame one and a wild one stand next to each other. */
-const titleOf = (id) => (listOf(id) === 'tame' && RATED.some((other) => other !== id && unitDef(other).name === unitDef(id).name) ? `Tame ${unitDef(id).name}` : unitDef(id).name);
-const RANKED = RATED.map((id) => ({ id, def: unitDef(id), list: listOf(id), name: titleOf(id), ...TIERS_MEASURED.units[id] })).sort((a, b) => b.wins - a.wins);
+const titleOf = (id) => (listOf(id) === 'tame' && MARKED.some((other) => other !== id && unitDef(other).name === unitDef(id).name) ? `Tame ${unitDef(id).name}` : unitDef(id).name);
+const RANKED = MARKED.map((id) => ({ id, def: unitDef(id), list: listOf(id), name: titleOf(id), ...TIERS_MEASURED.units[id] })).sort((a, b) => b.wins - a.wins);
+/** So many are newer than the marks. */
+const NEW = RATED.length - MARKED.length;
 const BY_ID = Object.fromEntries(RANKED.map((unit) => [unit.id, unit]));
 /** The pets it is compared with: those on the main list there, so no variants. */
 const PETS = Object.entries(MEASURED.pets).filter(([id]) => !VARIANT_IDS.includes(id)).map(([id, pet]) => ({ id, ...pet })).sort((a, b) => b.power - a.power);
@@ -89,8 +91,9 @@ function List({ onOpen }) {
           );
         })}
       </div>
+      {NEW > 0 && <p className="is-note">{NEW} new ones have no mark yet, so they are not on the list.</p>}
       <p className="is-note">
-        "Planned" is the tier in the guide the swamp was made from. The test goes by the rules of the Squad Battler, where Poison does less than in the swamp: there the Mire Man and the Bog Bug are about a point stronger.
+        "Planned" is the tier in the guide the swamp was made from. The test goes by the rules of the Squad Battler. By those of the swamp everybody does about as well, only the Bog Bug a point better, because its Poison does more there.
         Viralphages and the Lesser Entropy Elemental are rated as one of five pets, where what they are for, living in somebody and serving an Entropy Elemental, hardly comes up.
       </p>
     </>

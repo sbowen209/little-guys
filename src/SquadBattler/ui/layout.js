@@ -147,6 +147,17 @@ const tallArena = ({ width, height, top, bottom }) => {
   };
 };
 
+/** Two cells as one place, for whoever stands in both: their feet in the lower one, as tall as both allow, and with bars that are wider than usual. */
+const WIDER = 1.55;
+const both = (a, b) => {
+  const [low, high] = a.y >= b.y ? [a, b] : [b, a];
+  // One above the other on the screen, or side by side.
+  if (Math.abs(a.y - b.y) > Math.abs(a.x - b.x)) return { ...low, x: between(low.x, high.x, 0.35), tallest: low.y - high.y + high.tallest, plate: Math.min(PLATE.width * WIDER, low.plate * 1.2) };
+  return { ...low, x: (a.x + b.x) / 2, tallest: Math.min(a.tallest, b.tallest), plate: Math.min(PLATE.width * WIDER, a.plate + b.plate) };
+};
+/** The cells of a line, from the one nearest to `from`. */
+export const lineOf = (arena, side, cells, from) => cells.map((cell) => arena.centre(side, cell)).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
+
 /**
  * The arena for a screen of this size, in pixels. `top` and `bottom` are how much of it the
  * bars over the fight take up.
@@ -154,10 +165,10 @@ const tallArena = ({ width, height, top, bottom }) => {
 export const arenaFor = (screen) => {
   const arena = (screen.height >= screen.width ? tallArena : wideArena)(screen);
   // Where a unit stands now. Its uid keeps the cell it started in, and it can be moved.
-  const unit = ({ side, cell, out, held }) => {
+  const unit = ({ side, cell, also, out, held }) => {
     // Among the enemies for a moment, or carried around by one of them.
     if (out) return arena.centre(1 - side, out);
-    if (!held) return arena.centre(side, cell);
+    if (!held) return also && also !== cell ? both(arena.centre(side, cell), arena.centre(side, also)) : arena.centre(side, cell);
     const by = unit(held);
     const { x, y } = HANDS[held.hand];
     return { ...by, x: by.x + (held.side === 0 ? x : -x) * by.scale, y: by.y + y * by.scale };

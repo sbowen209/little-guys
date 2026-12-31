@@ -159,6 +159,15 @@ export const TUNING = {
   RAM_SLAM: 12,
   SORROW_HOLDS: 2,
 
+  /* Only in the Redux: the friend's keywords of 30 December 2026. */
+  /** What each Defense Break and each Affinity Defense Break takes off that defence, and what Affinity Exposure leaves of it. */
+  CRACKED: 0.05,
+  EXPOSED: 0.5,
+  /** How much less often somebody with Concealment is picked: "by around half". */
+  STEALTH_DRAWS: 0.5,
+  /** What a Broodling eats every round, of full health. */
+  BROOD: 0.05,
+
   /** The share of its usual damage an enemy does to its own squad when Foxy fools it. */
   OUTFOXED: 0.5,
 

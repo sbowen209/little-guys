@@ -22,7 +22,7 @@ export default function Belongings({ run, can, using, onUse, isNew = false }) {
   const omen = marks.curse ? 'curse' : marks.blessing ? 'blessing' : null;
   const OMENS = { curse: ['A curse', 'The next treasure chest you find is empty.'], blessing: ['A blessing', 'Take two cards from the next treasure chest you find.'] };
   const champions = marks.champions ?? [];
-  const read = open === 'champions' && champions.length ? ['A champion waits', `The Ace of your next fight is a champion of ${CHAMPIONS[champions[0]].name}.`] : open === 'support' ? [one.name, one.says] : OMENS[open] ?? (THINGS[open] && items[open] ? [THINGS[open].name, THINGS[open].says, WHEN[THINGS[open].when]] : null);
+  const read = open === 'champions' && champions.length ? ['A champion waits', `The Ace of your next fight is a champion of ${CHAMPIONS[champions[0]].name}.${champions.length > 1 ? ` There are ${champions.length} of them on the way, one for each fight.` : ''}`] : open === 'support' ? [one.name, one.says] : OMENS[open] ?? (THINGS[open] && items[open] ? [THINGS[open].name, THINGS[open].says, WHEN[THINGS[open].when]] : null);
   return (
     <aside className={`rx-own ${isNew ? 'is-new' : ''}`} aria-label="What you have">
       <button type="button" className="rx-own__face" title={`Your support: ${one.name}`} aria-expanded={open === 'support'} onClick={() => toggle('support')}><img src={picture(one.art)} alt={one.name} /></button>

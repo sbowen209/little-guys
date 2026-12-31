@@ -17,6 +17,7 @@
  *   lures          number           how many times as often as anyone else a move with a single target picks it, and no Tank covers it from those
  *   outfoxes       true             an enemy whose basic attack goes astray hits one of its own squad instead
  *   sidesteps      true             an attack that covers more than one cell does nothing to it
+ *   immovable      true             nobody else can move it, or trade places with it
  *   enters         true             it is not on the field yet as the fight starts. Its onFightStart comes first, and has to set `self.entering` to false
  *   floats         ({ self })       -> whether it is up in the air where it stands, so that no puddle or sea mine gets to it
  *   thumps         true             its basic attacks add 2 Stun Counters to an enemy without any
@@ -61,6 +62,7 @@
  *   onGone         ({ self, killer, battle })         it was knocked out, also when that ended the fight. onKO comes after it
  *   onAttackDone   ({ self, target, battle })         after the whole action, target still standing
  *   onAttacked     ({ self, basic, target, done, battle })  after the whole action, whatever became of the target, if there was one. `done` is the damage it did
+ *   onTurnOver     ({ self, battle })                 its turn is over, and it did not lose it
  *   onHearts       ({ self, patient, battle })        its Heal Charges just healed the patient, and itself
  *   onFightStart   ({ self, battle })
  *   onRoundStart   ({ self, round, battle })
@@ -1105,7 +1107,8 @@ export const PASSIVES = {
     text: `Goes for whoever did the most damage to it this round. The more that was, the harder its basic attack hits them: ${GRUDGE}% more for every 1% of its health, up to ${percent(GRUDGE_MOST)} more.`,
     attack: { pick: 'grudge' },
     onRoundStart: ({ self }) => { self.memo.grudges = {}; },
-    onStruck: ({ self, attacker, amount }) => { self.memo.grudges[attacker.uid] = (self.memo.grudges[attacker.uid] ?? 0) + amount; },
+    // The plants of the Redux shoot before there has been a round.
+    onStruck: ({ self, attacker, amount }) => { self.memo.grudges ??= {}; self.memo.grudges[attacker.uid] = (self.memo.grudges[attacker.uid] ?? 0) + amount; },
     dealt: ({ self, target, basic }) => (basic ? 1 + Math.min(GRUDGE_MOST, (GRUDGE * (self.memo.grudges?.[target.uid] ?? 0)) / self.maxHp) : 1),
   },
 
@@ -1159,6 +1162,8 @@ export const PASSIVES = {
   },
 
   /* ── A secret. No card, page or tier list mentions it (the owner, 2026-12-28) ── */
+  /** A core passive, as the friend calls what somebody simply is: the swamp fennec cannot be poisoned (the owner, 31 December 2026). Toxic is another thing. */
+  swamp_born: { name: 'Swamp Born', secret: true, text: 'Poison does not stick to it.', immuneTo: 'poison' },
   sticky_paws: {
     name: 'Sticky Paws',
     secret: true,

@@ -5,14 +5,14 @@ import { createRng } from '../../Pets/engine/rng.js';
 import { PET_STATS } from '../../SquadBattler/data/stats.js';
 import { ENEMIES } from '../../SquadBattler/data/enemies.js';
 import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
-import { depthOf, rowOf } from '../../SquadBattler/rules/grid.js';
+import { depthOf, footprint, rowOf } from '../../SquadBattler/rules/grid.js';
 import { isDebuff } from '../../SquadBattler/data/statuses.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { poseOf, seenAs, seenIn } from '../../SquadBattler/ui/poses.js';
 import { FISH } from '../../Adventure/data/fish.js';
 import { CREATURES, GOONS } from '../data/creatures.js';
 import { EXPLORES, PITY, TREASURES, poolFor, tierOf } from '../data/finds.js';
-import { CATCHES, CHAMPIONS, RANKS, isBulky, outlandTeam, teamFor } from '../data/teams.js';
+import { BOSS, BOSSES, CATCHES, CHAMPIONS, GIANTS, LEGENDS, RANKS, asMet, bossTeam, isBulky, outlandTeam, teamFor } from '../data/teams.js';
 import { emblemsOf } from '../data/things.js';
 import { fullOf, healthOf } from '../rules/army.js';
 import { newBook, record, sendOff, beginCycle, confirmArmies } from '../rules/book.js';
@@ -33,12 +33,17 @@ const HUMANS = ['poacher_bruiser', 'beast_tamer', 'sharpshooter'];
 
 /* ── WHO YOU FIGHT ───────────────────────────────────────────────── */
 
+/** Everybody is at the level of the zone, and from level 3 on the weakest ones a level higher. */
+const isAtLevel = ({ id, level: is, ace }, level) => is === level + Number(Boolean(ace)) || (level > 2 && !ace && RANKS[0].includes(id) && is === level + 1);
 test('teams of 2, 3 and 4 in cells of their own, with one Ace a level higher', () => {
-  for (const level of [1, 2, 3, 4]) for (const [grade, size] of [['easy', 2], ['medium', 3], ['hard', 4]]) for (const { name, foes } of teams(level, grade, 200)) {
+  for (const level of [1, 2, 3, 4]) for (const [grade, size] of [['easy', 2], ['medium', 3], ['hard', 4]]) if (level < 4 || grade !== 'easy') for (const { name, foes } of teams(level, grade, 200)) {
     assert.ok(name);
-    assert.equal(foes.length, size);
-    assert.equal(new Set(foes.map(({ cell }) => cell)).size, size);
-    assert.deepEqual(foes.map((foe) => foe.level - Number(Boolean(foe.ace))), foes.map(() => level));
+    // With a tamer in an easy fight there is one more of them (the friend).
+    // And one of the bosses never has more than two with it before the last zone.
+    assert.equal(foes.length, foes.some(({ id }) => BOSSES.includes(id)) ? 3 : size + Number(grade === 'easy' && foes.some(({ id }) => id === 'beast_tamer')));
+    const cells = foes.flatMap(({ id, cell }) => footprint(unitDef(id).spans, cell));
+    assert.equal(new Set(cells).size, cells.length);
+    for (const foe of foes) assert.ok(isAtLevel(foe, level), `${foe.id} ${foe.level} on ${level}`);
     assert.equal(foes.filter(({ ace }) => ace).length, 1);
   }
 });
@@ -77,23 +82,35 @@ test('the poachers always have an Ace, and nearly always it is the strongest pet
   assert.ok(Math.abs(pets / (pets + humans) - 0.9) < 0.03 && alone > 100, `${pets} pets, ${humans} humans, ${alone} without a pet`);
 });
 
-test('an Entropy Elemental comes with small ones only, never in an easy fight and not before level 3', () => {
+test('one of the four bosses is only met on level 4, seldom, and with its own', () => {
   let seen = 0;
   for (const level of [1, 2, 3, 4]) for (const grade of ['easy', 'medium', 'hard']) for (const { foes } of teams(level, grade)) {
-    const isThere = foes.some(({ id }) => id === 'entropy_elemental');
-    assert.equal(foes.some(({ id }) => id === 'lesser_entropy'), isThere);
-    if (!isThere) continue;
+    const boss = foes.find(({ id }) => BOSSES.includes(id));
+    assert.equal(foes.some(({ id }) => id === 'lesser_entropy'), boss?.id === 'entropy_elemental');
+    if (!boss) continue;
     seen += 1;
-    assert.ok(level > 2 && grade !== 'easy' && foes.length >= 3);
-    assert.equal(foes.filter(({ id }) => id === 'lesser_entropy').length, foes.length - 1);
+    assert.ok(level > 3 && grade !== 'easy' && boss.ace && foes.length === 3, `${boss.id} on level ${level}`);
   }
-  assert.ok(seen > 50);
+  assert.ok(seen > 40 && seen < 160, `${seen} of 1000`);
+  const WITH = { hydra: ['swamp_dragon', 'viralmander', 'snapdragon'], entropy_elemental: ['lesser_entropy', 'bramble'], corpse_garden: ['corpse_flower'], vile_wurm: ['bog_bug', 'mire_mantis', 'willow_wasp'] };
+  for (const id of [...BOSSES, ...Object.keys(LEGENDS)]) for (let seed = 1; seed < 40; seed += 1) {
+    const [boss, ...others] = bossTeam(id, 4, dice(seed).roll).foes;
+    assert.deepEqual([boss.id, boss.level, boss.ace], [id, 5, true]);
+    // Each is far more than a pet here, and those Vex hunts 30% and 15% more than that (the friend).
+    const more = GIANTS[LEGENDS[id] ?? id];
+    assert.deepEqual(boss.boss, LEGENDS[id] ? { health: more.health * BOSS.health, dealt: more.dealt * BOSS.dealt } : more);
+    assert.ok(others.length >= 3 && others.every((one_) => WITH[LEGENDS[id] ?? id].includes(one_.id)), id);
+    const cells = [boss, ...others].flatMap((one_) => footprint(unitDef(one_.id).spans, one_.cell));
+    assert.ok(cells.every(Boolean) && new Set(cells).size === cells.length, id);
+  }
 });
 
 test('Viralphages: none on level 1, each strain where it belongs, on top of the team and never in an elemental', () => {
   const where = {};
   for (const level of [1, 2, 3, 4]) for (const grade of ['easy', 'medium', 'hard']) for (const { foes } of teams(level, grade)) for (const { id, phage } of foes) {
-    assert.ok(!CREATURES[id]?.host, 'never one of the team itself');
+    // The Contagion Strain stands there by itself, and there are always two others that live in somebody (the friend).
+    if (id === 'phage_contagion') { assert.ok(level > 2 && grade !== 'easy' && foes.filter((one_) => one_.phage).length >= 2); continue; }
+    assert.ok(!CREATURES[id]?.host, 'none of the others is one of the team itself');
     if (!phage) continue;
     assert.ok(!CREATURES[id].elemental);
     (where[phage] ??= new Set()).add(`${level} ${grade}`);
@@ -106,9 +123,10 @@ test('Viralphages: none on level 1, each strain where it belongs, on top of the 
 
 test('everyone who has a kit can be met, stronger ones seldom early, and no late team is all weak ones', () => {
   const met = {};
-  for (const level of [1, 2, 3]) for (const [grade, n] of [['easy', 900], ['medium', 600], ['hard', 300]]) for (const { foes } of teams(level, grade, n)) for (const { id } of foes) { met[id] ??= [0, 0, 0]; met[id][level - 1] += 1; }
-  for (const id of [...RANKS.flat(), ...HUMANS, 'entropy_elemental', 'lesser_entropy']) assert.ok(met[id], id);
-  for (const id of RANKS[2]) assert.ok(met[id][0] < met[id][1] / 4 && met[id][0] > 0, `${id} ${met[id]}`);
+  for (const level of [1, 2, 3, 4]) for (const [grade, n] of [['easy', 900], ['medium', 600], ['hard', 300]]) for (const { foes } of teams(level, grade, n)) for (const { id } of foes) { met[id] ??= [0, 0, 0, 0]; met[id][level - 1] += 1; }
+  for (const id of [...RANKS.flat(), ...HUMANS, ...BOSSES, 'phage_contagion']) assert.ok(met[id], id);
+  for (const id of RANKS[2]) assert.ok(met[id][0] < met[id][1] / 3, `${id} ${met[id]}`);
+  for (const id of RANKS[3]) assert.ok(!met[id][0] && !met[id][1] && met[id][2] > 0 && met[id][3] > met[id][2], `${id} ${met[id]}: only on levels 3 and 4`);
   for (const grade of ['easy', 'medium', 'hard']) for (const { foes } of teams(3, grade)) if (foes.every(({ id }) => RANKS.flat().includes(id))) assert.ok(foes.some(({ id }) => !RANKS[0].includes(id)));
 });
 
@@ -179,9 +197,9 @@ test('the Mimic: first in the first round with double damage, nothing sticks to 
     });
   }
   assert.ok(found > 15 && sprung > 1, `${found} found, ${sprung} sprung`);
-  // "Roughly 200 per level."
-  const health = (level) => simulate({ teamA: yours(), teamB: [foe('mimic', 5, level)], seed: 1 }).beats[0].units.find(({ id }) => id === 'mimic').maxHp;
-  assert.equal(health(4) - health(3), 200);
+  // "Roughly 200 per level", where you meet it.
+  const health = (level) => simulate({ teamA: yours(), teamB: [asMet(foe('mimic', 5, level))], seed: 1 }).beats[0].units.find(({ id }) => id === 'mimic').maxHp;
+  assert.ok(Math.abs(health(4) - health(3) - 200) <= 25);
 });
 
 test('on the field nothing tells a hidden Mimic from the chests round it, whoever fights it', () => {
@@ -210,9 +228,10 @@ test('on the field nothing tells a hidden Mimic from the chests round it, whoeve
 
 test('the Entropy Elemental opens with ten beams, and small ones look after it', () => {
   let shields = 0;
-  // His basic attack was doubled (the owner), and his beams were not.
+  // Where you meet him his basic attack is twice the 180 it began with (the owner), and his beams do no more than they did then.
   const { atk, special } = CREATURES.entropy_elemental;
-  assert.deepEqual([atk, atk * special.power], [2 * 180, 180 * 44]);
+  const met = atk * GIANTS.entropy_elemental.dealt;
+  assert.ok(met >= 2 * 180 && met < 2 * 190 && met * special.power <= 180 * 44);
   for (const { beats } of fights([foe('entropy_elemental', 8), foe('lesser_entropy', 5, 3, { gifts: { heart: 2 } }), foe('lesser_entropy', 4, 3, { gifts: { heart: 2 } })], 60, { teamA: yours(1) })) {
     const first = beats.find(({ type }) => type === 'windup');
     assert.deepEqual([first.special, first.move.name], [true, 'Entropy Beams']);
@@ -273,9 +292,13 @@ test('a Corpse Flower takes root once a round at most, and loses it all when it 
 /* ── ON THE WAY ──────────────────────────────────────────────────── */
 
 test('every Explore comes up where it may and nowhere else, and what has stayed away for long gets likelier', () => {
-  const what = { run: { army: [], haul: { a: 1, b: 1 } }, zone: 5, free: 5, pets: 3 };
+  const what = { run: runWith({ zone: 5, haul: { a: 1, b: 1 } }), zone: 5, free: 5, pets: 3 };
   for (const id of ['poison_poppy', 'bramble_bush', 'tox_spewer']) assert.deepEqual([1, 2, 3, 4].map((level) => poolFor(level, what).includes(id)), [true, true, false, false], id);
-  for (const id of ['poison_thistlevine', 'toxic_thistlevine']) assert.deepEqual([1, 2, 3, 4].map((level) => poolFor(level, what).includes(id)), [false, false, true, true], id);
+  for (const id of ['poison_thistlevine', 'toxic_thistlevine']) assert.deepEqual([1, 2, 3, 4].map((level) => poolFor(level, what).includes(id)), [false, true, true, true], id);
+  for (const id of ['face_melter', 'purple_death']) assert.deepEqual([1, 2, 3, 4].map((level) => poolFor(level, what).includes(id)), [false, false, false, true], id);
+  // Nothing that is about later zones in the last ones.
+  const late = poolFor(4, { ...what, run: { ...what.run, zone: 11 }, zone: 11 });
+  assert.deepEqual(['vex', 'no_rest', 'skip_ahead', 'champion_fire'].map((id) => late.includes(id)), [true, false, false, false]);
   assert.deepEqual([poolFor(1, what).includes('doubling_season'), poolFor(4, what).includes('abnormality'), poolFor(1, { ...what, zone: 1 }).includes('lost')], [false, false, false]);
   for (const { of } of Object.values(PITY)) for (const id of of) assert.ok(EXPLORES[id], id);
   // Along many runs, one after the other: how many Explores there are between two of a tier.
@@ -291,7 +314,8 @@ test('every Explore comes up where it may and nowhere else, and what has stayed 
   const every = (tier) => met.length / met.filter((id) => tierOf(id) === tier).length;
   assert.ok(every('high') > 5 && every('high') < 13, `fishing every ${every('high').toFixed(1)}`);
   assert.ok(every('medium') < every('high'));
-  const missing = Object.keys(EXPLORES).filter((id) => !met.includes(id));
+  // What is only there in the last three zones is seldom met by somebody who plays like this.
+  const missing = Object.keys(EXPLORES).filter((id) => !met.includes(id) && EXPLORES[id].levels?.join() !== '4');
   assert.deepEqual(missing, [], 'and all of them have been there');
   // It goes on from hero to hero and into the next cycle.
   const book = record({ ...newBook(), stage: 'run' }, { ...runWith({ pity: { high: 7, medium: 1, low: 3 } }), phase: 'end', end: 'lost' }).book;
@@ -314,7 +338,8 @@ test('a champion: a medium fight, its Ace two levels up with 30% more health, an
     assert.equal(champion.maxHp / champion.firstHp > 1.29, true);
     assert.deepEqual([after.haul[orb], after.emblems, after.here.result.emblem], [1, [emblem], emblem]);
     const { brands: own } = emblemsOf([emblem, emblem]);
-    assert.deepEqual(own, [{ ...brands[0], amount: 2 }]);
+    // For your hero there are a few conditions more: not on top of a Paralyze, a Block or a special that is lost already (the friend).
+    assert.deepEqual([own[0].status, own[0].amount, Boolean(own[0].own)], [brands[0].status, 2, Boolean(brands[0].own)]);
   }
 });
 
@@ -326,7 +351,7 @@ test('emblems: 5% more damage for all, half of Poison and Toxic, and what the ba
   assert.equal(ill([emblemsOf(['resist']), null]), Math.round(ill(null) / 2));
   const burnt = simulate({ ...one_, emblems: [emblemsOf(['fire']), null] }).beats.filter(({ type, actor, special }) => type === 'impact' && actor === 'a8' && !special);
   for (const { hits } of burnt) assert.ok(hits.some(({ statuses, ko }) => ko || statuses.includes('burn')));
-  assert.deepEqual(meet(at(runWith(), 'rams_blessing')).emblems, ['ram']);
+  for (const [id, emblem] of Object.entries({ turtles_blessing: 'turtle', whiteolopes_blessing: 'antelope', battys_blessing: 'bat', weasels_blessing: 'weasel' })) assert.deepEqual(meet(at(runWith(), id)).emblems, [emblem]);
   assert.deepEqual(meet(at(runWith(), 'poison_resistant')).emblems, ['resist']);
 });
 
@@ -334,7 +359,7 @@ test('signs lock the next two zones, but not what a support has decided', () => 
   for (const [id, kind] of [['danger_ahead', 'combat'], ['thicket_ahead', 'explore'], ['treasure_ahead', 'treasure']]) assert.deepEqual(meet(at(runWith(), id, 2)).fate, { 3: kind, 4: kind });
   assert.deepEqual(meet(at(runWith(), 'caution_ahead', 2, { locks: 'treasure' })).fate, { 3: 'treasure', 4: 'treasure' });
   assert.deepEqual(meet(at(runWith({ support: 'cherry' }), 'danger_ahead', 4)).fate, { 5: 'combat', 6: 'explore' });
-  assert.deepEqual(meet(at(runWith(), 'danger_ahead', 9)).fate, {}, 'and nothing past the end of the beta');
+  assert.deepEqual(meet(at(runWith(), 'danger_ahead', 10)).fate, { 11: 'combat' }, 'and nothing about the last zone, which is always the same');
 });
 
 test('an Abnormality makes the next zone one of level 4, and only that one', () => {

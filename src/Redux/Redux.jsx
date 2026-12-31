@@ -18,6 +18,7 @@ import '../SquadBattler/ui/squad.css';
 import '../SquadBattler/ui/pages.css';
 import '../SquadBattler/ui/build.css';
 import './ui/redux.css';
+import './ui/depths.css';
 
 function Game({ onBack }) {
   const { book, run, go, ...more } = useRedux();
@@ -31,7 +32,7 @@ function Game({ onBack }) {
   if (book.stage === 'armies') return <Armies book={book} onChange={more.setArmies} onDeal={more.deal} onConfirm={more.confirm} onBack={() => more.back('lobby')} />;
   if (book.stage === 'biomes') return <Biomes book={book} onAssign={more.assign} onStart={more.send} onBack={() => more.back('armies')} />;
   if (book.stage === 'over' || book.stage === 'run') return <CycleOver book={book} onNext={more.turnOver} />;
-  return <Lobby book={book} onBegin={more.begin} onChoose={more.choose} onMove={more.moveTo} onPardon={more.pardon} onStartOver={more.startOver} onFish={more.goFishing} onBattle={battle} onBack={onBack} />;
+  return <Lobby book={book} onBegin={more.begin} onChoose={more.choose} onMove={more.moveTo} onPardon={more.pardon} onStartOver={more.startOver} onFish={more.goFishing} onToggle={more.toggle} onBattle={battle} onBack={onBack} />;
 }
 
 export default function Redux({ onBack }) {

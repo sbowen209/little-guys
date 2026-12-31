@@ -10,8 +10,9 @@ import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { ROLES } from '../../SquadBattler/data/roles.js';
 import { Carved, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
-import { HEROES } from '../data/heroes.js';
+import { HEROES, PET_COST } from '../data/heroes.js';
 import { armyOf, benchOf, boundTo, join, limitOf, place, sendHome, whyNot } from '../rules/army.js';
+import { farmOf, petLevel } from '../rules/book.js';
 import { picture, backOf } from './looks.js';
 
 const NOTHING = { cells: {}, ace: null };
@@ -26,13 +27,15 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
   const [notice, setNotice] = useState(null);
   /** Where the pointer is, so that a card that floats is on the other side. */
   const [isLeft, setLeft] = useState(true);
-  const bench = benchOf(armies);
-  const limit = limitOf(armies);
-  const levelOf = (id) => (HEROES[id] ? book.heroes[id].level : unitDef(id).level);
+  const farm = farmOf(book);
+  const bench = benchOf(armies, farm);
+  const limit = limitOf(armies, farm);
+  const levelOf = (id) => (HEROES[id] ? book.heroes[id].level : petLevel(book, id));
+  const expOf = (id) => book.pets?.[id]?.exp ?? 0;
   const settle = ({ armies: next, why }) => { setNotice(why ?? null); if (next) { onChange(next); setPicked(null); } };
   const press = (hero, cell) => {
     const there = armies[hero].cells[cell];
-    if (picked && there !== picked) settle(place(armies, picked, hero, cell));
+    if (picked && there !== picked) settle(place(armies, picked, hero, cell, farm));
     else if (there) { setPicked(picked === there ? null : there); setNotice(null); }
   };
   const why = whyNot(armies);
@@ -50,14 +53,15 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
       <h2>At home <small>{bench.length ? 'These pets stay behind.' : 'Everyone is going.'}</small></h2>
       <div>
         {bench.map((id) => (
-          <button key={id} type="button" draggable className={`sq-pet ${picked === id ? 'is-selected' : ''}`} onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => { setNotice(null); setPicked(picked === id ? null : id); }} onDoubleClick={() => { const hero = Object.keys(armies).filter((one) => !armies[one].locked).sort((a, b) => sizeOf(armies[a].cells) - sizeOf(armies[b].cells))[0]; settle(join(armies, id, hero)); }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(id); }} onPointerLeave={() => setHovered(null)}>
-            <Sprite def={unitDef(id)} side={0} /><strong>{unitDef(id).name}</strong><span style={{ color: ROLES[unitDef(id).role].hex }}>{ROLES[unitDef(id).role].label}</span>
+          <button key={id} type="button" draggable className={`sq-pet ${picked === id ? 'is-selected' : ''}`} onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => { setNotice(null); setPicked(picked === id ? null : id); }} onDoubleClick={() => { const hero = Object.keys(armies).filter((one) => !armies[one].locked).sort((a, b) => sizeOf(armies[a].cells) - sizeOf(armies[b].cells))[0]; settle(join(armies, id, hero, farm)); }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(id); }} onPointerLeave={() => setHovered(null)}>
+            <Sprite def={unitDef(id)} side={0} /><strong>{unitDef(id).name}</strong><span style={{ color: ROLES[unitDef(id).role].hex }}>{ROLES[unitDef(id).role].label}</span><small>{`Level ${levelOf(id)}`}</small><i style={{ '--to': `${(expOf(id) / PET_COST) * 100}%` }} title={`${expOf(id)} of ${PET_COST} EXP`} />
           </button>
         ))}
       </div>
     </div>
   );
   const card = about && <UnitCard key={about} focus={{ id: about, side: 0, cell }} cells={home ? armies[home].cells : {}} ace={home ? armies[home].ace : null} team={NOTHING} home={null} known={levelOf(about)} swamp />;
+  const learned = about && !HEROES[about] && <p className="rx-learned">{`Level ${levelOf(about)} in the swamp, ${expOf(about)} of ${PET_COST} EXP to the next one.`}</p>;
   return (
     <div className="rx-page rx-armies">
       <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Your armies</Carved><p>{notice ?? why ?? (picked ? `Choose a square for ${unitDef(picked).name}, or somebody to trade places with.` : `Aces stay with their hero. Press or drag the others. An army is ${limit} at most, and within 1 of the rest.`)}</p></header>
@@ -66,13 +70,13 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
           {Object.entries(armies).map(([hero, { cells, ace, locked }]) => (
             <section key={hero} className={locked ? 'is-locked' : ''} aria-label={`${HEROES[hero].name}'s army`}>
               <h2><img src={picture(HEROES[hero].art)} alt="" />{HEROES[hero].name}<small>{locked ? 'sits this cycle out' : `${sizeOf(cells)} of ${limit}`}</small></h2>
-              <Grid side={0} cells={cells} ace={ace} levelOf={levelOf} selected={pickedHome === hero ? { id: picked } : null} waiting={picked && !locked ? 'all' : null} onCell={(at) => press(hero, at)} onHover={(what) => setHovered(what?.id ?? null)} onDrop={(id, at) => { if (unitDef(id)) settle(place(armies, id, hero, at)); }} />
+              <Grid side={0} cells={cells} ace={ace} levelOf={levelOf} selected={pickedHome === hero ? { id: picked } : null} waiting={picked && !locked ? 'all' : null} onCell={(at) => press(hero, at)} onHover={(what) => setHovered(what?.id ?? null)} onDrop={(id, at) => { if (unitDef(id)) settle(place(armies, id, hero, at, farm)); }} />
             </section>
           ))}
           {isBeside && atHome}
         </div>
         {!isBeside && atHome}
-        {hasColumn && <div className="rx-about"><div>{card ?? <aside className="sq-panel sq-panel--empty"><h2>Who is who</h2><p>Point at anyone to read what they can do.</p></aside>}</div></div>}
+        {hasColumn && <div className="rx-about"><div>{learned}{card ?? <aside className="sq-panel sq-panel--empty"><h2>Who is who</h2><p>Point at anyone to read what they can do.</p></aside>}</div></div>}
         {!hasColumn && card && <div className={`rx-about is-floating ${isLeft ? 'is-right' : ''}`}>{card}</div>}
       </main>
       <footer>

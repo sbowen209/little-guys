@@ -60,7 +60,7 @@ function work({ from, runs, solo }) {
     let { book, run } = sendOff({ ...confirmArmies({ ...beginCycle(anyBook(roll), roll), armies }) }, roll);
     const met = { fights: 0 };
     run = play(run, rng, { onAct: ({ what }) => { if (what === 'fight') met.fights += 1; } });
-    add(table, `run ${book && run.hero}`, { beta: Boolean(run.isBeta), early: run.end === 'home' && !run.isBeta, lost: run.end === 'lost', zone: run.zone, fights: met.fights, pets: run.army.filter((one) => !one.alive && !one.captain).length, hero: healthOf(captainOf(run)) / fullOf(captainOf(run)) });
+    add(table, `run ${book && run.hero}`, { clear: Boolean(run.isClear), early: run.end === 'home' && !run.isClear, lost: run.end === 'lost', zone: run.zone, fights: met.fights, pets: run.army.filter((one) => !one.alive && !one.captain).length, hero: healthOf(captainOf(run)) / fullOf(captainOf(run)) });
     if (run.end === 'lost') add(table, `fell in zone ${run.zone}`, { byFight: run.here.kind === 'combat' });
   }
   return table;

@@ -2,7 +2,8 @@
 import { ITEMS, amount } from '../../Adventure/data/items.js';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { STATUSES } from '../../SquadBattler/data/statuses.js';
-import { EXPLORES, TAMES } from '../data/finds.js';
+import { EXPLORES, HONEY, LAST, TAMES } from '../data/finds.js';
+import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { CHAMPIONS, GROUNDS } from '../data/teams.js';
 import { EMBLEMS, SUPPORTS, THINGS } from '../data/things.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
@@ -17,13 +18,17 @@ const article = (name) => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
 
 /** The heading of a zone, and one line under it. */
 export function headOf(here) {
-  const { kind, id, name, ground, stage, trouble, champion, detour } = here;
+  const { kind, id, name, ground, stage, trouble, champion, detour, boss, legend, nth = 1, of = 1 } = here;
   if (isMystery(here) && stage === 'waits') return { title: 'Something is here', line: 'Press it to see what it is.' };
   if (detour) return { title: EXPLORES[id].name, line: `The detour goes on. ${EXPLORES[id].says}` };
-  if (isChest(here) && stage === 'waits') return { title: 'Treasure', line: 'Press the chest to open it.' };
+  if (isChest(here) && stage === 'waits') return { title: 'Treasure', line: of > 1 ? `There are ${of} chests here! Press the first one to open it.` : 'Press the chest to open it.' };
+  if (kind === 'temple') return { title: 'The Temple', line: 'You have come all the way through the swamp.' };
+  // The last fight, and everybody is healed on the way in (the friend).
+  if (boss) return { title: name, line: `The end of the path. ${legend ? 'This is what Vex has been hunting. ' : ''}Everyone has all their health back. ${GROUNDS[ground].says}` };
+  if (id === 'taming') return { title: name, line: EXPLORES.taming.says };
   if (kind === 'combat') return { title: name, line: `${champion ? `The Ace is a champion of ${CHAMPIONS[champion].name}. ` : ''}${trouble ? 'She was looking for trouble, and here it is. ' : ''}Fight in the ${GROUNDS[ground].name}. ${GROUNDS[ground].says}` };
-  if (kind === 'treasure') return { title: 'Treasure', line: '' };
-  if (kind === 'rest') return { title: 'Rest', line: stage === 'beta' ? '' : 'A campfire, and a moment of peace.' };
+  if (kind === 'treasure') return { title: 'Treasure', line: of > 1 ? `Chest ${nth} of ${of}` : '' };
+  if (kind === 'rest') return { title: 'Rest', line: 'A campfire, and a moment of peace.' };
   return { title: EXPLORES[id].name, line: EXPLORES[id].says };
 }
 
@@ -42,9 +47,14 @@ export function linesOf(run) {
     rest_and_relax: () => [`Everyone gets ${pct(result.healed)} of their full health back.`],
     wandering_buddy: () => [`${article(nameOf(result.joined))[0].toUpperCase()}${article(nameOf(result.joined)).slice(1)} joins your army.`],
     immunity_plant: () => (result.warded ? [`${nameOf(result.warded)} is free of Poison and Toxic, and immune to both now.`] : []),
-    sigil_dust: () => (result.left ? ['You leave it alone.'] : []),
+    sigil_dust: () => (result.mage ? ['A Mech Mage sits beside it, takes a long look at you, and hands you an emblem.'] : []),
+    no_rest: () => [`The Rest before zone ${result.overrun} is gone.`],
+    honey: () => (result.bear ? [`Nobody else gets any. ${nameOf(HONEY.eats)} runs right over ${nameOf(run.hero)}, and eats all of it: all his health back, and ${pct(result.bear * T.SWEET)} more of every stat for the rest of this run.`] : [`Everyone has some: ${pct(result.sweetened * T.SWEET)} more of every stat for the rest of this run.`]),
+    sphinx: () => [...(result.guess !== undefined ? [`There was ${result.fill.toLocaleString('en')} in it${result.guess === null ? ', and you said nothing' : `, and you said ${result.guess.toLocaleString('en')}`}.`] : []), ...(result.unworthy ? ['She fades away.'] : [])],
+    vex: () => [`Zone ${LAST} is a fight now, whatever happens.`],
+    taming: () => (result.left ? ['You leave it in peace. It looks after you for a long time.'] : []),
+    poacher_camp: () => (result.gave ? [`They count it twice, and look the other way. Gone: ${listed(result.gave)}.`] : []),
     goon_squad: () => ['Honk! They stand where they like, and you cannot move them.'],
-    rams_blessing: () => [], poison_resistant: () => [],
     abnormality: () => [`Zone ${next} is one of level 4.`],
     detour: () => ['It takes you past something that grows there, once at least and four times at most.'],
     doubling_season: () => [...(result.loot.length ? ['That is what you have twice as much of now.'] : ['Nothing doubled.']), ...(result.taken.length ? [`Gone: ${listed(result.taken)}.`] : ['And nothing is gone.'])],
@@ -58,7 +68,9 @@ export function linesOf(run) {
   const { detour } = here;
   return [
     ...(result.isEmpty ? ['The curse! The chest is empty.'] : []),
-    ...(result.won ? [`${result.exp} EXP${SUPPORTS[support].exp ? `, 1 of it thanks to ${SUPPORTS[support].name}` : ''}.`] : []),
+    ...(result.won ? [`${result.exp} EXP for everyone who is still up${SUPPORTS[support].exp ? `, 1 of it thanks to ${SUPPORTS[support].name}` : ''}.`] : []),
+    ...(run.here.boss && result.won ? [`${run.here.name} is beaten, and the Temple is open.`] : []),
+    ...(result.freed?.length ? [`${result.freed.map(nameOf).join(' and ')} was in the cage, and stays with you for the rest of this run.`] : []),
     ...(result.joined && result.tamed ? [`The cage opens. ${article(TAMES[result.tamed.id].name)[0].toUpperCase()}${article(TAMES[result.tamed.id].name).slice(1)} comes out, and joins you for the rest of this run.`] : []),
     ...(result.tamed ? [`${result.joined ? '' : `${TAMES[result.tamed.id].name} runs off. `} ${result.tamed.rolls.length > 1 ? `${SUPPORTS[support].name} rolls ${result.tamed.rolls.join(' and ')}, and the higher counts: ` : ''}${result.tamed.to - result.tamed.from} ${result.tamed.to - result.tamed.from === 1 ? 'point' : 'points'} towards taming it.`] : []),
     ...(result.locked ? [`The next two zones are ${PLURAL[result.locked]}.`] : []),
@@ -76,9 +88,9 @@ export function usedWords({ used, on, worked, n, full }) {
   if (worked !== undefined) return worked ? 'It takes the bribe, and will skip its first turn.' : 'It is not for sale. The bribe is gone.';
   if (n) return `It starts the fight with ${n} Poison, and is a little weaker.`;
   if (THINGS[used].does.herring) return full ? 'There is no free square for it.' : 'There it stands. Nobody will be able to look away.';
-  const { heal, wash, gifts, charge, foresee } = THINGS[used].does;
+  const { heal, wash, gifts, charge, foresee, shield, sweet } = THINGS[used].does;
   if (foresee) return 'The colours of the path show what comes.';
-  const said = [heal && `gets ${pct(heal)} of full health back`, wash && 'is cleansed', charge && `gains ${charge} charge`, gifts && `has ${Object.entries(gifts).map(([key, amount_]) => `${amount_ > 1 ? `${amount_} ` : ''}${STATUSES[key].label}`).join(' and ')}`].filter(Boolean).join(', ');
+  const said = [heal && `gets ${pct(heal)} of full health back`, wash && 'is cleansed', charge && `gains ${charge} charge`, shield && `gets a shield of ${pct(shield)} of full health`, sweet && `has ${pct(sweet * T.SWEET)} more of every stat`, gifts && `has ${Object.entries(gifts).map(([key, amount_]) => `${amount_ > 1 ? `${amount_} ` : ''}${STATUSES[key].label}`).join(' and ')}`].filter(Boolean).join(', ');
   return THINGS[used].on === 'foe' ? `The enemy ${said}.` : who ? `${who} ${said}.` : `Everyone ${said}.`;
 }
 export { amount, listed };

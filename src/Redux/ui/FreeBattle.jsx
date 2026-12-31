@@ -2,7 +2,7 @@
  * A free battle, from the camp or in the middle of a run, which waits: your team, theirs, and the fight. The grids, the list and all that is done by hand are
  * the Squad Battler's team builder, with everybody there is here. The rules are in rules/battle.js.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { sizeOf } from '../../SquadBattler/rules/formation.js';
 import { shiftLevels } from '../../SquadBattler/rules/builder.js';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
@@ -11,6 +11,7 @@ import TeamBuilder, { Stepper } from '../../SquadBattler/ui/TeamBuilder.jsx';
 import { Carved } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { ENCOUNTERS, FIGHT_IDS, canLead, change, clear, drawFoes, drawOwn, fight as begin, isReady, kindOf } from '../rules/battle.js';
+import { LEGENDS } from '../data/creatures.js';
 import Backdrop from './Backdrop.jsx';
 import { swampArena } from './looks.js';
 import { roll } from './useRedux.js';
@@ -22,7 +23,8 @@ const ROSTER = {
   noteOf: (def) => (kindOf(def) === 'tame' ? 'Tame' : null),
 };
 const GROUPS = [...new Set(ENCOUNTERS.map(({ group }) => group))];
-const Swamp = ({ arena }) => <Backdrop arena={arena} ground="poison" />;
+/** Those Vex hunts have an emblem of their own behind them. */
+const swampWith = ([own, theirs]) => function Swamp({ arena }) { return <Backdrop arena={arena} ground="poison" emblems={own} theirs={theirs} />; };
 
 /** `onChange` gets a function that makes a new book of the old one. */
 export default function FreeBattle({ book, onChange, onBack, isWaiting = false }) {
@@ -39,7 +41,8 @@ export default function FreeBattle({ book, onChange, onBack, isWaiting = false }
     setScore((old) => ({ won: (old?.won ?? 0) + Number(fight.winner === 0), of: (old?.of ?? 0) + 1, last: fight }));
     setFight(null);
   }, [fight]);
-  if (fight) return <FightScreen key={fight.seed} fight={fight} team={{ name: 'Enemies' }} title="Your team" startSpeed={speed} layout={swampArena} backdrop={Swamp} onDone={over} onLeave={() => setFight(null)} />;
+  const behind = useMemo(() => swampWith(sides.map(({ cells }) => Object.values(cells).filter((id) => LEGENDS.includes(id)))), [sides]);
+  if (fight) return <FightScreen key={fight.seed} fight={fight} team={{ name: 'Enemies' }} title="Your team" startSpeed={speed} layout={swampArena} backdrop={behind} onDone={over} onLeave={() => setFight(null)} />;
 
   const start = () => { const seed = roll(SEED); setFight({ ...begin(book, seed), seed }); };
   const levels = (side, name) => <span className="sq-controls__level">All levels <Stepper label={`Level of ${name}`} value={sides[side].level} onChange={(by) => set((it) => change(it, side, shiftLevels(it.battle.sides[side], by)))} /></span>;

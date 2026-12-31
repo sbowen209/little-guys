@@ -117,6 +117,38 @@ export const LOOKS = {
   viralnova: { behind: 'rings', tone: '#d08bff', passage: 'nova', mark: 'burst', pose: 'howl' },
   incubate: { passage: 'movein' },
 
+  /* The third guide (Mire.jsx). The Mantis: behind whoever it is after, and then both scythes. */
+  mantis: { behind: 'vault', strike: 'scythed', pose: 'ambush' },
+  /** The Snapdragon's rain of acid, on four squares. */
+  acidrain: { passage: 'acid', strike: 'venomous', pose: 'howl' },
+  /** The Paralisk: needles, and they do not come out again. */
+  parabite: { strike: 'needled', pose: 'lunge' },
+  nervebite: { strike: 'nerved', pose: 'pounce', dust: true },
+  /** The Blightmaw: right through them and off the screen. Its special holds on to one of them. */
+  skitter: { passage: 'stampede', strike: 'mangled', pose: 'skitter' },
+  wrap: { strike: 'coiled', pose: 'lunge', dust: true },
+  /** The Willow Wasp, and what it leaves behind. A Waspling does the same, and hurries the one that laid it. */
+  sting: { strike: 'stinger', pose: 'swoop' },
+  infest: { strike: 'infested', pose: 'swoop' },
+  hive: { behind: 'rings', tone: '#facc15', pose: 'howl', word: 'BZZZ!' },
+  /** The Contagion Strain floats over and pulses, at its own as well. */
+  pulse: { behind: 'pulse', strike: 'pulsed', pose: 'float' },
+  modify: { passage: 'strand', behind: 'rings', tone: '#c026d3' },
+  /** The Hydra: a head for everyone in the row, and then all five for one of them. */
+  hydrabite: { strike: 'hydrajaws', pose: 'lunge', dust: true },
+  execution: { behind: 'stalked', strike: 'hydrajaws', pose: 'stalk', words: ['SNAP!', 'SNAP!', 'SNAP!', 'SNAP!', 'CRUNCH!'] },
+  hemobreath: { passage: 'breath', strike: 'toxined', pose: 'spew' },
+  /** The Wurm: a glob in a big slow arc, a jet down a whole row, and grubs out of the sky. */
+  biglob: { passage: 'greatlob', strike: 'venomous', pose: 'spew' },
+  poisonlance: { passage: 'jet', strike: 'venomous', pose: 'spew' },
+  grubfall: { behind: 'roar', passage: 'grubfall', strike: 'venomous', pose: 'rumble' },
+  grubspit: { passage: 'sneeze', strike: 'venomous', pose: 'howl', word: 'PTUI!' },
+  /** The Corpse Garden: a swarm of spores, and a garden. */
+  spores_shot: { passage: 'swarm', strike: 'spored', pose: 'shoot' },
+  garden: { behind: 'garden', pose: 'howl' },
+  /** Decay: the same beams, and black (the friend). */
+  blackbeam: { passage: 'blackbeam', mark: 'burst', pose: 'howl' },
+
   /* Konga: basic attacks */
   hellbite: { strike: 'hellbite' },
   ram: { behind: 'trail', strike: 'flare', aimed: true, pose: 'ram' },

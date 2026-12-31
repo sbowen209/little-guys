@@ -18,13 +18,14 @@ const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
 /** The flight, while it `isOn`: { orbs, landed, isOver, before }. `before(unit)` is a unit without what has not reached it yet. */
 export function useOrbs(given, isOn) {
   const orbs = useMemo(() => (given ? inTurn(given) : []), [given]);
-  const [landed, setLanded] = useState(0);
-  const [isOver, setOver] = useState(false);
+  /** Which chest this is about: the next one starts over. */
+  const [flight, setFlight] = useState({ of: orbs, landed: 0, isOver: false });
+  const { landed, isOver } = flight.of === orbs ? flight : { landed: 0, isOver: false };
   useEffect(() => {
     if (!isOn) return undefined;
-    if (isStill()) { const timer = setTimeout(() => { setLanded(orbs.length); setOver(true); }, 250); return () => clearTimeout(timer); }
-    const timers = orbs.map((_, i) => setTimeout(() => setLanded(i + 1), i * EACH + WAY));
-    timers.push(setTimeout(() => setOver(true), (orbs.length - 1) * EACH + WAY + AFTER));
+    if (isStill()) { const timer = setTimeout(() => setFlight({ of: orbs, landed: orbs.length, isOver: true }), 250); return () => clearTimeout(timer); }
+    const timers = orbs.map((_, i) => setTimeout(() => setFlight({ of: orbs, landed: i + 1, isOver: false }), i * EACH + WAY));
+    timers.push(setTimeout(() => setFlight({ of: orbs, landed: orbs.length, isOver: true }), (orbs.length - 1) * EACH + WAY + AFTER));
     return () => timers.forEach(clearTimeout);
   }, [orbs, isOn]);
   const waiting = isOn && !isOver ? orbs.slice(landed) : [];

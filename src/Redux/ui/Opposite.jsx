@@ -1,7 +1,7 @@
 /** What stands in the centre of the enemy's grid when it is nobody to fight, and what is said about it. */
 import { useState } from 'react';
-import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { shownAs } from '../../SquadBattler/ui/poses.js';
+import { HoneyPot } from '../../SquadBattler/ui/Worn.jsx';
 import { assetUrl } from '../../utils/assets.js';
 import { Found } from '../../Adventure/ui/Show.jsx';
 import { ItemIcon } from '../../Adventure/ui/Parts.jsx';
@@ -9,23 +9,24 @@ import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { TRADERS } from '../../Adventure/data/traders.js';
 import { GOONS } from '../data/creatures.js';
-import { DUST_EACH, EXPLORES } from '../data/finds.js';
+import { EXPLORES } from '../data/finds.js';
 import { EMBLEMS, SUPPORTS } from '../data/things.js';
 import { Sign } from './Emblems.jsx';
+import Bar from './Bar.jsx';
 import Icon from './Icon.jsx';
-import { amidThem, picture, thing } from './looks.js';
+import { amidThem, asShiva, picture, thing } from './looks.js';
 import { amount, linesOf, nameOf, pct } from './words.js';
 
 /** In arena units, how tall each of them is drawn. */
-const TALL = { campfire: 215, tent: 168, event: 215, whirlpool: 250, chest: 138, plant: 190, sign: 190, sign_danger: 190, mote: 120, spring: 210, cage: 168 };
+const TALL = { campfire: 215, tent: 168, event: 215, whirlpool: 250, chest: 138, plant: 190, sign: 190, sign_danger: 190, mote: 120, spring: 210, cage: 168, bush: 178, honeypot: 128, gate: 372, fire: 176 };
 /** The same chest, open: that picture is a little taller, and as wide. */
 const OPENED = 1.058;
 /** What some of them are pictures of, when it is not one of the Redux's own. */
-const SIGHTS = { spring: '/images/adventure/show/whirlpool.webp', mote: '/images/adventure/items/motes.webp' };
-/** Whoever is a person is measured by Shiva, next to whom they stand: the merchant with his pack, and the Friendly Sentinel. */
-const PEOPLE = { trader: 1.05, sentinel: 0.97 };
-/** A support of size 1 is as tall as Shiva in the middle of your front, on any screen (the owner: they were a bit too tall next to the heroes). 158 is a unit of size 1, see FightUnit.jsx. */
-const asShiva = (arena) => { const { scale, tallest } = arena.centre(0, 8); return Math.min(158 * unitDef('shiva').size, tallest / scale); };
+const SIGHTS = { spring: '/images/adventure/show/whirlpool.webp', mote: '/images/adventure/items/motes.webp', bush: '/images/adventure/show/bush.webp', sphinx: '/images/adventure/folk/sphinx.webp' };
+/** Whoever is a person is measured by Shiva (asShiva in looks.js), next to whom they stand: the merchant with his pack, the Friendly Sentinel, those with a blessing, Vex, and the Sphinx on all fours. */
+const PEOPLE = { trader: 1.05, sentinel: 0.97, turtle: 0.92, whiteolope: 1.14, batty: 0.84, weasel: 0.94, vex: 1.02, sphinx: 0.98 };
+/** Their pictures look away from your army, so they are turned round. */
+const TURNED = ['whiteolope', 'batty', 'weasel', 'sphinx'];
 
 function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
   const { x, y, scale } = amidThem(arena);
@@ -35,24 +36,37 @@ function Stands({ arena, src, tall, className = '', lift = 0, side = 0 }) {
   return <img className={`rx-stands ${className}`} src={src} alt="" draggable="false" style={{ left: x + side * small, top: y + 52 - lift * small, height: (isPerson ? tall : Math.min(tall, arena.tall ? 230 : 999)) * small * scale }} />;
 }
 
+/** A tent, and the fire before it. */
+const Camp = ({ arena }) => <><Stands arena={arena} src={thing('tent')} tall={TALL.tent} side={18} lift={92} /><Stands arena={arena} src={thing('campfire')} tall={TALL.campfire} side={-46} className="is-fire" /></>;
+
 export function Opposite({ arena, run, step, isDone }) {
   const { phase, here, support } = run;
   if (step === 'support' || (phase === 'start' && step === 'leave')) return <Stands arena={arena} src={picture(SUPPORTS[support].art)} tall={asShiva(arena) * SUPPORTS[support].size} className={`is-support ${SUPPORTS[support].looks === 'right' ? 'is-mirrored' : ''}`} />;
   if (!here || step === 'path') return null;
-  if (phase === 'rest') return <><Stands arena={arena} src={thing('tent')} tall={TALL.tent} side={18} lift={92} /><Stands arena={arena} src={thing('campfire')} tall={TALL.campfire} side={-46} className="is-fire" /></>;
+  if (phase === 'rest') return <Camp arena={arena} />;
+  if (phase === 'temple') return <><Stands arena={arena} src={thing('temple_gate')} tall={TALL.gate} lift={40} className="is-gate" />{[-1, 1].map((way) => <Stands key={way} arena={arena} src={thing('temple_fire')} tall={TALL.fire} side={way * 205} lift={-34} className={`is-fire ${way > 0 ? '' : 'is-mirrored'}`} />)}</>;
   // The friend's new chest, closed and open, and a good deal smaller than the old one (30 December 2026). A Mimic looks just like it.
-  if (here.kind === 'treasure' && here.stage !== 'waits') return <Stands key="open" arena={arena} src={thing('chest_open')} tall={TALL.chest * OPENED} className="is-chest is-open is-springing" />;
-  if (here.kind === 'treasure' || (here.id === 'mimic' && here.stage === 'waits')) return <Stands key="closed" arena={arena} src={thing('chest')} tall={TALL.chest} className="is-chest is-shut" />;
+  if (here.kind === 'treasure') {
+    /** The others wait behind the one that is open, or about to be. */
+    const others = Array.from({ length: Math.max(0, (here.of ?? 1) - (here.nth ?? 1)) }, (_, i) => <Stands key={`other${i}`} arena={arena} src={thing('chest')} tall={TALL.chest * 0.8} side={(i % 2 ? -1 : 1) * (112 + Math.floor(i / 2) * 84)} lift={48 + Math.floor(i / 2) * 26} className="is-chest" />);
+    return <>{others}{here.stage === 'waits' ? <Stands key="closed" arena={arena} src={thing('chest')} tall={TALL.chest} className="is-chest is-shut" /> : <Stands key={`open${here.nth}`} arena={arena} src={thing('chest_open')} tall={TALL.chest * OPENED} className="is-chest is-open is-springing" />}</>;
+  }
+  if ( (here.id === 'mimic' && here.stage === 'waits')) return <Stands key="closed" arena={arena} src={thing('chest')} tall={TALL.chest} className="is-chest is-shut" />;
   if (here.kind !== 'explore') return null;
   const { kind, art } = EXPLORES[here.id];
   if (kind === 'event') return <Stands arena={arena} src={thing('event')} tall={TALL.event} lift={34} className={`is-floating ${isDone ? 'is-gone' : ''}`} />;
   if (here.id === 'poachers') return isDone && here.result?.won ? <Stands arena={arena} src={thing('cage')} tall={TALL.cage} /> : null;
+  // Their tent, until there is a fight (the friend).
+  if (here.id === 'poacher_camp') return ['waits', 'asks'].includes(here.stage) ? <Stands arena={arena} src={thing('tent')} tall={TALL.tent * 1.25} lift={44} /> : null;
+  if (kind === 'sphinx') return <Stands arena={arena} src={assetUrl(SIGHTS.sphinx)} tall={asShiva(arena) * PEOPLE.sphinx} className={`is-person is-mirrored ${isDone && here.result?.unworthy ? 'is-fading' : ''}`} />;
+  if (art === 'camp') return <Camp arena={arena} />;
+  if (art === 'honeypot') { const { x, y, scale } = amidThem(arena); const tall = TALL.honeypot * scale * (arena.tall ? 0.8 : 1); return <span className={`rx-stands rx-pot ${isDone && here.result?.bear ? 'is-eaten' : ''}`} style={{ left: x, top: y + 52 }}><HoneyPot size={tall} /></span>; }
   if (here.id === 'goon_squad') return isDone ? null : GOONS.map((id, i) => { const { x, y, scale } = arena.centre(1, [8, 5, 2][i]); return <img key={id} className="rx-stands" src={picture(shownAs({ id }).art)} alt="" draggable="false" style={{ left: x, top: y + 52, height: 117 * scale }} />; });
   if (here.id === 'wandering_buddy') return isDone ? null : <Stands arena={arena} src={picture(shownAs({ id: here.who }).art)} tall={200} />;
   if (kind === 'fishing') return <Stands arena={arena} src={assetUrl('/images/adventure/show/whirlpool.webp')} tall={TALL.whirlpool} lift={-6} className="is-pool" />;
   if (kind === 'merchant') return <Stands arena={arena} src={assetUrl('/images/adventure/folk/trader.webp')} tall={asShiva(arena) * PEOPLE.trader} className="is-person is-mirrored" />;
   if (art === 'event') return <Stands arena={arena} src={thing('event')} tall={TALL.event} lift={34} className={`is-floating ${isDone ? 'is-gone' : ''}`} />;
-  if (kind === 'sight') return <Stands arena={arena} src={SIGHTS[art] ? assetUrl(SIGHTS[art]) : thing(art)} tall={PEOPLE[art] ? asShiva(arena) * PEOPLE[art] : TALL[art] ?? TALL.plant} className={PEOPLE[art] ? 'is-person' : art === 'campfire' ? 'is-fire' : art === 'spring' ? 'is-pool' : isDone && ['healthy_herbs', 'natures_bounty'].includes(here.id) ? 'is-gone' : art === 'mote' ? 'is-floating' : ''} />;
+  if (kind === 'sight') return <Stands arena={arena} src={SIGHTS[art] ? assetUrl(SIGHTS[art]) : thing(art)} tall={PEOPLE[art] ? asShiva(arena) * PEOPLE[art] : TALL[art] ?? TALL.plant} className={PEOPLE[art] ? `is-person ${TURNED.includes(art) ? 'is-mirrored' : ''}` : art === 'campfire' ? 'is-fire' : art === 'spring' ? 'is-pool' : isDone && ['healthy_herbs', 'natures_bounty'].includes(here.id) ? 'is-gone' : art === 'mote' ? 'is-floating' : ''} />;
   return null;
 }
 
@@ -80,15 +94,14 @@ export function SupportCard({ support }) {
 
 const Offer = ({ title, item, n }) => <span className="rx-offer"><small>{title}</small><ItemIcon id={item} /><b>{amount(item, n)}</b></span>;
 
-function Tamed({ tamed: { id, from, to, need } }) {
-  return (
-    <div className="rx-tamed">
-      <img src={picture(shownAs({ id }).art)} alt="" />
-      <span><b>{to >= need ? `${nameOf(id)} is tame!` : `Taming ${nameOf(id)}`}</b><i style={{ '--from': `${(from / need) * 100}%`, '--to': `${(to / need) * 100}%` }}><u /></i><small>{to} of {need}</small></span>
-    </div>
-  );
-}
+const Tamed = ({ tamed: { id, from, to, need } }) => <Bar src={picture(shownAs({ id }).art)} title={to >= need ? `${nameOf(id)} is tame, and comes home with you!` : `Taming ${nameOf(id)}`} from={from} to={to} need={need} />;
 
+/** What she can test, what it asks of you, and what it brings (the friend). */
+const RIDDLES = [
+  ['mind', 'Mind', 'Read a meter, and say how much is in it.', '5% more special charge'],
+  ['body', 'Body', 'Stop an arrow that is very quick.', '10% more damage'],
+  ['will', 'Will', 'Know when half a minute is over.', '10% more of both defences'],
+];
 /** Large words, what came of it, and what you can answer. */
 export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
   const { isNarrow, isLow } = useScreen();
@@ -104,16 +117,6 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
 
   if (phase === 'rest') {
     if (isDone) return <Panel className="rx-talk is-brief"><Carved as="h2" size={size * 1.3} tone="green">Rested</Carved><p>{`Everyone gets ${pct(result.healed)} of their full health back${Object.keys(result.washed).length ? ', and loses a debuff' : ''}.`}</p></Panel>;
-    if (here.stage === 'beta') {
-      return (
-        <Panel className={`rx-talk ${under}`} role="dialog" aria-label="The end of the beta">
-          <Carved as="h2" size={size * 1.5}>You made it!</Carved>
-          <p>This is a beta, and the swamp ends here for now. Level 4 and the Temple are still to come.</p>
-          <p>Thank you for playing! Everything you found goes home with you.</p>
-          <nav>{button('Go home', () => onDo('home'), 'green', { autoFocus: true })}</nav>
-        </Panel>
-      );
-    }
     return (
       <Panel className={`rx-talk is-rest ${under}`} role="group" aria-label="Rest">
         <Carved as="h2" size={size * 1.2}>Rest</Carved>
@@ -125,10 +128,32 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
   }
 
   if (!isDone) {
-    if (here.id === 'sigil_dust') return <Panel className={`rx-talk ${under}`}><Carved as="h2" size={size * 1.2}>Sigil Dust</Carved><p>{EXPLORES.sigil_dust.says} It is worth 1 to {DUST_EACH * run.zone} Sigil Dust.</p><nav>{button('Leave it alone', () => onDo('leave'), 'slate')}{button('Take it', () => onDo('take'), 'green', { autoFocus: true })}</nav></Panel>;
     if (here.id === 'immunity_plant' && here.stage === 'asks') return <Panel className="rx-talk"><Carved as="h2" size={size * 1.2}>Immunity Plant</Carved><p>{EXPLORES.immunity_plant.says}</p></Panel>;
     if (here.id === 'secret_spring' && here.stage === 'asks') return <Panel className="rx-talk"><Carved as="h2" size={size * 1.2}>Secret Spring</Carved><p>{EXPLORES.secret_spring.says}</p></Panel>;
-    if (here.id === 'poachers' && here.stage === 'asks') return <Panel className="rx-talk"><Carved as="h2" size={size * 1.2}>Poachers</Carved><p>{EXPLORES.poachers.says}</p><nav>{button('Walk on', () => onDo('leave'), 'slate')}{button('Fight them', () => onDo('stand'), 'red', { autoFocus: true })}</nav></Panel>;
+    if (here.stage === 'asks' && ['poachers', 'taming'].includes(here.id)) {
+      const isTaming = here.id === 'taming';
+      return <Panel className="rx-talk"><Carved as="h2" size={size * 1.2}>{isTaming ? nameOf(here.who) : 'Poachers'}</Carved><p>{EXPLORES[here.id].says}</p><nav>{button(isTaming ? 'Leave it' : 'Walk on', () => onDo('leave'), 'slate')}{button(isTaming ? 'Fight it' : 'Fight them', () => onDo('stand'), 'red', { autoFocus: true })}</nav></Panel>;
+    }
+    if (here.id === 'poacher_camp' && here.stage === 'asks') {
+      const { item, n } = here.price;
+      return (
+        <Panel className="rx-talk is-toll" role="group" aria-label="What they want">
+          <Carved as="h2" size={size}>Poacher Camp</Carved>
+          <p>&quot;Lost, are you? Hand that over, all of it, and we never saw you.&quot;</p>
+          <Offer title="They want" item={item} n={n} />
+          <nav>{button('Hand it over', () => onDo('pay'), 'slate')}{button('Fight them', () => onDo('stand'), 'red', { autoFocus: true })}</nav>
+        </Panel>
+      );
+    }
+    if (here.id === 'sphinx' && here.stage === 'asks' && !here.riddle) {
+      return (
+        <Panel className={`rx-talk is-sphinx ${under}`} role="group" aria-label="The Sphinx">
+          <Carved as="h2" size={size}>The Sphinx</Carved>
+          <p>{EXPLORES.sphinx.says}</p>
+          <ul>{RIDDLES.map(([kind, name, says, emblem]) => <li key={kind}>{button(name, () => onDo('riddle', { kind }), { mind: 'blue', body: 'red', will: 'green' }[kind], kind === 'mind' ? { autoFocus: true } : {})}<small>{says}</small><small className="is-prize"><i className="rx-flag" style={{ '--hex': EMBLEMS[kind].hex }}><Sign id={kind} /></i>{emblem}</small></li>)}</ul>
+        </Panel>
+      );
+    }
     if (here.id === 'merchant_two' && here.stage === 'asks') {
       const { from, n, to, m } = here.offer;
       return (
@@ -157,16 +182,20 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
 
   const lines = linesOf(run);
   const isEvent = here.kind === 'explore' && EXPLORES[here.id].kind === 'event';
+  /** She has only this to say to whoever fails (the friend). */
+  const says = here.kind !== 'explore' ? null : result.unworthy ? '"Unworthy..."' : result.trusted ? '"Worthy."' : result.bear ? 'A pot full of honey. There is no stopping him.' : EXPLORES[here.id].says;
   return (
     <Panel className={`rx-talk ${goesOn ? 'is-brief' : under}`} role="status">
       {here.result?.won && <Carved as="h2" size={size * 1.6}>Victory</Carved>}
       {here.kind === 'explore' && !result.won && <Carved as="h2" size={size * 1.2}>{EXPLORES[here.id].name}</Carved>}
-      {(isEvent || (here.kind === 'explore' && !result.won)) && <p className="is-large">{EXPLORES[here.id].says}</p>}
+      {(isEvent || (here.kind === 'explore' && !result.won)) && <p className="is-large">{says}</p>}
       {result.thing && <span className="rx-got"><Icon of={result.thing} /></span>}
       {result.emblem && <span className="rx-got rx-flag" style={{ '--hex': EMBLEMS[result.emblem].hex }}><Sign id={result.emblem} /></span>}
       {result.loot?.length > 0 && <Found loot={result.loot} after={250} />}
       {lines.map((line) => <p key={line}>{line}</p>)}
       {result.tamed && <Tamed tamed={result.tamed} />}
+      {result.trusted && <Bar src={picture('/images/adventure/folk/sphinx.webp')} title={result.trusted.to >= result.trusted.need ? 'The Sphinx trusts you' : 'The trust of the Sphinx'} {...result.trusted} />}
+      {result.lure && <Bar src={picture('/images/adventure/items/bramblelure.webp')} title={result.lure.to >= result.lure.need ? 'The Bramblelure is yours!' : 'The Bramblelure'} {...result.lure} />}
       {!goesOn && <nav>{button('Go on', onLeave, 'green', { autoFocus: true })}</nav>}
     </Panel>
   );

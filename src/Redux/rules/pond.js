@@ -7,7 +7,7 @@
  *
  *   pond = { mode, hero, here: { fishing }, log, haul, scars, isOver }     what water.js needs of a run
  */
-import { FISH, LURE, LURES } from '../../Adventure/data/fish.js';
+import { FISH, LURES } from '../../Adventure/data/fish.js';
 import { hook } from '../../Adventure/rules/fishing.js';
 import * as water from './water.js';
 import { orderOf } from './book.js';
@@ -17,12 +17,10 @@ export const PRACTICE_LURES = Object.keys(LURES);
 /** Nothing is new in practice, so nothing makes a rod stronger. */
 const knownAll = Object.fromEntries(FISH.map(({ id }) => [id, 1]));
 
-export function openPond(book, mode, { lure = 'none', fish = null } = {}) {
-  const base = { mode, hero: orderOf(book)[0], haul: {}, isOver: false };
+export function openPond(book, mode, { lure = 'none', fish = null, at = 0 } = {}) {
+  const base = { mode, hero: orderOf(book)[0], haul: {}, isOver: false, taming: book.taming };
   if (mode === 'canon') return { ...base, here: { kind: 'pond', stage: 'asks', fishing: water.begin(null) }, log: book.log, scars: book.scars };
-  // The Bramblelure makes one roll of every cast stronger.
-  const angler = lure === 'maiev_bramblelure' ? { tries: 0, points: LURE } : null;
-  return { ...base, log: { ...book.log, caught: knownAll, perfect: knownAll }, scars: {}, here: { kind: 'pond', stage: 'asks', fishing: { ...water.begin(angler), of: 1, nth: 1, step: 'line', lure, on: hook(fish), last: null } } };
+  return { ...base, log: { ...book.log, caught: knownAll, perfect: knownAll }, scars: {}, here: { kind: 'pond', stage: 'asks', fishing: { ...water.begin(null), of: 1, nth: 1, step: 'line', lure, on: hook(fish), last: null, rod: lure === water.BRAMBLE ? at % book.log.rods.length : null } } };
 }
 
 const more = (into, haul) => Object.entries(haul).reduce((sum, [item, n]) => ({ ...sum, [item]: (sum[item] ?? 0) + n }), into);

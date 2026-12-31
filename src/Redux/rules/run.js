@@ -4,28 +4,30 @@
  * you do, and returns a new run and what there is to show. No React, no Math.random: `roll(n)` is 1 to n.
  *
  *   run = { hero, army, support, items, zone, phase, here, next, trail, fate, used, rested, marks, haul, exp, wins, taming, log, end, ... }
- *     phase   'start' before you embark, 'zone', 'rest' and 'end'
+ *     phase   'start' before you embark, 'zone', 'rest', 'temple' after the last zone, and 'end'
  *     here    what waits in this zone. `stage` is how far that is: 'waits' until your army stands there, 'setup' before a fight, 'asks' for an answer,
  *             'done' when you can go on. `result` is what came of it: { says, loot, ... }. `level` is that of the zone, which an Abnormality can raise
  *     trail   { zone: kind } where you have been       fate { zone: kind } what is known of the zones ahead
  *     rested  the Rests that are used up, by the zone after them                  pity   { high, medium, low } how many Explores each has not come up in
  *     marks   { curse, blessing } for the next treasure chest, { champions: [...] } for the next fights, and { abnormal } for the next zone
  *     emblems [id, ...] what stands behind your army       detour how many times you have gone round already, or null
- *     fought  the levels on which there has been a fight, for whoever is looking for trouble
- *     end     'home' or 'lost'. With `isBeta` it ended because there is no more yet. With `saved` Angela kept the loot
+ *     fought  the levels on which there has been a fight, for whoever is looking for trouble       easies, wasEasy   how many easy fights there were, and whether the last one was
+ *     learned { pet: exp } what each pet has learned, and keeps whatever becomes of it              prize   what the wheel of the temple stopped at
+ *     end     'home' or 'lost'. With `isClear` it went all the way. With `saved` Angela kept the loot
  */
 
 import { RATES, offerFor, traderOf, TRADERS, TRADER_DIE } from '../../Adventure/data/traders.js';
 import { rollSigil } from '../../Adventure/data/sigils.js';
-import { simulate } from '../../SquadBattler/rules/simulate.js';
+import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
 import { CELLS } from '../../SquadBattler/rules/grid.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
+import { PET_IDS } from '../../SquadBattler/data/pets.js';
 import { GOONS } from '../data/creatures.js';
-import { BERRIES, BOUNTY_EACH, DETOURS, DETOUR_ENDS, DUST_EACH, EXPLORES, KINDS, LAST, LEFT_BEHIND, ORBS, PITY, RELAX, RESTS, REST_HEALS, SIXTH, TAMES, TREASURES, buddiesFor, cagedFor, levelOf, poolFor, tierOf, weightOf } from '../data/finds.js';
+import { BERRIES, BOUNTY_EACH, CAGE, DETOURS, DETOUR_ENDS, DUSTY, DUST_EACH, EXPLORES, HONEY, KINDS, LAST, LEFT_BEHIND, LURE_BAR, MAGE, ORBS, PITY, RELAX, RESTS, REST_HEALS, RIDDLE, SIXTH, SPHINX, TAMES, TEMPLE, TEMPLE_PICKS, TREASURES, buddiesFor, cagedFor, chestsOn, dropsOf, levelOf, nextRest, poolFor, tamable, tierOf, weightOf } from '../data/finds.js';
 import { HEROES } from '../data/heroes.js';
-import { CHAMPIONS, GRADE_DIE, GROUNDS, GROUND_IDS, NOT_EASY, PLANT_LEVEL, PUDDLES, aceOn, foeOn, gradeOf, outlandTeam, promote, teamFor } from '../data/teams.js';
-import { BRIBE_FADES, SENTINEL, SUPPORTS, THINGS, TOXINS, emblemsOf } from '../data/things.js';
-import { chargeUp, comeOut, debuffsOf, draw, fullOf, heal, healthOf, hurt, joinArmy, lineUp, muster, slotOf, takesCharge, wash } from './army.js';
+import { BOSSES, CATCHES, CHAMPIONS, GROUNDS, GROUND_IDS, LEGENDS, PLANT_LEVEL, PUDDLES, aceOn, bossTeam, foeOn, gradeFor, outlandTeam, promote, teamFor } from '../data/teams.js';
+import { BRIBE_FADES, EMBLEMS, INVENTED, INVENTED_EMBLEMS, PRIZES, SENTINEL, SUPPORTS, THINGS, TOXINS, emblemsOf, strengthOn } from '../data/things.js';
+import { chargeUp, comeOut, debuffsOf, draw, fullOf, heal, healthOf, hurt, joinArmy, lineUp, muster, raiseBy, slotOf, takesCharge, wash } from './army.js';
 import * as water from './water.js';
 
 const pickFrom = (roll) => (list) => list[roll(list.length) - 1];
@@ -36,16 +38,27 @@ const freeCells = (run) => CELLS.filter((cell) => !living(run).some((one) => one
 /** The level of the zone you stand in. A run from before an Abnormality could raise it goes by the zone. */
 export const levelHere = (run) => run.here?.level ?? levelOf(run.zone);
 
-export function newRun({ hero, level, cells, ace, helpers, taming, log, pity = {} }, roll) {
+export function newRun({ hero, level, cells, ace, helpers, taming, log, pity = {}, levelOf: levels }, roll) {
   const pick = pickFrom(roll);
   const support = pick(helpers);
   const { gives } = SUPPORTS[support];
   const items = {};
   for (const one of gives) items[Array.isArray(one) ? pick(one) : one] = 1;
   return {
-    hero, level, army: muster(cells, hero, level, ace), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fate: {}, pity: { ...pity }, emblems: [], detour: null,
-    fought: [], rested: [], marks: {}, haul: {}, exp: 0, wins: 0, taming: { ...taming }, log, end: null, count: 0,
+    hero, level, army: muster(cells, hero, level, ace, levels), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fate: {}, pity: { ...pity }, emblems: [], detour: null,
+    fought: [], easies: 0, wasEasy: false, learned: {}, rested: [], marks: {}, haul: {}, exp: 0, wins: 0, taming: { ...taming }, log, end: null, count: 0,
   };
+}
+
+/**
+ * A run that was stored before the third guide goes on: the end of the beta is a Rest like any other, and where something waits that is not in the game any more, there is a
+ * campfire instead.
+ */
+export function mendRun(run) {
+  const { here, phase } = run;
+  if (phase === 'rest' && here?.stage === 'beta') return { ...run, here: { kind: 'rest', at: nextRest(run) ?? RESTS.at(-1), ground: 'poison', stage: 'asks' } };
+  if (phase === 'zone' && here?.kind === 'explore' && !EXPLORES[here.id]) return { ...run, count: run.count + 1, here: { kind: 'explore', id: 'rest_and_relax', level: levelHere(run), ground: 'poison', stage: 'waits' } };
+  return run;
 }
 
 /* ── WHAT WAITS IN A ZONE ────────────────────────────────────────── */
@@ -59,8 +72,8 @@ const hasFought = (run, level) => (run.fought ? run.fought.includes(level) : Obj
  * as one. What is already known of that zone goes first, and so does a support who decides about it. Whoever skips it is past it, and whoever comes
  * back to it, or skips to it, finds the fight there. It is never an easy one: medium two times out of three, and hard otherwise.
  */
-export const isTrouble = (run, zone) => HEROES[run.hero].trouble && zone % 3 === 0 && zone <= LAST && !run.fate[zone] && !isSettled(run, zone) && !hasFought(run, levelOf(zone));
-const kindOf = (run, zone, roll) => run.fate[zone] ?? (isSettled(run, zone) ? 'explore' : isTrouble(run, zone) ? 'combat' : pickFrom(roll)(KINDS));
+export const isTrouble = (run, zone) => HEROES[run.hero].trouble && zone % 3 === 0 && zone < LAST && !run.fate[zone] && !isSettled(run, zone) && !hasFought(run, levelOf(zone));
+const kindOf = (run, zone, roll) => (zone === LAST ? 'combat' : null) ?? run.fate[zone] ?? (isSettled(run, zone) ? 'explore' : isTrouble(run, zone) ? 'combat' : pickFrom(roll)(KINDS));
 
 const FIGHT = { stage: 'setup', gifts: {}, against: {}, herrings: [] };
 /** Up to as many puddles or Brambles as the level of the zone (the friend: "1dX, where X = level"). */
@@ -79,11 +92,14 @@ function planted(what, level, roll) {
   return [...middle, ...draw(CELLS.filter((cell) => !middle.length || cell !== 5), others.length, roll).map((cell, i) => ({ id: others[i], cell, level: PLANT_LEVEL[level] }))];
 }
 
-/** One card is two treasures of its level, together. If the first is nothing, so is the card (the friend). */
-function cardOf(level, roll) {
-  const [first, second] = [0, 1].map(() => pickFrom(roll)(TREASURES[level]));
+/** One card is two treasures of its level, together. If the first is nothing, so is the card (the friend). With the Mech Mage's emblem more of them are Sigil Dust. */
+function cardOf(level, roll, emblems = []) {
+  const isDusty = emblems.some((id) => EMBLEMS[id]?.dust);
+  const dust = TREASURES[level].find(([find]) => find?.loot === 'sigil_dust');
+  const [first, second] = [0, 1].map(() => (isDusty && roll(100) <= DUSTY ? dust : pickFrom(roll)(TREASURES[level])));
   return first.length ? [...first, ...second] : [];
 }
+const threeCards = (run, level, roll) => Array.from({ length: 3 }, () => cardOf(level, roll, run.emblems));
 
 /** Which Explore it is: one of all that can come up, and those who have stayed away for long are likelier (PITY in data/finds.js). */
 function exploreFor(run, zone, level, roll) {
@@ -97,6 +113,10 @@ function exploreFor(run, zone, level, roll) {
 /** Whatever came up starts its tier over, and the others have waited one longer. */
 const waited = (pity = {}, id) => Object.fromEntries(Object.keys(PITY).map((tier) => [tier, tierOf(id) === tier ? 0 : (pity[tier] ?? 0) + 1]));
 
+/** A pet for the poachers' cage: one of those they may have (CATCHES), and nobody you have already. */
+const caughtFor = (run, roll) => { const free = CATCHES.filter((id) => !run.army.some((one) => one.alive && one.id === id)); return free.length ? pickFrom(roll)(free) : null; };
+const anyFrom = (run, roll) => { const list = Object.keys(run.haul); return list.length ? pickFrom(roll)(list) : null; };
+
 function arrive(before, zone, roll) {
   const pick = pickFrom(roll);
   const { abnormal, ...marks } = before.marks;
@@ -106,28 +126,45 @@ function arrive(before, zone, roll) {
   const fate = { ...run.fate };
   delete fate[zone];
   const base = { ...run, zone, next: zone + 1, phase: 'zone', detour: null, fate, trail: { ...run.trail, [zone]: kind }, count: run.count + 1 };
+  if (zone === LAST) {
+    // The last one is always a boss, and everybody is healed on the way in (the friend). Whoever has met Vex finds one of the three she hunts.
+    const id = pick(run.marks.vex ? Object.keys(LEGENDS) : BOSSES);
+    const { name, foes } = bossTeam(id, level, roll);
+    const ground = 'poison';
+    return { ...each(base, (one) => ({ ...one, hp: null })), here: { kind, level, grade: 'hard', name, boss: id, ...(LEGENDS[id] && { legend: id }), ground, foes, puddles: draw(freeCells(run), roll(level), roll).map((cell) => ({ side: 0, cell, kind: GROUNDS[ground].puddle, ...PUDDLES[level] })), ...FIGHT } };
+  }
   if (kind === 'combat') {
     const [champion, ...later] = run.marks.champions ?? [];
     const trouble = isTrouble(run, zone);
     // A champion is always met in a medium fight (the friend).
-    const grade = champion ? 'medium' : gradeOf(trouble ? NOT_EASY + roll(GRADE_DIE - NOT_EASY) : roll(GRADE_DIE));
-    const { name, foes } = teamFor(level, grade, roll);
+    const grade = champion ? 'medium' : gradeFor({ easies: run.easies, wasEasy: run.wasEasy, level, trouble }, roll);
+    /** The longer there has been no cage among poachers, the likelier there is one. */
+    let hasCage = false;
+    const cagedBy = () => { hasCage = roll(100) <= CAGE.begins + CAGE.step * (run.pity?.cage ?? 0); return hasCage ? caughtFor(run, roll) : null; };
+    const { name, foes, kind: sort } = teamFor(level, grade, roll, cagedBy);
+    if (sort === 'outlands') base.pity = { ...run.pity, cage: hasCage ? 0 : (run.pity?.cage ?? 0) + 1 };
     if (champion) base.marks = { ...run.marks, champions: later };
+    Object.assign(base, { easies: (run.easies ?? 0) + Number(grade === 'easy'), wasEasy: grade === 'easy' });
     return { ...base, here: { kind, level, grade, name, ...(trouble && { trouble }), ...(champion && { champion }), ...battlefield(run, champion ? promote(foes, champion) : foes, pick(GROUND_IDS), level, roll) } };
   }
   if (kind === 'treasure') {
     const isEmpty = Boolean(run.marks.curse);
-    const cards = Array.from({ length: 3 }, () => cardOf(level, roll));
-    return { ...base, marks: isEmpty ? { ...run.marks, curse: false } : { ...run.marks, blessing: false }, here: { kind, level, ground: pick(GROUND_IDS), stage: 'waits', isEmpty, cards: isEmpty ? [] : cards, picks: run.marks.blessing && !isEmpty ? 2 : 1, taken: [], isBlessed: Boolean(run.marks.blessing) && !isEmpty } };
+    // An omen is for one chest, and that is the only one there then.
+    const isBlessed = Boolean(run.marks.blessing) && !isEmpty;
+    const of = isEmpty ? 1 : chestsOn(level, roll);
+    return { ...base, marks: isEmpty ? { ...run.marks, curse: false } : { ...run.marks, blessing: false }, here: { kind, level, ground: pick(GROUND_IDS), stage: 'waits', isEmpty, cards: isEmpty ? [] : threeCards(run, level, roll), picks: isBlessed ? 2 : 1, taken: [], isBlessed, nth: 1, of, sum: [] } };
   }
   const id = isSettled(run, zone) ? SUPPORTS[run.support].sixth : exploreFor(run, zone, level, roll);
   const what = EXPLORES[id];
   const here = { kind, id, level, ground: what.ground ?? pick(GROUND_IDS), stage: 'waits' };
   if (what.kind === 'volley') here.foes = planted(what, level, roll);
   if (what.kind === 'fight') {
+    if (what.tames) here.who = pick(tamable(run));
+    const grade = gradeFor({ level: 4 }, roll);
+    const { foes } = what.camp ? outlandTeam(level, grade, roll, caughtFor(run, roll)) : what.poachers ? outlandTeam(level, gradeFor({ level }, roll), roll) : { foes: [aceOn(level, what.tames ? here.who : id, what.mimic ? 5 : 8)] };
     // Whoever is alone is its own Ace.
-    const foes = what.poachers ? outlandTeam(level, gradeOf(roll(GRADE_DIE)), roll).foes : [aceOn(level, id, what.mimic ? 5 : 8)];
-    Object.assign(here, FIGHT, { name: what.name, foes, puddles: [] }, (what.poachers || what.mimic) && { stage: 'waits' });
+    Object.assign(here, FIGHT, { name: what.tames ? TAMES[here.who].name : what.name, foes, puddles: [], stage: 'waits' });
+    if (what.camp) { const item = anyFrom(run, roll); here.price = { item, n: run.haul[item] }; }
     // It looks like any other chest, on the way at the top as well (the friend).
     if (what.mimic) base.trail = { ...base.trail, [zone]: 'treasure' };
   }
@@ -135,7 +172,7 @@ function arrive(before, zone, roll) {
   if (id === 'sentinel') here.gives = pick(SENTINEL[level]);
   if (id === 'caution_ahead') here.locks = pick(KINDS);
   if (id === 'fishing_hole') here.fishing = water.begin(SUPPORTS[run.support].angler);
-  return { ...base, pity: waited(run.pity, id), here };
+  return { ...base, pity: { ...run.pity, ...waited(run.pity, id) }, here };
 }
 
 /** Once more round: another place where something grows, and nothing on the way at the top moves. */
@@ -146,6 +183,12 @@ function goRound(run, roll) {
 }
 
 /* ── WHAT YOU GET ────────────────────────────────────────────────── */
+
+/** EXP is for the hero and for every pet of the farm that is still up (the friend). It is never lost. */
+export const isOwn = ({ id, guest }) => !guest && (PET_IDS.includes(id) || id.startsWith('own_'));
+const learn = (run, n) => ({ exp: run.exp + n, learned: living(run).filter(isOwn).reduce((all, { id }) => ({ ...all, [id]: (all[id] ?? 0) + n }), run.learned ?? {}) });
+/** "Roll as if you already rolled a 20 on the first sigil roll" (the friend): the first throw is a 20, whatever else is asked for after it. */
+const highOf = (roll) => { let first = true; return (n) => { if (first) { first = false; return 20; } return roll(n); }; };
 
 /** One stack of everything, however often it is in there (the owner, 30 December 2026). */
 function stacked(loot) {
@@ -159,13 +202,15 @@ function grant(run, does, roll) {
   const next = { ...run, haul: { ...run.haul } };
   const loot = [];
   const put = (item, n, more) => {
-    if (item === 'exp') next.exp += n; else next.haul[item] = (next.haul[item] ?? 0) + n;
+    if (item === 'exp') Object.assign(next, learn(next, n)); else next.haul[item] = (next.haul[item] ?? 0) + n;
     loot.push({ item, n, ...more });
   };
-  for (const { loot: item, oneOf, n, d } of does) {
+  for (const { loot: item, oneOf, n, d, low } of does) {
     const what = item ?? pickFrom(roll)(oneOf);
-    if (what === 'sigil') { const { id } = rollSigil(roll, sigils); put(id, 1); continue; }
+    if (what === 'sigil' || what === 'high_sigil') { put(rollSigil(what === 'sigil' ? roll : highOf(roll), sigils).id, 1); continue; }
     if (!d) { put(what, n ?? 1); continue; }
+    // What a Viralphage leaves is rolled three times, and the lowest counts (the friend).
+    if (low) { put(what, Math.min(...Array.from({ length: low }, () => roll(d)))); continue; }
     const rolls = knack.includes(what) ? [roll(d), roll(d)] : [roll(d)];
     put(what, Math.max(...rolls), rolls.length > 1 ? { rolled: [rolls] } : {});
   }
@@ -181,6 +226,25 @@ const over = (run, end, more = {}) => {
 const unlessLost = (run, result) => (captainOf(run).alive ? done(run, result) : over(done(run, result), 'lost'));
 const each = (run, change) => ({ ...run, army: run.army.map((one) => (one.alive ? change(one) : one)) });
 
+/** The banner of the fallen hero puts the first pet that falls back on its feet, also outside of a fight, and is gone. */
+function savedFrom(before, after) {
+  if (!after.emblems?.includes('fallen')) return after;
+  const fell = after.army.find((one, i) => !one.alive && before.army[i]?.alive && !one.captain && !one.lost);
+  return fell ? { ...withoutBanner(after), army: after.army.map((one) => (one === fell ? { ...one, alive: true, hp: null, shield: 0, charge: 0, status: {} } : one)) } : after;
+}
+const withoutBanner = (run) => ({ ...run, emblems: run.emblems.toSpliced(run.emblems.indexOf('fallen'), 1) });
+/** How an army comes out of a fight: whoever got up by the banner did so already, and whoever was let out of a cage is one of them now. */
+function after(run, fight) {
+  let next = { ...run, army: comeOut(run.army, fight.after) };
+  if (fight.bannerUsed?.[0]) next = withoutBanner(next);
+  for (const { id, level, side } of fight.recruits ?? []) {
+    const now = side === 0 && fight.after.find((one) => one.side === 0 && one.id === id);
+    if (now?.alive) next = joinArmy(next, { id, cell: now.cell, level, ended: now.cell, hp: now.hp, charge: Math.floor(now.charge) });
+  }
+  return next;
+}
+const flagsOf = (run) => [emblemsOf(run.emblems, run.zone), run.here.legend ? emblemsOf([run.here.legend]) : null];
+
 /* ── EXPLORE ─────────────────────────────────────────────────────── */
 
 const EVENTS = {
@@ -189,9 +253,25 @@ const EVENTS = {
   lucky_coin: (run) => take(run, 'lucky_coin'),
   lost: (run) => done({ ...run, next: run.zone - 1 }, {}),
   skip_ahead: (run) => done({ ...run, next: run.zone + 2 }, {}),
+  usable_item(run, roll) { return take(run, `${pickFrom(roll)(INVENTED)}_${strengthOn(levelHere(run), roll)}`); },
+  found_emblem(run, roll) { const emblem = `${pickFrom(roll)(INVENTED_EMBLEMS)}_${strengthOn(levelHere(run), roll)}`; return done({ ...run, emblems: [...run.emblems, emblem] }, { emblem }); },
+  /** One pile in four has a Mech Mage beside it, who has an emblem for you (the friend). Whoever has it already only finds the dust. */
+  sigil_dust(run, roll) {
+    const got = grant(run, [{ loot: 'sigil_dust', d: DUST_EACH * run.zone }], roll);
+    const isMage = roll(100) <= MAGE && !run.emblems.includes('mech');
+    return done(isMage ? { ...got.run, emblems: [...got.run.emblems, 'mech'] } : got.run, { loot: got.loot, ...(isMage && { emblem: 'mech', mage: true }) });
+  },
+  no_rest(run) { const at = nextRest(run); return done({ ...run, rested: [...run.rested, at] }, { overrun: at }); },
+  vex: (run) => done({ ...run, emblems: [...run.emblems, 'vex'], marks: { ...run.marks, vex: true }, fate: { ...run.fate, [LAST]: 'combat' } }, { emblem: 'vex' }),
+  /** Two bites for everybody, or all of it for the bear, who has to run past the hero for it (the friend). */
+  honey(run) {
+    const bear = living(run).find(({ id }) => id === HONEY.eats);
+    if (!bear) return done(each(run, (one) => raiseBy(one, 'sweet', T.SWEET, HONEY.all)), { sweetened: HONEY.all });
+    return done(each(run, (one) => (one === bear ? { ...raiseBy(one, 'sweet', T.SWEET, HONEY.bear), hp: null } : one)), { bear: HONEY.bear });
+  },
   left_supplies(run, roll) {
     const cards = between(roll, LEFT_BEHIND);
-    const got = grant(run, Array.from({ length: cards }, () => cardOf(roll(2), roll)).flat(), roll);
+    const got = grant(run, Array.from({ length: cards }, () => cardOf(roll(2), roll, run.emblems)).flat(), roll);
     return done(got.run, { loot: got.loot, cards });
   },
   abnormality: (run) => done({ ...run, marks: { ...run.marks, abnormal: true } }, {}),
@@ -209,7 +289,7 @@ const EVENTS = {
     const cells = draw(freeCells(run), GOONS.length, roll);
     return done(GOONS.reduce((now, id, i) => joinArmy(now, { id, cell: cells[i], level: levelHere(run), fixed: true }), run), { joined: GOONS[0], many: GOONS.length });
   },
-  poison_berries: (run) => unlessLost(each(run, (one) => { const after = hurt(one, BERRIES); return after.alive ? { ...after, status: { ...after.status, sickened: { amount: 1, power: 1 } } } : after; }), {}),
+  poison_berries: (run) => unlessLost(savedFrom(run, each(run, (one) => { const after = hurt(one, BERRIES); return after.alive ? { ...after, status: { ...after.status, sickened: { amount: 1, power: 1 } } } : after; })), {}),
   lost_in_woods(run, roll) {
     const gone = pickFrom(roll)(living(run).filter((one) => !one.captain));
     return done({ ...run, army: run.army.map((one) => (one === gone ? { ...one, alive: false, hp: 0, shield: 0, status: {}, lost: true } : one)) }, { gone: gone.id });
@@ -225,12 +305,13 @@ const EVENTS = {
 /** The next two zones are of this kind. What a support has decided stays. */
 function lockNext(run, kind) {
   const fate = { ...run.fate };
-  for (let zone = run.next; zone < run.next + 2 && zone <= LAST; zone += 1) fate[zone] = isSettled(run, zone) ? 'explore' : kind;
+  for (let zone = run.next; zone < run.next + 2 && zone < LAST; zone += 1) fate[zone] = isSettled(run, zone) ? 'explore' : kind;
   return done({ ...run, fate }, { locked: kind });
 }
 /** What some of them only say on their card (data/finds.js). */
 function byCard(run) {
   const { champion, emblem, marks } = EXPLORES[run.here.id];
+  if (run.here.id === 'vex') return null;
   if (champion) return done({ ...run, marks: { ...run.marks, champions: [...(run.marks.champions ?? []), champion] } }, {});
   if (emblem) return done({ ...run, emblems: [...(run.emblems ?? []), emblem] }, { emblem });
   return marks ? lockNext(run, marks === 'any' ? run.here.locks : marks) : null;
@@ -259,10 +340,10 @@ const take = (run, thing) => done({ ...run, items: { ...run.items, [thing]: (run
 /** The plants do their thing. Returns the fight to play as well. */
 function volley(run, seed, roll) {
   const { loot: item } = EXPLORES[run.here.id];
-  const fight = simulate({ teamA: living(run).map((one) => slotOf(one)), teamB: run.here.foes, seed, volley: true, swamp: true, emblems: [emblemsOf(run.emblems), null] });
-  const after = { ...run, army: comeOut(run.army, fight.after) };
-  if (!captainOf(after).alive) return { run: over(done(after, {}), 'lost'), show: { fight } };
-  const got = item ? grant(after, [{ loot: item, n: 1 }], roll) : { run: after, loot: [] };
+  const fight = simulate({ teamA: living(run).map((one) => slotOf(one)), teamB: run.here.foes, seed, volley: true, swamp: true, emblems: flagsOf(run) });
+  const now = after(run, fight);
+  if (!captainOf(now).alive) return { run: over(done(now, {}), 'lost'), show: { fight } };
+  const got = item ? grant(now, [{ loot: item, n: 1 }], roll) : { run: now, loot: [] };
   if (!run.here.detour) return { run: done(got.run, { loot: got.loot }), show: { fight } };
   // 1 in 4 that this was all of the detour, then 2 in 4, 3 in 4, and after the fourth it is.
   const isOut = roll(100) <= Math.round(100 * DETOUR_ENDS[run.here.detour - 1]);
@@ -280,6 +361,7 @@ const ACTS = {
     if (kind === 'treasure') return { run: run.here.isEmpty ? done(run, { isEmpty: true }) : orbsFor({ ...run, here: { ...run.here, stage: 'asks' } }, roll) };
     const what = EXPLORES[id];
     if (what.mimic) return { run: { ...run, here: { ...run.here, stage: 'setup' } } };
+    if (what.kind === 'sphinx') return { run: { ...run, here: { ...run.here, stage: 'asks' } } };
     if (what.swaps) {
       const [from, to] = draw(Object.keys(run.haul), 2, roll);
       return { run: { ...run, here: { ...run.here, stage: 'asks', offer: { from, n: run.haul[from], to, m: run.haul[to], doubles: true } } } };
@@ -289,10 +371,10 @@ const ACTS = {
       const who = traderOf(roll(TRADER_DIE));
       const offer = offerFor(run.haul, who, roll);
       if (offer) return { run: { ...run, here: { ...run.here, stage: 'asks', who, offer } } };
-      const got = grant(run, pickFrom(roll)(TREASURES[1].filter((does) => does.length)), roll);
+      const got = grant(run, pickFrom(roll)(TREASURES[1].filter((does) => does.length && does[0].loot !== 'exp')), roll);
       return { run: done({ ...got.run, here: { ...run.here, who } }, { loot: got.loot, isGift: true }) };
     }
-    if (what.kind === 'fishing' || what.asks || what.poachers) return { run: { ...run, here: { ...run.here, stage: 'asks' } } };
+    if (what.kind === 'fishing' || what.asks || what.poachers || what.camp || what.tames) return { run: { ...run, here: { ...run.here, stage: 'asks' } } };
     return { run: byCard(run) ?? EVENTS[id](run, roll) };
   },
   /** Which of yours eats the Immunity Plant. What it has of either already is gone too. */
@@ -304,8 +386,35 @@ const ACTS = {
   },
   /** The poachers are there, and you take them on. */
   stand: (run) => ({ run: { ...run, here: { ...run.here, stage: 'setup' } } }),
-  /** Sigil Dust. It is always safe for now (the owner). */
-  take(run, _, roll) { const got = grant(run, [{ loot: 'sigil_dust', d: DUST_EACH * run.zone }], roll); return { run: done(got.run, { loot: got.loot }) }; },
+  /** A whole stack for the poachers, and they let you pass. */
+  pay(run) {
+    const { item, n } = run.here.price;
+    const haul = { ...run.haul };
+    delete haul[item];
+    return { run: done({ ...run, haul }, { left: true, gave: [{ item, n }] }) };
+  },
+  /**
+   * Which of the three the Sphinx tests (the friend). `mind`: a meter of up to 2000 that is filled so far, and you have to say how far. The two rolls for that go up to
+   * what the meter holds, and the one closer to its middle counts: his are 2d2000 for the largest one. `body` and `will` are played on screen, and only what came of it is told here.
+   */
+  riddle(run, { kind }, roll) {
+    const riddle = { kind };
+    if (kind === 'mind') {
+      const hp = Math.max(50, roll(RIDDLE.most));
+      const rolls = [roll(hp), roll(hp)];
+      Object.assign(riddle, { hp, wide: roll(2) === 1 ? 0.95 : 0.5, fill: rolls.reduce((a, b) => (Math.abs(b - hp / 2) < Math.abs(a - hp / 2) ? b : a)) });
+    }
+    if (kind === 'body') Object.assign(riddle, { spot: 6 + roll(82) });
+    return { run: { ...run, here: { ...run.here, riddle } } };
+  },
+  answer(run, { value }, roll) {
+    const { riddle } = run.here;
+    const right = riddle.kind === 'mind' ? Number.isFinite(value) && Math.abs(value - riddle.fill) <= riddle.hp * RIDDLE.near : value === true;
+    if (!right) return { run: done(run, { unworthy: true, ...(riddle.kind === 'mind' && { guess: value, fill: riddle.fill }) }) };
+    const from = run.taming.sphinx ?? 0;
+    const to = Math.min(SPHINX.need, from + roll(SPHINX.die));
+    return { run: done({ ...run, emblems: [...run.emblems, riddle.kind], taming: { ...run.taming, sphinx: to } }, { emblem: riddle.kind, trusted: { from, to, need: SPHINX.need }, ...(riddle.kind === 'mind' && { guess: value, fill: riddle.fill }) }) };
+  },
   leave: (run) => ({ run: done(run, { left: true }) }),
   trade(run) {
     const { from, n, to, m } = run.here.offer;
@@ -316,10 +425,19 @@ const ACTS = {
   /** Turns over a treasure card. The last one you can take ends it. */
   card(run, { at }, roll) {
     const got = grant(run, run.here.cards[at], roll);
-    const taken = [...run.here.taken, { at, loot: got.loot }];
-    const now = { ...got.run, here: { ...run.here, taken } };
-    return { run: taken.length >= run.here.picks ? done(now, { loot: stacked(taken.flatMap(({ loot }) => loot)) }) : now };
+    const { here } = run;
+    const taken = [...here.taken, { at, loot: got.loot }];
+    const now = { ...got.run, here: { ...here, taken } };
+    if (taken.length < here.picks) return { run: now };
+    const sum = stacked([...(here.sum ?? []), ...taken.flatMap(({ loot }) => loot)]);
+    // There is another chest, or the wheel of the temple.
+    if (run.phase === 'temple' || (here.nth ?? 1) < (here.of ?? 1)) return { run: { ...now, here: { ...now.here, stage: 'between', sum } } };
+    return { run: done(now, { loot: sum }) };
   },
+  /** The next chest of several. */
+  open: (run, _, roll) => ({ run: orbsFor({ ...run, here: { ...run.here, stage: 'asks', nth: run.here.nth + 1, cards: threeCards(run, run.here.level, roll), picks: 1, taken: [] } }, roll) }),
+  /** The wheel of the temple. What it brings is not up to the game (the friend). */
+  spin(run, _, roll) { const at = roll(PRIZES.length) - 1; return { run: done({ ...run, prize: PRIZES[at] }, { at, prize: PRIZES[at], loot: run.here.sum }) }; },
 
   /** Moves one of yours before a fight. Whoever stands there trades places. Nobody can be put in a puddle. */
   place(run, { id, cell }) {
@@ -332,39 +450,37 @@ const ACTS = {
   },
   fight(run, { seed }, roll) {
     const { here } = run;
+    // She comes in from your side before one of those she hunts, and sees to everybody (the friend).
+    if (here.legend && !here.isMet) return { run: { ...each(run, (one) => ({ ...wash(one), hp: null })), here: { ...here, stage: 'vex', isMet: true } } };
     const level = levelHere(run);
     const teamA = sideOf(run, here.gifts);
     const teamB = here.foes.map((foe) => ({ ...foe, ...(here.against[foe.cell] && { gifts: here.against[foe.cell] }) }));
-    const fight = simulate({ teamA, teamB, seed, puddles: here.puddles, swamp: true, emblems: [emblemsOf(run.emblems), null] });
+    const fight = simulate({ teamA, teamB, seed, puddles: here.puddles, swamp: true, emblems: flagsOf(run) });
     const fought = [1, 2, 3, 4].filter((one) => one === levelOf(run.zone) || hasFought(run, one));
-    const now = { ...run, fought, army: comeOut(run.army, fight.after), here: { ...here, stage: 'done' } };
+    const now = { ...after(run, fight), fought, here: { ...here, stage: 'done' } };
     if (!captainOf(now).alive || fight.winner !== 0) return { run: over(done(now, {}), 'lost'), show: { fight } };
     const exp = level + (SUPPORTS[run.support].exp ?? 0);
     const result = { won: true, exp };
-    let won = { ...now, exp: run.exp + exp, wins: run.wins + 1 };
+    let won = { ...now, ...learn(now, exp), wins: run.wins + 1 };
+    const { poachers, mimic, tames } = EXPLORES[here.id] ?? {};
     // Whoever the poachers had in their cage comes along, and trusts you a little more for it.
-    const caged = EXPLORES[here.id]?.poachers ? cagedFor(won) : [];
-    const id = TAMES[here.id] ? here.id : caged.length ? pickFrom(roll)(caged) : null;
+    const caged = poachers ? cagedFor(won) : [];
+    const id = tames ? here.who : caged.length ? pickFrom(roll)(caged) : null;
     if (id) {
       const tame = TAMES[id];
       const rolls = SUPPORTS[run.support].tames ? [roll(tame.die), roll(tame.die)] : [roll(tame.die)];
       const had = run.taming[id] ?? 0;
       Object.assign(result, { tamed: { id, rolls, from: had, to: Math.min(tame.need, had + Math.max(...rolls)), need: tame.need } });
       won.taming = { ...run.taming, [id]: result.tamed.to };
-      const [cell] = here.id === id ? [] : draw(freeCells(won), 1, roll);
+      const [cell] = tames || unitDef(id).spans ? [] : draw(freeCells(won), 1, roll);
       if (cell) { won = joinArmy(won, { id, cell, level: level + 1 }); result.joined = id; }
     }
-    if (here.champion) {
-      const { orb, emblem } = CHAMPIONS[here.champion];
-      const got = grant(won, [{ loot: orb, n: 1 }], roll);
-      won = { ...got.run, emblems: [...(won.emblems ?? []), emblem] };
-      Object.assign(result, { loot: got.loot, emblem });
-    }
-    if (EXPLORES[here.id]?.mimic) {
-      const got = grant(won, Array.from({ length: 3 }, () => cardOf(level, roll)).flat(), roll);
-      won = got.run;
-      result.loot = got.loot;
-    }
+    if (fight.recruits?.length) result.freed = fight.recruits.map((one) => one.id).filter((one) => won.army.some((member) => member.id === one && member.alive));
+    /** What they leave behind, and what a champion or a Mimic has on top. Whoever can be tamed runs off with all of it. */
+    const drops = tames ? [] : here.foes.flatMap(dropsOf);
+    if (here.champion) { const { orb, emblem } = CHAMPIONS[here.champion]; drops.push({ loot: orb, n: 1 }); won.emblems = [...won.emblems, emblem]; result.emblem = emblem; }
+    if (mimic) drops.push(...Array.from({ length: 3 }, () => cardOf(level, roll, run.emblems)).flat());
+    if (drops.length) { const got = grant(won, drops, roll); won = got.run; result.loot = got.loot; }
     return { run: done(won, result), show: { fight } };
   },
 
@@ -380,7 +496,7 @@ const ACTS = {
     if (does.coin) return { run: { ...now, here: { ...here, picks: here.cards.length } }, show };
     if (does.foresee) {
       const fate = { ...run.fate };
-      for (let zone = run.next; zone < run.next + does.foresee && zone <= LAST; zone += 1) fate[zone] = kindOf(run, zone, roll);
+      for (let zone = run.next; zone < run.next + does.foresee && zone < LAST; zone += 1) fate[zone] = kindOf(run, zone, roll);
       return { run: { ...now, fate }, show };
     }
     if (does.bribe) {
@@ -398,10 +514,12 @@ const ACTS = {
       let next = does.wash ? wash(one, does.wash) : one;
       if (does.heal) next = heal(next, does.heal);
       if (does.charge) next = { ...next, charge: Math.min(T.CHARGE_MAX, next.charge + does.charge) };
+      if (does.shield) next = { ...next, shield: Math.min(Math.round(fullOf(next) * T.SHIELD_CAP), (next.shield ?? 0) + Math.round(fullOf(next) * does.shield)) };
+      if (does.sweet) next = raiseBy(next, 'sweet', T.SWEET, does.sweet);
       return next;
     };
     now = { ...now, army: run.army.map((one) => (one.alive && (THINGS[thing].on === 'team' || one.id === on) ? changes(one) : one)) };
-    if (does.gifts) now.here = { ...here, gifts: { ...here.gifts, [on]: { ...here.gifts[on], ...does.gifts } } };
+    if (does.gifts) now.here = { ...here, gifts: { ...here.gifts, ...Object.fromEntries((THINGS[thing].on === 'team' ? living(run).map(({ id }) => id) : [on]).map((id) => [id, { ...here.gifts[id], ...does.gifts }])) } };
     return { run: now, show };
   },
 
@@ -409,8 +527,10 @@ const ACTS = {
   go(before, _, roll) {
     const run = { ...before, army: lineUp(before.army) };
     if (run.detour) return { run: goRound(run, roll) };
+    // Four cards in the temple, face down, in any order.
+    if (run.zone === LAST) return { run: { ...run, phase: 'temple', here: { kind: 'temple', ground: 'poison', stage: 'asks', cards: draw(TEMPLE, TEMPLE.length, roll), picks: TEMPLE_PICKS, taken: [], sum: [] }, count: run.count + 1 } };
     const rest = RESTS.find((zone) => run.zone < zone && zone <= run.next && !run.rested.includes(zone));
-    if (rest) return { run: { ...run, phase: 'rest', here: { kind: 'rest', at: rest, ground: 'poison', stage: rest > LAST ? 'beta' : 'asks' }, count: run.count + 1 } };
+    if (rest) return { run: { ...run, phase: 'rest', here: { kind: 'rest', at: rest, ground: 'poison', stage: 'asks' }, count: run.count + 1 } };
     return { run: arrive(run, run.next, roll) };
   },
   /** Everyone loses one debuff at random and gets some health back, and then you go on (the friend). */
@@ -425,10 +545,19 @@ const ACTS = {
     });
     return { run: { ...run, army, rested: [...run.rested, run.here.at], here: { ...run.here, stage: 'done', result: { healed: share, washed } } } };
   },
-  home: (run) => ({ run: over(run, 'home', run.here?.stage === 'beta' ? { isBeta: true } : {}) }),
+  home: (run) => ({ run: over(run, 'home', run.phase === 'temple' ? { isClear: true } : {}) }),
 
   /* At the water, see water.js. */
-  lure: water.act('lure', { done }), cast: water.act('cast', { done }), rod: water.act('rod', { done }), fish: water.act('fish', { done }), reel: water.act('reel', { done }),
+  lure: water.act('lure', { done }), cast: water.act('cast', { done }), rod: water.act('rod', { done }), fish: water.act('fish', { done }),
+  /** The last fish is in, and the Bramblelure is a little nearer (the friend). */
+  reel(run, args, roll) {
+    return water.act('reel', { done: (now, result) => {
+      const from = now.taming.lure ?? 0;
+      if (from >= LURE_BAR.need) return done(now, result);
+      const to = Math.min(LURE_BAR.need, from + roll(LURE_BAR.die));
+      return done({ ...now, taming: { ...now.taming, lure: to } }, { ...result, lure: { from, to, need: LURE_BAR.need } });
+    } })(run, args, roll);
+  },
 };
 
 /** What can be done right now, by name. */
@@ -440,12 +569,14 @@ export function choices(run) {
   const use = usable.length ? ['use'] : [];
   if (here.stage === 'waits') return ['meet'];
   if (here.stage === 'setup') return ['place', 'fight', ...use];
-  if (here.stage === 'done') return ['go'];
-  if (here.stage === 'beta') return ['home'];
+  if (here.stage === 'vex') return ['fight'];
+  if (here.stage === 'between') return [phase === 'temple' ? 'spin' : 'open'];
+  if (here.stage === 'done') return [phase === 'temple' ? 'home' : 'go'];
+  if (phase === 'temple') return ['card'];
   if (phase === 'rest') return ['rest', 'home', ...use];
   if (here.kind === 'treasure') return ['card', ...use];
   if (here.fishing) return water.choices(here.fishing);
-  return { immunity_plant: ['ally'], secret_spring: ['pet'], sigil_dust: ['take', 'leave'], merchant: ['trade', 'leave'], merchant_two: ['trade', 'leave'], poachers: ['stand', 'leave'] }[here.id];
+  return { immunity_plant: ['ally'], secret_spring: ['pet'], merchant: ['trade', 'leave'], merchant_two: ['trade', 'leave'], poachers: ['stand', 'leave'], taming: ['stand', 'leave'], poacher_camp: ['stand', 'pay'], sphinx: here.riddle ? ['answer'] : ['riddle'] }[here.id];
 }
 export const usableNow = (run) => (choices(run).includes('use') ? Object.keys(run.items).filter((id) => THINGS[id].when === { setup: 'setup' }[run.here.stage] || (run.phase === 'rest' && THINGS[id].when === 'rest') || (run.here.kind === 'treasure' && THINGS[id].when === 'cards')) : []);
 

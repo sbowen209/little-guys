@@ -1,6 +1,6 @@
 # The friend's guide: Little Guys Redux
 
-The version of 30 December 2026, word for word. It took the place of the one of 29 December, which is in the history of this file. What the owner decided about it is in `DECISIONS.md`, and that goes first. What is still missing in it is in `GAPS.md`.
+The third version, of the night of 30 December 2026, word for word. The ones before it are in the history of this file. What the owner decided about it is in `DECISIONS.md`, and that goes first. What is still missing in it is in `GAPS.md`.
 
 ~~~~text
 New little guys mechanic:
@@ -42,7 +42,7 @@ During the "Rest" areas, the players arrive with a campfire in the center of the
 
 Note - the run ends immediately when the HERO unit dies, even if their army survives. Unless there is a battle effect that revives the hero, the run is over once they fall. Regardless of whats happening, the screen fades black except for the hero, who moves to center screen with defeated text above them, as u see the loot they received displayed and crossed out (unless some effect lets them keep some loot, in which case it wont cross out)
 
-
+*******************************************************************************************************************************************************************
 Supports:
 At the start of the run, mentioned before, a random support appears. A support cannot appear more than once in a cycle and it is completely random. The supports are as follows.
 
@@ -70,6 +70,31 @@ Joyce - Inhuman Resources - grants +1 experience for each battle won. Grants Ite
 Cherry - Fishing - Ensures that zone 6 is always the fishing hole, and grants +2 fishing attempts and +10 power to a random rod. Grants a red herring item, which can be used during setup to place a red herring (see the fox unit from battle pets) in a random unoccupied friendly space
 
 
+Upgrades:
+
+At the menu screen, where the codex and fishing options and all that are, have a tab for upgrades. There display each support in a lsit and to their left 10 circles each for upgrades. The upgrades can be toggled on and off with a click. We'll worry on our end which upgrades are unlocked so u just need the options to be there. By default turn them all off. for now, I may not provide 10 for each support, so the ones that are missing just have blank circles
+
+Belle:
+
+Akiza:
+
+Averna:
+
+Lady C:
+
+Phaethon:
+
+Cherry:
+
+Joyce:
+
+Angela:
+
+Jinny Fey: 
+
+*these are coming soon but make the ui*
+
+******************************************************************************************************************************************************
 Explore:
 *poison = green, toxic = purple*
 When a player rolls an explore, what is waiting for them depends on what is rolled in secret. This roll is random and the level determines the possibilities. We will use the following logic:
@@ -103,6 +128,12 @@ Passive: Thorny - attacks inflict 1 stack of quilled and have a 25% chance to in
 ***************************************************************************************************************************************
 Lucky Coin - Event - Gain a lucky coin, usable when selecting a treasure card. Can be used to receive all three treasures
 
+Usable Item - Event - Come up with a usable item and give it to the player. Use your imagination here. Scale the power of the item with some variance, but consider the level this encounter occurred at
+
+Emblem - Event - Give the player an emblem of your own creation. Use your imagination here. Scale the power of the emblem with some variance, but consider the level this encounter occurred at
+
+Banner of the fallen hero - Event - Gain an emblem. This emblem does nothing, but the first time a friendly unit is koed, the emblem is destroyed and this unit is revived at full hp and all buffs/debuffs removed. spc gauge back to 0. doesn't work on heroes
+
 Lost - Event - The player goes back a level instead of advancing. This cannot be rolled on level 1. If they pass by the rest station again, it is no longer there, as rest stations are used up when they have been used once
 
 Skip Ahead - The player skips the next level and goes to the one after that
@@ -122,17 +153,28 @@ Friendly Sentinel - A friendly sentinel appears who grants a random item
 - Spear - Usable to grant a unit +10% dmg for a fight
 - Poison Arrow - usable to lower the stats of an enemy by 15% for the fight
 
-Ram's blessing - An old ram woman gives the player an emblem that increases all pets dmg by 5%
+Turtle's blessing - An old turtle woman gives the player an emblem that increases all pets def and aff def by 5%. The image ndc425 from the roll20 campaign works
 *An emblem is an item, like a flag, that should sit at the back of the players combat zone (off the grid itself). It cannot be interacted with at all, but gives some positive effect. Sometimes an emblem has a trigger wherein it can be used and then disappears. Emblems should stack up behind the players zone as they accumulate them. Enemies can also have emblems*
+
+Whiteolopes blessing - The antelope archer appears and gives the player an emblem. This emblem gives basic pet attacks a 5% chance to dal double dmg with big letter of CRIT appearing when this is done. NDC 432 make sure to scale since he has lots of deadspace above image
+
+Batty's blessing - The Bat Bard appears and gives the player an emblem. The emblem gvies pets 5% more spc meter charge. ndc 433
+
+Weasel's blessing - The weasel rogue appears and gives player an emblem. This emblem gives pets a 5% chance to take 0 dmg from a basic attack, displaying big letters saying DODGE when this procs. ndc414
+
 
 Champion (Fire) - Event - The next combat the ace is promoted to a Fire Affinity Anamoly. They will have their level increased by +1 (in addition to the +1 level of the ace buff), and be given an additional 30% max HP. They will have a firey aura around them at all times, and all of their attacks are considered fire dmg (and their defense type is fire too). Their basic attacks inflict burning. This forces the next fight (with this champion) to automatically be the "medium" difficulty. Defeating this champion provides the loot "Orb of Fire" as well as an emblem that gives the hero unit +1 burn inflicted to their basic attacks
 
 Champion (Ice) - Event - The next combat the ace is promoted to a Ice Affinity Anamoly. They will have their level increased by +1 (in addition to the +1 level of the ace buff), and be given an additional 30% max HP. They will have a freezing aura around them at all times, and all of their attacks are considered water dmg (and their defense type is water too). Their basic attacks inflict slow. This forces the next fight (with this champion) to automatically be the "medium" difficulty. Defeating this champion provides the loot "Orb of Frost" as well as an emblem that gives the hero unit 1 stack of slow added to their basic attacks
 
-Champion (Storm) - Event - The next combat the ace is promoted to a Storm Affinity Anamoly. They will have their level increased by +1 (in addition to the +1 level of the ace buff), and be given an additional 30% max HP. They will have a lightning aura around them at all times, and all of their attacks are considered air dmg (and their defense type is air too). Their basic attacks inflict paralyze. This forces the next fight (with this champion) to automatically be the "medium" difficulty. Defeating this champion provides the loot "Orb of Thunder" as well as an emblem that gives the hero unit 1 stack of paralyze added to their basic attacks
+Champion (Storm) - Event - The next combat the ace is promoted to a Storm Affinity Anamoly. They will have their level increased by +1 (in addition to the +1 level of the ace buff), and be given an additional 30% max HP. They will have a lightning aura around them at all times, and all of their attacks are considered air dmg (and their defense type is air too). Their basic attacks inflict paralyze. This forces the next fight (with this champion) to automatically be the "medium" difficulty. Defeating this champion provides the loot "Orb of Thunder" as well as an emblem that gives the hero unit 1 stack of paralyze added to their basic attacks (unless their target alrdy has at least one stack of para)
 
 
-Champion (Earth) - Event - The next combat the ace is promoted to an Earth Affinity Anamoly. They will have their level increased by +1 (in addition to the +1 level of the ace buff), and be given an additional 30% max HP. They will have a floating rock aura around them at all times, and all of their attacks are considered earth dmg (and their defense type is earth too). Their basic attacks give them a stack of block. This forces the next fight (with this champion) to automatically be the "medium" difficulty. Defeating this champion provides the loot "Orb of Earth" as well as an emblem that gives the hero unit to gain 1 stack of block added to their basic attacks
+Champion (Earth) - Event - The next combat the ace is promoted to an Earth Affinity Anamoly. They will have their level increased by +1 (in addition to the +1 level of the ace buff), and be given an additional 30% max HP. They will have a floating rock aura around them at all times, and all of their attacks are considered earth dmg (and their defense type is earth too). Their basic attacks give them a stack of block. This forces the next fight (with this champion) to automatically be the "medium" difficulty. Defeating this champion provides the loot "Orb of Earth" as well as an emblem that gives the hero unit to gain 1 stack of block added to their basic attacks (only if they attack while having 0 stacks of block)
+
+Champion (Shadow) - Event - The next combat the ace is promoted to an Shadow Affinity Anamoly. They will have their level increased by +1 (in addition to the +1 level of the ace buff), and be given an additional 30% max HP. They will have a dark shadow aura around them at all times, and all of their attacks are considered shadow dmg (and their defense type is shadow too). Their basic attacks inflict 1 stack of Shunt. This forces the next fight (with this champion) to automatically be the "medium" difficulty. Defeating this champion provides the loot "Orb of shadow" as well as an emblem that gives the hero unit to gain 1 stack of shunt added to their basic attacks. This does not affect targets that have alrdy lost a special due to shunt this combat
+
+Champion (Spirit) - Event - The next combat the ace is promoted to an Spirit Affinity Anamoly. They will have their level increased by +1 (in addition to the +1 level of the ace buff), and be given an additional 30% max HP. They will have a glowing angelic aura around them at all times, and all of their attacks are considered spirit dmg (and their defense type is spirit too). Their basic attacks inflict 1 stack of distraction. This forces the next fight (with this champion) to automatically be the "medium" difficulty. Defeating this champion provides the loot "Orb of spirit" as well as an emblem that gives the hero unit to gain 1 stack of distraction added to their basic attacks.
 
 Sigil - In the center zone of the enemy grid lies a damaged mechmage. The player gains 1 random sigil. Consult the sigil roll table provided from the previous mechanic
 
@@ -164,25 +206,30 @@ Merchant - A merchant awaits the player. They offer a trade deal with the stipul
 
 Poison Poppy - A poison poppy plant is waiting. It is accompanies by a poison bog plant, which again procs its ability per the earlier description. Afterwards, the player is given 1 poison poppy loot. Only encountered in levels 1 and 2
 
-Poison Thistlevine - A poison thistlevine plant is waiting. It is accompanies by 2 poison bog plants, which again procs their ability per the earlier description. Afterwards, the player is given 1 poison thistlevine loot. Only encountered in levels 3 and 4
+Poison Thistlevine - A poison thistlevine plant is waiting. It is accompanies by 2 poison bog plants, which again procs their ability per the earlier description. Afterwards, the player is given 1 poison thistlevine loot. Only encountered in levels 2, 3 and 4
 
-Toxic Thistlevine - A toxic thistlevine plant is waiting. It is accompanies by 2 toxic spewing plants, which again procs their ability per the earlier description. Afterwards, the player is given 1 toxic thistlevine loot. Only encountered in levels 3 and 4
+
+Face Melter - A Face Melter flower plant is waiting. It is accompanies by 3 poison bog plants, which again procs their ability per the earlier description. Afterwards, the player is given 1 poison face melter loot. Only encountered in levels 4
+
+Toxic Thistlevine - A toxic thistlevine plant is waiting. It is accompanies by 2 toxic spewing plants, which again procs their ability per the earlier description. Afterwards, the player is given 1 toxic thistlevine loot. Only encountered in levels 2, 3 and 4
+
+Purple Death - A Purple Death plant is waiting. It is accompanies by 3 toxic spewing plants, which again procs their ability per the earlier description. Afterwards, the player is given 1 Purple Death loot. Only encountered in level 4
 
 Bramble Bush - A bramble bush plant is waiting. It is accompanied by 1-6 random bramble plants, and per the earlier description they attack. Afterwards, the player gets the bramble bush loot. Only encountered in levels 1 and 2
 
 Tox Spewer - A tox spewer awaits. It is accompanies by a toxic plant which per the earlier description shoots 3 squares and then the player is given a tox spewer loot. Only encountered in levels 1 and 2
 
-R and R - Have a campfire waiting for the player, which restores a 30% max hp to each party member
+R and R - Have a campfire waiting for the player, which restores a 20% max hp to each party member
 
 Immunity Plant - Event - the player is prompted to select a party member. That party member is immune to toxic and poison for the remainder of the run, and takes 0 dmg from the various plant based events in this zone. They are also cleansed of any stacks of poison and toxic
 
-Left Supplies - Player gains 3-5 random treasure cards taken from level 2 or 1 (each card rolls randomly 50/50 to determine which)
+Left Supplies - Have the tent and campfire waiting - Player gains 3-5 random treasure cards taken from level 2 or 1 (each card rolls randomly 50/50 to determine which)
 
-Sigil Dust - Event - The player gains 1dX sigil dust. A prompt appears that says "take" and "leave alone". If they take, there is a 25% chance they are attached by a Mech Mage (more on that later). X = zone # * 10
+Sigil Dust - Event - The player gains 1dX sigil dust. There is a 25% chance of a mech mage appearing and giving an emblem that greatly increases the chance that chests have sigil dust in them
 
 Fishing Hole - Have a lake waiting for the player (poison lake). The player proceeds to play the fishing minigame 4 times
 
-Poison Berries - Event - The entire player team gets a debuff that lowers all stats by 10% until cleansed. It also inflicts a minor amount of dmg to each unit
+Poison Berries - Have a bush waiting - The entire player team gets a debuff that lowers all stats by 10% until cleansed. It also inflicts a minor amount of dmg to each unit
 
 Lost in the woods - Event - a random pet (not the hero) fades away, having got lost in the swamp
 
@@ -203,13 +250,17 @@ Friendly Sentinel - A friendly sentinel appears who grants a random item
 
 Poison Windfall - Have a poison plant in the middle of the enemy combat zone. It fires green poison at each ally, giving them 1-4 poison stacks each (roll diff for each unit)
 
-Vex - Encounter the sentinel "Vex" in the center space of other zone. She warns of a dangerous monster she is hunting. Color zone 12 red. If the player gets their, it automatically is rolled as fight, and one of the boss monsters are rolled. Vex will arrive before the fight (but after the set up) from the players side, full heal the team and remove all debuffs, and then claim she'll hold off its minions before leaving screenleft. These boss encounters are
+Vex - Encounter the sentinel "Vex" in the center space of other zone. She warns of a dangerous monster she is hunting. She then gives the player Vex's emblem, which grants 10% more dmg during Level 12 specifically. Color zone 12 red. If the player gets their, it automatically is rolled as fight, and one of the boss monsters are rolled. Vex will arrive before the fight (but after the set up) from the players side, full heal the team and remove all debuffs, and then claim she'll hold off its minions before leaving screenleft. These boss encounters are
 
 Boss Encounters
- - *tba*
- - 
- - 
- - 
+ - Red Death - The Hemotoxic Hydra
+ - End Times - The Vile Wurm 
+ - Decay - The Entropy Elemental
+These bosses use the kits of their actual units, but with 30% more HP and 15% more dmg. They also all have a special emblem
+Red Death - Toxic stacks tick for x3 the dmg
+End Times - 
+Decay - Lasers are now black instead of green and inflict random debuffs when they strike their targets
+These bosses are still given armies as if they were their level 12 versions
 
 Nature's Bounty - Have a green mote waiting in the other zone. Players are given 50 motes x the number of this zone
 
@@ -225,8 +276,20 @@ Disaster - Event - lose all loot that has been obtained thus far
 
 Mimic - A treasure chest awaits. For this event, the color of the zone is marked as green. When the player opens the chest, it instead begins combat with a powerful mimic. The level of the mimic = level of encounter. Defeating the mimic drops 3 treasures from this level
 
+Poacher Camp - Have the player encounter the R+R tent with a set amount of poacher units outside, as well as the cage sprite. Roll either a medium or hard encounter, and display the poachers and units that would make up that army. The poachers randomly select a treasure stack of the players, and say if you give it to them theyll let you go. If you accept, you lose the stack and pass. If you refuse, remove the tent, and shift the poachers to the starting positions for a battle. The cage is placed in a random square. It has high hp, very high def, high aff def, and is immune to all debuffs. If destroyed, a random kongan pet (other than cerb/cock/grouse) emerges, and joins the players team in a random unoccupied square at the level equal to the level this event was encountered. The pet persists after the fight and remains for the duration of the cycle for this hero
+
+No Rest - Event - The next Rest stop is removed and players transition between levels without the option to rest or flee
 
 
+Sphinx Riddle - The Sphinx awaits the player and they choose either "Mind" "Body" or "Will". The sphinx then plays a game
+Mind - Have a meter displayed large across the screen.Randomly determine if it takes 95% of the screen or 50% of the screen (roll). Then roll 1d2000. That is the "HP" of the meter. Display this to the player above the bar. Then roll 2d2000 and take the one closest to 1000. Fill the meter to that value proportionally. Dont display this value. Display an hourglass with a 30 sec timer. Prompt the player to type in the value. If they are within 3%, they gain an emblem that increases spc charge by 5%
+Body - Have a long rectangle with a small red rectangle at a random spot within. Point an arrow at the rectangle from above and begin shifting this arrow from far left to far right rinse/repeat VERY QUCIKLY. Prompt the player to click to stop the arrow. If they do, they gain an emblem that increases dmg done by 10%
+Will: Show an hourglass that begins counting down from 30. At around 27, fade this number away. Prompt the player to click the hourglass when the timer is within 1 second from the finish. If so, she grants an emblem that increases defense and aff defense of team by 10%
+If fail, the sphinx says "Unworthy..." and fades away
+If succeed at any, fill a "tame" like meter for the sphinx. It is max 50 and fill it by 1d10. Dont worry about what it does when its full that's on our end
+
+
+Honey - Have a honey pot sitting in the enemy zone (use the one from the honey bear u make when he eats). All allies gain 2 stacks of honey, per that bears ability. If the bear is in the team, he eats the honey, gaining 10 stacks and full healing. Do an animation where he rushes forward, knocking down the hero, and starts snackin' hard on that honey
 
 Probability Scaling of Events ****************************************************
 While events are randomly determined, we want some events to appear more than others. So, events should have a certain "pity timer" based on what classification they are in. We will have high prio, medium prio, and low prio. Each time an event does not select something from this prio tier, the prob of that tier of events being selected increases (high prio the most, low prio the least). When an event from that prio is selected, it resets the pity from that entire prio tier. We want this to scale, but not so dramatically that it means we're seeing them too often. The pity timers should be remembered between ALL runs of a cycle, and should persist onto the next cycles. so if a run was completed with no high prio, the next hero begins their run with high prio having larger percentages due to pity
@@ -265,18 +328,30 @@ Toxic - At the end of each round lose 2% max hp per stack. Each stack has a 33% 
 Burn - At the end of each round lose 3% max hp per stack. Each sstack has a 50% chance to drop off after ticking dmg (Yes, this is a change to these dots in pet battles as well). When doing your large balance adjustments, feel free to adjust these numbers, but they should be percentage based so they scale well into higher level battles
 Weaken Spore - Each stack decreases all stats by 2%
 Poison Puddle - Sits on a space. When a unit shifts to this, or is otherwise spawned or relocated here, they take dmg (scales off the pet that cast this ability) and gain stacks of poison. The puddle is then removed. Note, the small poison puddle spawned by the bog bug is not the same thing, and is specific to that unit
-
-
+Core - Core Passive - A passive of the unit that doesn't need to be displayed in their kit but they ultimately have. These are usually passive buffs unrelated to the kit and more general immunities and things of that nature
+Affinity Exposure - the target has their affinity defence cut in half. This is not considered a debuff and thus cannot be removed by cleanse effects. At the end of combat in adventure mode, this debuff fades away
+Concealment - Cannot be damaged by attacks. After taking a turn, remove 1 stack. While having this buff, the unit draws lower aggro than they typically would (by around half)
+Defense Break - Lowers defense by 5%. This is not considered a debuff and thus is not removed by cleanse. In adventure mode this is removed at the end of the battle
+Affinity Defense Break - Lowers affinity defense by 5%. This is not considered a debuff and thus is not removed by cleanse. In adventure mode this is removed at the end of the battle
 
 For combat, we want pretty high variance. The player should encounter fights ranging from fairly simple to pretty grueling. Obviously, the higher the level, the higher level and tier enemies, as well as higher possibilities for tougher teams. I dont know how exactly to balance this. There are some units though that shouldn't be encountered earlier, and some units that if encountered late should be scaled higher level wise. I'll provide stats for each creature like i do pet battling, including rough tier. 
+The S tier units, obv, should only ever be encountered in level 4. The a tier units like the centipede and the paralisk should be encountered only in levels 3 and 4. Again, use your best judgement here when making teams. We want variance, so sometimes u fight a team thats harder than usual, even for your level. 
 
-When a battle is encountered, roll to determine "easy/medium/hard", with a 3/6, 2/6, 1/6 split. Consider both your roll and the level to determine the team. Also, roll to determine if the battle is in the poison swamp, the toxic bog, or the bramble thicket. This should change the layout of the map, as well as a few characteristics
+When a battle is encountered, roll to determine "easy/medium/hard", with a 3/6, 2/6, 1/6 split. Consider both your roll and the level to determine the team. Also, roll to determine if the battle is in the poison swamp, the toxic bog, or the bramble thicket. This should change the layout of the map, as well as a few characteristics. During testing we thought we encountered too many easy battles, so for each easy battle decreases its odd by 1/6 till eventually they are gone. Never have 2 easy battles in a row, and level 4 should never have an easy battle. Later we describe a beast tamer unit. If he is in an easy battle, include an additional outlander in addition to his pet
+
+Viralphage units again dont count towards unit limit. Germ strands can start incubated in fights in level 2 and beyond, whereas the others should be reserved for higher difficulties. Dont be afraid to make several units incubated. If you use multiple viralphage, which we want, sometimes use lower tiered units to offset difficulty. Sometimes dont tho - we want variance with difficulty. 
+
+Zone 12 should always be a final boss battle. Full heal the players team upon arriving, then either have the hydra, entropy elemental, corpse garden, or vile wurm. Give them an army too. Hydra should have lizard units, entropy his lesser and brambles, corpse garden nothing bvut corpse flowers, and vile wurm insects. Do some testing to see what is balanced, but in general we want this to be hard. While these boss units can be encountered in level 4 before zone 12, it should be fairly rare. 
+
+I describe a caged animal mechanic in one fight, whereas breaking the cage recruits a kongan animal for the player. Include this cage randomly sometimes during fights with outlanders. Use it a bit sparingly, but give it a pity timer the more it doesn't show in outlander fights
 
 Poison Swamp: Have a random unoccupied space on the players team be a poison puddle. If a unit shifts into this space, they take moderate dmg and are inflicted with a random amount of poison stacks
 
 Toxic Bog: Have a random unoccupied space on the players team be a toxic puddle. If a unit shifts into this space, they take moderate dmg and are inflicted with a random amount of toxic stacks
 
 Bramble Thicket: The enemy players team starts with 1 bramble bush on their side. It counts as an ally.
+
+Winning a fight grants 1 EXP per level the fight was encountered on. This goes to pets and heroes. Heroes need 100 HP to level up, whereas pets need 50 EXP
 
 For each passive, the amount of puddles brambles = the level of zone this fight takes place in
 
@@ -324,7 +399,7 @@ Defense type:	Earth
 A bulky swamp dwelling monster. It grabs prey and drags them into the swamp to feast on them. functions as a bulky stunner with low dmg
 Attack:		Melee + Affinity		(walks up and slams)
 HP:		High+
-Atk:		Medium
+Atk:		High					*Note: from previous versions i am increasing his attack, since he was rated much lower tier than anticipated*
 Def:		Medium
 Aff Def:	Medium
 SPC:		low-
@@ -402,7 +477,7 @@ SPC:		High
 Tier:		A+
 Passive 1:	(Amorphus) Immune to all debuffs and stun counters
 Passive 2:	(Surprise) Begins the fight by attacking first in the first round of combat. This attack deals double damage
-Special:	(Treasure Pile) Summons 1 HP chests in all 9 squares of his grid. One chest is randomly decided to be him. If the player attacks him, he takes no damage, but reppears in that square and all other chests are destroyed. If he attacks while in disguise, all other chest are destroyed, and he deals triple damage
+Special:	(Treasure Pile) Makes a basic attack, then afterwards summons 1 HP chests in all 9 squares of his grid. One chest is randomly decided to be him. If the player attacks him, he takes no damage, but reppears in that square and all other chests are destroyed. If he attacks while in disguise, all other chest are destroyed, and he deals triple damage
 
 
 Pet:		Bog Bat
@@ -489,7 +564,7 @@ Aff Def:	Low+
 SPC:		Medium
 Tier:		D-	*This is simply as a stand alone unit - while inside host they improve considerably*
 Legendary P:	(Deadly) The unit that knocked this unit out loses HP = 25% max hp. 
-Passive 1:	(Viral Host) While this viralphage inhabits a host, their HP bar is purple. The host gains 25% max HP, 10% more dmg. . The sprite of the viralphage unit should be made small and orbit around the possessed units head area
+Passive 1:	(Viral Host) While this viralphage inhabits a host, their HP bar is purple. The host gains 25% max HP, 10% more dmg. . The sprite of the viralphage unit should be made small and orbit around the possessed units head area. When the host makes a Basic Attack, after the attack is over the Viralphage inside then makes its attack as if it were on the field itself
 Passive 2:	(Viral Outbreak) While not within a host, this units attacks target all enemies and inflict 1 stack of Weaken
 Special:	(Incubate) This unit will attempt to enter another host on its side of the field. Doing so grants all the bonuses from before, restores 50% of the missing HP back, and that unit can immediately make an action. If the unit has not acted before this turn during this round, this counts as their turn. If there are no valid hosts, this special instead hurts this viral phage unit for 50% of their remaining HP
 
@@ -525,9 +600,10 @@ Def:		Medium+
 Aff Def:	High-
 SPC:		Medium+
 Tier:		S
+Core:		(Stun Resistant) Takes 6 stun charges to be stunned instead of 3
 Passive 1:	(Chaos) Begins the fight at 100% special gauge, goes first during the very first round, and ofc uses his special
 Passive 2:	(Entropy Unleashed) Instead of attacking, has a 1/4 chance during their turn to summon 2 lesser entropy elementals in random spaces on his side of the field. When one of these dies, he gains 1 stack of Energize
-Special:	(Entropy Beams) 1 random space is targeted and shot with a green entropy laser beam, dealing dmg to any unit found there. This dmg of course scales off the strength of the caster of this ability. Repeat this 10 times, selecting a random space each time (can select the same space more than once and consecutively)
+Special:	(Entropy Beams) 1 random space is targeted and shot with a green entropy laser beam, dealing dmg to any unit found there if it is occupied. This dmg of course scales off the strength of the caster of this ability. Repeat this 10 times, selecting a random space each time (can select the same space more than once and consecutively)
 
 Pet:		Lesser Entropy Elemental			*in the image of these guys they should be scaled down as they are failry tiny*
 Type:	 	Healer
@@ -598,7 +674,167 @@ SPC:		Medium
 Tier:		C-
 Passive 1:	(Sharpshooter) Basic Attacks have a 25% chance to inflict double damage
 Passive 2:	(Called Shot) Attacks inflict Marked *see the fluffy dog in the pet battling logic*
-Special:	(Multi-shot) Make a Basic Attack against two random enemies simulataneously. If only one enemy left, just a single attack is made
+Special:	(Multi-shot) Make a Basic Attack against two random enemies simulataneously. If only one enemy left, just a single attack is made. Until her next attack, consider both of these targets as marked
+
+
+Pet:		Toxic Snapdragon			(the white/black/purple lizard)
+Type:	 	Aff attacker
+Faction: 	Supergrass
+Attack type:	Shadow
+Defense type:	Earth
+A large reptile specializing in deadly toxic
+Attack:		Hybrid + Affinity		(Shoots toxic)
+HP:		Medium
+Atk:		High
+Def:		Medium
+Aff Def:	Medium+
+SPC:		High
+Tier:		B
+Passive 1:	(Fast Acting venom) Basic attacks inflict 1 stack of Toxic. After damaging an enemy, that enemy ticks all of their dots as if it were the end of the round. These include dots that are not toxic, such as poison and burn
+Passive 2:	(Deadly Last Whisper) When defeated, shoots toxic spray into a random zone on the other team. If that zone contains a unit, that unit gains 8 stacks of toxic and immediately takes a dot tick from them as if it were the end of the round
+Special:	(Acid Rain) Targets a 2x2 square, prio for most enemies hit. all enemies take a small amount of earth dmg, then are inflicted with "Affinity Exposure"
+
+
+Pet:		Mire Mantis
+Type:	 	Attacker
+Faction: 	Supergrass
+Attack type:	Earth
+Defense type:	Earth
+A large swamp dwelling mantis that is an ambush predator. Functions as an assassin unit that specializes in killing the back row
+Attack:		Melee + Physical		leaps and slashes
+HP:		Medium-
+Atk:		Very High
+Def:		Medium-
+Aff Def:	low+
+SPC:		Medium-
+Tier:		B-
+Passive 1:	(Attack Prey) Basic attack targeting uses ranged logic. Attacks against backline units have a 1/3 chance to deal double damage. For his animation he should jump BEHIND the target and slash*
+Passive 2:	(Hide in the Shadows) After taking damage from an attack, has a 1/4 chance to gain 1 stack of Concealment
+Special:	(Ambush) Make a basic attack, then gain "Concealment"
+
+
+Pet:		Raydin
+Type:	 	Stunner
+Faction: 	Supergrass
+Attack type:	Earth
+Defense type:	Earth
+A lizard covered in spikes that are coated in a very deadly paralytic venom
+Attack:		Melee + Physical		Crawls up and bites
+HP:		Medium+
+Atk:		High+
+Def:		Medium
+Aff Def:	Medium-
+SPC:		Medium
+Tier:		A
+Passive 1:	(Paralyzing poison) Units that attack this unit with melee attacks gain 1 Stun Counter and 1 Toxic stack
+Passive 2:	(Neutralizing Venom) Basic Attacks inflict 1 stack of Paralyze. His target priority is to prioritize attacking targets that have a stack of paralyze
+Special:	(Nerve Venom) Very High damage single target melee attack inflicting 3 stacks of Paralyze
+
+Pet:		Centipoison		*This guy is a bit larger so make sure hes not scaled too small*
+Type:	 	Tank
+Faction: 	Supergrass
+Attack type:	Earth
+Defense type:	Earth
+A poison centipede with incredibly durable shell
+Attack:		Melee + Physical		Runs through opponents. When he attacks he'll run through either the entire row or the entire column, running offscreen before re-entering the screen near his team and retaking his position 
+HP:		High+				
+Atk:		Medium
+Def:		Very High+
+Aff Def:	Medium+
+SPC:		Medium
+Tier:		A
+Passive 1:	(Skitter) Basic Attacks target an entire row or an entire column. This is chosen at random, and he does not prio number of targets hit. He simply follows logic for a single target then acts. When he "returns" from his attack, per his animation, he will place himself in front of a random team member, if possible
+Passive 2:	(Deadly Mandibles) Basic Attacks inflict 1 stack of Defense Break to all targets struck
+Special:	(Wrap) Single target melee attack with low dmg. The unit is then pulled to an adjacent square next to Centipoison (thus is swapped sides). The unit does get any turns until the start of the Centipoisons next turn, at which time the unit returns to the square it was abducted from (or as close to it as possible) before the centipoison acts. During the time they are on the other team, they can be targeted for attacks per attack logic, and they absorb 100% of the aggro priority the centipoison has
+
+Pet:		Willow Wasp
+Type:	 	Attacker
+Faction: 	Supergrass
+Attack type:	Earth
+Defense type:	Air
+A giant wasp that lays its eggs in its prey as they eat them out from inside
+Attack:		Hybrid + Physical		fly over and sting
+HP:		Medium-
+Atk:		High+
+Def:		Medium-
+Aff Def:	Medium-
+SPC:		Medium
+Tier:		B-
+Passive 1:	(U-turn) This unit acts first each round if possible. After it acts, another random ally immediately acts. This would count as the allys turn this round
+Passive 2:	(Retreat) When this unit first reaches 50% HP, it will shift to the backline if possible and gain "Airborne"
+Special:	(Infestation) Single target attack, moderate dmg, melee target logic. Place a "Broodling" dot on the target. At the end of the round for the next 3 rounds they lose 5% of their max HP. After the last tick, summon a waspling to the willow wasp casters side. Treat it as the same sprite, but scaled down to about 40% of the original size, and have its stats incredibly low (similar to a bramble bush). Its attacks inflict 1 stack of Poison, and if it specials it raises the Willow Wasps SPC gauge to 100%. If not willow wasp lives it instead keeps attacking. If the infested unit dies while it has the dot, summons X larvae, where X = the number of ticks the dot had left. This dot can be cleansed, in which case no larvae will spawn
+
+Pet:		Viralphage (Contagion Strand)
+Type:	 	Healer
+Faction: 	Supergrass
+Attack type:	Shadow
+Defense type:	Shadow
+Unlike the other viralphage, this one does not begin in another unit. He is placed on the field at the start
+Attack:		Hybrid + Physical	floats over and pulses
+HP:		Low+
+Atk:		Low
+Def:		Low+
+Aff Def:	High+
+SPC:		Medium
+Tier:		C-	*impossible to determine because he needs synergies*
+Passive 1:	(Repair Strand) Rather than attack enemy units, he attacks friendly units. His attack dmg is calculated like normal, but he restores HP instead of taking it. He event does the dash and attack animation, but against his own. This ability only works on viralphage, or units that are inhabited by one. If no such unit exists, he will attack the enemy
+Passive 2:	(Mitosis) The first time this unit is defeated, it instead summons 1 HP versions of itself in as many adjacent spaces as possible. These versions do not have this ability, start with 0 SPC guage, and do not gain SPC guage during their turns
+Special:	(Modify Strand) Shift next to an ally that is inhabited by a viralphage. Add to them a random viral host ability from a different viral phage. If this ability has no applicable target, this unit does not use this special
+
+Pet:		Hemotoxic Hydra
+Type:	 	Attacker
+Faction: 	Supergrass
+Attack type:	Earth
+Defense type:	Earth
+A massive Hydra that is king of the swamps.
+Attack:		Melee + Physical		Walks up and snaps
+HP:		Very High+			*big HP value like the entropy ele*
+Atk:		Very High
+Def:		High+
+Aff Def:	Very High
+SPC:		Low
+Tier:		S+
+Core:		(large 2x1) This unit takes up 2 vertical spaces and 1 horizontal spaces. All spaces are considered occupied. Effects like knockback and target logic only work if sensible with how this unit would move. He cannot, for example, have his feet in the top row, as then his head would not be on the grid. Aoe effects can only affect him 1 time, but effects that target random squares can potentially effect him multiple times if his squares are selected. so like random lightning bolts can strike him x times potentially, but a 2x2 aoe shot will only effect him once. Takes 6 stun counters to stun this unit
+Passive 1:	(Twin Heads) Basic Attacks effect an entire row and add 1 stack of Toxic to each target
+Passive 2:	(Hemotoxic Breath) At the end of each round, this unit takes an additional turn. He does not generate SPC, nor would he use his spc during this turn. Instead it makes an attack on a random 2x2 square, dealing earth dmg and inflicting 1 stack of toxic to each target. Any square targeted but empty leaves a toxic puddle
+Special:	(5-headed Execution) Select a single target with melee logic. The hydra moves to the target quite slowly, then waits a short time for suspense. It then proceeds to make 5 Basic Attacks against this target. These attacks are single target and not the entire row, and they do not generate any SPC
+
+
+Pet:		Vile Wurm
+Type:	 	Tank
+Faction: 	Supergrass
+Attack type:	Earth
+Defense type:	Earth
+A gigantic slug that swims around the swamp gorging on poison
+Attack:		Hybrid + affinity		Globs of poison lob out in a big slow arc from its mouth
+HP:		Very High+++			*about 50% higher than the entropy elemental*
+Atk:		High+
+Def:		High+
+Aff Def:	Very High++
+SPC:		Low
+Tier:		S+
+Core:		(large 1x2) This unit takes up 1 vertical space and 2 horizontal spaces. All spaces are considered occupied. Effects like knockback and target logic only work if sensible with how this unit would move. He cannot, for example, have his feet in the top row, as then his head would not be on the grid. Aoe effects can only affect him 1 time, but effects that target random squares can potentially effect him multiple times if his squares are selected. so like random lightning bolts can strike him x times potentially, but a 2x2 aoe shot will only effect him once. Takes 6 stun counters to stun this unit
+Passive 1:	(Grub) At the start of each round summon 1-3 grubs in random unoccupied spaces. These have incredibly low hp (40-60) and incredibly low dmg, but make a ranged attack dealing minor dmg and 1 stack of poison and 1 stack of affinity defense break. When they die they shoot who killed them after the attack is over (assuming they died from an attack). They have low defenses and medium spc, and if they cast a spec they shoot the entire enemy team with their basic attack
+Passive 2:	(Acid Spray) Basic Attacks are single target, and after hitting bounce to a random square of the other 8. if its occupied inflicts basic atk dmg to that unit, if not leave a poison puddle. Eveyr other turn attempt to use Poison Lance. This is a high dmg attack that targets an entire row, inflicting dmg and 1-3 stacks of poison. Tries to prio most targets. He can shift before making this attack, and if he shifts onto grub they are "Squished" *write a big SQUISH as he moves over them*. they die instantly but are not counted as KOed, they just removed from battle permanently. 
+Special:	(Grub Time) The wurm roars as the room shakes. Slowly 1 by 1 grubs fall from the sky onto random spaces on the enemy side. When they land they explode into green poison and deal minor earth dmg to all adjacent targets and inflict 1 poison and 1 affinity def break. They deal double dmg if they land directly on a target. Repeat this process 5 times (for 6 grubs total)
+
+
+Pet:		Corpse Garden
+Type:	 	Affinity Attacker
+Faction: 	Supergrass
+Attack type:	Shadow
+Defense type:	Earth
+A more advanced corpse flower. So powerful and deadly because other corpse flowers gather around it, hence its name
+Attack:		Range + Affinity		Shots toxic spores
+HP:		Very high+			*less than entropy ele, about 900ish at level 5*
+Atk:		Very High
+Def:		High
+Aff Def:	Very High
+SPC:		Medium
+Tier:		S+
+Passive 1:	(Dead Inside) Immune to debuffs. Takes 50% dmg from aoe attacks. Cannot be moved or shifted by enemy abilities. Tries to resolve enemy shifting abilities as much as possible, but don't ever move him. Negate the enemy ability if there is no resolution to this, but hopefully its not a problem
+Passive 2:	(Ingrained into the grave) When a friendly unit dies, shift to that units now unoccupied space and gain 5 stacks of Ingrain. Basic Attacks inflict X weaken spore stacks, where X = the number of stacks of ingrain this unit has. Always takes priority with this ability over other shift when dead abilities like the corpse flower. This ability only triggers once each round, and triggering the ability resets the ingrained stacks to 5
+Special:	(corpse Garden) Clear all friendly spaces that are occupied by enemy abilities, like puddles, landmines, etc. Then in every friendly unoccupied space summon a 1 HP level 1 Corpse Flower. They immediately all make a basic attack one at a time. They do not get to take another turn this round
 
 
 Pet:		x
@@ -618,41 +854,6 @@ Passive 1:	x
 Passive 2:	xxx
 Special:	xxx
 
-
-Pet:		x
-Type:	 	x
-Faction: 	Supergrass
-Attack type:	x
-Defense type:	x
-A shapeshifting x
-Attack:		x
-HP:		x
-Atk:		x
-Def:		x
-Aff Def:	x
-SPC:		x
-Tier:		x
-Passive 1:	x
-Passive 2:	xxx
-Special:	xxx
-
-
-Pet:		x
-Type:	 	x
-Faction: 	Supergrass
-Attack type:	x
-Defense type:	x
-A shapeshifting x
-Attack:		x
-HP:		x
-Atk:		x
-Def:		x
-Aff Def:	x
-SPC:		x
-Tier:		x
-Passive 1:	x
-Passive 2:	xxx
-Special:	xxx
 
 ***************************************************************
 
@@ -662,6 +863,10 @@ Certain enemies should be more present in some levels than others, and won't mat
 
 - The outlander units will not team up with swamp creatures, and will have a team entirely composed of outlanders. However, for each beast tamer, one slot will be reserved for a random Kongan pet from the pet battling mechanic. At levels 1-3, this pet should be B tier or below (so as of this writing no cockatrice/cerb/grouse). The tamer will always start either in front of his pet if its determined to not be bulky, or behind his pet if its bulkier
 
+-bugs tend to group with bugs, and lizards with lizards. Elementals could go with either. For diversity its ok to mix this up, but in general favor those themes
+
+-The contagion strand will always be fielded with at least 2 other viralphage units on the board, but ofc the other viralphage will be possessing units whereas he begins on the field
+
 - Lesser entropy elementals will only team up with an entropy elemental. An entropy elemental never is on a team with beasts, his team will always be 1 entropy ele and then every other slot is lesser eles. He will never roll the "weak" battle type, thus should always have a squad of at least 3
 
 - The biome determines hazards. fights in poison swamp will start with a random amount of poison puddles on players side. The number of puddles is 1dX, where X = level the encounter was encountered on. Toxic swamp is same but with toxic puddles, and bramble thicket the same but with bramble bush adds on enemy team
@@ -670,16 +875,75 @@ Certain enemies should be more present in some levels than others, and won't mat
 
  - The pandemic viralphage should only be encountered on level 3, and the apocalypse only on hard level 3 battles or on level 4
 
+- 
+
 In general, units should stick to their difficulty levels, but can have variance. Level 2 enemies can show up in level 1, but are considered hard and thus should be rare. Easier enemies can ofc show up in later levels, but a later level army should not be entirely composed of easy units. Use the tier lists to determine difficulties, ignoring the oddities that are viralphages
 
 
 *****************************************
 TREASURE
 
-When a treasure is opened, each card should have a random loot roll, then a second loot roll on the card. The roll can be the same in which the loot is added together. If the first loot roll is nothing, the entire card is nothing. After the chest is opened, a random amount of red and blue orbs fly out of the chest. Red orbs each heal 2% max hp to a random hurt ally, and blue orbs fill 5% of the special gauge to a random ally not on full spc gauge. Each orb targets a random unit so long as they are not going to overcap. The amount of red and blue orbs should each be a roll with somewhat high variance, maybe 1d10 red and 1d10 blue
+When a treasure is opened, each card should have a random loot roll, then a second loot roll on the card. The roll can be the same in which the loot is added together. If the first loot roll is nothing, the entire card is nothing. After the chest is opened, a random amount of red and blue orbs fly out of the chest. Red orbs each heal 2% max hp to a random hurt ally, and blue orbs fill 5% of the special gauge to a random ally not on full spc gauge. Each orb targets a random unit so long as they are not going to overcap. The amount of red and blue orbs should each be a roll with somewhat high variance, maybe 1d10 red and 1d10 blue. The second roll of a treasure cna still be nothing, and then it jsut adds nothing to whatever the first roll was.
+
+Level 1 only has 1 treasure chest
+Level 2 has a rare (10%) chance of 2 treasure chests
+Level 3 has a (15%) chance of 2 and a 1% chance of 3
+Level 4 has a 30% chance of 2, a 10% chance of 3, and a 1% chance of 5
+
+The treasures are a bit different than previous iterations
+
+Level 1:
+1d4 poison sludge
+1d4 toxic sludge
+1d10 red flowers
+1d10 blue flowers
+1d100 motes
+1d50 delc
+nothing
+2 exp to all party members still alive
+1d10 pet food
+1d10 mount food
+1d20 sigil dust
+
+Level 2: add 50% to the max roll of these and still roll a dice, so red flowers for example are now 1d15. Round up if necessary. Also add
+Red Seed
+Blue Seed
+
+Level 3: Double the original values dice, so red flower now 1d20 for example. Add
+1 sigil rolled randomly
+
+Level 4: this is now quadruple original dice values. Add
+1 high sigil rolled randomly, so you roll as if you already rolled a 20 on first sigil roll
+Mount food seed
+Pet Food seed
+
+After combat, loot drops as well, specifically monster parts. Monsters drop a random amount of parts depending on their "difficulty level". 
+Low Difficulty:	small monster parts, 1dX where X = level of unit
+Mire Man
+Bog Bug
+Bramble Elemental
+Corpse Flower
+Bog Bat
+
+Med Difficulty: medium monster parts, 1dX where X = level of unit/2. Round down
+Bog Bulley
+Swamp Dragon
+Viralmander
+Mire Mantis
+Snap Dragon
+Wasp
+
+High diff: Large monster part, 1 each
+centipoison
+Raydin
 
 
+Outlanders drop delc, 1d10 per their level each
+Entropy elementals drop motes. The little guys drop 1d20 motes whereas the big guy drops 1d500
 
+The hydra and the vile wurm drop legendary monster part. Take the t-rex skull and just paint it bright gold and sparkly
+
+Viralphage drop poison and toxic sludge, germ strands drop as if a level 1 chest, the apocalypse drops as if a level 3 chest, and the others drop as if a level 2 chest. All drop rolls roll with double disadvantage, so roll the chest quantity roll 3 times and pick lower
 
 
 
@@ -689,11 +953,66 @@ When a treasure is opened, each card should have a random loot roll, then a seco
 
 ********************************************************************
 
-We will be performing another beta test. This one should run up till level 3 (so u can play thru level 3 but not go beyond). At the rest stop b/w 3 and 4 thank the player and say the beta is incomplete. There are obviously gaps in this document. Please make a note of the gaps, but ultimately ignore what u cant do. For items, use placeholders, but for units with no kits ignore them (so for example ignore the Vex boss event and the mech mage battle chance). For things like the orbs of the champions tho use recolored versions of the green mote, since that will suffice
+Loose Thoughts:
 
-I new chest image is provided for treasure. Please scale it less extreme than the last since the last was too huge. Also, make it so when an event has a giant question mark, it must be clicked to reveal the event's effect
+When the final zone is cleared, players advance to the temple. Offer them 4 cards. One has 1 high rune, 1 has 1d50 exp, 1 has 1d500 delc, and 1 has 1d1000 motes. They choose 2. Note the cards are backwards so the pick is blind.
 
-We want each unit made to be in the pool for encounters. Even the entropy elemental should, in theory, be able to be encountered, but obviously later if possible.
+Then spin a big wheel with the following options:
 
-Thank you for your hard work and i hope this all works smoothly and was communicated well. Obviously many typos have been made so please do your best to interpret and ask questions if you have them
+Mount
+Pet
+Potion
+Blessed Item
+Statue
+Passive
+
+Dont worry about what they win - just announce the result. We will deal with the winnings on our end
+
+TAKE THE FOLLOWING AS LAW FOR THE PET TAMING. All the pet taming event works the same, the pet waits, u can choose to fight or flee, if u sleect fight it fights you. They are all off colorations and can never be stunned. After they are beaten they run and u get 1d10 tame points. When rolling a tame event, randomly determin the creature. There are 4 types: low diff, med diff, high diff, legendary diff. The low diff pets need 25 to tame. The med diff need 30, and DO NOT APPEARAR until after every low diff pet has been tamed. The high diff require 50 and only appear AFTER eveyr med diff tamed. The legendary diff require 100 and ofc only appear after all the other pets have been tamed. Use the following:
+
+Low Difficulty:	
+Mire Man
+Bog Bug
+Corpse Flower
+Bog Bat
+
+Med Difficulty: 
+Bog Bulley
+Swamp Dragon
+Viralmander
+Mire Mantis
+Snap Dragon
+Wasp
+
+High diff:
+centipoison
+Raydin
+
+Legendary Diff: 
+Hydra
+Vile Wurm
+Corpse Garden
+
+When a pet is tamed, they join the farm at Level 1. Their sprite and name may then be changed by us (you dont have to worry about that we'll inform you)
+The tamed pets will have the kits of the animals they are based on, with no special exceptions
+
+Ingrain is 15%, no increases amount per stack
+
+Puddles and brambles are 1dX roll, where X = level. So, there will always be one
+
+Brambluelure - Like pet taming, have a bar that goes up to 100. Every time fishing occurs in the swamp via an event (including cheery), add 1d10 to the progress bar. At 100, you obtain the lure. Using it adds +8 to a random dice of the five each fish. The dice it selects is different each fish
+
+
+We are playing a d&d game. This whole mechanic is a supplement to that. Much of what goes in with these mechanics is decided outside your view. So, don't worry about what loot does, nor limits to canon fishing, as these are things we worry about on our end. This is true for runewords as well, as well as what sigils even do.
+
+I am vague about certain effects like "random poison amount" because i know my friend uses you for sweeping balance changes. I provide the relative stat breakdown and the tier and i trust you to balance to make those contraints work the best you can. So, by saying "random amount" sometimes, I give you freedom to adjust the values in order to achieve the meta tier I specify for the unit
+
+When a unit is turned to stone, their entire sprite should be tint gray. Right now its like impossible to tell they are petrified
+
+The Raydin should be called the Paralisk. Please replace all instances of the name Raydin with Paralisk
+
+The centipoison should also likewise be replaced with the name Blightmaw
+
+
+I hope this is all enough. LEt me friend know if there are problems. Thank you for all of your hard work
 ~~~~

@@ -5,7 +5,7 @@
  */
 
 import { memo } from 'react';
-import { sideOf } from './layout.js';
+import { lineOf, sideOf } from './layout.js';
 import { EDGE_WORD, EVENT_WORDS, effectWord, isHelp, matchupOf, moveColour } from './describe.js';
 import { Die } from './Dice.jsx';
 import { STATUSES } from '../data/statuses.js';
@@ -16,6 +16,8 @@ import { Flash } from './Sky.jsx';
 import { LOOKS } from './looks.js';
 import Moments from './Moments.jsx';
 import { Bounce } from './Swamp.jsx';
+import { RUN_STEP } from './Mire.jsx';
+import { standsOn } from './poses.js';
 import { RedFlash } from './Blood.jsx';
 import { Passage, Strike } from './Strikes.jsx';
 import { lateOf as delayOf, waitOf } from './timing.js';
@@ -128,7 +130,7 @@ const SIZE = { round: 184, usual: 134, big: 176 };
 const BACK = 12;
 
 /** `strike` is a mark from Strikes.jsx, `kind` one from here. An `aimed` one comes from the attacker's side. */
-function Mark({ arena, unit, kind, strike, type, colour, big, aimed, late = 0 }) {
+function Mark({ arena, unit, kind, strike, type, colour, big, aimed, late = 0, swing = 0 }) {
   const { x: middle, y: waist, scale } = arena.unit(unit);
   const round = ROUND.includes(kind);
   const size = SIZE[round ? 'round' : big ? 'big' : 'usual'] * scale;
@@ -136,10 +138,17 @@ function Mark({ arena, unit, kind, strike, type, colour, big, aimed, late = 0 })
   const Shape = MARKS[kind];
   return (
     <svg className={`sq-mark sq-mark--${strike ? 'strike' : kind} ${late ? 'is-late' : ''}`} viewBox="0 0 180 180" width={size} height={size} style={{ left: x - size / 2, top: y - size / 2 - 14, color: colour, ...(late && { '--at': `calc(${0.2 + late}s / var(--sp))` }), ...(aimed && arena.tall ? { '--dir': 1, '--aim': FROM[unit.side] } : { '--dir': unit.side === 0 ? -1 : 1 }) }}>
-      {strike ? <Strike kind={strike} /> : <Shape type={type} big={big} />}
+      {strike ? <Strike kind={strike} late={late} swing={swing} /> : <Shape type={type} big={big} />}
     </svg>
   );
 }
+
+/** When a Blightmaw gets to somebody on its way down the line, in seconds after the first. */
+const passedAt = (arena, beat, unit) => {
+  const line = lineOf(arena, beat.cellSide, beat.cells, arena.unit(beat.units.find(({ uid }) => uid === beat.actor)));
+  const { x, y } = arena.unit(unit);
+  return line.reduce((best, one, i) => { const far = Math.hypot(one.x - x, one.y - y); return far < best.far ? { far, i } : best; }, { far: Infinity, i: 0 }).i * RUN_STEP;
+};
 
 /** Sand kicked up round someone's feet. A wave of it rolls along the cells in turn. */
 function Dust({ arena, side, cell, late = 0 }) {
@@ -202,6 +211,8 @@ function Travel({ arena, kind, beat, colour, byUid }) {
 
 /** These have a picture of their own (Moments.jsx, Behind.jsx), so the word can go when there is much to say. */
 const PICTURED = ['guarded', 'braced', 'softened', 'sheltered', 'doused', 'returned', 'sprung', 'relieved', 'stepped_in', 'too_cute', 'shattered', 'sidestepped'];
+/** And these are there in very large letters already (Mire.jsx). */
+const LOUD = ['critical', 'evaded', 'squished', 'wrapped'];
 /** More than one thing to say with a number, and its statuses are badges side by side instead of words. */
 const LINES = 1;
 /** Everything stands on the health bar, this far below the middle of a unit. */
@@ -211,7 +222,7 @@ const ON_BAR = 36;
 function Pop({ arena, hit, unit, tick, late = 0 }) {
   const { x, y } = arena.unit(unit);
   // You can see it move.
-  const all = hit.ko ? [] : [...new Set(hit.statuses)].filter((s) => s !== 'moved');
+  const all = hit.ko ? [] : [...new Set(hit.statuses)].filter((s) => s !== 'moved' && !LOUD.includes(s) && (s !== 'summoned' || unit.decoy));
   const [events, statuses] = [all.filter((s) => EVENT_WORDS[s]), all.filter((s) => !EVENT_WORDS[s])];
   const small = arena.readouts > 1.1;
   const matchup = hit.damage || hit.blocked ? effectWord(hit.effect) : null;
@@ -298,7 +309,7 @@ export const Numbers = memo(function Numbers({ arena, beat, after }) {
   const hits = beat.hits.filter((h) => !gone.includes(h.uid));
   const byUid = new Map(beat.units.map((u) => [u.uid, u]));
   /** Lightning ripples from cell to cell, and the numbers go with it. */
-  const lateOf = (unit) => waitOf(beat) + (beat.flow && type === 'impact' ? waveAt(beat.flow, unit.cell) * WAVE_STEP : 0) + (beat.name === 'Master of the Winds' ? sweepOf(beat.cells).indexOf(unit.cell) * SWEEP_STEP : 0) + (bolts && type === 'storm' ? Math.max(0, bolts.indexOf(unit.cell)) * 0.055 : 0);
+  const lateOf = (unit) => waitOf(beat) + (beat.flow && type === 'impact' ? waveAt(beat.flow, unit.cell) * WAVE_STEP : 0) + (beat.name === 'Master of the Winds' ? sweepOf(beat.cells).indexOf(unit.cell) * SWEEP_STEP : 0) + (type === 'impact' && beat.move.vfx === 'skitter' && beat.cells.length > 1 && unit.uid !== beat.actor ? passedAt(arena, beat, unit) : 0) + (bolts && type === 'storm' ? Math.max(0, bolts.indexOf(unit.cell)) * 0.055 : 0);
   return <div className="sq-layer sq-numbers">{(type === 'stunned' || type === 'miss') && !gone.includes(beat.actor) && <Said arena={arena} beat={beat} byUid={byUid} />}{hits.map((h) => <Pop key={h.uid} arena={arena} hit={h} unit={byUid.get(h.uid)} tick={type === 'roundEnd' || beat.quick} late={lateOf(byUid.get(h.uid))} />)}</div>;
 });
 
@@ -317,7 +328,7 @@ function Fx({ arena, beat, fallen, lives }) {
   const colour = landing && !helping ? (actor.status.simian ? KI.outer : flying(move)) : helping ? STATUSES.heart.hex : STATUSES[hits[0]?.statuses[0]]?.hex ?? STATUSES.poison.hex;
   /** Whoever was saved by an ally that stepped in took nothing: only a blow that landed has a roll. */
   const saved = hits.some((h) => h.statuses.includes('stepped_in'));
-  const struck = landing ? hits.filter((h) => sideOf(h.uid) === beat.cellSide && (!saved || h.roll) && (h.uid !== beat.thrown || beat.thrown === beat.target)) : [];
+  const struck = landing ? hits.filter((h) => standsOn(byUid.get(h.uid)) === beat.cellSide && (!saved || h.roll) && (h.uid !== beat.thrown || beat.thrown === beat.target)) : [];
   /** Celery scraping its blades: its hit says how that went. */
   const honed = name === 'Sharpen' ? hits[0]?.look : null;
   return (
@@ -330,7 +341,7 @@ function Fx({ arena, beat, fallen, lives }) {
       {look?.travel && beat.target !== beat.actor && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
       {name === 'Snot Glob' && <Bounce arena={arena} beat={beat} byUid={byUid} />}
       {look?.passage && <Passage kind={look.passage} arena={arena} beat={beat} byUid={byUid} />}
-      {(look?.mark || look?.strike) && struck.filter((h) => !['dodged', 'shrugged'].some((word) => h.statuses.includes(word))).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} late={delayOf(beat)} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
+      {(look?.mark || look?.strike) && !move.mends && struck.filter((h) => !['dodged', 'evaded', 'shrugged'].some((word) => h.statuses.includes(word))).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} late={delayOf(beat) + (move.vfx === 'skitter' ? passedAt(arena, beat, byUid.get(h.uid)) : 0)} swing={beat.swing} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
 
       {(type === 'storm' || (landing && move.attack === 'storm')) && (beat.lances || move?.storm.blood ? <RedFlash /> : <Flash strong={beat.full || landing} />)}
 

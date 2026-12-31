@@ -15,5 +15,8 @@ export const HEROES = {
 };
 export const HERO_IDS = Object.keys(HEROES);
 export const READY = HERO_IDS.filter((id) => HEROES[id].ready);
-/** EXP for the next level, always as much: the friend's notes of 29 December 2026. */
-export const LEVEL_COST = 50;
+/** EXP for the next level, always as much: 100 for a hero and 50 for a pet (the friend, 30 December 2026). */
+export const LEVEL_COST = 100;
+export const PET_COST = 50;
+/** How they stand together on the home screen, from left to right (the owner's picture, with Remielle in the place of the rabbit). */
+export const LINEUP = ['remielle', 'renekton', 'marinska', 'garou', 'shiva'];

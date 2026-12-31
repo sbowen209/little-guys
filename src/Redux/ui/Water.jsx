@@ -7,7 +7,8 @@ import { Carved, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { growWheel, rodWheel, sexWheel } from '../../Adventure/ui/wheels.js';
 import { FISH } from '../../Adventure/data/fish.js';
-import { OWNED } from '../rules/water.js';
+import { LURE } from '../../Adventure/data/fish.js';
+import { LURES_HERE, ownedBy } from '../rules/water.js';
 import { HEROES } from '../data/heroes.js';
 import { picture } from './looks.js';
 
@@ -72,17 +73,19 @@ export default function Water({ run, go }) {
   }, [casts, reels, fishing, does]);
 
   const cast = now?.cast;
+  /** The Bramblelure makes another one of them stronger with every fish, and that shows on it. */
+  const helped = rods.map((sides, i) => (i === (fishing.rod ?? null) ? sides + LURE : sides));
   /** Nothing moves, and the fish is on the line. */
   const rests = !now && step === 'line' && nth === met;
   return (
     <div className="rx-water">
-      {step === 'lure' && !now && <LureChoice tries={fishing.of} open={OWNED.map((id) => `lure_${id}`)} choose={(choice) => does('lure', { id: choice.slice(5) })} />}
+      {step === 'lure' && !now && <LureChoice tries={fishing.of} open={ownedBy(run).map((id) => `lure_${id}`)} lures={LURES_HERE} choose={(choice) => does('lure', { id: choice.slice(5) })} />}
       {step === 'fish' && !now && <FishChoice open={FISH.map((_, i) => `fish_${i}`)} choose={(choice) => does('fish', { id: FISH[Number(choice.at(-1))].id })} />}
       {step === 'rod' && !now && <RodChoice fish={fishing.on.fish} rods={rods} choose={(at) => does('rod', { at })} />}
       {now?.kind === 'pond' && <Pond key={now.beat.nth} beat={now.beat} ms={now.ms} />}
       {/* One page for each fish, from the first cast to the last: nothing on it is gone between them. */}
       {(cast || rests) && (
-        <Duel key={`fish${nth}`} hero={hero} rods={rods} nth={nth} of={fishing.of} moment={now} on={cast?.on ?? fishing.on ?? on} cast={cast ?? last}>
+        <Duel key={`fish${nth}`} hero={hero} rods={helped} nth={nth} of={fishing.of} moment={now} on={cast?.on ?? fishing.on ?? on} cast={cast ?? last}>
           {rests && !last && <nav className="fs-go"><Plaque color="green" size={isSmall ? 26 : 34} className="is-main" autoFocus onClick={() => does('cast')}>Cast</Plaque></nav>}
           {now?.kind === 'landed' && <div className="fs-end"><Carved as="h2" size={isSmall ? 50 : 96} tone={cast.end === 'caught' ? 'gold' : 'red'}>{cast.end === 'caught' ? (cast.on.breaks === 0 && cast.breaks === 0 ? 'Perfect!' : 'Caught!') : 'It got away'}</Carved></div>}
         </Duel>

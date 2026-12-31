@@ -8,6 +8,9 @@ import { withMate } from '../rules/army.js';
 import { picture } from './looks.js';
 import { nameOf } from './words.js';
 
+/** This many of them are named, and the others are counted. */
+const NAMED = 6;
+
 export default function End({ run, book, onOver }) {
   const { isNarrow, isLow } = useScreen();
   const { name, art } = HEROES[run.hero];
@@ -16,19 +19,22 @@ export default function End({ run, book, onOver }) {
   const ace = run.army.find((one) => one.ace)?.id;
   const haul = Object.entries(run.haul);
   const risen = run.hero === 'shiva' && run.army.find((one) => one.captain)?.falls >= 2;
-  const text = !isLost ? `${name} comes home with everything.`
+  const grown = run.news?.grown ?? [];
+  const text = run.isClear ? `${name} has come all the way through the swamp, and brings everything home.` : !isLost ? `${name} comes home with everything.`
     : run.saved ? `${SUPPORTS[run.support].name} sees to the wounds. ${name} keeps everything, and can go again in the next cycle.`
       : `Everything on the way is lost, and ${name} sits out the next cycle${ace ? `, together with ${withMate(ace).map(nameOf).join(' and ')}` : ''}.`;
   return (
     <div className={`rx-end ${isLost ? 'is-lost' : ''}`}>
       <img src={picture(risen ? '/images/heroes/shiva_risen.webp' : art)} alt="" className="rx-end__hero" />
-      <Carved as="h1" size={isNarrow ? 52 : isLow ? 38 : 88} tone={isLost ? 'red' : 'gold'}>{isLost ? 'Defeated' : 'Home safe'}</Carved>
+      <Carved as="h1" size={isNarrow ? 52 : isLow ? 38 : 88} tone={isLost ? 'red' : 'gold'}>{isLost ? 'Defeated' : run.isClear ? 'All the way!' : 'Home safe'}</Carved>
       <Panel>
         <p>{text}</p>
         <Loot entries={[['exp', run.exp]]} words />
         {haul.length > 0 ? <Loot entries={haul} words crossed={isGone} /> : <p className="is-note">Nothing else was found.</p>}
+        {run.prize && <p className="rx-end__prize">{`The wheel of the Temple stopped at: ${run.prize}`}</p>}
         {run.news?.levels.map((level) => <p key={level} className="rx-end__level">{name} is level {level} now!</p>)}
-        <p className="is-note">Zone {run.zone}, {run.wins} {run.wins === 1 ? 'fight' : 'fights'} won.</p>
+        {grown.length > 0 && <p className="rx-end__level">{`${grown.slice(0, NAMED).map(({ id, level }) => `${nameOf(id)} is level ${level}`).join(', ')}${grown.length > NAMED ? `, and ${grown.length - NAMED} more` : ''}.`}</p>}
+        <p className="is-note">{run.isClear ? 'The Temple' : `Zone ${run.zone}`}, {run.wins} {run.wins === 1 ? 'fight' : 'fights'} won.</p>
       </Panel>
       <nav><Plaque color="green" size={isNarrow || isLow ? 24 : 32} className="is-main" autoFocus onClick={onOver}>{book.stage === 'over' ? 'How the cycle went' : 'Next hero'}</Plaque></nav>
     </div>

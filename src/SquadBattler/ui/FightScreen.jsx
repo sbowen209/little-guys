@@ -22,7 +22,7 @@ import { AttackChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor, Roads } from './Field.jsx';
 import Terrain from './Terrain.jsx';
-import { flightOf, furyOf, guardsOf, paceOf, poseOf, seenIn, shownAs, towardsOf, wornBy } from './poses.js';
+import { flightOf, furyOf, guardsOf, paceOf, poseOf, ridersOf, seenIn, shownAs, towardsOf, wornBy } from './poses.js';
 import { Die } from './Dice.jsx';
 import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
@@ -46,6 +46,7 @@ import './newcomers.css';
 import './heroes.css';
 import './guys.css';
 import './swamp.css';
+import './mire.css';
 
 /** Whoever has a special every turn gets the same, and is through with it a little sooner. */
 const BRISK = 1.22;
@@ -81,7 +82,7 @@ const Warm = memo(function Warm() {
   const all = Object.entries(STATUSES).filter(([, { retired }]) => !retired);
   return (
     <div className="sq-warm" aria-hidden="true">
-      <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HONK! I YIELD! HA PAWNCH! RAAGH! NOT YET! TA-DA! SURPRISE! HEE MIND YOUR STEP! RAM FORCE! CLEAVE! BIG PUNCH! BEHIND YOU!</span>
+      <span className="sq-badge"><b>0123456789+</b></span><span className="sq-puzzled"><b>?</b></span><span className="fx-shout">QUACK! AWOOO! GRRR! CRUNCH! HONK! I YIELD! HA PAWNCH! RAAGH! NOT YET! TA-DA! SURPRISE! HEE MIND YOUR STEP! RAM FORCE! SNAP! BZZZ! PTUI! GOTCHA! FREE! CRIT! DODGE! SQUISH! CLEAVE! BIG PUNCH! BEHIND YOU!</span>
       {['', 'super', 'weak'].map((tone) => (
         <div key={tone} className={`sq-pop ${tone}`}>
           <span className="sq-pop__damage">0123456789</span><span className="sq-pop__edge"><Die value="0123456789" />Advantage Disadvantage</span><span className="sq-pop__word">Super effective Resisted</span>
@@ -236,7 +237,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
     <div ref={frame} className={`sq-fight ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${logOpen ? 'is-logged' : ''} ${quiet ? 'is-quiet' : ''} ${roar}`} style={{ '--sp': speed }}>
       {arena && (
         <div className="sq-stage" style={{ width: arena.width, height: arena.height, transform: `scale(${arena.scale})`, '--p': arena.readouts, '--wait': `${waitOf(beat)}s` }} onClick={read} onPointerMove={(e) => { if (e.pointerType === 'mouse') point(nearest(e, POINT)); }} onPointerLeave={leave}>
-          <div className={`sq-layer ${shake}`}>
+          <div className={`sq-layer ${shake} ${beat.type === 'windup' && beat.move.pelts ? 'mi-quake' : ''}`}>
             {Backdrop ? <Backdrop arena={arena} light={light} /> : <Coliseum width={arena.width} height={arena.height} sand={arena.sand} ringY={arena.ring.y} ringHeight={arena.ring.height} tall={arena.tall} still={light} />}
             <Terrain arena={arena} units={beat.units} surge={past[index].swamp} />
             <div className={`sq-layer sq-gloom ${stagnant ? 'is-on' : ''}`} />
@@ -258,7 +259,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
                 const pose = poseOf(unit, beat);
                 const still = ['idle', 'gone', 'felled'].includes(pose);
                 const there = alive && !unit.away && !unit.entering;
-                return <FightUnit key={keyOf(unit)} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} rider={there ? unit.phage : null} champion={there ? unit.champion : null} rooted={there && Boolean(unit.status.ingrain)} />;
+                return <FightUnit key={keyOf(unit)} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} rider={there ? ridersOf(unit) : null} also={unit.also} wrapped={Boolean(unit.wrapped)} veiled={there && Boolean(unit.status.stealth)} champion={there ? unit.champion : null} rooted={there && Boolean(unit.status.ingrain)} />;
               })}
               <Captives arena={arena} units={beat.units} paceOf={(uid) => paceOf(byUid.get(uid), beat)} />
             </div>
