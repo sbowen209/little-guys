@@ -6,15 +6,17 @@ import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { Runes } from '../../Runes/index.js';
 import { HEROES } from '../data/heroes.js';
-import { SUPPORTS } from '../data/things.js';
+import { GAME, SUPPORTS } from '../data/things.js';
 import { goersOf } from '../rules/book.js';
 import FreeFishing from './FreeFishing.jsx';
+import Levels from './Levels.jsx';
 import Lineup from './Lineup.jsx';
+import Stock from './Stock.jsx';
 import Records, { RunTally } from './Tally.jsx';
 import Taming from './Taming.jsx';
 import Tiers from './Tiers.jsx';
 import Upgrades from './Upgrades.jsx';
-import { picture } from './looks.js';
+import { picture, thing } from './looks.js';
 
 const HOW = { home: 'Home safe', lost: 'Defeated', saved: 'Defeated, and carried home' };
 export function Row({ hero, end, haul, exp, zone, wins, isLost, isClear, prize, tally }) {
@@ -28,18 +30,17 @@ export function Row({ hero, end, haul, exp, zone, wins, isLost, isClear, prize, 
   );
 }
 
-const TABS = { heroes: 'Heroes', loot: 'Everything home', past: 'Past cycles', records: 'Records', pond: 'Go fishing', fish: 'Fishing log', pets: 'Taming', upgrades: 'Upgrades', tiers: 'Tiers and units', runes: 'Runes' };
-export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onFish, onToggle, onBattle, onBack }) {
+const TABS = { heroes: 'Heroes', loot: 'Everything home', levels: 'EXP and levels', past: 'Past cycles', records: 'Records', pond: 'Go fishing', fish: 'Fishing log', pets: 'Taming', upgrades: 'Upgrades', tiers: 'Tiers and units', runes: 'Runes' };
+export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onFish, onToggle, onStock, onExp, onBattle, onBack }) {
   const { isNarrow, isLow } = useScreen();
   const isSmall = isNarrow || isLow;
   const [tab, setTab] = useState('heroes');
   const [isSure, setSure] = useState(false);
-  const haul = Object.entries(book.haul);
   const goers = goersOf(book);
   return (
     <div className={`rx-page rx-lobby ${tab === 'tiers' ? 'is-reading' : ''} ${tab === 'heroes' ? 'is-home' : ''}`}>
       <header>
-        <Carved as="h1" size={isSmall ? 34 : 62}>The Swamp</Carved>
+        <div className="rx-name"><img src={thing('crest')} alt="" draggable="false" /><Carved as="h1" size={isSmall ? 34 : 62}>{GAME}</Carved></div>
         <p>Beta. Cycle {book.cycle}. {tab !== 'heroes' ? '' : goers.length ? 'Press a hero to leave them at home or take them along. The first one sets out first.' : 'Nobody goes yet. Press a hero to take them along.'}</p>
         <nav aria-label="What to look at">{Object.entries(TABS).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</nav>
       </header>
@@ -47,7 +48,8 @@ export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onSta
         {tab === 'heroes' && (
           <Lineup book={book} isSmall={isSmall} onChoose={onChoose} onMove={onMove} onPardon={onPardon} />
         )}
-        {tab === 'loot' && <Panel>{haul.length ? <Loot entries={haul} words /> : <p>Nothing yet. What comes home from a run is kept here.</p>}</Panel>}
+        {tab === 'loot' && <Panel><Stock haul={book.haul} onStock={onStock} /></Panel>}
+        {tab === 'levels' && <Panel><Levels book={book} onExp={onExp} /></Panel>}
         {tab === 'past' && <Panel>{book.past.length ? book.past.toReversed().map(({ cycle, rows }) => <section key={cycle} className="rx-past"><h2>Cycle {cycle}</h2><ul className="rx-rows">{rows.map((row) => <Row key={row.hero} {...row} />)}</ul></section>) : <p>The first cycle has not been yet.</p>}</Panel>}
         {tab === 'records' && <Panel><Records book={book} /></Panel>}
         {tab === 'pond' && <FreeFishing onFish={onFish} />}

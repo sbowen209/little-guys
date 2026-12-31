@@ -23,10 +23,11 @@ export const HERO_STATS = {
   /*          power  health attack phys.  aff.   charge */
   shiva: pet(15,     660,  140,  95,  81, 31),
   garou: pet(15,     1000, 115,  112, 98, 27),
-  /* The owner, 30 December 2026: Renekton at least 1200 Health, Remielle little (300 since her new Sorrow) and the best defences, all five closer together and a bit weaker than they were, and Remielle and then Shiva win the most fights. How they do: docs/swamp-redux/HEROES.md. */
+  /* The owner, 30 December 2026: Renekton at least 1200 Health, Remielle little (600 since 31 December, with "ridic high defenses" and Sorrow's Children) and the best defences, all five closer together and a bit weaker than they were, and Remielle and then Shiva win the most fights. How they do: docs/swamp-redux/HEROES.md. */
   renekton: pet(15,  1200, 65,   100, 82, 25),
-  marinska: pet(15,  560,  100,  68,  90, 30),
-  remielle: pet(16,  300,  130,  134, 146, 12),
+  /* 140 since 31 December 2026 ("increase marinskas atk but don't do a big balance pass", the owner). */
+  marinska: pet(15,  560,  140,  68,  90, 30),
+  remielle: pet(16,  600,  130,  190, 205, 12),
 };
 
 /** What Lovey and Dovey should each be worth side by side: D tier apart, C tier together. */

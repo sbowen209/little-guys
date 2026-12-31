@@ -10,7 +10,8 @@
  *   returnsCounters true            Stun Counters meant for it go to whoever gave them
  *   ignoresShields true             its damage goes past shields
  *   softensAreas   number           multiplies an attack that hits it and someone else, for all of them
- *   dodge          number           its chance to take nothing from an attack, or a function of ({ self, move })
+ *   dodge          number           its chance to take nothing from an attack, or a function of ({ self, move, basic })
+ *   phases         true             what it dodges went right through it: it says so, and it is not knocked anywhere either
  *   actsFirst      true             takes its turn before anyone else in the round
  *   leads          true             while it stands, its whole squad takes its turns before anyone in the other one
  *   draws          number           how much of an ally's chance to be picked this Tank takes over, next to the usual
@@ -40,8 +41,6 @@
  *   onHit          ({ self, target, main, basic, battle })  after a hit that leaves an enemy standing; main = it was the target
  *   onFelled       ({ self, target, battle })         its attack knocked an enemy out
  *   onStruck       ({ self, attacker, move, amount, battle })  after surviving a hit of that much
- *   onFoeAttack    ({ self, battle })                 an enemy's basic attack is about to hit its squad, whoever it is for. Can return { ignores: true }: nothing of that
- *                                                     attack does anything to anybody. Asked once for each attack, however often that one strikes
  *   onHurt         ({ self, battle })                 it lost health to anything, and is still up
  *   onHeart        ({ self, battle })                 it gained a Heal Charge
  *   onTurn         ({ self, battle })                 it is about to make its basic attack, and nobody taunted it. Can return { rests: true }: it does
@@ -130,8 +129,9 @@ const DRINKS = 0.35;
 const [ALOOF, WARY] = [5 / 6, 1 / 6];
 /** She is in the air there (the owner). */
 const isUp = ({ self }) => depthOf(self.cell) === 0;
-/** Remielle: the chance that Sorrow takes hold of whoever hits her (the owner). */
-const SEIZES = 1 / 6;
+/** Sorrow's Children, who stand by Remielle, and the chance that a basic attack goes right through one of them (the friend). */
+const CHILDREN = ['sorrows_son', 'sorrows_daughter'];
+const MISTY = 0.5;
 /** In the air, and not on her way down. */
 const isAloft = ({ status, memo }) => Boolean(status.aloft) && !memo.grounded;
 /** Punchadillo Creed: how many times its usual damage it does to someone who is stunned. */
@@ -554,7 +554,6 @@ export const PASSIVES = {
   ram_force: {
     name: 'Ram Force',
     text: `As the fight starts she rises into the air, if she has at least ${T.GROUNDED} health. Her basic attacks carry her to the free enemy cell with the most enemies next to it. She hits all of those and knocks them a cell away from her. Whoever runs into the edge or into somebody else takes ${T.RAM_SLAM} power more, and so does whoever is in the way. Then she is back on her side, in the free cell where the enemies are most likely to go for her. Below ${T.GROUNDED} health she comes down, and stays down until the next fight.`,
-    legendary: true,
     attack: { aloft: { shape: 'splash', gap: 'widest', rams: true, slam: T.RAM_SLAM, vfx: 'ramforce' } },
     onFightStart: ({ self, battle }) => {
       if (self.hp < T.GROUNDED) { self.memo.grounded = true; return; }
@@ -565,23 +564,35 @@ export const PASSIVES = {
       self.memo.grounded = true;
       battle.after(() => {
         if (self.alive) battle.effect(self, 'Comes down', () => { battle.clear(self, 'aloft'); battle.mark(self, 'grounded'); }, [self.cell], self.side);
-        battle.letGo(self);
       });
     },
   },
 
   sorrow: {
     name: 'Sorrow',
-    text: `While she is in the air, the first ${T.SORROW_IGNORES} basic attacks of the enemy team every round do nothing at all, whoever they are for. It does not stop specials. Whoever does hit her with a melee attack has a 1 in ${Math.round(1 / SEIZES)} chance to be seized by a ghostly arm. It is carried around with her, does nothing, and nobody can target it. Sorrow holds ${T.SORROW_HOLDS} at most, and lets go when she comes down. A team with nobody else left has lost.`,
-    tally: { icon: 'ward', hex: '#7c6cc4', label: 'Sorrow', most: T.SORROW_IGNORES, count: (self) => (isAloft(self) ? self.memo.wards ?? 0 : 0), say: (n) => `The next ${n === 1 ? 'basic attack' : `${n} basic attacks`} of the other team this round will do nothing` },
-    onRoundStart: ({ self }) => { self.memo.wards = T.SORROW_IGNORES; },
-    onFoeAttack: ({ self }) => {
-      if (!isAloft(self) || !self.memo.wards) return {};
-      self.memo.wards -= 1;
-      return { ignores: true };
+    text: "As the fight starts, Sorrow's Children come to her side: two ghosts, Cass and Nero, in free cells next to her, as far as there is room. Half of all basic attacks go right through them, and the damage of their own becomes a shield for her. Their special, Wrap, pulls an enemy over to her side for a while, who takes every blow that is meant for her. They are gone when the fight is over.",
+    legendary: true,
+    onFightStart: ({ self, battle }) => {
+      const cells = battle.freeCells(self.side, battle.cells(CELLS.length)).filter((cell) => areAdjacent(cell, self.cell)).slice(0, CHILDREN.length);
+      // With room for only one of them, either can come.
+      const who = battle.rng.float() < 0.5 ? CHILDREN : CHILDREN.toReversed();
+      if (cells.length) battle.effect(self, 'Sorrow', () => cells.forEach((cell, i) => battle.summon(self, who[i], [cell])), cells, self.side);
     },
-    onStruck: ({ self, attacker, move, battle }) => { if (move.attack === 'melee' && isAloft(self) && attacker.side !== self.side && battle.rng.float() < SEIZES) battle.seize(self, attacker); },
-    onKO: ({ self, battle }) => battle.letGo(self),
+  },
+  /* And those of her Children (minions.js) */
+  spectral_barrier: {
+    name: 'Spectral Barrier',
+    text: `A basic attack on it has a ${percent(MISTY)} chance to go right through it: no damage, and nothing that comes with it.`,
+    phases: true,
+    dodge: ({ basic }) => (basic ? MISTY : 0),
+  },
+  spectral_link: {
+    name: 'Spectral Link',
+    text: 'Whatever damage its basic attacks do, Remielle gains as much of a shield.',
+    onAttacked: ({ self, basic, dealt, battle }) => {
+      const { owner } = self;
+      if (basic && dealt > 0 && owner?.alive && !owner.away) battle.effect(self, 'Spectral Link', () => battle.shield(owner, dealt, owner), [owner.cell], owner.side, { quick: true });
+    },
   },
 
   head_maid: {

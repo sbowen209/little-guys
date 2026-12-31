@@ -262,7 +262,11 @@ function after(run, fight) {
   if (fight.bannerUsed?.[0]) next = withoutBanner(next);
   for (const { id, level, side } of fight.recruits ?? []) {
     const now = side === 0 && fight.after.find((one) => one.side === 0 && one.id === id);
-    if (now?.alive) next = joinArmy(next, { id, cell: now.cell, level, ended: now.cell, hp: now.hp, charge: Math.floor(now.charge) });
+    if (!now?.alive) continue;
+    // Where it came down can be the place of somebody who was knocked away from there, and who goes back to it.
+    const free = freeCells(next);
+    const cell = free.includes(now.cell) ? now.cell : free[0];
+    if (cell) next = joinArmy(next, { id, cell, level, ended: now.cell, hp: now.hp, charge: Math.floor(now.charge) });
   }
   return next;
 }
@@ -381,7 +385,7 @@ function handOver(run, stacks) {
   for (const { item } of stacks) delete haul[item];
   return done({ ...run, haul }, { left: true, gave: stacks });
 }
-/** What else can be on the hook of a fish you pull up: now and then a treasure of this level, and more seldom the emblem of the fish (the friend). */
+/** What can come up instead of a fish: now and then a treasure of this level, and more seldom the emblem of the fish (the friend). Nothing comes with it, and it counts as one of your fish (the owner). */
 function hookedOn(run, roll) {
   const value = roll(100);
   if (value > HOOKED.emblem + HOOKED.treasure) return null;
@@ -594,19 +598,12 @@ const ACTS = {
   home: (run) => ({ run: over(run, 'home', run.phase === 'temple' ? { isClear: true } : {}) }),
 
   /* At the water, see water.js. */
-  lure: water.act('lure', { done }), rod: water.act('rod', { done }), fish: water.act('fish', { done }),
-  cast(run, args, roll) {
-    const { run: now, show } = water.act('cast', { done })(run, args, roll);
-    const more = show.water.landed && hookedOn(now, roll);
-    if (!more) return { run: now, show };
-    const { fishing } = more.run.here;
-    return { run: { ...more.run, here: { ...more.run.here, fishing: { ...fishing, hooked: [...(fishing.hooked ?? []), more.hooked] } } }, show: { water: { ...show.water, landed: { ...show.water.landed, hooked: more.hooked } } } };
-  },
+  lure: water.act('lure', { done, finds: hookedOn }), rod: water.act('rod', { done }), fish: water.act('fish', { done }), cast: water.act('cast', { done }),
   /** The last fish is in, and with every one you caught the Bramblelure is a little nearer (the friend). */
   reel(run, args, roll) {
-    return water.act('reel', { done: (now, { loot, ...result }) => {
+    return water.act('reel', { finds: hookedOn, done: (now, { loot, ...result }) => {
       const { got, hooked = [] } = now.here.fishing;
-      const sum = { ...result, loot: stacked([...loot, ...hooked.flatMap((one) => one.loot ?? [])]), ...(hooked.some((one) => one.emblem) && { emblem: 'fish' }) };
+      const sum = { ...result, others: hooked.length, loot: stacked([...loot, ...hooked.flatMap((one) => one.loot ?? [])]), ...(hooked.some((one) => one.emblem) && { emblem: 'fish' }) };
       const from = now.taming.lure ?? 0;
       const to = Math.min(LURE_BAR.need, from + got.reduce((n, { perfect }) => n + (perfect ? LURE_BAR.perfect : LURE_BAR.each), 0));
       return to > from ? done({ ...now, taming: { ...now.taming, lure: to } }, { ...sum, lure: { from, to, need: LURE_BAR.need } }) : done(now, sum);

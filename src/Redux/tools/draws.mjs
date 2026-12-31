@@ -13,11 +13,11 @@ import { createServer } from 'vite';
 const LONG = 1000 * (Number(process.argv[2]) || 20);
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 const load = (path) => server.ssrLoadModule(`/src/${path}`);
-const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers, Guide }, { LISTED }, { default: Lobby, CycleOver }, { default: Records, Units }] = await Promise.all([
+const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers, Guide }, { LISTED }, { default: Lobby, CycleOver }, { default: Records, Units }, { default: Stock }, { default: Levels }, { Armies }] = await Promise.all([
   'SquadBattler/ui/UnitInfo.jsx', 'SquadBattler/ui/FightHud.jsx', 'SquadBattler/ui/FightUnit.jsx', 'SquadBattler/ui/Fx.jsx', 'SquadBattler/ui/Behind.jsx', 'SquadBattler/ui/poses.js', 'Redux/ui/looks.js', 'Redux/tools/bot.mjs',
   'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js',
   'Redux/ui/Opposite.jsx', 'Redux/ui/Belongings.jsx', 'Redux/ui/Path.jsx', 'Redux/ui/Cards.jsx', 'Redux/ui/End.jsx', 'Redux/rules/run.js',
-  'SquadBattler/ui/SquadBoard.jsx', 'Redux/ui/FreeBattle.jsx', 'Redux/rules/battle.js', 'Redux/ui/Tiers.jsx', 'Redux/data/rated.js', 'Redux/ui/Lobby.jsx', 'Redux/ui/Tally.jsx'].map(load));
+  'SquadBattler/ui/SquadBoard.jsx', 'Redux/ui/FreeBattle.jsx', 'Redux/rules/battle.js', 'Redux/ui/Tiers.jsx', 'Redux/data/rated.js', 'Redux/ui/Lobby.jsx', 'Redux/ui/Tally.jsx', 'Redux/ui/Stock.jsx', 'Redux/ui/Levels.jsx', 'Redux/ui/Armies.jsx'].map(load));
 
 /** The bars measure how wide a name is with a canvas. Here every letter is as wide as half its height. */
 globalThis.document = { querySelector: () => null, createElement: () => ({ getContext: () => ({ font: '', measureText: (text) => ({ width: text.length * 8 }) }) }) };
@@ -51,6 +51,11 @@ for (const support of SUPPORT_IDS) for (const arena of arenas) { draw(`${support
 const NOTHING = { cells: {}, ace: null, level: 3 };
 for (const id of Battle.FIGHT_IDS) for (const side of [0, 1]) for (const cell of [null, 5]) { drawn.cards += 1; draw(`the large card of ${id}`, UnitCard, { focus: { id, side, cell }, team: cell ? { ...NOTHING, cells: { 5: id }, ace: id } : NOTHING, free: true, swamp: true }, 'in a free battle'); }
 for (let seed = 1; seed <= 40; seed += 1) { const roll = rollFrom(createRng(seed)); const made = Battle.drawFoes(Battle.drawOwn(Book.newBook(), roll), Battle.ENCOUNTERS[seed % Battle.ENCOUNTERS.length].id, roll); draw('the page of a free battle', FreeBattle, { book: seed % 8 ? made : Book.newBook(), onChange: () => {}, onBack: () => {}, isWaiting: seed % 2 > 0 }, `teams ${seed}`); }
+
+// What is at home and what everybody has learned, and the armies with somebody who is kept at home.
+draw('what is at home', Stock, { haul: { delc: 12, green_flower: 2 }, onStock: {} }, 'on the home screen');
+draw('the EXP of everybody', Levels, { book: Book.setExp(Book.newBook(), 'shiva', 130), onExp: {} }, 'on the home screen');
+for (let seed = 1; seed <= 12; seed += 1) { const roll = rollFrom(createRng(seed)); const dealt = Book.beginCycle(anyBook(roll), roll); draw('the armies', Armies, { book: Book.keepHome(dealt, 'peanut', roll).book, onChange: () => {}, onKeep: () => ({}), onLetOut: () => {}, onDeal: () => {}, onConfirm: () => {}, onBack: () => {} }, `armies ${seed}`); }
 
 // The tier list of the home screen, and the page of everybody in its guide.
 draw('the tier list', Tiers, {}, 'on the home screen');
@@ -128,7 +133,7 @@ for (let seed = 1; Date.now() - start < LONG; seed += 1) {
   const written = Book.record(sent, over).book;
   const after = `after run ${seed}, which ended ${over.end}`;
   draw('how the cycle went', CycleOver, { book: written, onNext: () => {} }, after);
-  draw('the home screen', Lobby, { book: Book.mend(Book.nextCycle(written)) }, after);
+  draw('the home screen', Lobby, { book: Book.mend(Book.nextCycle(written, () => 1)) }, after);
   draw('the records', Records, { book: written }, after);
   draw('what everybody did', Units, { tally: over.tally }, after);
 }

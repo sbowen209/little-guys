@@ -1,100 +1,27 @@
 /**
- * What surrounds Remielle: Sorrow, the ghostly arm that keeps attacks off her and carries enemies around, the horns of Ram Force, and what a head
- * maid needs. Whoever is carried is drawn here and not as a unit on the field, so that the hand, the arm and its catch always move as one.
- * Styles are in guys.css.
+ * What surrounds Remielle: the mist of Sorrow's Children, the horns of Ram Force, and what a head maid needs. Styles are in guys.css.
  */
 
-import { memo } from 'react';
-import { unitDef } from '../rules/simulate.js';
-import { CARRIED, HANDS } from './layout.js';
-import { Sprite } from './Parts.jsx';
-import { CURL, GHOST, SPARKLE, WOOL, around, range } from './shapes.js';
+import { GHOST, MIST, SPARKLE, WISP, WOOL, around, range } from './shapes.js';
 
-/* ── SORROW ──────────────────────────────────────────────────────── */
+/* ── SORROW'S CHILDREN ───────────────────────────────────────────── */
 
-/** An arm from the shoulder at 0 0 to the wrist at 100 0. It is stretched to whatever length it needs, so nothing on it is round. */
-const Arm = () => (
-  <svg className="gy-sorrow__arm" viewBox="0 -30 100 60" preserveAspectRatio="none">
-    <path d="M0-7C22-13 40-9 62-14 78-17 90-15 101-13V13C90 15 78 17 62 14 40 9 22 13 0 7Z" fill={GHOST.edge} />
-    <path d="M1-3.500C22-9 40-5 62-10 78-13 90-11 100-9.500V9.500C90 11 78 13 62 10 40 5 22 9 1 3.500Z" fill={GHOST.body} />
-    <path d="M4-2C24-6 42-3 62-7 78-9 90-8 99-7V-1C82-4 60-1 42 0 26 0 14 0 4-.5Z" fill={GHOST.light} />
+/** Mist round whoever they have pulled over, three times. The front of each turn lies over them, and the back behind them. */
+const TURNS = [[16, 66, -8], [52, 58, 7], [88, 48, -6]];
+export const Shroud = ({ height, front = false }) => (
+  <svg className={`gy-shroud ${front ? 'is-front' : ''}`} viewBox="-90 -124 180 132" aria-hidden="true" style={{ '--high': Math.min(1.3, height / 132) }} fill="none" strokeLinecap="round">
+    {TURNS.map(([up, wide, lean], n) => {
+      const bow = front ? 22 : -18;
+      const line = `M${-wide} ${-up + lean}C${-wide * 0.7} ${-up + bow} ${wide * 0.7} ${-up + bow} ${wide} ${-up - lean}`;
+      return <g key={n} style={{ '--n': n }}><path d={line} stroke={front ? MIST.body : MIST.deep} strokeWidth="26" opacity="0.3" /><path d={line} stroke={front ? MIST.body : MIST.deep} strokeWidth="13" opacity="0.72" />{front && <path d={line} stroke={MIST.light} strokeWidth="5" opacity="0.9" strokeDasharray="34 12 10 16" />}{front && <path d={WISP} transform={`translate(${wide} ${-up - lean}) scale(1.5)`} fill={MIST.light} stroke={MIST.edge} strokeWidth="2.200" />}</g>;
+    })}
   </svg>
 );
-/** The cuff at the wrist: the same wool as on her own sleeves. */
-const Cuff = () => <g stroke={WOOL.edge} strokeWidth="4" strokeLinejoin="round">{[[-3, -19, 0.95], [5, -8, 1.1], [-4, 3, 1.15], [5, 13, 1], [-3, 22, 0.85]].map(([x, y, size]) => <path key={y} d={CURL} transform={`translate(${x} ${y}) scale(${size})`} fill={y % 2 ? WOOL.body : WOOL.shade} />)}</g>;
-/** The palm goes behind what it holds, and four fingers and a thumb close round it from both sides. They point up, with the wrist below. */
-const Palm = () => (
-  <svg className="gy-sorrow__palm" viewBox="-70 -74 140 148" strokeLinejoin="round">
-    <path d="M-18 72C-26 56-50 44-54 14-57-14-44-34-16-38 10-42 44-36 53-12 60 14 46 44 20 58L18 72Z" fill={GHOST.deep} stroke={GHOST.edge} strokeWidth="6" />
-    <path d="M-40 14C-42-8-30-22-10-25 14-28 36-20 40-2 42 18 28 36 6 42-16 42-36 34-40 14Z" fill={GHOST.edge} opacity="0.45" />
-  </svg>
-);
-/** Knuckles on the right, tips on the left, each a little shorter than the one above it. */
-const GRIP = [[-23, 0, -5], [-6, 6, 0], [11, 3, 4], [27, -5, 9]];
-const Fingers = () => (
-  <svg className="gy-sorrow__fingers" viewBox="-70 -74 140 148" strokeLinejoin="round" strokeLinecap="round">
-    {GRIP.map(([y, long, turn]) => (
-      <g key={y} transform={`translate(52 ${y}) rotate(${turn})`}>
-        <path d={`M4-11C-12-14-34-12-${48 + long}-8-${60 + long}-5-${60 + long} 6-${48 + long} 8-34 11-12 12 4 9 12 5 12-7 4-11Z`} fill={GHOST.body} stroke={GHOST.edge} strokeWidth="5" />
-        <path d={`M-2-6C-16-8-32-7-${42 + long}-4`} fill="none" stroke={GHOST.light} strokeWidth="4" /><path d={`M-${46 + long}-5C-${66 + long}-6-${72 + long} 1-${74 + long} 5-${64 + long} 7-${54 + long} 7-${46 + long} 5Z`} fill={GHOST.core} stroke={GHOST.edge} strokeWidth="3.500" />
-      </g>
-    ))}
-    <g transform="translate(-50 20) rotate(-38)"><path d="M-6 12C-13 2-9-10 2-12 18-14 34-12 42-7 50-1 48 8 38 10 22 14 6 17-6 12Z" fill={GHOST.body} stroke={GHOST.edge} strokeWidth="5" /><path d="M4-6C16-8 28-6 35-3" fill="none" stroke={GHOST.light} strokeWidth="4" /><path d="M36-6C52-8 60-2 63 3 54 7 44 8 37 6Z" fill={GHOST.core} stroke={GHOST.edge} strokeWidth="3.500" /></g>
-  </svg>
-);
-
-const wayTo = (x, y) => ({ far: Math.hypot(x, y), turn: (Math.atan2(y, x) * 180) / Math.PI });
-/** Her shoulder, above the middle of her. */
-const SHOULDER = -34;
-/**
- * One of those she carries. `by` is her as she is now, and `from` the cell it was taken from. The arm reaches out for it, closes and pulls it in: that is an
- * animation from when this is first drawn, so it plays once, and after that it only sways. `pace` says how fast she herself is moving.
- */
-const Captive = memo(function Captive({ arena, id, form, side, cell, hand, holder, pace }) {
-  const by = JSON.parse(holder);
-  const { x, y, scale } = arena.unit(by);
-  const top = SHOULDER * scale;
-  const spot = arena.centre(side, cell);
-  const { x: hx, y: hy } = HANDS[hand];
-  const way = by.side === 0 ? 1 : -1;
-  const [out, home] = [wayTo(spot.x - x, spot.y - y - top), wayTo(hx * way * scale, hy * scale - top)];
-  // The short way round.
-  const turn = home.turn + Math.round((out.turn - home.turn) / 360) * 360;
-  const def = form ? { ...unitDef(id), ...unitDef(id).forms[form] } : unitDef(id);
-  const height = Math.min(158 * (def.size ?? 1), 190);
-  const vars = { '--ao': `${out.turn.toFixed(1)}deg`, '--lo': `${out.far.toFixed(0)}px`, '--so': (out.far / 100).toFixed(3), '--ah': `${turn.toFixed(1)}deg`, '--lh': `${home.far.toFixed(0)}px`, '--sh': (home.far / 100).toFixed(3), '--k': scale, '--small': CARRIED, '--n': hand };
-  return (
-    <div className={`gy-sorrow ${pace}`} style={{ left: x, top: y + top, zIndex: 41 + hand, ...vars }}>
-      <div className="gy-sorrow__sway">
-        <Arm />
-        <div className="gy-sorrow__hand">
-          <div className="gy-sorrow__turn"><Palm /><svg className="gy-sorrow__cuff" viewBox="-30 -40 60 80"><Cuff /></svg></div>
-          <div className="gy-sorrow__catch"><span><Sprite def={def} side={side} shown={height * scale * arena.scale} style={{ height }} /></span></div>
-          <div className="gy-sorrow__turn"><Fingers /></div>
-        </div>
-      </div>
-    </div>
-  );
-});
-/** Everyone who is being carried around right now. `paceOf` gives how somebody moves in this beat, by uid. */
-export function Captives({ arena, units, paceOf }) {
-  return units.filter((unit) => unit.held && unit.alive).map(({ uid, id, side, cell, held, status }) => {
-    const { forms } = unitDef(id);
-    return <Captive key={uid} arena={arena} id={id} form={forms ? Object.keys(forms).find((key) => status[key]) : undefined} side={side} cell={cell} hand={held.hand} holder={JSON.stringify({ side: held.side, cell: held.cell, out: held.out })} pace={paceOf(held.by)} />;
-  });
-}
-/** It is held up in front of her, and whatever comes stops there. `dir` is the way she faces. */
+/** A blow that goes right through one of them: rings run out where it went in. `dir` is the way it faces. */
 export const Barrier = ({ at: { x, y, scale }, dir }) => (
-  <span className="gy-barrier" style={{ left: x + dir * 66 * scale, top: y - 16 * scale, '--dir': dir, '--k': scale }}>
-    <svg viewBox="-90 -110 180 220" strokeLinejoin="round" strokeLinecap="round">
-      <g className="gy-barrier__rings" fill="none"><ellipse rx="40" ry="66" stroke={GHOST.edge} strokeWidth="9" /><ellipse rx="40" ry="66" stroke={GHOST.light} strokeWidth="5" /><ellipse rx="62" ry="98" stroke={GHOST.body} strokeWidth="5" opacity="0.8" /></g>
-      <g className="gy-barrier__hand"><path d="M-24 92C-30 64-46 46-46 18-46 2-32-8-30-10L-34-52C-34-64-18-66-16-54L-12-18-10-72C-9-85 8-85 9-72L9-18 16-66C18-78 34-76 33-63L28-12 40-40C46-51 59-45 56-33 50-6 48 10 42 34 38 56 28 70 26 92Z" fill={GHOST.body} stroke={GHOST.edge} strokeWidth="6.500" /><path d="M-28 20C-26 6-14 2 0 4M-26-46-22-14M0-68V-22M24-60 19-18" fill="none" stroke={GHOST.light} strokeWidth="6" /><g transform="translate(0 92) rotate(90) scale(1.1)"><Cuff /></g></g>
-    </svg>
+  <span className="gy-barrier" style={{ left: x + dir * 34 * scale, top: y - 10 * scale, '--dir': dir, '--k': scale }}>
+    <svg viewBox="-90 -110 180 220" fill="none">{[[34, 56, MIST.light, 7], [54, 84, MIST.body, 6], [74, 104, MIST.deep, 5]].map(([rx, ry, tone, wide], i) => <g key={rx} className="gy-barrier__rings" style={{ '--late': `${i * 0.07}s` }}><ellipse rx={rx} ry={ry} stroke={MIST.edge} strokeWidth={wide + 4} /><ellipse rx={rx} ry={ry} stroke={tone} strokeWidth={wide} /></g>)}</svg>
   </span>
-);
-/** An open hand that comes apart, where it had held somebody. */
-export const Gone = ({ at: { x, y, scale }, late = 0 }) => (
-  <span className="gy-gone" style={{ left: x, top: y, '--k': scale * 0.8, '--late': `${late}s` }}><svg viewBox="-70 -74 140 148" strokeLinejoin="round"><path d="M-20 70C-34 48-52 34-54 8-55-18-36-40 0-42 36-40 55-18 54 8 52 34 34 48 20 70Z" fill={GHOST.body} stroke={GHOST.edge} strokeWidth="6" />{[[-50, -20, -52], [-22, -40, -18], [10, -44, 6], [40, -28, 38]].map(([dx, dy, turn]) => <path key={dx} transform={`translate(${dx} ${dy}) rotate(${turn})`} d="M-9 10C-12-8-9-24 0-32 9-24 12-8 9 10Z" fill={GHOST.light} stroke={GHOST.edge} strokeWidth="5" />)}</svg></span>
 );
 
 /* ── RAM FORCE ───────────────────────────────────────────────────── */

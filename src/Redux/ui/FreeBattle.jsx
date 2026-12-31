@@ -19,7 +19,7 @@ import { roll } from './useRedux.js';
 const SEED = 0x7fffffff;
 const ROSTER = {
   everyone: FIGHT_IDS.map(unitDef), kindOf,
-  filters: [['all', 'Everyone'], ['hero', 'Little Guys'], ['farm', 'Farm pets'], ['swamp', 'Swamp'], ['poacher', 'Poachers'], ['tame', 'Tame'], ['kongan', 'Kongan pets']],
+  filters: [['all', 'Everyone'], ['hero', 'Dark Stalkers'], ['farm', 'Farm pets'], ['swamp', 'Swamp'], ['poacher', 'Poachers'], ['tame', 'Tame'], ['kongan', 'Kongan pets']],
   noteOf: (def) => (kindOf(def) === 'tame' ? 'Tame' : null),
 };
 const GROUPS = [...new Set(ENCOUNTERS.map(({ group }) => group))];

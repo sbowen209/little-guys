@@ -2,6 +2,75 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 31 December 2026, the last of the night: levels, and Marinska
+
+> so we want to reset the heros levels. every hero starts at level 5 with the first cycle giving them their first xp. increase marinskas atk but don't do a big balance pass then put it live
+>
+> lets also change the way knocked out pets work. for each hero sitting out one random pet from their previous squad is also sitting out (not the whole team)
+
+**What came of it**
+- **Every hero begins at level 5 without any EXP**, Marinska too, who was 4. Whoever has played before has their heroes set back to that once, the first time they open the page. **Mine:** only the heroes. Pets keep their EXP, and what is at home, the cycles, the records and the fishing log stay. A run that is going on ends as it began.
+- **Marinska has 140 Attack** instead of 100 (the number is mine). One quick look: she wins 74% of the hard fights on level 2, next to Garou (73%). Nothing else was measured or changed.
+- **With every hero who sits out one pet of their squad does too**, at random, and the others can go with anybody. **Mine:** any pet they set out with, also one you put there by hand, but nobody who joined on the way. If it is Lovey or Dovey both sit out. The page at the end of the run says who it is. Of two who were sitting out when this version came, the first still does.
+
+## 31 December 2026, at night: Dark Stalkers, Remielle's ghosts, and changing things by hand
+
+> we want to change the mire man. instead of ohkoing units when the battle ends while his special is triggered. it will do 25% floor 1 hp to the hero unit or bring the pet until down to 1 hp, but have the run continue to the next zone.
+>
+> on fishing when you fish up an item, that should count for that fish roll and means no fish comes up on that roll. then move on to the next fish roll if there is one left
+>
+> I also changed the emblem for the darkstalkers. its the golden tree. instead of little guys call it dark stalkers
+>
+> The home base resource list should have +- for each possible resource so we can manually change them.
+>
+> We also want to force pets to go home and not go on the cycle at the start
+>
+> We also want the turn order to always be randomized (though there are obv passives that effect thsi)
+>
+> we want to change ramielles passive and remove sorrow. we want her to have health like a normal unit with low health but very high def and aff def. Im thinking like 600 hp but ridic high defenses. ram force is her normal passive. her legendary passive is sorrow which at the start of combatsummons two ghosts in adjacent spaces to her (if she has 2 adjacent spaces) they die at the end of combat. these ghosts have a 50% chance to take no dmg or no effects from basic attacks. the dmg they do gives remielle a shield for the full amount.
+>
+> also have a tab showing all the units xp (hero and pets) we should be able to manually add or subtract.
+>
+> make the ghosts health 60% what it is now
+>
+> call them Cass (Girl) and Nero (boy)
+
+And the card of the ghosts, from the friend:
+
+> Pet: Sorrow's Children. Type: Aff Attacker. Faction: Undead. Attack type: Shadow. Defense type: Shadow. Ghostly minions of Sorrow summoned to defend Remielle
+> Attack: Melee + affinity, Dash forward and headbutt. HP: low. Atk: Very low. Def: Very low. Aff Def: Medium. SPC: low. Tier: D- (they are summons)
+> Passive 1: (Spectral Barrier) When attacked by a Basic Attack, there is a 50% chance to be immune to the dmg and all effects of that attack
+> Passive 2: (Spectral Link) Damage done by this units basic attack gives Remielle a shield for 100% of the dmg done
+> Special: (Wrap) Single target melee attack with low dmg. The unit is then pulled to an adjacent square next to Remielle (thus is swapped sides - in the same column as her, if possible, or in front of her if possible). The unit does get any turns until the end of the next round, at which time the unit returns to the square it was abducted from (or as close to it as possible) as is allowed to take its turn. During the time they are on the other team, they can be targeted for attacks per attack logic, and they absorb 100% of the aggro priority remielle. Using this special drains the special guage of the other sorrow's child to 0 as well
+
+**Asked before it was built, and answered by the owner:**
+- **Remielle still comes down below 100 health**, and has no Ram Force and no Rampage until the next fight.
+- **A pet that was drawn for a hero and is sent home is replaced** by another random one, who stays with that hero.
+
+**What came of it**
+- **The Mire Man**: with nobody else of his side left the fight is won, he is gone, and whoever he had under gets out. A hero loses 25% of their full health and never the last point, a pet has 1 left.
+- **Fishing**: a treasure or the emblem comes up instead of a fish and counts as one of the three. No duel, and on to the next. It is still 6 and 2 in 100, but of all that bites now, and not only of what you catch. What the Koi calls is always a fish.
+- **The white and gold tree** is the emblem, on the banners and next to the name. **"Dark Stalkers"** is the name on the home screen and of the page, and everywhere it said "Little Guys", in the Squad Battler too. The biome is still The Swamp.
+- **"Everything home"** lists all there is to find, with − and +, and a number you can type.
+- **"EXP and levels"** is a new tab, the same for all heroes and pets. The level goes along, up and down, and nobody goes below the level they began at.
+- **"Keep at home"** on the page of the armies is for every pet now. Nobody draws it again in that cycle, also with "Deal again". Press it once more, or put it in an army, and it can go.
+- **Any unit can be next**, whichever side it is on, in the swamp only. In the Squad Battler the sides still take turns. Always first, First Frost, Chaos and Slow do what they did.
+- **Remielle**: `HEROES.md`.
+
+**Mine, and not confirmed**
+- **The numbers of Remielle and her ghosts**: `HEROES.md`.
+- **"The unit does get any turns"** was read as "does not get any". It is back as the next round ends, and has its turn in the round after.
+- **Only what their basic attacks do shields her**, as on the card, and not Wrap.
+- **One enemy at a time** can be wrapped up. **The last one of a team is only hit**, because with that one over here there would be nobody left to fight, and whoever is the last one left is let go at once. The bosses are too large.
+- **With one free square next to her only one ghost comes**, either of them, and with none nobody.
+- **With so many pets at home that there are not two for everybody**, everybody gets one before anybody gets a second one.
+- **Lovey and Dovey** stay at home together. When only those two are left, they do not take the place of a single one.
+
+**Found on the way, and fixed.** All of them are in the version that was online:
+- The game stopped when a Contagion Strain floated onto one of Renekton's mines and that was the end of whoever it was going to.
+- A pet out of the poachers' cage could end up in the same square as somebody who had been knocked away in that fight.
+- Whoever was wrapped up and had a last turn could hit themselves with it, and could be moved or fly off to a square somebody else stood in.
+
 ## 31 December 2026, in the evening: what everybody did
 
 > add one quick feature to our little guys adventure game. we want to keep track of the KO, dmg given taken, healing and all of that done by the units each run and save them. also save boss kills and things like that. try to do this and push it live before we run out of usage

@@ -154,12 +154,12 @@ export const TUNING = {
   SPILLS: 0.5,
   /** The power of Marinska's pool on every enemy, once as the fight starts. */
   BLOOD_POOL: 28,
-  /** Below this much health Remielle comes down, at any level (the owner). How many attacks a round do nothing to her until then, and how many enemies Sorrow can carry (the owner). */
+  /** Below this much health Remielle comes down, at any level (the owner, once more on 31 December 2026, when she got 600). */
   GROUNDED: 100,
-  SORROW_IGNORES: 2,
   /** The power of a collision: on whoever she rams into the edge, or into somebody, and on that one too (the owner wants it, the number is not theirs). */
   RAM_SLAM: 12,
-  SORROW_HOLDS: 2,
+  /** The share of its full health a hero loses who is still under the swamp with a Mire Man as the fight ends. It never knocks them out (the owner). */
+  MIRE_TOLL: 0.25,
 
   /* Only in the Redux: the friend's keywords of 30 December 2026. */
   /** What each Defense Break and each Affinity Defense Break takes off that defence, and what Affinity Exposure leaves of it. */

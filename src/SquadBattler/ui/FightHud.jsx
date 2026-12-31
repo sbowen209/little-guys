@@ -183,7 +183,8 @@ const TITLES = {
   Minefield: () => 'Minefield: sea mines among the enemies',
   'Ram Force': () => 'Ram Force: up she goes',
   'Comes down': () => 'Below 100 health: she comes down',
-  Sorrow: ({ units, hits }) => `Sorrow carries off ${unitDef(units.find((u) => u.uid === hits[0].uid).id).name}`,
+  Sorrow: ({ units, hits }) => { const names = hits.map(({ uid }) => unitDef(units.find((u) => u.uid === uid).id).name); return `${names.join(' and ')} ${names.length > 1 ? 'come' : 'comes'} to her side`; },
+  'Gone for good': () => 'The Mire Man is gone, and lets go',
   Outfoxed: ({ units, fooled }) => `Outfoxed: ${unitDef(units.find((u) => u.uid === fooled).id).name} hits a friend`,
 };
 const titleOf = (beat) => LINES[beat.type]?.(beat) ?? (livesOf(beat) ? `Nine Lives: ${livesOf(beat)} left` : null) ?? (beat.type === 'effect' ? TITLES[beat.name]?.(beat) : null) ?? (beat.astray ? 'Goes astray' : beat.feel && beat.move ? 'Swings in the dark' : beat.move?.name) ?? (beat.shuffle ? `${beat.name}: everyone moves to a random cell` : beat.name);

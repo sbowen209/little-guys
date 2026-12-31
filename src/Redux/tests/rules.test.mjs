@@ -79,9 +79,8 @@ test('armies: moving and swapping, two who stay, and a pair that goes together',
   assert.equal(cellOf(place(armies, 'fuzzy', 'shiva', 9).armies.shiva.cells, 'fuzzy'), 9);
   assert.ok(place(armies, 'fuzzy', 'garou', 1).why);
   assert.ok(place(armies, 'syrup', 'garou', 7).why, 'nor can it be made to trade places');
-  assert.ok(sendHome(armies, 'fuzzy').why);
   assert.ok(place(armies, 'garou', 'shiva', 1).why, 'a hero does not change armies');
-  assert.ok(sendHome(armies, 'shiva').why);
+  assert.ok(sendHome(armies, 'shiva', {}).why);
   // One for two: whoever takes the place of Lovey has Dovey go as well.
   armies = place(armies, 'syrup', 'garou', 5).armies;
   assert.deepEqual(sizes(), [4, 3]);
@@ -92,7 +91,7 @@ test('armies: moving and swapping, two who stay, and a pair that goes together',
     const next = place(armies, id, 'garou', 1).armies;
     assert.deepEqual(['lovey', 'dovey'].map((one) => armyOf(next, one)), ['garou', 'garou']);
     assert.ok(areAdjacent(cellOf(next.garou.cells, 'lovey'), cellOf(next.garou.cells, 'dovey')));
-    const home = sendHome(armies, id).armies;
+    const home = sendHome(armies, id, {}).armies;
     assert.deepEqual(['lovey', 'dovey'].map((one) => armyOf(home, one)), [null, null]);
     assert.deepEqual(['lovey', 'dovey'].map((one) => armyOf(join(home, id, 'garou').armies, one)), ['garou', 'garou']);
   }
@@ -110,7 +109,7 @@ test('armies: moving and swapping, two who stay, and a pair that goes together',
   assert.match(join(armies, 'fluffy', 'shiva').why, /5 at most/);
   assert.equal(armyOf(place(armies, 'fluffy', 'shiva', cellOf(armies.shiva.cells, 'scruffy')).armies, 'scruffy'), null, 'but one can take the place of another');
   const wed = { shiva: { fixed: ['lovey', 'dovey'], cells: { 8: 'shiva', 5: 'lovey', 2: 'dovey' } }, garou: { fixed: ['peanut'], cells: { 8: 'garou', 7: 'peanut' } } };
-  for (const id of ['lovey', 'dovey']) assert.ok(place(wed, id, 'garou', 1).why && sendHome(wed, id).why, id);
+  for (const id of ['lovey', 'dovey']) assert.ok(place(wed, id, 'garou', 1).why, id);
   assert.equal(whyNot({ ...wed, garou: { fixed: [], cells: { 8: 'garou' } } }), 'The armies must be within 1 of each other in size.');
 });
 
@@ -143,29 +142,29 @@ test('nobody of yours is an Ace in a run, also when it was stored while there we
   assert.equal(mendRun(now), now, 'and once is enough');
 });
 
-test('whoever fell sits out with the two pets they had', () => {
-  for (const away of [['peanut', 'fuzzy'], ['dovey', 'lovey']]) {
+test('whoever fell sits out with a pet they had, and with both when that is Lovey or Dovey', () => {
+  for (const away of [['peanut'], ['dovey', 'lovey']]) {
     const { roll } = dice(4);
     let book = beginCycle(newBook(), roll);
     // Shiva has these two, and falls. Garou falls too, but Angela is there.
     const others = PET_IDS.filter((id) => !away.includes(id));
-    book = { ...book, stage: 'over', went: Object.fromEntries(READY.map((id) => [id, id === 'shiva' ? 'lost' : id === 'garou' ? 'saved' : 'home'])), armies: Object.fromEntries(READY.map((id, i) => [id, { fixed: id === 'shiva' ? away : [others[i]], cells: {} }])) };
-    const next = nextCycle(book);
-    assert.deepEqual([next.out, next.kept], [['shiva'], { shiva: away }]);
+    book = { ...book, stage: 'over', went: Object.fromEntries(READY.map((id) => [id, id === 'shiva' ? 'lost' : id === 'garou' ? 'saved' : 'home'])), armies: Object.fromEntries(READY.map((id, i) => [id, { fixed: id === 'shiva' ? away : [others[i]], cells: Object.fromEntries([id, ...(id === 'shiva' ? away : [others[i]])].map((one, n) => [n + 1, one])) }])) };
+    const next = nextCycle(book, roll);
+    assert.deepEqual([next.out, Object.keys(next.kept), next.kept.shiva.toSorted()], [['shiva'], ['shiva'], away.toSorted()]);
     for (let seed = 1; seed < 60; seed += 1) {
       const { armies } = beginCycle(next, dice(seed).roll);
       assert.deepEqual(Object.values(armies.shiva.cells).toSorted(), ['shiva', ...away].toSorted());
       assert.ok(armies.shiva.locked && !benchOf(armies).some((id) => away.includes(id)));
       for (const id of READY) if (id !== 'shiva') assert.ok(!armies[id].fixed.some((one) => away.includes(one)));
-      for (const id of away) { assert.ok(place(armies, id, 'garou', 1).why && sendHome(armies, id).why !== undefined); assert.ok(!sendHome(armies, id).armies); }
+      for (const id of away) { assert.ok(place(armies, id, 'garou', 1).why && sendHome(armies, id, {}).why && !sendHome(armies, id, {}).armies); }
     }
     // The cycle after that they are both back, and so they are when Shiva goes after all.
     assert.deepEqual(pardon(next, 'shiva').kept, {});
-    const later = nextCycle({ ...beginCycle(next, roll), stage: 'over', went: Object.fromEntries(READY.filter((id) => id !== 'shiva').map((id) => [id, 'home'])) });
+    const later = nextCycle({ ...beginCycle(next, roll), stage: 'over', went: Object.fromEntries(READY.filter((id) => id !== 'shiva').map((id) => [id, 'home'])) }, roll);
     assert.deepEqual([later.out, later.kept], [[], {}]);
   }
   // Nobody sits out when everybody fell, their pets neither.
-  const all = nextCycle({ ...beginCycle(newBook(), dice(1).roll), stage: 'over', went: Object.fromEntries(READY.map((id) => [id, 'lost'])) });
+  const all = nextCycle({ ...beginCycle(newBook(), dice(1).roll), stage: 'over', went: Object.fromEntries(READY.map((id) => [id, 'lost'])) }, dice(1).roll);
   assert.deepEqual([all.out, all.kept], [[], {}]);
   // Whoever sat out with an Ace still does, and with the mate of that one.
   assert.deepEqual(mend({ ...newBook(), out: ['shiva', 'garou'], kept: { shiva: 'lovey', garou: 'peanut' } }).kept, { shiva: ['lovey', 'dovey'], garou: ['peanut'] });
@@ -173,7 +172,7 @@ test('whoever fell sits out with the two pets they had', () => {
   const old = { ...newBook(), armies: { shiva: { cells: { 8: 'shiva', 5: 'lovey' } } } };
   delete old.kept;
   for (const [stage, now] of [['armies', 'lobby'], ['biomes', 'lobby'], ['run', 'run'], ['over', 'over']]) { const is = mend({ ...old, stage }); assert.deepEqual([is.stage, is.kept, Boolean(is.armies)], [now, {}, now !== 'lobby']); }
-  assert.deepEqual(nextCycle(mend({ ...old, stage: 'over', went: { shiva: 'lost' } })).kept, {});
+  assert.deepEqual(nextCycle(mend({ ...old, stage: 'over', went: { shiva: 'lost' } }), dice(1).roll).kept, { shiva: ['lovey', 'dovey'] }, 'whoever was with them then');
 });
 
 test('of six fights three are easy, two medium and one is hard, and every easy one makes the next less likely', () => {
@@ -623,7 +622,7 @@ test('nobody supports twice in a cycle, and whoever fell sits the next one out',
       ({ book } = record(sent.book, run));
     }
     assert.equal(new Set(Object.values(book.supported)).size, READY.length);
-    const next = nextCycle(book);
+    const next = nextCycle(book, roll);
     const lost = READY.filter((id) => ends[id].end === 'lost' && !ends[id].saved);
     assert.deepEqual(next.out, lost.length === READY.length ? [] : lost);
     for (const row of book.rows) if (row.isLost) assert.equal(row.end, 'lost');
@@ -661,7 +660,7 @@ test('you send whom you like, in the order you like, and the pets of whoever sta
   }
   assert.deepEqual(went, ['remielle', 'shiva', 'renekton']);
   // All who went fell. They sit out, as there are two at home who can go, and what you chose stays.
-  const next = nextCycle(now);
+  const next = nextCycle(now, roll);
   assert.deepEqual([next.out.toSorted(), next.home, orderOf(next)[0]], [went.toSorted(), ['marinska', 'garou'], 'remielle']);
   assert.deepEqual(goersOf(next), []);
   assert.equal(beginCycle(next, roll).stage, 'lobby', 'somebody has to go');

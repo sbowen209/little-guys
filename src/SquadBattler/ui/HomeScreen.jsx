@@ -92,7 +92,7 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
         </Tile>
         <Tile page="units" onGo={onGo} title="Unit guide">
           <Faces cells={GUIDE} side={0} />
-          <span>{Object.keys(PETS).length} farm pets, {WILD_IDS.length} Kongan ones, {VARIANT_IDS.length} variants and {HERO_IDS.length} Little Guys</span>
+          <span>{Object.keys(PETS).length} farm pets, {WILD_IDS.length} Kongan ones, {VARIANT_IDS.length} variants and {HERO_IDS.length} Dark Stalkers</span>
         </Tile>
       </div>
     </main>

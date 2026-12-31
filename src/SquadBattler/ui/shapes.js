@@ -30,6 +30,10 @@ export const SEA = { edge: '#0b2f4d', deep: '#14608f', body: '#2b97cf', light: '
 export const BLOOD = { edge: '#33030d', deep: '#5e0818', body: '#a3112b', bright: '#dc2443', light: '#ff8c9c' };
 /** What Sorrow is made of, and Remielle's wool, with a curl of it. */
 export const GHOST = { edge: '#2a1f4d', deep: '#5b4a9c', body: '#9c8be0', light: '#d9d0ff', core: '#ffffff' };
+/** A curl of mist or shadow. */
+export const WISP = 'M-9 9C-13-6-1-16 11-12 3-8-1-1 3 8-1 13-7 13-9 9Z';
+/** The mist Sorrow's Children are made of. */
+export const MIST = { edge: '#12352a', deep: '#1f5a45', body: '#5fbf8f', light: '#c4f2d8', gold: '#d9b36a' };
 export const WOOL = { edge: '#4d453c', body: '#f4ede2', shade: '#d3c6b4' };
 export const CURL = 'M-12 4C-15-3-9-9-4-7-3-13 6-13 7-7 13-8 16 0 11 4 12 10 3 13 0 9-5 13-13 11-12 4Z';
 /** Every colour of a party. */

@@ -115,7 +115,8 @@ export const moveEffects = (move, might = 1) => {
   if (move.pelts) out.push(`Grubs fall on ${move.pelts} random cells of the enemy grid, one after the other. Each bursts over everybody next to it, and does double damage to whoever it lands on`);
   if (move.grows) out.push('Clears its own side of puddles and mines, and has a Corpse Flower with 1 health grow in every free cell of it. Each of them attacks once, right away');
   if (move.modifies) out.push('Floats over to an ally who has a Viralphage in them, and adds what another strain does, at random. The weaker a strain, the more often it is that one', 'With nobody to do that to it only attacks');
-  if (move.wraps) out.push('Then pulls the target over to a free cell next to itself. Until its own next turn that one does nothing, and every blow that is meant for it lands on that one instead');
+  if (move.wraps === 'owner') out.push('Then pulls the target over to Remielle: beside her in her own column if there is room, or else in front of her. Until the end of the next round that one does nothing, and every blow that is meant for her lands on it instead', 'Only one at a time, and never the last one of its team', 'The other ghost at her side loses all its special charge');
+  else if (move.wraps) out.push('Then pulls the target over to a free cell next to itself. Until its own next turn that one does nothing, and every blow that is meant for it lands on that one instead');
   if (move.sticks) out.push(`${move.hits} basic attacks in a row, all of them on the same enemy`);
   if (move.volleys) out.push(`A basic attack at ${move.volleys} random enemies at once`);
   if (move.shields) out.push(`An ally gets a shield of ${n(move.shields[0])} to ${n(move.shields[1])} and ${move.buffs} different random buffs: ${anyOf(RANDOM_BUFFS)}`);
@@ -265,7 +266,7 @@ export const EVENT_WORDS = {
   last_stand: 'One last turn', banished: 'Off to Perdition', returned_burning: 'Back again', egg: 'An egg', reborn: 'Reborn',
   waded: 'Into the puddle', dragged: 'Dragged under', surfaced: 'Back up', sunk: 'Gone', unseen: 'Not to be seen',
   grabbed: 'Grabbed', airborne: 'Airborne', landed: 'Back again',
-  shrugged: 'Ignored', seized: 'Seized', released: 'Let go', grounded: 'Lands',
+  phased: 'Right through it', grounded: 'Lands',
   got_up: 'Gets up',
   ruthless: 'Ruthless', lights_out: 'Lights out', barbed: 'Barbs', too_cute: 'Too cute',
   sidestepped: 'Too quick', shattered: 'Stone breaks',

@@ -63,7 +63,7 @@ export function linesOf(run) {
     poachers: () => (result.left ? ['You walk on. Something rattles its cage behind you.'] : []),
     merchant_two: () => (result.left ? ['Maybe next time.'] : ['He shakes your hand, and packs up.']),
     merchant: () => (result.isGift ? ['You have nothing he deals in. He feels for you, and gives you something.'] : result.left ? ['Maybe next time.'] : ['He shakes your hand, and packs up.']),
-    fishing_hole: () => [`${result.fished} fish came, and you caught ${(result.caught ?? result.loot.reduce((n, one) => n + one.n, 0)) || 'none'}.`],
+    fishing_hole: () => [result.fished ? `${result.fished} fish came, and you caught ${(result.caught ?? result.loot.reduce((n, one) => n + one.n, 0)) || 'none'}.` : 'No fish came.', result.others ? `${result.fished ? 'And' : 'But'} something else was on the hook${result.others > 1 ? `, ${result.others} times` : ''}.` : null].filter(Boolean),
   }[here.id];
   const { detour } = here;
   return [

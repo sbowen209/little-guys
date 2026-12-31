@@ -148,12 +148,14 @@ test('the Bramblelure: its bar fills up at the fishing hole, and then it helps a
   const roll = dice(8);
   run = go(run, 'lure', { id: water.BRAMBLE }, roll);
   const helped = [];
+  let fish = 0;
   for (let i = 0; i < 400 && run.here.stage !== 'done'; i += 1) {
     const { step, nth, rod } = run.here.fishing;
-    if (step === 'line' && helped.length < nth) helped.push(rod);
+    if (step === 'line' && fish < nth) { helped.push(rod); fish = nth; }
     if (step === 'line') { const { show, run: next } = act(run, 'cast', {}, roll); assert.deepEqual(show.water.cast.mine.map(({ sides }, k) => sides - run.log.rods[k]), run.log.rods.map((_, k) => (k === rod ? LURE : 0))); run = next; } else run = go(run, { landed: 'reel', rod: 'rod', fish: 'fish' }[step], { at: 0, id: 'goop_guppy' }, roll);
   }
-  assert.equal(helped.length, MEETS);
+  assert.equal(helped.length, MEETS - (run.here.result.others ?? 0));
+  assert.ok(helped.length > 1);
   for (let i = 1; i < helped.length; i += 1) assert.notEqual(helped[i], helped[i - 1], 'never the same one twice in a row');
   // Until it is there every fish you catch is a point, and a perfect one two (the friend, 31 December 2026).
   const after = (lure, got) => go({ ...run, taming: { lure }, here: { ...run.here, stage: 'asks', fishing: { ...water.begin(null), nth: MEETS, step: 'landed', got } } }, 'reel', {}, script());

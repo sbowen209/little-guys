@@ -20,14 +20,14 @@ import { TIERS, tierOf } from '../data/tierlines.js';
 import { TIERS_MEASURED } from '../data/tiers.js';
 import './tiers.css';
 
-const LISTS = { hero: 'Little Guys', swamp: 'Swamp', poacher: 'Poachers' };
+const LISTS = { hero: 'Dark Stalkers', swamp: 'Swamp', poacher: 'Poachers' };
 const RANKED = LISTED.map((id) => ({ id, def: unitDef(id), list: listOf(id), name: unitDef(id).name, ...TIERS_MEASURED.units[id] })).sort((a, b) => b.wins - a.wins);
 /** So many are newer than the marks. */
 const NEW = RATED.filter(isListed).length - RANKED.length;
 const BY_ID = Object.fromEntries(RANKED.map((unit) => [unit.id, unit]));
 /** The pets it is compared with: those on the main list there, so no variants. */
 const PETS = Object.entries(MEASURED.pets).filter(([id]) => !VARIANT_IDS.includes(id)).map(([id, pet]) => ({ id, ...pet })).sort((a, b) => b.power - a.power);
-const HEAD = { hero: 'Little Guy', swamp: 'Lives in the swamp', poacher: 'Poacher' };
+const HEAD = { hero: 'Dark Stalker', swamp: 'Lives in the swamp', poacher: 'Poacher' };
 
 const METRICS = [
   { key: 'dealt', label: 'Damage dealt' }, { key: 'soaked', label: 'Damage taken' }, { key: 'helped', label: 'Healing and shields' }, { key: 'turns', label: 'Turns survived' },

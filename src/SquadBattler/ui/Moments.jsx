@@ -15,12 +15,12 @@ import { standsOn } from './poses.js';
 import Twister from './Twister.jsx';
 import { Shrapnel, Tide } from './Sea.jsx';
 import { Crown, Downpour, Drunk, Lance, Orb, Sip, Siphon } from './Blood.jsx';
-import { Barrier, Duster, Gone } from './Sorrow.jsx';
+import { Barrier, Duster } from './Sorrow.jsx';
 import { GREAT, WAVE_STEP, sweepOf, waveAt, wayOf } from './winds.js';
 import { lateOf } from './timing.js';
 import { PASSIVES } from '../data/passives.js';
 import { areAdjacent } from '../rules/grid.js';
-import { BLOOD, BRICK, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, KI, LEAF, PARTY, PAW, PLATE, SEA, SPARKLE, TUFT, VENOM, WIND, WOOL, WRATH, range } from './shapes.js';
+import { BLOOD, BRICK, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, KI, LEAF, MIST, PARTY, PAW, PLATE, SEA, SPARKLE, TUFT, VENOM, WIND, WISP, WOOL, WRATH, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -128,14 +128,16 @@ const MOMENTS = {
   Descends: ({ at, beat }) => <><Orb at={skyOver(at)} bursts />{beat.hits.some((hit) => hit.heal) && <Drunk at={at} late={1.3} />}</>,
   'Takes to the air': ({ at }) => <Petals at={at} tones={[BLOOD.bright, BLOOD.body, BLOOD.light]} count={10} wide={120} high={110} shape={DROPLET} edge={BLOOD.edge} spin={false} late={0.1} />,
   'Blood Drinker': ({ at, beat, arena, byUid }) => <>{byUid.has(beat.from) && <Sip from={arena.unit(byUid.get(beat.from))} to={at} />}<Drunk at={at} late={0.1} /></>,
-  /** Remielle: from now on nobody touches her. */
+  /** Remielle: two who will not leave her side, and what they take from the others goes to her. */
+  Sorrow: ({ cellAt, beat }) => beat.cells.map((cell, i) => <Petals key={cell} at={cellAt(cell)} tones={[MIST.light, MIST.body, MIST.gold]} count={9} wide={88} high={104} shape={WISP} edge={MIST.edge} late={0.3 + i * 0.15} />),
+  'Spectral Link': ({ at, struck }) => struck.map(({ uid, place }) => <Stream key={uid} from={at} to={place} icon="shield" count={3} size={32} tone={MIST.light} />),
+  /** Up she goes. */
   'Ram Force': ({ at }) => <><Shout at={{ ...at, y: at.y - 34 }} word="RAM FORCE!" tone={GHOST.light} />{[0.2, 0.7, 1.15].map((late, n) => <Petals key={late} at={at} tones={[WOOL.body, WOOL.shade, GHOST.light]} count={9} wide={100 + n * 22} high={120} shape={CURL} edge={WOOL.edge} late={late} />)}</>,
   'Comes down': ({ at }) => <Petals at={at} tones={[WOOL.body, WOOL.shade]} count={10} wide={110} high={54} shape={CURL} edge={WOOL.edge} late={0.5} />,
   'Thrown aside': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={['#e9cf9c', '#c79a5c']} count={6} wide={80} high={40} shape={TUFT} late={0.3} />),
   /** Where it ran into something: on the far side of whoever she rammed. */
   Collision: ({ cellAt, beat, byUid }) => { const { out } = byUid.get(beat.actor); return beat.cells.filter((cell) => out && areAdjacent(cell, out)).map((cell, i) => { const [a, from] = [cellAt(cell), cellAt(out)]; const spot = { x: a.x + (a.x - from.x) * 0.45, y: a.y + (a.y - from.y) * 0.45 }; return <Fragment key={cell}><Crash at={spot} tone="#fff27a" size={118} late={0.04 + i * 0.05} /><Petals at={spot} tones={['#fff27a', WOOL.body]} count={5} wide={64} high={46} shape={SPARKLE} late={0.08 + i * 0.05} /></Fragment>; }); },
   'Head Maid': ({ struck }) => struck.map(({ uid, place }, i) => <Duster key={uid} at={place} late={i * 0.1} />),
-  'Sorrow lets go': ({ arena, beat, byUid }) => { const by = byUid.get(beat.actor); return beat.hits.map(({ uid }, i) => <Gone key={uid} at={arena.unit({ held: { side: by.side, cell: by.cell, hand: i % 2 } })} late={i * 0.06} />); },
   'Spat out': ({ cellAt, struck }) => <><Twister at={cellAt(5)} size={GREAT} className="is-leaving" front />{struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[WIND.light, WIND.body, WIND.dust]} count={6} wide={70} high={50} shape={LEAF} edge={WIND.edge} late={0.42} />)}</>,
   'Blown into': ({ cellAt, beat }) => { const [a, b] = beat.cells.map(cellAt); const between = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; return <><Crash at={{ x: between.x, y: between.y + 12 }} tone={WIND.light} /><Petals at={between} tones={[WIND.light, WIND.body, WIND.dust]} count={7} wide={80} high={60} shape={LEAF} edge={WIND.edge} late={0.1} /></>; },
   /** Between whoever flew and whoever was in the way. */
@@ -306,8 +308,8 @@ const ANSWERS = {
   doused: ({ place }) => <Petals at={place} tones={['#e2e8f0', '#94a3b8']} count={5} wide={56} high={60} shape={TUFT} edge="#475569" late={0.16} />,
   /** Poison Barbs: the thorns come out all round it. */
   barbed: ({ place }) => <svg className="fx-guard" viewBox="-110 -110 220 220" style={{ left: place.x - 112, top: place.y - 118, width: 224, height: 224 }} fill="none" strokeLinejoin="round">{[[INK, 13], [VENOM.dark, 7]].map(([tone, wide]) => <circle key={tone} r="84" stroke={tone} strokeWidth={wide} strokeDasharray="62 26" />)}{range(12).map((i) => <path key={i} transform={`rotate(${i * 30 + 8}) translate(0 -88)`} d="M-9 6 0-20 9 6Z" fill={i % 2 ? VENOM.body : VENOM.light} stroke={VENOM.edge} strokeWidth="4" />)}</svg>,
-  /** Remielle: Sorrow holds up a hand, and that is that. */
-  shrugged: ({ place, dir }) => <Barrier at={place} dir={dir} />,
+  /** Sorrow's Children: there is nothing there to hit. */
+  phased: ({ place, dir }) => <Barrier at={place} dir={dir} />,
   /** An emblem's doing: twice the damage, or none at all, "in big letters" (the friend). */
   critical: ({ place }) => <Loud at={place} word="CRIT!" tone="#ffe14a" back="#dc2626" />,
   evaded: ({ place }) => <Loud at={place} word="DODGE!" tone="#e2fbff" back="#0e7490" />,

@@ -11,14 +11,15 @@ import { ROLES } from '../../SquadBattler/data/roles.js';
 import { Carved, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES, PET_COST } from '../data/heroes.js';
-import { armyOf, benchOf, boundTo, join, limitOf, place, sendHome, whyNot } from '../rules/army.js';
-import { farmOf, petLevel } from '../rules/book.js';
+import { armyOf, benchOf, boundTo, join, limitOf, place, whyNot } from '../rules/army.js';
+import { farmOf, petLevel, restingOf } from '../rules/book.js';
 import { picture, backOf } from './looks.js';
 
 const NOTHING = { cells: {}, ace: null };
 /** From this size on whoever you look at has a column of their own, that is always there. In redux.css as well. */
 const WIDE = [1200, 640];
-export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
+const listed = (ids) => ids.map((id) => unitDef(id).name).join(' and ');
+export function Armies({ book, onChange, onKeep, onLetOut, onDeal, onConfirm, onBack }) {
   const { width, height, isNarrow, isLow } = useScreen();
   const hasColumn = width >= WIDE[0] && height >= WIDE[1];
   const { armies } = book;
@@ -32,6 +33,15 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
   const limit = limitOf(armies, farm);
   const levelOf = (id) => (HEROES[id] ? book.heroes[id].level : petLevel(book, id));
   const expOf = (id) => book.pets?.[id]?.exp ?? 0;
+  const resting = restingOf(book);
+  /** At home for this cycle, and nobody draws it any more. Whoever it was drawn for has somebody else then, if there is anybody. */
+  const keep = (id) => {
+    const hero = armyOf(armies, id);
+    const wasBound = Boolean(hero) && boundTo(armies[hero]).includes(id);
+    const { why, came } = onKeep(id);
+    setNotice(why ?? (wasBound ? (came.length ? `${unitDef(id).name} stays at home, and ${listed(came)} ${came.length > 1 ? 'go' : 'goes'} with ${HEROES[hero].name} instead.` : `${unitDef(id).name} stays at home. There is nobody left to take its place.`) : `${unitDef(id).name} stays at home this cycle.`));
+    if (!why) setPicked(null);
+  };
   const settle = ({ armies: next, why }) => { setNotice(why ?? null); if (next) { onChange(next); setPicked(null); } };
   const press = (hero, cell) => {
     const there = armies[hero].cells[cell];
@@ -44,17 +54,18 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
   const home = about && armyOf(armies, about);
   const cell = home ? Number(Object.keys(armies[home].cells).find((at) => armies[home].cells[at] === about)) : null;
   const pickedHome = picked && armyOf(armies, picked);
-  const canLeave = Boolean(pickedHome) && !HEROES[picked] && !boundTo(armies[pickedHome]).includes(picked);
+  const isResting = Boolean(picked) && resting.includes(picked);
+  const canLeave = Boolean(picked) && !HEROES[picked] && !(pickedHome && armies[pickedHome].locked);
   const count = Object.keys(armies).length;
   /** With four or five armies there is room beside the last of them, and otherwise it is under all of them. */
   const isBeside = hasColumn && count > 3;
   const atHome = (
-    <div className={`rx-bench ${isBeside ? 'is-beside' : ''}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (unitDef(id) && armyOf(armies, id)) settle(sendHome(armies, id)); }}>
+    <div className={`rx-bench ${isBeside ? 'is-beside' : ''}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (unitDef(id) && armyOf(armies, id)) keep(id); }}>
       <h2>At home <small>{bench.length ? 'These pets stay behind.' : 'Everyone is going.'}</small></h2>
       <div>
         {bench.map((id) => (
-          <button key={id} type="button" draggable className={`sq-pet ${picked === id ? 'is-selected' : ''}`} onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => { setNotice(null); setPicked(picked === id ? null : id); }} onDoubleClick={() => { const hero = Object.keys(armies).filter((one) => !armies[one].locked).sort((a, b) => sizeOf(armies[a].cells) - sizeOf(armies[b].cells))[0]; settle(join(armies, id, hero, farm)); }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(id); }} onPointerLeave={() => setHovered(null)}>
-            <Sprite def={unitDef(id)} side={0} /><strong>{unitDef(id).name}</strong><span style={{ color: ROLES[unitDef(id).role].hex }}>{ROLES[unitDef(id).role].label}</span><small>{`Level ${levelOf(id)}`}</small><i style={{ '--to': `${(expOf(id) / PET_COST) * 100}%` }} title={`${expOf(id)} of ${PET_COST} EXP`} />
+          <button key={id} type="button" draggable className={`sq-pet ${picked === id ? 'is-selected' : ''} ${resting.includes(id) ? 'is-resting' : ''}`} title={resting.includes(id) ? 'Stays at home this cycle' : undefined} onDragStart={(e) => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; }} onClick={() => { setNotice(null); setPicked(picked === id ? null : id); }} onDoubleClick={() => { const hero = Object.keys(armies).filter((one) => !armies[one].locked).sort((a, b) => sizeOf(armies[a].cells) - sizeOf(armies[b].cells))[0]; settle(join(armies, id, hero, farm)); }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(id); }} onPointerLeave={() => setHovered(null)}>
+            <Sprite def={unitDef(id)} side={0} /><strong>{unitDef(id).name}</strong><span style={{ color: ROLES[unitDef(id).role].hex }}>{ROLES[unitDef(id).role].label}</span><small>{resting.includes(id) ? 'Stays at home' : `Level ${levelOf(id)}`}</small><i style={{ '--to': `${(expOf(id) / PET_COST) * 100}%` }} title={`${expOf(id)} of ${PET_COST} EXP`} />
           </button>
         ))}
       </div>
@@ -64,7 +75,7 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
   const learned = about && !HEROES[about] && <p className="rx-learned">{`Level ${levelOf(about)} in the swamp, ${expOf(about)} of ${PET_COST} EXP to the next one.`}</p>;
   return (
     <div className="rx-page rx-armies">
-      <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Your armies</Carved><p>{notice ?? why ?? (picked ? `Choose a square for ${unitDef(picked).name}, or somebody to trade places with.` : `Everybody starts with two pets who stay with them. Press or drag the others. An army is ${limit} at most, and within 1 of the rest.`)}</p></header>
+      <header><Carved as="h1" size={isNarrow || isLow ? 28 : 46}>Your armies</Carved><p>{notice ?? why ?? (picked ? `Choose a square for ${unitDef(picked).name}, or somebody to trade places with.` : `Everybody starts with two random pets. Press or drag the others, or keep anyone at home. An army is ${limit} at most, and within 1 of the rest.`)}</p></header>
       <main onPointerMove={(e) => setLeft(e.clientX < width / 2)}>
         <div className={`rx-armies__grids ${count > 2 ? 'is-many' : ''}`}>
           {Object.entries(armies).map(([hero, { cells, locked }]) => (
@@ -83,7 +94,7 @@ export function Armies({ book, onChange, onDeal, onConfirm, onBack }) {
         <Plaque size={isNarrow || isLow ? 17 : 20} onClick={onBack}>Back</Plaque>
         <Plaque size={isNarrow || isLow ? 17 : 20} onClick={onDeal}>Deal again</Plaque>
         {/* Always there, or the others would jump aside when somebody is picked. */}
-        <Plaque size={isNarrow || isLow ? 17 : 20} color="brown" disabled={!canLeave} onClick={() => settle(sendHome(armies, picked))}>Leave at home</Plaque>
+        <Plaque size={isNarrow || isLow ? 17 : 20} color="brown" disabled={!canLeave} onClick={() => { if (isResting) { onLetOut(picked); setPicked(null); setNotice(`${unitDef(picked).name} can go again.`); } else keep(picked); }}>{isResting ? 'Can go again' : 'Keep at home'}</Plaque>
         <Plaque color="green" size={isNarrow || isLow ? 22 : 32} className="is-main" disabled={Boolean(why)} onClick={onConfirm}>Ready</Plaque>
       </footer>
     </div>

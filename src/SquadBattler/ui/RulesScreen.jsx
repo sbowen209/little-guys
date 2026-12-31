@@ -88,7 +88,7 @@ const GROUPS = [
   ...REGIONS.map((region) => ({ key: region, label: region, pets: Object.values(ENEMIES).filter((def) => def.region === region && !def.shelved).sort(byName) }))
     .filter(({ pets }) => pets.length).sort((a, b) => b.pets.length - a.pets.length),
   { key: 'own', label: 'Farm pets', pets: Object.values(PETS).sort(byName) },
-  { key: 'hero', label: 'Little Guys', pets: Object.values(HEROES).sort(byName) },
+  { key: 'hero', label: 'Dark Stalkers', pets: Object.values(HEROES).sort(byName) },
 ];
 
 /** `onOpen(id)` shows a pet in the unit guide. */

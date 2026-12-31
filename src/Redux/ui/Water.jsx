@@ -51,11 +51,11 @@ export default function Water({ run, go }) {
       const { cast, landed } = water;
       const shows = [{ kind: 'cast', ms: castPlan(cast).ms, cast }];
       if (cast.end) shows.push({ kind: 'landed', ms: TIMES.landed, cast });
-      if (landed?.hooked) shows.push({ kind: 'hooked', ms: TIMES.hooked, hooked: landed.hooked });
       if (landed?.upgrade) shows.push({ kind: 'rod', ms: TIMES.rod, upgrade: landed.upgrade, fish: landed.fish }, { kind: 'grow', ms: TIMES.grow, upgrade: landed.upgrade });
       if (landed?.sex) shows.push({ kind: 'sex', ms: TIMES.sex, wheel: sexWheel(landed, Math.random) });
       setQueue(shows);
-    } else if (water?.upgrade) setQueue([{ kind: 'grow', ms: TIMES.grow, upgrade: water.upgrade }]);
+    } else if (water?.hooked) setQueue([{ kind: 'hooked', ms: TIMES.hooked, hooked: water.hooked, nth: water.nth }]);
+    else if (water?.upgrade) setQueue([{ kind: 'grow', ms: TIMES.grow, upgrade: water.upgrade }]);
   }, [go]);
 
   // A fish that has just bitten jumps out of the water first. The rules put it on the line at once.
@@ -94,11 +94,12 @@ export default function Water({ run, go }) {
           {now?.kind === 'landed' && <div className="fs-end"><Carved as="h2" size={isSmall ? 50 : 96} tone={cast.end === 'caught' ? 'gold' : 'red'}>{cast.end === 'caught' ? (cast.on.breaks === 0 && cast.breaks === 0 ? 'Perfect!' : 'Caught!') : 'It got away'}</Carved></div>}
         </Duel>
       )}
-      {/* Now and then there is something else on the hook (the friend, 31 December 2026). */}
+      {/* Now and then something else comes up instead of a fish, and counts as one (the friend and the owner, 31 December 2026). */}
       {now?.kind === 'hooked' && (
         <div className="rx-hooked" role="status">
+          <small>{`${now.nth} of ${fishing.of}`}</small>
           <Carved as="h2" size={isSmall ? 34 : 64} tone="gold">{now.hooked.emblem ? 'An emblem!' : 'Treasure!'}</Carved>
-          <p>{now.hooked.emblem ? `${EMBLEMS[now.hooked.emblem].name}: ${EMBLEMS[now.hooked.emblem].says}` : 'It had something else on the hook.'}</p>
+          <p>{now.hooked.emblem ? `${EMBLEMS[now.hooked.emblem].name}: ${EMBLEMS[now.hooked.emblem].says}` : 'No fish this time, but something else was on the hook.'}</p>
           {now.hooked.emblem ? <span className="rx-got rx-flag" style={{ '--hex': EMBLEMS[now.hooked.emblem].hex }}><Sign id={now.hooked.emblem} /></span> : <Found loot={now.hooked.loot} after={200} />}
         </div>
       )}

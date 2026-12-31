@@ -46,8 +46,12 @@ THINGS = {
     'sea_mine': ('sea-mine', 420),
     'sign_danger': ('prop-sign-skull-red', 640), 'sign': ('prop-sign-skull-white', 640),
     'hunny': ('item-hunny', 560), 'fallen_hero': ('fallen-hero', 1000),
-    'vex': ('vex', 1000), 'banner': ('emblem-banner', 560), 'crest': ('darkstalkers-crest', 640),
+    'vex': ('vex', 1000), 'banner': ('emblem-banner', 560),
+    # Since 31 December 2026 the emblem of the Dark Stalkers is the white and gold tree the owner chose.
+    'crest': ('darkstalkers-logo', 640),
 }
+# Sorrow's Children, who stand by Remielle. They lie with the heroes, because the Squad Battler has them too.
+CHILDREN = {'sorrows_son': 'sorrows-son', 'sorrows_daughter': 'sorrows-daughter'}
 
 def solid(im):
     """Trimmed, and with nothing see-through but its soft edge."""
@@ -76,6 +80,12 @@ for name, source in UNITS.items():
     im = read(source)
     save(fit(im, 820), f'{TO}/units/{name}.webp')
     save(fit(im, 384), f'{SMALL}/units/{name}.webp')
+
+for name, source in CHILDREN.items():
+    if not wanted(name): continue
+    im = read(source)
+    save(fit(im, 820), f'public/images/heroes/{name}.webp')
+    save(fit(im, 384), f'public/images/small/heroes/{name}.webp')
 
 def recolour(im, turn, light=1.0):
     """The same picture with every colour turned round the wheel by `turn` of 256."""

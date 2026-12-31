@@ -10,7 +10,7 @@ import { unitDef } from '../rules/simulate.js';
 import { lineOf } from './layout.js';
 import { eyesOf } from './poses.js';
 import { Petals, Rings, Shout, Stream, Tracks } from './Pieces.jsx';
-import { CHUNK, DROPLET, INK, LEAF, SPARKLE, TOXIN, TUFT, VENOM, around, range, star } from './shapes.js';
+import { CHUNK, DROPLET, INK, LEAF, MIST, SPARKLE, TOXIN, TUFT, VENOM, around, range, star } from './shapes.js';
 
 const small = (id) => assetUrl(unitDef(id).art.replace('/images/', '/images/small/'));
 const LARVA = { edge: '#4a3305', body: '#f3dc8a', dark: '#c9a13a', light: '#fff8d8' };
@@ -157,6 +157,8 @@ export const MIRE_GROUNDS = {
   stalked: ({ to, at, beat }) => (beat.swing === 0 ? <Tracks from={at} to={{ x: at.x + (to.x - at.x) * 0.62, y: at.y + (to.y - at.y) * 0.62 }} kind="hooves" /> : <i className="sq-shock sq-shock--pound" style={{ left: to.x, top: to.y + 44, borderColor: '#b0379b' }} />),
 };
 
+/** Whether it was one of Sorrow's Children who pulled somebody over, and no Blightmaw. */
+const inMist = (beat) => beat.units.some(({ uid, wrapped }) => wrapped === 'mist' && beat.hits.some((hit) => hit.uid === uid));
 /** By the name of the beat. */
 export const MIRE_BEHIND = {
   'Fast Acting Venom': ({ places: [place] }) => <Rings at={place} tone={TOXIN.body} count={2} />,
@@ -164,7 +166,7 @@ export const MIRE_BEHIND = {
   'End Times': ({ at }) => <Rings at={at} tone="#c4b5fd" count={3} flat />,
   'Deadly Last Whisper': ({ places: [place] }) => <Rings at={place} tone={TOXIN.body} count={3} flat late={0.4} />,
   'Skitters back': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="scuff" />,
-  'Wrapped up': ({ places: [place] }) => <Rings at={place} tone="#93bb45" count={2} flat late={0.4} />,
+  'Wrapped up': ({ places: [place], beat }) => <Rings at={place} tone={inMist(beat) ? MIST.body : '#93bb45'} count={2} flat late={0.4} />,
   Unwrapped: ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#e9cf9c" count={2} flat late={0.4} />),
   Hatchlings: ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone={LARVA.dark} count={2} flat />),
   'Floats over': ({ places: [place] }) => <Rings at={place} tone="#c026d3" count={2} flat />,
@@ -197,7 +199,7 @@ export const MIRE_MOMENTS = {
   'Fast Acting Venom': ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={[TOXIN.body, TOXIN.light, TOXIN.dark]} count={9} wide={60} high={92} shape={DROPLET} edge={TOXIN.edge} spin={false} />),
   'Deadly Last Whisper': ({ at, cellAt, beat }) => <LastSpray from={at} to={cellAt(beat.cells[0])} />,
   'Skitters back': ({ at }) => <Petals at={at} tones={['#e9cf9c', '#c79a5c']} count={7} wide={96} high={28} shape={TUFT} />,
-  'Wrapped up': ({ arena, struck }) => struck.map(({ uid, place }) => <Shout key={uid} at={{ ...place, x: place.x, tallest: arena.height }} word="GOTCHA!" tone="#c5e86c" small late={0.42} />),
+  'Wrapped up': ({ arena, beat, struck }) => struck.map(({ uid, place }) => <Shout key={uid} at={{ ...place, x: place.x, tallest: arena.height }} word="GOTCHA!" tone={inMist(beat) ? MIST.light : '#c5e86c'} small late={0.42} />),
   Unwrapped: ({ struck }) => struck.map(({ uid, place }) => <Petals key={uid} at={place} tones={['#e9cf9c', '#93bb45']} count={8} wide={96} high={46} shape={TUFT} late={0.4} />),
   Hatchlings: ({ cellAt, beat }) => beat.cells.map((cell, i) => <span key={cell}><Larva place={cellAt(cell)} late={i * 0.08} /><Petals at={cellAt(cell)} tones={[LARVA.body, LARVA.light, LARVA.dark]} count={9} wide={80} high={70} shape={CHUNK} edge={LARVA.edge} late={0.4 + i * 0.08} /></span>),
   Grub: ({ cellAt, beat }) => beat.cells.map((cell) => <Petals key={cell} at={{ ...cellAt(cell), y: cellAt(cell).y + 18 }} tones={['#7a5228', '#a98a56', SLIME.body]} count={10} wide={74} high={44} shape={CHUNK} late={0.06} />),

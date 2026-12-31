@@ -475,7 +475,7 @@ test('every pet has 2 passives, and the eleven legendaries have 3, one of them l
     assert.equal(passives.filter((p) => PASSIVES[p].legendary).length, legendary ? 1 : 0, id);
     for (const p of passives) { used.add(p); assert.ok(textOf(p).length > 20 && PASSIVES[p].name, p); }
   }
-  for (const { passives } of [...Object.values(DECOYS), ...Object.values(HEROES)]) for (const p of passives) used.add(p);
+  for (const { passives } of [...Object.values(DECOYS), ...Object.values(HEROES), ...Object.values(MINIONS)]) for (const p of passives) used.add(p);
   for (const { traits } of Object.values(PETS)) for (const p of traits) used.add(p);
   assert.deepEqual(Object.keys(PASSIVES).filter((p) => !used.has(p)), [], 'a passive nobody has');
 });

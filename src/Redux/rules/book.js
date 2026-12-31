@@ -3,13 +3,16 @@
  * @description What stays between runs, and where a cycle is. In a cycle every hero you send has one run, in the order you put them in (the owner, 30 December 2026).
  *
  *   book = { made, cycle, stage, out, kept, home, order, armies, biomes, went, supported, heroes, haul, taming, log, scars, pity, pond, battle, rows, past }
+ *     made      which kind of book it is. One from before 2 has its heroes set back to where they begin, once (see mend)
  *     stage     'lobby', then 'armies', 'biomes', 'run', and 'over' when everybody has been
  *     out       heroes who sit this cycle out, because they fell in the last one     went   { hero: 'home', 'lost' or 'saved' }
- *     kept      { hero: [pets] } for each of those: whoever was drawn for them when they fell sits out with them (the owner, 31 December 2026)
+ *     kept      { hero: [pet] } for each of those: one random pet of the squad they fell with sits out with them, and the others can go (the owner, 31 December 2026)
+ *     sits      { hero: [pet] } the same for those who fell in this cycle, for the next one. Two when it is Lovey or Dovey, who go together
  *     home      heroes you leave at home. They have no army, and can go in any later cycle
+ *     resting   pets you keep at home this cycle: nobody draws them, and the next cycle begins without (the owner, 31 December 2026)
  *     order     all heroes, as they stand at the camp: whoever comes first sets out first
  *     supported { hero: support }, nobody supports twice in a cycle                  heroes { hero: { level, exp } }
- *     haul      everything that came home     log   the fishing log and the rods, see src/Adventure/rules/angler.js
+ *     haul      everything that came home, and you can change it by hand (setStock)     log   the fishing log and the rods, see src/Adventure/rules/angler.js
  *     pity      how long the rarer Explores have stayed away, from run to run and cycle to cycle (PITY in data/finds.js)     pond   the free fishing, see pond.js
  *     battle    the two teams of a free battle, see battle.js
  *     pets      { pet: { exp, gained } } what each pet has learned here, and how many levels that was. The Squad Battler knows nothing of it (the owner)
@@ -23,12 +26,12 @@ import { farmId } from '../data/creatures.js';
 import { TAMES, isTame } from '../data/finds.js';
 import { HEROES, LEVEL_COST, PET_COST, READY } from '../data/heroes.js';
 import { SUPPORT_IDS, UPGRADES } from '../data/things.js';
-import { boundTo, dealArmies, whyNot, withMate } from './army.js';
+import { armyOf, dealArmies, draw, sendHome, whyNot, withMate } from './army.js';
 import { cleanBattle, newBattle } from './battle.js';
 import { newRun } from './run.js';
 
 export const newBook = () => ({
-  made: 1, cycle: 1, stage: 'lobby', out: [], kept: {}, home: [], order: READY, armies: null, biomes: {}, went: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
+  made: 2, cycle: 1, stage: 'lobby', out: [], kept: {}, home: [], resting: [], order: READY, armies: null, biomes: {}, went: {}, sits: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
   haul: {}, taming: {}, log: newLog(), scars: {}, pity: {}, pond: null, battle: newBattle(), pets: {}, upgrades: {}, rows: [], past: [],
 });
 
@@ -45,14 +48,42 @@ const canChoose = ({ stage }) => stage === 'lobby';
 export const orderOf = ({ order }) => [...order.filter((id) => READY.includes(id)), ...READY.filter((id) => !order.includes(id))];
 /** Whoever you send in this cycle, the first one first. A hero who became ready in the middle of a cycle begins with the next one. */
 export const goersOf = (book) => orderOf(book).filter((id) => !book.out.includes(id) && !book.home.includes(id) && (canChoose(book) || !book.armies || book.armies[id]));
-/** Whoever sits the cycle out has an army too, with the two pets who sit it out as well. Whoever you leave at home has none, and all pets are there for the others. */
+/** Whoever sits the cycle out has an army too, with the pet who sits it out as well. Whoever you leave at home has none, and all pets are there for the others. */
 const armedOf = (book) => orderOf(book).filter((id) => book.out.includes(id) || !book.home.includes(id));
 /** Leaves a hero at home, or takes them along after all. */
 export const choose = (book, id) => (canChoose(book) && !book.out.includes(id) ? { ...book, home: book.home.includes(id) ? book.home.filter((one) => one !== id) : [...book.home, id] } : book);
 /** Puts a hero in this place in the order, counted from 0. */
 export const moveTo = (book, id, at) => { const others = orderOf(book).filter((one) => one !== id); return canChoose(book) && at >= 0 && at <= others.length ? { ...book, order: others.toSpliced(at, 0, id) } : book; };
 
-export const dealAgain = (book, roll) => (goersOf(book).length ? { ...book, stage: 'armies', armies: dealArmies(book.out, roll, armedOf(book), book.kept, farmOf(book)), biomes: {} } : book);
+export const dealAgain = (book, roll) => (goersOf(book).length ? { ...book, stage: 'armies', armies: dealArmies(book.out, roll, armedOf(book), book.kept, farmOf(book).filter((id) => !restingOf(book).includes(id))), biomes: {} } : book);
+/** Whoever you keep at home this cycle. */
+export const restingOf = ({ resting }) => resting ?? [];
+/** Keeps a pet at home, whoever it was drawn for, or lets it go again. Returns { book, came } with whoever was drawn in its place, or { why }. */
+export function keepHome(book, id, roll) {
+  const { armies, resting, came, why } = sendHome(book.armies, id, { roll, farm: farmOf(book), resting: restingOf(book) });
+  return why ? { why } : { book: { ...book, armies, resting }, came };
+}
+export const letOut = (book, id) => ({ ...book, resting: restingOf(book).filter((one) => !withMate(id).includes(one)) });
+/** New armies, put together by hand. Whoever you put in one does not stay at home after all. */
+export const setArmies = (book, armies) => ({ ...book, armies, resting: restingOf(book).filter((id) => !armyOf(armies, id)) });
+
+/** What the next level costs, the level they are at by now, and all the EXP they have earned since the level they began at. For heroes and pets alike. */
+export const costOf = (id) => (HEROES[id] ? LEVEL_COST : PET_COST);
+export const levelOf = (book, id) => (HEROES[id] ? book.heroes[id].level : petLevel(book, id));
+export const expOf = ({ heroes, pets }, id) => (HEROES[id] ? (heroes[id].level - HEROES[id].level) * LEVEL_COST + heroes[id].exp : (pets?.[id]?.gained ?? 0) * PET_COST + (pets?.[id]?.exp ?? 0));
+/** Sets that by hand, and the level goes along, up or down (the owner, 31 December 2026). Nobody goes below the level they began at. */
+export function setExp(book, id, n) {
+  const all = Math.max(0, Math.min(MOST, Math.round(Number(n)) || 0));
+  const [gained, exp] = [Math.floor(all / costOf(id)), all % costOf(id)];
+  return HEROES[id] ? { ...book, heroes: { ...book.heroes, [id]: { ...book.heroes[id], level: HEROES[id].level + gained, exp } } } : { ...book, pets: { ...book.pets, [id]: { ...book.pets?.[id], gained, exp } } };
+}
+export const addExp = (book, id, by) => setExp(book, id, expOf(book, id) + by);
+
+/** The most there can be of anything at home. */
+const MOST = 999999;
+/** Sets how much of something there is at home, by hand (the owner, 31 December 2026), and makes it this much more or less. */
+export const setStock = (book, item, n) => { const now = Math.max(0, Math.min(MOST, Math.round(Number(n)) || 0)); const haul = { ...book.haul, [item]: now }; if (!now) delete haul[item]; return { ...book, haul }; };
+export const addStock = (book, item, by) => setStock(book, item, (book.haul[item] ?? 0) + by);
 /** Armies that were put together before you went back to the camp are still there, as long as the same heroes go. */
 export function beginCycle(book, roll) {
   const ids = armedOf(book);
@@ -61,18 +92,21 @@ export function beginCycle(book, roll) {
 }
 /**
  * A book from before, brought up to date: heroes who were not ready then get their page in it. Armies from before two pets were drawn for everybody are dealt anew, unless
- * somebody has set out already, and whoever sits out with one Ace still does.
+ * somebody has set out already, and whoever sits out with one Ace still does. And every hero begins at level 5 again, without any EXP (the owner, 31 December 2026): that happens
+ * once, and nothing else in the book changes, but that whoever sat out with a hero besides the first of their pets is free.
  */
 export function mend(book) {
   const fresh = newBook();
-  const isOld = book?.armies && book.stage !== 'run' && book.stage !== 'over' && Object.values(book.armies).some(({ fixed }) => !fixed);
-  const kept = Object.fromEntries(Object.entries(book?.kept ?? {}).map(([hero, pets]) => [hero, Array.isArray(pets) ? pets : withMate(pets)]));
-  return { ...fresh, ...book, kept, heroes: { ...fresh.heroes, ...book?.heroes }, battle: cleanBattle(book?.battle), ...(isOld && { stage: 'lobby', armies: null, biomes: {} }) };
+  const isReset = (book?.made ?? 0) < fresh.made;
+  const had = Object.entries(book?.kept ?? {}).map(([hero, pets]) => [hero, Array.isArray(pets) ? pets : withMate(pets)]);
+  const kept = Object.fromEntries(had.map(([hero, pets]) => [hero, isReset ? pets.filter((id) => withMate(pets[0]).includes(id)) : pets]));
+  const isOld = book?.armies && book.stage !== 'run' && book.stage !== 'over' && (Object.values(book.armies).some(({ fixed }) => !fixed) || had.some(([hero, pets]) => kept[hero].length < pets.length));
+  return { ...fresh, ...book, made: fresh.made, kept, heroes: { ...fresh.heroes, ...(!isReset && book.heroes) }, battle: cleanBattle(book?.battle), ...(isOld && { stage: 'lobby', armies: null, biomes: {} }) };
 }
 export const confirmArmies = (book) => (whyNot(book.armies) ? book : { ...book, stage: 'biomes', biomes: Object.fromEntries(goersOf(book).map((id) => [id, null])) });
 export const assign = (book, id, biome) => ({ ...book, biomes: { ...book.biomes, [id]: biome } });
 export const isAssigned = (book) => goersOf(book).every((id) => book.biomes[id]);
-/** Whoever was knocked out goes after all, if the story allows it (the friend, 29 December 2026), and so can their two pets. */
+/** Whoever was knocked out goes after all, if the story allows it (the friend, 29 December 2026), and so can the pet who sat out with them. */
 export const pardon = (book, id) => (canChoose(book) ? { ...book, kept: Object.fromEntries(Object.entries(book.kept).filter(([one]) => one !== id)), out: book.out.filter((one) => one !== id), home: book.home.filter((one) => one !== id) } : book);
 
 /** The next hero in the order. Returns { book, run }. */
@@ -87,8 +121,10 @@ export function sendOff(book, roll) {
 export const during = (book, run) => ({ ...book, log: run.log, taming: run.taming, scars: run.scars ?? {}, pity: run.pity ?? book.pity ?? {} });
 
 const add = (into, more) => { const sum = { ...into }; for (const [item, n] of Object.entries(more)) sum[item] = (sum[item] ?? 0) + n; return sum; };
-/** A run that is over goes in the book. EXP is never lost. Returns { book, news: { exp, levels } }. */
-export function record(before, run) {
+/** One pet of the squad a hero set out with, at random, whoever put it there. Lovey and Dovey only go together, so they also sit out together. */
+const whoSits = ({ armies }, hero, roll) => draw(Object.values(armies?.[hero]?.cells ?? {}).filter((id) => id !== hero), 1, roll).flatMap(withMate);
+/** A run that is over goes in the book. EXP is never lost. With a `roll` it is drawn at once who sits out with a hero who fell. Returns { book, news: { exp, levels } }. */
+export function record(before, run, roll = null) {
   const isLost = run.end === 'lost' && !run.saved;
   const book = during(before, run);
   const hero = { ...book.heroes[run.hero], exp: book.heroes[run.hero].exp + run.exp };
@@ -104,7 +140,7 @@ export function record(before, run) {
   const went = { ...book.went, [run.hero]: run.saved ? 'saved' : run.end };
   return {
     book: {
-      ...book, went, pets, heroes: { ...book.heroes, [run.hero]: hero }, haul: isLost ? book.haul : add(book.haul, run.haul),
+      ...book, went, pets, ...(isLost && roll && { sits: { ...book.sits, [run.hero]: whoSits(book, run.hero, roll) } }), heroes: { ...book.heroes, [run.hero]: hero }, haul: isLost ? book.haul : add(book.haul, run.haul),
       rows: [...book.rows, { hero: run.hero, end: went[run.hero], haul: run.haul, exp: run.exp, zone: run.zone, wins: run.wins, isLost, ...(run.tally && { tally: run.tally }), ...(run.isClear && { isClear: true, prize: run.prize }) }],
       stage: goersOf(book).every((id) => went[id]) ? 'over' : 'run',
     },
@@ -112,8 +148,8 @@ export function record(before, run) {
   };
 }
 /** Everybody has been. Whoever fell sits the next one out, unless there would be nobody to go: whoever stayed at home can. */
-export function nextCycle(book) {
+export function nextCycle(book, roll) {
   const lost = READY.filter((id) => book.went[id] === 'lost');
   const out = READY.every((id) => lost.includes(id) || book.out.includes(id)) ? [] : lost;
-  return { ...book, cycle: book.cycle + 1, stage: 'lobby', out, kept: Object.fromEntries(out.map((id) => [id, boundTo(book.armies[id])]).filter(([, pets]) => pets.length)), armies: null, biomes: {}, went: {}, supported: {}, rows: [], past: [...book.past, { cycle: book.cycle, rows: book.rows }] };
+  return { ...book, cycle: book.cycle + 1, stage: 'lobby', out, kept: Object.fromEntries(out.map((id) => [id, book.sits?.[id] ?? whoSits(book, id, roll)]).filter(([, pets]) => pets.length)), sits: {}, resting: [], armies: null, biomes: {}, went: {}, supported: {}, rows: [], past: [...book.past, { cycle: book.cycle, rows: book.rows }] };
 }

@@ -50,14 +50,35 @@ function pairFor(hero, pets) {
   return alone.length === PETS_FIXED || free.length === 1 ? alone : withMate(free.find((id) => MATES[id]));
 }
 /**
+ * With too many pets kept at home there are not two for everybody. Then everybody gets one before anybody gets a second one, or the armies could not go: they have to be within 1
+ * of each other. Lovey and Dovey go along if everybody else has somebody.
+ */
+function shareOut(heroes, pets, roll) {
+  const given = Object.fromEntries(heroes.map((id) => [id, []]));
+  let alone = pets.filter((id) => !MATES[id]);
+  const mates = pets.filter((id) => MATES[id]);
+  const others = [...heroes];
+  if (mates.length > 1 && alone.length >= heroes.length - 1) { const [lucky] = others.splice(roll(others.length) - 1, 1); given[lucky] = mates; }
+  for (let round = 1; round <= PETS_FIXED && (round === 1 || others.every((id) => given[id].length)); round += 1) {
+    // Whoever cannot have somebody chooses first.
+    for (const id of others.toSorted((a, b) => Number(alone.some((one) => isApart(one, b))) - Number(alone.some((one) => isApart(one, a))))) {
+      const one = alone.find((pet) => !isApart(pet, id));
+      if (one) { given[id].push(one); alone = alone.filter((pet) => pet !== one); }
+    }
+  }
+  return given;
+}
+/**
  * Each of these heroes with two random pets, who stay with them (the owner, 31 December 2026). Nobody in an army of yours is an Ace. `kept` is { hero: [pets] } for those
  * who sit out: whoever was drawn for them when they fell sits out with them.
  */
 export function dealArmies(out, roll, heroes = READY, kept = {}, farm = PET_IDS) {
   let pets = draw(farm, farm.length, roll).filter((id) => !Object.values(kept).flat().includes(id));
+  const going = heroes.filter((id) => !out.includes(id));
+  const few = pets.length < PETS_FIXED * going.length ? shareOut(going, pets, roll) : null;
   return Object.fromEntries(heroes.map((id) => {
     const isOut = out.includes(id);
-    const fixed = isOut ? kept[id] ?? [] : pairFor(id, pets);
+    const fixed = isOut ? kept[id] ?? [] : few ? few[id] : pairFor(id, pets);
     pets = pets.filter((one) => !fixed.includes(one));
     const cells = fixed.reduce((now, pet) => (cellOf(now, pet) ? now : seat(now, pet, spotFor({ cells: now }, pet))), { [HEROES[id].stands]: id });
     return [id, { cells, fixed, ...(isOut && { locked: true }) }];
@@ -120,13 +141,27 @@ export const join = (armies, id, hero, farm = PET_IDS) => {
   const cell = spotFor({ cells }, id) ?? CELLS.find((one) => !cells[one]);
   return cell ? place(armies, id, hero, cell, farm) : { why: `An army is ${limitOf(armies, farm)} at most now, hero included.` };
 };
-/** Sends a pet home. */
-export const sendHome = (armies, id) => {
+/**
+ * Keeps a pet at home for this cycle, also one that was drawn for a hero, and its mate with it (the owner, 31 December 2026). `resting` are those who stay at home already: nobody
+ * draws them. A hero who loses one of their two gets another one at random in its place, who stays with them instead, as long as there is one. Returns { armies, resting, came } or { why }.
+ */
+export function sendHome(armies, id, { roll, farm = PET_IDS, resting = [] }) {
   const hero = armyOf(armies, id);
-  if (!hero || armies[hero].locked || armies[id]) return { why: armies[id] ? 'The hero leads this army.' : null };
-  if (boundTo(armies[hero]).includes(id)) return { why: `${unitDef(id).name} goes with ${unitDef(hero).name} this cycle.` };
-  return { armies: { ...armies, [hero]: { ...armies[hero], cells: withMate(id).reduce(without, armies[hero].cells) } } };
-};
+  if (armies[id]) return { why: 'The hero leads this army.' };
+  if (hero && armies[hero].locked) return { why: `${unitDef(id).name} sits this cycle out.` };
+  const gone = withMate(id);
+  const rests = [...new Set([...resting, ...gone])];
+  if (!hero) return { armies, resting: rests, came: [] };
+  const bound = boundTo(armies[hero]);
+  const cells = gone.reduce(without, armies[hero].cells);
+  const next = { ...armies, [hero]: { ...armies[hero], cells } };
+  const missing = bound.filter((one) => gone.includes(one)).length;
+  if (!missing) return { armies: next, resting: rests, came: [] };
+  const free = draw(benchOf(next, farm).filter((one) => !rests.includes(one)), farm.length, roll);
+  const came = missing === PETS_FIXED ? pairFor(hero, free) : free.filter((one) => !MATES[one] && !isApart(one, hero)).slice(0, missing);
+  next[hero] = { ...next[hero], fixed: [...bound.filter((one) => !gone.includes(one)), ...came], cells: came.reduce((now, pet) => (cellOf(now, pet) ? now : seat(now, pet, spotFor({ cells: now }, pet) ?? CELLS.find((one) => !now[one]))), cells) };
+  return { armies: next, resting: rests, came };
+}
 /** Why these armies cannot go yet, or null. All that go must be within 1 of each other in size (the friend). */
 export function whyNot(armies) {
   const sizes = goers(armies).map((id) => sizeOf(armies[id].cells));

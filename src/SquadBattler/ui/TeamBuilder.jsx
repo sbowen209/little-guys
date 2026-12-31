@@ -31,7 +31,7 @@ const ONE_GRID = '(max-width: 900px)';
 const ROOM_FOR_CARD = '(min-width: 1500px)';
 
 const kindOf = (def) => (def.hero ? 'hero' : Object.hasOwn(PETS, def.id) ? 'own' : def.variantOf ? 'variant' : 'wild');
-const FILTERS = [['all', 'Everyone'], ['wild', 'Kongan'], ['variant', 'Variants'], ['own', 'Farm'], ['hero', 'Little Guys']];
+const FILTERS = [['all', 'Everyone'], ['wild', 'Kongan'], ['variant', 'Variants'], ['own', 'Farm'], ['hero', 'Dark Stalkers']];
 /** The two kinds of Attacker are one here, and so are the two kinds of Tank. */
 const JOBS = [
   ['tank', 'Tanks', ({ role }) => isTank(role)], ['attacker', 'Attackers', ({ role }) => role.endsWith('ATTACKER')], ['stunner', 'Stunners', ({ role }) => role === 'STUNNER'],
@@ -136,7 +136,7 @@ export default function TeamBuilder({ boards, onChange, actions, status, roster 
     change(index, next);
     settle();
     const gone = HERO_IDS.includes(id) && Object.values(team.cells).find((other) => HERO_IDS.includes(other) && !Object.values(next.cells).includes(other));
-    if (gone) setNotice(`A team can have ${TUNING.MAX_HEROES} Little Guy, so ${unitDef(id).name} takes the place of ${unitDef(gone).name}.`);
+    if (gone) setNotice(`A team can have ${TUNING.MAX_HEROES} Dark Stalker, so ${unitDef(id).name} takes the place of ${unitDef(gone).name}.`);
   };
   /** From one cell to another. Between two grids it is a copy: the same pet can be in several teams. */
   const move = (from, index, cell) => {

@@ -644,9 +644,9 @@ test('in the air she lands in the free cell with the most enemies round it, hits
       if (beat.actor !== uid || beat.type !== 'impact' || beat.special || !unitIn(beat, uid).out) return;
       const was = beats[i - 1];
       const { out, cell: home } = unitIn(beat, uid);
-      const foes = was.units.filter((u) => u.side === 1 && u.alive && !u.away);
+      const foes = was.units.filter((u) => u.side === 1 && u.alive && !u.away && !u.wrapped);
       const round = (cell) => foes.filter((foe) => !foe.decoy && areAdjacent(foe.cell, cell)).length;
-      const free = CELLS.filter((cell) => !was.units.some((u) => u.side === 1 && (u.alive || u.fading) && u.away !== 'held' && u.cell === cell));
+      const free = CELLS.filter((cell) => !was.units.some((u) => u.side === 1 && (u.alive || u.fading) && u.cell === cell));
       assert.ok(free.includes(out), 'a free cell');
       if (!unitIn(was, uid).status.taunt && !beat.astray) {
         assert.equal(round(out), Math.max(...free.map(round)), 'where she hits the most');
@@ -692,7 +692,7 @@ test('in the air she lands in the free cell with the most enemies round it, hits
           return sum + taking / pool.length;
         }, 0);
       };
-      const open = CELLS.filter((cell) => cell === home || !back.units.some((u) => u.side === 0 && u.uid !== uid && (u.alive || u.fading) && u.away !== 'held' && u.cell === cell));
+      const open = CELLS.filter((cell) => cell === home || !back.units.some((u) => u.side === 0 && u.uid !== uid && (u.alive || u.fading) && u.cell === cell));
       const [mine, top] = [aggro(now.cell), Math.max(...open.map(aggro))];
       assert.ok(mine > top - 1e-6, `${mine} in ${now.cell}, where ${top} was to be had`);
       if (now.cell !== home) seen.moved += 1;
@@ -717,7 +717,7 @@ test('whoever she rams into the edge or into somebody takes damage once more, an
       const after = rest.slice(0, until < 0 ? rest.length : until);
       const crash = after.find((b) => b.name === 'Collision');
       const before = crash ? beats[beats.indexOf(crash) - 1] : beat;
-      const foeAt = (cell) => before.units.find((u) => u.side === 1 && u.alive && !u.away && u.cell === cell);
+      const foeAt = (cell) => before.units.find((u) => u.side === 1 && u.alive && !u.away && !u.wrapped && u.cell === cell);
       // When somebody stepped in, whoever they did it for was only moved.
       const kept = beat.hits.some((h) => h.statuses.includes('stepped_in'));
       const missed = new Set(beat.hits.filter((h) => h.statuses.some((word) => ['dodged', 'sidestepped'].includes(word)) || (kept && h.statuses.includes('moved') && !h.statuses.includes('stepped_in'))).map((h) => h.uid));
@@ -742,76 +742,90 @@ test('whoever she rams into the edge or into somebody takes damage once more, an
   assert.match(moveEffects(HEROES.remielle.special).join('. '), new RegExp(`takes ${TUNING.RAM_SLAM} power`));
 });
 
-test('Sorrow makes the first two basic attacks of the enemy team do nothing every round, whoever they are for, and never a special', () => {
-  const seen = { her: 0, others: 0, two: 0, special: 0, later: 0, down: 0 };
-  for (const { beats, rounds } of [...fightsWith('remielle', 90), ...fightsWith('remielle', 60, { hp: 220, against: 4 })]) {
-    const { uid } = beats[0].units.find((u) => u.id === 'remielle');
-    for (let round = 1; round <= rounds; round += 1) {
-      let used = 0;
-      beats.forEach((beat, i) => {
-        if (beat.round !== round || beat.type !== 'impact' || beat.actor[0] !== 'b' || beat.cellSide !== 0) return;
-        const kept = beat.hits.filter((h) => h.uid[0] === 'a' && h.statuses.includes('shrugged'));
-        const was = unitIn(beats[i - 1], uid);
-        if (beat.special) { assert.equal(kept.length, 0, 'not a special'); if (beat.hits.some((h) => h.uid === uid && h.damage)) seen.special += 1; return; }
-        // One that strikes more than once is still one attack.
-        if (kept.length) {
-          if (!beat.swing) used += 1;
-          assert.ok(used <= TUNING.SORROW_IGNORES && was.status.aloft, `${used} in one round`);
-          for (const hit of beat.hits.filter((h) => h.uid[0] === 'a')) {
-            assert.ok(hit.statuses.includes('shrugged'), 'all of it, on an area too');
-            assert.equal(hit.damage + hit.blocked, 0);
-            assert.deepEqual(hit.statuses.filter((word) => STATUSES[word] && isDebuff(word)), [], 'nothing that comes with it either');
-            seen[hit.uid === uid ? 'her' : 'others'] += 1;
-          }
-          if (used === 2) seen.two += 1;
-        } else if (was.alive && !was.away && was.status.aloft) { assert.equal(used, TUNING.SORROW_IGNORES, 'only after the first two'); seen.later += 1; } else seen.down += 1;
-      });
-    }
+const isChild = (unit) => unit?.id.startsWith('sorrows_');
+test("Sorrow's Children come to her side as the fight starts, as many as there is room for, and never outlast it", () => {
+  const seen = { two: 0, alone: 0, nero: 0, cass: 0 };
+  for (const { beats, winner } of [...fightsWith('remielle', 60), ...fightsWith('remielle', 40, { against: 6 })]) {
+    const start = beats.find((beat) => beat.name === 'Sorrow');
+    const her = beats[0].units.find((u) => u.id === 'remielle');
+    const taken = beats[0].units.filter((u) => u.side === 0).map((u) => u.cell);
+    const room = adjacentCells(her.cell).filter((cell) => !taken.includes(cell));
+    assert.equal(start?.cells.length ?? 0, Math.min(2, room.length));
+    if (!start) continue;
+    assert.ok(start.round === 1 && start.cells.every((cell) => room.includes(cell)), 'next to her, in free cells');
+    const kids = start.units.filter(isChild);
+    assert.equal(new Set(kids.map((u) => u.id)).size, kids.length, 'one of each');
+    for (const kid of kids) assert.ok(kid.minion && poseOf(kid, start) === 'misted');
+    if (kids.length === 2) seen.two += 1; else seen[kids[0].id === 'sorrows_son' ? 'nero' : 'cass'] += 1;
+    // They cannot win or lose a fight by themselves.
+    const last = beats.at(-1);
+    if (winner === 1) { assert.ok(!last.units.some((u) => isChild(u) && u.alive)); seen.alone += 1; }
   }
-  assert.ok(seen.her > 100 && seen.others > 100 && seen.two > 150 && seen.special > 30 && seen.later > 100 && seen.down > 20, JSON.stringify(seen));
+  assert.ok(seen.two > 30 && seen.alone > 0 && seen.nero > 3 && seen.cass > 3, JSON.stringify(seen));
+  assert.deepEqual(['sorrows_son', 'sorrows_daughter'].map((id) => unitDef(id).name), ['Nero', 'Cass']);
+  const { after } = simulate({ teamA: [{ id: 'remielle', cell: 8 }], teamB: [{ id: 'scruffy', cell: 8 }], seed: 2 });
+  assert.deepEqual(after.filter(({ side }) => side === 0).map(({ id }) => id), ['remielle'], 'nobody takes them along');
 });
 
-test('Sorrow carries off melee attackers, two at most, who do nothing until she comes down, and then are back', () => {
-  const seen = { seized: 0, two: 0, freed: 0, won: 0 };
-  for (const fight of [...fightsWith('remielle', 90), ...fightsWith('remielle', 100, { hp: 260, against: 4 }), ...fightsWith('remielle', 110, { hp: 190, against: 6 })]) {
-    const { beats, winner } = fight;
-    const { uid } = beats[0].units.find((u) => u.id === 'remielle');
+test('half of all basic attacks go right through them, with everything that comes along, and what they do shields her', () => {
+  const seen = { basic: 0, through: 0, special: 0, links: 0 };
+  for (const { beats } of fightsWith('remielle', 160, { against: 2 })) {
     beats.forEach((beat, i) => {
-      const held = beat.units.filter((u) => u.away === 'held');
-      assert.ok(held.length <= TUNING.SORROW_HOLDS);
-      assert.equal(new Set(held.map((u) => u.held.hand)).size, held.length, 'one in each hand');
-      if (held.length === 2) seen.two += 1;
-      for (const one of held) {
-        const was = beats[i - 1].units.find((u) => u.uid === one.uid);
-        assert.ok(beat.actor !== one.uid || beat.name === 'Sorrow' || beat.type === 'end', `it does nothing: ${beat.type} ${beat.name}`);
-        // A minion whose squad is down goes with it as the fight ends.
-        if (was.away === 'held' && beat.type !== 'end') { assert.equal(one.hp, was.hp, 'and nothing reaches it'); assert.ok(!beat.hits.some((h) => h.uid === one.uid && (h.damage || h.heal))); }
-        assert.ok(!(beat.type === 'windup' && beat.target === one.uid), 'nobody can target it');
+      const byUid = new Map(beat.units.map((u) => [u.uid, u]));
+      if (beat.type === 'impact' && beat.cellSide === 0 && beat.actor[0] === 'b') for (const hit of beat.hits.filter((h) => isChild(byUid.get(h.uid)))) {
+        const through = hit.statuses.includes('phased');
+        if (beat.special) { if (hit.damage || hit.blocked) seen.special += 1; if (!beat.move.volleys && !beat.move.plain) assert.ok(!through, 'never a special'); continue; }
+        if (through) { seen.through += 1; assert.equal(hit.damage + hit.blocked, 0); assert.ok(!hit.statuses.some((word) => STATUSES[word] && isDebuff(word)), `${hit.statuses}`); assert.equal(poseOf(byUid.get(hit.uid), beat), 'phased'); }
+        if (through || hit.damage || hit.blocked) seen.basic += 1;
       }
-      if (beat.name === 'Sorrow') {
-        const [hit] = beat.hits;
-        const blow = beats.slice(0, i).findLast((b) => b.type === 'impact' && b.actor === hit.uid && b.hits.some((h) => h.uid === uid && (h.damage || h.blocked)));
-        assert.ok(blow && blow.round === beat.round, 'it had hurt her in this very turn');
-        assert.equal(blow.move.attack, 'melee');
-        seen.seized += 1;
-        if (!beat.units.some((u) => u.side === 1 && u.alive && !u.away && !u.decoy && !u.minion && !u.fading) && beats[i + 1].type === 'end') { assert.equal(winner, 0); seen.won += 1; }
-      }
-      if (beat.name !== 'Sorrow lets go') return;
-      const now = unitIn(beat, uid);
-      assert.ok(!now.alive || now.hp < TUNING.GROUNDED);
-      assert.ok(!beat.units.some((u) => u.away === 'held'));
-      for (const hit of beat.hits) { const one = unitIn(beat, hit.uid); assert.ok(one.alive && !one.away); assert.equal(beat.units.filter((u) => u.side === 1 && u.alive && !u.away && u.cell === one.cell).length, 1, 'a cell of its own'); seen.freed += 1; }
+      if (beat.name !== 'Spectral Link') return;
+      seen.links += 1;
+      const [her] = beat.hits;
+      assert.equal(byUid.get(her.uid).id, 'remielle');
+      const blow = beats.slice(0, i).findLast((b) => b.type === 'impact' && b.actor === beat.actor);
+      const done = blow.hits.filter((h) => h.uid[0] === 'b').reduce((n, h) => n + h.damage + h.blocked, 0);
+      const most = Math.round(byUid.get(her.uid).maxHp * TUNING.SHIELD_CAP);
+      // A blow can be worth more than its target had left, and a shield is never larger than that share.
+      assert.ok(!blow.special && her.shield > 0 && her.shield <= done && (her.shield === done || byUid.get(her.uid).shield === most || beat.stagnation.level || blow.hits.some((h) => h.ko) || her.shield >= done * 0.5), `${her.shield} for ${done}`);
     });
   }
-  assert.ok(seen.seized > 40 && seen.freed > 5, JSON.stringify(seen));
-  // For the last one against her, being carried off is the end of the fight. It takes somebody who attacks more than twice a round: the first two do nothing.
-  let ends = 0;
-  for (let seed = 1; seed <= 40; seed += 1) {
-    const { beats, winner } = simulate({ teamA: [{ id: 'remielle', cell: 8 }], teamB: [{ id: 'scruffy', cell: 8, gifts: { swift: 2 } }], seed });
-    const last = beats.at(-2);
-    if (last.name === 'Sorrow') { assert.equal(winner, 0); assert.ok(beats.at(-1).units.some((u) => u.away === 'held')); ends += 1; }
+  assert.ok(Math.abs(seen.through / seen.basic - 0.5) < 0.08 && seen.basic > 200 && seen.special > 20 && seen.links > 300, JSON.stringify(seen));
+});
+
+test('Wrap pulls one enemy over to her, who does nothing, takes what is meant for her, and is back at the end of the next round', () => {
+  const seen = { pulls: 0, column: 0, front: 0, behind: 0, taken: 0, back: 0, drained: 0 };
+  for (const { beats } of fightsWith('remielle', 260, { against: 3 })) {
+    beats.forEach((beat, i) => {
+      const at = (uid, now = beat) => now.units.find((u) => u.uid === uid);
+      if (beat.type === 'windup' && beat.special && isChild(at(beat.actor))) { seen.drained += 1; for (const kid of beat.units.filter((u) => isChild(u) && u.alive)) assert.equal(kid.charge, 0, 'the other one begins anew as well'); assert.ok(!beat.units.some((u) => u.wrapped), 'one at a time'); }
+      const pulled = beat.units.filter((u) => u.wrapped);
+      assert.ok(pulled.length <= 1);
+      const her = beat.units.find((u) => u.id === 'remielle');
+      for (const one of pulled) {
+        assert.ok(one.side === 1 && !beat.units.some((u) => u.side === 0 && u.alive && !u.away && u.cell === one.out), 'in a cell of its own');
+        assert.ok(!beat.units.some((u) => u.side === 1 && u !== one && u.alive && !u.away && u.cell === one.cell), 'and its own is kept');
+        if (beat.type === 'windup' && !one.fading) assert.notEqual(beat.actor, one.uid, 'it has no turn');
+        if (beat.type === 'windup' && beat.cellSide === 0 && !beat.special && !beat.astray) { assert.notEqual(beat.target, her.uid, 'nobody gets to her'); if (beat.target === one.uid) seen.taken += 1; }
+      }
+      if (beat.name !== 'Wrapped up') return;
+      seen.pulls += 1;
+      const [one] = pulled;
+      assert.ok(areAdjacent(one.out, her.cell));
+      const free = adjacentCells(her.cell).filter((cell) => !beats[i - 1].units.some((u) => u.side === 0 && u.alive && !u.away && u.cell === cell));
+      const [column, front] = [free.filter((cell) => depthOf(cell) === depthOf(her.cell)), free.filter((cell) => depthOf(cell) > depthOf(her.cell))];
+      assert.ok((column.length ? column : front.length ? front : free).includes(one.out), 'in her column, or else in front of her');
+      seen[column.length ? 'column' : front.length ? 'front' : 'behind'] += 1;
+      const rest = beats.slice(i + 1);
+      const back = rest.find((b) => !at(one.uid, b).wrapped);
+      if (back.type === 'end' || !at(one.uid, back).alive) return;
+      assert.equal(back.name, 'Unwrapped');
+      assert.equal(at(one.uid, back).cell, one.cell, 'where it was taken from');
+      const alone = !back.units.some((u) => u.side === 1 && u.uid !== one.uid && u.alive && !u.away && !u.decoy && !u.minion);
+      if (at(her.uid, back).alive && !alone) assert.equal(back.round, beat.round + 1);
+      seen.back += 1;
+    });
   }
-  assert.ok(ends > 0, 'it happens');
+  assert.ok(seen.pulls > 40 && seen.column > 10 && seen.front > 5 && seen.taken > 30 && seen.back > 20, JSON.stringify(seen));
 });
 
 test('the Head Maid cleans one of them once a turn: herself or an ally next to her, whoever has the most on them', () => {
@@ -854,9 +868,9 @@ test('Rampage is three rams in a row, each into the largest group there is by th
       const was = beats[i - 1];
       const now = unitIn(beat, uid);
       assert.ok(unitIn(was, uid).status.aloft && unitIn(was, uid).hp >= TUNING.GROUNDED, 'never below 100 health');
-      const foes = was.units.filter((u) => u.side === 1 && u.alive && !u.away);
+      const foes = was.units.filter((u) => u.side === 1 && u.alive && !u.away && !u.wrapped);
       const round = (cell) => foes.filter((foe) => !foe.decoy && areAdjacent(foe.cell, cell)).length;
-      const free = CELLS.filter((cell) => !was.units.some((u) => u.side === 1 && (u.alive || u.fading) && u.away !== 'held' && u.cell === cell));
+      const free = CELLS.filter((cell) => !was.units.some((u) => u.side === 1 && (u.alive || u.fading) && u.cell === cell));
       assert.equal(now.out, beat.cells[0]);
       assert.equal(round(now.out), Math.max(...free.map(round)));
       assert.equal(poseOf(now, beat), 'ramming');

@@ -81,6 +81,9 @@ export const LOOKS = {
   /** Remielle: a rap with her cane, and in the air horns first, into the middle of them (Sorrow.jsx). */
   cane: { strike: 'rapped' },
   ramforce: { behind: 'landing', strike: 'rammed', pose: 'ramming' },
+  /** Sorrow's Children: a headbutt out of the mist. For Wrap the mist closes round whoever it is. */
+  mistbutt: { strike: 'misted', pose: 'swoop' },
+  mistwrap: { strike: 'shrouded', pose: 'swoop' },
   /** Three times, and the last one is the largest. */
   rampage: { behind: 'landing', strike: 'rammed', pose: 'ramming', words: ['RAM!', 'PA!', 'GE!'] },
 

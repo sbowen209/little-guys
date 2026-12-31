@@ -160,6 +160,8 @@ export const emblemsOf = (list, zone = 0) => {
 for (const [id, name] of Object.entries({ orb_fire: 'Orb of Fire', orb_frost: 'Orb of Frost', orb_thunder: 'Orb of Thunder', orb_earth: 'Orb of Earth', orb_shadow: 'Orb of Shadow', orb_spirit: 'Orb of Spirit' })) ITEMS[id] = { one: name, many: name.replace('Orb', 'Orbs'), art: id };
 /** The t-rex skull, painted gold (the friend). */
 ITEMS.part_legendary = { one: 'legendary Monster Part', many: 'legendary Monster Parts', art: 'part_legendary' };
+/** What the game is called, and the heroes in it (the owner, 31 December 2026: "instead of little guys call it dark stalkers"). */
+export const GAME = 'Dark Stalkers';
 /** What the wheel of the temple can stop at. What you get for it is not up to the game (the friend). */
 export const PRIZES = ['Mount', 'Pet', 'Potion', 'Blessed Item', 'Statue', 'Passive'];
 /** So many circles next to each support on the page of upgrades (the friend). What they do comes later. */

@@ -236,7 +236,7 @@ function Showcase({ unit }) {
   const [turned, setTurned] = useState(false);
   const shown = form && turned ? { ...unit.def, ...form } : unit.def;
   const attack = typeMeta(unit.attackType);
-  const eyebrow = unit.hero ? 'Little Guy, shown at level 1' : unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
+  const eyebrow = unit.hero ? 'Dark Stalker, shown at level 1' : unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
     ? 'Kongan pet, shown at level 1'
     : `Farm pet: ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
   const words = keywords(unit);
@@ -397,7 +397,7 @@ const TABS = [
   { id: 'own', label: 'Farm pets', on: 'border-amber-400 text-amber-400 shadow-[0_4px_20px_-5px_rgba(251,191,36,0.4)]' },
   { id: 'wild', label: 'Kongan pets', on: 'border-rose-500 text-rose-400 shadow-[0_4px_20px_-5px_rgba(244,63,94,0.4)]' },
   { id: 'variant', label: 'Variants', on: 'border-violet-400 text-violet-300 shadow-[0_4px_20px_-5px_rgba(167,139,250,0.45)]' },
-  { id: 'hero', label: 'Little Guys', on: 'border-emerald-400 text-emerald-300 shadow-[0_4px_20px_-5px_rgba(52,211,153,0.45)]' },
+  { id: 'hero', label: 'Dark Stalkers', on: 'border-emerald-400 text-emerald-300 shadow-[0_4px_20px_-5px_rgba(52,211,153,0.45)]' },
   { id: 'shelved', label: 'In the works', on: 'border-stone-400 text-stone-200 shadow-[0_4px_20px_-5px_rgba(168,162,158,0.4)]' },
   { id: 'compare', label: 'Compare', on: 'border-sky-400 text-sky-300 shadow-[0_4px_20px_-5px_rgba(56,189,248,0.4)]' },
 ];

@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
-import { assign, beginCycle, choose, confirmArmies, dealAgain, during, mend, moveTo, newBook, nextCycle, pardon, record, sendOff, toggleUpgrade } from '../rules/book.js';
+import { addExp, addStock, assign, beginCycle, choose, confirmArmies, dealAgain, during, keepHome, letOut, mend, moveTo, newBook, nextCycle, pardon, record, sendOff, setArmies, setExp, setStock, toggleUpgrade } from '../rules/book.js';
 import { act, mendRun } from '../rules/run.js';
 import { fishOn, leavePond, openPond } from '../rules/pond.js';
 
@@ -37,7 +37,7 @@ export function useRedux() {
   const go = useCallback((what, args) => {
     const { book: before, run: from } = now.current;
     const { run: next, show } = act(from, what, args, roll);
-    if (next.phase === 'end' && !next.news) { const { book: after, news } = record(before, next); keep(after, { ...next, news }); } else keep(during(before, next), next);
+    if (next.phase === 'end' && !next.news) { const { book: after, news } = record(before, next, roll); keep(after, { ...next, news }); } else keep(during(before, next), next);
     return show;
   }, [keep]);
 
@@ -49,8 +49,11 @@ export function useRedux() {
     book, run, go, fish,
     goFishing: (mode, choice) => turn((it) => ({ ...it, pond: openPond(it, mode, choice) })), goBack: () => turn(leavePond),
     begin: () => turn(beginCycle, roll), deal: () => turn(dealAgain, roll), choose: (id) => turn(choose, id), moveTo: (id, at) => turn(moveTo, id, at),
-    setArmies: useCallback((armies) => keep({ ...now.current.book, armies }), [keep]),
-    confirm: () => turn(confirmArmies), assign: (id, biome) => turn(assign, id, biome), pardon: (id) => turn(pardon, id), turnOver: () => turn(nextCycle),
+    setArmies: (armies) => turn(setArmies, armies), letOut: (id) => turn(letOut, id),
+    /** Returns why not, or who came in its place. */
+    keepHome: useCallback((id) => { const { book: after, ...told } = keepHome(now.current.book, id, roll); if (after) keep(after); return told; }, [keep]),
+    setStock: (item, n) => turn(setStock, item, n), addStock: (item, by) => turn(addStock, item, by), setExp: (id, n) => turn(setExp, id, n), addExp: (id, by) => turn(addExp, id, by),
+    confirm: () => turn(confirmArmies), assign: (id, biome) => turn(assign, id, biome), pardon: (id) => turn(pardon, id), turnOver: () => turn(nextCycle, roll),
     toggle: (id, at) => turn(toggleUpgrade, id, at),
     back: (stage) => turn((it) => ({ ...it, stage })),
     /** The next hero sets out. */

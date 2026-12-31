@@ -241,29 +241,36 @@ test('three fish, six with Cherry, the last one 1 time in 100, and never when th
   // Also with the lure that never brings the same fish twice in a row.
   for (const lure of ['none', 'seres_sapphire']) for (const prev of ['goop_guppy', 'kankerous_koi']) {
     const roll = dice(lure.length * 7 + prev.length);
-    const bites = some(12000, () => go({ ...asked, here: { ...asked.here, fishing: { ...asked.here.fishing, step: 'landed', nth: 1, lure, prev } } }, 'reel', {}, roll).here.fishing.on.fish);
+    const bites = some(12000, () => go({ ...asked, here: { ...asked.here, fishing: { ...asked.here.fishing, step: 'landed', nth: 1, lure, prev } } }, 'reel', {}, roll).here.fishing.on?.fish).filter(Boolean);
     const share = bites.filter((id) => id === 'bramble_terror').length / bites.length;
     assert.ok(share > 0.006 && share < 0.014, `${lure} after ${prev}: ${share}`);
   }
 });
 
-test('now and then a treasure is on the hook, and more seldom an emblem', () => {
-  const line = at(runWith(), 'fishing_hole', 5, { stage: 'asks', fishing: { ...water.begin(null), nth: MEETS, step: 'line', lure: 'none', on: { fish: 'goop_guppy', hp: 1, breaks: 0 } } });
+test('now and then a treasure comes up instead of a fish, and more seldom an emblem, and that was that fish', () => {
+  // Before the last of them: whatever comes now is the third.
+  const line = at(runWith(), 'fishing_hole', 5, { stage: 'asks', fishing: { ...water.begin(null), nth: MEETS - 1, step: 'landed', lure: 'none', prev: 'goop_guppy' } });
   const caught = { plain: 0, treasure: 0, emblem: 0 };
   for (let seed = 1; seed < 6000; seed += 1) {
     const roll = dice(seed);
-    const { run, show } = act(line, 'cast', {}, roll);
-    const { landed } = show.water;
-    if (!landed) continue;
-    const { hooked } = landed;
+    const { run, show } = act(line, 'reel', {}, roll);
+    const { hooked, nth } = show.water;
+    const { fishing } = run.here;
     caught[hooked?.emblem ? 'emblem' : hooked ? 'treasure' : 'plain'] += 1;
-    if (!hooked) continue;
+    assert.equal(fishing.nth, MEETS, 'it counts either way');
+    if (!hooked) { assert.ok(fishing.step === 'line' && fishing.on.fish); continue; }
+    assert.deepEqual([fishing.step, fishing.on, nth, fishing.got], ['landed', null, MEETS, []], 'and no fish comes with it');
     if (hooked.emblem) assert.deepEqual(run.emblems, ['fish']); else assert.ok(hooked.loot.length && hooked.loot.every(({ item, n }) => item === 'exp' || run.haul[item] >= n));
-    const end = go({ ...run, here: { ...run.here, fishing: { ...run.here.fishing, step: 'landed' } } }, 'reel', {}, roll);
+    const end = go(run, 'reel', {}, roll);
     assert.equal(end.here.result.emblem, hooked.emblem);
     for (const { item } of hooked.loot ?? []) assert.ok(end.here.result.loot.some((one) => one.item === item));
-    assert.equal(end.here.result.caught, 1);
+    assert.deepEqual([end.here.result.caught, end.here.result.fished, end.here.result.others], [0, MEETS - 1, 1]);
   }
+  // With one left, the next one comes right after it. And what the Koi calls is always a fish.
+  const early = { ...line, here: { ...line.here, fishing: { ...line.here.fishing, nth: 1 } } };
+  const first = some(400, (seed) => go(early, 'reel', {}, dice(seed))).find((run) => !run.here.fishing.on);
+  assert.deepEqual([go(first, 'reel', {}, () => 50).here.fishing.nth, go(first, 'reel', {}, () => 50).here.fishing.step], [3, 'line']);
+  assert.ok(some(300, (seed) => go({ ...line, here: { ...line.here, fishing: { ...line.here.fishing, step: 'fish', called: false } } }, 'fish', { id: 'goop_guppy' }, dice(seed))).every((run) => run.here.fishing.on.fish === 'goop_guppy'));
   const all = caught.plain + caught.treasure + caught.emblem;
   assert.ok(Math.abs(caught.treasure / all - HOOKED.treasure / 100) < 0.02 && caught.emblem > 5 && caught.emblem < caught.treasure, JSON.stringify(caught));
 });

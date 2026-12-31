@@ -88,7 +88,8 @@ export function UnitInfo({ unit, guards = [], ground = null }) {
           {unit.alive && unit.odds > 0 && unit.odds < 1 && <p>If it rolls enough charge, its next action is its special. The chance is {percent(unit.odds)}.</p>}
         </section>}
 
-        {def.minion ? <section><h3>Minion</h3><p>It takes turns and can be hit, but it is not a pet: heals that pick someone pass it by, and a squad with nobody else standing has lost.</p></section> : <section>
+        {def.minion && <section><h3>Minion</h3><p>It takes turns and can be hit, but it is not a pet: heals that pick someone pass it by, and a squad with nobody else standing has lost.</p></section>}
+        {def.passives.length > 0 && <section>
           <h3>Passives</h3>
           {def.passives.map((key) => <p key={key}><strong>{PASSIVES[key].name}{PASSIVES[key].name.endsWith('!') ? '' : '.'}</strong> {textOf(key, might, unit.swamp)}</p>)}
           {def.role && <p className="sq-info__role"><strong>{ROLES[def.role].label}.</strong> {roleText(def, might)}</p>}

@@ -148,7 +148,7 @@ export const SPHINX = { need: 50, die: 10 };
 export const LURE_BAR = { need: 50, each: 1, perfect: 2 };
 /** So many fish come at a fishing hole, with Cherry twice as many (the friend, 31 December 2026). In the Swamp that is online it is still one more. */
 export const MEETS = 3;
-/** Of a hundred fish you pull up so many have a treasure on the hook as well, and so many the emblem of the fish. "A rare chance", "an even rarer chance" (the friend), and the numbers are ours. */
+/** Of a hundred times that something bites, so often it is a treasure and no fish, and so often the emblem of the fish. "A rare chance", "an even rarer chance" (the friend), and the numbers are ours. */
 export const HOOKED = { treasure: 6, emblem: 2 };
 /** What the poachers in their camp ask for, and for how many stacks they throw in the pet from their cage (the friend). */
 export const CAMP = { wants: 2, sells: 3 };

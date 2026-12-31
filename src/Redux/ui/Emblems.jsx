@@ -1,6 +1,6 @@
 /**
  * The emblems of an army, standing like flags along the back of its side, off the squares (the friend, 30 December 2026). They only stand there: what each does is
- * with your belongings. Each is his own red banner, with the cloth in a colour of its own. Behind yours there is always that of the Darkstalkers, who are our heroes (the owner).
+ * with your belongings. Each is his own red banner, with the cloth in a colour of its own. Behind yours there is always that of the Dark Stalkers, who are our heroes: the white and gold tree the owner chose on 31 December 2026.
  */
 import StatusIcon from '../../SquadBattler/ui/StatusIcon.jsx';
 import { EMBLEMS } from '../data/things.js';
@@ -20,7 +20,7 @@ export const Sign = ({ id }) => {
   return own ? <svg viewBox="0 0 24 24" width="1em" height="1em" className="sq-icon" aria-hidden="true">{SIGNS[own]}</svg> : <StatusIcon of={sign} />;
 };
 
-/** One banner, `tall` in pixels. Without an `id` it is that of the Darkstalkers, with their crest on it. */
+/** One banner, `tall` in pixels. Without an `id` it is that of the Dark Stalkers, with their tree on it. */
 export function Banner({ id = null, tall, className = '', style }) {
   const cloth = `url(${thing('banner_cloth')})`;
   return (
@@ -46,7 +46,7 @@ const BELOW = 116;
 const BESIDE = 26;
 /** With fewer than this they do not stand further apart. */
 const LEAST = 5;
-/** In arena units. That of the Darkstalkers is a good deal larger. */
+/** In arena units. That of the Dark Stalkers is a good deal larger. */
 const [TALL, CREST] = [150, 196];
 export default function Emblems({ arena, list, side = 0, crest = false }) {
   const { from, to } = edgeOf(arena, side);

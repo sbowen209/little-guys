@@ -1,0 +1,23 @@
+/* What is at home, with a minus and a plus for everything (Stock.jsx), and the name of the game with its emblem. */
+.rx-name { display: flex; align-items: center; justify-content: center; gap: 14px; } .rx-name > img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.75)); }
+@media (max-width: 760px), (max-height: 520px) { .rx-name { gap: 8px; } .rx-name > img { width: 50px; height: 50px; } }
+@media (max-height: 520px) { .rx-name > img { width: 38px; height: 38px; } }
+.is-reading .rx-name { display: contents; } .is-reading .rx-name > img { display: none; }
+
+.rx-stock { display: grid; gap: 14px; } .rx-stock > p { text-align: center; }
+.rx-stock h2 { margin: 0 0 6px; font: 22px/1.2 "Modern Antiqua", serif; color: #ffe2ae; }
+.rx-stock ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 6px 10px; }
+.rx-stock li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 10px; background: rgb(14 9 5 / 0.42); }
+.rx-stock b { font-size: 16.5px; line-height: 1.12; overflow-wrap: anywhere; } .rx-stock .is-none b { color: #c5ab84; } .rx-stock .is-none img { opacity: 0.6; }
+.rx-stock__what { position: relative; display: grid; place-items: center; } .rx-stock__what img { width: 42px; height: 42px; object-fit: contain; }
+.rx-stock__what em { position: absolute; right: -3px; bottom: -3px; padding: 0 4px; border-radius: 6px; font: 700 13px/1.25 "Alegreya Sans", sans-serif; color: #fff; background: rgb(26 4 40 / 0.85); }
+.rx-stepper { display: flex; align-items: center; gap: 4px; }
+.rx-stepper > button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px; font: 700 22px/1 "Alegreya Sans", sans-serif; color: #1d1208; background: #cfa467; cursor: pointer; touch-action: manipulation; } .rx-stepper > button:disabled { opacity: 0.35; cursor: default; }
+.rx-stepper > input { width: 62px; height: 36px; padding: 0 4px; border: 0; border-radius: 9px; text-align: center; font: 700 18px/1 "Alegreya Sans", sans-serif; color: #ffe9b8; background: rgb(0 0 0 / 0.5); box-shadow: inset 0 0 0 1px #7b6137; }
+.rx-stepper > :focus-visible { outline: 3px solid #ffe9b8; outline-offset: 2px; }
+@media (hover: hover) { .rx-stepper > button:not(:disabled):hover { background: #e8c088; } }
+.rx-hooked > small { font-weight: 700; font-size: 19px; color: #ffe08a; text-shadow: 0 2px 5px #000; }
+/* Everybody's EXP: the same rows, with a face and how far it is to the next level. */
+.rx-levels li { grid-template-columns: 56px minmax(0, 1fr) auto; } .rx-levels .rx-stock__what img { width: 54px; height: 52px; } .rx-levels li > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
+.rx-levels small { font-size: 14.5px; line-height: 1.15; color: #d8bf95; } .rx-levels i { height: 5px; border-radius: 9px; background: linear-gradient(90deg, #ffd23f var(--to), rgb(0 0 0 / 0.55) var(--to)); }
+.rx-levels ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }

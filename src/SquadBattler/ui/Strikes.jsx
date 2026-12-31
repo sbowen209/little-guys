@@ -15,7 +15,7 @@ import { Sprite } from './Parts.jsx';
 import { waitOf } from './timing.js';
 import { Arrows } from './Blood.jsx';
 import { BeeSwarm } from './Worn.jsx';
-import { BLOOD, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, LEAF, PARTY, PLATE, QUILL, SEA, SPARKLE, TOXIN, TUFT, VENOM, WIND, WOOL, around, hexagon, range, star } from './shapes.js';
+import { BLOOD, CHUNK, CRYSTAL, CURL, DROPLET, FEATHER, FIRE, FLAME, FLAME_IN, GEM, GHOST, HEART, HONEY, ICE, INK, LEAF, MIST, PARTY, PLATE, QUILL, SEA, SPARKLE, TOXIN, TUFT, VENOM, WIND, WISP, WOOL, around, hexagon, range, star } from './shapes.js';
 
 /* ── SHARED PIECES ───────────────────────────────────────────────── */
 
@@ -85,7 +85,6 @@ const Hooks = () => [false, true].map((far) => (
 
 const SPLAT = 'M90 30C97 50 107 38 114 48 117 60 137 50 136 65 132 79 152 82 142 95 130 104 140 122 125 124 112 120 108 142 95 137 85 130 73 147 65 134 63 120 40 129 41 112 46 100 26 94 38 82 51 77 40 57 55 55 70 59 66 39 78 42 85 45 86 38 90 30ZM90 66C76 64 66 76 68 90 66 104 80 112 92 110 106 112 114 100 111 88 114 74 102 64 90 66Z';
 /** A wisp of the dark. */
-const WISP = 'M-9 9C-13-6-1-16 11-12 3-8-1-1 3 8-1 13-7 13-9 9Z';
 /** Something that comes up out of the ground on both sides, takes hold and pulls. */
 const Talons = () => [false, true].map((far) => (
   <g key={far} transform={far ? 'matrix(-1 0 0 1 180 0)' : undefined}>
@@ -184,6 +183,10 @@ const MARKS = {
       <Scatter shape={CURL} count={6} far={92} size={1.3} fill={[WOOL.body, WOOL.shade]} stroke={WOOL.edge} spin={140} />
     </>
   ),
+  /** Sorrow's Children: a headbutt, and the mist it comes out of. */
+  misted: () => <><Pow points={9} far={76} near={52} open={40} fill={MIST.light} /><Scatter shape={WISP} count={7} far={92} size={1.35} fill={[MIST.body, MIST.deep, MIST.light]} stroke={MIST.edge} spin={120} /></>,
+  /** And the mist that closes round somebody. */
+  shrouded: () => <><g className="fx-pow" fill="none" strokeLinecap="round">{[[44, 72], [90, 84], [134, 70]].map(([y, r], i) => <g key={y} transform={`rotate(${i % 2 ? 8 : -8} 90 ${y})`}>{[[MIST.edge, 24], [MIST.body, 17], [MIST.light, 5]].map(([tone, wide]) => <path key={tone} d={`M${90 - r} ${y - 8}Q90 ${y + 30} ${90 + r} ${y - 8}`} stroke={tone} strokeWidth={wide} />)}</g>)}</g><Scatter shape={WISP} count={6} far={92} size={1.4} fill={[MIST.body, MIST.light]} stroke={MIST.edge} /></>,
   /** Punchadillo: a quick one, all sparks. */
   jab: () => <><Pow points={13} far={72} near={52} open={42} fill="#ffb020" /><Scatter shape={SPARKLE} count={5} far={86} fill="#fff27a" /></>,
   /** Cerberus: a mouth on fire. */

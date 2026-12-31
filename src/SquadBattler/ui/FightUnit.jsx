@@ -17,6 +17,7 @@ import { Ascended, Egg, IceBlock, Worn } from './Worn.jsx';
 import StatusIcon from './StatusIcon.jsx';
 import { Orb, Rider, Vines } from './Swamp.jsx';
 import { Coils } from './Mire.jsx';
+import { Shroud } from './Sorrow.jsx';
 import { TYPES } from './shapes.js';
 
 /** Health bars are marked off in steps of this much, so a big pet looks big at a glance. */
@@ -62,7 +63,7 @@ const AMBUSH_EDGE = 165;
  * for its statuses, `flight` is the way it is thrown (flightOf in poses.js), and `fury` is how angry Squash is. `def` is its card, or what a status has made of it (all from
  * poses.js). `out` is the cell of the other grid it is in for a moment. `stone` while it is Petrified, and `ice` while it is Frozen. `fading` while it is on a last turn, or waiting for it, and `egg` when it left one.
  * `rider` has the Viralphages that live in it, as 'id id', `champion` the type it is a champion of, and `rooted` while it has Ingrain. `also` is the other cell of somebody who
- * stands in two, `wrapped` while somebody of the other side has it over there, and `veiled` while nobody can see it.
+ * stands in two, `wrapped` while somebody of the other side has it over there ('mist' for one of Sorrow's Children), and `veiled` while nobody can see it.
  */
 /** The picture it had, while it turns from one into another: up into the air, and down again. */
 const beforeOf = (pose, { id }) => (pose === 'levitate' ? unitDef(id) : pose === 'touchdown' ? shownAs({ id, status: { aloft: 1 } }) : null);
@@ -104,13 +105,13 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
       <div key={turn} className="sq-unit__body">
         {raging && <span className="sq-unit__fury" />}
         {ascended && <Ascended height={height} />}
-        {wrapped && <Coils height={height} />}
+        {wrapped && (wrapped === 'mist' ? <Shroud height={height} /> : <Coils height={height} />)}
         {fading && <span className="fm-spite" />}
         <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink, ...(def.wide && { scale: `${def.wide} 1` }), ...(isVast && { maxWidth: VAST }) }} />
         {before && <Sprite def={before} side={side} shown={height * scale * arena.scale} className="sq-unit__art gy-before" style={{ height: Math.min(HEIGHT * before.size, tallest / scale) }} />}
         {rider?.split(' ').map((id, i) => <Rider key={id} id={id} nth={i} height={height} />)}
         {champion && <Orb type={champion} height={height} />}
-        {wrapped && <Coils height={height} front />}
+        {wrapped && (wrapped === 'mist' ? <Shroud height={height} front /> : <Coils height={height} front />)}
         {ice && <IceBlock height={Math.min(height - sink, 172)} />}
         {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.max(height - sink, Math.min(height + 6, 166))}px` }} />}
         {(worn || fury > 0) && <Worn wears={worn} fury={fury} height={height - sink} room={Math.min(16, Math.round(tallest / scale + sink - height))} />}
@@ -177,7 +178,7 @@ export const UnitReadout = memo(function UnitReadout({ arena, unit, falling, gua
   const def = unitDef(unit.id);
   const place = arena.unit(unit);
   const { x, y, plate } = place;
-  if (unit.held || unit.away === 'host' || (unit.entering && unit.alive) || (!unit.alive && !unit.fading && !falling)) return null;
+  if (unit.away === 'host' || (unit.entering && unit.alive) || (!unit.alive && !unit.fading && !falling)) return null;
   const health = unit.hp / unit.maxHp;
   const badges = unit.alive && !unit.away ? badgesOf(unit, guards) : [];
   // Where they do not all fit, the last one says how many more there are. The card has them all.

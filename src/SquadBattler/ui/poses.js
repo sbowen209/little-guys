@@ -6,7 +6,7 @@
 import { unitDef } from '../rules/simulate.js';
 import { PASSIVES, tagsOf } from '../data/passives.js';
 import { isHit } from './describe.js';
-import { HANDS, lineOf, skyOver } from './layout.js';
+import { lineOf, skyOver } from './layout.js';
 import { LOOKS } from './looks.js';
 import { sweepOf, waveAt } from './winds.js';
 
@@ -72,9 +72,9 @@ export const seenIn = (beat) => {
 };
 
 /** What a unit does in a beat that is about itself, by the name of the beat. */
-const OWN = { 'Flying Fish': 'idle', 'Laps it up': 'howl', 'Fast Acting Venom': 'idle', 'Skitters back': 'scuttle', 'Wrapped up': 'idle', Unwrapped: 'idle', Hatchlings: 'idle', 'Floats over': 'idle', 'Toxic pools': 'idle', Grub: 'howl', Squish: 'squash', 'Slides over': 'slither', 'Banner of the Fallen Hero': 'rise', Juggernaut: 'rise', 'Breathes it all in': 'howl', 'Snot Glob': 'idle', 'Toxic Boils': 'idle', 'Toxic Clusters': 'howl', 'Entropy Unleashed': 'howl', 'Springs out': 'pounce', 'Found out': 'dizzy', Minefield: 'stomp', 'More mines': 'cast', 'Sea Mine': 'idle', 'Carried by the tide': 'idle', Descends: 'descend', 'Takes to the air': 'soar', 'Ram Force': 'levitate', 'Comes down': 'touchdown', 'Thrown aside': 'idle', Collision: 'idle', 'Back to her place': 'homecoming', 'Head Maid': 'tidy', Sorrow: 'beckon', 'Sorrow lets go': 'idle', 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', 'Sips the swamp': 'sip', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
+const OWN = { 'Flying Fish': 'idle', 'Laps it up': 'howl', 'Fast Acting Venom': 'idle', 'Skitters back': 'scuttle', 'Wrapped up': 'idle', Unwrapped: 'idle', Hatchlings: 'idle', 'Floats over': 'idle', 'Toxic pools': 'idle', Grub: 'howl', Squish: 'squash', 'Slides over': 'slither', 'Banner of the Fallen Hero': 'rise', Juggernaut: 'rise', 'Breathes it all in': 'howl', 'Snot Glob': 'idle', 'Toxic Boils': 'idle', 'Toxic Clusters': 'howl', 'Entropy Unleashed': 'howl', 'Springs out': 'pounce', 'Found out': 'dizzy', Minefield: 'stomp', 'More mines': 'cast', 'Sea Mine': 'idle', 'Carried by the tide': 'idle', Descends: 'descend', 'Takes to the air': 'soar', 'Ram Force': 'levitate', 'Comes down': 'touchdown', 'Thrown aside': 'idle', Collision: 'idle', 'Back to her place': 'homecoming', 'Head Maid': 'tidy', Sorrow: 'beckon', 'Spectral Link': 'howl', 'Fight Never Ends': 'rise', 'Super Simian': 'ascend', 'Not Done Yet': 'rise', 'Master of the Winds': 'howl', Transformed: 'ascend', Laughter: 'laugh', 'Snack Time': 'munch', 'Sticky Paws': 'munch', 'Sips the swamp': 'sip', Disoriented: 'dizzy', 'Comes forward': 'stride', 'Locks eyes': 'ready', Grabs: 'seize', Throws: 'toss', 'Bounces back': 'idle', 'Here Come the Bees': 'idle' };
 /** And what is done to it, by the word on its hit. */
-const DONE = { squished: 'squashed', wrapped: 'hauled', unwrapped: 'freed', emerged: 'surface', banished: 'sink', dragged: 'sink', sunk: 'sink', surfaced: 'surface', seized: 'seized', released: 'released', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
+const DONE = { squished: 'squashed', wrapped: 'hauled', unwrapped: 'freed', emerged: 'surface', banished: 'sink', dragged: 'sink', sunk: 'sink', surfaced: 'surface', returned_burning: 'surface', reborn: 'hatch', last_stand: 'buckle' };
 /** The cell a pose carries a unit to, or null when it stays where it is. */
 const grabbedBy = (beat, byUid) => { const [held, thrower] = [byUid.get(beat.thrown ?? beat.hits[0]?.uid), byUid.get(beat.actor)]; return held && held.side !== thrower.side ? held.cell : null; };
 /** The side of the field somebody stands on right now. */
@@ -120,12 +120,6 @@ export const flightOf = (unit, pose, beat, byUid, arena) => {
     const there = [eye.x - home.x + Math.cos(turn) * 74 * eye.scale, eye.y - home.y + Math.sin(turn) * 40 * eye.scale];
     return [...(pose === 'spat' ? [...there, 0, 0] : [0, 0, ...there])].map((n) => n.toFixed(1)).join(' ');
   }
-  // From the hand that held it, back to its own side.
-  if (pose === 'released') {
-    const by = arena.unit(byUid.get(beat.actor));
-    const { x, y } = HANDS[beat.hits.findIndex((h) => h.uid === unit.uid) % HANDS.length];
-    return [by.x + (unit.side === 1 ? x : -x) * by.scale - home.x, by.y + y * by.scale - home.y, 0, 0].map((n) => n.toFixed(1)).join(' ');
-  }
   // The way the wave takes it along for a moment.
   if (pose.startsWith('washed')) {
     const { row, depth } = beat.flow;
@@ -162,6 +156,7 @@ export const poseOf = (unit, beat) => {
   if (done) return DONE[done];
   if (unit.away) return 'gone';
   // What has only just come up: out of the ground, or out of a cage.
+  if (beat.type === 'effect' && beat.name === 'Sorrow' && hit?.statuses.includes('joined')) return 'misted';
   if (beat.type === 'effect' && ['Grub', 'Hatchlings', 'Out of the cage'].includes(beat.name) && hit?.statuses.some((word) => ['summoned', 'joined'].includes(word))) return beat.name === 'Out of the cage' ? 'freedom' : 'popup';
   if (beat.type === 'impact' && beat.move.grows && unit.id === beat.move.grows && beat.cells.includes(unit.cell) && unit.side === beat.cellSide) return 'sprout';
   // Before the next line: whoever was knocked out by the punch flies too.
@@ -192,6 +187,7 @@ export const poseOf = (unit, beat) => {
     if (beat.type === 'stunned') return beat.petrified || beat.frozen ? 'idle' : 'dizzy';
     if (beat.type === 'effect' || beat.type === 'hearts') return 'cast';
   }
+  if (hit?.statuses.includes('phased')) return 'phased';
   if (hit?.statuses.some((word) => ['dodged', 'evaded'].includes(word))) return 'dodge';
   if (beat.fooled === unit.uid) return 'dizzy';
   if (hit && (hit.damage || hit.blocked)) return 'hurt';
@@ -199,7 +195,7 @@ export const poseOf = (unit, beat) => {
   return 'idle';
 };
 
-/** Whoever moves from cell to cell faster than the others says so to all that goes with it: its bars, and whoever Sorrow carries (guys.css). */
+/** Whoever moves from cell to cell faster than the others says so to its bars, that go with it (guys.css). */
 export const paceOf = (unit, beat) => { const pose = poseOf(unit, beat); return ['ramming', 'homecoming', 'knocked', 'descend', 'soar', 'hauled', 'freed'].includes(pose) ? `is-${pose}` : ''; };
 
 /**

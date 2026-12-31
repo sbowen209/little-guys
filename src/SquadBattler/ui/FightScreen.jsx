@@ -31,7 +31,6 @@ import Behind, { Pit } from './Behind.jsx';
 import { BloodPool, Dusk } from './Blood.jsx';
 import { Mines } from './Sea.jsx';
 import { ridesOf } from './winds.js';
-import { Captives } from './Sorrow.jsx';
 import { Clouds, Rain } from './Sky.jsx';
 import Sheet from './Sheet.jsx';
 import FullScreenPrompt from './FullScreenPrompt.jsx';
@@ -252,7 +251,7 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             {beat.roads && <Roads arena={arena} roads={beat.roads.map(({ kind = 'rainbow', left }) => `${kind}${left < 2 ? ' fading' : ''}`).join()} />}
             <Bond arena={arena} units={beat.units} />
             {beat.units.filter((u) => u.away === 'mire').map((u) => { const { x, y, scale } = arena.unit(u); return <img key={u.uid} className="sq-puddle is-deep" src={assetUrl('/images/redux/puddle_poison.webp')} alt="" style={{ left: x, top: y + 44, '--k': scale }} />; })}
-            {beat.units.filter((u) => u.away && !['mire', 'held', 'host'].includes(u.away)).map((u) => { const { x, y, scale } = arena.unit(u); return <span key={u.uid} className="fm-pit is-open" style={{ left: x, top: y + 44, '--k': scale }}><Pit /><i /><i /><i /></span>; })}
+            {beat.units.filter((u) => u.away && !['mire', 'host'].includes(u.away)).map((u) => { const { x, y, scale } = arena.unit(u); return <span key={u.uid} className="fm-pit is-open" style={{ left: x, top: y + 44, '--k': scale }}><Pit /><i /><i /><i /></span>; })}
             {shown && <span className="sq-pointed" style={{ left: arena.unit(shown).x, top: arena.unit(shown).y + 44 }} />}
             {/* An effect goes when the next beat comes. Only if its beat was too short to show it, it stays for one more. */}
             {effects.map((i) => <Behind key={i} arena={arena} beat={fight.beats[i]} moved={past[i].moved} />)}
@@ -263,9 +262,8 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
                 const pose = poseOf(unit, beat);
                 const still = ['idle', 'gone', 'felled'].includes(pose);
                 const there = alive && !unit.away && !unit.entering;
-                return <FightUnit key={keyOf(unit)} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} rider={there ? ridersOf(unit) : null} also={unit.also} wrapped={Boolean(unit.wrapped)} veiled={there && Boolean(unit.status.stealth)} champion={there ? unit.champion : null} rooted={there && Boolean(unit.status.ingrain)} />;
+                return <FightUnit key={keyOf(unit)} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} rider={there ? ridersOf(unit) : null} also={unit.also} wrapped={unit.wrapped ?? false} veiled={there && Boolean(unit.status.stealth)} champion={there ? unit.champion : null} rooted={there && Boolean(unit.status.ingrain)} />;
               })}
-              <Captives arena={arena} units={beat.units} paceOf={(uid) => paceOf(byUid.get(uid), beat)} />
             </div>
             <Bond arena={arena} units={beat.units} heart />
             {beat.weather?.map(({ side, full, blood }) => <Rain key={`${side} ${Boolean(blood)}`} arena={arena} side={side} full={full} blood={blood} />)}

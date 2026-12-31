@@ -5,9 +5,22 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## The night of 31 December 2026
+Word for word, with what is ours in them, in `NOTES.md`. They go before anything older in these files.
+- **The game and its heroes are called Dark Stalkers**, not Little Guys, and their emblem is the white and gold tree (`roll20-art.local/guild-hall/logo`).
+- **Remielle** has 600 Health and "ridic high defenses". **Sorrow is two ghosts at her side** now, and no arm that keeps attacks off. She still comes down below 100 health (asked).
+- **Nobody is lost to a Mire Man any more** when he is the last of his side: a hero loses 25% and keeps at least 1, a pet has 1 left, and the run goes on.
+- **An item on the hook takes the place of a fish.**
+- **Turns come in a random order**, whichever side anybody is on. Only in the swamp (mine).
+- **Any pet can be kept at home for a cycle.** One that was drawn for a hero is replaced by another random one (asked).
+- **What is at home and everybody's EXP can be changed by hand** at the camp.
+- **Every hero begins at level 5**, Marinska too, and everybody's heroes were set back to that once (31 December 2026). A next reset is `made` in `rules/book.js`, one higher.
+- **With a hero who sits out one random pet of their squad does too**, and no longer both that were drawn for them.
+- **It went online on 31 December 2026** ("then put it live").
+
 ## The friend's notes of 31 December 2026, later that day
 Word for word, with what is ours in them, in `NOTES.md`. They go before anything older in these files.
-- **Every hero starts with two random pets who stay with them, and nobody on your side is an Ace in a run** (the owner). Enemies still have theirs, and a free battle has one on both sides. Whoever is defeated sits the next cycle out together with those two.
+- **Every hero starts with two random pets who stay with them, and nobody on your side is an Ace in a run** (the owner). Enemies still have theirs, and a free battle has one on both sides. Whoever is defeated sat the next cycle out together with those two; since that night it is one of their squad, at random.
 - **Fish Sticks never goes with Shiva**: not drawn for her, and not to be put in her army.
 - **Champions have the orb of their element going round their head**, as a Viralphage does, and no aura.
 - **The four bosses are only met in zone 12** or in an event of their own, never in a zone on the way.
@@ -39,7 +52,7 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 
 ## The guide of the night of 30 December 2026: what the owner answered
 - **The Paralisk** is the purple lizard with yellow spikes. Raydin is the Paralisk now, and Centipoison the Blightmaw, everywhere.
-- **The winged ram skull** is a placeholder emblem of the **Darkstalkers, who are our heroes**: it is on two banners on the home screen, and always behind your own army.
+- **Changed on 31 December 2026, see above.** The winged ram skull was a placeholder emblem of the **Darkstalkers, who are our heroes**. Theirs is on two banners on the home screen, and always behind your own army.
 - **The home screen**: the five stand as in the friend's picture (`originals/home-lineup.png`), with Remielle in the place of the rabbit: Remielle, Renekton, Marinska, Garou, Shiva. **Only how they stand is from it** (31 December: "I just wanted the lineup poses to mirror it"), so the background stays the swamp. They always stand in these places, and a number says who sets out when.
 - **Pets level up in Little Guys only**: 50 EXP a level, heroes 100. The Squad Battler and its pets stay exactly as they are. Whoever is tamed joins the farm at level 1.
 - **Made-up items and emblems**: yes, and every one of them is listed for the friend in `GAPS.md`.
@@ -54,7 +67,7 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 - **One chest when an omen is on it**, whatever was rolled. **No champion comes right before the last zone.**
 - **EXP from cards and from the Temple goes to the pets too**, and only to whoever is still up.
 - **Who takes the blows of whoever is wrapped up**: it stands on the other side, and what is meant for the Blightmaw lands on it, also from its own friends, the hero too. That follows from his words.
-- **Sorrow cannot carry one of the four bosses**, and nobody can blow or swap away who stands in two squares.
+- **Nobody can wrap up one of the four bosses**, and nobody can blow or swap away who stands in two squares.
 - **The rolls for the Sphinx's Mind go up to what the meter holds.** His are 2d2000 for a meter of any size. For Will a press up to a second after the end is right as well.
 - **Whoever you walk away from costs nothing**, neither the wild ones nor the poachers who guard a cage.
 - **Vex speaks when you press Fight**, after you have set up. She says that she holds off the rest of its brood, and those that stand there stay.
@@ -105,7 +118,7 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 - **Changed on 31 December 2026, see above.** Every hero got one random pet, and it was their Ace (30 December 2026, instead of two ordinary ones). It has the buff of an Ace in the Squad Battler: 15% more Health and Attack. All others you share out yourself. Mine: the Ace stays with its hero and cannot be left at home, because the owner called the old ones "fixed"; the grid is theirs to stand anywhere in.
 - **Lovey and Dovey always go together**: whoever gets one of them has the other too. Mine: only the one that was drawn is the Ace, and they are put next to each other.
 - **An army has a largest size**, "smartly figured out so if each pet was assigned no team would be 2 bigger than the smallest team": all pets that can go, shared out evenly over the heroes that go, rounded up, and the hero. That is 4 with five or four heroes, and 5 with fewer, as five is the most a fight has room for. The armies still have to be within 1 of each other (the friend). A Wandering Buddy can be one more.
-- **Whoever is defeated sits the next cycle out together with the Ace they had**, and with both when that is Lovey or Dovey. That takes the place of the random pets the friend's guide keeps out of play. Mine: when everybody fell nobody sits out, and Aces do not either; "Goes after all" brings the Ace back too; and with Angela, who saves the hero, the Ace can go as well.
+- **Changed on 31 December 2026, see above.** Whoever is defeated sat the next cycle out together with the Ace they had, and with both when that is Lovey or Dovey. That takes the place of the random pets the friend's guide keeps out of play. Mine: when everybody fell nobody sits out, and Aces do not either; "Goes after all" brings the Ace back too; and with Angela, who saves the hero, the Ace can go as well.
 - **No special home squares** in these fights. Health, debuffs and special charge go along to the next fight, and **so do buffs and shields** since the balance notes (`NOTES.md`). Only what a thing gives for one fight does not.
 - **Damage and healing over time go by full health** (the balance notes, and the guide of 30 December): Poison 1%, Toxic 2%, Burn 3%, Ingrain 15%.
 - **Enemies are at the level of the zone**, 2, 3 or 4 of them, and one is an Ace a level higher. Since the third guide the weakest ones are a level higher from level 3 on, and an easy fight with a tamer has 3.
@@ -144,7 +157,7 @@ Built: everything the third guide describes but for what is in `GAPS.md`. That i
 - **A free battle** is `src/Redux/rules/battle.js` and `ui/FreeBattle.jsx`, on the Squad Battler's `TeamBuilder.jsx` and `builder.js`: a change there reaches both. Tests: `battle.test.mjs`.
 - **The tier list and the unit guide** of the home screen are `src/Redux/ui/Tiers.jsx`. The marks in `data/tiers.js` are measured by `tools/tiers.mjs --save`, about ten minutes. They are from before the third guide, and the owner does not want them measured now, so `tiers.test.mjs` no longer asks for that. Then look at the words in `data/placements.js` again. After a change to where somebody belongs or what they do, `--seats [name]` comes first.
 - Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for two things: there they still defend as Earth and Air, and here as Shadow, and here they have more Health, and Garou more of everything (`HEROES.md`). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
-- Tests: `node --test src/Redux/tests/*.test.mjs`, a quarter of a minute. `guide30.test.mjs` has what is new since 30 December, `notes31.test.mjs` the friend's notes of 31 December, and `guide31.test.mjs` the third guide, with how its creatures look in a fight. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
+- Tests: `node --test src/Redux/tests/*.test.mjs`, about a minute. `stalkers.test.mjs` has the night of 31 December. `guide30.test.mjs` has what is new since 30 December, `notes31.test.mjs` the friend's notes of 31 December, and `guide31.test.mjs` the third guide, with how its creatures look in a fight. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
 - What the creatures do in a fight is in `src/SquadBattler/rules/simulate.js` too, behind things that no pet has. **A pet must fight as before**: compare thousands of fights beat by beat before and after a change there.
 - Pictures are made by `src/Redux/tools/art.py [name ...]` from `roll20-art.local/redux/originals`.
 - **What the creatures of the third guide have of their own in a fight** is `src/SquadBattler/ui/Mire.jsx` and `mire.css`. The pages it brought are `Riddle.jsx`, `Temple.jsx`, `Visits.jsx` (Vex, and the bear and his honey), `Lineup.jsx`, `Taming.jsx` and `Upgrades.jsx`, with their style in `depths.css`.

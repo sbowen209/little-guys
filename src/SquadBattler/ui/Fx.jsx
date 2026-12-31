@@ -341,7 +341,7 @@ function Fx({ arena, beat, fallen, lives }) {
       {look?.travel && beat.target !== beat.actor && <Travel arena={arena} kind={look.travel} beat={beat} colour={colour} byUid={byUid} />}
       {name === 'Snot Glob' && <Bounce arena={arena} beat={beat} byUid={byUid} />}
       {look?.passage && <Passage kind={look.passage} arena={arena} beat={beat} byUid={byUid} />}
-      {(look?.mark || look?.strike) && !move.mends && struck.filter((h) => !['dodged', 'evaded', 'shrugged'].some((word) => h.statuses.includes(word))).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} late={delayOf(beat) + (move.vfx === 'skitter' ? passedAt(arena, beat, byUid.get(h.uid)) : 0)} swing={beat.swing} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
+      {(look?.mark || look?.strike) && !move.mends && struck.filter((h) => !['dodged', 'evaded', 'phased'].some((word) => h.statuses.includes(word))).map((h) => <Mark key={h.uid} arena={arena} unit={byUid.get(h.uid)} kind={h.look ?? look.mark} strike={h.look ? null : look.strike} aimed={look.aimed} late={delayOf(beat) + (move.vfx === 'skitter' ? passedAt(arena, beat, byUid.get(h.uid)) : 0)} swing={beat.swing} type={move.type} colour={colour} big={beat.special && struck.length === 1} />)}
 
       {(type === 'storm' || (landing && move.attack === 'storm')) && (beat.lances || move?.storm.blood ? <RedFlash /> : <Flash strong={beat.full || landing} />)}
 

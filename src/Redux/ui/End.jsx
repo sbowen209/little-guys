@@ -4,7 +4,6 @@ import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES } from '../data/heroes.js';
 import { SUPPORTS } from '../data/things.js';
-import { boundTo } from '../rules/army.js';
 import { RunTally } from './Tally.jsx';
 import { picture } from './looks.js';
 import { nameOf } from './words.js';
@@ -17,8 +16,8 @@ export default function End({ run, book, onOver }) {
   const { name, art } = HEROES[run.hero];
   const isLost = run.end === 'lost';
   const isGone = isLost && !run.saved;
-  /** The two pets who go wherever this hero goes, and stay at home with them as well. */
-  const pets = book.armies?.[run.hero] ? boundTo(book.armies[run.hero]) : [];
+  /** Whoever of their squad sits out with them: one, at random (the owner, 31 December 2026). */
+  const pets = book.sits?.[run.hero] ?? [];
   const haul = Object.entries(run.haul);
   const risen = run.hero === 'shiva' && run.army.find((one) => one.captain)?.falls >= 2;
   const grown = run.news?.grown ?? [];

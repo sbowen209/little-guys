@@ -5,7 +5,7 @@
  * on a unit is in Strikes.jsx and Moments.jsx.
  */
 
-import { memo } from 'react';
+import { Fragment, memo } from 'react';
 import { sideOf, skyOver } from './layout.js';
 import { REACH } from './poses.js';
 import { LOOKS } from './looks.js';
@@ -18,7 +18,7 @@ import { AxeWhirl, Called, Inhale } from './Swamp.jsx';
 import { MIRE_BEHIND, MIRE_GROUNDS } from './Mire.jsx';
 import { Geyser, Pillar, Rays, Rings, Tracks } from './Pieces.jsx';
 import { GREAT, sweepOf, wayOf } from './winds.js';
-import { BLOOD, CRYSTAL, FIRE, FLAME, FLAME_IN, GHOST, HEX, HONEY, ICE, INK, KI, PARTY, QUILL, SEA, VENOM, WIND, WRATH, around, lightning, range } from './shapes.js';
+import { BLOOD, CRYSTAL, FIRE, FLAME, FLAME_IN, GHOST, HEX, HONEY, ICE, INK, KI, MIST, PARTY, QUILL, SEA, VENOM, WIND, WRATH, around, lightning, range } from './shapes.js';
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
 
@@ -254,8 +254,9 @@ const MOMENTS = {
   'Thrown aside': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#e9cf9c" count={2} flat />),
   Collision: ({ places }) => places.map((place, i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: place.x, top: place.y + 44, borderColor: '#fff27a', '--late': `${i * 0.05}s` }} />),
   'Back to her place': ({ places: [place] }) => <Rings at={place} tone={GHOST.light} count={1} flat />,
-  Sorrow: ({ places: [place] }) => <Rings at={place} tone={GHOST.body} count={3} flat />,
-  'Sorrow lets go': ({ places }) => places.map((place, i) => <Rings key={i} at={place} tone="#e9cf9c" count={2} flat />),
+  /** Two ghosts, out of the ground beside her. */
+  Sorrow: ({ at, places }) => <><Rings at={at} tone={MIST.light} count={2} flat />{places.map((place, i) => <Fragment key={i}><Rings at={place} tone={MIST.body} count={3} flat late={0.15 + i * 0.15} /><span className="gy-lift gy-lift--mist" style={{ left: place.x, top: place.y + 48, '--k': place.scale * 0.72, '--late': `${0.15 + i * 0.15}s` }} /></Fragment>)}</>,
+  'Spectral Link': ({ places: [place] }) => <Rings at={place} tone={MIST.body} count={2} flat late={0.24} />,
   'Blown into': ({ places }) => places.map((place, i) => <i key={i} className="sq-shock sq-shock--pound" style={{ left: place.x, top: place.y + 44, borderColor: WIND.dark, '--late': `${i * 0.06}s` }} />),
   /** The large one lets go of them. */
   'Spat out': ({ arena, beat, places }) => <><Twister at={arena.centre(beat.cellSide, 5)} size={GREAT} className="is-leaving" />{places.map((place, i) => <Rings key={i} at={place} tone={WIND.body} count={1} flat />)}</>,

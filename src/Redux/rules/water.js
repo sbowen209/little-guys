@@ -4,8 +4,8 @@
  *
  *   fishing = { step, of, nth, lure, prev, on, called, got, angler, scars }
  *     step   'lure' to choose one, 'line' with a fish on it, 'fish' when the Koi lets you choose, 'rod' when a perfect one makes a rod of your choice stronger,
- *            'landed' when one is caught or gone
- *     got    [{ fish, item, perfect }] what you caught here     hooked   what else was on the hook (rules/run.js)
+ *            'landed' when one is caught or gone, or when something else came up instead of a fish
+ *     got    [{ fish, item, perfect }] what you caught here     hooked   what came up instead of a fish: { loot } or { emblem } (rules/run.js)
  */
 import { BAIT, FISH, LASTING, LURE, LURES } from '../../Adventure/data/fish.js';
 import { caughtAs } from '../../Adventure/data/items.js';
@@ -32,17 +32,26 @@ const isTwin = ({ lure, prev }, id) => lure === 'seres_sapphire' && prev === id;
 /** The Bramblelure makes one of the five rods 8 stronger, and another one with every fish (the friend). */
 const helped = (run, { lure, rod }, roll) => { const others = run.log.rods.map((_, i) => i).filter((i) => i !== rod); return lure === BRAMBLE ? others[roll(others.length) - 1] : null; };
 const bite = (run, fishing, id, roll) => ({ ...fishing, step: 'line', nth: fishing.nth + 1, on: hook(id, run.scars?.[id]), last: null, rod: helped(run, fishing, roll) });
-function next(run, fishing, roll) {
-  if (fishing.called) return { ...fishing, step: 'fish', on: null, called: false };
+/**
+ * What comes next, and what that changes. `finds` says whether it is something else than a fish: that counts as this fish, and none comes with it (the owner, 31 December 2026).
+ * What the Koi calls for you is always a fish.
+ */
+function next(run, fishing, roll, finds) {
+  if (fishing.called) return { fishing: { ...fishing, step: 'fish', on: null, called: false } };
+  const found = finds?.(run, roll);
+  if (found) {
+    const { here, ...changes } = found.run;
+    return { ...changes, fishing: { ...fishing, step: 'landed', nth: fishing.nth + 1, on: null, last: null, hooked: [...(here.fishing.hooked ?? []), found.hooked] }, water: { hooked: found.hooked, nth: fishing.nth + 1 } };
+  }
   let id = biteOf(roll(BAIT));
   // Another try is never for the last one, or it would come more often than it should.
   for (let i = 0; i < PATIENCE && isTwin(fishing, id); i += 1) id = biteOf(roll(FINAL.from - 1));
   if (isTwin(fishing, id)) id = CALLED[(CALLED.indexOf(id) + 1) % CALLED.length];
-  return bite(run, fishing, id, roll);
+  return { fishing: bite(run, fishing, id, roll) };
 }
 
 const ACTS = {
-  lure: (run, { id }, roll) => ({ fishing: next(run, { ...run.here.fishing, lure: id }, roll) }),
+  lure: (run, { id }, roll, finds) => next(run, { ...run.here.fishing, lure: id }, roll, finds),
   fish(run, { id }, roll) {
     if (!CALLED.includes(id)) throw new Error(`The Koi cannot call ${id}.`);
     return { fishing: bite(run, run.here.fishing, id, roll) };
@@ -72,14 +81,15 @@ const ACTS = {
     return { fishing: { ...run.here.fishing, step: 'landed' }, log: strengthen(run.log, at, by), water: { upgrade: { rod: at, by, from: run.log.rods[at] } } };
   },
   /** The next one, or back to land. */
-  reel(run, _, roll) {
+  reel(run, _, roll, finds) {
     const fishing = { ...run.here.fishing, landed: null };
-    return fishing.nth < fishing.of ? { fishing: next(run, fishing, roll) } : { over: fishing };
+    return fishing.nth < fishing.of ? next(run, fishing, roll, finds) : { over: fishing };
   },
 };
 
-export const act = (what, { done }) => (run, args, roll) => {
-  const { fishing, over, water = {}, ...changes } = ACTS[what](run, args, roll);
+/** `finds(run, roll)` is asked before every fish that comes by itself, and gives { run, hooked } or null. Without it only fish come. */
+export const act = (what, { done, finds = null }) => (run, args, roll) => {
+  const { fishing, over, water = {}, ...changes } = ACTS[what](run, args, roll, finds);
   const now = { ...run, ...changes, here: { ...run.here, fishing: fishing ?? over } };
-  return { run: over ? done(now, { loot: Object.entries(over.got.reduce((sum, { item }) => ({ ...sum, [item]: (sum[item] ?? 0) + 1 }), {})).map(([item, n]) => ({ item, n })), fished: over.of, caught: over.got.length }) : now, show: { water } };
+  return { run: over ? done(now, { loot: Object.entries(over.got.reduce((sum, { item }) => ({ ...sum, [item]: (sum[item] ?? 0) + 1 }), {})).map(([item, n]) => ({ item, n })), fished: over.of - (over.hooked?.length ?? 0), caught: over.got.length }) : now, show: { water } };
 };

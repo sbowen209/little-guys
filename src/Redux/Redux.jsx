@@ -20,6 +20,7 @@ import '../SquadBattler/ui/build.css';
 import './ui/redux.css';
 import './ui/depths.css';
 import './ui/tally.css';
+import './ui/stock.css';
 
 function Game({ onBack }) {
   const { book, run, go, ...more } = useRedux();
@@ -30,10 +31,10 @@ function Game({ onBack }) {
   /** Back at the camp while a run goes on: it waits. */
   if (run) return <Zone key={`${run.hero}${run.count}`} run={run} go={go} book={book} onOver={() => { more.leave(); if (book.stage === 'run') more.send(); }} onMenu={onBack} onBattle={battle} />;
   if (book.pond && book.stage === 'lobby') return <Pond book={book} go={more.fish} onAgain={more.goFishing} onBack={more.goBack} />;
-  if (book.stage === 'armies') return <Armies book={book} onChange={more.setArmies} onDeal={more.deal} onConfirm={more.confirm} onBack={() => more.back('lobby')} />;
+  if (book.stage === 'armies') return <Armies book={book} onChange={more.setArmies} onKeep={more.keepHome} onLetOut={more.letOut} onDeal={more.deal} onConfirm={more.confirm} onBack={() => more.back('lobby')} />;
   if (book.stage === 'biomes') return <Biomes book={book} onAssign={more.assign} onStart={more.send} onBack={() => more.back('armies')} />;
   if (book.stage === 'over' || book.stage === 'run') return <CycleOver book={book} onNext={more.turnOver} />;
-  return <Lobby book={book} onBegin={more.begin} onChoose={more.choose} onMove={more.moveTo} onPardon={more.pardon} onStartOver={more.startOver} onFish={more.goFishing} onToggle={more.toggle} onBattle={battle} onBack={onBack} />;
+  return <Lobby book={book} onBegin={more.begin} onChoose={more.choose} onMove={more.moveTo} onPardon={more.pardon} onStartOver={more.startOver} onFish={more.goFishing} onToggle={more.toggle} onStock={{ set: more.setStock, add: more.addStock }} onExp={{ set: more.setExp, add: more.addExp }} onBattle={battle} onBack={onBack} />;
 }
 
 export default function Redux({ onBack }) {
