@@ -19,7 +19,7 @@
 import { RATES, offerFor, traderOf, TRADERS, TRADER_DIE } from '../../Adventure/data/traders.js';
 import { rollSigil } from '../../Adventure/data/sigils.js';
 import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
-import { CELLS } from '../../SquadBattler/rules/grid.js';
+import { CELLS, footprint } from '../../SquadBattler/rules/grid.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
 import { GOONS } from '../data/creatures.js';
@@ -58,6 +58,8 @@ export function mendRun(run) {
   const { here, phase } = run;
   if (phase === 'rest' && here?.stage === 'beta') return { ...run, here: { kind: 'rest', at: nextRest(run) ?? RESTS.at(-1), ground: 'poison', stage: 'asks' } };
   if (phase === 'zone' && here?.kind === 'explore' && !EXPLORES[here.id]) return { ...run, count: run.count + 1, here: { kind: 'explore', id: 'rest_and_relax', level: levelHere(run), ground: 'poison', stage: 'waits' } };
+  // Something that asked you a question then and asks none now begins again (Sigil Dust).
+  if (phase === 'zone' && here?.kind === 'explore' && here.stage === 'asks' && !choices(run)) return { ...run, count: run.count + 1, here: { ...here, stage: 'waits' } };
   return run;
 }
 
@@ -79,7 +81,8 @@ const FIGHT = { stage: 'setup', gifts: {}, against: {}, herrings: [] };
 /** Up to as many puddles or Brambles as the level of the zone (the friend: "1dX, where X = level"). */
 function battlefield(run, foes, ground, level, roll) {
   const { puddle } = GROUNDS[ground];
-  const cells = foes.map(({ cell }) => cell);
+  // The large ones stand in two squares, and no Bramble grows in either.
+  const cells = foes.flatMap(({ id, cell }) => footprint(unitDef(id).spans, cell));
   const many = roll(level);
   const brambles = puddle ? [] : draw(CELLS.filter((cell) => !cells.includes(cell)), many, roll).map((cell) => foeOn(level, 'bramble', cell));
   return { ground, foes: [...foes, ...brambles], puddles: puddle ? draw(freeCells(run), many, roll).map((cell) => ({ side: 0, cell, kind: puddle, ...PUDDLES[level] })) : [], ...FIGHT };

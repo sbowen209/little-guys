@@ -20,6 +20,9 @@ export const MARKED = RATED.filter((id) => TIERS_MEASURED.units[id] && PLACEMENT
 export const WILD_ONE = TAMED_FROM;
 /** Which list somebody is in. */
 export const listOf = (id) => (HERO_IDS.includes(id) ? 'hero' : TAME.includes(id) ? 'tame' : POACHERS.includes(id) ? 'poacher' : 'swamp');
+/** Who the page shows: those that can be tamed are left off it (the owner, 31 December 2026). */
+export const isListed = (id) => listOf(id) !== 'tame';
+export const LISTED = MARKED.filter(isListed);
 
 /** The tier each of them was meant to have (the friend's guide, docs/swamp-redux/GUIDE.md). He gave none to the heroes, and wrote "dont place" for the Bramble. */
 export const PLANNED = {

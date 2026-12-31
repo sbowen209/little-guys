@@ -144,7 +144,8 @@ const SWAMP_PASSIVES = {
   },
   toxic_swamp: {
     name: 'Toxic Swamp', text: 'Puts a toxic puddle in a free enemy cell as the fight starts, and again whenever a round starts without one. Whoever moves into it takes damage and gains Toxic.',
-    onRoundStart: ({ self, battle }) => { if (battle.wasDry(1 - self.side)) battle.pour(self, 'Toxic Swamp', 1 - self.side, { kind: 'toxic', stacks: SOME }); },
+    // The first one comes as the fight starts, also in a Toxic Bog, where there is toxic lying about already.
+    onRoundStart: ({ self, battle, round }) => { if (round === 1 || battle.wasDry(1 - self.side)) battle.pour(self, 'Toxic Swamp', 1 - self.side, { kind: 'toxic', stacks: SOME }); },
   },
 
   thorny_lasher: {
@@ -562,6 +563,8 @@ CREATURES.cage = { ...make('cage', 'Cage', TANK, { does: 'Break it, and whoever 
 
 // Its spray is affinity damage, though its bite is not (the friend).
 CREATURES.swamp_dragon.special.kind = 'affinity';
+// The rain is earth damage, though a Snapdragon attacks with shadow (the friend). unitFromCard gives a special the type of its owner.
+CREATURES.snapdragon.special.type = ELEMENT.EARTH;
 
 /** Those who can be tamed: "a different coloration", and immune to stun (the friend). The Sap Sipper is a Bog Bug in everything else (the owner). */
 const wary = (id, from, name = from.name) => ({ ...from, id, name, species: name, art: art(id), passives: [...from.passives, 'immune_to_stun'], traits: [...from.traits, 'immune_to_stun'] });

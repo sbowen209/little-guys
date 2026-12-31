@@ -1,5 +1,6 @@
 /**
- * How strong everybody in the swamp and the five heroes would be as pets on the Squad Battler's tier list, and a guide to each of them. The marks are measured
+ * How strong everybody in the swamp and the five heroes would be as pets on the Squad Battler's tier list, and a guide to each of them. Those that can be tamed are
+ * not listed: each is its wild one but for the stuns (the owner, 31 December 2026). The marks are measured
  * by tools/tiers.mjs (data/tiers.js), the words beside them are in data/placements.js, and all that a unit does is read from the data the fights use.
  * It looks like the Squad Battler's own tier list (TierScreen.jsx, PetTip.jsx), and shows nobody who is on that one but as a neighbour.
  */
@@ -14,21 +15,19 @@ import { moveEffects } from '../../SquadBattler/ui/describe.js';
 import { RoleChip, Sprite } from '../../SquadBattler/ui/Parts.jsx';
 import { UnitCard } from '../../SquadBattler/ui/SquadBoard.jsx';
 import { PLACEMENTS } from '../data/placements.js';
-import { MARKED, PLANNED, RATED, listOf } from '../data/rated.js';
+import { LISTED, PLANNED, RATED, isListed, listOf } from '../data/rated.js';
 import { TIERS, tierOf } from '../data/tierlines.js';
 import { TIERS_MEASURED } from '../data/tiers.js';
 import './tiers.css';
 
-const LISTS = { hero: 'Little Guys', swamp: 'Swamp', poacher: 'Poachers', tame: 'Tame' };
-/** What somebody is called on this page, where a tame one and a wild one stand next to each other. */
-const titleOf = (id) => (listOf(id) === 'tame' && MARKED.some((other) => other !== id && unitDef(other).name === unitDef(id).name) ? `Tame ${unitDef(id).name}` : unitDef(id).name);
-const RANKED = MARKED.map((id) => ({ id, def: unitDef(id), list: listOf(id), name: titleOf(id), ...TIERS_MEASURED.units[id] })).sort((a, b) => b.wins - a.wins);
+const LISTS = { hero: 'Little Guys', swamp: 'Swamp', poacher: 'Poachers' };
+const RANKED = LISTED.map((id) => ({ id, def: unitDef(id), list: listOf(id), name: unitDef(id).name, ...TIERS_MEASURED.units[id] })).sort((a, b) => b.wins - a.wins);
 /** So many are newer than the marks. */
-const NEW = RATED.length - MARKED.length;
+const NEW = RATED.filter(isListed).length - RANKED.length;
 const BY_ID = Object.fromEntries(RANKED.map((unit) => [unit.id, unit]));
 /** The pets it is compared with: those on the main list there, so no variants. */
 const PETS = Object.entries(MEASURED.pets).filter(([id]) => !VARIANT_IDS.includes(id)).map(([id, pet]) => ({ id, ...pet })).sort((a, b) => b.power - a.power);
-const HEAD = { hero: 'Little Guy', swamp: 'Lives in the swamp', poacher: 'Poacher', tame: 'Can be tamed' };
+const HEAD = { hero: 'Little Guy', swamp: 'Lives in the swamp', poacher: 'Poacher' };
 
 const METRICS = [
   { key: 'dealt', label: 'Damage dealt' }, { key: 'soaked', label: 'Damage taken' }, { key: 'helped', label: 'Healing and shields' }, { key: 'turns', label: 'Turns survived' },
@@ -103,7 +102,7 @@ function List({ onOpen }) {
 /* ── THE UNIT GUIDE ──────────────────────────────────────────────── */
 
 const NOBODY = { cells: {}, ace: null, level: 1 };
-const TIP = { hero: { she: 'How to use her', he: 'How to use him' }, tame: 'How to use it', swamp: 'How to beat it', poacher: 'How to beat them' };
+const TIP = { hero: { she: 'How to use her', he: 'How to use him' }, swamp: 'How to beat it', poacher: 'How to beat them' };
 
 function Place({ unit }) {
   const { id, def, list, power, wins, name } = unit;
@@ -170,7 +169,7 @@ export function Guide({ id, onOpen }) {
       </nav>
       <Place key={id} unit={unit} />
       <div className="rx-guide__card">
-        <UnitCard focus={{ id, side: listOf(id) === 'hero' || listOf(id) === 'tame' ? 0 : 1, cell: null }} team={NOBODY} free swamp>
+        <UnitCard focus={{ id, side: listOf(id) === 'hero' ? 0 : 1, cell: null }} team={NOBODY} free swamp>
           {words.length > 0 && <section className="rx-guide__words"><h3>What the words mean</h3>{words.map(({ key, label, hex, text }) => <p key={key}><strong style={{ color: `color-mix(in srgb, ${hex} 65%, #fff)` }}>{label}.</strong> {text}</p>)}</section>}
         </UnitCard>
       </div>

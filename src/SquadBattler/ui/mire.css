@@ -17,7 +17,9 @@
 /* Two squares large: its shadow and the ring round its feet are too. */
 .is-vast > .sq-unit__shadow { scale: 2.1 1.5; } .is-vast > .sq-unit__ring, .is-vast > .sq-unit__glow { scale: 1.9 1.35; }
 /* Nobody can see it now, or nearly. */
-.is-veiled > .sq-unit__body { opacity: 0.42; } .is-veiled > .sq-unit__shadow { opacity: 0.3; }
+.is-veiled > .sq-unit__body { opacity: 0.58; } .is-veiled > .sq-unit__shadow { opacity: 0.3; }
+/* But not as she strikes: the blow that hides her is seen. */
+.is-veiled:is(.is-ambush, .is-lunge, .is-gather) > .sq-unit__body { opacity: 0.95; }
 .mi-coils { position: absolute; left: 50%; bottom: -6px; width: 180px; height: 120px; margin-left: -90px; overflow: visible; z-index: -1; transform-origin: 50% 100%; transform: scale(1, var(--high)); } .mi-coils.is-front { z-index: 4; }
 .mi-coils g { animation: miSqueeze 1.1s calc(var(--n) * -0.3s) ease-in-out infinite alternate; transform-origin: 0 0; } @keyframes miSqueeze { from { transform: scaleX(1.05); } to { transform: scaleX(0.93); } }
 .mi-halo { position: absolute; left: 50%; width: 104px; height: 38px; margin-left: -52px; overflow: visible; filter: drop-shadow(0 0 8px #ffe27a); animation: miHalo 2s ease-in-out infinite alternate; } @keyframes miHalo { from { transform: translateY(2px); } to { transform: translateY(-6px); } }

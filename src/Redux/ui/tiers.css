@@ -9,7 +9,7 @@
 .rx-tiers .is-note { justify-self: center; max-width: 1000px; text-align: center; text-shadow: 0 1px 3px #000; }
 
 /* Which list somebody is on: the bar under a tile, and the spot on its button. */
-.rx-tiers .is-hero { --list: #34d399; } .rx-tiers .is-swamp { --list: #84a83a; } .rx-tiers .is-poacher { --list: #d6793a; } .rx-tiers .is-tame { --list: #4aa3e8; }
+.rx-tiers .is-hero { --list: #34d399; } .rx-tiers .is-swamp { --list: #84a83a; } .rx-tiers .is-poacher { --list: #d6793a; }
 .rx-tiers .sq-rated { width: 112px; border-bottom-color: var(--list); }
 .rx-tiers .sq-rated img { width: 94px; height: 70px; }
 .rx-tiers .sq-rated span { line-height: 1.12; }

@@ -162,6 +162,8 @@ export const MIRE_GROUNDS = {
 /** By the name of the beat. */
 export const MIRE_BEHIND = {
   'Fast Acting Venom': ({ places: [place] }) => <Rings at={place} tone={TOXIN.body} count={2} />,
+  // It grows as somebody falls (the emblem of End Times).
+  'End Times': ({ at }) => <Rings at={at} tone="#c4b5fd" count={3} flat />,
   'Deadly Last Whisper': ({ places: [place] }) => <Rings at={place} tone={TOXIN.body} count={3} flat late={0.4} />,
   'Skitters back': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="scuff" />,
   'Wrapped up': ({ places: [place] }) => <Rings at={place} tone="#93bb45" count={2} flat late={0.4} />,

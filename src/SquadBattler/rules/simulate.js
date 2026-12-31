@@ -286,6 +286,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (special.summon) return freeCells(unit.side).length > 0;
     if (special.airborne && !isAloft(unit)) return false;
     if (special.gap) return freeCells(1 - unit.side).length > 0;
+    // With everybody of the other side gone for now, and only a decoy or a cage left, there is nobody to take down.
+    if (special.drags && !standing(1 - unit.side).length) return false;
     if (special.commands) return beastsOf(unit).length > 0;
     if (special.modifies) return strainable(unit).length > 0;
     if (special.aim === 'owner') return here(unit.owner);

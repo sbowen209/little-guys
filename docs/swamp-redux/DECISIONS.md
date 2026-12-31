@@ -20,6 +20,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **End Times**: 2% more of every stat whenever anybody falls, on either side (the friend, 31 December). What is ours in it: `GAPS.md`.
 - **It went online on 31 December 2026**, when the owner asked for it.
 - **The tier list does not matter now** ("you're wasting time with that"). It shows whoever has a mark, and says how many are newer.
+- **The tier list does not list the "tame" pets** (the owner, 31 December, later). They stay in the unit guide's data and keep their marks; the list only leaves them off.
 
 **Mine, and not confirmed.** How something is played or looks:
 - **All numbers of the new units**, and how often everything comes: in `GAPS.md`, for the friend.

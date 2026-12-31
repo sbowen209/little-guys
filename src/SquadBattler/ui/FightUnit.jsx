@@ -53,6 +53,8 @@ const fitted = ({ name, ace, plate, maxHp }) => {
 };
 /** Onto a free cell it goes all the way, and so does what floats over somebody. In an ambush it is as far past its target. Whoever is two squares large stops sooner. */
 const reachOf = (pose, tall, isVast) => (['leap', 'float'].includes(pose) ? 0 : (tall ? REACH.tall : REACH.wide) * (pose === 'ambush' ? -1 : isVast ? 1.5 : 1));
+/** The nearest to the side of the arena an ambush comes down. */
+const AMBUSH_EDGE = 165;
 
 /**
  * `pose` from poses.js. `turn` is a new number whenever it starts to move, so each movement plays
@@ -79,7 +81,9 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
   if (towards) {
     const to = towards < 0 ? arena.centre(side, -towards) : arena.centre(1 - side, towards);
     const reach = reachOf(pose, arena.tall, isVast);
-    vars['--dx'] = `${(to.x - x - ahead.x * reach) / scale}px`;
+    // Behind somebody at the back there is little room: whoever ambushes them stays on the screen.
+    const lands = pose === 'ambush' ? Math.max(AMBUSH_EDGE, Math.min(arena.width - AMBUSH_EDGE, to.x - ahead.x * reach)) : to.x - ahead.x * reach;
+    vars['--dx'] = `${(lands - x) / scale}px`;
     vars['--dy'] = `${(to.y - y - ahead.y * reach) / scale}px`;
   }
   if (flight) {

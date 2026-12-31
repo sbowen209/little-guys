@@ -854,7 +854,7 @@ test('Surprise Party gives every pet on both sides one random buff and one rando
       const buffs = statuses.filter((s) => RANDOM_BUFFS.includes(s));
       const [debuff, ...rest] = statuses.filter((s) => !RANDOM_BUFFS.includes(s));
       assert.ok(buffs.length === 1 || (buffs.length === 2 && buffs.includes('strength') && party.hits.some((h) => h.statuses.includes('doused'))), `${unit.id}: ${statuses}`);
-      assert.ok(!rest.length && (RANDOM_DEBUFFS.includes(debuff) || debuff === 'doused' || (debuff === 'immune' && unitDef(unit.id).passives.some((key) => PASSIVES[key].debuffImmune || RANDOM_DEBUFFS.includes(PASSIVES[key].immuneTo)))), `${unit.id}: ${statuses}`);
+      assert.ok(!rest.length && (RANDOM_DEBUFFS.includes(debuff) || debuff === 'doused' || (debuff === 'immune' && unitDef(unit.id).traits.some((key) => PASSIVES[key].debuffImmune || RANDOM_DEBUFFS.includes(PASSIVES[key].immuneTo)))), `${unit.id}: ${statuses}`);
       for (const key of [...buffs, debuff]) seen.add(key);
     }
   }
