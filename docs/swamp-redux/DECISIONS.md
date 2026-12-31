@@ -15,6 +15,7 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 - **A fishing hole has 3 fish**, 6 with Cherry. In the Swamp that is online there are still 4.
 - **EXP of a fight is for everybody who went into it**, also when they fell.
 - **What starts a round starts in a random order**, unless it has to be first or last by design.
+- **It went online the same day** ("push all this live when you're done").
 
 ## The balance pass of 31 December 2026
 - **Every swamp pet is on the scale of the pets of Konga**, by the friend's words and tiers, "so that these pets will be able to play against each other". What came of it, all numbers and what is not confirmed: `BALANCE.md`. It goes before older numbers in these files.
