@@ -11,6 +11,16 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 - **Syrup cannot be poisoned** (the owner, the same day): a core passive, so no card shows it, and Toxic still sticks. It is the only change to a farm pet, counts in the Squad Battler too, and was not measured on purpose.
 - **Those you fight to tame cannot be stunned in that fight only.** Once it is a pet it can be, like anybody (the owner). It was built like that already.
 
+## Where the game and the guide differed: the answers (31 December 2026, after the review)
+- **The Bog Bug** moves behind any unit it can, not only a melee one.
+- **Sigils and runes are the same thing.**
+- **Every monster can appear at higher levels than the one it first appears on.**
+- **Fast Acting Venom** ticks only after basic attacks. **Entropy Beams** fire 10 times. A lone creature to tame or a Mimic keeps the buff of an Ace.
+- **The emblems of the Turtle, the Whiteolope, the Bat Bard and the Weasel are for pets only**: a hero gets nothing of them.
+- **Sigil Dust** of 10 × the zone is fine.
+- **Honey is a buff like any other**: the Banner of the Fallen Hero takes it off, with all else that raised the stats.
+- **Merchant 2** is in the medium pity timer.
+
 ## The guide of the night of 30 December 2026: what the owner answered
 - **The Paralisk** is the purple lizard with yellow spikes. Raydin is the Paralisk now, and Centipoison the Blightmaw, everywhere.
 - **The winged ram skull** is a placeholder emblem of the **Darkstalkers, who are our heroes**: it is on two banners on the home screen, and always behind your own army.

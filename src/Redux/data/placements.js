@@ -105,7 +105,7 @@ const WILD = {
   bog_bug: {
     why: 'A third of its turns go into sipping, its plain shots are nothing much, and it does not live long.',
     good: 'After a sip or two its next shot is a very big one, with a lot of Poison, and in the swamp Poison does more than among the pets.',
-    bad: 'It is frail. It hides behind its melee friends by itself, but without any it is out in the open.',
+    bad: 'It is frail. It hides behind its friends by itself, but without any it is out in the open.',
     tip: 'Reach over its cover with a ranged or hybrid attack. When it has sipped, get rid of it before its next turn.',
   },
   lesser_entropy: {
@@ -173,6 +173,6 @@ export const PLACEMENTS = {
   tame_dragon: tame('swamp_dragon', 'A Swamp Dragon that never loses a turn to a stun, and one of the best you can tame.', 'Put it next to a second Stunner: it sprays everybody who is stunned, whoever did it.'),
   tame_flower: tame('corpse_flower', 'A Corpse Flower that cannot be stunned. It lasts long, and that makes it a good fifth one.', 'Let it stand behind somebody. When a friend falls it takes that place and roots there, so it is at its best when things go wrong.'),
   tame_mander: tame('viralmander', 'A Viralmander that cannot be stunned: a Tank that is always there, with little damage of its own.', 'In the front, next to your hero. Whoever knocks enemies around sends them through its puddle.'),
-  sap_sipper: tame('bog_bug', 'A Bog Bug in other colours that cannot be stunned. It sits out a third of its turns, hits hard after that, and falls quickly.', 'Give it a melee friend to hide behind, and leave a square behind that one free.'),
+  sap_sipper: tame('bog_bug', 'A Bog Bug in other colours that cannot be stunned. It sits out a third of its turns, hits hard after that, and falls quickly.', 'Give it a friend to hide behind, and leave a square behind that one free.'),
   tame_mire: tame('mire_man', 'A Mire Man that cannot be stunned. It hits hard and heals itself, and waits long for its special.', 'Take it for long fights, next to somebody else who poisons.'),
 };

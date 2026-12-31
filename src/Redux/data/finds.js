@@ -109,7 +109,7 @@ export const DETOUR_ENDS = [0.25, 0.5, 0.75, 1];
  */
 export const PITY = {
   high: { of: ['fishing_hole'], begins: 1, step: 0.6, most: 10 },
-  medium: { of: ['poison_poppy', 'bramble_bush', 'tox_spewer', 'poison_thistlevine', 'toxic_thistlevine', 'face_melter', 'purple_death', 'champion_fire', 'champion_ice', 'champion_storm', 'champion_earth', 'champion_shadow', 'champion_spirit', 'merchant', 'sphinx'], begins: 1, step: 0.12, most: 2.5 },
+  medium: { of: ['poison_poppy', 'bramble_bush', 'tox_spewer', 'poison_thistlevine', 'toxic_thistlevine', 'face_melter', 'purple_death', 'champion_fire', 'champion_ice', 'champion_storm', 'champion_earth', 'champion_shadow', 'champion_spirit', 'merchant', 'merchant_two', 'sphinx'], begins: 1, step: 0.12, most: 2.5 },
   low: { of: ['taming'], begins: 3, step: 0.18, most: 6 },
 };
 export const tierOf = (id) => Object.keys(PITY).find((tier) => PITY[tier].of.includes(id)) ?? null;

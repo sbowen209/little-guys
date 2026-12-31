@@ -233,7 +233,7 @@ const each = (run, change) => ({ ...run, army: run.army.map((one) => (one.alive 
 function savedFrom(before, after) {
   if (!after.emblems?.includes('fallen')) return after;
   const fell = after.army.find((one, i) => !one.alive && before.army[i]?.alive && !one.captain && !one.lost);
-  return fell ? { ...withoutBanner(after), army: after.army.map((one) => (one === fell ? { ...one, alive: true, hp: null, shield: 0, charge: 0, status: {} } : one)) } : after;
+  return fell ? { ...withoutBanner(after), army: after.army.map((one) => (one === fell ? { ...one, alive: true, hp: null, shield: 0, charge: 0, status: {}, raised: [] } : one)) } : after;
 }
 const withoutBanner = (run) => ({ ...run, emblems: run.emblems.toSpliced(run.emblems.indexOf('fallen'), 1) });
 /** How an army comes out of a fight: whoever got up by the banner did so already, and whoever was let out of a cage is one of them now. */

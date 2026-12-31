@@ -23,7 +23,7 @@ import { unitFromCard } from '../../SquadBattler/data/cards.js';
 import { PASSIVES } from '../../SquadBattler/data/passives.js';
 import { GUESTS } from '../../SquadBattler/rules/simulate.js';
 import { flat } from '../../SquadBattler/rules/levels.js';
-import { CELLS, adjacentCells, areAdjacent, cellAt, cellsInFront, depthOf, rowOf } from '../../SquadBattler/rules/grid.js';
+import { CELLS, adjacentCells, areAdjacent, cellAt, cellsInFront, depthOf, footprint, rowOf } from '../../SquadBattler/rules/grid.js';
 import { MINIONS } from '../../SquadBattler/data/minions.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 
@@ -49,8 +49,8 @@ const [ALOOF, WARY] = [5 / 6, 1 / 6];
 const atBack = ({ self }) => depthOf(self.cell) === 0;
 
 const share = ({ hp, maxHp }) => hp / maxHp;
-/** Free cells of its own side with a melee ally in front, so that no melee attack reaches them. */
-const covered = (self, battle) => battle.freeCells(self.side).filter((cell) => battle.alliesOf(self).some((ally) => ally !== self && ally.def_.reach === 'melee' && cellsInFront(cell).includes(ally.cell)));
+/** Free cells of its own side with an ally in front, so that no melee attack reaches them. */
+const covered = (self, battle) => battle.freeCells(self.side).filter((cell) => battle.alliesOf(self).some((ally) => ally !== self && footprint(ally.def_.spans, ally.cell).some((one) => cellsInFront(cell).includes(one))));
 /** So many of these cells, at random. */
 const anyOf = (cells, count, battle) => { const pool = [...cells]; return Array.from({ length: Math.min(count, pool.length) }, () => pool.splice(Math.floor(battle.rng.float() * pool.length), 1)[0]); };
 const beside = (self, battle) => battle.freeCells(self.side).filter((cell) => areAdjacent(cell, self.cell));
@@ -94,7 +94,7 @@ const SWAMP_PASSIVES = {
     dealt: ({ self, basic }) => (basic ? 1 + SIP * (self.status.sipped?.amount ?? 0) : 1),
   },
   poison_glob: {
-    name: 'Poison Glob Shot', text: 'Before it attacks, it moves to a free cell behind a melee ally, if there is one. Its basic attacks add 1 or 2 Poison.',
+    name: 'Poison Glob Shot', text: 'Before it attacks, it moves to a free cell behind an ally, if there is one. Its basic attacks add 1 or 2 Poison.',
     onTurnStart: ({ self, battle }) => {
       const cells = covered(self, battle);
       if (!cells.length) return;

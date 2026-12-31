@@ -228,6 +228,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   const groundOf = (u) => (u.away?.wrap ? 1 - u.side : u.side);
   /** What the emblems of a side do, if it has any. */
   const flagOf = (side) => emblems?.[side];
+  /** And what they do for one unit: a hero, and what a hero calls up, gets only its `hero` part where there is one. */
+  const flagFor = (unit) => { const flag = flagOf(unit.side); return flag?.hero && (unit.owner ?? unit).def_.hero ? { ...flag, ...flag.hero } : flag; };
   const hasTamers = units.some((u) => valueOf(u, 'rouses'));
   /** How much more a beast does with tamers on its side. */
   const packOf = (unit) => (hasTamers && !unit.def_.human ? standing(unit.side).reduce((n, ally) => n + (valueOf(ally, 'rouses') ?? 0), 1) : 1);
@@ -267,7 +269,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /** Whoever taunted it, if that one is still there: nobody else, and no special. */
   const dareOf = (unit) => { const foe = unit.status.taunt && byUid.get(unit.status.taunt.source); return foe && here(foe) ? foe : null; };
   /** How much more its rolls for Special charge are worth, thanks to whoever `lifts` its squad. */
-  const liftOf = (unit) => standing(unit.side).reduce((n, ally) => n + (valueOf(ally, 'lifts') ?? 0), 1 + (flagOf(unit.side)?.lifts ?? 0));
+  const liftOf = (unit) => standing(unit.side).reduce((n, ally) => n + (valueOf(ally, 'lifts') ?? 0), 1 + (flagFor(unit)?.lifts ?? 0));
   const canCurse = (foe, move) => move.inflict.some(({ status }) => !foe.status[status] && !immune(foe, status));
   /**
    * For a special that runs down its user's own row: every cell of its column it could use it from, its
@@ -438,9 +440,10 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         return;
       }
       if (banners[unit.side] && isPet(unit) && !unit.captain && !unit.owner && !unit.def_.host) {
-        // The banner goes, and it is as if this one had just arrived. What raised its stats for good still does.
+        // The banner goes, and it is as if this one had just arrived, with every buff gone, honey too.
         banners[unit.side] = false;
-        Object.assign(unit, { hp: unit.maxHp, shield: 0, charge: 0, status: Object.fromEntries(Object.entries(unit.status).filter(([key]) => unit.raises?.[key])) });
+        unraise(unit);
+        Object.assign(unit, { hp: unit.maxHp, shield: 0, charge: 0, status: {} });
         note(unit, { statuses: ['bannered'] });
         lifted.push(unit);
         return;
@@ -493,7 +496,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (target.status.masked && attacker.side !== target.side) { delete target.status.masked; note(target, { statuses: ['unmasked'] }); fire(target, 'onUnmasked', { battle }); return null; }
     // Nobody sees it, so no attack finds it. What burns and poisons it still does.
     if (target.status.stealth && !echo) { note(target, { statuses: ['unseen'] }); return null; }
-    const [flag, theirs] = [flagOf(attacker.side), flagOf(target.side)];
+    const [flag, theirs] = [flagFor(attacker), flagFor(target)];
     if (basic && theirs?.evades && rng.float() < theirs.evades) { note(target, { statuses: ['evaded'] }); return null; }
     const agile = valueOf(target, 'dodge') ?? 0;
     if (!echo && !target.status.petrify && rng.float() < (typeof agile === 'function' ? agile({ self: target, move, basic }) : agile)) {
@@ -679,6 +682,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     unit.firstHp ??= unit.maxHp;
     const more = Math.round(unit.maxHp * share);
     unit.maxHp += more;
+    unit.raisedHp = (unit.raisedHp ?? 0) + more;
     if (!unit.fading) unit.hp += more;
     unit.rest ??= { atk: 0, physDef: 0, affDef: 0, spc: 0 };
     for (const key of Object.keys(unit.rest)) {
@@ -689,6 +693,15 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     unit.raises = { ...unit.raises, [status]: (unit.raises?.[status] ?? 0) + 1 };
     unit.raised = [...(unit.raised ?? []), [status, share]];
     inflict(unit, unit, { status });
+  };
+
+  /** Takes back all that raised its stats. */
+  const unraise = (unit) => {
+    if (!unit.raised) return;
+    const times = unit.raised.reduce((n, [, share]) => n * (1 + share), 1);
+    unit.maxHp -= unit.raisedHp;
+    for (const key of Object.keys(unit.rest)) unit[key] = Math.round((unit[key] + unit.rest[key]) / times);
+    Object.assign(unit, { raised: undefined, raises: undefined, raisedHp: undefined, rest: undefined });
   };
 
   /** Lowers both defences by this share, for the rest of the fight. It is no debuff, so nothing keeps it off or takes it away. */

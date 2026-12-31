@@ -101,10 +101,10 @@ export const SUPPORT_IDS = Object.keys(SUPPORTS);
 const emblem = (name, sign, hex, says, does) => ({ name, sign, hex, says, ...does });
 export const EMBLEMS = {
   ram: emblem('Emblem of the Ram', null, '#d9c39a', 'All of yours do 5% more damage.', { dealt: 0.05 }),
-  turtle: emblem('Emblem of the Turtle', 'guard', '#7f9a52', 'All of yours have 5% more of both defences.', { guards: 0.05 }),
-  antelope: emblem('Emblem of the Whiteolope', 'arrowed', '#e3d3a8', 'Every basic attack of yours has a 5% chance to do double damage.', { crits: 0.05 }),
-  bat: emblem('Emblem of the Bat Bard', 'note', '#c25ec4', 'All of yours gain 5% more special charge.', { lifts: 0.05 }),
-  weasel: emblem('Emblem of the Weasel', 'stealth', '#8d7a94', 'Every basic attack on one of yours has a 5% chance to do nothing at all.', { evades: 0.05 }),
+  turtle: emblem('Emblem of the Turtle', 'guard', '#7f9a52', 'Your pets have 5% more of both defences.', { guards: 0.05, pets: true }),
+  antelope: emblem('Emblem of the Whiteolope', 'arrowed', '#e3d3a8', 'Every basic attack of your pets has a 5% chance to do double damage.', { crits: 0.05, pets: true }),
+  bat: emblem('Emblem of the Bat Bard', 'note', '#c25ec4', 'Your pets gain 5% more special charge.', { lifts: 0.05, pets: true }),
+  weasel: emblem('Emblem of the Weasel', 'stealth', '#8d7a94', 'Every basic attack on one of your pets has a 5% chance to do nothing at all.', { evades: 0.05, pets: true }),
   resist: emblem('Emblem of Resistance', 'cured', '#7bbf4a', 'Poison and Toxic only do half their damage to all of yours.', { eases: { poison: 0.5, toxic: 0.5 } }),
   fire: emblem('Emblem of Fire', 'burn', '#f2662b', 'Your hero\'s basic attacks add 1 Burn.', { brand: { status: 'burn' } }),
   frost: emblem('Emblem of Frost', 'slow', '#58b8ea', 'Your hero\'s basic attacks add 1 Slow.', { brand: { status: 'slow' } }),
@@ -142,9 +142,12 @@ export const emblemsOf = (list, zone = 0) => {
   if (!all.length) return null;
   const brands = new Map();
   for (const { brand } of all) if (brand) brands.set(brand.status, { ...brand, amount: (brands.get(brand.status)?.amount ?? 0) + 1 });
-  const sum = (key) => all.reduce((n, one) => n + (one[key] ?? 0), 0);
+  const sum = (key, of = all) => of.reduce((n, one) => n + (one[key] ?? 0), 0);
+  // What a hero gets of it: nothing of the emblems that are for the pets alone.
+  const forAll = all.filter((one) => !one.pets);
+  const hero = { guards: 1 + sum('guards', forAll), lifts: sum('lifts', forAll), crits: sum('crits', forAll), evades: sum('evades', forAll) };
   const first = (key) => all.find((one) => one[key])?.[key] ?? null;
-  return { dealt: 1 + sum('dealt'), guards: 1 + sum('guards'), lifts: sum('lifts'), crits: sum('crits'), evades: sum('evades'), starts: sum('starts'), thorns: sum('thorns'), leech: sum('leech'), mends: sum('mends'), blocks: sum('blocks'), eases: first('eases'), worsens: first('worsens'), feasts: first('feasts'), banner: Boolean(first('banner')), brands: [...brands.values()] };
+  return { dealt: 1 + sum('dealt'), guards: 1 + sum('guards'), lifts: sum('lifts'), crits: sum('crits'), evades: sum('evades'), starts: sum('starts'), thorns: sum('thorns'), leech: sum('leech'), mends: sum('mends'), blocks: sum('blocks'), eases: first('eases'), worsens: first('worsens'), feasts: first('feasts'), banner: Boolean(first('banner')), brands: [...brands.values()], ...(forAll.length < all.length && { hero }) };
 };
 
 /** What a beaten champion leaves. The Swamp that is online does not know them, so they are put with the other items here. */
