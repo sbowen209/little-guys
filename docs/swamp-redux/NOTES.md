@@ -2,6 +2,17 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 31 December 2026, after the canon save: two changes to the Sphinx
+
+> two edits to the game:
+> the mind emblem for sphinx should be buffed to add 10% more spc gen, not 5%
+>
+> Also the sphinx timer challenge should force end at a minute to allow for negative guesses
+
+**What came of it**
+- **The Sphinx's Mind** is worth 10% more special charge, for the hero and the pets. A run that has the emblem already gets it too. The Bat Bard's emblem is still 5%.
+- **The hourglass of Will** goes on after the 30 seconds and is over by itself after 60. Before, it closed at 31, so nobody could press too late. It is still right within a second of the 30, before or after.
+
 ## 31 December 2026, after that: the canon save
 
 > We want to update our dark stalkers app. i have the first cycle in the books on my computer, but I want to save this to our supabase and this will be linked so its the canon cycles and my friend can access them with a warning (on a different advice that its canon) basically I awnt a shared save file we can use. be careful not to look the cycle currently on my device

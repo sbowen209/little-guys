@@ -121,7 +121,7 @@ export const EMBLEMS = {
   vex: emblem('Vex\'s Emblem', 'marked', '#3b6ea8', 'All of yours do 10% more damage in zone 12.', { dealt: 0.1, only: 12 }),
   mech: emblem('Emblem of the Mech Mage', 'forged', '#5fb7c9', 'There is a good deal more Sigil Dust in the chests you find.', { dust: true }),
   fish: emblem('Emblem of the Fish', 'own:fish', '#3aa7a0', 'Every round a fish leaps out of it at a random enemy square, and hurts whoever stands there a little.', { flings: FISH.map(({ id }) => id) }),
-  mind: emblem('The Sphinx\'s Mind', 'special', '#7c6cf0', 'All of yours gain 5% more special charge.', { lifts: 0.05 }),
+  mind: emblem('The Sphinx\'s Mind', 'special', '#7c6cf0', 'All of yours gain 10% more special charge.', { lifts: 0.1 }),
   body: emblem('The Sphinx\'s Body', 'strength', '#d8703a', 'All of yours do 10% more damage.', { dealt: 0.1 }),
   will: emblem('The Sphinx\'s Will', 'shield', '#3f9f8c', 'All of yours have 10% more of both defences.', { guards: 0.1 }),
   /* What stands behind the three that Vex hunts (the friend). */

@@ -166,8 +166,13 @@ export const MAGE = 25;
 export const DUSTY = 35;
 /** Honey for everybody, or all of it for the bear (the friend). */
 export const HONEY = { all: 2, bear: 10, eats: 'honey_buddy_bear' };
-/** The Sphinx: how close a guess has to be, how large the meter can be, and how many seconds there are (the friend). */
-export const RIDDLE = { near: 0.03, most: 2000, seconds: 30, within: 1 };
+/**
+ * The Sphinx: how close a guess has to be, how large the meter can be, and how many seconds there are (the friend). The hourglass of Will goes on after those, so that
+ * somebody can also press too late, and is over by itself when it `ends` (the owner, 31 December 2026).
+ */
+export const RIDDLE = { near: 0.03, most: 2000, seconds: 30, within: 1, ends: 60 };
+/** Whether the hourglass was pressed in time, so many seconds after it began. */
+export const isInTime = (seconds) => Math.abs(RIDDLE.seconds - seconds) <= RIDDLE.within;
 export const BOUNTY_EACH = 50;
 export const LEFT_BEHIND = [3, 5];
 /** What flies out of a chest: up to so many red and blue orbs, the health and the charge in each. */

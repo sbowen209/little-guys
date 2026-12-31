@@ -1,11 +1,12 @@
 /**
  * What the Sphinx plays with you (the friend). Mind: a meter that is filled so far, of so much, and thirty seconds to say how far. Body: an arrow that runs over a bar, and has to be stopped on
- * the small red part of it. Will: an hourglass whose number fades, and a press within a second of the end. What came of it is told to the rules, and she says the rest.
+ * the small red part of it. Will: an hourglass whose number fades, and a press within a second of the end. It goes on after that, up to a minute, so a press can also come too late. What
+ * came of it is told to the rules, and she says the rest.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
-import { RIDDLE } from '../data/finds.js';
+import { RIDDLE, isInTime } from '../data/finds.js';
 
 /** The number of the hourglass begins to fade when so many seconds are left, and is gone a second later. */
 const FADES = 27;
@@ -104,10 +105,10 @@ function Will({ size, onAnswer }) {
   useEffect(() => {
     // The number is only there for as long as it can be read.
     const ticks = Array.from({ length: RIDDLE.seconds - FADES + 1 }, (_, i) => setTimeout(() => setLeft(RIDDLE.seconds - i - 1), (i + 1) * 1000));
-    const late = setTimeout(() => answer(false), (RIDDLE.seconds + RIDDLE.within) * 1000);
+    const late = setTimeout(() => answer(false), RIDDLE.ends * 1000);
     return () => { ticks.forEach(clearTimeout); clearTimeout(late); };
   }, [answer]);
-  const press = () => answer(Math.abs(RIDDLE.seconds - (performance.now() - start) / 1000) <= RIDDLE.within);
+  const press = () => answer(isInTime((performance.now() - start) / 1000));
   return (
     <>
       <button type="button" className="rx-riddle__glass" aria-label="The hourglass" autoFocus onClick={press}><Hourglass size={size * 8} /><strong className={left <= FADES ? 'is-fading' : ''}>{left}</strong></button>

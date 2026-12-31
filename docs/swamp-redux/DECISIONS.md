@@ -5,6 +5,9 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## The Sphinx (31 December 2026, after the canon save)
+- **Her Mind gives 10% more special charge**, not 5%, and **her hourglass is only over after a minute**, so that somebody can also press too late (the owner). They go before the guide. Online since the same night.
+
 ## The canon save (31 December 2026, after that)
 - **One save that the owner and their friend share, and that is canon** (the owner). It begins as the owner's own game, with the first cycle in it. Any other device is warned before it opens it. What is ours in it: `NOTES.md`.
 - **Never lose a cycle.** A device's own game is under its old keys, and nothing about the canon save writes to them. The database refuses whoever is behind, and keeps older copies (`supabase/README.md`, with how to bring one back).
@@ -75,7 +78,7 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 - **EXP from cards and from the Temple goes to the pets too**, and only to whoever is still up.
 - **Who takes the blows of whoever is wrapped up**: it stands on the other side, and what is meant for the Blightmaw lands on it, also from its own friends, the hero too. That follows from his words.
 - **Nobody can wrap up one of the four bosses**, and nobody can blow or swap away who stands in two squares.
-- **The rolls for the Sphinx's Mind go up to what the meter holds.** His are 2d2000 for a meter of any size. For Will a press up to a second after the end is right as well.
+- **The rolls for the Sphinx's Mind go up to what the meter holds.** His are 2d2000 for a meter of any size. For Will a press up to a second after the end is right as well, and the hourglass goes on to a full minute (the owner).
 - **Whoever you walk away from costs nothing**, neither the wild ones nor the poachers who guard a cage.
 - **Vex speaks when you press Fight**, after you have set up. She says that she holds off the rest of its brood, and those that stand there stay.
 - **The Temple**: his gate and fire bearers from the farm map stand there. Four cards, and then the wheel.
