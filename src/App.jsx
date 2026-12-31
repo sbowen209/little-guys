@@ -1,5 +1,6 @@
 // src/App.jsx
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { assetUrl } from './utils/assets';
 
 // Each game is loaded when you open it, so a phone does not wait for the other four.
 const CharacterSheet = lazy(() => import('./views/CharacterSheet'));
@@ -7,6 +8,7 @@ const PetBattler = lazy(() => import('./Pets').then((game) => ({ default: game.P
 const Racing = lazy(() => import('./Racing').then((game) => ({ default: game.Racing })));
 const Adventure = lazy(() => import('./Adventure').then((game) => ({ default: game.Adventure })));
 const Redux = lazy(() => import('./Redux').then((game) => ({ default: game.Redux })));
+const Runes = lazy(() => import('./Runes').then((tab) => ({ default: tab.Runes })));
 const SquadBattler = lazy(() => import('./SquadBattler').then((game) => ({ default: game.SquadBattler })));
 
 /** What shows for the moment a game takes to arrive: the same as index.html shows before it. */
@@ -17,11 +19,11 @@ export default function App() {
 }
 
 /** Games whose pages are links. A link that starts like this opens that game directly, and Back works. */
-const LINKED = { '#squad-battler': 'squadbattler', '#racing': 'racing', '#adventure': 'swamp', '#redux': 'redux' };
+const LINKED = { '#squad-battler': 'squadbattler', '#racing': 'racing', '#adventure': 'swamp', '#redux': 'redux', '#runes': 'runes' };
 const linkedGame = () => LINKED[Object.keys(LINKED).find((start) => window.location.hash.startsWith(start))];
 
 function Games() {
-  const [appMode, setAppMode] = useState(() => linkedGame() ?? 'gateway'); // gateway | swamp | redux | racing | petbattler | squadbattler | gil
+  const [appMode, setAppMode] = useState(() => linkedGame() ?? 'gateway'); // gateway | swamp | redux | racing | petbattler | squadbattler | gil | runes
   useEffect(() => {
     const follow = () => setAppMode((mode) => linkedGame() ?? (Object.values(LINKED).includes(mode) ? 'gateway' : mode));
     window.addEventListener('hashchange', follow);
@@ -38,8 +40,8 @@ function Games() {
           LITTLE GUYS
         </h1>
 
-        {/* 5-column grid: one card per module */}
-        <div className="z-10 grid w-full max-w-7xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
+        {/* Two rows of three: one card per module */}
+        <div className="z-10 grid w-full max-w-7xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           
           <button
             onClick={() => { window.location.hash = 'adventure'; }}
@@ -114,6 +116,21 @@ function Games() {
             </p>
           </button>
 
+          {/* RUNES AND RUNEWORDS */}
+          <button
+            onClick={() => { window.location.hash = 'runes'; }}
+            className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-cyan-400 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(34,211,238,0.3)]"
+          >
+            <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
+            <img src={assetUrl('images/adventure/items/sigil_dust.webp')} alt="" className="mb-4 h-12 w-12 object-contain drop-shadow-lg transition-transform group-hover:scale-110" />
+            <h2 className="mb-3 font-serif text-2xl font-black text-white transition-colors group-hover:text-cyan-400">
+              Runes
+            </h2>
+            <p className="text-xs leading-relaxed text-stone-400">
+              Our runes, the runewords we are saving for, every recipe, and a builder to try them in.
+            </p>
+          </button>
+
         </div>
 
         <style dangerouslySetInnerHTML={{ __html: `
@@ -165,6 +182,8 @@ function Games() {
   // ---------------------------------------------------------------------------
   // ADVENTURE: the Swamp
   // ---------------------------------------------------------------------------
+  if (appMode === 'runes') return <Runes onBack={() => { window.location.hash = ''; }} />;
+
   if (appMode === 'redux') return <Redux onBack={() => { window.location.hash = ''; }} />;
 
   if (appMode === 'swamp') {
