@@ -5,6 +5,7 @@ import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES } from '../data/heroes.js';
 import { SUPPORTS } from '../data/things.js';
 import { boundTo } from '../rules/army.js';
+import { RunTally } from './Tally.jsx';
 import { picture } from './looks.js';
 import { nameOf } from './words.js';
 
@@ -36,6 +37,7 @@ export default function End({ run, book, onOver }) {
         {run.news?.levels.map((level) => <p key={level} className="rx-end__level">{name} is level {level} now!</p>)}
         {grown.length > 0 && <p className="rx-end__level">{`${grown.slice(0, NAMED).map(({ id, level }) => `${nameOf(id)} is level ${level}`).join(', ')}${grown.length > NAMED ? `, and ${grown.length - NAMED} more` : ''}.`}</p>}
         <p className="is-note">{run.isClear ? 'The Temple' : `Zone ${run.zone}`}, {run.wins} {run.wins === 1 ? 'fight' : 'fights'} won.</p>
+        <RunTally tally={run.tally} />
       </Panel>
       <nav><Plaque color="green" size={isNarrow || isLow ? 24 : 32} className="is-main" autoFocus onClick={onOver}>{book.stage === 'over' ? 'How the cycle went' : 'Next hero'}</Plaque></nav>
     </div>

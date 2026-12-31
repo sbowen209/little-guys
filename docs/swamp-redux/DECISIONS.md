@@ -17,6 +17,10 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 - **What starts a round starts in a random order**, unless it has to be first or last by design.
 - **It went online the same day** ("push all this live when you're done").
 
+## What everybody did (31 December 2026, in the evening)
+- **Damage, healing, damage taken, KOs and boss kills are kept for every run** (the owner). The rules are `src/Redux/rules/tally.js` and the pages `ui/Tally.jsx`. It only reads fights that are over, so nothing goes by it. What is ours in it: `NOTES.md`.
+- **It is kept in the row of each run in the book**, in the browser like everything else, and "Records" adds the rows up. Nothing is written down twice.
+
 ## The balance pass of 31 December 2026
 - **Every swamp pet is on the scale of the pets of Konga**, by the friend's words and tiers, "so that these pets will be able to play against each other". What came of it, all numbers and what is not confirmed: `BALANCE.md`. It goes before older numbers in these files.
 - **Do not change the pets of Konga or the farm pets** (the owner, once more).

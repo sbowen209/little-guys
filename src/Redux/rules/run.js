@@ -14,6 +14,7 @@
  *     fights  { zone: { level, grade, name, ground, foes, champion, boss, won } } what you fought or are about to fight there, for the way at the top
  *     fought  the levels on which there has been a fight, for whoever is looking for trouble       easies, wasEasy   how many easy fights there were, and whether the last one was
  *     learned { pet: exp } what each pet has learned, and keeps whatever becomes of it              prize   what the wheel of the temple stopped at
+ *     tally   what everybody did in the fights of this run, and which bosses you have beaten, see tally.js
  *     end     'home' or 'lost'. With `isClear` it went all the way. With `saved` Angela kept the loot
  */
 
@@ -29,6 +30,7 @@ import { HEROES } from '../data/heroes.js';
 import { BOSSES, CATCHES, CHAMPIONS, GROUNDS, GROUND_IDS, LEGENDS, PLANT_LEVEL, PUDDLES, aceOn, bossTeam, foeOn, gradeFor, outlandTeam, promote, teamFor } from '../data/teams.js';
 import { BRIBE_FADES, EMBLEMS, INVENTED, INVENTED_EMBLEMS, PRIZES, SENTINEL, SUPPORTS, THINGS, TOXINS, emblemsOf, strengthOn } from '../data/things.js';
 import { chargeUp, comeOut, debuffsOf, draw, fullOf, heal, healthOf, hurt, joinArmy, lineUp, muster, raiseBy, slotOf, takesCharge, wash } from './army.js';
+import { counted, newTally } from './tally.js';
 import * as water from './water.js';
 
 const pickFrom = (roll) => (list) => list[roll(list.length) - 1];
@@ -47,7 +49,7 @@ export function newRun({ hero, level, cells, helpers, taming, log, pity = {}, le
   for (const one of gives) items[Array.isArray(one) ? pick(one) : one] = 1;
   return {
     hero, level, army: muster(cells, hero, level, levels), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fights: {}, fate: {}, pity: { ...pity }, emblems: [], detour: null,
-    fought: [], easies: 0, wasEasy: false, learned: {}, rested: [], marks: {}, haul: {}, exp: 0, wins: 0, taming: { ...taming }, log, end: null, count: 0,
+    fought: [], easies: 0, wasEasy: false, learned: {}, rested: [], marks: {}, haul: {}, exp: 0, wins: 0, taming: { ...taming }, log, tally: newTally(), end: null, count: 0,
   };
 }
 
@@ -256,7 +258,7 @@ function savedFrom(before, after) {
 const withoutBanner = (run) => ({ ...run, emblems: run.emblems.toSpliced(run.emblems.indexOf('fallen'), 1) });
 /** How an army comes out of a fight: whoever got up by the banner did so already, and whoever was let out of a cage is one of them now. */
 function after(run, fight) {
-  let next = { ...run, army: comeOut(run.army, fight.after) };
+  let next = { ...run, army: comeOut(run.army, fight.after), tally: counted(run, fight) };
   if (fight.bannerUsed?.[0]) next = withoutBanner(next);
   for (const { id, level, side } of fight.recruits ?? []) {
     const now = side === 0 && fight.after.find((one) => one.side === 0 && one.id === id);

@@ -1,0 +1,12 @@
+/* What everybody did (Tally.jsx). The board itself is the Squad Battler's, in pages.css. */
+.rx-tally { display: grid; gap: 6px; justify-items: center; width: 100%; } .rx-rows .rx-tally { grid-column: 1 / -1; justify-items: start; }
+.rx-tally__beaten { color: #ffe08a; } .rx-rows .rx-tally p { font-size: 16px; }
+.rx-tally > details { width: 100%; } .rx-tally summary { width: fit-content; margin: 0 auto; padding: 5px 14px; border-radius: 99px; font-weight: 700; color: #e6cf9f; background: rgb(20 30 14 / 0.8); box-shadow: inset 0 0 0 1px #7b6137; cursor: pointer; } .rx-rows .rx-tally summary { margin: 0; }
+.rx-tally summary:focus-visible { outline: 3px solid #ffe9b8; outline-offset: 2px; } .rx-tally > details[open] > summary { margin-bottom: 8px; }
+.rx-units { text-align: left; } .rx-units h2 { margin-top: 0; } .rx-root .rx-rows .rx-units img { height: 40px; width: 40px; max-width: none; } .rx-rows .rx-units b { font-size: inherit; } .rx-rows .rx-units :is(span, i) { display: block; } .rx-rows .rx-units .sq-table__damage span { display: inline-block; }
+.rx-records { display: grid; gap: 12px; } .rx-records > h2 { margin: 4px 0 0; font: 24px/1.2 "Modern Antiqua", serif; color: #ffe2ae; }
+.rx-records > dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; } .rx-records > dl > div { display: flex; flex-direction: column-reverse; align-items: center; padding: 8px 6px; border-radius: 10px; text-align: center; background: rgb(0 0 0 / 0.3); }
+.rx-records dt { font-size: 15px; color: #cdb68d; } .rx-records dd { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.1; color: #ffe08a; }
+.rx-beaten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; } .rx-beaten > li { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 8px 4px; border-radius: 10px; text-align: center; background: rgb(0 0 0 / 0.3); }
+.rx-beaten img { height: 60px; max-width: 92px; object-fit: contain; } .rx-beaten b { font-size: 15px; line-height: 1.1; } .rx-beaten small { font-size: 17px; font-weight: 700; color: #ffe08a; } .rx-beaten .is-none img { filter: brightness(0) opacity(0.55); } .rx-beaten .is-none small { font-size: 14px; color: #cdb68d; }
+@container (max-width: 540px) { .rx-rows .rx-units .sq-table__damage span { display: none; } }

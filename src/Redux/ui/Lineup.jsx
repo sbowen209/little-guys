@@ -6,7 +6,6 @@
 import { Plaque, Round } from '../../Adventure/ui/kit/Kit.jsx';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { HEROES, LEVEL_COST, LINEUP } from '../data/heroes.js';
-import { withMate } from '../rules/army.js';
 import { goersOf, orderOf } from '../rules/book.js';
 import { Banner } from './Emblems.jsx';
 import { picture } from './looks.js';
@@ -38,7 +37,7 @@ export default function Lineup({ book, isSmall, onChoose, onMove, onPardon }) {
               <div>
                 <b>{name}</b>
                 <small title={`${exp} of ${LEVEL_COST} EXP`}>{`Level ${level}`}<i style={{ '--to': `${(exp / LEVEL_COST) * 100}%` }}><u /></i></small>
-                {isOut ? <><em>Sits this cycle out{book.kept[id] && ` with ${withMate(book.kept[id]).map(nameOf).join(' and ')}`}</em><Plaque size={isSmall ? 13 : 16} onClick={() => onPardon(id)}>Goes after all</Plaque></> : (
+                {isOut ? <><em>Sits this cycle out{book.kept[id] && ` with ${book.kept[id].map(nameOf).join(' and ')}`}</em><Plaque size={isSmall ? 13 : 16} onClick={() => onPardon(id)}>Goes after all</Plaque></> : (
                   <span className="rx-turn">
                     <Round icon="back" label={`${name} earlier`} disabled={at === 0} onClick={() => onMove(id, at - 1)} />
                     {turn ? <strong aria-label={`Number ${turn}`}>{turn}</strong> : <em>At home</em>}

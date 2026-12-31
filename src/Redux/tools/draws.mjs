@@ -13,11 +13,11 @@ import { createServer } from 'vite';
 const LONG = 1000 * (Number(process.argv[2]) || 20);
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 const load = (path) => server.ssrLoadModule(`/src/${path}`);
-const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers, Guide }, { LISTED }] = await Promise.all([
+const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers, Guide }, { LISTED }, { default: Lobby, CycleOver }, { default: Records, Units }] = await Promise.all([
   'SquadBattler/ui/UnitInfo.jsx', 'SquadBattler/ui/FightHud.jsx', 'SquadBattler/ui/FightUnit.jsx', 'SquadBattler/ui/Fx.jsx', 'SquadBattler/ui/Behind.jsx', 'SquadBattler/ui/poses.js', 'Redux/ui/looks.js', 'Redux/tools/bot.mjs',
   'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js',
   'Redux/ui/Opposite.jsx', 'Redux/ui/Belongings.jsx', 'Redux/ui/Path.jsx', 'Redux/ui/Cards.jsx', 'Redux/ui/End.jsx', 'Redux/rules/run.js',
-  'SquadBattler/ui/SquadBoard.jsx', 'Redux/ui/FreeBattle.jsx', 'Redux/rules/battle.js', 'Redux/ui/Tiers.jsx', 'Redux/data/rated.js'].map(load));
+  'SquadBattler/ui/SquadBoard.jsx', 'Redux/ui/FreeBattle.jsx', 'Redux/rules/battle.js', 'Redux/ui/Tiers.jsx', 'Redux/data/rated.js', 'Redux/ui/Lobby.jsx', 'Redux/ui/Tally.jsx'].map(load));
 
 /** The bars measure how wide a name is with a canvas. Here every letter is as wide as half its height. */
 globalThis.document = { querySelector: () => null, createElement: () => ({ getContext: () => ({ font: '', measureText: (text) => ({ width: text.length * 8 }) }) }) };
@@ -102,8 +102,8 @@ for (let seed = 1; Date.now() - start < LONG; seed += 1) {
   if (book.stage !== 'biomes') continue;
   for (const id of Object.keys(book.biomes)) book = Book.assign(book, id, 'swamp');
   // With one of everything, so that all of it is used and seen.
-  const { run } = Book.sendOff(book, roll);
-  play({ ...run, items: Object.fromEntries(Object.keys(THINGS).filter((id) => id !== 'smoke_bomb').map((id) => [id, 2])) }, rng, { stopTired: false, onAct: ({ run: now, show, what }) => {
+  const { book: sent, run } = Book.sendOff(book, roll);
+  const over = play({ ...run, items: Object.fromEntries(Object.keys(THINGS).filter((id) => id !== 'smoke_bomb').map((id) => [id, 2])) }, rng, { stopTired: false, onAct: ({ run: now, show, what }) => {
     if (Date.now() - start > LONG) return;
     const where = `run ${seed}, zone ${now.zone}, after ${what}`;
     for (const one of now.army.filter(({ alive }) => alive)) card(Looks.shownMember(one, now.here?.stage === 'setup' ? now.here.gifts[one.id] : undefined), where);
@@ -124,6 +124,13 @@ for (let seed = 1; Date.now() - start < LONG; seed += 1) {
     }
     if (show?.fight) fightOf(show.fight, where);
   } });
+  // How the cycle went, and the home screen after it: whoever fell sits out there, which broke that page once. And what is written down of all runs.
+  const written = Book.record(sent, over).book;
+  const after = `after run ${seed}, which ended ${over.end}`;
+  draw('how the cycle went', CycleOver, { book: written, onNext: () => {} }, after);
+  draw('the home screen', Lobby, { book: Book.mend(Book.nextCycle(written)) }, after);
+  draw('the records', Records, { book: written }, after);
+  draw('what everybody did', Units, { tally: over.tally }, after);
 }
 await server.close();
 console.log(`${Object.entries(drawn).map(([what, n]) => `${n} ${what}`).join(', ')} in ${Math.round((Date.now() - start) / 1000)} s`);

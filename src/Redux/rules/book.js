@@ -14,7 +14,7 @@
  *     battle    the two teams of a free battle, see battle.js
  *     pets      { pet: { exp, gained } } what each pet has learned here, and how many levels that was. The Squad Battler knows nothing of it (the owner)
  *     upgrades  { support: [true, false, ...] } the circles next to each support, for you to switch on and off. They do nothing yet
- *     rows      the runs of this cycle, and past those of the ones before: { hero, end, haul, exp, zone, wins, isLost }
+ *     rows      the runs of this cycle, and past those of the ones before: { hero, end, haul, exp, zone, wins, isLost, tally }. All records are added up from them (tally.js)
  */
 import { newLog } from '../../Adventure/rules/angler.js';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
@@ -105,7 +105,7 @@ export function record(before, run) {
   return {
     book: {
       ...book, went, pets, heroes: { ...book.heroes, [run.hero]: hero }, haul: isLost ? book.haul : add(book.haul, run.haul),
-      rows: [...book.rows, { hero: run.hero, end: went[run.hero], haul: run.haul, exp: run.exp, zone: run.zone, wins: run.wins, isLost, ...(run.isClear && { isClear: true, prize: run.prize }) }],
+      rows: [...book.rows, { hero: run.hero, end: went[run.hero], haul: run.haul, exp: run.exp, zone: run.zone, wins: run.wins, isLost, ...(run.tally && { tally: run.tally }), ...(run.isClear && { isClear: true, prize: run.prize }) }],
       stage: goersOf(book).every((id) => went[id]) ? 'over' : 'run',
     },
     news: { exp: run.exp, levels, grown },

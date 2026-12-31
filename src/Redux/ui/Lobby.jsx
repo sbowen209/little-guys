@@ -10,23 +10,25 @@ import { SUPPORTS } from '../data/things.js';
 import { goersOf } from '../rules/book.js';
 import FreeFishing from './FreeFishing.jsx';
 import Lineup from './Lineup.jsx';
+import Records, { RunTally } from './Tally.jsx';
 import Taming from './Taming.jsx';
 import Tiers from './Tiers.jsx';
 import Upgrades from './Upgrades.jsx';
 import { picture } from './looks.js';
 
 const HOW = { home: 'Home safe', lost: 'Defeated', saved: 'Defeated, and carried home' };
-export function Row({ hero, end, haul, exp, zone, wins, isLost, isClear, prize }) {
+export function Row({ hero, end, haul, exp, zone, wins, isLost, isClear, prize, tally }) {
   return (
     <li className={isLost ? 'is-lost' : ''}>
       <img src={picture(HEROES[hero].art)} alt="" />
       <span><b>{HEROES[hero].name}</b><small>{isClear ? 'All the way to the Temple' : `${HOW[end]}. Zone ${zone}`}, {wins} {wins === 1 ? 'fight' : 'fights'} won.</small>{prize && <small className="rx-prize">{`The wheel: ${prize}`}</small>}</span>
       <Loot entries={[['exp', exp]]} /><Loot entries={Object.entries(haul)} crossed={isLost} />
+      <RunTally tally={tally} isShort />
     </li>
   );
 }
 
-const TABS = { heroes: 'Heroes', loot: 'Everything home', past: 'Past cycles', pond: 'Go fishing', fish: 'Fishing log', pets: 'Taming', upgrades: 'Upgrades', tiers: 'Tiers and units', runes: 'Runes' };
+const TABS = { heroes: 'Heroes', loot: 'Everything home', past: 'Past cycles', records: 'Records', pond: 'Go fishing', fish: 'Fishing log', pets: 'Taming', upgrades: 'Upgrades', tiers: 'Tiers and units', runes: 'Runes' };
 export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onStartOver, onFish, onToggle, onBattle, onBack }) {
   const { isNarrow, isLow } = useScreen();
   const isSmall = isNarrow || isLow;
@@ -47,6 +49,7 @@ export default function Lobby({ book, onBegin, onChoose, onMove, onPardon, onSta
         )}
         {tab === 'loot' && <Panel>{haul.length ? <Loot entries={haul} words /> : <p>Nothing yet. What comes home from a run is kept here.</p>}</Panel>}
         {tab === 'past' && <Panel>{book.past.length ? book.past.toReversed().map(({ cycle, rows }) => <section key={cycle} className="rx-past"><h2>Cycle {cycle}</h2><ul className="rx-rows">{rows.map((row) => <Row key={row.hero} {...row} />)}</ul></section>) : <p>The first cycle has not been yet.</p>}</Panel>}
+        {tab === 'records' && <Panel><Records book={book} /></Panel>}
         {tab === 'pond' && <FreeFishing onFish={onFish} />}
         {tab === 'fish' && <Panel><FishLog log={book.log} haul={book.haul} /></Panel>}
         {tab === 'tiers' && <Tiers />}

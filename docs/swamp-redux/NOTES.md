@@ -2,6 +2,17 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 31 December 2026, in the evening: what everybody did
+
+> add one quick feature to our little guys adventure game. we want to keep track of the KO, dmg given taken, healing and all of that done by the units each run and save them. also save boss kills and things like that. try to do this and push it live before we run out of usage
+
+**What came of it**
+- **Every run keeps what each unit did**: damage, healing, what its shields kept away, damage taken, KOs, the fights it went into and how often it was knocked out. A lost run keeps it too. It shows at the end of a run, and with every run in "Past cycles".
+- **A new page on the home screen, "Records"**: all runs together, with the seven bosses, the champions and everybody you knocked out.
+- **Mine**: a boss or a champion only counts when the fight was won. What plants do to you counts as damage taken, but is no fight. Health from a Rest, an orb or a thing is nobody's healing. Whatever a Grub or a Decoy does counts for whoever called it up. Free battles do not count, and "Start over" erases the records with the rest.
+- **Runs from before** cannot be counted any more: only their wins and whether they went all the way are known, and the page says so.
+- **Fixed on the way**: since the version of the same day, the home screen broke ("Lost in the mist") in every cycle after one in which a hero fell. It could not name the two pets who sit out with them. `draws.mjs` draws that page now, too.
+
 ## 31 December 2026, later: the friend's notes after playing, and the owner's own
 
 The friend (`Update_Notes_1231.txt`):

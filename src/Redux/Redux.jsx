@@ -19,6 +19,7 @@ import '../SquadBattler/ui/pages.css';
 import '../SquadBattler/ui/build.css';
 import './ui/redux.css';
 import './ui/depths.css';
+import './ui/tally.css';
 
 function Game({ onBack }) {
   const { book, run, go, ...more } = useRedux();

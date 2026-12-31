@@ -24,7 +24,7 @@ export const Sign = ({ id }) => {
 export function Banner({ id = null, tall, className = '', style }) {
   const cloth = `url(${thing('banner_cloth')})`;
   return (
-    <span className={`rx-banner ${id ? '' : 'is-crest'} ${className}`} style={{ '--tall': `${tall}px`, '--hex': id ? EMBLEMS[id].hex : '#a3111d', ...style }} aria-hidden="true">
+    <span className={`rx-banner ${id ? '' : 'is-crest'} ${className}`} style={{ ...(tall !== undefined && { '--tall': `${tall}px` }), '--hex': id ? EMBLEMS[id].hex : '#a3111d', ...style }} aria-hidden="true">
       <i style={{ backgroundImage: cloth, maskImage: cloth }} />
       <img src={thing('banner_pole')} alt="" draggable="false" />
       {id ? <b><Sign id={id} /></b> : <img src={thing('crest')} alt="" className="rx-banner__crest" draggable="false" />}
