@@ -4,28 +4,14 @@
  * window, this page goes to the old address itself, and comes back with it.
  */
 import { useEffect, useRef, useState } from 'react';
-import { assetUrl } from '../utils/assets.js';
-import { LETTERS } from './Bar.jsx';
 import { MOVED, NEW, OLD, collect, handoverPage, isBrought, packed, takeIn, unpacked } from './address.js';
-import './bar.css';
-import './move.css';
+import { Page } from './Page.jsx';
 
 /** How long the old address may take to answer, in milliseconds. */
 const PATIENCE = 20_000;
 const [ASK, GIVE, THANKS] = ['dark-stalkers:ask', 'dark-stalkers:give', 'dark-stalkers:thanks'];
 
 const storeMoved = (how) => { try { localStorage.setItem(MOVED, JSON.stringify({ at: new Date().toISOString(), ...how })); } catch { /* Then it asks again. */ } };
-
-const Page = ({ title, children }) => (
-  <main className="mv">
-    <link rel="stylesheet" href={LETTERS} />
-    <div>
-      <img src={assetUrl('/images/front/crest.webp')} alt="" draggable="false" />
-      <h1>{title}</h1>
-      {children}
-    </div>
-  </main>
-);
 
 /** At the new address, once. `onDone` opens the game. */
 export function MoveIn({ onDone }) {

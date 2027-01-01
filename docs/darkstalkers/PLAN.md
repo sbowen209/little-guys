@@ -58,7 +58,7 @@ It is the Pages project `darkstalkers` in the owner's personal Cloudflare accoun
 
 **Putting a new version online** (only when the owner asks), in Git Bash, from a commit that is pushed:
 1. `MSYS_NO_PATHCONV=1 npx vite build --base=/little-guys/darkstalkers/ --outDir dist/darkstalkers`. To try it: `darkstalkers-built` in `.claude/launch.json`. It has the real shared saves, so finish nothing there.
-2. Check out `origin/gh-pages` in a separate worktree with `core.autocrlf=false`, replace only the folder `darkstalkers`, and commit.
+2. Check out `origin/gh-pages` in a separate worktree with `core.autocrlf=false`, and copy `dist/darkstalkers` over the folder `darkstalkers`. **Delete nothing in its `assets`**: a page that is open somewhere still asks for the files of its own version, and without them it was a black screen (1 January 2027). Files older than a month can go. Commit.
 3. Check that nothing outside that folder changed, and push to `gh-pages`, never with force. The page follows after about a minute. Never `npm run deploy`.
 
 ## The front page and the bar

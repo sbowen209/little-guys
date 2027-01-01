@@ -3,6 +3,7 @@
  * address says which (src/Front/routes.js).
  */
 import { Suspense, lazy, useEffect, useState } from 'react';
+import Catch from './Front/Catch.jsx';
 import Front from './Front/Front.jsx';
 import { HandOver, MoveIn } from './Front/Move.jsx';
 import Shelf from './Front/Shelf.jsx';
@@ -38,8 +39,7 @@ const WHERE = whereIs(window.location.origin);
 /** At the new address whoever comes for the first time is asked about the old one. At the old one nothing is left but the page that hands over (main.jsx). */
 export default function App() {
   const [isHere, setHere] = useState(() => WHERE !== 'new' || (hasMoved() && !isBrought(window.location.hash)));
-  if (WHERE === 'old') return <HandOver />;
-  return isHere ? <Games /> : <MoveIn onDone={() => setHere(true)} />;
+  return <Catch>{WHERE === 'old' ? <HandOver /> : isHere ? <Games /> : <MoveIn onDone={() => setHere(true)} />}</Catch>;
 }
 
 function Games() {
@@ -49,5 +49,5 @@ function Games() {
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, []);
-  return <Suspense fallback={<Loading />}>{SHELLS[shell]()}</Suspense>;
+  return <Catch key={shell}><Suspense fallback={<Loading />}>{SHELLS[shell]()}</Suspense></Catch>;
 }

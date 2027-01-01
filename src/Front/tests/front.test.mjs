@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { NEW, OLD, collect, isBrought, isOurs, packed, takeIn, unpacked, whereIs } from '../address.js';
+import { isMissingPart, mayReload } from '../parts.js';
 import worker from '../../../hosting/darkstalkers.pages.dev/_worker.js';
 import { LINKS, PLACES, parentOf, passBy, placeOf, shellOf } from '../routes.js';
 import { newsOf } from '../news.js';
@@ -135,4 +136,16 @@ test('the short address shows the page on GitHub, and nothing else from there', 
     assert.equal((await get('/', { method: 'POST', body: 'x' })).status, 405);
     assert.equal(asked.length, before);
   } finally { globalThis.fetch = real; }
+});
+
+test('a missing part is known in every browser, and loads the page again once a minute at most', () => {
+  for (const says of ['Failed to fetch dynamically imported module: https://x/a.js', 'error loading dynamically imported module: https://x/a.js', 'Importing a module script failed.', 'Unable to preload CSS for /assets/Redux-abc.css']) assert.ok(isMissingPart(new TypeError(says)), says);
+  for (const other of [new TypeError("Cannot read properties of undefined (reading 'hp')"), undefined, null, 'text']) assert.ok(!isMissingPart(other));
+  const kept = storage();
+  assert.deepEqual([1_000_000, 1_000_500, 1_059_000, 1_070_000].map((now) => mayReload(now, kept)), [true, false, false, true]);
+  assert.equal(mayReload(5, { getItem() { throw new Error('off'); } }), false);
+});
+test('everything on the page has the net under it', () => {
+  const app = source('App.jsx');
+  assert.match(app, /return <Catch>/); assert.match(app, /return <Catch key=\{shell\}><Suspense/);
 });
