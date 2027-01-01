@@ -7,6 +7,7 @@ import { depthOf } from '../../SquadBattler/rules/grid.js';
 import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { ENEMIES } from '../../SquadBattler/data/enemies.js';
+import { isDebuff } from '../../SquadBattler/data/statuses.js';
 import { BEFORE, WAVE_STEP, ridesOf, waveAt } from '../../SquadBattler/ui/winds.js';
 import { holdFor } from '../../SquadBattler/ui/timing.js';
 import { FISH } from '../../Adventure/data/fish.js';
@@ -106,12 +107,13 @@ test('what a Willow Wasp lays: 1 to 3 Wasplings when it is over, one for each st
     });
   }
   assert.deepEqual([...counts].sort(), [1, 2, 3]);
-  // Remielle cleans it off her neighbour, and as many come out as there were stacks.
+  // Remielle cleans it off her neighbour, if it is the one debuff that she takes, and as many come out as there were stacks.
   let washed = 0;
   for (let seed = 1; seed < 200; seed += 1) {
     const { beats } = swamp([{ id: 'remielle', cell: 8, level: 5, captain: true }, { id: 'fuzzy', cell: 7, level: 9 }], [{ id: 'willow_wasp', cell: 5, level: 3, carry: { charge: 100 } }, { id: 'bog_bat', cell: 2, level: 3 }], seed);
     beats.forEach((beat, i) => {
-      const stacks = i && beat.name === 'Head Maid' && Math.max(...beat.hits.map(({ uid }) => beats[i - 1].units.find((unit) => unit.uid === uid).status.brood ?? 0));
+      const brood = (at, uid) => beats[at].units.find((unit) => unit.uid === uid).status.brood ?? 0;
+      const stacks = i && beat.name === 'Head Maid' && Math.max(...beat.hits.map(({ uid }) => (brood(i, uid) ? 0 : brood(i - 1, uid))));
       if (!stacks) return;
       washed += 1;
       const next = beats.slice(i + 1, i + 3).find(({ name }) => name === 'Hatchlings');
@@ -125,6 +127,35 @@ test('what a Willow Wasp lays: 1 to 3 Wasplings when it is over, one for each st
     const [first] = beats.filter(({ name }) => name === 'Hatchlings');
     assert.deepEqual([first.round, first.cells.length, first.cellSide, first.units.filter(({ id, side }) => id === 'waspling' && side === 1).length, first.units.find(({ id }) => id === 'fuzzy').status.brood], [1, T.BROOD_LATE, 1, T.BROOD_LATE, undefined]);
   }
+});
+
+test('Remielle washes one debuff off with all its stacks, and a pet next to her goes first (the owner, 1 January 2027)', () => {
+  const sick = { toxic: { amount: 4, power: 1 }, bleed: { amount: 3, power: 1 } };
+  const first = (own, seed) => {
+    const { beats } = swamp(own, [{ id: 'mire_man', cell: 8, level: 1 }], seed);
+    const i = beats.findIndex(({ name }) => name === 'Head Maid');
+    const on = (beat, id) => beat.units.find((unit) => unit.id === id)?.status ?? {};
+    return i < 0 || beats[i].round > 1 ? null : { was: (id) => on(beats[i - 1], id), now: (id) => on(beats[i], id) };
+  };
+  const gone = new Set();
+  let cleaned = 0;
+  for (let seed = 1; seed < 40; seed += 1) {
+    // By herself: all 4 Toxic or all 3 Bleed, and never both.
+    const alone = first([{ id: 'remielle', cell: 8, level: 9, captain: true, ...ill(sick) }], seed);
+    const [was, now] = [alone.was('remielle'), alone.now('remielle')];
+    const washed = Object.keys(was).filter((key) => isDebuff(key) && !now[key]);
+    assert.equal(washed.length, 1);
+    assert.ok(Object.keys(now).every((key) => now[key] === was[key]), 'the others keep all their stacks');
+    gone.add(washed[0]);
+    // With one debuff on the pet next to her and two on herself, it is the pet.
+    const both = first([{ id: 'remielle', cell: 8, level: 9, captain: true, ...ill(sick) }, { id: 'fuzzy', cell: 5, level: 9, ...ill({ toxic: { amount: 4, power: 1 } }) }], seed);
+    if (both && both.was('fuzzy').toxic) { assert.deepEqual(both.now('remielle'), both.was('remielle')); cleaned += 1; }
+    // A pet that does not stand next to her has to wait.
+    const far = first([{ id: 'remielle', cell: 9, level: 9, captain: true, ...ill(sick) }, { id: 'fuzzy', cell: 1, level: 9, ...ill({ toxic: { amount: 4, power: 1 } }) }], seed);
+    if (far) assert.equal(far.now('fuzzy').toxic, far.was('fuzzy').toxic);
+  }
+  assert.ok(gone.has('toxic') && gone.has('bleed'), 'which of them is drawn');
+  assert.ok(cleaned > 20, `${cleaned}`);
 });
 
 test('Deadly Last Whisper finds somebody more often than one draw would, and only its Toxic ticks', () => {

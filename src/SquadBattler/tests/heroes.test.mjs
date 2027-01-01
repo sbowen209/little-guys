@@ -687,7 +687,8 @@ test('in the air she lands in the free cell with the most enemies round it, hits
       // Where they go for her most, worked out apart from the engine, for enemies who pick any target they can reach.
       const attacks = back.units.filter((u) => u.side === 1 && u.alive && !u.away && !u.decoy).map(({ id }) => unitDef(id).attack);
       const own = back.units.filter((u) => u.side === 0 && u.alive && !u.away && u.uid !== uid);
-      if (back.puddles?.length || back.mines?.length || attacks.some((move) => move.pick || move.lean || move.attack === 'wild') || own.some(({ id }) => unitDef(id).passives?.some((p) => PASSIVES[p].lures || PASSIVES[p].draws))) return;
+      // Nor while one of them is wrapped up on her side: it attacks nobody, and stands in the way there.
+      if (back.units.some((u) => u.wrapped) || back.puddles?.length || back.mines?.length || attacks.some((move) => move.pick || move.lean || move.attack === 'wild') || own.some(({ id }) => unitDef(id).passives?.some((p) => PASSIVES[p].lures || PASSIVES[p].draws))) return;
       const aggro = (cell) => {
         const all = [...own.map((u) => ({ cell: u.cell, tank: isTank(unitDef(u.id).role) })), { cell, tank: true, her: true }];
         const taken = new Set(all.map((u) => u.cell));
@@ -861,9 +862,12 @@ test('Wrap pulls one enemy over to her, who does nothing, takes what is meant fo
   assert.ok(seen.pulls > 40 && seen.column > 10 && seen.front > 5 && seen.taken > 30 && seen.back > 20, JSON.stringify(seen));
 });
 
-test('the Head Maid cleans one of them once a turn: herself or an ally next to her, whoever has the most on them', () => {
-  const seen = { self: 0, ally: 0 };
-  const stains = (unit) => Object.keys(unit.status).filter((key) => isDebuff(key) && !STATUSES[key].lasting && key !== 'stun').length;
+test('the Head Maid takes one debuff off one of them once a turn: a pet next to her first, then herself, then a ghost', () => {
+  const seen = { self: 0, pet: 0, ghost: 0, stacks: 0, kept: 0 };
+  const stainsOf = (unit) => Object.keys(unit.status).filter((key) => isDebuff(key) && !STATUSES[key].lasting && key !== 'stun');
+  const stains = (unit) => stainsOf(unit).length;
+  const isGhost = (unit) => Boolean(unitDef(unit.id).minion);
+  // What lasts for one turn can go as that turn begins, just before she cleans.
   for (const { beats } of fightsWith('remielle', 120)) {
     beats.forEach((beat, i) => {
       if (beat.name !== 'Head Maid') return;
@@ -873,19 +877,23 @@ test('the Head Maid cleans one of them once a turn: herself or an ally next to h
       const [was, now] = [before, beat].map((b) => unitIn(b, beat.hits[0].uid));
       const near = before.units.filter((u) => u.side === own.side && u.alive && !u.away && !u.decoy && (u.uid === own.uid || areAdjacent(u.cell, own.cell)));
       assert.ok(near.includes(was));
-      assert.ok(stains(was) > 0);
-      assert.equal(stains(now), 0);
-      // As it was for the others at that very moment: what lasts for one turn, like Slow or Weaken, can have gone in between.
+      const gone = stainsOf(was).filter((key) => !now.status[key]);
+      const brief = was === own ? gone.filter((key) => key === 'slow').length : 0;
+      assert.ok(gone.length >= 1 && gone.length - brief <= 1, `one kind and no more: ${gone}`);
+      for (const key of stainsOf(now)) assert.equal(now.status[key], was.status[key], 'the others keep all their stacks');
+      if (gone.some((key) => was.status[key] > 1)) seen.stacks += 1;
+      if (stains(now)) seen.kept += 1;
       for (const other of near) if (other !== was) {
         const left = stains(unitIn(beat, other.uid));
         assert.ok(!beat.hits.some((h) => h.uid === other.uid), 'nobody else');
-        assert.ok(other === own ? left < stains(was) : left <= stains(was), 'whoever has the most, and she comes first');
+        if (other === own) { if (isGhost(was)) assert.equal(left, 0, 'she goes before a ghost'); }
+        else if (!isGhost(other)) assert.ok(was !== own && !isGhost(was) ? left <= stains(was) : left === 0, 'a pet goes first, and of several the one with the most');
       }
-      seen[was.uid === own.uid ? 'self' : 'ally'] += 1;
+      seen[was === own ? 'self' : isGhost(was) ? 'ghost' : 'pet'] += 1;
       assert.notEqual(before.name, 'Head Maid');
     });
   }
-  assert.ok(seen.self > 30 && seen.ally > 30, JSON.stringify(seen));
+  assert.ok(seen.self > 20 && seen.pet > 30 && seen.ghost > 0 && seen.stacks > 10 && seen.kept > 10, JSON.stringify(seen));
 });
 
 test('Rampage is three rams in a row, each into the largest group there is by then, and never twice from one square if another is as good', () => {

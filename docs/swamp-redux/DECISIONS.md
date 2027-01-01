@@ -5,6 +5,12 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## Remielle washes one debuff (1 January 2027, later that evening)
+Word for word in `NOTES.md`, and how it works now in `HEROES.md`. It goes before anything older in these files.
+- **Head Maid takes one kind of debuff off a turn, with all its stacks**, and a pet next to her goes before herself.
+- **Syrup is immune to Poison only, and Toxic sticks** (the owner, once more). It was looked at again, and it was like that already, so nothing changed.
+- **It went online on 2 January 2027** ("Put it to the live site").
+
 ## The Void Level (1 January 2027, in the evening)
 Word for word, with what is ours in it, in `NOTES.md`. It goes before anything older in these files.
 - **The Void Level is one for every run that has come all the way to the Temple**, whoever it was, in any cycle, and for everybody. Clears from before count (asked), so the canon save began at 1, with Marinska's of cycle 4.

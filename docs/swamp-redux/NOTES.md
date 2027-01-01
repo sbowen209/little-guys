@@ -2,6 +2,22 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 1 January 2027, later that evening: what Remielle washes off
+
+> No, Remiel's passive should remove one stack of a debuff. So if she has like 4 toxic, it removes all the toxic on her, but it doesn't remove a different debuff as well. She can only remove one type of debuff at a time. Also, if she's next to a pet with a debuff, she prioritizes the pet over herself. Also, check what Syrup's core passive is. They're only immune to poison, not toxic as well. Make those changes. Put it to the live site.
+
+**What came of it**
+- **Head Maid** takes one debuff off with all its stacks, and leaves the others. A pet next to her goes first, even if she has more on her.
+- **Syrup** was right already: Poison never sticks, and Toxic does, from everybody in the swamp who hands it out. Nothing was changed.
+
+**Mine, and not confirmed**
+- **Which debuff goes is drawn**, as everywhere else where one debuff is cleared.
+- Of several pets next to her it is the one with the most debuffs, as before. Another hero next to her counts as a pet.
+- **Cass and Nero are no pets**: they are cleaned only when neither she nor a pet next to her has anything.
+- A stun she still cannot clear.
+
+**What it does to her**: with Fuzzy or another farm pet and Syrup, against Shiva, a Swamp Dragon and a Bog Bug, her side won 38 of 100 fights, and 52 before. Against Garou in the place of Shiva 18, and 34 before. 200 fights for each number. Her numbers were not changed for it.
+
 ## 1 January 2027, in the evening: the Void Level
 
 > some changes:

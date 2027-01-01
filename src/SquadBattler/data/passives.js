@@ -599,14 +599,15 @@ export const PASSIVES = {
 
   head_maid: {
     name: 'Head Maid',
-    text: 'At the start of each of her turns she clears every debuff but a stun off one of them: herself, or an ally next to her, whoever has the most.',
+    text: 'At the start of each of her turns she clears one debuff, all stacks of it, off a pet next to her, or off herself if none of them has any. She cannot clear a stun.',
     onTurnStart: ({ self, battle }) => {
-      const stained = [self, ...battle.besideOf(self).filter((ally) => !ally.decoy)].filter(battle.stainsOn);
-      if (!stained.length) return;
+      const beside = battle.besideOf(self).filter((ally) => !ally.decoy && battle.stainsOn(ally));
+      // Pets go before her (the owner, 1 January 2027), and she goes before what was only called up, like her own ghosts.
+      const stained = [beside.filter((ally) => !ally.minion), [self].filter(battle.stainsOn), beside].find((group) => group.length);
+      if (!stained) return;
       const most = Math.max(...stained.map(battle.stainsOn));
-      // As many on her as on somebody else, and she comes first.
-      const one = battle.stainsOn(self) === most ? self : battle.rng.pick(stained.filter((ally) => battle.stainsOn(ally) === most));
-      battle.effect(self, 'Head Maid', () => battle.cleanse(one), [one.cell], self.side);
+      const one = battle.rng.pick(stained.filter((ally) => battle.stainsOn(ally) === most));
+      battle.effect(self, 'Head Maid', () => battle.washOne(one), [one.cell], self.side);
     },
   },
 
