@@ -54,5 +54,5 @@ export default function Stage({ told }) {
   useEffect(() => { stage.current?.tell(told); }, [told, turn]);
 
   // Without WebGL his maps still show, only nothing moves.
-  return <div ref={place} className={`ad-stage${isFlat ? ' is-flat' : ''}`} aria-hidden="true">{isFlat && <Flat told={told} />}</div>;
+  return <div ref={place} className={`av-stage${isFlat ? ' is-flat' : ''}`} aria-hidden="true">{isFlat && <Flat told={told} />}</div>;
 }

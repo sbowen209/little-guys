@@ -4,7 +4,7 @@
 .cl-tap { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; z-index: 6; -webkit-tap-highlight-color: transparent; }
 
 .cl-top { position: absolute; left: 24px; top: 18px; z-index: 7; pointer-events: none !important; }
-.cl-top .ad-count > em { left: calc(100% + 8px); top: 50%; translate: 0 -50%; }
+.cl-top .av-count > em { left: calc(100% + 8px); top: 50%; translate: 0 -50%; }
 .cl-where { color: #e2c897; font-weight: 700; font-size: 18px; line-height: 1.1; text-shadow: 0 0 4px #000, 0 1px 3px #000; white-space: nowrap; }
 .cl-tools { position: absolute; right: 18px; bottom: 16px; z-index: 7; display: flex; gap: 6px; }
 .cl-return { position: absolute; left: 50%; bottom: 18px; translate: -50%; z-index: 7; }
@@ -33,7 +33,7 @@
 
 .cl-over { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(1, 4, 2, .72); padding: 20px; }
 .cl-over > .kt-panel { max-width: 620px; max-height: calc(100vh - 60px); overflow: auto; display: grid; gap: 18px; justify-items: center; padding: 18px 22px; }
-.cl-over .ad-loot { --thing: 66px; } .cl-over p { text-align: center; text-wrap: balance; }
+.cl-over .av-loot { --thing: 66px; } .cl-over p { text-align: center; text-wrap: balance; }
 
 @keyframes cl-come { from { opacity: 0; transform: translateY(14px); } }
 
@@ -53,7 +53,7 @@
 .pk-not { max-width: 240px; text-align: center; font-weight: 700; color: #ffd98f; }
 
 /* How hard it is */
-.df-page { position: relative; flex: none; } .df-button { border: 0; background: none; padding: 0; cursor: pointer; display: block; -webkit-tap-highlight-color: transparent; transition: filter .15s; } .df-button > .ad-power > small { font-size: 10px; letter-spacing: .03em; color: #ffe3cf; }
+.df-page { position: relative; flex: none; } .df-button { border: 0; background: none; padding: 0; cursor: pointer; display: block; -webkit-tap-highlight-color: transparent; transition: filter .15s; } .df-button > .av-power > small { font-size: 10px; letter-spacing: .03em; color: #ffe3cf; }
 @media (hover: hover) { .df-button:hover { filter: brightness(1.2); } }
 .df-says { position: absolute; right: 0; bottom: calc(100% + 12px); text-wrap: pretty; width: min(470px, calc(100vw - 24px)); box-sizing: border-box; display: grid; gap: 9px; justify-items: center; text-align: center; animation: cl-come .24s both; z-index: 3; }
 .df-says > div { display: flex; gap: 5px; } .df-says > div > button { border: 0; background: none; padding: 0; cursor: pointer; transition: filter .15s; } .df-says > div > button[aria-disabled=true] { filter: brightness(.38) saturate(.3); cursor: default; } .df-says > div > button[aria-checked=true] { filter: drop-shadow(0 0 8px #ff9a5c); }
@@ -82,8 +82,8 @@
 .is-lost > .cy-hero::before, .is-lost > .cy-hero::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 17px; margin-top: -8px; rotate: 42deg; background: url(/images/adventure/kit/stroke-1.webp) center / 100% 100%; z-index: 1; } .is-lost > .cy-hero::after { rotate: -42deg; background-image: url(/images/adventure/kit/stroke-2.webp); }
 .is-waiting > .cy-hero > img { filter: brightness(.32) saturate(.4); }
 .cy-rows h2, .cy-kept h2 { font: 700 20px/1.1 "Alegreya Sans", sans-serif !important; color: #f0d6a8; } .cy-rows h2 > small { font-weight: 500; font-size: 15px; margin-left: 10px; opacity: .8; }
-.cy-rows .ad-loot { justify-content: flex-start; --thing: 40px; margin-top: 5px; gap: 8px 16px; } .cy-badge { width: 62px; filter: drop-shadow(3px 4px 3px rgba(0, 0, 0, .7)); }
-.cy-kept { display: grid; gap: 8px; justify-items: center; padding: 10px 16px; } .cy-kept .ad-loot { --thing: 44px; gap: 8px 18px; }
+.cy-rows .av-loot { justify-content: flex-start; --thing: 40px; margin-top: 5px; gap: 8px 16px; } .cy-badge { width: 62px; filter: drop-shadow(3px 4px 3px rgba(0, 0, 0, .7)); }
+.cy-kept { display: grid; gap: 8px; justify-items: center; padding: 10px 16px; } .cy-kept .av-loot { --thing: 44px; gap: 8px 18px; }
 .cy-page > .is-main { min-width: 220px; min-height: 68px; flex: none; }
 
 /* The end of a run */
@@ -91,10 +91,10 @@
 .en-page { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 20px 16px 18px; box-sizing: border-box; gap: 12px; background: linear-gradient(rgba(2, 5, 3, .55), transparent 30%, transparent 46%, rgba(2, 5, 3, .8)); animation: cl-come .6s both; }
 .en-page.is-lost { background: #000; animation: none; } .en-fallen { position: absolute; left: 50%; bottom: 46%; height: 36%; max-width: 90vw; object-fit: contain; translate: -50%; filter: brightness(.75) saturate(.8); } .en-page.is-lost > :not(img) { z-index: 1; animation: cl-come .6s both; }
 .en-page > .kt-panel { margin-top: auto; max-width: 860px; text-align: center; display: grid; gap: 8px; justify-items: center; padding: 8px 22px; }
-.en-page .ad-loot { --thing: 58px; gap: 6px 14px; }
+.en-page .av-loot { --thing: 58px; gap: 6px 14px; }
 
 @media (max-width: 699px), (max-width: 999px) and (orientation: portrait) {
-  .ad-root { --heart: 23px; }
+  .av-root { --heart: 23px; }
   .cl-top { left: 8px; top: 8px; } .cl-where { font-size: 15px; } .cl-tools { right: 8px; bottom: 8px; gap: 4px; } .cl-tools > .kt-round { width: 40px; height: 40px; }
   .cl-hint { display: none; }
   .cl-ways { left: 8px; right: 8px; bottom: 146px; width: auto; grid-template-columns: 1fr 1fr; gap: 6px; } .cl-ways > .kt-carved { display: none; } .cl-ways > p, .cl-ways > .is-main, .cl-ways > .is-aside:nth-child(1 of .is-aside):nth-last-child(1 of .is-aside) { grid-column: 1 / 3; } .cl-ways > .is-main { min-height: 56px; order: 1; } .cl-ways > .kt-plaque { min-height: 48px; min-width: 0; padding: 0 4px; border-width: 11px 12px; order: 1; } .cl-ways > .kt-plaque.is-aside { min-height: 42px; }
@@ -106,16 +106,16 @@
   .cl-answers .kt-plaque { min-height: 46px; padding: 0 5px; }
   .cl-bar { padding: 0 10px 10px; background: linear-gradient(transparent, rgba(3, 6, 4, .84) 22%, rgba(2, 4, 3, .97)); } .cl-hero { grid-area: 1 / 1; gap: 8px; } .cl-hero > div { gap: 4px; }
   .cl-actions .kt-plaque { min-width: 0; min-height: 54px; padding: 0 6px; flex: 1 1 auto; border-width: 12px 13px; } .cl-actions .is-main { min-height: 58px; }
-  .en-page > .kt-panel { padding: 4px 6px 8px; } .en-page .ad-loot { --thing: 44px; gap: 4px 2px; font-size: 14px; } .en-page .ad-loot.has-words > li { flex: 0 0 calc(25% - 2px); min-width: 0; }
-  .pk-bar { grid-template-rows: 1fr 62px; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; } .pk-bar .cl-actions { grid-area: 2 / 1 / 3 / 3; } .pk-passives { gap: 2px; } .pk-says { left: auto; right: 0; translate: none; } .pk-level > i { width: 48px; } .pk-bar .ad-hearts { --heart: min(23px, calc(118px / var(--n))); }
-  .pk-page > header > .pk-cycle { top: 72px; } .cy-rows > section { grid-template-columns: 54px 1fr; gap: 8px; } .cy-badge { display: none; } .cy-hero > img { max-width: 62px; } .cy-rows h2 > small { display: block; margin: 0; } .cy-rows .ad-loot { --thing: 32px; gap: 6px 12px; }
+  .en-page > .kt-panel { padding: 4px 6px 8px; } .en-page .av-loot { --thing: 44px; gap: 4px 2px; font-size: 14px; } .en-page .av-loot.has-words > li { flex: 0 0 calc(25% - 2px); min-width: 0; }
+  .pk-bar { grid-template-rows: 1fr 62px; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; } .pk-bar .cl-actions { grid-area: 2 / 1 / 3 / 3; } .pk-passives { gap: 2px; } .pk-says { left: auto; right: 0; translate: none; } .pk-level > i { width: 48px; } .pk-bar .av-hearts { --heart: min(23px, calc(118px / var(--n))); }
+  .pk-page > header > .pk-cycle { top: 72px; } .cy-rows > section { grid-template-columns: 54px 1fr; gap: 8px; } .cy-badge { display: none; } .cy-hero > img { max-width: 62px; } .cy-rows h2 > small { display: block; margin: 0; } .cy-rows .av-loot { --thing: 32px; gap: 6px 12px; }
   .pk-page > header { inset: 12px 10px auto; } .pk-page > header > .kt-round { top: 72px; }
   .rb-page > .kt-panel { padding: 6px 6px 10px; } .rb-sums > ul { grid-template-columns: repeat(3, 1fr); } .rb-sums img { width: 66px; } .rb-shapes { grid-template-columns: repeat(var(--row-narrow, 4), 1fr); gap: 12px 2px; font-size: 14px; } .rb-shapes .rb-picture { height: 60px; } .rb-shapes img { max-width: 74px; max-height: 60px; } .rb-shapes small, .rb-sums small { font-size: 13.500px; }
   .rb-past > li { grid-template-columns: 74px 1fr; gap: 2px 8px; } .rb-past small { grid-column: 1 / 3; } .df-page { position: static; } .df-says { right: auto; left: 50%; translate: -50%; bottom: calc(100% + 2px); } .df-says li { font-size: 16px; }
 }
 @media (max-width: 379px) { .pk-level > i { width: 0; border: 0; margin: 0 -4px; } }
 @media (max-height: 479px) {
-  .ad-root { --heart: 21px; } .kt-round { width: 38px; height: 38px; }
+  .av-root { --heart: 21px; } .kt-round { width: 38px; height: 38px; }
   .cl-top { left: 10px; top: 6px; } .cl-where { font-size: 14px; } .cl-tools { right: 8px; bottom: 6px; gap: 3px; }
   .cl-ways { right: 10px; bottom: 50px; width: 260px; gap: 5px; } .cl-ways > .kt-plaque { min-height: 44px; border-width: 11px 12px; } .cl-ways > .is-main, .cl-ways.is-start > .is-main { min-height: 52px; } .cl-ways > p { font-size: 14.500px; line-height: 1.15; }
   .cl-below { left: 240px; right: 134px; bottom: 6px; flex-wrap: wrap; gap: 4px 6px; } .cl-below > .kt-plaque { min-height: 40px; min-width: 0; padding: 0 6px; border-width: 10px 11px; } .cl-below > .is-main { min-width: 110px; min-height: 42px; }
@@ -127,6 +127,6 @@
   .df-says { gap: 4px; font-size: 14px; line-height: 1.15; bottom: calc(100% + 6px); }
   .en-page { padding: 8px 12px; display: grid; grid-template: auto 1fr auto / 40% 1fr; justify-items: center; background: linear-gradient(90deg, transparent 40%, rgba(2, 5, 3, .72)); }
   .en-fallen { left: 20%; animation: en-aside .5s both; } @keyframes en-aside { from { left: 50%; } }
-  .en-page > h1 { grid-area: 1 / 1; } .en-page > .kt-panel { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 0; max-width: 100%; max-height: 100%; box-sizing: border-box; overflow: auto; padding: 6px 12px; gap: 4px; } .en-page > nav { grid-area: 3 / 2; } .en-page .ad-loot { --thing: 38px; gap: 5px 8px; font-size: 14px; }
+  .en-page > h1 { grid-area: 1 / 1; } .en-page > .kt-panel { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 0; max-width: 100%; max-height: 100%; box-sizing: border-box; overflow: auto; padding: 6px 12px; gap: 4px; } .en-page > nav { grid-area: 3 / 2; } .en-page .av-loot { --thing: 38px; gap: 5px 8px; font-size: 14px; }
   .pk-page > header { inset: 6px 12px auto; } .pk-bar .cl-hero > div { gap: 1px; } .pk-bar { --heart: 18px; }
 }

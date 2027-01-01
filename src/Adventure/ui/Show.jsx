@@ -27,7 +27,7 @@ export function Banner({ title, lines = [], ms }) {
 }
 
 /** Hearts that are lost now, or that come back. */
-export const BigHearts = ({ n, isGain }) => <div className={`sh-hearts ad-hearts${isGain ? ' is-gain' : ''}`} aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} className={isGain ? '' : 'is-gone is-breaking'} style={{ '--i': i }} />)}</div>;
+export const BigHearts = ({ n, isGain }) => <div className={`sh-hearts av-hearts${isGain ? ' is-gain' : ''}`} aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} className={isGain ? '' : 'is-gone is-breaking'} style={{ '--i': i }} />)}</div>;
 
 export const Note = ({ title, children, isBad, isGood }) => <div className={`sh-note${isBad ? ' is-bad' : ''}${isGood ? ' is-good' : ''}`}>{title && <Carved as="h2" size={40}>{title}</Carved>}{children}</div>;
 

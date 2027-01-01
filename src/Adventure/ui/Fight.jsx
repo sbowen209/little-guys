@@ -137,7 +137,7 @@ export default function Fight({ run, last, log, moment, pace, setPace, choose, h
         <button type="button" className="kt-round" aria-label={`Speed ${pace.speed}`} title="How fast it goes" onClick={() => setPace({ ...pace, speed: SPEEDS[(SPEEDS.indexOf(pace.speed) + 1) % SPEEDS.length] })}><Carved size={18}>{pace.speed}×</Carved></button>
         <Round icon="skip" label="Skip to the end of the fight" onClick={rush} />
       </div>
-      <p className="ad-hide" aria-live="polite">{moment?.waits ? [moment.page.title, ...moment.page.lines].join('. ') : moment ? '' : round ? aloud({ title: round.attack ? `${round.attack.mine.value} against ${round.attack.theirs.value}` : name, lines: round.lines }) : `${name}. ${nameOf(ability.id)}: ${says(ability)}`}</p>
+      <p className="av-hide" aria-live="polite">{moment?.waits ? [moment.page.title, ...moment.page.lines].join('. ') : moment ? '' : round ? aloud({ title: round.attack ? `${round.attack.mine.value} against ${round.attack.theirs.value}` : name, lines: round.lines }) : `${name}. ${nameOf(ability.id)}: ${says(ability)}`}</p>
       {showLog && <Log log={log} onClose={() => setShowLog(false)} />}
     </div>
   );

@@ -42,7 +42,7 @@ function Game({ onBack }) {
   const told = useMemo(() => ({ page, run, moment, picked, looking, book }), [page, run, moment, picked, looking, book]);
 
   return (
-    <main className="ad-root" data-page={page} data-moment={moment?.kind}>
+    <main className="av-root" data-page={page} data-moment={moment?.kind}>
       <Stage told={told} />
       {page === 'pick' && <HeroPick book={book} picked={picked} setPicked={setPicked} onPick={climb.begin} onDifficulty={climb.setDifficulty} onPardon={climb.forgive} onShow={setShows} sound={sound} onBack={onBack} />}
       {page === 'pick' && shows === 'records' && <Records book={book} onClose={() => setShows(null)} />}

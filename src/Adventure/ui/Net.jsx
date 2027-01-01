@@ -25,7 +25,7 @@ export default class Net extends Component {
     const run = loadRun();
     const name = run && !run.end ? HEROES[run.hero].name : null;
     return (
-      <main className="ad-root nt-page" role="alert">
+      <main className="av-root nt-page" role="alert">
         <div className="kt-panel">
           <h1>Lost in the mist</h1>
           <p>{name ? `Something in this climb is broken, and ${name} cannot go on.` : 'Something is broken here.'}</p>

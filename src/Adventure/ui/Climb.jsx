@@ -228,7 +228,7 @@ export default function Climb({ run, last, moment, choose, hurry, goOn, looking,
           </Panel>
         </div>
       )}
-      <p className="ad-hide" aria-live="polite">{moment ? sayMoment(moment) : isResting && run.ask ? question(run, last?.page).lines.join(' ') : ''}</p>
+      <p className="av-hide" aria-live="polite">{moment ? sayMoment(moment) : isResting && run.ask ? question(run, last?.page).lines.join(' ') : ''}</p>
     </div>
   );
 }

@@ -19,7 +19,8 @@ const KEY = 'squad_battler_workshop_v1';
 const MOST_TEAMS = 60;
 
 const cleanLords = (raw) => Object.fromEntries(ORIGINALS.map(({ id }) => [id, cleanLord(raw?.[id])]).filter(([, lord]) => lord));
-const cleanTeams = (raw) => (Array.isArray(raw) ? raw : []).map(cleanTeam).filter(({ name, cells }) => name && Object.keys(cells).length).slice(0, MOST_TEAMS);
+/** The team alone: map would hand its place in the list to cleanTeam as well, and that broke the page for whoever had teams of their own. */
+export const cleanTeams = (raw) => (Array.isArray(raw) ? raw : []).map((team) => cleanTeam(team)).filter(({ name, cells }) => name && Object.keys(cells).length).slice(0, MOST_TEAMS);
 const clean = (raw) => ({
   lords: cleanLords(raw?.lords),
   teams: cleanTeams(raw?.teams),

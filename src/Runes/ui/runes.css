@@ -12,7 +12,7 @@
 /* A tab of the Swamp Redux: that page scrolls, and its picture shows round it */
 .rn-root.is-inside { width: min(1240px, 96vw); min-height: auto; padding: 16px clamp(12px, 2vw, 28px) 28px; border: 1px solid #7b6137; border-radius: 9px; } .is-inside > section:first-child { margin-top: 0; }
 .rn-root section { margin-top: 34px; }
-/* Twice, because .ad-root and .sq-root have letters of their own for these */
+/* Twice, because .av-root and .sq-root have letters of their own for these */
 .rn-root.rn-root :is(h1, h2, h3) { font-family: "Modern Antiqua", Georgia, serif; font-weight: 400; line-height: 1.15; }
 .rn-root h1 { font-size: 34px; color: var(--gold); }
 .rn-root h2 { font-size: 25px; } .rn-root h2 small { font: 700 17px "Alegreya Sans", sans-serif; font-variant-numeric: lining-nums; color: var(--soft); margin-left: 4px; }

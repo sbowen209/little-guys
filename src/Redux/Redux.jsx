@@ -72,7 +72,7 @@ export default function Redux({ isHub = false, onBack }) {
   const [at, setAt] = usePlace(isHub);
   const { slot, turn, page } = canon;
   return (
-    <div className={`ad-root sq-root rx-root ${isHub ? 'is-hub' : ''}`}>
+    <div className={`av-root sq-root rx-root ${isHub ? 'is-hub' : ''}`}>
       <Net isShared={slot === 'canon'} onLetGo={canon.letRunGo}>
         {page ? <CanonPage canon={canon} /> : <Game key={`${slot}${turn}`} canon={canon} isHub={isHub} at={at} setAt={setAt} onBack={onBack} />}
         {isHub && <Bar name={isShared(at) ? null : 'Adventure'} now={partOf(at)} isClear />}

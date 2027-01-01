@@ -8,7 +8,7 @@ import { Carved, Medal, Round } from './kit/Kit.jsx';
 /** His crystal hearts. One that is lost leaves a dark socket. `lost` of them were lost just now, and shatter. */
 export function Hearts({ now, full, whose, lost = 0 }) {
   return (
-    <span className="ad-hearts" role="img" aria-label={`${whose}: ${now} of ${full} Hearts`} style={{ '--n': Math.max(full, now) }}>
+    <span className="av-hearts" role="img" aria-label={`${whose}: ${now} of ${full} Hearts`} style={{ '--n': Math.max(full, now) }}>
       {Array.from({ length: Math.max(full, now) }, (_, i) => <i key={i} className={i < now ? '' : i < now + lost ? 'is-gone is-breaking' : 'is-gone'} />)}
     </span>
   );
@@ -16,18 +16,18 @@ export function Hearts({ now, full, whose, lost = 0 }) {
 
 /** Power, in a medallion. */
 export const Power = ({ value, size = 68, color = 'blue' }) => (
-  <Medal color={color} size={size} className="ad-power"><Carved key={value} size={size * 0.36}>{value}</Carved><small>Power</small></Medal>
+  <Medal color={color} size={size} className="av-power"><Carved key={value} size={size * 0.36}>{value}</Carved><small>Power</small></Medal>
 );
 
 /** Who it is: name, Hearts and Power. Yours is in the upper left on every page, and in a fight the enemy's in the upper right. */
 export function Plate({ who, name, hearts, full, power, lost, gained, size, children }) {
   return (
-    <div className={`ad-plate is-${who}`}>
+    <div className={`av-plate is-${who}`}>
       <Power value={power} size={size * 2.5} color={who === 'mine' ? 'blue' : 'red'} />
       <div>
         <Carved as="h2" size={size}>{name}</Carved>
-        <span className="ad-count"><Hearts now={hearts} full={full} lost={lost} whose={name} />{gained > 0 && <em key={hearts}>+{gained}</em>}</span>
-        {children && <span className="ad-states">{children}</span>}
+        <span className="av-count"><Hearts now={hearts} full={full} lost={lost} whose={name} />{gained > 0 && <em key={hearts}>+{gained}</em>}</span>
+        {children && <span className="av-states">{children}</span>}
       </div>
     </div>
   );
@@ -53,18 +53,18 @@ function Counted({ id, n, after }) {
     const timers = Array.from({ length: STEPS }, (_, i) => setTimeout(() => setStep(i + 1), late + COUNTS * ((i + 1) / STEPS) ** 1.5));
     return () => timers.forEach(clearTimeout);
   }, [isOver, late]);
-  return <><span aria-hidden="true">{amount(id, isOver ? n : Math.max(1, Math.round((n * step) / STEPS)))}</span><span className="ad-hide">{amount(id, n)}</span></>;
+  return <><span aria-hidden="true">{amount(id, isOver ? n : Math.max(1, Math.round((n * step) / STEPS)))}</span><span className="av-hide">{amount(id, n)}</span></>;
 }
 
 /** Things you found, in rows as he lays them out. `entries` are [item, n]. `crossed` draws a red X over each, one after the other. With `counts` they count up, after so many milliseconds. */
 export function Loot({ entries, words = false, crossed = false, counts = null, className = '' }) {
   return (
-    <ul className={`ad-loot${words ? ' has-words' : ''}${crossed ? ' is-crossed' : ''} ${className}`}>
+    <ul className={`av-loot${words ? ' has-words' : ''}${crossed ? ' is-crossed' : ''} ${className}`}>
       {entries.map(([id, n], i) => (
         <li key={id} title={amount(id, n)} style={{ '--i': i }}>
           <ItemIcon id={id} />
           {ITEMS[id].tag && <em className={ITEMS[id].tag.length > 1 ? 'is-name' : `is-${ITEMS[id].tag}`} aria-hidden="true">{ITEMS[id].tag}</em>}
-          {words ? <span>{counts === null ? amount(id, n) : <Counted id={id} n={n} after={counts} />}</span> : <>{(n !== 1 || !ITEMS[id].tag) && <b aria-hidden="true">{n.toLocaleString('en')}</b>}<span className="ad-hide">{amount(id, n)}</span></>}
+          {words ? <span>{counts === null ? amount(id, n) : <Counted id={id} n={n} after={counts} />}</span> : <>{(n !== 1 || !ITEMS[id].tag) && <b aria-hidden="true">{n.toLocaleString('en')}</b>}<span className="av-hide">{amount(id, n)}</span></>}
         </li>
       ))}
     </ul>

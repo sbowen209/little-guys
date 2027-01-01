@@ -124,3 +124,10 @@ test('an open match goes on against the teams it began with', () => {
     assert.equal(isMatch({ ...pinned, teams: [{ cells: { 1: 'nobody' }, ace: 'nobody' }] }), false);
   } finally { applyEdits({}); }
 });
+
+test('teams you saved come back, however many there are', async () => {
+  const { cleanTeams } = await import('../useWorkshop.js');
+  const team = (name) => ({ name, cells: { 8: 'peanut', 7: 'fuzzy' }, ace: 'peanut', level: 2, raised: {} });
+  assert.deepEqual(cleanTeams([team('One'), team('Two'), team('Three')]).map(({ name, cells }) => [name, cells]), ['One', 'Two', 'Three'].map((name) => [name, { 8: 'peanut', 7: 'fuzzy' }]));
+  assert.deepEqual(cleanTeams('odd'), []);
+});

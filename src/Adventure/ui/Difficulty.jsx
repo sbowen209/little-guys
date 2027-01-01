@@ -11,7 +11,7 @@ export default function Difficulty({ open, chosen, onChoose, size, small }) {
   return (
     <div className="df-page">
       <button type="button" className="df-button" aria-expanded={isShown} aria-label={`Difficulty ${chosen}. What it does, and the others`} onClick={() => setShown(!isShown)}>
-        <Medal color="red" braided size={size} className="ad-power"><Carved key={chosen} size={size * 0.4}>{chosen}</Carved><small>Difficulty</small></Medal>
+        <Medal color="red" braided size={size} className="av-power"><Carved key={chosen} size={size * 0.4}>{chosen}</Carved><small>Difficulty</small></Medal>
       </button>
       {isShown && (
         <Panel className="df-says">

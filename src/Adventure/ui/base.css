@@ -3,44 +3,44 @@
 @font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url(/fonts/adventure/AlegreyaSans-500.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url(/fonts/adventure/AlegreyaSans-700.woff2) format("woff2"); font-display: swap; }
 
-.ad-root { --bar: 92px; position: fixed; inset: 0; overflow: hidden; overflow: clip; background: #050a08; color: #efdcbd; font: 500 18px/1.32 "Alegreya Sans", "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
-@media (max-width: 699px), (max-width: 999px) and (orientation: portrait) { .ad-root { --bar: 176px; font-size: 17px; } }
-@media (max-height: 479px) { .ad-root { --bar: 62px; font-size: 16px; } }
-.ad-root h1, .ad-root h2, .ad-root h3, .ad-root p { margin: 0; font-weight: 500; }
-.ad-root b { font-weight: 700; }
-.ad-root button { font: inherit; }
-.ad-stage { position: absolute; inset: 0; background: #050a08 center / cover; }
-.ad-stage > canvas { display: block; width: 100%; height: 100%; }
-.ad-stage.is-flat > canvas { display: none; }
+.av-root { --bar: 92px; position: fixed; inset: 0; overflow: hidden; overflow: clip; background: #050a08; color: #efdcbd; font: 500 18px/1.32 "Alegreya Sans", "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
+@media (max-width: 699px), (max-width: 999px) and (orientation: portrait) { .av-root { --bar: 176px; font-size: 17px; } }
+@media (max-height: 479px) { .av-root { --bar: 62px; font-size: 16px; } }
+.av-root h1, .av-root h2, .av-root h3, .av-root p { margin: 0; font-weight: 500; }
+.av-root b { font-weight: 700; }
+.av-root button { font: inherit; }
+.av-stage { position: absolute; inset: 0; background: #050a08 center / cover; }
+.av-stage > canvas { display: block; width: 100%; height: 100%; }
+.av-stage.is-flat > canvas { display: none; }
 /* Without a stage, see Flat.jsx */
 .fl-page { position: absolute; inset: 0; background: #0c2108; } .fl-map { position: absolute; background: center / cover; } .fl-page > img { position: absolute; translate: -50% -100%; filter: drop-shadow(6px 9px 5px rgba(0, 0, 0, .7)); } .fl-page > .is-turned { scale: -1 1; }
 .fl-page > img.is-out { filter: grayscale(.7) brightness(.42) drop-shadow(6px 9px 5px rgba(0, 0, 0, .7)); } .fl-page > .is-picked { z-index: 1; }
 .fl-page.is-fight { background: #0a0f0a center / cover; } .fl-page.is-wet { background: radial-gradient(ellipse at 50% 40%, #6f9a12, #2c4a08 60%, #0e1c04); } .fl-page > .fl-mine { left: 27%; top: 78%; max-height: 62%; max-width: 46%; } .fl-page > .fl-theirs { left: 73%; top: 72%; max-height: 52%; max-width: 42%; }
-.ad-hide { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.av-hide { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* When something broke, see Net.jsx. Plain letters, because carving them may be what failed */
 .nt-page { display: grid; place-items: center; padding: 16px; } .nt-page > .kt-panel { max-width: 640px; display: grid; gap: 14px; justify-items: center; text-align: center; padding: 20px 24px; } .nt-page h1 { font: 34px/1.1 "Modern Antiqua", serif; color: #edcc9d; text-shadow: 0 2px 2px #000; } .nt-page nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .nt-page .kt-plaque { font: 20px "Modern Antiqua", serif; }
 
 /* His crystal hearts */
-.ad-hearts { display: inline-flex; gap: 1px; }
-.ad-hearts > i { width: var(--heart, 27px); height: var(--heart, 27px); background: url(/images/adventure/items/heart.webp) center / contain no-repeat; filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, .8)); position: relative; }
-.ad-hearts > .is-gone { background-image: url(/images/adventure/show/heart_gone.webp); filter: drop-shadow(0 1px 0 rgba(255, 230, 180, .28)); }
+.av-hearts { display: inline-flex; gap: 1px; }
+.av-hearts > i { width: var(--heart, 27px); height: var(--heart, 27px); background: url(/images/adventure/items/heart.webp) center / contain no-repeat; filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, .8)); position: relative; }
+.av-hearts > .is-gone { background-image: url(/images/adventure/show/heart_gone.webp); filter: drop-shadow(0 1px 0 rgba(255, 230, 180, .28)); }
 
-.ad-power { flex-direction: column; }
-.ad-power > small { font: 700 11px/1 "Alegreya Sans", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #dff1ff; text-shadow: 0 1px 2px #000, 0 0 4px #000; margin-top: 1px; }
+.av-power { flex-direction: column; }
+.av-power > small { font: 700 11px/1 "Alegreya Sans", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #dff1ff; text-shadow: 0 1px 2px #000, 0 0 4px #000; margin-top: 1px; }
 
 /* Loot, in rows as he lays it out */
-.ad-loot { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
-.ad-loot > li { position: relative; display: flex; align-items: center; justify-content: center; }
-.ad-loot img, .ad-loot svg { width: var(--thing, 44px); height: var(--thing, 44px); object-fit: contain; filter: drop-shadow(0 0 5px rgba(255, 214, 140, .30)) drop-shadow(3px 4px 2px rgba(0, 0, 0, .68)); }
-.ad-loot b { position: absolute; right: -4px; bottom: -4px; font-size: 16px; line-height: 1; color: #fdf0d2; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000, 0 0 6px #000; }
+.av-loot { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+.av-loot > li { position: relative; display: flex; align-items: center; justify-content: center; }
+.av-loot img, .av-loot svg { width: var(--thing, 44px); height: var(--thing, 44px); object-fit: contain; filter: drop-shadow(0 0 5px rgba(255, 214, 140, .30)) drop-shadow(3px 4px 2px rgba(0, 0, 0, .68)); }
+.av-loot b { position: absolute; right: -4px; bottom: -4px; font-size: 16px; line-height: 1; color: #fdf0d2; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000, 0 0 6px #000; }
 /* What tells apart things that share a picture: the name of a Sigil, and whether a fish is male or female */
-.ad-loot em { position: absolute; left: 50%; top: calc(var(--thing, 44px) * .5); translate: -50% -50%; font: 700 calc(var(--thing, 44px) * .36)/1 "Alegreya Sans", sans-serif; color: #fff; text-shadow: 0 0 3px #1a0428, 0 0 3px #1a0428, 0 0 6px #1a0428, 0 1px 2px #000; } .ad-loot em.is-M, .ad-loot em.is-F { left: 0; top: 0; translate: -10% -10%; min-width: 1.25em; padding: .1em 0; text-align: center; border-radius: 50%; text-shadow: 0 1px 1px #000; font-size: max(10px, calc(var(--thing, 44px) * .24)); box-shadow: 0 1px 3px #000; } .ad-loot em.is-M { background: #1c5fc4; } .ad-loot em.is-F { background: #c0336b; }
-.ad-loot.has-words { gap: 8px 18px; }
-.ad-loot.has-words > li { flex-direction: column; gap: 2px; min-width: 84px; text-align: center; font-weight: 700; line-height: 1.1; }
-.ad-loot.is-crossed > li::before, .ad-loot.is-crossed > li::after { content: ""; position: absolute; left: 50%; top: calc(var(--thing, 44px) / 2); width: calc(var(--thing, 44px) * 1.5); height: calc(var(--thing, 44px) * .27); margin: calc(var(--thing, 44px) * -.135) 0 0 calc(var(--thing, 44px) * -.75); background: url(/images/adventure/kit/stroke-1.webp) center / 100% 100%; rotate: 45deg; z-index: 1; animation: ad-cross .22s calc(.9s + var(--i) * .17s) both cubic-bezier(.3, 0, .5, 1); }
-.ad-loot.is-crossed > li::after { background-image: url(/images/adventure/kit/stroke-2.webp); rotate: -45deg; animation-delay: calc(1.03s + var(--i) * .17s); }
-@keyframes ad-cross { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.av-loot em { position: absolute; left: 50%; top: calc(var(--thing, 44px) * .5); translate: -50% -50%; font: 700 calc(var(--thing, 44px) * .36)/1 "Alegreya Sans", sans-serif; color: #fff; text-shadow: 0 0 3px #1a0428, 0 0 3px #1a0428, 0 0 6px #1a0428, 0 1px 2px #000; } .av-loot em.is-M, .av-loot em.is-F { left: 0; top: 0; translate: -10% -10%; min-width: 1.25em; padding: .1em 0; text-align: center; border-radius: 50%; text-shadow: 0 1px 1px #000; font-size: max(10px, calc(var(--thing, 44px) * .24)); box-shadow: 0 1px 3px #000; } .av-loot em.is-M { background: #1c5fc4; } .av-loot em.is-F { background: #c0336b; }
+.av-loot.has-words { gap: 8px 18px; }
+.av-loot.has-words > li { flex-direction: column; gap: 2px; min-width: 84px; text-align: center; font-weight: 700; line-height: 1.1; }
+.av-loot.is-crossed > li::before, .av-loot.is-crossed > li::after { content: ""; position: absolute; left: 50%; top: calc(var(--thing, 44px) / 2); width: calc(var(--thing, 44px) * 1.5); height: calc(var(--thing, 44px) * .27); margin: calc(var(--thing, 44px) * -.135) 0 0 calc(var(--thing, 44px) * -.75); background: url(/images/adventure/kit/stroke-1.webp) center / 100% 100%; rotate: 45deg; z-index: 1; animation: av-cross .22s calc(.9s + var(--i) * .17s) both cubic-bezier(.3, 0, .5, 1); }
+.av-loot.is-crossed > li::after { background-image: url(/images/adventure/kit/stroke-2.webp); rotate: -45deg; animation-delay: calc(1.03s + var(--i) * .17s); }
+@keyframes av-cross { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 
 /* One still picture for each moment. What would fade out again stays. */
-@media (prefers-reduced-motion: reduce) { .ad-root .sh-banner { animation: none !important; } .ad-root *, .ad-root *::before, .ad-root *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { .av-root .sh-banner { animation: none !important; } .av-root *, .av-root *::before, .av-root *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }

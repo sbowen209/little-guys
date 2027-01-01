@@ -77,7 +77,7 @@ test('whatever is stored, the front page opens', () => {
 });
 
 test('nothing that fills the screen can be pushed out of it (the owner, 1 January 2027: the unit guide was a blank page)', () => {
-  for (const [file, name] of [['Redux/ui/title.css', '.tt-stage {'], ['Adventure/ui/base.css', '.ad-root {'], ['Front/front.css', '.fw {']]) { const css = source(file); const rule = css.slice(css.indexOf(name)); assert.match(rule.slice(0, rule.indexOf('}')), /overflow: clip/, file); }
+  for (const [file, name] of [['Redux/ui/title.css', '.tt-stage {'], ['Adventure/ui/base.css', '.av-root {'], ['Front/front.css', '.fw {']]) { const css = source(file); const rule = css.slice(css.indexOf(name)); assert.match(rule.slice(0, rule.indexOf('}')), /overflow: clip/, file); }
 });
 
 /* ── THE MOVE TO THE NEW ADDRESS ─────────────────────────────────── */
@@ -148,4 +148,9 @@ test('a missing part is known in every browser, and loads the page again once a 
 test('everything on the page has the net under it', () => {
   const app = source('App.jsx');
   assert.match(app, /return <Catch>/); assert.match(app, /return <Catch key=\{shell\}><Suspense/);
+});
+test('nothing has a name that an ad blocker takes for an ad (the owner, 1 January 2027: the Adventure was a black page)', () => {
+  const files = readdirSync(`${ROOT}src`, { recursive: true }).map((file) => String(file).replaceAll('\\', '/')).filter((file) => file.endsWith('.css'));
+  assert.ok(files.length > 20);
+  for (const file of files) for (const [, name] of source(file).replaceAll(/\/\*[\s\S]*?\*\//g, '').matchAll(/[.#](-?[_a-zA-Z][\w-]*)(?=[^{}]*\{)/g)) assert.doesNotMatch(name, /^(ad|ads|adv|advert\w*|sponsor\w*|promo\w*|popup\w*|banner\w*)([-_]|$)/i, `${name} in ${file}`);
 });

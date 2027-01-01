@@ -26,7 +26,7 @@ export function Carved({ children, size: high = 24, tone = 'gold', as: Tag = 'sp
     it.style.height = `${made.height / sharp}px`;
     it.style.margin = `${-made.room / sharp}px`;
   }, [text, high, tone, tight, ready]);
-  return <Tag className={`kt-carved ${className}`}><span className="ad-hide">{text}</span><canvas ref={canvas} aria-hidden="true" /></Tag>;
+  return <Tag className={`kt-carved ${className}`}><span className="av-hide">{text}</span><canvas ref={canvas} aria-hidden="true" /></Tag>;
 }
 
 /** A bar of bronze and leather that does something. */

@@ -15,7 +15,7 @@ export default class Net extends Component {
     const { broken, turn } = this.state;
     if (!broken) return <div key={turn}>{this.props.children}</div>;
     return (
-      <main className="ad-root nt-page" role="alert">
+      <main className="av-root nt-page" role="alert">
         <div className="kt-panel">
           <h1>Lost in the mist</h1>
           <p>Something broke here. This is a beta, so please pass on what you did last, and this line:</p>
