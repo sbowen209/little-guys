@@ -7,7 +7,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 
 ## The title screen (1 January 2027)
 - **Calm, with one thing to press** (the owner: the page before was "too busy and not well thought out"). The five under their tree, the name, "Begin cycle", and three small ways on: Free battle, Go fishing, The Farm. Whatever is new goes to The Farm or one of its pages, not on the title.
-- **Marinska stands at the back and higher than the others** on the title, for her wings (the owner). Where they stand from left to right is as before.
+- **On the title the five are one group**: Marinska at the back and higher than the others, for her wings, and Remielle and Shiva further in (the owner). The order from left to right below is only for where you choose who sets out.
 - **The Farm, with Belle as its picture** (the owner), has everything that is not a game of its own. Its pages are in `src/Redux/data/pages.js`.
 - **Pressing the heroes makes the order**: whoever is taken along again sets out last (the owner saw it in the mockup). It is `choose` in `rules/book.js`.
 - The code is `src/Redux/ui/Title.jsx` and `title.css`, and the pictures come from `tools/title_art.py`. What is ours in it: `NOTES.md`.

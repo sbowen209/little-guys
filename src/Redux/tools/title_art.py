@@ -24,19 +24,18 @@ def smooth(x, a, b):
 
 
 def night():
-    """The friend's swamp, dark but for where the tree stands, with the far trees out of focus and mist over the water."""
+    """The friend's swamp, dark but for where the tree stands, with a little mist over the water. All of it stays sharp: the owner wants to see the details."""
     im = Image.open(ART / 'backdrops/swamp.png').convert('RGB')
-    soft = im.filter(ImageFilter.GaussianBlur(3.2))
     h, w = im.height, im.width
     y, x = np.mgrid[0:h, 0:w] / np.array([h, w]).reshape(2, 1, 1)
-    a = mix(np.asarray(soft, float), np.asarray(im, float), smooth(y, 0.66, 0.9)[..., None]) / 255
+    a = np.asarray(im, float) / 255
     a = mix(a, (a @ [0.3, 0.55, 0.15])[..., None], 0.62)
     a = a ** 1.45 * np.array([0.42, 0.74, 0.70])
     away = np.hypot((x - 0.5) * 1.5, (y - 0.34) * 1.05)
     a = a * (0.34 + 1.25 * np.exp(-(away / 0.42) ** 2))[..., None]
     a += np.exp(-(away / 0.30) ** 2)[..., None] * np.array([0.085, 0.10, 0.075])
     mist = np.exp(-((y - 0.60) / 0.085) ** 2) * np.exp(-((x - 0.5) / 0.42) ** 2)
-    a = mix(a, np.array([0.34, 0.47, 0.42]), (mist * 0.30)[..., None])
+    a = mix(a, np.array([0.34, 0.47, 0.42]), (mist * 0.10)[..., None])
     Image.fromarray((np.clip(a, 0, 1) * 255).astype('uint8')).save(OUT / 'night.webp', quality=86, method=4)
 
 

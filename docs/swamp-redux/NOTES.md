@@ -14,15 +14,24 @@ Shown as a mockup first, and after "Build it", while it was being built:
 
 > imlooking at the line up when they are bunched together, and I think the layering should be focused on marinksa in the back and higher than others cause of her wings
 
+> fix the line up of the darkstalkers. the iamges I see in ur thinking don't look good
+
+> either b or maybe bring the ram and shiva in more for something like c
+
+> I like it a lot. I think the mist on the background is a bit too much. I like what you're going for, but I think it blurs the details a bit too much
+
 **What came of it**
 - **The title**: the five under their white and gold tree in the swamp at night, the name, and one large button, "Begin cycle 2". Under it only Free battle, Go fishing and The Farm. The eleven tabs, the arrows under every hero, the two banners and the word "Beta" are gone from it.
-- **Marinska is behind all others and above them** on the title, so that her wings have room.
+- **The five are one group on the title** and no longer a row: Marinska behind all others and above them, so that her wings have room, Renekton and Garou at the sides, and Remielle and Shiva in front, close to the middle. So from left to right it is Renekton, Remielle, Marinska, Shiva, Garou there. Where you choose who sets out they stand as before.
 - **"Who sets out?"** comes after the large button. Press a hero to leave them at home, and once more to take them along: they set out last then. So pressing one after the other makes the order, in place of the arrows and of dragging.
 - **The Farm**, with Belle, has the other nine pages in three rows: what we have, heroes and pets, what we did.
 - **Which save is open** stands in the corner of the title. It leads to a page about it.
 - **"Start over"** is on the page about the game of this device, and asks once more. The canon save still has none.
+- **The swamp behind them is sharp**, with only a little mist over the water.
 
 **Mine, and not confirmed**
+- **How far in Remielle and Shiva stand**: between Marinska and the large two, so that nobody hides a face or a weapon.
+- **Of the tree only the crown and the ring show.** Its white roots looked like a skirt behind Marinska.
 - **Whoever sits the cycle out** is grey, with the pet who sits out too under the name. Press them to let them go after all.
 - **Belle looks the other way** than in her picture, towards the list, and the small holes in her bell are filled.
 - **The lettering** (Almendra SC) comes from Google Fonts. Without a connection it is that of the rest of the game.

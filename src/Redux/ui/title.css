@@ -2,7 +2,7 @@
 
 /* --u is a hundredth of the height, or less where the screen is not wide enough for the five. Everything in the picture is measured in it. */
 .tt-stage { --u: min(1vh, 0.60vw); --gold: #e9c878; --pale: #fff6dc; --soft: #cfd8c6; --letters: "Almendra SC", "Modern Antiqua", Georgia, serif;
-  --feet: calc(50% + var(--u) * 21); --tree: calc(var(--u) * 74); --tree-y: calc(50% - var(--u) * 11); --name: 13; --name-y: calc(50% + var(--u) * 17); --menu-b: max(10px, calc(50% - var(--u) * 48));
+  --feet: calc(50% + var(--u) * 24); --tree: calc(var(--u) * 96); --tree-y: 50%; --name: 13; --name-y: calc(50% + var(--u) * 17); --menu-b: max(18px, calc(50% - var(--u) * 53));
   position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: #04100e; color: var(--pale); -webkit-tap-highlight-color: transparent; }
 @supports (height: 1dvh) { .tt-stage { --u: min(1dvh, 0.60vw); } }
 .tt-stage button { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
@@ -11,31 +11,33 @@
 /* ── THE PLACE ─────────────────────────────────────────────────────── */
 
 .tt-place { position: absolute; inset: -2%; background: url(/images/redux/title/night.webp) 50% 62% / cover; transition: transform 1.1s cubic-bezier(0.3, 0.7, 0.2, 1), filter 0.9s; }
-.tt-glow { position: absolute; left: 50%; top: var(--tree-y); width: calc(var(--tree) * 2.3); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; transition: opacity 0.8s; background: radial-gradient(closest-side, rgb(255 240 196 / 0.5), rgb(240 222 160 / 0.24) 34%, rgb(150 200 160 / 0.09) 62%, transparent); }
-.tt-tree { position: absolute; left: 50%; top: var(--tree-y); width: var(--tree); max-width: none; translate: -50% -50%; filter: drop-shadow(0 0 calc(var(--u) * 1.4) rgb(255 232 170 / 0.55)); mask-image: linear-gradient(#000 52%, rgb(0 0 0 / 0.35) 88%); transition: opacity 0.8s, transform 1.1s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.tt-glow { position: absolute; left: 50%; top: var(--tree-y); width: calc(var(--tree) * 1.7); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; transition: opacity 0.8s; background: radial-gradient(closest-side, rgb(255 240 196 / 0.42), rgb(240 222 160 / 0.15) 34%, rgb(150 200 160 / 0.04) 62%, transparent); }
+/* Only its crown and the ring: the white roots behind Marinska looked like a skirt. */
+.tt-tree { position: absolute; left: 50%; top: var(--tree-y); width: var(--tree); max-width: none; translate: -50% -50%; filter: drop-shadow(0 0 calc(var(--u) * 1.4) rgb(255 232 170 / 0.55)); mask-image: linear-gradient(#000 38%, transparent var(--roots, 51%)); transition: opacity 0.8s, transform 1.1s cubic-bezier(0.3, 0.7, 0.2, 1); }
 .tt-mist { position: absolute; left: -30%; width: 160%; height: calc(var(--u) * 34); pointer-events: none; transition: opacity 0.8s; animation: ttDrift 38s ease-in-out infinite alternate;
-  background: radial-gradient(28% 50% at 22% 56%, rgb(150 190 168 / 0.3), transparent), radial-gradient(34% 46% at 52% 50%, rgb(172 206 180 / 0.32), transparent), radial-gradient(28% 52% at 80% 58%, rgb(150 190 168 / 0.28), transparent); }
-.tt-mist.is-back { top: calc(var(--feet) - var(--u) * 27); } .tt-mist.is-front { top: calc(var(--feet) - var(--u) * 17); animation-duration: 29s; animation-direction: alternate-reverse; opacity: 0.8; }
+  background: radial-gradient(28% 50% at 22% 56%, rgb(150 190 168 / 0.13), transparent), radial-gradient(34% 46% at 52% 50%, rgb(172 206 180 / 0.13), transparent), radial-gradient(28% 52% at 80% 58%, rgb(150 190 168 / 0.12), transparent); }
+.tt-mist.is-back { top: calc(var(--feet) - var(--u) * 27); } .tt-mist.is-front { top: calc(var(--feet) - var(--u) * 17); animation-duration: 29s; animation-direction: alternate-reverse; opacity: 0.6; }
 @keyframes ttDrift { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
 .tt-shade { position: absolute; inset: auto 0 0; height: calc(100% - var(--feet) + var(--u) * 20); pointer-events: none; transition: opacity 0.8s; background: linear-gradient(transparent, rgb(3 13 11 / 0.8) 40%, rgb(3 12 10 / 0.97)); }
 .tt-belle { position: absolute; left: 77%; bottom: calc(var(--u) * 5); height: calc(var(--u) * 84); width: auto; max-width: none; translate: -50%; opacity: 0; transform: scaleX(-1) translateX(-5%); transition: opacity 0.7s, transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1); pointer-events: none; }
 
 /* ── THE FIVE ──────────────────────────────────────────────────────── */
 
-/* Where each stands, from the middle and from the ground, how tall, and who is in front: on the title, and where you choose. Marinska is behind all others and above them, so that her wings have room (the owner). */
+/* Where each stands, from the middle and from the ground, how tall, and who is in front. On the title they are one group: Marinska at the back and above all others, for her wings (the owner), the two large ones at the sides, and the two slender ones in front of them, close to the middle. Nobody hides a face or a weapon. */
 .tt-five { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; transition: opacity 0.6s; }
-.tt-five > .is-remielle { --x: -56; --y: 2; --h: 42; --z: 4; } .tt-five > .is-renekton { --x: -31; --y: 0; --h: 43; --z: 3; } .tt-five > .is-marinska { --x: 0; --y: -8; --h: 45; --z: 1; } .tt-five > .is-garou { --x: 29; --y: 0; --h: 44; --z: 3; } .tt-five > .is-shiva { --x: 53; --y: 2; --h: 42; --z: 4; }
-[data-at=who] .is-remielle { --x: -62; --y: 0; --h: 45; } [data-at=who] .is-renekton { --x: -33; --h: 46; } [data-at=who] .is-marinska { --y: 0; --h: 48; } [data-at=who] .is-garou { --x: 32; --h: 47; } [data-at=who] .is-shiva { --x: 61; --y: 0; --h: 45; }
+.tt-five > .is-remielle { --x: -20; --y: 6; --h: 42; --z: 5; } .tt-five > .is-renekton { --x: -32; --y: 0; --h: 52; --z: 3; } .tt-five > .is-marinska { --x: 0; --y: -9; --h: 50; --z: 1; } .tt-five > .is-garou { --x: 30; --y: 0; --h: 52; --z: 2; } .tt-five > .is-shiva { --x: 18; --y: 6; --h: 42; --z: 5; }
+/* Where you choose, each stands alone, from left to right as the owner wants them. Renekton's axe lies over Remielle's skirt, or nobody would see it. */
+[data-at=who] .is-remielle { --x: -68; --y: 0; --h: 45; --z: 2; } [data-at=who] .is-renekton { --x: -33; --h: 46; } [data-at=who] .is-marinska { --y: 0; --h: 48; } [data-at=who] .is-garou { --x: 33; --h: 47; } [data-at=who] .is-shiva { --x: 64; --y: 0; --h: 45; }
 .tt-five > li { position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc(var(--feet) + var(--y) * var(--u)); height: calc(var(--h) * var(--u)); translate: -50% -100%; z-index: var(--z); transition: left 0.9s cubic-bezier(0.3, 0.7, 0.2, 1), top 0.9s cubic-bezier(0.3, 0.7, 0.2, 1), height 0.9s cubic-bezier(0.3, 0.7, 0.2, 1); }
-.tt-five button { display: block; height: 100%; } .tt-five img { display: block; height: 100%; width: auto; max-width: none; transition: filter 0.35s, transform 0.35s; }
+.tt-five button { display: block; height: 100%; } .tt-five img { display: block; height: 100%; width: auto; max-width: none; --light: brightness(1); filter: var(--light) drop-shadow(0 calc(var(--u) * 0.6) calc(var(--u) * 1.3) rgb(1 10 8 / 0.75)); transition: filter 0.35s, transform 0.35s; }
 .tt-five > li > div { display: none; position: absolute; left: 50%; top: 100%; translate: -50%; margin-top: var(--u); justify-items: center; gap: 5px; text-align: center; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
 .tt-five strong { display: grid; place-items: center; width: max(38px, calc(var(--u) * 5.4)); aspect-ratio: 1; border-radius: 50%; font: 400 max(23px, calc(var(--u) * 3.3)) / 1 var(--letters); color: #1b1405; background: linear-gradient(#fff4d0, #d9ab52); text-shadow: none; box-shadow: 0 0 0 3px rgb(6 20 17 / 0.85), 0 0 0 4px #d9b265; }
 .tt-stage .tt-five b { margin-top: 3px; font: 400 max(20px, calc(var(--u) * 3)) / 1.1 var(--letters); }
 .tt-five small { display: grid; gap: 5px; justify-items: center; font-size: max(15px, calc(var(--u) * 1.9)); line-height: 1.1; color: var(--soft); }
 .tt-five small > i { width: max(64px, calc(var(--u) * 11)); height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--gold) var(--exp), rgb(255 255 255 / 0.22) 0); }
-.tt-five > .is-home img { filter: grayscale(0.85) brightness(0.42); }
+.tt-five > .is-home img { --light: grayscale(0.85) brightness(0.42); }
 .tt-five > .is-home strong { width: auto; aspect-ratio: auto; height: max(38px, calc(var(--u) * 5.4)); padding: 0 13px; border-radius: 99px; font: 700 15px/1 "Alegreya Sans", sans-serif; color: var(--soft); background: rgb(8 24 20 / 0.9); box-shadow: 0 0 0 1px rgb(207 216 198 / 0.45); }
-@media (hover: hover) { [data-at=who] .tt-five button:hover img { transform: translateY(calc(var(--u) * -0.8)); filter: brightness(1.15); } [data-at=who] .tt-five > .is-home button:hover img { filter: grayscale(0.4) brightness(0.75); } }
+@media (hover: hover) { [data-at=who] .tt-five button:hover img { transform: translateY(calc(var(--u) * -0.8)); --light: brightness(1.15); } [data-at=who] .tt-five > .is-home button:hover img { --light: grayscale(0.4) brightness(0.75); } }
 
 /* ── WHAT IS SAID AND PRESSED ──────────────────────────────────────── */
 
@@ -92,11 +94,11 @@
 
 /* ── OTHER SCREENS ─────────────────────────────────────────────────── */
 
-/* Upright: two behind and three in front, and all of the tree above them. */
+/* Upright: the same group, and all of the tree's crown above it. */
 @media (max-aspect-ratio: 1/1) {
-  .tt-stage { --u: min(0.72vh, 1.12vw); --feet: 61%; --tree: calc(var(--u) * 74); --tree-y: 27.5%; --name: 12.6; --name-y: calc(61% + var(--u) * 2); --menu-b: max(22px, 4.5vh); }
-  .tt-five > .is-remielle { --x: -33; --y: 1; --h: 41; --z: 5; } .tt-five > .is-renekton { --x: -20; --y: -7; --h: 42; --z: 3; } .tt-five > .is-marinska { --y: -28; --h: 50; --z: 1; } .tt-five > .is-garou { --x: 20; --y: -7; --h: 43; --z: 3; } .tt-five > .is-shiva { --x: 32; --y: 1; --h: 41; --z: 5; }
-  [data-at=who] .is-remielle { --x: -31; --y: 0; --h: 36; } [data-at=who] .is-renekton { --x: -22; --y: -58; --h: 38; } [data-at=who] .is-marinska { --y: 0; --h: 36; } [data-at=who] .is-garou { --x: 22; --y: -58; --h: 38; } [data-at=who] .is-shiva { --x: 31; --y: 0; --h: 36; }
+  .tt-stage { --u: min(0.72vh, 1.12vw); --feet: 61%; --tree: calc(var(--u) * 84); --tree-y: 28.5%; --roots: 62%; --name: 12.6; --name-y: calc(61% + var(--u) * 4); --menu-b: max(22px, 4.5vh); }
+  .tt-five > .is-remielle { --x: -14; --y: 5; --h: 36; } .tt-five > .is-renekton { --x: -16; --y: -5; --h: 41; } .tt-five > .is-marinska { --y: -25; --h: 50; } .tt-five > .is-garou { --x: 23; --y: -5; --h: 42; } .tt-five > .is-shiva { --x: 15; --y: 5; --h: 36; }
+  [data-at=who] .is-remielle { --x: -31; --y: 0; --h: 36; } [data-at=who] .is-renekton { --x: -20; --y: -58; --h: 35; } [data-at=who] .is-marinska { --y: 0; --h: 36; } [data-at=who] .is-garou { --x: 22; --y: -58; --h: 38; } [data-at=who] .is-shiva { --x: 31; --y: 0; --h: 36; }
   .tt-menu { gap: 2.2vh; } .tt-stage .tt-menu > .tt-begin { width: min(84vw, 420px); min-height: 64px; padding-inline: 10px; font-size: clamp(27px, 7.6vw, 38px); } .tt-stage .tt-menu > nav > button { padding-inline: clamp(9px, 3.4vw, 26px); font-size: clamp(17px, 4.7vw, 24px); }
   [data-at=who] { --feet: 73%; --menu-b: max(28px, 3.4vh); } .tt-head { top: max(58px, 7vh); padding: 0 18px; }
   .tt-five > li > div { margin-top: 4px; gap: 2px; } .tt-five small { max-width: 31vw; white-space: normal; } .tt-five small > i { display: none; }
@@ -109,7 +111,7 @@
 @media (max-aspect-ratio: 1/1) and (max-height: 760px) { .tt-farm button > small { display: none; } .tt-stage .tt-farm button { min-height: 44px; } .tt-farm { gap: 1.2vh; } }
 /* A phone on its side: the picture on the left, and the name and the buttons on the right. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  .tt-stage { --u: min(1.14vh, 0.42vw); --feet: 90%; --tree: calc(var(--u) * 62); --tree-y: 41%; } .tt-stage:not([data-at=who], [data-at=farm]) > :is(.tt-five, .tt-tree, .tt-glow) { transform: translateX(-20vw); }
+  .tt-stage { --u: min(1.14vh, 0.42vw); --feet: 90%; --tree: calc(var(--u) * 88); --tree-y: 50%; } .tt-stage:not([data-at=who], [data-at=farm]) > :is(.tt-five, .tt-tree, .tt-glow) { transform: translateX(-20vw); }
   .tt-stage .tt-name { left: 60%; right: 2%; top: 24%; font-size: min(5.5vw, 54px); } [data-at=title] .tt-menu { left: 81%; bottom: 14%; width: 38vw; gap: 10px; } .tt-stage .tt-begin { min-height: 50px; padding-inline: 26px; } .tt-stage .tt-menu > nav > button { padding-inline: 11px; font-size: 16px; }
   [data-at=who] { --u: 0.92vh; --feet: 65%; --menu-b: 22px; } .tt-head { top: 8px; } .tt-head > p { display: none; }
   .tt-five > li > div { grid-auto-flow: column; align-items: center; gap: 6px; margin-top: 7px; } .tt-five small { display: none; } .tt-five strong { width: 25px; font-size: 16px; } .tt-stage .tt-five b { margin: 0; font-size: 14.5px; } .tt-five > .is-home strong { height: 25px; padding: 0 7px; font-size: 13px; }
