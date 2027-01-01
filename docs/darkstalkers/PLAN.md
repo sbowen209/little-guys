@@ -1,6 +1,6 @@
 # One Darkstalkers project: the plan
 
-Written on 1 January 2027. **Online is only the short address, and it forwards. Step 1 of the order below is built and not online yet.** The owner asked for one address with a menu, pets whose levels count in both games, one
+Written on 1 January 2027. **Step 1 of the order below is online since that day, and the short address leads there. The rest is not built yet.** The owner asked for one address with a menu, pets whose levels count in both games, one
 database that can be cleared part by part, and one Codex. What they decided after that is in the next part. Everything else here is a proposal. The rule stays: make up no mechanics, ask first.
 
 ## What the owner decided (1 January 2027)
@@ -31,7 +31,7 @@ Three places belong to all of them:
 ## One address
 
 - Everything in one build. Today there are four, 88 MB together, with many pictures in them more than once.
-- The old addresses forward to the new one, so nobody is left on an old copy.
+- The old addresses are to forward to the new one, so nobody is left on an old copy. Not done yet: first the owner looks at the new page online.
 - `feat/swamp-redux` has everything that is in `main` and the newest racing, so it can become `main` without conflicts.
 
 **The address is `darkstalkers.pages.dev`** (the owner). The others that were looked up on 1 January 2027, in case the name turns out to be taken. `darkstalkers.github.io` and the GitHub name `darkstalkers` belong to somebody else.
@@ -48,16 +48,21 @@ Only trying to claim a name shows for certain that it is free.
 
 **What a browser keeps belongs to the address.** All of `sbowen209.github.io` shares it, so a page anywhere on there can read what the games have kept until now. A page on another address cannot. So it goes in two steps:
 
-1. **First it only forwards**, and nothing has to move. It does so since 1 January 2027. What is there is in `hosting/darkstalkers.pages.dev`. It leads to `/little-guys/redux/` until the front page is online, and then to `/little-guys/darkstalkers/`.
+1. **First it only forwards**, and nothing has to move. It does so since 1 January 2027. What is there is in `hosting/darkstalkers.pages.dev`. It leads to `/little-guys/darkstalkers/`.
 2. **Once everything is in the database (step 4), it becomes the real home.** The old address first sends what only that device has, and then forwards.
 
 It is the Pages project `darkstalkers` in the owner's personal Cloudflare account, on the free plan. To change what is there: change the folder, and in the project press "Create a new deployment" and drop the folder in.
 Dragging takes 1,000 files at most, and Cloudflare's own tool (`wrangler`) 20,000. It is a project for uploads, so it cannot be tied to the GitHub repository later.
 Cloudflare's guide advises its newer Workers for new pages. Those get another kind of address, so this stays with Pages.
 
+**Putting a new version online** (only when the owner asks), in Git Bash, from a commit that is pushed:
+1. `MSYS_NO_PATHCONV=1 npx vite build --base=/little-guys/darkstalkers/ --outDir dist/darkstalkers`. To try it: `darkstalkers-built` in `.claude/launch.json`. It has the real shared saves, so finish nothing there.
+2. Check out `origin/gh-pages` in a separate worktree with `core.autocrlf=false`, replace only the folder `darkstalkers`, and commit.
+3. Check that nothing outside that folder changed, and push to `gh-pages`, never with force. The page follows after about a minute. Never `npm run deploy`.
+
 ## The front page and the bar
 
-Built on 1 January 2027, in `src/Front`. The owner chose it from a mockup with two versions (`roll20-art.local/_mockups/front`): "B: four windows".
+Built on 1 January 2027, in `src/Front`, and online since the same day ("Put it live"). The owner chose it from a mockup with two versions (`roll20-art.local/_mockups/front`): "B: four windows".
 
 - **Four windows side by side**, with slanted gold bars between them: the five in the swamp, the pets in the arena by torchlight, Gil on Plum on the racecourse, and Gil among the thorns. On a phone they are four bands below each other.
   The one you point at opens wider. Under each name is one line about what waits there, from what the games keep in the browser (`news.js`).
@@ -159,7 +164,7 @@ It becomes one shared save in parts. Each part is saved on its own, so one perso
 
 Each step can go online by itself, after the owner's yes.
 
-1. **One address, the front page and the bar.** No save changes. Built on 1 January 2027.
+1. **One address, the front page and the bar.** No save changes. Online since 1 January 2027, but for the old addresses: they do not forward yet.
 2. **Shared levels**, tamed pets in the league, and Pet Food. Pet Battling reads the farm from the Adventure's shared save.
 3. **One Codex.**
 4. **One database**: the parts, moving in, clearing and undoing. The most careful step, so it gets a rehearsal on a copy of the real save.
