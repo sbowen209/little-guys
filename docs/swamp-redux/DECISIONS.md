@@ -12,6 +12,7 @@ Word for word, with what is ours in it, in `NOTES.md`. It goes before anything o
 - **From level 1 on** there is a fight in zone 6 if there was none in zones 1 to 5, unless an event or a support has decided about it. **From 2** the boss has 5% more of every stat, and **from 4** 10%. **From 3** every easy, medium and hard fight has one more enemy, **but not the boss fight** (asked). **From 5** your buffs, honey **and shields** are gone after every fight (asked).
 - **At every campfire all honey is gone**, at any Void Level.
 - It is `src/Redux/data/void.js`, `voidLevelOf` in `rules/book.js`, and `voids` in `simulate.js`. Tests: `void.test.mjs`. A next biome needs a count of its own: today every clear is one of the Swamp.
+- **It went online on 1 January 2027** ("push them live"), with the six smaller things of that evening.
 
 ## Remielle, champions and Fish Sticks (1 January 2027)
 Word for word, with what is ours in them, in `NOTES.md`. They go before anything older in these files.
