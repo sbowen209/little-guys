@@ -46,14 +46,15 @@ Three places belong to all of them:
 
 Only trying to claim a name shows for certain that it is free.
 
-**What a browser keeps belongs to the address.** All of `sbowen209.github.io` shares it, so a page anywhere on there can read what the games have kept until now. A page on another address cannot. So it goes in two steps:
+**What a browser keeps belongs to the address**, so a page at the short one cannot read what the games kept at `sbowen209.github.io`. The short address was to forward at first, and to become the home after the database (step 4).
+The owner wanted to see the short one in the address bar right away ("and not the other ugly one"), so since 1 January 2027:
 
-1. **First it only forwards**, and nothing has to move. It does so since 1 January 2027. What is there is in `hosting/darkstalkers.pages.dev`. It leads to `/little-guys/darkstalkers/`.
-2. **Once everything is in the database (step 4), it becomes the real home.** The old address first sends what only that device has, and then forwards.
+- **`darkstalkers.pages.dev` shows the game itself.** A small script at Cloudflare (`hosting/darkstalkers.pages.dev/_worker.js`) fetches the page from GitHub Pages. So a new version only has to go to GitHub, as before. Everything asked for counts for Cloudflare's free plan, which takes 100,000 a day.
+- **The long address leads to the short one.** That is only `/little-guys/darkstalkers/`. The old pages, `/redux/`, `/squad-battler/`, `/swamp/` and the main one, do not forward (the owner: "Not yet").
+- **Saves move by one button** (`src/Front/Move.jsx`). The short address asks once, before anything else. It copies what the games kept in that browser, deletes nothing at the old address, and overwrites nothing at the new one. What is online needs no moving.
+- **From then on a browser has two places**: what is played on the old pages stays there. The canon save, the league and the mounts are online, and the same on both.
 
-It is the Pages project `darkstalkers` in the owner's personal Cloudflare account, on the free plan. To change what is there: change the folder, and in the project press "Create a new deployment" and drop the folder in.
-Dragging takes 1,000 files at most, and Cloudflare's own tool (`wrangler`) 20,000. It is a project for uploads, so it cannot be tied to the GitHub repository later.
-Cloudflare's guide advises its newer Workers for new pages. Those get another kind of address, so this stays with Pages.
+It is the Pages project `darkstalkers` in the owner's personal Cloudflare account, on the free plan. To change `_worker.js`: in the project press "Create deployment", choose Production, and drop in the folder `hosting/darkstalkers.pages.dev`, or a zip of what is in it.
 
 **Putting a new version online** (only when the owner asks), in Git Bash, from a commit that is pushed:
 1. `MSYS_NO_PATHCONV=1 npx vite build --base=/little-guys/darkstalkers/ --outDir dist/darkstalkers`. To try it: `darkstalkers-built` in `.claude/launch.json`. It has the real shared saves, so finish nothing there.
@@ -69,6 +70,7 @@ Built on 1 January 2027, in `src/Front`, and online since the same day ("Put it 
 - **The Adventure has no title of its own there.** Its window goes straight to "Who sets out?", or back into the run that is going on.
 - **The bar**: the tree leads to the front page, then the game you are in and its own pages, and on the right The Farm, the Codex and Records. It is gone during a run, a fight or a race.
 - **The Farm** has its own address, and is open in the middle of a run too. The run waits. "Go fishing" is there now, and shut while a cycle goes on.
+- **Every page of a game stays in that game's own menu** (the owner, after the unit guide and the tier list had gone from it: "I can't see the unit guide or the tier list"). The Codex and Records only collect them. A test looks after that.
 - **The Codex and Records** are only lists for now, of what each game has: unit guide, tier lists, rules, and past cycles, saved fights, past circuits. What Pet Battling and Mount Racing called the Codex is called "Saved fights" and "Past circuits", so "Save to the Codex" says "Save to Records".
 - **The Squad Battler is called Pet Battling** on screen, and "Free build" is "Free battle". From there a link leads to the free battle with swamp creatures. One page for both is step 5.
 - **The old Swamp and the original Pet Battler** are under Records, "From before", and play as they did. Their code has to stay in any case, because the new games use its cards, art and fishing.
