@@ -12,6 +12,6 @@ export const PAGES = {
 };
 /** The Farm on the page of this game alone. */
 export const FARM = { 'What we have': ['loot', 'upgrades', 'runes'], 'Heroes and pets': ['levels', 'pets', 'tiers'], 'What we did': ['past', 'records', 'fish'] };
-/** The Farm where it belongs to all games (the owner, 1 January 2027): what has become a part of the Codex or of Records is there, and the pond is here. `stable` is in Mount Racing. */
-export const HUB_FARM = { 'Who lives here': ['levels', 'stable', 'pets'], 'What we have': ['loot', 'upgrades', 'runes'], 'At the pond': ['pond', 'fish'] };
+/** The Farm where it belongs to all games (the owner, 1 January 2027): all it ever had, and the pond and the stable too, which is in Mount Racing. */
+export const HUB_FARM = { 'Who lives here': ['levels', 'pets', 'tiers'], 'What we have': ['loot', 'upgrades', 'runes'], 'What we did': ['past', 'records', 'fish'], 'And outside': ['pond', 'stable'] };
 export const ELSEWHERE = { stable: ['Mounts', 'The stable', '#racing-stable'], pond: ['Go fishing', 'To practise, or for real'] };

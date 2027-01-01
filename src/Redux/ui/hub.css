@@ -7,5 +7,7 @@
 .is-hub [data-at=who] .tt-head { top: calc(var(--top-bar) + var(--u) * 1); } .is-hub .tt-stage .tt-head strong { display: block; margin-top: 2px; font: 400 max(20px, calc(var(--u) * 2.9))/1.1 var(--letters); color: var(--gold); text-shadow: 0 1px 5px #000; }
 .is-hub .tt-stage .tt-head p { margin-top: 3px; }
 .is-hub .tt-stage .tt-farm button:disabled { opacity: 0.5; cursor: default; }
-@media (max-aspect-ratio: 1/1) { .is-hub [data-at=who] .tt-head { top: calc(var(--top-bar) + 34px); } }
+/* Four rows, where there were three. */
+.is-hub .tt-farm { top: calc(50% + var(--top-bar) / 2); gap: calc(var(--u) * 3); }
+@media (max-aspect-ratio: 1/1) { .is-hub .tt-farm { top: auto; gap: 1.3vh; } .is-hub [data-at=who] .tt-head { top: calc(var(--top-bar) + 34px); } }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { .is-hub .tt-stage .tt-head strong { display: none; } .is-hub .tt-stage .tt-head h1 { font-size: 24px; } .is-hub .tt-farm { top: calc(50% + var(--top-bar) / 2); } }

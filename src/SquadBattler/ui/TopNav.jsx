@@ -12,10 +12,9 @@ import { plainClick } from './plainClick.js';
 /**
  *   game      { name, href }, which leads to its home page
  *   tabs      [{ page, href, label, short, icon, badge, hint }]. `short` is for phones, `icon` a path on a 24 by 24 field
- *   now       which of the places for all games this page is a part of, if any: 'codex' or 'records'
  *   onGo(page) runs even when you are already on that page, so a tab always takes you to its start
  */
-export default function TopNav({ game, tabs, page, now, onGo, cloudStatus, className = '' }) {
+export default function TopNav({ game, tabs, page, onGo, cloudStatus, className = '' }) {
   const { offered } = useFullScreen();
   const link = (to, href) => ({ href, onClick: plainClick(() => onGo(to)), 'aria-current': to === page ? 'page' : undefined });
   return (
@@ -33,7 +32,7 @@ export default function TopNav({ game, tabs, page, now, onGo, cloudStatus, class
         {offered && <FullScreenButton className="sq-nav__full" />}
       </nav>
       <SharedStatus status={cloudStatus} />
-      <Shared now={now} />
+      <Shared />
     </header>
   );
 }

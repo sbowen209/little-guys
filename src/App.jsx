@@ -4,8 +4,10 @@
  */
 import { Suspense, lazy, useEffect, useState } from 'react';
 import Front from './Front/Front.jsx';
+import { HandOver, MoveIn } from './Front/Move.jsx';
 import Shelf from './Front/Shelf.jsx';
-import { shellOf } from './Front/routes.js';
+import { hasMoved, whereIs } from './Front/address.js';
+import { passBy, shellOf } from './Front/routes.js';
 
 // Each game is loaded when you open it, so a phone does not wait for the others.
 const CharacterSheet = lazy(() => import('./views/CharacterSheet'));
@@ -31,10 +33,19 @@ const SHELLS = {
   oldPets: () => <div className="min-h-screen bg-stone-950 font-sans text-stone-100"><PetBattler onBack={home} /></div>,
 };
 
+const WHERE = whereIs(window.location.origin);
+
+/** At the new address whoever comes for the first time is asked about the old one. At the old one nothing is left but the page that hands over (main.jsx). */
 export default function App() {
-  const [shell, setShell] = useState(() => shellOf(window.location.hash));
+  const [isHere, setHere] = useState(() => WHERE !== 'new' || hasMoved());
+  if (WHERE === 'old') return <HandOver />;
+  return isHere ? <Games /> : <MoveIn onDone={() => setHere(true)} />;
+}
+
+function Games() {
+  const [shell, setShell] = useState(() => { passBy(window.location.hash); return shellOf(window.location.hash); });
   useEffect(() => {
-    const follow = () => { setShell(shellOf(window.location.hash)); window.scrollTo(0, 0); };
+    const follow = () => { passBy(window.location.hash); setShell(shellOf(window.location.hash)); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, []);

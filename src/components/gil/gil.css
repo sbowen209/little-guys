@@ -127,7 +127,7 @@
 .g-top .jumps button { padding: 8px 10px; color: var(--dim); font-size: 16px; }
 .g-top .jumps button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .g-top .end { margin-left: auto; display: flex; gap: 8px; }
-@media (min-width: 1400px) { .g-top .jumps { display: flex; } }
+@media (min-width: 1240px) { .g-top .jumps { display: flex; } } @media (max-width: 1400px) { .g-top .jumps { margin-left: 0; } .g-top .jumps button { padding-inline: 6px; } }
 .g-top > .fb-shared { margin-left: 12px; }
 @media (max-width: 900px) { .g-top { flex-wrap: wrap; } .g-top > .fb-shared { order: 1; flex: 1 0 100%; justify-content: center; margin: -6px 0 -4px; gap: 30px; } }
 @media (max-width: 620px) {

@@ -3,7 +3,7 @@
 /* --u is a hundredth of the height, or less where the screen is not wide enough for the five. Everything in the picture is measured in it. */
 .tt-stage { --u: min(1vh, 0.60vw); --gold: #e9c878; --pale: #fff6dc; --soft: #cfd8c6; --letters: "Almendra SC", "Modern Antiqua", Georgia, serif;
   --feet: calc(50% + var(--u) * 24); --tree: calc(var(--u) * 96); --tree-y: 50%; --name: 13; --name-y: calc(50% + var(--u) * 17); --menu-b: max(18px, calc(50% - var(--u) * 53));
-  position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: #04100e; color: var(--pale); -webkit-tap-highlight-color: transparent; }
+  position: absolute; inset: 0; overflow: hidden; /* Not only hidden: whatever scrolls something into view would push the whole place up, and leave a blank page. */ overflow: clip; isolation: isolate; background: #04100e; color: var(--pale); -webkit-tap-highlight-color: transparent; }
 @supports (height: 1dvh) { .tt-stage { --u: min(1dvh, 0.60vw); } }
 .tt-stage button { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
 .tt-stage > :is(.tt-view, .tt-five) button:focus-visible { outline: 2px solid var(--pale); outline-offset: 5px; border-radius: 4px; }

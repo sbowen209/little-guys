@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { LINKS, PLACES, parentOf, placeOf, shellOf } from '../routes.js';
+import { NEW, OLD, collect, isOurs, takeIn, whereIs } from '../address.js';
+import worker from '../../../hosting/darkstalkers.pages.dev/_worker.js';
+import { LINKS, PLACES, parentOf, passBy, placeOf, shellOf } from '../routes.js';
 import { newsOf } from '../news.js';
 import { PAGES as SQUAD } from '../../SquadBattler/routes.js';
 import { PAGES as RACING } from '../../Racing/routes.js';
@@ -28,12 +30,19 @@ test('old addresses still lead somewhere', () => {
   assert.equal(shellOf('#racing-history'), 'racing');
 });
 test('every page of The Farm can be reached, and leads back', () => {
-  const reached = new Set([...Object.values(HUB_FARM).flat(), 'tiers', 'past', 'records']);
+  const reached = new Set(Object.values(HUB_FARM).flat());
   for (const id of Object.values(FARM).flat()) assert.ok(reached.has(id), `${id} is nowhere`);
   for (const id of reached) { assert.ok(PAGES[id] ?? ELSEWHERE[id], id); assert.notEqual(shellOf(ELSEWHERE[id]?.[2] ?? PLACES[id]), 'front', id); }
   for (const at of Object.keys(PLACES)) assert.notEqual(shellOf(parentOf(at)), 'front', at);
 });
-test('every link on the two lists leads somewhere, and every page that left the bars is on one of them', () => {
+test('the way back leads to the list you came from', () => {
+  assert.equal(parentOf('tiers'), LINKS.codex);
+  for (const hash of [LINKS.farm, LINKS.records, LINKS.codex]) { passBy(hash); passBy(PLACES.tiers); assert.equal(parentOf('tiers'), hash); assert.equal(parentOf('levels'), LINKS.farm); }
+});
+test('every page of a game is in its own menu (the owner, 1 January 2027: "I can\'t see the unit guide or the tier list")', () => {
+  for (const [file, pages] of [['SquadBattler/ui/NavBar.jsx', SQUAD], ['Racing/Racing.jsx', RACING]]) for (const page of Object.keys(pages)) if (page !== 'home') assert.match(source(file), new RegExp(`(\\[|page: )'${page}', `), `${page} is not in ${file}`);
+});
+test('every link on the two lists leads somewhere, and they have what the games have of their own', () => {
   const shelf = source('Front/Shelf.jsx');
   for (const [hash] of shelf.matchAll(/#[a-z]+(-[a-z]+)*/g)) assert.notEqual(shellOf(hash), 'front', hash);
   for (const hash of [SQUAD.codex, SQUAD.tiers, SQUAD.units, RACING.codex]) assert.ok(shelf.includes(hash), hash);
@@ -64,4 +73,58 @@ test('whatever is stored, the front page opens', () => {
   for (const odd of [7, 'text', [], [null], { open: 3 }, { league: 'x' }, { league: [null] }, { heats: 5 }]) for (const key of [own, ownRun, OPEN, 'squad_battler_league_v1', 'squad_battler_v2', 'racing_open_v1', 'playerProfiles']) {
     for (const line of Object.values(news({ [key]: odd }))) assert.equal(typeof line, 'string');
   }
+});
+
+test('nothing that fills the screen can be pushed out of it (the owner, 1 January 2027: the unit guide was a blank page)', () => {
+  for (const [file, name] of [['Redux/ui/title.css', '.tt-stage {'], ['Adventure/ui/base.css', '.ad-root {'], ['Front/front.css', '.fw {']]) { const css = source(file); const rule = css.slice(css.indexOf(name)); assert.match(rule.slice(0, rule.indexOf('}')), /overflow: clip/, file); }
+});
+
+/* ── THE MOVE TO THE NEW ADDRESS ─────────────────────────────────── */
+
+const storage = (items = {}, room = Infinity) => {
+  const kept = new Map(Object.entries(items));
+  const store = { getItem: (key) => kept.get(key) ?? null, setItem: (key, text) => { if ([...kept.values(), text].join('').length > room) throw new Error('full'); kept.set(key, text); } };
+  return new Proxy(store, { ownKeys: () => [...kept.keys()], getOwnPropertyDescriptor: (_, key) => (kept.has(key) ? { enumerable: true, configurable: true, value: kept.get(key) } : undefined) });
+};
+test('every save of every game moves, and nothing of anybody else', () => {
+  const files = ['Adventure/save/device.js', 'Redux/save/device.js', 'Redux/save/keys.js', 'Racing/save/device.js', 'Racing/save/useRacing.js', 'SquadBattler/SquadBattler.jsx', 'SquadBattler/useLeagueStore.js', 'SquadBattler/useWorkshop.js', 'SquadBattler/codex/useCodex.js', 'SquadBattler/cloud/useCloudSave.js', 'SquadBattler/ui/fullScreen.js', 'Runes/ui/useRunes.js', 'hooks/useGilSheet.js', 'Pets/hooks/useMatchHistory.js', 'Pets/hooks/useSavedTeams.js'];
+  const keys = files.flatMap((file) => { const found = [...source(file).matchAll(/'([a-zA-Z]+[_-][a-zA-Z_-]*(?:v\d+|history|teams|view|fight_)|playerProfiles|raceHistory)'/g)].map(([, key]) => key); assert.ok(found.length, `no key in ${file}`); return found; });
+  assert.ok(keys.length >= 25, String(keys.length));
+  for (const key of [...keys, 'gil-sheet-rules']) assert.ok(isOurs(key), key);
+  for (const key of ['champions-lab', 'vocab_v1', 'front_moved_v1', 'token', 'my_racing_notes']) assert.ok(!isOurs(key), key);
+});
+test('what is at the new address already is never overwritten, and the old one is only read', () => {
+  const old = storage({ squad_battler_v2: 'old', 'gil-sheet-v1': 'gil', other: 'not ours' });
+  const here = storage({ squad_battler_v2: 'new' });
+  assert.deepEqual(takeIn(here, collect(old)), { taken: 1, kept: 1, left: 0 });
+  assert.deepEqual([here.getItem('squad_battler_v2'), here.getItem('gil-sheet-v1'), here.getItem('other'), old.getItem('squad_battler_v2')], ['new', 'gil', null, 'old']);
+});
+test('when there is no room, recorded fights stay behind first', () => {
+  const here = storage({}, 30);
+  assert.deepEqual(takeIn(here, { squad_battler_fight_a_0: 'x'.repeat(20), squad_battler_codex_v1: 'y'.repeat(20) }), { taken: 1, kept: 0, left: 1 });
+  assert.ok(here.getItem('squad_battler_codex_v1'));
+});
+test('odd things from the old address do nothing', () => {
+  for (const odd of [null, undefined, 7, 'text', [], { squad_battler_v2: 5 }, { other: 'x' }]) assert.deepEqual(takeIn(storage(), odd), { taken: 0, kept: 0, left: 0 });
+});
+test('the two addresses are told apart, and everywhere else is neither', () => {
+  assert.deepEqual([whereIs(NEW), whereIs(OLD), whereIs('http://localhost:5173')], ['new', 'old', null]);
+});
+
+test('the short address shows the page on GitHub, and nothing else from there', async () => {
+  const asked = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => { asked.push(String(url.url ?? url)); return new Response('page', { status: 200, headers: { 'content-type': 'text/html', 'x-served-by': 'github', 'access-control-allow-origin': '*' } }); };
+  const get = (path, more) => worker.fetch(new Request(`${NEW}${path}`, more));
+  try {
+    const page = await get('/');
+    assert.deepEqual([page.status, page.headers.get('content-type'), page.headers.get('x-served-by'), asked.at(-1)], [200, 'text/html', null, `${OLD}/little-guys/darkstalkers/`]);
+    const script = await get('/little-guys/darkstalkers/assets/index-abc.js');
+    assert.match(script.headers.get('cache-control'), /immutable/);
+    assert.equal(asked.at(-1), `${OLD}/little-guys/darkstalkers/assets/index-abc.js`);
+    const before = asked.length;
+    for (const path of ['/little-guys/redux/', '/little-guys/darkstalkers/../../classroom/', '/little-guys/darkstalkers/%2e%2e/%2e%2e/classroom/', '/anything', '/little-guys/darkstalkers/']) { const answer = await get(path); assert.deepEqual([path, answer.status, answer.headers.get('location')], [path, 302, `${NEW}/`]); }
+    assert.equal((await get('/', { method: 'POST', body: 'x' })).status, 405);
+    assert.equal(asked.length, before);
+  } finally { globalThis.fetch = real; }
 });

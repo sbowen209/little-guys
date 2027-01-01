@@ -1,0 +1,9 @@
+/* The move to the new address (Move.jsx). */
+.mv { position: fixed; inset: 0; overflow: auto; display: grid; place-items: center; padding: 24px 20px; color: #fff6dc; font: 500 20px/1.4 "Alegreya Sans", "Segoe UI", sans-serif; background: linear-gradient(rgb(3 13 11 / 0.72), rgb(3 13 11 / 0.86)), url(/images/redux/title/night.webp) 50% 60% / cover #04100e; }
+.mv > div { width: min(580px, 100%); display: grid; justify-items: center; gap: 16px; text-align: center; text-wrap: balance; } .mv img { height: 104px; filter: drop-shadow(0 0 12px rgb(255 232 170 / 0.45)); }
+.mv h1 { font: 400 clamp(36px, 7vw, 56px)/1.05 "Almendra SC", Georgia, serif; word-spacing: 0.1em; text-shadow: 0 2px 10px #000; }
+.mv .is-note { font-size: 17px; color: #cfd8c6; } .mv .is-loud { padding: 10px 18px; border-radius: 4px; background: #3a1710; box-shadow: 0 0 0 1px #ff8a5c; }
+.mv nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 26px; margin-top: 8px; }
+.mv :is(button, a) { min-height: 52px; display: grid; place-items: center; padding: 6px 14px; font-size: 20px; font-weight: 700; color: #f3ead0; cursor: pointer; } .mv :is(button, a):focus-visible { outline: 2px solid #fff6dc; outline-offset: 6px; border-radius: 4px; }
+.mv .is-main { padding: 9px 34px; border-radius: 3px; font: 400 27px/1.1 "Almendra SC", Georgia, serif; word-spacing: 0.18em; color: #1b1405; background: linear-gradient(#fff4d0, #ecca7c 52%, #c9973f); box-shadow: 0 0 0 1px #fff3cf inset, 0 0 0 4px rgb(6 20 17 / 0.9), 0 0 0 5px #d9b265; } .mv .is-main:disabled { filter: grayscale(0.7) brightness(0.6); cursor: default; }
+@media (hover: hover) { .mv button:not(.is-main):hover { color: #ffdf94; } .mv .is-main:not(:disabled):hover { filter: brightness(1.07); } }

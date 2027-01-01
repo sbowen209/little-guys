@@ -1,5 +1,5 @@
 /* The front page (Front.jsx): four windows with slanted gold bars between them, and on a phone four bands below each other. */
-.fw { position: fixed; inset: 0; overflow: hidden; background: #0b1512; color: #fff6dc; font: 500 18px/1.25 "Alegreya Sans", "Segoe UI", sans-serif; animation: fwComes 0.5s both; -webkit-tap-highlight-color: transparent; } @keyframes fwComes { from { opacity: 0; } }
+.fw { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: #0b1512; color: #fff6dc; font: 500 18px/1.25 "Alegreya Sans", "Segoe UI", sans-serif; animation: fwComes 0.5s both; -webkit-tap-highlight-color: transparent; } @keyframes fwComes { from { opacity: 0; } }
 
 /* ── THE WINDOWS. Each is skewed, and what is in it is skewed back ── */
 .fw > nav { position: absolute; inset: 0 -7vh; display: flex; gap: 3px; background: #d9b265; }

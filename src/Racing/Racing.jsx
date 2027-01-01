@@ -30,6 +30,7 @@ const TABS = [
   { page: 'circuit', label: 'Wager circuit', short: 'Circuit', icon: 'M6 22V3h12.500L15.500 8l3 5H6' },
   { page: 'quick', label: 'Quick race', short: 'Quick', icon: 'M4 5l7 7-7 7M12.500 5l7 7-7 7' },
   { page: 'stable', label: 'Stable', icon: 'M3 11L12 4l9 7M5.500 9.500V20h13V9.500M9.500 20v-6.500h5V20' },
+  { page: 'codex', label: 'Past circuits', short: 'Past', icon: 'M12 7v5.500l3.500 2M3.800 9.500a8.700 8.700 0 1 1-.3 5M3.500 4.500v5h5' },
 ].map((tab) => ({ ...tab, href: PAGES[tab.page] }));
 
 const BET = 100;
@@ -129,7 +130,7 @@ export default function Racing() {
       <TopNav
         className="rc-nav" game={{ name: 'Mount Racing', href: PAGES.home }}
         tabs={TABS.map((tab) => (tab.page === 'circuit' && inPlay ? { ...tab, badge: 1, hint: 'A circuit in play' } : tab))}
-        page={page} now={page === 'codex' ? 'records' : undefined} onGo={go} cloudStatus={cloudStatus}
+        page={page} onGo={go} cloudStatus={cloudStatus}
       />
       <div className="sq-root rc-root" key={visit}>
         {running ? (

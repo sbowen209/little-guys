@@ -181,7 +181,8 @@ export default function Tiers() {
   /** Whose page of the guide is open. Without one it is the tier list. */
   const [open, setOpen] = useState(null);
   const top = useRef(null);
-  const show = (id) => { setOpen(id); top.current?.scrollIntoView({ block: 'start' }); };
+  /** Only the page it is on goes back to its top, and nothing around that. */
+  const show = (id) => { setOpen(id); const page = top.current?.closest('main'); if (page) page.scrollTop = 0; };
   return (
     <div className="rx-tiers" ref={top}>
       <div className="rx-tiers__views" role="group" aria-label="What to show">

@@ -16,8 +16,14 @@ export const PLACES = {
   loot: '#farm-store', upgrades: '#farm-upgrades', runes: '#farm-runes', levels: '#farm-levels', pets: '#farm-taming', pond: '#farm-pond', fish: '#farm-fish',
   tiers: '#codex-swamp', past: '#records-cycles', records: '#records-runs', battle: '#swamp-battle',
 };
+/** These are on more than one list, and the way back leads to the one you came from. */
+const LISTS = [LINKS.farm, LINKS.codex, LINKS.records];
+const SHARED = { tiers: LINKS.codex, past: LINKS.records, records: LINKS.records, fish: LINKS.farm };
+let list = null;
+/** Hears about every address you come to (App.jsx). */
+export const passBy = (hash) => { if (LISTS.includes(hash)) list = hash; };
 /** Where the way back from each of them leads. */
-export const parentOf = (at) => ({ tiers: LINKS.codex, past: LINKS.records, records: LINKS.records, battle: '#squad-battler-build' }[at] ?? LINKS.farm);
+export const parentOf = (at) => (at === 'battle' ? '#squad-battler-build' : SHARED[at] ? list ?? SHARED[at] : LINKS.farm);
 /** Addresses from before there was one front page. */
 const OLD = { '#redux': 'who', '#runes': 'runes' };
 export const placeOf = (hash) => OLD[hash] ?? Object.keys(PLACES).find((at) => PLACES[at] === hash) ?? 'who';

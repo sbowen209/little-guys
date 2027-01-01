@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import Bar from '../Front/Bar.jsx';
-import { PLACES, parentOf, placeOf } from '../Front/routes.js';
+import { LINKS, PLACES, parentOf, placeOf } from '../Front/routes.js';
 import { ELSEWHERE } from './data/pages.js';
 import Net from './ui/Net.jsx';
 import { useCanon } from './ui/useCanon.js';
@@ -31,8 +31,8 @@ import './ui/hub.css';
 
 /** What belongs to all games is open in the middle of a run too, and the run waits. */
 const isShared = (at) => at !== 'who' && at !== 'title' && at !== 'battle';
-/** Which of the three places for all games a page is a part of. */
-const partOf = (at) => (at === 'tiers' ? 'codex' : at === 'past' || at === 'records' ? 'records' : isShared(at) ? 'farm' : undefined);
+/** Which of the three places for all games you are in. */
+const partOf = (at) => (isShared(at) ? Object.keys(LINKS).find((id) => LINKS[id] === (at === 'farm' ? LINKS.farm : parentOf(at))) : undefined);
 
 /**
  * Where you are between two runs: see Lobby. On the page of this game alone it begins with the title. Where all games are on one page every place has an address

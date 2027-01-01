@@ -419,9 +419,11 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-codex { grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
   .sq-entry .sq-crest--small, .sq-entry .sq-faces { display: none; }
 }
-/* The state of the save goes first, and then the name of the game, which is on the page too. */
-@media (max-width: 1060px) { .sq-nav > .sq-shared { font-size: 0; gap: 0; } }
-@media (min-width: 761px) and (max-width: 900px) { .sq-nav__brand { display: none; } }
+/* Where it gets narrow the words of the save go first, then the name of the game, which is on the page too, and then the long names of its pages. */
+@media (max-width: 1420px) { .sq-nav { gap: 14px; } .sq-nav__tabs a { padding: 0 9px; } .sq-nav > .sq-shared { font-size: 0; gap: 0; } }
+@media (min-width: 761px) and (max-width: 1220px) { .sq-nav > .sq-nav__brand { display: none; } .sq-nav > .fb-tree { margin-right: 0; } }
+@media (min-width: 761px) and (max-width: 1040px) { .sq-nav__long { display: none; } .sq-nav__short { display: inline; } .sq-nav__tabs a { padding: 0 8px; } }
+@media (min-width: 761px) and (max-width: 880px) { .sq-nav { gap: 8px; } .sq-nav__tabs a { padding: 0 5px; } .sq-nav > .fb-shared { gap: 10px; font-size: 16px; } }
 /* One column. Keep in step with ONE_COLUMN in media.js: a lord opens in a sheet, a saved fight on a page of its own. */
 @media (max-width: 880px) {
   .sq-choose h1 { display: none; }
