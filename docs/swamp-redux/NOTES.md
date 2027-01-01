@@ -12,8 +12,11 @@ Shown as a mockup first, and after "Build it", while it was being built:
 
 > put it live when u done
 
+> imlooking at the line up when they are bunched together, and I think the layering should be focused on marinksa in the back and higher than others cause of her wings
+
 **What came of it**
 - **The title**: the five under their white and gold tree in the swamp at night, the name, and one large button, "Begin cycle 2". Under it only Free battle, Go fishing and The Farm. The eleven tabs, the arrows under every hero, the two banners and the word "Beta" are gone from it.
+- **Marinska is behind all others and above them** on the title, so that her wings have room.
 - **"Who sets out?"** comes after the large button. Press a hero to leave them at home, and once more to take them along: they set out last then. So pressing one after the other makes the order, in place of the arrows and of dragging.
 - **The Farm**, with Belle, has the other nine pages in three rows: what we have, heroes and pets, what we did.
 - **Which save is open** stands in the corner of the title. It leads to a page about it.

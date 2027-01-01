@@ -2,7 +2,7 @@
 
 /* --u is a hundredth of the height, or less where the screen is not wide enough for the five. Everything in the picture is measured in it. */
 .tt-stage { --u: min(1vh, 0.60vw); --gold: #e9c878; --pale: #fff6dc; --soft: #cfd8c6; --letters: "Almendra SC", "Modern Antiqua", Georgia, serif;
-  --feet: calc(50% + var(--u) * 21); --tree: calc(var(--u) * 65); --tree-y: calc(50% - var(--u) * 14.5); --name: 13; --name-y: calc(50% + var(--u) * 17); --menu-b: max(10px, calc(50% - var(--u) * 48));
+  --feet: calc(50% + var(--u) * 21); --tree: calc(var(--u) * 74); --tree-y: calc(50% - var(--u) * 11); --name: 13; --name-y: calc(50% + var(--u) * 17); --menu-b: max(10px, calc(50% - var(--u) * 48));
   position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: #04100e; color: var(--pale); -webkit-tap-highlight-color: transparent; }
 @supports (height: 1dvh) { .tt-stage { --u: min(1dvh, 0.60vw); } }
 .tt-stage button { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; }
@@ -22,9 +22,9 @@
 
 /* ── THE FIVE ──────────────────────────────────────────────────────── */
 
-/* Where each stands, from the middle and from the ground, how tall, and who is in front: on the title, and where you choose. */
+/* Where each stands, from the middle and from the ground, how tall, and who is in front: on the title, and where you choose. Marinska is behind all others and above them, so that her wings have room (the owner). */
 .tt-five { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; transition: opacity 0.6s; }
-.tt-five > .is-remielle { --x: -56; --y: 2; --h: 42; --z: 4; } .tt-five > .is-renekton { --x: -31; --y: 0; --h: 43; --z: 3; } .tt-five > .is-marinska { --x: 0; --y: -2; --h: 45; --z: 2; } .tt-five > .is-garou { --x: 29; --y: 0; --h: 44; --z: 3; } .tt-five > .is-shiva { --x: 53; --y: 2; --h: 42; --z: 4; }
+.tt-five > .is-remielle { --x: -56; --y: 2; --h: 42; --z: 4; } .tt-five > .is-renekton { --x: -31; --y: 0; --h: 43; --z: 3; } .tt-five > .is-marinska { --x: 0; --y: -8; --h: 45; --z: 1; } .tt-five > .is-garou { --x: 29; --y: 0; --h: 44; --z: 3; } .tt-five > .is-shiva { --x: 53; --y: 2; --h: 42; --z: 4; }
 [data-at=who] .is-remielle { --x: -62; --y: 0; --h: 45; } [data-at=who] .is-renekton { --x: -33; --h: 46; } [data-at=who] .is-marinska { --y: 0; --h: 48; } [data-at=who] .is-garou { --x: 32; --h: 47; } [data-at=who] .is-shiva { --x: 61; --y: 0; --h: 45; }
 .tt-five > li { position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc(var(--feet) + var(--y) * var(--u)); height: calc(var(--h) * var(--u)); translate: -50% -100%; z-index: var(--z); transition: left 0.9s cubic-bezier(0.3, 0.7, 0.2, 1), top 0.9s cubic-bezier(0.3, 0.7, 0.2, 1), height 0.9s cubic-bezier(0.3, 0.7, 0.2, 1); }
 .tt-five button { display: block; height: 100%; } .tt-five img { display: block; height: 100%; width: auto; max-width: none; transition: filter 0.35s, transform 0.35s; }
@@ -95,7 +95,7 @@
 /* Upright: two behind and three in front, and all of the tree above them. */
 @media (max-aspect-ratio: 1/1) {
   .tt-stage { --u: min(0.72vh, 1.12vw); --feet: 61%; --tree: calc(var(--u) * 74); --tree-y: 27.5%; --name: 12.6; --name-y: calc(61% + var(--u) * 2); --menu-b: max(22px, 4.5vh); }
-  .tt-five > .is-remielle { --x: -33; --y: 1; --h: 41; --z: 5; } .tt-five > .is-renekton { --x: -19; --y: -17; --h: 44; --z: 2; } .tt-five > .is-marinska { --y: -2; --h: 48; --z: 4; } .tt-five > .is-garou { --x: 19; --y: -17; --h: 46; --z: 2; } .tt-five > .is-shiva { --x: 32; --y: 1; --h: 41; --z: 5; }
+  .tt-five > .is-remielle { --x: -33; --y: 1; --h: 41; --z: 5; } .tt-five > .is-renekton { --x: -20; --y: -7; --h: 42; --z: 3; } .tt-five > .is-marinska { --y: -28; --h: 50; --z: 1; } .tt-five > .is-garou { --x: 20; --y: -7; --h: 43; --z: 3; } .tt-five > .is-shiva { --x: 32; --y: 1; --h: 41; --z: 5; }
   [data-at=who] .is-remielle { --x: -31; --y: 0; --h: 36; } [data-at=who] .is-renekton { --x: -22; --y: -58; --h: 38; } [data-at=who] .is-marinska { --y: 0; --h: 36; } [data-at=who] .is-garou { --x: 22; --y: -58; --h: 38; } [data-at=who] .is-shiva { --x: 31; --y: 0; --h: 36; }
   .tt-menu { gap: 2.2vh; } .tt-stage .tt-menu > .tt-begin { width: min(84vw, 420px); min-height: 64px; padding-inline: 10px; font-size: clamp(27px, 7.6vw, 38px); } .tt-stage .tt-menu > nav > button { padding-inline: clamp(9px, 3.4vw, 26px); font-size: clamp(17px, 4.7vw, 24px); }
   [data-at=who] { --feet: 73%; --menu-b: max(28px, 3.4vh); } .tt-head { top: max(58px, 7vh); padding: 0 18px; }
