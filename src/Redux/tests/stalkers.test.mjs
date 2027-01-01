@@ -71,6 +71,16 @@ test('whoever is wrapped up and has a last turn hits somebody else with it, also
   assert.ok(last > 0, 'it happens');
 });
 
+test('Celery, wrapped up in the middle of the X with nobody else in it, throws a fit on the last turn and does not stop the game', () => {
+  let fits = 0;
+  for (let seed = 1; seed < 200; seed += 1) {
+    const { beats, winner } = simulate({ teamA: [{ id: 'celery', cell: 8, level: 1, carry: { charge: 100, hp: 60 } }, { id: 'fruit_punch', cell: 5, level: 1 }, { id: 'syrup', cell: 2, level: 1 }], teamB: [{ id: 'blightmaw', cell: 8, level: 4, carry: { charge: 100 } }], seed, swamp: true });
+    assert.ok(winner !== null);
+    for (const beat of beats) if (beat.type === 'fit' && beat.units.find(({ uid }) => uid === beat.actor)?.wrapped) fits += 1;
+  }
+  assert.ok(fits > 0, 'it happens');
+});
+
 /* ── WHOSE TURN IT IS ────────────────────────────────────────────── */
 
 test('turns come in any order in the swamp, and one side after the other in the Squad Battler', () => {

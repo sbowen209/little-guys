@@ -2290,7 +2290,8 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     else if (move.attack === 'storm') brew(unit, move, true);
     else if (move.attack === 'wild') wild(unit, move, true);
     else if (move.attack === 'curse') curse(unit, move, true);
-    else if (SHAPES[move.shape].fixed && !shapeCells(move.shape).some((cell) => at(1 - unit.side, cell))) throwFit(unit, move);
+    // Whoever is wrapped up over there and has a last turn stands in one of those cells itself, and does not count.
+    else if (SHAPES[move.shape].fixed && !shapeCells(move.shape).some((cell) => (at(1 - unit.side, cell) ?? unit) !== unit)) throwFit(unit, move);
     else if (move.drags) dragUnder(unit, move);
     else if (move.hurl) hurl(unit, move);
     else if (move.lane) sweep(unit, move);
