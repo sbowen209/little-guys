@@ -10,6 +10,7 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 - **Remielle's ghosts shield her for half of what they do**, 100 at most, and that shield is gone when the fight is over. She has a little more Attack: `HEROES.md`.
 - **Several champion events before a fight are all in that one fight**: an Ace for each of them, and every one has its own orb (asked). They no longer wait in line for one fight each.
 - **Fish Sticks and Shiva are never on the same team**, now also in a free battle, here and in Pet Battling. It is `isApart` in `src/SquadBattler/rules/builder.js`, for both games.
+- **It went online on 1 January 2027** ("push to live site when you're done").
 
 ## The title screen (1 January 2027)
 - **Calm, with one thing to press** (the owner: the page before was "too busy and not well thought out"). The five under their tree, the name, "Begin cycle", and three small ways on: Free battle, Go fishing, The Farm. Whatever is new goes to The Farm or one of its pages, not on the title.
