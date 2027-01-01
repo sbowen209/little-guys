@@ -20,7 +20,7 @@ function ResetDialog({ shared, onReset, onClose }) {
   return (
     <dialog ref={(node) => { if (node && !node.open) node.showModal(); }} className="sq-dialog" aria-labelledby="sq-reset-title" onClose={onClose}>
       <h2 id="sq-reset-title">Start over?</h2>
-      <p><strong>Reset the league</strong> clears your open matches, your league results and their pages in the Codex.</p>
+      <p><strong>Reset the league</strong> clears your open matches, your league results and their pages in Records.</p>
       <p><strong>Reset everything</strong> also clears your single fights. Your squad stays as it is.</p>
       <p className="sq-dialog__warning">{shared ? 'This clears the results for everyone who shares this save, and it cannot be undone.' : 'This cannot be undone.'}</p>
       <div className="sq-dialog__actions">
@@ -104,7 +104,7 @@ function LordActions({ lord, match, onEnter, onEdit, onSettle, onDiscard }) {
       {match && isOver(match) && (
         <>
           <p>You {score.own > score.lord ? 'won' : 'lost'} this match {score.own}–{score.lord}. Should it count?</p>
-          <button type="button" className="sq-btn sq-btn--go" onClick={() => onSettle(match)}>Save to the Codex</button>
+          <button type="button" className="sq-btn sq-btn--go" onClick={() => onSettle(match)}>Save to Records</button>
           <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onDiscard(match)}>Don&apos;t save it</button>
         </>
       )}
@@ -141,7 +141,7 @@ export default function LeagueScreen({ open, results, first, saved, workshop, on
       {resetting && <ResetDialog shared={shared} onReset={onReset} onClose={() => setResetting(false)} />}
       {moving && <MoveTeams text={workshop.write()} read={workshop.read} onTake={onTake} onClose={() => setMoving(false)} />}
       {saved && (
-        <p className="sq-toast" role="status">Your match against {saved.name} is in the Codex. <button type="button" onClick={() => onRecap(saved.id)}>See the recap</button></p>
+        <p className="sq-toast" role="status">Your match against {saved.name} is in Records. <button type="button" onClick={() => onRecap(saved.id)}>See the recap</button></p>
       )}
       {workshop.outdated && (
         <div className="sq-toast sq-league__new" role="status">

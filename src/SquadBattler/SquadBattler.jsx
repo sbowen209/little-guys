@@ -1,5 +1,5 @@
 /**
- * Squad Battler: two squads fight on 3x3 grids. This file holds what is saved and moves
+ * Pet Battling, which was called the Squad Battler until 2027: two squads fight on 3x3 grids. This file holds what is saved and moves
  * between the pages (routes.js). Rules are in rules/, the pets, teams and lords in data/,
  * saved fights in codex/, and everything visible in ui/.
  */
@@ -46,7 +46,7 @@ const addFight = (tally, id, won) => {
   return { ...tally, [id]: { won: old.won + (won ? 1 : 0), fought: old.fought + 1 } };
 };
 
-export default function SquadBattler({ onBack }) {
+export default function SquadBattler() {
   // First of all, because it puts your own versions of the lords in the league that everything else reads.
   const workshop = useWorkshop();
   const [saved, setSaved] = useState(load);
@@ -96,7 +96,7 @@ export default function SquadBattler({ onBack }) {
   const openRecap = (id) => go('codex', id);
 
   const { page, visit, about } = place;
-  const nav = <NavBar page={page} onGo={go} onLeave={onBack} cloudStatus={cloudStatus} openMatches={Object.keys(league.open).length} />;
+  const nav = <NavBar page={page} onGo={go} cloudStatus={cloudStatus} openMatches={Object.keys(league.open).length} />;
 
   // The unit guide has its own look, borrowed from the Little Guys menu, so it sits outside .sq-root.
   if (page === 'units') return <>{nav}<UnitsScreen key={visit} first={about} /></>;
@@ -104,7 +104,7 @@ export default function SquadBattler({ onBack }) {
     <>
       {nav}
       <div className="sq-root" key={visit}>
-        {page === 'home' && <HomeScreen saved={saved} open={league.open} entries={codex.entries} onGo={go} onChallenge={challenge} onLeave={onBack} cloudStatus={cloudStatus} />}
+        {page === 'home' && <HomeScreen saved={saved} open={league.open} entries={codex.entries} onGo={go} onChallenge={challenge} cloudStatus={cloudStatus} />}
         {page === 'fights' && <SingleFights saved={saved} onChange={(patch) => change(() => patch)} onCount={countFight} onSave={codex.add} onRecap={openRecap} />}
         {page === 'build' && <FreeBuild workshop={workshop} />}
         {page === 'league' && <League store={league} workshop={workshop} results={saved.league} entries={codex.entries} challenge={about} onSave={saveMatch} onReset={reset} onRecap={openRecap} shared={Boolean(cloudStatus)} />}

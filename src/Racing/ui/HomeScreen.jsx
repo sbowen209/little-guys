@@ -62,7 +62,7 @@ function Cover({ course, mounts }) {
 
 const Tile = ({ page, onGo, title, children }) => <a className="sq-tilecard" href={PAGES[page]} onClick={plainClick(() => onGo(page))}><strong>{title}</strong>{children}</a>;
 
-export default function HomeScreen({ saved, mounts: kept, open, onGo, onLeave, cloudStatus }) {
+export default function HomeScreen({ saved, mounts: kept, open, onGo, cloudStatus }) {
   const { frame, menu, course } = useCover();
   const mounts = Object.values(kept);
   const next = open ? nextHeat(open) : -1;
@@ -74,7 +74,6 @@ export default function HomeScreen({ saved, mounts: kept, open, onGo, onLeave, c
     <main className="sq-home rc-home">
       <div ref={frame} className="rc-cover" aria-hidden="true">{course && <Cover course={course} mounts={saved.mounts} />}</div>
       <div className="sq-home__top">
-        <button type="button" onClick={onLeave}>‹ All games</button>
         <SharedStatus status={cloudStatus} />
       </div>
       <h1>Mount Racing</h1>
@@ -97,7 +96,7 @@ export default function HomeScreen({ saved, mounts: kept, open, onGo, onLeave, c
           <span className="sq-faces">{mounts.map((m) => <span key={m.look}><Mount look={m.look} /></span>)}</span>
           <span>{mounts.map((m) => `${m.name} ${m.won}–${m.lost}`).join(', ')}</span>
         </Tile>
-        <Tile page="codex" onGo={onGo} title="Codex">
+        <Tile page="codex" onGo={onGo} title="Past circuits">
           {last ? <><Pair own={last.heats.at(-1)[0]} rival={last.heats.at(-1)[3]} won={last.heats.at(-1)[2] === 150} /><span>Last circuit <Money of={total(last)} />. {percent(rateOf(tally))} of {plural(heatsIn(tally), 'heat')} won</span></> : <span>Every circuit you run is saved here</span>}
         </Tile>
       </div>

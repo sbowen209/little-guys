@@ -1,0 +1,56 @@
+/* The front page (Front.jsx): four windows with slanted gold bars between them, and on a phone four bands below each other. */
+.fw { position: fixed; inset: 0; overflow: hidden; background: #0b1512; color: #fff6dc; font: 500 18px/1.25 "Alegreya Sans", "Segoe UI", sans-serif; animation: fwComes 0.5s both; -webkit-tap-highlight-color: transparent; } @keyframes fwComes { from { opacity: 0; } }
+
+/* ── THE WINDOWS. Each is skewed, and what is in it is skewed back ── */
+.fw > nav { position: absolute; inset: 0 -7vh; display: flex; gap: 3px; background: #d9b265; }
+.fw > nav > a { --deep: 3 13 11; position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; transform: skewX(-5deg); background: rgb(var(--deep)); transition: flex-grow 0.6s cubic-bezier(0.25, 0.8, 0.25, 1); }
+.fw > nav > .is-adventure { flex-grow: 1.55; } .fw > nav > .is-pets { --deep: 15 8 4; } .fw > nav > .is-racing { --deep: 4 8 16; } .fw > nav > .is-gil { --deep: 15 3 6; }
+/* --u is a hundredth of the height, or less where a window is not wide enough for its group. */
+.fw > nav > a > span { position: absolute; inset: 0 -60px; transform: skewX(5deg); --u: min(0.78vh, 0.37vw); --feet: 76%; }
+.fw i { position: absolute; inset: 0; background: var(--place) 50% 40% / cover; transition: filter 0.4s; }
+.is-adventure i { --place: url(/images/redux/title/night.webp); } .is-pets i { --place: url(/images/front/arena.webp); } .is-racing i { --place: url(/images/front/course.webp); } .is-gil i { --place: url(/images/front/thorns.webp); }
+/* Dark at the top for what is written there, and at the bottom for the name of the game. */
+.fw i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(var(--deep) / 0.78), transparent 24%, transparent 46%, rgb(var(--deep)) 84%); }
+
+/* The outer two go on past the edges of the screen, so their middle is not that of the window. */
+.fw > nav > .is-adventure > span { left: calc(7vh - 60px); } .fw > nav > .is-gil > span { right: calc(7vh - 60px); }
+
+/* ── WHO STANDS IN THEM. From the middle and from the ground, how tall, and who is in front ── */
+.fw > nav img { position: absolute; left: calc(50% + var(--x, 0) * var(--u)); top: calc(var(--feet) + var(--y, 0) * var(--u)); height: calc(var(--h) * var(--u)); width: auto; max-width: none; translate: -50% -100%; filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.7)); pointer-events: none; }
+.fw .is-marinska { --y: -25; --h: 50; } .fw .is-garou { --x: 23; --y: -5; --h: 42; } .fw .is-renekton { --x: -17; --y: -5; --h: 41; } .fw .is-remielle { --x: -14; --y: 5; --h: 36; } .fw .is-shiva { --x: 15; --y: 5; --h: 36; }
+.fw .is-phoenix { --x: 1; --y: -24; --h: 46; } .fw .is-peanut { --x: -17; --y: -4; --h: 34; } .fw .is-punch { --x: 17; --y: -4; --h: 42; } .fw .is-fluffy { --x: -9; --y: 6; --h: 36; } .fw .is-fuzzy { --x: 10; --y: 6; --h: 36; }
+.fw img.is-plum { --y: 5; --h: 52; } .fw img.is-gil { --y: 6; --h: 66; }
+
+/* ── WHAT IS WRITTEN ───────────────────────────────────────── */
+.fw b { position: absolute; left: 0; right: 0; bottom: 11%; text-align: center; font: 400 clamp(26px, 2.5vw, 48px)/1 "Almendra SC", Georgia, serif; word-spacing: 0.22em; white-space: nowrap; text-shadow: 0 2px 8px #000, 0 0 18px #000; transition: color 0.25s; }
+.fw small { position: absolute; left: 50%; translate: -50%; bottom: 6.5%; width: 62%; text-align: center; font-size: max(17px, 1.9vh); line-height: 1.2; color: #e2dcc6; text-shadow: 0 1px 4px #000; text-wrap: balance; }
+.fw > header { position: absolute; z-index: 5; inset: 0 0 auto; pointer-events: none; }
+/* The gold bars fade out behind what is written at the top. */
+.fw > header::before { content: ""; position: absolute; inset: 0 0 auto; height: 13vh; background: linear-gradient(rgb(5 12 11 / 0.94) 18%, transparent); } .fw > header a { pointer-events: auto; text-shadow: 0 1px 4px #000; }
+.fw > header .fb-shared { position: absolute; right: max(18px, 2vw); top: 12px; }
+.fw > header > img { position: absolute; left: 50%; translate: -50%; top: 2.2vh; height: 9vh; filter: drop-shadow(0 0 10px rgb(0 0 0 / 0.9)); }
+.fw h1 { position: absolute; left: 0; right: 0; top: 10.8vh; text-align: center; font: 400 10.5vh/1 "Almendra SC", Georgia, serif; letter-spacing: 0.035em; text-indent: 0.07em; white-space: nowrap; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.85)) drop-shadow(0 0 22px rgb(0 0 0 / 0.95)); }
+.fw h1 > span { padding: 0 0.08em; background: linear-gradient(#fff 24%, #fbedc4 48%, #dcb25c 74%, #a87a2e); background-clip: text; -webkit-background-clip: text; color: transparent; }
+
+/* ── THE ONE YOU POINT AT OPENS WIDER ──────────────────────── */
+.fw > nav > a:focus-visible { outline: 0; flex-grow: 1.9; } .fw > nav > a:focus-visible b { color: #ffdf94; } .fw > nav > a:focus-visible > span::after { content: ""; position: absolute; inset: 0 60px; box-shadow: 0 0 0 4px #fff6dc inset; }
+.fw > nav > a:focus-visible i { filter: brightness(1.35); }
+@media (hover: hover) { .fw > nav > a:hover { flex-grow: 1.9; } .fw > nav > a:hover i { filter: brightness(1.35); } .fw > nav > a:hover b { color: #ffdf94; } .fw > nav:hover > .is-adventure:not(:hover) { flex-grow: 1.3; } }
+
+/* ── UPRIGHT: four bands, the group on the right and the name on the left ── */
+@media (max-aspect-ratio: 1/1) {
+  .fw > nav { inset: 0; flex-direction: column; } .fw > nav > a { transform: none; } .fw > nav > .is-adventure { flex-grow: 1.55; }
+  .fw > nav > a > span { inset: 0 !important; transform: none; --u: min(0.42vh, 0.6vw); --feet: 104%; } .fw > nav img { left: calc(67% + var(--x, 0) * var(--u)); }
+  .fw i::after { background: linear-gradient(90deg, rgb(var(--deep) / 0.92) 18%, transparent 72%); } .fw .is-adventure i::after { background: linear-gradient(rgb(var(--deep) / 0.85), transparent 45%), linear-gradient(90deg, rgb(var(--deep) / 0.92) 18%, transparent 72%); }
+  .fw b { left: 18px; right: auto; bottom: 38px; font-size: clamp(27px, 7.4vw, 52px); } .fw small { left: 18px; translate: none; bottom: 14px; width: auto; max-width: 66vw; font-size: clamp(16px, 2.6vw, 21px); text-align: left; }
+  .fw h1 { top: max(56px, 6.6vh); font-size: min(12.6vw, 9vh); left: 14px; right: auto; text-indent: 0; } .fw > header > img { left: 14px; translate: none; top: 8px; height: 44px; }
+  .fw .is-marinska { --y: -9; --h: 50; } .fw .is-garou { --x: 30; --y: 0; --h: 52; } .fw .is-renekton { --x: -32; --y: 0; --h: 52; } .fw .is-remielle { --x: -20; --y: 6; --h: 42; } .fw .is-shiva { --x: 18; --y: 6; --h: 42; }
+  .fw .is-phoenix { --x: -2; --y: -16; --h: 50; } .fw .is-peanut { --x: -32; --y: 1; --h: 44; } .fw .is-punch { --x: 32; --y: 0; --h: 50; } .fw .is-fluffy { --x: -14; --y: 6; --h: 43; } .fw .is-fuzzy { --x: 14; --y: 6; --h: 43; }
+  .fw img.is-plum { --h: 62; } .fw img.is-gil { --y: 36; --h: 94; }
+}
+/* A phone on its side. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .fw > header .fb-shared { top: 0; } .fw h1 { top: 6px; font-size: 13vh; left: 16px; right: auto; } .fw > header > img { display: none; }
+  .fw > nav > a > span { --u: min(0.8vh, 0.37vw); } .fw b { bottom: 17%; font-size: clamp(20px, 2.9vw, 26px); } .fw small { bottom: 4%; width: 60%; font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .fw, .fw * { animation: none !important; transition-duration: 0.01s !important; } }

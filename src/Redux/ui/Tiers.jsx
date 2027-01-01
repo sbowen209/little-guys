@@ -63,7 +63,7 @@ function List({ onOpen }) {
   return (
     <>
       <p className="rx-tiers__about">
-        How strong everybody here would be <b>as a pet on the Squad Battler's tier list</b>, by the same test: {TIERS_MEASURED.fights.toLocaleString('en')} fights at level 1, each of them with four random pets against five others, standing where they do best.
+        How strong everybody here would be <b>as a pet on the tier list of Pet Battling</b>, by the same test: {TIERS_MEASURED.fights.toLocaleString('en')} fights at level 1, each of them with four random pets against five others, standing where they do best.
         An average pet is at {TIERS_MEASURED.average.toFixed(1)}, and each point is about 4% more wins. Whoever is far stronger than any pet goes past 10, and whoever is far weaker falls below 0. Press somebody to see why they are there.
       </p>
       <div className="rx-tiers__lists" role="group" aria-label="Who to show">
@@ -92,7 +92,7 @@ function List({ onOpen }) {
       </div>
       {NEW > 0 && <p className="is-note">{NEW} new ones have no mark yet, so they are not on the list.</p>}
       <p className="is-note">
-        "Planned" is the tier in the guide the swamp was made from. The test goes by the rules of the Squad Battler. By those of the swamp everybody does about as well, only the Bog Bug a point better, because its Poison does more there.
+        "Planned" is the tier in the guide the swamp was made from. The test goes by the rules of Pet Battling. By those of the swamp everybody does about as well, only the Bog Bug a point better, because its Poison does more there.
         Viralphages and the Lesser Entropy Elemental are rated as one of five pets, where what they are for, living in somebody and serving an Entropy Elemental, hardly comes up.
       </p>
     </>

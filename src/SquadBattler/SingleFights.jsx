@@ -55,8 +55,8 @@ export default function SingleFights({ saved, onChange, onCount, onSave, onRecap
         <button type="button" className="sq-btn sq-btn--quiet" onClick={() => setScreen('setup')}>Change formation</button>
         {fight.winner === 0 && next && <button type="button" className="sq-btn sq-btn--quiet" onClick={() => { onChange({ teamId: next.id }); setScreen('setup'); }}>Next team</button>}
         {fight.entryId
-          ? <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onRecap(fight.entryId)}>Saved. Open the Codex</button>
-          : <button type="button" className="sq-btn sq-btn--quiet" onClick={save}>Save to the Codex</button>}
+          ? <button type="button" className="sq-btn sq-btn--quiet" onClick={() => onRecap(fight.entryId)}>Saved. Open Records</button>
+          : <button type="button" className="sq-btn sq-btn--quiet" onClick={save}>Save to Records</button>}
         <button type="button" className="sq-btn sq-btn--quiet" onClick={() => setScreen('fight')}>Watch it again</button>
       </ResultScreen>
     );

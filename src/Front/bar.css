@@ -1,0 +1,15 @@
+/* The bar on top of every game (Bar.jsx). --top-bar is how high it is, for whoever has to leave room for it. */
+@font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url(/fonts/adventure/AlegreyaSans-500.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url(/fonts/adventure/AlegreyaSans-700.woff2) format("woff2"); font-display: swap; }
+:root { --top-bar: 58px; }
+.fb-bar { position: sticky; top: 0; z-index: 60; height: 58px; display: flex; align-items: center; gap: 14px; padding: 0 max(14px, 2vw); background: #0b1512; box-shadow: 0 1px #d9b265; color: #f3ead0; font: 700 18px/1.2 "Alegreya Sans", "Segoe UI", sans-serif; }
+.fb-bar.is-clear { position: absolute; left: 0; right: 0; background: linear-gradient(rgb(3 13 11 / 0.72), transparent); box-shadow: none; text-shadow: 0 1px 4px rgb(0 0 0 / 0.9); }
+.fb-bar > strong { font: 400 25px/1 "Almendra SC", Georgia, serif; word-spacing: 0.22em; white-space: nowrap; }
+.fb-tree { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; } .fb-tree img { width: 42px; height: 42px; filter: drop-shadow(0 0 6px rgb(255 232 170 / 0.45)); transition: filter 0.2s; }
+.fb-shared { margin-left: auto; display: flex; gap: clamp(12px, 1.7vw, 28px); font: 700 18px/1.2 "Alegreya Sans", "Segoe UI", sans-serif; }
+.fb-shared a { display: flex; align-items: center; min-height: 44px; color: #f3ead0; white-space: nowrap; transition: color 0.2s; } .fb-shared a[aria-current] { color: #ffdf94; box-shadow: 0 -2px #e9c878 inset; }
+:is(.fb-tree, .fb-shared a):focus-visible { outline: 2px solid #fff6dc; outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) { .fb-shared a:hover { color: #ffdf94; } .fb-tree:hover img { filter: drop-shadow(0 0 9px rgb(255 232 170 / 0.95)); } }
+@media (max-width: 760px) { .fb-bar { gap: 7px; padding: 0 12px; } .fb-bar > strong { font-size: 19px; } .fb-shared { gap: 12px; font-size: 16.5px; } .fb-tree { width: 40px; } .fb-tree img { width: 36px; height: 36px; } }
+@media (max-width: 385px) { .fb-bar > strong { font-size: 18px; } .fb-shared { gap: 9px; font-size: 15.5px; } }
+@media (max-height: 520px) { :root { --top-bar: 46px; } .fb-bar { height: 46px; } .fb-tree img { width: 34px; height: 34px; } }

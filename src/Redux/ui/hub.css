@@ -1,0 +1,11 @@
+/* Where all games are on one page (Redux.jsx, isHub): the bar on top of everything between two runs, and room for it. A run, a fight, the armies and the pond fill the page, and have no bar. */
+.is-hub .fb-bar { display: none; z-index: 70; }
+.is-hub:has(.tt-stage, .cn-page) .fb-bar { display: flex; }
+.is-hub .tt-stage > .rx-page { top: var(--top-bar); } .is-hub .cn-page > header { padding-top: calc(var(--top-bar) + 8px); }
+/* Who sets out: the cycle under the question, and which save this is under the bar. */
+.is-hub .tt-stage .cn-sign { top: calc(var(--top-bar) + 2px); }
+.is-hub [data-at=who] .tt-head { top: calc(var(--top-bar) + var(--u) * 1); } .is-hub .tt-stage .tt-head strong { display: block; margin-top: 2px; font: 400 max(20px, calc(var(--u) * 2.9))/1.1 var(--letters); color: var(--gold); text-shadow: 0 1px 5px #000; }
+.is-hub .tt-stage .tt-head p { margin-top: 3px; }
+.is-hub .tt-stage .tt-farm button:disabled { opacity: 0.5; cursor: default; }
+@media (max-aspect-ratio: 1/1) { .is-hub [data-at=who] .tt-head { top: calc(var(--top-bar) + 34px); } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .is-hub .tt-stage .tt-head strong { display: none; } .is-hub .tt-stage .tt-head h1 { font-size: 24px; } .is-hub .tt-farm { top: calc(50% + var(--top-bar) / 2); } }

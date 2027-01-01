@@ -21,7 +21,7 @@
   --open: #ffb27a;
 }
 .sq-root {
-  position: relative; min-height: calc(100dvh - 58px);
+  position: relative; min-height: calc(100dvh - var(--top-bar));
   background: linear-gradient(#cfe8f2 0, #f3e4c5 130px, #ecd6ab 60%, #dfc08f);
   color: var(--peat);
   font-family: "Segoe UI", system-ui, sans-serif;

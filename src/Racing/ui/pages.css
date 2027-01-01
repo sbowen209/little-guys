@@ -9,7 +9,7 @@
 .rc-root .sq-page { padding-bottom: 24px; }
 .rc-root h1, .rc-root h2, .rc-root h3 { font-variant-numeric: lining-nums; }
 /* Pages that end in a bar are at least as high as the screen, so the bar is at the bottom of it. */
-.rc-plan, .rc-quick { display: flex; flex-direction: column; min-height: calc(100dvh - 58px); }
+.rc-plan, .rc-quick { display: flex; flex-direction: column; min-height: calc(100dvh - var(--top-bar)); }
 .rc-badge { display: inline-block; padding: 2px 9px 3px; border-radius: 7px; background: var(--peat-3); color: #fff; font: 700 0.8rem/1.3 "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
 .rc-money { white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .rc-money.is-won { color: var(--safe); }

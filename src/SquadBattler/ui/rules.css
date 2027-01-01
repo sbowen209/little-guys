@@ -4,7 +4,7 @@
 .sq-rules p { max-width: 74ch; }
 .sq-rules p + p { margin-top: 10px; }
 .sq-rules__lead { font-size: 1.16rem; }
-.sq-rules__jump { position: sticky; top: 58px; z-index: 5; display: flex; gap: 8px; margin: 16px -24px 0; padding: 20px 24px 10px; overflow-x: auto; scrollbar-width: none; background: linear-gradient(#f3e4c5 80%, transparent); }
+.sq-rules__jump { position: sticky; top: var(--top-bar); z-index: 5; display: flex; gap: 8px; margin: 16px -24px 0; padding: 20px 24px 10px; overflow-x: auto; scrollbar-width: none; background: linear-gradient(#f3e4c5 80%, transparent); }
 .sq-rules__jump button { flex: none; min-height: 44px; padding: 6px 16px; border-radius: 10px; background: var(--peat); color: var(--text); font-weight: 600; }
 
 .sq-rule { padding: 26px 0 10px; scroll-margin-top: 120px; }

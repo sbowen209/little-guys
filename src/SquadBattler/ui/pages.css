@@ -10,29 +10,27 @@
 
 /* ── NAVIGATION ──────────────────────────────────────────────────── */
 
-.sq-nav { position: sticky; top: 0; z-index: 40; height: 58px; display: flex; align-items: stretch; gap: 26px; padding: 0 24px; background: var(--peat); color: var(--text); font: 600 1rem "Segoe UI", system-ui, sans-serif; }
+/* How high it is: --top-bar, in src/Front/bar.css. On a phone its tabs have a row of their own. */
+.sq-nav { position: sticky; top: 0; z-index: 40; height: var(--top-bar); display: flex; align-items: center; gap: 22px; padding: 0 max(14px, 2vw); background: #0b1512; color: #f3ead0; font: 600 1rem "Segoe UI", system-ui, sans-serif; }
 /* The arena's awning, hanging from the bar. */
 .sq-nav::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 15px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='15'%3E%3Cpath fill='%232f9c8f' d='M0 0h44v6q-22 16-44 0z'/%3E%3Cpath fill='%23fff8e6' d='M44 0h44v6q-22 16-44 0z'/%3E%3C/svg%3E") repeat-x; }
 .sq-nav a, .sq-nav button { display: flex; align-items: center; color: inherit; white-space: nowrap; cursor: pointer; }
 .sq-nav :focus-visible { outline: 3px solid var(--gold); outline-offset: -4px; border-radius: 8px; }
-.sq-nav__brand { flex: none; justify-content: center; min-width: 44px; gap: 10px; font: 700 1.3rem Georgia, "Times New Roman", serif; }
-.sq-nav__brand img { flex: none; width: 38px; height: 38px; object-fit: contain; padding: 2px; border-radius: 9px; background: linear-gradient(#fbf1da, #dcc79b); }
-.sq-nav nav { display: flex; gap: 4px; }
-.sq-nav nav a { position: relative; padding: 0 16px; color: var(--text-dim); transition: color 0.15s; }
-.sq-nav nav a:hover { color: var(--text); }
-.sq-nav nav a::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 4px; border-radius: 4px 4px 0 0; background: var(--gold); transform: scaleX(0); transition: transform 0.18s ease-out; }
-.sq-nav nav a[aria-current] { color: var(--text); }
-.sq-nav nav a[aria-current]::after { transform: none; }
+.sq-nav > .fb-tree { margin-right: -12px; }
+.sq-nav__brand { flex: none; min-height: 44px; font: 400 25px/1 "Almendra SC", Georgia, serif; word-spacing: 0.22em; }
+.sq-nav__tabs { align-self: stretch; display: flex; gap: 2px; }
+.sq-nav__tabs a { position: relative; padding: 0 14px; color: #cfc8b2; transition: color 0.15s; }
+.sq-nav__tabs a:hover { color: #fff; }
+.sq-nav__tabs a::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 4px; border-radius: 4px 4px 0 0; background: var(--gold); transform: scaleX(0); transition: transform 0.18s ease-out; }
+.sq-nav__tabs a[aria-current] { color: #fff; }
+.sq-nav__tabs a[aria-current]::after { transform: none; }
 .sq-nav__short, .sq-nav__icon { display: none; }
-.sq-nav nav b { margin-left: 7px; min-width: 21px; padding: 0 6px; border-radius: 99px; text-align: center; font-size: 0.82rem; line-height: 21px; background: var(--gold); color: #2b1d02; }
+.sq-nav__tabs b { margin-left: 7px; min-width: 21px; padding: 0 6px; border-radius: 99px; text-align: center; font-size: 0.82rem; line-height: 21px; background: var(--gold); color: #2b1d02; }
 .sq-shared { display: flex; align-items: center; gap: 7px; margin-left: auto; white-space: nowrap; font-size: 0.86rem; color: var(--text-dim); }
 .sq-shared::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
 .sq-shared.is-saved::before { background: var(--safe); }
 .sq-shared.is-offline::before, .sq-shared.is-missing::before { background: var(--open); }
-.sq-nav > button { color: var(--text-dim); font-weight: 600; }
-.sq-nav__leave { margin-left: auto; }
-.sq-shared + .sq-nav__leave { margin-left: 0; }
-.sq-nav > button:hover { color: var(--text); }
+.sq-nav > .sq-shared { color: #cfc8b2; } .sq-shared + .fb-shared { margin-left: 0; }
 .sq-nav__full { flex: none; justify-content: center; width: 48px; }
 .sq-nav .sq-nav__full.is-on { color: var(--gold); }
 .sq-nav a:active, .sq-nav button:active { opacity: 0.7; }
@@ -85,7 +83,7 @@
 
 /* ── HOME ────────────────────────────────────────────────────────── */
 
-.sq-home { position: relative; min-height: calc(100dvh - 58px); display: flex; flex-direction: column; overflow: hidden; }
+.sq-home { position: relative; min-height: calc(100dvh - var(--top-bar)); display: flex; flex-direction: column; overflow: hidden; }
 .sq-home .sq-backdrop { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .sq-home > :not(.sq-backdrop) { position: relative; }
 .sq-home__top { display: none; }
@@ -402,9 +400,9 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-verdict__actions { grid-column: 1 / -1; justify-content: flex-start; max-width: none; }
 }
 @media (max-width: 1180px) {
-  .sq-nav { gap: 12px; }
-  .sq-nav nav { gap: 0; }
-  .sq-nav nav a { padding: 0 11px; }
+  .sq-nav { gap: 14px; }
+  .sq-nav__tabs { gap: 0; }
+  .sq-nav__tabs a { padding: 0 9px; }
   .sq-pick { width: 212px; padding-inline: 10px; }
   .sq-pick .sq-faces > span { width: 35px; height: 32px; }
   .sq-match { grid-template-columns: 1fr; }
@@ -421,7 +419,9 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-codex { grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
   .sq-entry .sq-crest--small, .sq-entry .sq-faces { display: none; }
 }
-@media (max-width: 960px) { .sq-nav__brand span { display: none; } }
+/* The state of the save goes first, and then the name of the game, which is on the page too. */
+@media (max-width: 1060px) { .sq-nav > .sq-shared { font-size: 0; gap: 0; } }
+@media (min-width: 761px) and (max-width: 900px) { .sq-nav__brand { display: none; } }
 /* One column. Keep in step with ONE_COLUMN in media.js: a lord opens in a sheet, a saved fight on a page of its own. */
 @media (max-width: 880px) {
   .sq-choose h1 { display: none; }
@@ -434,14 +434,16 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-entry .sq-faces { display: flex; }
 }
 @media (max-width: 760px) {
-  .sq-nav { height: 56px; gap: 2px; padding: 0 6px; }
-  .sq-nav > .sq-nav__leave, .sq-nav > .sq-shared { display: none; }
+  :root:has(.sq-nav) { --top-bar: 104px; }
+  .sq-nav { flex-wrap: wrap; align-content: flex-start; gap: 0 7px; padding: 0 12px; }
+  .sq-nav > .fb-tree { height: 56px; margin: 0; } .sq-nav > .fb-shared a { min-height: 56px; }
+  .sq-nav > .sq-shared { display: none; }
   .sq-nav__full { width: 44px; }
-  .sq-nav__brand { padding: 0 5px; }
-  .sq-nav nav { flex: 1; min-width: 0; }
-  .sq-nav nav a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; padding: 0; font-size: 0.72rem; line-height: 1.1; }
-  .sq-nav nav a::after { left: 22%; right: 22%; height: 3px; }
-  .sq-nav nav b { position: absolute; left: calc(50% + 8px); top: 3px; min-width: 17px; margin: 0; padding: 0 4px; font-size: 0.68rem; line-height: 17px; }
+  .sq-nav__brand { min-height: 56px; font-size: 19px; }
+  .sq-nav__tabs { order: 1; flex: 1 0 100%; align-self: auto; height: 48px; margin: 0 -6px; }
+  .sq-nav__tabs a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; padding: 0; font-size: 0.72rem; line-height: 1.1; }
+  .sq-nav__tabs a::after { left: 22%; right: 22%; height: 3px; }
+  .sq-nav__tabs b { position: absolute; left: calc(50% + 8px); top: 3px; min-width: 17px; margin: 0; padding: 0 4px; font-size: 0.68rem; line-height: 17px; }
   .sq-nav__icon { display: block; }
   .sq-nav__long { display: none; }
   .sq-nav__short { display: inline; }
@@ -470,7 +472,6 @@ button.sq-game:active { transform: scale(0.98); }
   .sq-rated { width: auto; min-height: 104px; }
   .sq-rated img { width: 70px; height: 52px; }
 
-  .sq-home { min-height: calc(100dvh - 56px); }
   .sq-home__top { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; padding: 0 12px; }
   .sq-home__top > * { display: flex; align-items: center; min-height: 44px; margin: 0; padding: 0 16px; border-radius: 99px; background: rgb(42 29 15 / 0.85); color: var(--text); font-size: 0.86rem; font-weight: 600; }
   .sq-home h1 { margin-top: clamp(12px, 5dvh, 60px); font-size: clamp(2.7rem, 13.5vw, 5rem); -webkit-text-stroke-width: 9px; }
@@ -544,13 +545,12 @@ button.sq-game:active { transform: scale(0.98); }
 @media (max-width: 1180px) { .sq-page--board { padding-bottom: 0; animation: none; } }
 /* A phone on its side: the navigation scrolls away with the page. */
 @media (max-height: 520px) {
-  .sq-nav { position: relative; height: 46px; }
-  .sq-nav nav a { flex-direction: row; gap: 7px; font-size: 0.86rem; }
-  .sq-nav__brand img { width: 32px; height: 32px; }
+  .sq-nav { position: relative; }
+  .sq-nav__tabs a { flex-direction: row; gap: 7px; font-size: 0.86rem; }
   .sq-page { padding-top: 24px; }
   .sq-home h1 { margin-top: 24px; font-size: 3rem; -webkit-text-stroke-width: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .sq-tilecard, .sq-nav nav a::after { transition: none; } .sq-page, .sq-odds.is-counting { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sq-tilecard, .sq-nav__tabs a::after { transition: none; } .sq-page, .sq-odds.is-counting { animation: none; } }
 
 /* In rules of their own: inside a rule with `font`, the build puts these first, and `font` undoes them. */
 .sq-rung__rank, .sq-score { font-variant-numeric: lining-nums tabular-nums; }

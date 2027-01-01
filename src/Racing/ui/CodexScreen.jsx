@@ -106,7 +106,7 @@ export default function CodexScreen({ saved, replays, onWatch, onRemove, onClear
   return (
     <main className="sq-page rc-codex">
       <header className="sq-pagehead">
-        <h1>Codex</h1>
+        <h1>Past circuits</h1>
         <div className="sq-tabs rc-codex__tabs" role="radiogroup" aria-label="Which circuits" onKeyDown={withArrows}>
           <button type="button" role="radio" aria-checked={!old} tabIndex={old ? -1 : 0} onClick={() => turn(false)}>Since September 2026 <b>{races.length}</b></button>
           <button type="button" role="radio" aria-checked={old} tabIndex={old ? 0 : -1} onClick={() => turn(true)}>Archive <b>{archived.length}</b></button>

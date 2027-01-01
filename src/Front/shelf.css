@@ -1,0 +1,12 @@
+/* The Codex and Records (Shelf.jsx), in the manner of The Farm. */
+.fs { position: relative; min-height: 100dvh; color: #fff6dc; font: 500 18px/1.3 "Alegreya Sans", "Segoe UI", sans-serif; background: linear-gradient(90deg, rgb(3 13 11 / 0.86), rgb(3 13 11 / 0.5)), url(/images/redux/title/night.webp) 50% 60% / cover fixed #04100e; }
+.fs-host { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(34vw 60vh at 77% 46%, rgb(214 236 190 / 0.16), transparent); } .fs-host > img { position: absolute; left: 77%; bottom: 4vh; height: min(80vh, 62vw); translate: -50%; filter: drop-shadow(0 8px 22px rgb(1 10 8 / 0.8)); }
+.fs > main { position: relative; width: min(900px, 62%); min-height: 100dvh; padding: calc(var(--top-bar) + 20px) 22px 32px max(22px, 7vw); display: grid; align-content: center; gap: clamp(22px, 4.4vh, 44px); }
+.fs h1 { font: 400 clamp(36px, 8vh, 76px)/1 "Almendra SC", Georgia, serif; word-spacing: 0.06em; text-shadow: 0 2px 10px #000; }
+.fs h2 { padding-bottom: 6px; font-size: 18px; font-weight: 700; color: #e9c878; border-bottom: 1px solid rgb(233 200 120 / 0.38); text-shadow: 0 1px 4px #000; }
+.fs section > nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 24px; padding-top: 8px; }
+.fs section a { min-height: 48px; padding: 5px 0; font-size: clamp(20px, 2.7vh, 26px); font-weight: 700; line-height: 1.25; text-shadow: 0 1px 4px #000; transition: color 0.2s; } .fs section a:focus-visible { outline: 2px solid #fff6dc; outline-offset: 4px; border-radius: 4px; }
+.fs section small { display: block; font-size: max(16px, 1.8vh); font-weight: 500; line-height: 1.2; color: #cfd8c6; }
+@media (hover: hover) { .fs section a:hover { color: #ffdf94; } }
+@media (max-aspect-ratio: 1/1) { .fs > main { width: 100%; align-content: end; padding-top: 34vh; background: linear-gradient(transparent 16vh, rgb(3 13 11 / 0.93) 44vh); } .fs-host > img { left: 70%; top: calc(var(--top-bar) + 4px); bottom: auto; height: 62vh; } }
+@media (max-width: 760px) { .fs section > nav { grid-template-columns: 1fr 1fr; gap: 4px 16px; } .fs section a { font-size: 19px; } }

@@ -81,7 +81,7 @@ function Entry({ entry, times, canWatch, onWatch }) {
         )}
       {(!watchable || problem) && (
         <p className="sq-codex__note">
-          {game.stats ? 'There is no recording of this fight on this device any more, but the recap is safe.' : 'This was saved before the Codex kept recaps and recordings, so only the line-ups are left.'}
+          {game.stats ? 'There is no recording of this fight on this device any more, but the recap is safe.' : 'This was saved before there were recaps and recordings, so only the line-ups are left.'}
         </p>
       )}
     </article>
@@ -113,9 +113,9 @@ export default function CodexScreen({ codex, first }) {
   if (!entries.length) {
     return (
       <main className="sq-page">
-        <h1>Codex</h1>
+        <h1>Saved fights</h1>
         <div className="sq-empty">
-          <p>Nothing is written here yet. When a fight is over, choose <strong>Save to the Codex</strong>. You can then read its recap and watch it again whenever you like.</p>
+          <p>Nothing is written here yet. When a fight is over, choose <strong>Save to Records</strong>. You can then read its recap and watch it again whenever you like.</p>
           <a className="sq-btn sq-btn--go" href={PAGES.league}>Go to the league</a>
         </div>
       </main>
@@ -123,11 +123,11 @@ export default function CodexScreen({ codex, first }) {
   }
   return (
     <main className="sq-page">
-      <h1 className="sq-hidden">Codex</h1>
+      <h1 className="sq-hidden">Saved fights</h1>
       <div className="sq-codex">
         {!(onePage && entry) && (
           <nav className="sq-codex__list" aria-label="Saved fights">
-            <h2>Codex <span>{entries.length} saved</span></h2>
+            <h2>Saved fights <span>{entries.length}</span></h2>
             <MvpShelf awards={awards} />
             {entries.map((e) => <EntryRow key={e.id} entry={e} shown={e === entry} onShow={() => show(e.id)} />)}
           </nav>

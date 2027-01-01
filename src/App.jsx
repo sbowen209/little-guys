@@ -1,194 +1,42 @@
-// src/App.jsx
+/**
+ * Dark Stalkers, all of it: the front page, the four games, and the places that belong to all of them. This file only says which is on screen, and the
+ * address says which (src/Front/routes.js).
+ */
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { assetUrl } from './utils/assets';
+import Front from './Front/Front.jsx';
+import Shelf from './Front/Shelf.jsx';
+import { shellOf } from './Front/routes.js';
 
-// Each game is loaded when you open it, so a phone does not wait for the other four.
+// Each game is loaded when you open it, so a phone does not wait for the others.
 const CharacterSheet = lazy(() => import('./views/CharacterSheet'));
 const PetBattler = lazy(() => import('./Pets').then((game) => ({ default: game.PetBattler })));
 const Racing = lazy(() => import('./Racing').then((game) => ({ default: game.Racing })));
 const Adventure = lazy(() => import('./Adventure').then((game) => ({ default: game.Adventure })));
 const Redux = lazy(() => import('./Redux').then((game) => ({ default: game.Redux })));
-const Runes = lazy(() => import('./Runes').then((tab) => ({ default: tab.Runes })));
 const SquadBattler = lazy(() => import('./SquadBattler').then((game) => ({ default: game.SquadBattler })));
 
 /** What shows for the moment a game takes to arrive: the same as index.html shows before it. */
-const Loading = () => <div className="arriving" role="status">Little Guys</div>;
+const Loading = () => <div className="arriving" role="status">Dark Stalkers</div>;
+const home = () => { window.location.hash = ''; };
+
+const SHELLS = {
+  front: () => <Front />,
+  codex: () => <Shelf of="codex" />,
+  records: () => <Shelf of="records" />,
+  redux: () => <Redux isHub onBack={home} />,
+  pets: () => <SquadBattler />,
+  racing: () => <Racing />,
+  gil: () => <div className="min-h-screen bg-stone-950 font-sans text-stone-100"><CharacterSheet /></div>,
+  oldSwamp: () => <Adventure onBack={home} />,
+  oldPets: () => <div className="min-h-screen bg-stone-950 font-sans text-stone-100"><PetBattler onBack={home} /></div>,
+};
 
 export default function App() {
-  return <Suspense fallback={<Loading />}><Games /></Suspense>;
-}
-
-/** Games whose pages are links. A link that starts like this opens that game directly, and Back works. */
-const LINKED = { '#squad-battler': 'squadbattler', '#racing': 'racing', '#adventure': 'swamp', '#redux': 'redux', '#runes': 'runes' };
-const linkedGame = () => LINKED[Object.keys(LINKED).find((start) => window.location.hash.startsWith(start))];
-
-function Games() {
-  const [appMode, setAppMode] = useState(() => linkedGame() ?? 'gateway'); // gateway | swamp | redux | racing | petbattler | squadbattler | gil | runes
+  const [shell, setShell] = useState(() => shellOf(window.location.hash));
   useEffect(() => {
-    const follow = () => setAppMode((mode) => linkedGame() ?? (Object.values(LINKED).includes(mode) ? 'gateway' : mode));
+    const follow = () => { setShell(shellOf(window.location.hash)); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, []);
-
-  if (appMode === 'gateway') {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-stone-950 p-6 font-sans text-stone-200 selection:bg-amber-500/30">
-        <div className="pointer-events-none absolute left-[-10%] top-[-20%] h-[60%] w-[60%] rounded-full bg-indigo-900/10 mix-blend-screen blur-[150px]" />
-        <div className="pointer-events-none absolute bottom-[-20%] right-[-10%] h-[70%] w-[70%] rounded-full bg-amber-900/10 mix-blend-screen blur-[150px]" />
-
-        <h1 className="z-10 mb-12 bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 bg-clip-text text-center font-serif text-5xl font-black tracking-tighter text-transparent drop-shadow-[0_2px_10px_rgba(251,191,36,0.3)] md:text-7xl">
-          LITTLE GUYS
-        </h1>
-
-        {/* Two rows of three: one card per module */}
-        <div className="z-10 grid w-full max-w-7xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          
-          <button
-            onClick={() => { window.location.hash = 'adventure'; }}
-            className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-amber-400 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(251,191,36,0.3)]"
-          >
-            <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
-            <span className="mb-4 text-5xl drop-shadow-lg transition-transform group-hover:scale-110">⚔️</span>
-            <h2 className="mb-3 font-serif text-2xl font-black text-white transition-colors group-hover:text-amber-400">
-              Adventure Mode
-            </h2>
-            <p className="text-xs leading-relaxed text-stone-400">
-              Take one of the five up through the Swamp, zone by zone: roll to fight, explore or find treasure.
-            </p>
-          </button>
-
-          <button
-            onClick={() => { window.location.hash = 'racing'; }}
-            className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-rose-500 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(244,63,94,0.3)]"
-          >
-            <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
-            <span className="mb-4 text-5xl drop-shadow-lg transition-transform group-hover:scale-110">🏁</span>
-            <h2 className="mb-3 font-serif text-2xl font-black text-white transition-colors group-hover:text-rose-500">
-              Mount Racing
-            </h2>
-            <p className="text-xs leading-relaxed text-stone-400">
-              Race your mounts round The Oval, over its jumps and through its turns, and bet on the result.
-            </p>
-          </button>
-
-          {/* NEW PET BATTLER ENTRY POINT */}
-          <button
-            onClick={() => setAppMode('petbattler')}
-            className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-sky-500 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(56,189,248,0.3)]"
-          >
-            <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
-            <span className="mb-4 text-5xl drop-shadow-lg transition-transform group-hover:scale-110">🐾</span>
-            <h2 className="mb-3 font-serif text-2xl font-black text-white transition-colors group-hover:text-sky-400">
-              Pet Battler
-            </h2>
-            <p className="text-xs leading-relaxed text-stone-400">
-              Draft tactical rosters and engage in highly active 1v1 turn-based dice combat.
-            </p>
-          </button>
-
-          {/* SQUAD BATTLER PROTOTYPE ENTRY POINT */}
-          <button
-            onClick={() => { window.location.hash = 'squad-battler'; }}
-            className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-lime-500 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(132,204,22,0.3)]"
-          >
-            <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
-            <span className="mb-4 text-5xl drop-shadow-lg transition-transform group-hover:scale-110">🛡️</span>
-            <h2 className="mb-3 font-serif text-2xl font-black text-white transition-colors group-hover:text-lime-400">
-              Squad Battler
-            </h2>
-            <p className="text-xs leading-relaxed text-stone-400">
-              Line up your pets in the coliseum and take on the ten lords of the league.
-            </p>
-          </button>
-
-          {/* GIL CHARACTER SHEET ENTRY POINT */}
-          <button
-            onClick={() => setAppMode('gil')}
-            className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-violet-400 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(139,92,246,0.3)]"
-          >
-            <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
-            <span className="mb-4 text-5xl drop-shadow-lg transition-transform group-hover:scale-110">📖</span>
-            <h2 className="mb-3 font-serif text-2xl font-black text-white transition-colors group-hover:text-violet-400">
-              Gil's Sheet
-            </h2>
-            <p className="text-xs leading-relaxed text-stone-400">
-              Gil's living character sheet — browse every spell school and manage your active 4-school loadout.
-            </p>
-          </button>
-
-          {/* RUNES AND RUNEWORDS */}
-          <button
-            onClick={() => { window.location.hash = 'runes'; }}
-            className="group relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-stone-800 bg-stone-900/60 p-10 text-center shadow-xl backdrop-blur-sm transition-all hover:-translate-y-2 hover:border-cyan-400 hover:bg-stone-800 hover:shadow-[0_0_40px_rgba(34,211,238,0.3)]"
-          >
-            <span className="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-white/5 transition-all duration-700 group-hover:animate-[shine_0.7s_ease-out]" />
-            <img src={assetUrl('images/adventure/items/sigil_dust.webp')} alt="" className="mb-4 h-12 w-12 object-contain drop-shadow-lg transition-transform group-hover:scale-110" />
-            <h2 className="mb-3 font-serif text-2xl font-black text-white transition-colors group-hover:text-cyan-400">
-              Runes
-            </h2>
-            <p className="text-xs leading-relaxed text-stone-400">
-              Our runes, the runewords we are saving for, every recipe, and a builder to try them in.
-            </p>
-          </button>
-
-        </div>
-
-        <style dangerouslySetInnerHTML={{ __html: `
-          @keyframes shine { to { transform: translateX(220%) skewX(-12deg); } }
-          @media (prefers-reduced-motion: reduce) { .group-hover\\:animate-\\[shine_0\\.7s_ease-out\\] { animation: none !important; } }
-        `}} />
-      </div>
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // NEW PET BATTLER ROUTING LOOP
-  // ---------------------------------------------------------------------------
-  // The Pet Battler routes itself: a gauntlet is several matches with a draft
-  // in between, and that state has to outlive a trip into the arena.
-  if (appMode === 'petbattler') {
-    return (
-      <div className="min-h-screen bg-stone-950 font-sans text-stone-100">
-        <PetBattler onBack={() => setAppMode('gateway')} />
-      </div>
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // SQUAD BATTLER PROTOTYPE ROUTING
-  // ---------------------------------------------------------------------------
-  if (appMode === 'squadbattler') {
-    return <SquadBattler onBack={() => { window.location.hash = ''; }} />;
-  }
-
-  // ---------------------------------------------------------------------------
-  // GIL CHARACTER SHEET ROUTING
-  // ---------------------------------------------------------------------------
-  if (appMode === 'gil') {
-    return (
-      <div className="min-h-screen bg-stone-950 font-sans text-stone-100">
-        <CharacterSheet onBack={() => setAppMode('gateway')} />
-      </div>
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // MOUNT RACING ROUTING
-  // ---------------------------------------------------------------------------
-  if (appMode === 'racing') {
-    return <Racing onBack={() => { window.location.hash = ''; }} />;
-  }
-
-  // ---------------------------------------------------------------------------
-  // ADVENTURE: the Swamp
-  // ---------------------------------------------------------------------------
-  if (appMode === 'runes') return <Runes onBack={() => { window.location.hash = ''; }} />;
-
-  if (appMode === 'redux') return <Redux onBack={() => { window.location.hash = ''; }} />;
-
-  if (appMode === 'swamp') {
-    return <Adventure onBack={() => { window.location.hash = ''; }} />;
-  }
-
-  return null;
+  return <Suspense fallback={<Loading />}>{SHELLS[shell]()}</Suspense>;
 }

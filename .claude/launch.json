@@ -38,6 +38,22 @@
         "--strictPort"
       ],
       "port": 4181
+    },
+    {
+      "name": "darkstalkers-built",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--base",
+        "/little-guys/darkstalkers/",
+        "--outDir",
+        "dist/darkstalkers",
+        "--port",
+        "4182",
+        "--strictPort"
+      ],
+      "port": 4182
     }
   ]
 }

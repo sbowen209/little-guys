@@ -12,7 +12,7 @@ import { diceFrom, newSeed, seeded } from './rules/dice.js';
 import { runRace } from './rules/race.js';
 import { loadPlan, loadSpeed, storePlan, storeSpeed } from './save/device.js';
 import { useRacing } from './save/useRacing.js';
-import { artOf, fetchArt } from './ui/looks.js';
+import { fetchArt } from './ui/looks.js';
 import { SPEEDS } from '../SquadBattler/ui/usePlayback.js';
 import TopNav from '../SquadBattler/ui/TopNav.jsx';
 import '../SquadBattler/ui/squad.css';
@@ -30,7 +30,6 @@ const TABS = [
   { page: 'circuit', label: 'Wager circuit', short: 'Circuit', icon: 'M6 22V3h12.500L15.500 8l3 5H6' },
   { page: 'quick', label: 'Quick race', short: 'Quick', icon: 'M4 5l7 7-7 7M12.500 5l7 7-7 7' },
   { page: 'stable', label: 'Stable', icon: 'M3 11L12 4l9 7M5.500 9.500V20h13V9.500M9.500 20v-6.500h5V20' },
-  { page: 'codex', label: 'Codex', icon: 'M12 7v5.500l3.500 2M3.800 9.500a8.700 8.700 0 1 1-.3 5M3.500 4.500v5h5' },
 ].map((tab) => ({ ...tab, href: PAGES[tab.page] }));
 
 const BET = 100;
@@ -53,7 +52,7 @@ const heatsOf = ({ practice, count, drawn, picks }, mounts) => ({
   picks: picks.slice(0, count).map(({ mount, stake }, i) => ({ mount: mounts[mount] ? mount : FIRST[i], stake })),
 });
 
-export default function Racing({ onBack }) {
+export default function Racing() {
   const store = useRacing();
   const { saved, mounts, open, cloudStatus } = store;
   /** `visit` changes on every move, so each page starts fresh. */
@@ -128,9 +127,9 @@ export default function Racing({ onBack }) {
   return (
     <>
       <TopNav
-        className="rc-nav" game={{ name: 'Mount Racing', picture: artOf('buoffolaunt.plum'), href: PAGES.home }}
+        className="rc-nav" game={{ name: 'Mount Racing', href: PAGES.home }}
         tabs={TABS.map((tab) => (tab.page === 'circuit' && inPlay ? { ...tab, badge: 1, hint: 'A circuit in play' } : tab))}
-        page={page} onGo={go} onLeave={onBack} cloudStatus={cloudStatus}
+        page={page} now={page === 'codex' ? 'records' : undefined} onGo={go} cloudStatus={cloudStatus}
       />
       <div className="sq-root rc-root" key={visit}>
         {running ? (
@@ -140,7 +139,7 @@ export default function Racing({ onBack }) {
           />
         ) : (
           <>
-            {page === 'home' && <HomeScreen saved={saved} mounts={mounts} open={inPlay} onGo={go} onLeave={onBack} cloudStatus={cloudStatus} />}
+            {page === 'home' && <HomeScreen saved={saved} mounts={mounts} open={inPlay} onGo={go} cloudStatus={cloudStatus} />}
             {page === 'circuit' && (open
               ? <CircuitBoard circuit={open} last={last?.kind === 'circuit' ? last : null} onRun={() => runNext(open)} onWatch={watch} onEnd={endCircuit} />
               : <CircuitScreen plan={heats} mounts={mounts} onPlan={(patch) => setPlan((old) => ({ ...old, ...patch }))} onPick={(index, patch) => setPlan((old) => ({ ...old, picks: old.picks.map((p, i) => (i === index ? { ...heats.picks[i], ...patch } : p)) }))} onNewRivals={() => setPlan(newPlan)} onStart={startCircuit} onStable={() => go('stable')} />)}

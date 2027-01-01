@@ -107,7 +107,7 @@ export default function League({ store, workshop, results, entries, challenge, o
       >
         {isOver(fight.match) ? (
           <>
-            <button type="button" className="sq-btn sq-btn--go" onClick={() => settle(fight.match)}>Save to the Codex</button>
+            <button type="button" className="sq-btn sq-btn--go" onClick={() => settle(fight.match)}>Save to Records</button>
             <button type="button" className="sq-btn sq-btn--quiet" onClick={() => drop(fight.match)}>Don&apos;t save it</button>
           </>
         ) : (

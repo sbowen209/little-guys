@@ -145,6 +145,8 @@ for (let seed = 1; Date.now() - start < LONG; seed += 1) {
   draw('how the cycle went', CycleOver, { book: written, onNext: () => {} }, after);
   const home = Book.mend(Book.nextCycle(written, () => 1));
   for (const at of ['title', 'who', 'farm', 'pond', ...Object.keys(PAGES)]) draw(`the home screen, at ${at}`, Lobby, { book: home, at }, after);
+  // Where all games are on one page, The Farm and its pages are open in the middle of a cycle too.
+  for (const stage of ['lobby', 'run', 'over']) for (const at of ['who', 'farm', 'pond', ...Object.keys(PAGES)]) draw(`among all games, at ${at}, ${stage}`, Lobby, { book: { ...home, stage }, at, isHub: true, onUp: () => {} }, after);
   draw('the records', Records, { book: written }, after);
   draw('what everybody did', Units, { tally: over.tally }, after);
 }

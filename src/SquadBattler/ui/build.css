@@ -9,7 +9,7 @@
 .sq-page--build > .sq-pagehead { margin-bottom: 0; }
 .sq-build { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 @media (min-width: 901px) and (min-height: 700px) {
-  .sq-page--build:not(:has(.sq-myteams)) { height: calc(100dvh - 58px); min-height: 0; }
+  .sq-page--build:not(:has(.sq-myteams)) { height: calc(100dvh - var(--top-bar)); min-height: 0; }
   /* Your own teams come after it, further down. */
   .sq-page--build:has(.sq-myteams) > .sq-build { flex: none; height: calc(100dvh - 134px); }
 }
@@ -154,3 +154,4 @@ input.sq-bteam__name:hover, input.sq-bteam__name:focus { background: #fffaf0; }
 .sq-build .sq-reach { width: 20px; height: 17px; padding: 0; border-radius: 6px; }
 .sq-build .sq-reach > span { display: none; }
 .sq-build .sq-reach.is-safe::after { content: ""; position: absolute; left: 3px; right: 3px; top: 50%; height: 2px; margin-top: -1px; background: currentColor; rotate: 45deg; }
+.sq-page--build > .sq-pagehead .sq-link { color: inherit; }

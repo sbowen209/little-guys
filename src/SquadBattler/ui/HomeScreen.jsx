@@ -38,7 +38,7 @@ function Tile({ page, onGo, title, children }) {
 
 const total = (tally, key) => Object.values(tally).reduce((n, r) => n + r[key], 0);
 
-export default function HomeScreen({ saved, open, entries, onGo, onChallenge, onLeave, cloudStatus }) {
+export default function HomeScreen({ saved, open, entries, onGo, onChallenge, cloudStatus }) {
   const { lord, match } = nextChallenge(open, saved.league);
   const record = recordOf(lord);
   const beaten = LORDS.filter(({ id }) => saved.league[id]?.won);
@@ -51,10 +51,9 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
       <Coliseum cover />
       {/* What the navigation has no room for on a phone. */}
       <div className="sq-home__top">
-        <button type="button" onClick={onLeave}>‹ All games</button>
         <SharedStatus status={cloudStatus} />
       </div>
-      <h1>Squad Battler</h1>
+      <h1>Pet Battling</h1>
       <div className="sq-faceoff" aria-hidden="true">
         <Line cells={sizeOf(saved.squad) ? saved.squad : SUGGESTED} side={0} />
         <Line cells={lord.teams[0].cells} side={1} />
@@ -83,7 +82,7 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, on
           <span>Next up: {favourite.name}</span>
           <span>{total(saved.record, 'fought') ? `Won ${total(saved.record, 'won')} of ${total(saved.record, 'fought')}` : `All ${LORD_TEAMS.length} of the lords' teams to practise on`}</span>
         </Tile>
-        <Tile page="codex" onGo={onGo} title="Codex">
+        <Tile page="codex" onGo={onGo} title="Saved fights">
           {entries.slice(0, 3).map((entry) => {
             const { won } = scoreOfEntry(entry);
             return <span key={entry.id} className={`sq-tilecard__line ${won ? 'is-won' : 'is-lost'}`}>{won ? 'Beat' : 'Lost to'} {entry.name}</span>;

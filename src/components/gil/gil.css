@@ -118,17 +118,18 @@
   background: var(--ground); transition: background-color .7s;
 }
 .gil[data-tab='allies'] .g-top { background: #0d090a; }
-.g-top .back { width: 38px; height: 38px; border-radius: 50%; font-size: 22px; line-height: 1; }
-.g-top .back:hover { background: var(--raise); }
-.g-top nav { display: flex; gap: 2px; }
+/* The tree, and what belongs to all games, are from src/Front/bar.css. */
+.g-top > nav:not(.fb-shared) { display: flex; gap: 2px; }
 .g-top nav button { font: 500 25px/1 var(--display); padding: 7px 12px 9px; color: var(--dim); border-bottom: 3px solid transparent; }
 .g-top nav button:hover { color: var(--ink); }
-.g-top nav [aria-current] { color: var(--ink); border-color: var(--rose-m); }
+.g-top nav button[aria-current] { color: var(--ink); border-color: var(--rose-m); }
 .g-top .jumps { display: none; gap: 2px; margin-left: 10px; }
 .g-top .jumps button { padding: 8px 10px; color: var(--dim); font-size: 16px; }
 .g-top .jumps button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .g-top .end { margin-left: auto; display: flex; gap: 8px; }
-@media (min-width: 1080px) { .g-top .jumps { display: flex; } }
+@media (min-width: 1400px) { .g-top .jumps { display: flex; } }
+.g-top > .fb-shared { margin-left: 12px; }
+@media (max-width: 900px) { .g-top { flex-wrap: wrap; } .g-top > .fb-shared { order: 1; flex: 1 0 100%; justify-content: center; margin: -6px 0 -4px; gap: 30px; } }
 @media (max-width: 620px) {
   .g-top { flex-wrap: wrap; gap: 4px; padding-inline: 10px; }
   .g-top nav button { font-size: 22px; padding-inline: 8px; }

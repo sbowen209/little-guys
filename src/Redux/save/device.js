@@ -10,9 +10,9 @@
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { mend } from '../rules/book.js';
 import { mendRun } from '../rules/run.js';
+import { KEYS, OPEN } from './keys.js';
 
-const KEYS = { own: ['swamp_redux_book_v1', 'swamp_redux_run_v1'], canon: ['swamp_redux_canon_book_v1', 'swamp_redux_canon_run_v1'] };
-const [OPEN, LINK, ASIDE, SEEN] = ['swamp_redux_open_v1', 'swamp_redux_canon_link_v1', 'swamp_redux_canon_aside_v1', 'swamp_redux_canon_seen'];
+const [LINK, ASIDE, SEEN] = ['swamp_redux_canon_link_v1', 'swamp_redux_canon_aside_v1', 'swamp_redux_canon_seen'];
 const MOST_ASIDE = 3;
 
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };

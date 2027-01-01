@@ -3,6 +3,7 @@
 // and the Arden Veil state that recolours the whole page. The look lives in
 // components/gil/gil.css, the drawn parts in components/gil/art.jsx.
 import { useEffect, useState } from 'react';
+import { Shared, Tree } from '../Front/Bar.jsx';
 import { useGilSheet } from '../hooks/useGilSheet';
 import PlayTab from '../components/gil/PlayTab';
 import SchoolsTab from '../components/gil/SchoolsTab';
@@ -35,7 +36,7 @@ function NewFight({ onReset }) {
   );
 }
 
-export default function CharacterSheet({ onBack }) {
+export default function CharacterSheet() {
   const gil = useGilSheet();
   const [tab, setTab] = useState('play');
   const [allyId, setAllyId] = useState(ALLIES[0].id);
@@ -51,7 +52,7 @@ export default function CharacterSheet({ onBack }) {
     <div className="gil" data-veil={gil.state.ardenvale ? 'on' : 'off'} data-tab={tab}>
       <link rel="stylesheet" href={FONTS} />
       <header className="g-top">
-        <button type="button" className="back" onClick={onBack} aria-label="Back to the main menu">←</button>
+        <Tree />
         <nav aria-label="Sheet">
           {TABS.map((t) => <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>{t.label}</button>)}
         </nav>
@@ -66,6 +67,7 @@ export default function CharacterSheet({ onBack }) {
           )}
           <NewFight onReset={gil.resetTrackers} />
         </div>
+        <Shared />
       </header>
 
       <main>
