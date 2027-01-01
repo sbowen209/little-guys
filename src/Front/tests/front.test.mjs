@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { NEW, OLD, collect, isOurs, takeIn, whereIs } from '../address.js';
+import { NEW, OLD, collect, isBrought, isOurs, packed, takeIn, unpacked, whereIs } from '../address.js';
 import worker from '../../../hosting/darkstalkers.pages.dev/_worker.js';
 import { LINKS, PLACES, parentOf, passBy, placeOf, shellOf } from '../routes.js';
 import { newsOf } from '../news.js';
@@ -103,6 +103,14 @@ test('when there is no room, recorded fights stay behind first', () => {
   const here = storage({}, 30);
   assert.deepEqual(takeIn(here, { squad_battler_fight_a_0: 'x'.repeat(20), squad_battler_codex_v1: 'y'.repeat(20) }), { taken: 1, kept: 0, left: 1 });
   assert.ok(here.getItem('squad_battler_codex_v1'));
+});
+test('without a second window it all goes along in the address, but for recorded fights', async () => {
+  const items = { 'gil-sheet-v1': '{"name":"Ä ü 🌹 +/="}', squad_battler_v2: 'x'.repeat(50_000), squad_battler_fight_a_0: 'long', squad_battler_fight_a_1: 'long', squad_battler_fight_view: 'wide' };
+  const hash = await packed(items);
+  assert.ok(isBrought(hash) && /^#brought=[\w-]+$/.test(hash) && hash.length < 2000);
+  const { squad_battler_fight_a_0: _a, squad_battler_fight_a_1: _b, ...small } = items;
+  assert.deepEqual(await unpacked(hash), { items: small, left: 2 });
+  for (const odd of ['#brought=', '#brought=!!', '#brought=abcd', `${hash.slice(0, -20)}`]) assert.equal(await unpacked(odd), null);
 });
 test('odd things from the old address do nothing', () => {
   for (const odd of [null, undefined, 7, 'text', [], { squad_battler_v2: 5 }, { other: 'x' }]) assert.deepEqual(takeIn(storage(), odd), { taken: 0, kept: 0, left: 0 });

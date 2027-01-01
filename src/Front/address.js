@@ -40,3 +40,30 @@ export function takeIn(storage, items) {
   }
   return came;
 }
+
+/* ── WITHOUT A SECOND WINDOW ─────────────────────────────────────── */
+
+/**
+ * Some browsers open the old address in the same tab, or not at all as a window. Then it all goes along in the address, behind the #, which no server ever sees.
+ * There is no room for recorded fights in it, so those are only counted.
+ */
+const BROUGHT = '#brought=';
+export const isBrought = (hash) => hash.startsWith(BROUGHT);
+const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+export async function packed(items) {
+  const entries = Object.entries(items);
+  const small = entries.filter(([key]) => !isRecording(key));
+  const bytes = await through(new TextEncoder().encode(JSON.stringify({ items: Object.fromEntries(small), left: entries.length - small.length })), new CompressionStream('gzip'));
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return `${BROUGHT}${btoa(text).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
+}
+/** { items, left }, or null when it cannot be read. */
+export async function unpacked(hash) {
+  try {
+    const bytes = Uint8Array.from(atob(hash.slice(BROUGHT.length).replaceAll('-', '+').replaceAll('_', '/')), (char) => char.charCodeAt(0));
+    const { items, left } = JSON.parse(new TextDecoder().decode(await through(bytes, new DecompressionStream('gzip'))));
+    return { items, left: Number(left) || 0 };
+  } catch { return null; }
+}

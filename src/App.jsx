@@ -6,7 +6,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import Front from './Front/Front.jsx';
 import { HandOver, MoveIn } from './Front/Move.jsx';
 import Shelf from './Front/Shelf.jsx';
-import { hasMoved, whereIs } from './Front/address.js';
+import { hasMoved, isBrought, whereIs } from './Front/address.js';
 import { passBy, shellOf } from './Front/routes.js';
 
 // Each game is loaded when you open it, so a phone does not wait for the others.
@@ -37,7 +37,7 @@ const WHERE = whereIs(window.location.origin);
 
 /** At the new address whoever comes for the first time is asked about the old one. At the old one nothing is left but the page that hands over (main.jsx). */
 export default function App() {
-  const [isHere, setHere] = useState(() => WHERE !== 'new' || hasMoved());
+  const [isHere, setHere] = useState(() => WHERE !== 'new' || (hasMoved() && !isBrought(window.location.hash)));
   if (WHERE === 'old') return <HandOver />;
   return isHere ? <Games /> : <MoveIn onDone={() => setHere(true)} />;
 }
