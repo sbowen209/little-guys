@@ -10,7 +10,7 @@
  *   A run has one as `run.tally`, and its row in the book keeps it. All runs together are added up from the rows, so there is only one place where anything is written down.
  */
 import { EXPLORES } from '../data/finds.js';
-import { BOSSES, LEGENDS } from '../data/teams.js';
+import { BOSSES, LEGENDS, championsOf } from '../data/teams.js';
 
 /** Those that simulate() counts for every unit, by the names it has for them. */
 const COUNTED = ['damage', 'healing', 'shielding', 'taken', 'kos'];
@@ -39,7 +39,7 @@ export function tallyOf(fight, here) {
   // Whoever can be tamed runs off, and is not beaten for good.
   if (isFight && fight.winner === 0 && !EXPLORES[here.id]?.tames) {
     for (const { id } of here.foes) if (BOSS_IDS.includes(id)) tally.bosses[id] = (tally.bosses[id] ?? 0) + 1;
-    if (here.champion) tally.champions[here.champion] = 1;
+    for (const type of championsOf(here)) tally.champions[type] = (tally.champions[type] ?? 0) + 1;
   }
   return tally;
 }

@@ -4,7 +4,7 @@
  */
 import { memo } from 'react';
 import { RESTS, ZONES, levelOf } from '../data/finds.js';
-import { CHAMPIONS, GROUNDS } from '../data/teams.js';
+import { CHAMPIONS, GROUNDS, championsOf } from '../data/teams.js';
 import { nameOf } from './words.js';
 
 /** Upright there is room for this many stops, so only those round where you are show (depths.css). */
@@ -27,7 +27,7 @@ function About({ at, kind, fight, isHere }) {
         <>
           <em className={fight.grade ? `is-${fight.grade}` : ''}>{[fight.boss ? 'Boss' : GRADES[fight.grade], `level ${fight.level}`].filter(Boolean).join(', ')}{fight.won ? ', won' : isHere ? '' : ', not fought'}</em>
           <span>{`${fight.name}, in the ${GROUNDS[fight.ground].name}`}</span>
-          {fight.champion && <span>{`Champion of ${CHAMPIONS[fight.champion].name}`}</span>}
+          {championsOf(fight).map((one, i) => <span key={i}>{`Champion of ${CHAMPIONS[one].name}`}</span>)}
           <span className="rx-path__crowd">{crowdOf(fight.foes).map(({ id, level, ace, phage, n }) => <span key={`${id}${level}${ace}${phage}`}>{`${n > 1 ? `${n} x ` : ''}${nameOf(id)}, level ${level}${ace ? ', Ace' : ''}${phage ? `, with a ${nameOf(phage)}` : ''}`}</span>)}</span>
         </>
       ) : <span>{`Level ${levelOf(at)}`}</span>}

@@ -174,6 +174,8 @@ const createUnit = ({ id, cell, level, ace = false, owner = null, home = null, c
     attackType: champion?.type ?? def.attackType, defenceType: champion?.type ?? def.defenceType, kind: def.kind,
     ...stats, maxHp: stats.hp,
     charge: def.decoy ? 0 : T.CHARGE_START, shield: 0, shieldFrom: null,
+    /** How much of its shield is gone once the fight is over. */
+    passing: 0,
     /** `hurt` is how many times it was damaged this round. `away` says who sent it off, and what happens when it is back. */
     alive: true, acted: false, hurt: 0, away: null, fading: false, egg: false, fell: false,
     status: Object.fromEntries(Object.entries({ ...carry?.status, ...gifts }).map(([key, on]) => [key, typeof on === 'number' ? { amount: on, power: 1 } : { ...on }])), memo: { ...carry?.memo },
@@ -417,6 +419,13 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     fallen.push({ unit, had, killer });
   };
 
+  const passingOf = (unit) => Math.min(unit.passing, unit.shield);
+  /** Takes this much off a shield. What would not outlast the fight goes first. */
+  const chip = (unit, amount) => {
+    unit.passing = Math.max(0, passingOf(unit) - amount);
+    unit.shield -= amount;
+  };
+
   /** With `shred` it all lands on the health, and as much again on any shield. */
   const loseHp = (unit, amount, source, { shred = false } = {}) => {
     // Out of reach until everyone has seen it get away, so one blow is never the end of it twice. And nothing can end a last turn.
@@ -425,13 +434,13 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     if (amount > 0) unit.hurt += 1;
     if (shred && unit.shield) {
       const broke = Math.min(unit.shield, amount);
-      unit.shield -= broke;
+      chip(unit, broke);
       if (source) creditOf(source).stats.damage += broke;
       note(unit, { broke });
     }
     const absorbed = shred || (source && valueOf(source, 'ignoresShields')) ? 0 : Math.min(unit.shield, amount);
     if (absorbed) {
-      unit.shield -= absorbed;
+      chip(unit, absorbed);
       unit.stats.blocked += absorbed;
       const shielder = byUid.get(unit.shieldFrom);
       if (shielder) shielder.stats.shielding += absorbed;
@@ -648,11 +657,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     note(target, { statuses: [status] });
   };
 
-  const shield = (unit, amount, source) => {
+  /** One with an `upTo` is only for this fight, and there is never more than that of it at a time. */
+  const shield = (unit, amount, source, { upTo = null } = {}) => {
     if (!unit.alive || unit.decoy) return;
-    const gained = Math.min(faded(amount), Math.round(unit.maxHp * T.SHIELD_CAP) - unit.shield);
+    const passing = passingOf(unit);
+    const gained = Math.min(faded(amount), Math.round(unit.maxHp * T.SHIELD_CAP) - unit.shield, upTo === null ? Infinity : upTo - passing);
     if (gained <= 0) return;
     unit.shield += gained;
+    unit.passing = passing + (upTo === null ? 0 : gained);
     unit.shieldFrom = source.uid;
     note(unit, { shield: gained });
   };
@@ -2478,9 +2490,9 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       if (zaptap && (zaptap.rounds -= 1) <= 0) delete unit.status.zaptap;
       if (unit.alive) fire(unit, 'onRoundEnd', { battle });
       if (unit.alive && unit.shield && stagnation.level) {
-        const kept = Math.floor(unit.shield * (1 - stagnation.fade));
+        const [kept, passing] = [unit.shield, passingOf(unit)].map((held) => Math.floor(held * (1 - stagnation.fade)));
         note(unit, { broke: unit.shield - kept });
-        unit.shield = kept;
+        Object.assign(unit, { shield: kept, passing });
       }
     }
     if (hits.length) beat('roundEnd');
@@ -2639,7 +2651,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   return {
     seed, winner, rounds: round, actions, beats, puddles, ...(recruits.length && { recruits }), ...(emblems?.some((flag) => flag?.banner) && { bannerUsed: banners.map((left, of) => Boolean(flagOf(of)?.banner) && !left) }),
     /** How everyone came out of it, for a next fight. */
-    after: units.filter((u) => !u.owner && !u.decoy).map((u) => ({ id: u.id, side: u.side, cell: u.cell, alive: u.alive, ...(u.egg && { egg: true }), hp: u.hp, maxHp: u.maxHp, shield: u.shield, charge: u.charge, status: u.status, memo: u.memo, raised: u.raised ?? [] })),
+    after: units.filter((u) => !u.owner && !u.decoy).map((u) => ({ id: u.id, side: u.side, cell: u.cell, alive: u.alive, ...(u.egg && { egg: true }), hp: u.hp, maxHp: u.maxHp, shield: u.shield - passingOf(u), charge: u.charge, status: u.status, memo: u.memo, raised: u.raised ?? [] })),
     stats: units.filter(isPet).map((u) => ({
       uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, alive: u.alive, hp: u.hp, maxHp: u.maxHp, ...u.stats,
     })),

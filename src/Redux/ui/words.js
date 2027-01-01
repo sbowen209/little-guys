@@ -4,7 +4,7 @@ import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { STATUSES } from '../../SquadBattler/data/statuses.js';
 import { EXPLORES, HONEY, LAST, TAMES } from '../data/finds.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
-import { CHAMPIONS, GROUNDS } from '../data/teams.js';
+import { CHAMPIONS, GROUNDS, championsOf } from '../data/teams.js';
 import { EMBLEMS, SUPPORTS, THINGS } from '../data/things.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
 
@@ -14,11 +14,18 @@ export const pct = (share) => `${Math.round(share * 100)}%`;
 export const isMystery = ({ kind, id, detour }) => kind === 'explore' && !detour && (EXPLORES[id].kind === 'event' || EXPLORES[id].art === 'event');
 /** Whether a chest stands there. A Mimic is one too, until it opens its mouth. */
 export const isChest = ({ kind, id, stage }) => kind === 'treasure' || (id === 'mimic' && stage === 'waits');
+const inWords = (list) => list.reduce((all, one, i, { length }) => (i ? `${all}${i === length - 1 ? ' and ' : ', '}${one}` : one), '');
 const article = (name) => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+
+/** "a champion of Fire and a champion of Ice", for a list of them. */
+export const championsIn = (list) => inWords(list.map((one) => `a champion of ${CHAMPIONS[one].name}`));
+const acesIn = (list) => (list.length > 1 ? `There are ${list.length} Aces: ${championsIn(list)}. ` : list.length ? `The Ace is ${championsIn(list)}. ` : '');
+/** The emblems that something brought, each once with how many of it. A beaten champion can bring several. */
+export const emblemsIn = ({ emblem, emblems = emblem ? [emblem] : [] }) => [...new Set(emblems)].map((id) => [id, emblems.filter((one) => one === id).length]);
 
 /** The heading of a zone, and one line under it. */
 export function headOf(here) {
-  const { kind, id, name, ground, stage, trouble, champion, detour, boss, legend, nth = 1, of = 1 } = here;
+  const { kind, id, name, ground, stage, trouble, detour, boss, legend, nth = 1, of = 1 } = here;
   if (isMystery(here) && stage === 'waits') return { title: 'Something is here', line: 'Press it to see what it is.' };
   if (detour) return { title: EXPLORES[id].name, line: `The detour goes on. ${EXPLORES[id].says}` };
   if (isChest(here) && stage === 'waits') return { title: 'Treasure', line: of > 1 ? `There are ${of} chests here! Press the first one to open it.` : 'Press the chest to open it.' };
@@ -26,7 +33,7 @@ export function headOf(here) {
   // The last fight, and everybody is healed on the way in (the friend).
   if (boss) return { title: name, line: `The end of the path. ${legend ? 'This is what Vex has been hunting. ' : ''}Everyone has all their health back. ${GROUNDS[ground].says}` };
   if (id === 'taming') return { title: name, line: EXPLORES.taming.says };
-  if (kind === 'combat') return { title: name, line: `${champion ? `The Ace is a champion of ${CHAMPIONS[champion].name}. ` : ''}${trouble ? 'She was looking for trouble, and here it is. ' : ''}Fight in the ${GROUNDS[ground].name}. ${GROUNDS[ground].says}` };
+  if (kind === 'combat') return { title: name, line: `${acesIn(championsOf(here))}${trouble ? 'She was looking for trouble, and here it is. ' : ''}Fight in the ${GROUNDS[ground].name}. ${GROUNDS[ground].says}` };
   if (kind === 'treasure') return { title: 'Treasure', line: of > 1 ? `Chest ${nth} of ${of}` : '' };
   if (kind === 'rest') return { title: 'Rest', line: 'A campfire, and a moment of peace.' };
   return { title: EXPLORES[id].name, line: EXPLORES[id].says };
@@ -34,7 +41,7 @@ export function headOf(here) {
 
 /** What a zone is, in the plural. */
 const PLURAL = { combat: 'fights', explore: 'for exploring', treasure: 'treasure' };
-const listed = (loot) => loot.map(({ item, n }) => amount(item, n)).reduce((all, one, i, { length }) => (i ? `${all}${i === length - 1 ? ' and ' : ', '}${one}` : one), '');
+const listed = (loot) => inWords(loot.map(({ item, n }) => amount(item, n)));
 /** What came of it, line by line. What you found lies beside it as pictures. */
 export function linesOf(run) {
   const { here, support, next, zone } = run;
@@ -74,7 +81,7 @@ export function linesOf(run) {
     ...(result.joined && result.tamed ? [`The cage opens. ${article(TAMES[result.tamed.id].name)[0].toUpperCase()}${article(TAMES[result.tamed.id].name).slice(1)} comes out, and joins you for the rest of this run.`] : []),
     ...(result.tamed ? [`${result.joined ? '' : `${TAMES[result.tamed.id].name} runs off. `} ${result.tamed.rolls.length > 1 ? `${SUPPORTS[support].name} rolls ${result.tamed.rolls.join(' and ')}, and the higher counts: ` : ''}${result.tamed.to - result.tamed.from} ${result.tamed.to - result.tamed.from === 1 ? 'point' : 'points'} towards taming it.`] : []),
     ...(result.locked ? [`The next two zones are ${PLURAL[result.locked]}.`] : []),
-    ...(result.emblem ? [`${EMBLEMS[result.emblem].name}: ${EMBLEMS[result.emblem].says}`] : []),
+    ...emblemsIn(result).map(([id, n]) => `${EMBLEMS[id].name}${n > 1 ? `, ${n} of them` : ''}: ${EMBLEMS[id].says}`),
     ...(detour ? [result.isOut ? 'And there is the path again.' : 'There is no way back to the path yet.'] : []),
     ...(own?.() ?? []),
     ...(result.thing ? [`${THINGS[result.thing].name}: ${THINGS[result.thing].says}`] : []),

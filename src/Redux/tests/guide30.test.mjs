@@ -20,6 +20,7 @@ import { act, captainOf, choices, living, newRun } from '../rules/run.js';
 import { fishOn, leavePond, openPond } from '../rules/pond.js';
 import * as water from '../rules/water.js';
 import { anyBook, play, rollFrom } from '../tools/bot.mjs';
+import { headOf, linesOf } from '../ui/words.js';
 
 const dice = (seed) => { const rng = createRng(seed); return { rng, roll: rollFrom(rng) }; };
 const CELLS = { 8: 'shiva', 5: 'fuzzy', 2: 'syrup', 7: 'lovey' };
@@ -323,7 +324,7 @@ test('a champion: a medium fight, its Ace two levels up with 30% more health, an
     assert.deepEqual(said.marks.champions, [name]);
     let run = null;
     for (let seed = 1; run?.here.kind !== 'combat'; seed += 1) run = act({ ...said, fate: { 2: 'combat' } }, 'go', {}, dice(seed).roll).run;
-    assert.deepEqual([run.here.grade, run.here.champion, run.marks.champions], ['medium', name, []]);
+    assert.deepEqual([run.here.grade, run.here.champions, run.marks.champions], ['medium', [name], []]);
     const ace = run.here.foes.find((one_) => one_.ace);
     assert.equal(ace.level, 3);
     const strong = { ...run, army: run.army.map((member) => ({ ...member, level: 40 })) };
@@ -331,11 +332,50 @@ test('a champion: a medium fight, its Ace two levels up with 30% more health, an
     const [champion] = show.fight.beats[0].units.filter((unit) => unit.champion);
     assert.equal(champion.champion, type);
     assert.equal(champion.maxHp / champion.firstHp > 1.29, true);
-    assert.deepEqual([after.haul[orb], after.emblems, after.here.result.emblem], [1, [emblem], emblem]);
+    assert.deepEqual([after.haul[orb], after.emblems, after.here.result.emblems], [1, [emblem], [emblem]]);
     const { brands: own } = emblemsOf([emblem, emblem]);
     // For your hero there are a few conditions more: not on top of a Paralyze, a Block or a special that is lost already (the friend).
     assert.deepEqual([own[0].status, own[0].amount, Boolean(own[0].own)], [brands[0].status, 2, Boolean(brands[0].own)]);
   }
+});
+
+test('several champion events before a fight: an Ace for each of them in that one fight, every one with its own orb', () => {
+  /** The next fight after these events, for a dice. */
+  const after = (names, seed, zone = 1) => { const said = names.reduce((run, name) => meet(at(run, `champion_${name}`, zone)), runWith()); return act({ ...said, fate: { [zone + 1]: 'combat' } }, 'go', {}, dice(seed).roll).run; };
+  const sorts = new Set();
+  for (const zone of [1, 4, 7, 10]) for (const names of [['fire', 'ice'], ['storm', 'storm'], ['earth', 'shadow', 'spirit'], ['ice', 'fire', 'storm', 'earth']]) for (let seed = 1; seed <= 40; seed += 1) {
+    const run = after(names, seed, zone);
+    const { foes, champions, grade, level } = run.here;
+    const aces = foes.filter(({ ace }) => ace);
+    sorts.add(run.here.name === 'Poachers' ? 'poachers' : foes.some(({ id }) => id === 'phage_contagion') ? 'contagion' : 'swamp');
+    assert.equal(grade, 'medium');
+    // Every one of them is there, or waits for the fight after when there is nobody left to be one.
+    assert.deepEqual([...champions, ...run.marks.champions], names);
+    const could = foes.filter(({ id }) => !['cage', 'bramble'].includes(id) && !CREATURES[id]?.host);
+    assert.equal(champions.length, Math.min(names.length, could.length));
+    assert.ok(champions.length >= 2);
+    assert.deepEqual(aces.map(({ champion }) => champion.type).sort(), champions.map((name) => CHAMPIONS[name].type).sort());
+    for (const ace of aces) assert.ok(ace.level === level + 2 && could.includes(ace));
+    assert.deepEqual(run.fights[zone + 1].champions, champions);
+    assert.match(headOf(run.here).line, new RegExp(`There are ${champions.length} Aces: a champion of `));
+  }
+  assert.equal(sorts.size, 3, [...sorts].join());
+  // In the fight each of them is a champion of its own, and beating them brings an orb and an emblem for each.
+  const run = after(['fire', 'ice'], 3);
+  const { run: won, show } = act({ ...run, army: run.army.map((member) => ({ ...member, level: 40 })) }, 'fight', { seed: 3 }, () => 1);
+  const there = show.fight.beats[0].units.filter((unit) => unit.champion);
+  assert.deepEqual(there.map(({ champion }) => champion).sort(), [CHAMPIONS.fire.type, CHAMPIONS.ice.type].sort());
+  for (const one_ of there) assert.ok(one_.ace && one_.maxHp / one_.firstHp > 1.29);
+  assert.deepEqual([won.haul.orb_fire, won.haul.orb_frost, won.emblems, won.here.result.emblems, won.tally.champions], [1, 1, ['fire', 'frost'], ['fire', 'frost'], { fire: 1, ice: 1 }]);
+  assert.equal(linesOf(won).filter((line) => line.startsWith('Emblem of')).length, 2);
+  // Two of a kind are two Aces, and both of their orbs are yours.
+  const same = after(['storm', 'storm'], 5);
+  const { run: twice } = act({ ...same, army: same.army.map((member) => ({ ...member, level: 40 })) }, 'fight', { seed: 3 }, () => 1);
+  assert.deepEqual([twice.haul.orb_thunder, twice.emblems, twice.tally.champions], [2, ['thunder', 'thunder'], { storm: 2 }]);
+  // One that was met before there could be more than one still counts.
+  const { champions, ...old } = after(['fire'], 3).here;
+  const { run: older } = act({ ...run, here: { ...old, champion: champions[0] }, army: run.army.map((member) => ({ ...member, level: 40 })) }, 'fight', { seed: 3 }, () => 1);
+  assert.deepEqual([older.haul.orb_fire, older.emblems, older.fights[2].champions], [1, ['fire'], ['fire']]);
 });
 
 test('emblems: 5% more damage for all, half of Poison and Toxic, and what the basic attacks of the hero add', () => {

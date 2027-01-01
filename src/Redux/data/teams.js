@@ -206,8 +206,21 @@ export const CHAMPIONS = {
   shadow: { name: 'Shadow', type: ELEMENT.SHADOW, brands: [{ status: 'shunt', once: true }], orb: 'orb_shadow', emblem: 'shadow' },
   spirit: { name: 'Spirit', type: ELEMENT.SPIRIT, brands: [{ status: 'distracted' }], orb: 'orb_spirit', emblem: 'spirit' },
 };
-/** The Ace of a team, promoted: a level higher once more, and a champion of this. */
-export const promote = (foes, champion) => foes.map((foe) => (foe.ace ? { ...foe, level: foe.level + 1, champion: { type: CHAMPIONS[champion].type, brands: CHAMPIONS[champion].brands } } : foe));
+/** The champions of a zone or a fight, as it is kept in a run. Until 1 January 2027 there was only one. */
+export const championsOf = ({ champions, champion }) => champions ?? (champion ? [champion] : []);
+/**
+ * One champion for every event there has been since the last fight, each of them an Ace with an orb of its own (the owner, 1 January 2027). The Ace of the team is the first, and the
+ * others are made one, in the order they have in the team: no cage, and nobody who only lives in others. A champion is a level higher than an Ace. Returns { foes, champions, later }:
+ * with more champions than there are enemies, the `later` ones wait for the next fight.
+ */
+export function promote(foes, waiting) {
+  const ace = foes.find((foe) => foe.ace);
+  const line = [ace, ...foes.filter((foe) => foe !== ace && foe.id !== 'cage' && !CREATURES[foe.id]?.host)].slice(0, waiting.length);
+  return {
+    foes: foes.map((foe) => { const one = CHAMPIONS[waiting[line.indexOf(foe)]]; return one ? { ...foe, ace: true, level: ace.level + 1, champion: { type: one.type, brands: one.brands } } : foe; }),
+    champions: waiting.slice(0, line.length), later: waiting.slice(line.length),
+  };
+}
 
 /**
  * How hard a fight is. Three in six are easy, two medium and one hard, and every easy fight there has been in a run makes the next one a sixth less likely, until there

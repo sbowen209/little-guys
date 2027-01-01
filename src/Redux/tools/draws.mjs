@@ -111,7 +111,7 @@ for (let seed = 1; Date.now() - start < LONG; seed += 1) {
   const roll = rollFrom(rng);
   // A free battle now and then: anybody, on either side.
   let free = Book.newBook();
-  for (const side of [0, 1]) for (let n = 0; n < 4; n += 1) { const id = Battle.FIGHT_IDS[roll(Battle.FIGHT_IDS.length) - 1]; const team = free.battle.sides[side]; const cell = Builder.spotFor(team, id); if (cell) free = Battle.change(free, side, Builder.putIn(team, id, cell)); }
+  for (const side of [0, 1]) for (let n = 0; n < 4; n += 1) { const id = Battle.FIGHT_IDS[roll(Battle.FIGHT_IDS.length) - 1]; const team = free.battle.sides[side]; const cell = Builder.spotFor(team, id); const more = cell && Builder.putIn(team, id, cell); if (more) free = Battle.change(free, side, more); }
   fightOf(Battle.fight(free, seed), `free battle ${seed}: ${free.battle.sides.map(({ cells }) => Object.values(cells).join(', ')).join(' against ')}`);
   let book = Book.confirmArmies(Book.beginCycle(anyBook(roll), roll));
   if (book.stage !== 'biomes') continue;

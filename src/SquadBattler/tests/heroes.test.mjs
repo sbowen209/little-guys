@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate, unitDef } from '../rules/simulate.js';
-import { PICKABLE, cleanTeam, emptyTeam, putIn, spotFor } from '../rules/builder.js';
+import { PICKABLE, cleanTeam, emptyTeam, putIn, quarrelOver, spotFor } from '../rules/builder.js';
 import { CELLS, adjacentCells, areAdjacent, canReach, depthOf, rowOf, shapeCells } from '../rules/grid.js';
 import { newMatch } from '../rules/league.js';
 import { TUNING } from '../rules/tuning.js';
@@ -74,6 +74,13 @@ test('a team has one Little Guy at most, and another takes its place', () => {
   assert.equal(putIn(team, 'emboar', 4), null, 'five is still the most');
   assert.deepEqual(Object.values(putIn(team, 'garou', spotFor(team, 'garou')).cells).sort(), ['balto', 'balto', 'emboar', 'garou', 'syrup']);
   assert.deepEqual(cleanTeam({ cells: { 1: 'shiva', 2: 'garou', 3: 'balto' }, ace: 'garou' }).cells, { 1: 'shiva', 3: 'balto' });
+  // Fish Sticks will not be on a team with Shiva, whoever of the two comes second, but takes her place, and goes with anybody else.
+  const hers = putIn(emptyTeam('A'), 'shiva', 8);
+  const his = putIn(putIn(emptyTeam('A'), 'balto', 7), 'fish_sticks', 5);
+  assert.deepEqual([putIn(hers, 'fish_sticks', 5), putIn(his, 'shiva', 8)], [null, null]);
+  assert.deepEqual([quarrelOver(hers, 'fish_sticks', 5), quarrelOver(his, 'shiva', 8), quarrelOver(his, 'garou', 8)], [['fish_sticks', 'shiva'], ['fish_sticks', 'shiva'], null]);
+  assert.deepEqual([putIn(hers, 'fish_sticks', 8).cells, putIn(his, 'shiva', 5).cells, putIn(his, 'garou', 8).cells], [{ 8: 'fish_sticks' }, { 5: 'shiva', 7: 'balto' }, { 5: 'fish_sticks', 7: 'balto', 8: 'garou' }]);
+  assert.deepEqual(cleanTeam({ cells: { 1: 'fish_sticks', 2: 'shiva', 3: 'balto' }, ace: 'fish_sticks' }).cells, { 2: 'shiva', 3: 'balto' }, 'and one that was kept from before leaves a gap');
 });
 
 test('Shiva gets up at half health, then transformed in full health, and the third time she is out', () => {
@@ -767,8 +774,8 @@ test("Sorrow's Children come to her side as the fight starts, as many as there i
   assert.deepEqual(after.filter(({ side }) => side === 0).map(({ id }) => id), ['remielle'], 'nobody takes them along');
 });
 
-test('half of all basic attacks go right through them, with everything that comes along, and what they do shields her', () => {
-  const seen = { basic: 0, through: 0, special: 0, links: 0 };
+test('half of all basic attacks go right through them, with everything that comes along, and half of what they do shields her, up to 100', () => {
+  const seen = { basic: 0, through: 0, special: 0, links: 0, half: 0 };
   for (const { beats } of fightsWith('remielle', 160, { against: 2 })) {
     beats.forEach((beat, i) => {
       const byUid = new Map(beat.units.map((u) => [u.uid, u]));
@@ -783,13 +790,39 @@ test('half of all basic attacks go right through them, with everything that come
       const [her] = beat.hits;
       assert.equal(byUid.get(her.uid).id, 'remielle');
       const blow = beats.slice(0, i).findLast((b) => b.type === 'impact' && b.actor === beat.actor);
-      const done = blow.hits.filter((h) => h.uid[0] === 'b').reduce((n, h) => n + h.damage + h.blocked, 0);
-      const most = Math.round(byUid.get(her.uid).maxHp * TUNING.SHIELD_CAP);
-      // A blow can be worth more than its target had left, and a shield is never larger than that share.
-      assert.ok(!blow.special && her.shield > 0 && her.shield <= done && (her.shield === done || byUid.get(her.uid).shield === most || beat.stagnation.level || blow.hits.some((h) => h.ko) || her.shield >= done * 0.5), `${her.shield} for ${done}`);
+      /** What they really lost: a blow can be worth more than its target had left. */
+      const had = new Map(beats[beats.indexOf(blow) - 1].units.map((u) => [u.uid, u.hp + u.shield]));
+      const done = blow.units.filter((u) => u.side === 1 && had.has(u.uid)).reduce((n, u) => n + Math.max(0, had.get(u.uid) - u.hp - u.shield), 0);
+      // Nobody else in these fights shields her, so all she has is from them.
+      const { shield } = byUid.get(her.uid);
+      assert.ok(shield <= 100, `${shield}`);
+      const half = Math.round(done / 2);
+      if (her.shield === half) seen.half += 1;
+      assert.ok(!blow.special && her.shield > 0 && (her.shield === half || (her.shield < half && (shield === 100 || beat.stagnation.level))), `${her.shield} for ${done}`);
     });
   }
-  assert.ok(Math.abs(seen.through / seen.basic - 0.5) < 0.08 && seen.basic > 200 && seen.special > 20 && seen.links > 300, JSON.stringify(seen));
+  assert.ok(Math.abs(seen.through / seen.basic - 0.5) < 0.08 && seen.basic > 200 && seen.special > 20 && seen.links > 200 && seen.half > 100, JSON.stringify(seen));
+  // It takes a long fight on a high level to get that far, and then it is never more.
+  const most = [];
+  for (let seed = 1; seed <= 60; seed += 1) for (const { units } of simulate({ teamA: [{ id: 'remielle', cell: 8, level: 9 }], teamB: ['scruffy', 'scruffy', 'mosstiff'].map((id, i) => ({ id, cell: [8, 7, 5][i], level: 9 })), seed }).beats) most.push(units.find((u) => u.id === 'remielle').shield);
+  assert.equal(most.reduce((a, b) => Math.max(a, b)), 100);
+});
+
+test('the shield from her ghosts is gone when the fight is over, and any other one stays', () => {
+  const seen = { ghosts: 0, both: 0 };
+  for (const carried of [0, 150]) for (let seed = 1; seed <= 60; seed += 1) {
+    const teamA = [{ id: 'remielle', cell: 8, level: 5, ...(carried && { carry: { shield: carried } }) }];
+    const { beats, after } = simulate({ teamA, teamB: [{ id: 'scruffy', cell: 5 }], seed });
+    const end = beats.at(-1).units.find((u) => u.id === 'remielle');
+    const [out] = after.filter(({ id }) => id === 'remielle');
+    if (!out.alive) continue;
+    assert.ok(out.shield <= carried && out.shield <= end.shield && end.shield - out.shield <= 100, `${end.shield} ${out.shield}`);
+    // What is only for this fight is used up before anything else.
+    if (out.shield < carried) assert.ok(beats.some((beat) => beat.units.find((u) => u.id === 'remielle').shield < carried));
+    if (!carried) assert.equal(out.shield, 0);
+    if (end.shield > out.shield) seen[carried ? 'both' : 'ghosts'] += 1;
+  }
+  assert.ok(seen.ghosts > 10 && seen.both > 10, JSON.stringify(seen));
 });
 
 test('Wrap pulls one enemy over to her, who does nothing, takes what is meant for her, and is back at the end of the next round', () => {

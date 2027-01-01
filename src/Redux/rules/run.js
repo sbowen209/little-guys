@@ -9,9 +9,9 @@
  *             'done' when you can go on. `result` is what came of it: { says, loot, ... }. `level` is that of the zone, which an Abnormality can raise
  *     trail   { zone: kind } where you have been       fate { zone: kind } what is known of the zones ahead
  *     rested  the Rests that are used up, by the zone after them                  pity   { high, medium, low } how many Explores each has not come up in
- *     marks   { curse, blessing } for the next treasure chest, { champions: [...] } for the next fights, and { abnormal } for the next zone
+ *     marks   { curse, blessing } for the next treasure chest, { champions: [...] } for the next fight, all of them, and { abnormal } for the next zone
  *     emblems [id, ...] what stands behind your army       detour how many times you have gone round already, or null
- *     fights  { zone: { level, grade, name, ground, foes, champion, boss, won } } what you fought or are about to fight there, for the way at the top
+ *     fights  { zone: { level, grade, name, ground, foes, champions, boss, won } } what you fought or are about to fight there, for the way at the top
  *     fought  the levels on which there has been a fight, for whoever is looking for trouble       easies, wasEasy   how many easy fights there were, and whether the last one was
  *     learned { pet: exp } what each pet has learned, and keeps whatever becomes of it              prize   what the wheel of the temple stopped at
  *     tally   what everybody did in the fights of this run, and which bosses you have beaten, see tally.js
@@ -27,7 +27,7 @@ import { GOONS } from '../data/creatures.js';
 import { RATES, offerFor, traderOf, TRADERS, TRADER_DIE } from '../data/trade.js';
 import { BERRIES, BOUNTY_EACH, CAGE, CAMP, DETOURS, DETOUR_ENDS, DUSTY, DUST_EACH, EXPLORES, HONEY, HOOKED, KINDS, LAST, LEFT_BEHIND, LURE_BAR, MAGE, ORBS, PITY, RELAX, RESTS, REST_HEALS, RIDDLE, SIXTH, SPHINX, TAMES, TEMPLE, TEMPLE_PICKS, TREASURES, buddiesFor, cagedFor, chestsOn, dropsOf, levelOf, nextRest, poolFor, tamable, tierOf, treasureOn, weightOf } from '../data/finds.js';
 import { HEROES } from '../data/heroes.js';
-import { BOSSES, CATCHES, CHAMPIONS, GROUNDS, GROUND_IDS, LEGENDS, PLANT_LEVEL, PUDDLES, aceOn, bossTeam, foeOn, gradeFor, outlandTeam, promote, teamFor } from '../data/teams.js';
+import { BOSSES, CATCHES, CHAMPIONS, GROUNDS, GROUND_IDS, LEGENDS, PLANT_LEVEL, PUDDLES, aceOn, bossTeam, championsOf, foeOn, gradeFor, outlandTeam, promote, teamFor } from '../data/teams.js';
 import { BRIBE_FADES, EMBLEMS, INVENTED, INVENTED_EMBLEMS, PRIZES, SENTINEL, SUPPORTS, THINGS, TOXINS, emblemsOf, strengthOn } from '../data/things.js';
 import { chargeUp, comeOut, debuffsOf, draw, fullOf, heal, healthOf, hurt, joinArmy, lineUp, muster, raiseBy, slotOf, takesCharge, wash } from './army.js';
 import { counted, newTally } from './tally.js';
@@ -130,8 +130,8 @@ const waited = (pity = {}, id) => Object.fromEntries(Object.keys(PITY).map((tier
 /** A pet for the poachers' cage: one of those they may have (CATCHES), and nobody you have already. */
 const caughtFor = (run, roll) => { const free = CATCHES.filter((id) => !run.army.some((one) => one.alive && one.id === id)); return free.length ? pickFrom(roll)(free) : null; };
 /** What the way at the top can say about a fight: how hard it is, where, and who stands there. */
-const sightOf = ({ level, grade, name, ground, foes, champion, boss }) => ({
-  level, name, ground, ...(grade && { grade }), ...(champion && { champion }), ...(boss && { boss: true }),
+const sightOf = ({ level, grade, name, ground, foes, boss, ...here }) => ({
+  level, name, ground, ...(grade && { grade }), ...(championsOf(here).length && { champions: championsOf(here) }), ...(boss && { boss: true }),
   foes: foes.map(({ id, level: at, ace, phage }) => ({ id, level: at, ...(ace && { ace }), ...(phage && { phage }) })),
 });
 
@@ -155,18 +155,20 @@ function arrive(before, zone, roll) {
     return { ...each(base, (one) => ({ ...one, hp: null })), ...meets({ kind, level, grade: 'hard', name, boss: id, ...(LEGENDS[id] && { legend: id }), ground, foes, puddles: draw(freeCells(run), roll(level), roll).map((cell) => ({ side: 0, cell, kind: GROUNDS[ground].puddle, ...PUDDLES[level] })), ...FIGHT }) };
   }
   if (kind === 'combat') {
-    const [champion, ...later] = run.marks.champions ?? [];
+    /** One for every event since the last fight, and all of them are in this one (the owner, 1 January 2027). */
+    const waiting = run.marks.champions ?? [];
     const trouble = isTrouble(run, zone);
     // A champion is always met in a medium fight (the friend).
-    const grade = champion ? 'medium' : gradeFor({ easies: run.easies, wasEasy: run.wasEasy, level, trouble }, roll);
+    const grade = waiting.length ? 'medium' : gradeFor({ easies: run.easies, wasEasy: run.wasEasy, level, trouble }, roll);
     /** The longer there has been no cage among poachers, the likelier there is one. */
     let hasCage = false;
     const cagedBy = () => { hasCage = roll(100) <= CAGE.begins + CAGE.step * (run.pity?.cage ?? 0); return hasCage ? caughtFor(run, roll) : null; };
     const { name, foes, kind: sort } = teamFor(level, grade, roll, cagedBy);
     if (sort === 'outlands') base.pity = { ...run.pity, cage: hasCage ? 0 : (run.pity?.cage ?? 0) + 1 };
-    if (champion) base.marks = { ...run.marks, champions: later };
+    const { foes: met, champions, later } = waiting.length ? promote(foes, waiting) : { foes };
+    if (champions) base.marks = { ...run.marks, champions: later };
     Object.assign(base, { easies: (run.easies ?? 0) + Number(grade === 'easy'), wasEasy: grade === 'easy' });
-    return { ...base, ...meets({ kind, level, grade, name, ...(trouble && { trouble }), ...(champion && { champion }), ...battlefield(run, champion ? promote(foes, champion) : foes, pick(GROUND_IDS), level, roll) }) };
+    return { ...base, ...meets({ kind, level, grade, name, ...(trouble && { trouble }), ...(champions && { champions }), ...battlefield(run, met, pick(GROUND_IDS), level, roll) }) };
   }
   if (kind === 'treasure') {
     const isEmpty = Boolean(run.marks.curse);
@@ -528,7 +530,8 @@ const ACTS = {
     if (fight.recruits?.length) result.freed = fight.recruits.map((one) => one.id).filter((one) => won.army.some((member) => member.id === one && member.alive));
     /** What they leave behind, and what a champion or a Mimic has on top. Whoever can be tamed runs off with all of it. */
     const drops = tames ? [] : here.foes.flatMap(dropsOf);
-    if (here.champion) { const { orb, emblem } = CHAMPIONS[here.champion]; drops.push({ loot: orb, n: 1 }); won.emblems = [...won.emblems, emblem]; result.emblem = emblem; }
+    const beaten = championsOf(here).map((one) => CHAMPIONS[one]);
+    if (beaten.length) { drops.push(...beaten.map(({ orb }) => ({ loot: orb, n: 1 }))); result.emblems = beaten.map(({ emblem }) => emblem); won.emblems = [...won.emblems, ...result.emblems]; }
     if (mimic) drops.push(...Array.from({ length: 3 }, () => cardOf(level, roll, run.emblems)).flat());
     if (drops.length) { const got = grant(won, drops, roll); won = got.run; result.loot = got.loot; }
     return { run: done(won, result), show: { fight } };

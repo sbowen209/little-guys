@@ -7,7 +7,7 @@
  *
  * What comes from there: five at most, one of the Little Guys, levels 1 to 10, and the same pet can be there more than once. Here a hero is never the Ace, and one of the others always is. In a run nobody of yours is one any more.
  */
-import { PICKABLE, cleanTeam, emptyTeam, putIn, setLevel, spotFor } from '../../SquadBattler/rules/builder.js';
+import { PICKABLE, cleanTeam, emptyTeam, isApart, putIn, setLevel, spotFor } from '../../SquadBattler/rules/builder.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
 import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
 import { CELLS, depthOf, footprint, rowOf } from '../../SquadBattler/rules/grid.js';
@@ -19,7 +19,7 @@ import { TAMES } from '../data/finds.js';
 import { HEROES, READY } from '../data/heroes.js';
 import { BOSS, BOSSES, aceOn, asMet, bossTeam, entropyTeam, outlandTeam, teamFor } from '../data/teams.js';
 import { emblemsOf } from '../data/things.js';
-import { draw, isApart, withMate } from './army.js';
+import { draw, withMate } from './army.js';
 
 const POACHERS = ['poacher_bruiser', 'beast_tamer', 'beast_master', 'sharpshooter'];
 const TAME = Object.keys(TAMES);

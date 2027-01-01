@@ -5,6 +5,12 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## Remielle, champions and Fish Sticks (1 January 2027)
+Word for word, with what is ours in them, in `NOTES.md`. They go before anything older in these files.
+- **Remielle's ghosts shield her for half of what they do**, 100 at most, and that shield is gone when the fight is over. She has a little more Attack: `HEROES.md`.
+- **Several champion events before a fight are all in that one fight**: an Ace for each of them, and every one has its own orb (asked). They no longer wait in line for one fight each.
+- **Fish Sticks and Shiva are never on the same team**, now also in a free battle, here and in Pet Battling. It is `isApart` in `src/SquadBattler/rules/builder.js`, for both games.
+
 ## The title screen (1 January 2027)
 - **Calm, with one thing to press** (the owner: the page before was "too busy and not well thought out"). The five under their tree, the name, "Begin cycle", and three small ways on: Free battle, Go fishing, The Farm. Whatever is new goes to The Farm or one of its pages, not on the title.
 - **On the title the five are one group**: Marinska at the back and higher than the others, for her wings, and Remielle and Shiva further in (the owner). The order from left to right below is only for where you choose who sets out.
@@ -113,7 +119,7 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 - **A Viralphage comes out where its host fell**, with its own health, and fights on. None live in poachers or their pets. The enemy side has only lost when it is gone too.
 - **An Explore can come twice on a level** now that there is one pool.
 - **The Mimic and whoever can be tamed** let you set up first. The Mimic only comes with its event, because it needs all nine squares.
-- **A champion** comes in the next fight zone, not in a fight of an event. Two of them wait for two fights.
+- **A champion** comes in the next fight zone, not in a fight of an event. **Changed on 1 January 2027, see above:** two of them waited for two fights.
 - **Doubling Season** is a coin flip for each stack. EXP is neither doubled nor lost, there or in a Disaster.
 - **Goose Goons** stay until they fall, and there are never six.
 - **An Abnormality** has the teams and the treasure of level 4.

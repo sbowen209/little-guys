@@ -2,6 +2,31 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 1 January 2027, later: Remielle, champions and Fish Sticks
+
+> lets change remielle
+> -her shield from sorrow caps at 100. it also disappears at the end of the fight. sorrow's children only life steal for half, not full dmg
+> -increase her dmg slightly
+>
+> Also we want to make sure the logic on elemental champions for enemy teams can handle multiple elements if multiple events were rolled.
+>
+> Also give fishsticks a core passive that he cannot be randomly assigned to a team with shiva and the player cannot assign him to a team with shiva
+
+**Asked before it was built, and answered by the owner:** "in the next fight with multiple orbs, there should be multiple aces and an orb for each champion even rolled" (read as "event").
+
+**What came of it**
+- **Remielle**: the ghosts' shield is half of what they do, 100 at most, and it ends with the fight. 140 Attack instead of 130. She wins about as often as before (`HEROES.md`).
+- **Two champion events before a fight** are two Aces in it, a champion of Fire and one of Ice, each with its own orb, level, health and effect. Beating them brings the orb and the emblem of each. Before, they waited in line for one fight each.
+- **Fish Sticks** was kept away from Shiva in runs since 31 December. In a free battle you could still put them together, here and in Pet Battling. Now that is refused on either side, and the page says why.
+
+**Mine, and not confirmed**
+- **Who the other Aces are**: the next ones in the team, in the order it was drawn. Never a cage, and never a Contagion Strain.
+- **The same event twice** is two Aces of that element, with two orbs and two emblems.
+- **With more champions than enemies** the rest wait for the fight after. A medium team has three.
+- **All of them are two levels above the zone**, also when somebody was already a level higher for being weak.
+- **Ours in Remielle**: 140, and that 100 is the same on every level. Her other shields stay as they were.
+- **A team you saved before with both** loses Fish Sticks when it is opened. A lord you changed keeps both until you change that team.
+
 ## 1 January 2027: a title screen
 
 > please clean up and improve the title screen of the darkstalkers game. It's too busy and not well thought out. make a title screen that looks like a something that would be made by professional game designers with a completeness of vision. show me a mock up before we make anything live

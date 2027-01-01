@@ -132,6 +132,8 @@ const isUp = ({ self }) => depthOf(self.cell) === 0;
 /** Sorrow's Children, who stand by Remielle, and the chance that a basic attack goes right through one of them (the friend). */
 const CHILDREN = ['sorrows_son', 'sorrows_daughter'];
 const MISTY = 0.5;
+/** The share of what their basic attacks do that shields her, and the most of that she can have at a time, on every level (the owner, 1 January 2027). */
+const [LINKED, LINKED_MOST] = [0.5, 100];
 /** In the air, and not on her way down. */
 const isAloft = ({ status, memo }) => Boolean(status.aloft) && !memo.grounded;
 /** Punchadillo Creed: how many times its usual damage it does to someone who is stunned. */
@@ -570,7 +572,7 @@ export const PASSIVES = {
 
   sorrow: {
     name: 'Sorrow',
-    text: "As the fight starts, Sorrow's Children come to her side: two ghosts, Cass and Nero, in free cells next to her, as far as there is room. Half of all basic attacks go right through them, and the damage of their own becomes a shield for her. Their special, Wrap, pulls an enemy over to her side for a while, who takes every blow that is meant for her. They are gone when the fight is over.",
+    text: `As the fight starts, Sorrow's Children come to her side: two ghosts, Cass and Nero, in free cells next to her, as far as there is room. Half of all basic attacks go right through them, and half the damage of their own becomes a shield for her, up to ${LINKED_MOST}, which is gone when the fight is over. Their special, Wrap, pulls an enemy over to her side for a while, who takes every blow that is meant for her. They are gone when the fight is over as well.`,
     legendary: true,
     onFightStart: ({ self, battle }) => {
       const cells = battle.freeCells(self.side, battle.cells(CELLS.length)).filter((cell) => areAdjacent(cell, self.cell)).slice(0, CHILDREN.length);
@@ -588,10 +590,10 @@ export const PASSIVES = {
   },
   spectral_link: {
     name: 'Spectral Link',
-    text: 'Whatever damage its basic attacks do, Remielle gains as much of a shield.',
+    text: `Basic attacks give Remielle a shield for ${percent(LINKED)} of the damage they did. She can have ${LINKED_MOST} of it at a time, and it is gone when the fight is over.`,
     onAttacked: ({ self, basic, dealt, battle }) => {
       const { owner } = self;
-      if (basic && dealt > 0 && owner?.alive && !owner.away) battle.effect(self, 'Spectral Link', () => battle.shield(owner, dealt, owner), [owner.cell], owner.side, { quick: true });
+      if (basic && dealt > 0 && owner?.alive && !owner.away) battle.effect(self, 'Spectral Link', () => battle.shield(owner, Math.round(dealt * LINKED), owner, { upTo: LINKED_MOST }), [owner.cell], owner.side, { quick: true });
     },
   },
 

@@ -12,7 +12,7 @@ import { FIGHTERS } from '../data/creatures.js';
 import { TAMES } from '../data/finds.js';
 import { HEROES, READY } from '../data/heroes.js';
 import { BOSSES } from '../data/teams.js';
-import { ENCOUNTERS, FIGHT_IDS, canLead, change, clear, drawFoes, drawOwn, fight, isReady, kindOf } from '../rules/battle.js';
+import { ENCOUNTERS, FIGHT_IDS, canLead, change, cleanBattle, clear, drawFoes, drawOwn, fight, isReady, kindOf } from '../rules/battle.js';
 import { mend, newBook } from '../rules/book.js';
 import { rollFrom } from '../tools/bot.mjs';
 
@@ -50,6 +50,9 @@ test('whoever is added stands somewhere, at a level that makes sense, and a hero
   assert.deepEqual(Object.values(book.battle.sides[0].cells), ['shiva']);
   for (const id of ['mimic', 'mimic', 'mimic', 'mimic']) book = add(book, 1, id);
   book = add(book, 1, 'cerberus');
+  // Fish Sticks will not go with Shiva, on either side. A team from before that has both loses Fish Sticks.
+  for (const side of [0, 1]) { const shes = add(clear(book, side), side, 'shiva').battle.sides[side]; assert.equal(putIn(shes, 'fish_sticks', spotFor(shes, 'fish_sticks')), null); }
+  assert.deepEqual(cleanBattle({ sides: [{ cells: { 8: 'shiva', 5: 'fish_sticks', 7: 'fluffy' } }, {}] }).sides[0].cells, { 7: 'fluffy', 8: 'shiva' });
   const team = book.battle.sides[1];
   assert.equal(sizeOf(team.cells), T.MAX_SQUAD);
   assert.equal(putIn(team, 'lovey', [1, 2, 3, 4, 5, 6, 7, 8, 9].find((at) => !team.cells[at])), null);
@@ -95,7 +98,7 @@ test('anybody can fight anybody, on either side, and somebody always wins', () =
   for (let seed = 1; seed <= 400; seed += 1) {
     const roll = dice(seed);
     let book = newBook();
-    for (const side of [0, 1]) for (let n = roll(5); n > 0; n -= 1) { const id = FIGHT_IDS[roll(FIGHT_IDS.length) - 1]; if (spotFor(book.battle.sides[side], id)) book = add(book, side, id); }
+    for (const side of [0, 1]) for (let n = roll(5); n > 0; n -= 1) { const id = FIGHT_IDS[roll(FIGHT_IDS.length) - 1]; const team = book.battle.sides[side]; const cell = spotFor(team, id); if (cell && putIn(team, id, cell)) book = add(book, side, id); }
     for (const side of [0, 1]) for (let n = roll(6); n > 0; n -= 1) book = change(book, side, shiftLevels(book.battle.sides[side], 1));
     assert.ok(isReady(book));
     const { winner, beats } = fight(book, seed);

@@ -35,7 +35,8 @@ test('a boss counts when the fight is won, and plants are no fight', () => {
   const { foes } = bossTeam(BOSSES[0], 4, () => 1);
   const row = (id, side, more) => ({ id, side, alive: true, damage: 10, healing: 0, shielding: 0, taken: 4, kos: 1, ...more });
   const fight = (more) => ({ rounds: 3, winner: 0, after: [], stats: [row('shiva', 0), row(BOSSES[0], 1, { alive: false })], ...more });
-  assert.deepEqual(tallyOf(fight(), { foes, champion: 'fire' }), { units: { shiva: { damage: 10, healing: 0, shielding: 0, taken: 4, kos: 1, falls: 0, fights: 1 } }, foes: { [BOSSES[0]]: 1 }, bosses: { [BOSSES[0]]: 1 }, champions: { fire: 1 } });
+  assert.deepEqual(tallyOf(fight(), { foes, champions: ['fire', 'ice', 'fire'] }), { units: { shiva: { damage: 10, healing: 0, shielding: 0, taken: 4, kos: 1, falls: 0, fights: 1 } }, foes: { [BOSSES[0]]: 1 }, bosses: { [BOSSES[0]]: 1 }, champions: { fire: 2, ice: 1 } });
+  assert.deepEqual(tallyOf(fight(), { foes, champion: 'fire' }).champions, { fire: 1 }, 'one from before 2027');
   assert.deepEqual(tallyOf(fight({ winner: 1 }), { foes, champion: 'fire' }).bosses, {});
   const spat = tallyOf(fight({ rounds: 0, winner: null }), { foes: [] });
   assert.deepEqual([spat.units.shiva.fights, spat.units.shiva.taken, spat.bosses], [0, 4, {}]);

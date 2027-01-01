@@ -58,7 +58,7 @@ const KITS = {
   }],
   remielle: [card('remielle', 'Remielle', ROLE.AFF_TANK), {
     strikes: ELEMENT.EARTH, faces: 'left',
-    about: "Melee tank with little health and by far the best defences, who rams whole groups of enemies apart. Two ghosts fight at her side, and shield her with every blow.",
+    about: "Melee tank with little health and by far the best defences, who rams whole groups of enemies apart. Two ghosts fight at her side, and shield her a little with every blow.",
     reach: 'melee', passives: ['sorrow', 'ram_force', 'head_maid'], size: 1.27,
     forms: { aloft: { name: 'Ram Force', art: '/images/heroes/remielle_aloft.webp', faces: 'left', size: 1.33, hovers: true } },
     look: { vfx: 'cane', tint: '#b9a8e8' },

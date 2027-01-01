@@ -4,6 +4,7 @@ import { Loot } from '../../Adventure/ui/Parts.jsx';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { EMBLEMS, SUPPORTS, THINGS } from '../data/things.js';
 import { CHAMPIONS } from '../data/teams.js';
+import { championsIn } from './words.js';
 import { Sign } from './Emblems.jsx';
 import { usableNow } from '../rules/run.js';
 import Icon from './Icon.jsx';
@@ -22,7 +23,7 @@ export default function Belongings({ run, can, using, onUse, isNew = false }) {
   const omen = marks.curse ? 'curse' : marks.blessing ? 'blessing' : null;
   const OMENS = { curse: ['A curse', 'The next treasure chest you find is empty.'], blessing: ['A blessing', 'Take two cards from the next treasure chest you find.'] };
   const champions = marks.champions ?? [];
-  const read = open === 'champions' && champions.length ? ['A champion waits', `The Ace of your next fight is a champion of ${CHAMPIONS[champions[0]].name}.${champions.length > 1 ? ` There are ${champions.length} of them on the way, one for each fight.` : ''}`] : open === 'support' ? [one.name, one.says] : OMENS[open] ?? (THINGS[open] && items[open] ? [THINGS[open].name, THINGS[open].says, WHEN[THINGS[open].when]] : null);
+  const read = open === 'champions' && champions.length ? [champions.length > 1 ? `${champions.length} champions wait` : 'A champion waits', champions.length > 1 ? `Your next fight has an Ace for each of them: ${championsIn(champions)}.` : `The Ace of your next fight is ${championsIn(champions)}.`] : open === 'support' ? [one.name, one.says] : OMENS[open] ?? (THINGS[open] && items[open] ? [THINGS[open].name, THINGS[open].says, WHEN[THINGS[open].when]] : null);
   return (
     <aside className={`rx-own ${isNew ? 'is-new' : ''}`} aria-label="What you have">
       <button type="button" className="rx-own__face" title={`Your support: ${one.name}`} aria-expanded={open === 'support'} onClick={() => toggle('support')}><img src={picture(one.art)} alt={one.name} /></button>
@@ -33,7 +34,7 @@ export default function Belongings({ run, can, using, onUse, isNew = false }) {
             <button key={id} type="button" title={`${THINGS[id].name}: ${THINGS[id].says}`} className={`${usable.includes(id) ? 'is-ready' : ''} ${using === id ? 'is-on' : ''}`} aria-pressed={using === id} onClick={() => { if (usable.includes(id) && THINGS[id].on !== null) { setOpen(null); onUse(id); } else toggle(id); }}><Icon of={id} />{n > 1 && <b>{n}</b>}</button>
           ))}
           {flags.length > 0 && <button type="button" className="rx-flag" style={{ '--hex': EMBLEMS[flags[0][0]].hex }} title="Your emblems" aria-label="Your emblems" aria-expanded={open === 'flags'} onClick={() => toggle('flags')}><Sign id={flags[0][0]} />{emblems.length > 1 && <b>{emblems.length}</b>}</button>}
-          {champions.length > 0 && <button type="button" className="rx-flag" style={{ '--hex': EMBLEMS[CHAMPIONS[champions[0]].emblem].hex }} title="A champion waits" aria-label="A champion waits" onClick={() => toggle('champions')}><span aria-hidden="true">♛</span></button>}
+          {champions.length > 0 && <button type="button" className="rx-flag" style={{ '--hex': EMBLEMS[CHAMPIONS[champions[0]].emblem].hex }} title="A champion waits" aria-label="A champion waits" onClick={() => toggle('champions')}><span aria-hidden="true">♛</span>{champions.length > 1 && <b>{champions.length}</b>}</button>}
           {omen && <button type="button" className={`is-omen is-${omen}`} title={OMENS[omen][0]} onClick={() => toggle(omen)}><img src={thing('event')} alt={OMENS[omen][0]} /></button>}
         </div>
       </div>

@@ -11,7 +11,7 @@
 import { statsAt } from '../../SquadBattler/rules/levels.js';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { TUNING as T } from '../../SquadBattler/rules/tuning.js';
-import { spotFor } from '../../SquadBattler/rules/builder.js';
+import { isApart, spotFor } from '../../SquadBattler/rules/builder.js';
 import { cellOf, sizeOf, without } from '../../SquadBattler/rules/formation.js';
 import { CELLS, areAdjacent } from '../../SquadBattler/rules/grid.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
@@ -35,9 +35,6 @@ const spotBeside = (cells, id, cell) => {
 /** Puts a pet in a cell, and its mate beside it. */
 const seat = (cells, id, cell) => { const [, mate] = withMate(id); const next = { ...cells, [cell]: id }; return mate ? { ...next, [spotBeside(next, mate, cell)]: mate } : next; };
 
-/** Who never goes with whom, a core passive that is on no card (the friend, 31 December 2026): Fish Sticks is never drawn for Shiva, and cannot be put in her army either. */
-const APART = { fish_sticks: 'shiva' };
-export const isApart = (id, hero) => APART[id] === hero;
 /** So many pets are drawn for every hero, and stay with them (the owner, 31 December 2026). */
 export const PETS_FIXED = 2;
 /** Those for one hero. Lovey and Dovey are two already, so they only come together and on their own. When nobody else is left for a second one, they take the place of the first. */

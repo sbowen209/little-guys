@@ -45,11 +45,28 @@ const inTheWay = ({ cells }, id, cell) => {
   return others.slice(0, Math.max(0, others.length + 1 - TUNING.MAX_HEROES));
 };
 
-/** Puts a pet in a cell, in place of whoever stands there. Null when that would be one too many. One Little Guy takes the place of another, wherever that one stood. */
-export const putIn = (team, id, cell) => {
+/**
+ * Who is never on a team with whom, a core passive that is on no card: Fish Sticks with Shiva. Nobody draws them together, and nobody can put them together either, in an
+ * army (the friend, 31 December 2026) or on any other team you build (the owner, 1 January 2027).
+ */
+const APART = { fish_sticks: 'shiva' };
+export const isApart = (id, other) => APART[id] === other;
+
+/** The cells as they would be with this one in that cell. */
+const cellsWith = (team, id, cell) => {
   const leaving = inTheWay(team, id, cell);
-  const cells = Object.fromEntries(Object.entries(team.cells).filter(([at]) => !leaving.includes(at)));
-  return !cells[cell] && isFull(cells) ? null : withCells(team, { ...cells, [cell]: id });
+  return { ...Object.fromEntries(Object.entries(team.cells).filter(([at]) => !leaving.includes(at))), [cell]: id };
+};
+/** With this one in that cell, who would not go with whom: [id, other], or null. */
+export const quarrelOver = (team, id, cell) => {
+  const ids = Object.values(cellsWith(team, id, cell));
+  const shy = ids.find((one) => ids.some((other) => isApart(one, other)));
+  return shy ? [shy, ids.find((other) => isApart(shy, other))] : null;
+};
+/** Puts a pet in a cell, in place of whoever stands there. Null when that would be one too many, or when somebody will not go with somebody. One Little Guy takes the place of another, wherever that one stood. */
+export const putIn = (team, id, cell) => {
+  const cells = cellsWith(team, id, cell);
+  return sizeOf(cells) > TUNING.MAX_SQUAD || quarrelOver(team, id, cell) ? null : withCells(team, cells);
 };
 
 /** Moves whoever stands in one cell to another, and swaps with whoever is there. */
@@ -115,11 +132,12 @@ const words = (value, most) => (typeof value === 'string' ? value.replace(/\s+/g
 const levelOf = (value) => (Number.isInteger(value) ? inRange(value) : 1);
 const cleanRaised = (raised, level, known = PICKABLE) => Object.fromEntries(Object.entries(object(raised)).filter(([id, own]) => known.includes(id) && Number.isInteger(own) && inRange(own) !== level).map(([id, own]) => [id, inRange(own)]));
 
-/** A team this version of the game understands. Pets that have left the game leave a gap. `known` is everyone there is, where that is not the Squad Battler (src/Redux). */
-export const cleanTeam = (raw, known = PICKABLE) => {
+/** A team this version of the game understands. Pets that have left the game leave a gap, and so does whoever will not go with somebody there. `known` is everyone there is, where that is not the Squad Battler (src/Redux). */
+export const cleanTeam = (raw, known = PICKABLE, { parts = true } = {}) => {
   const { name, cells, ace, level, raised } = object(raw);
   let heroes = 0;
-  const placed = CELLS.map((cell) => [cell, object(cells)[cell]]).filter(([, id]) => known.includes(id) && (!isHero(id) || (heroes += 1) <= TUNING.MAX_HEROES)).slice(0, TUNING.MAX_SQUAD);
+  const placed = CELLS.map((cell) => [cell, object(cells)[cell]]).filter(([, id]) => known.includes(id) && (!isHero(id) || (heroes += 1) <= TUNING.MAX_HEROES))
+    .filter(([, id], i, all) => !parts || !all.some(([, other]) => isApart(id, other))).slice(0, TUNING.MAX_SQUAD);
   return withCells({ name: words(name, LONGEST_NAME), ace, level: levelOf(level), raised: cleanRaised(raised, levelOf(level), known) }, Object.fromEntries(placed));
 };
 
@@ -142,7 +160,8 @@ export const cleanLord = (raw) => {
   const { name, style, colour, level, raised, teams } = object(raw);
   if (!Array.isArray(teams) || teams.length !== 3) return null;
   const shared = { level: levelOf(level), raised: cleanRaised(raised, levelOf(level)) };
-  const three = teams.map((team) => { const { name: title, cells, ace } = cleanTeam(team); return { name: title, cells, ace }; });
+  // A lord with a gap would be no lord any more, and all that was changed on them lost. So a pair from before that does not go together stays until somebody changes it.
+  const three = teams.map((team) => { const { name: title, cells, ace } = cleanTeam(team, PICKABLE, { parts: false }); return { name: title, cells, ace }; });
   const kept = new Set(three.flatMap(({ cells }) => Object.values(cells)));
   const lord = {
     name: words(name, LONGEST_NAME), style: words(style, LONGEST_STYLE), colour: /^#[0-9a-f]{6}$/i.test(colour) ? colour : '#d9a066',

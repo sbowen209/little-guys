@@ -32,7 +32,7 @@ import { Snacking, VexComes, VexSays } from './Visits.jsx';
 import { useOrbs } from './useOrbs.js';
 import { rushOf, shownFoe, shownHerring, shownMember, swampArena } from './looks.js';
 import { roll } from './useRedux.js';
-import { headOf, isChest, isMystery, nameOf, usedWords } from './words.js';
+import { emblemsIn, headOf, isChest, isMystery, nameOf, usedWords } from './words.js';
 
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** How long each step takes, in milliseconds. In rx.css as well. */
@@ -109,7 +109,7 @@ export default function Zone({ run, go, book, onOver, onMenu, onBattle }) {
     return () => clearTimeout(timer);
   }, [waits, doIt]);
   // After a fight that was only a fight there is nothing to read for long.
-  const goesOn = isIn && isDone && phase !== 'end' && ((here.kind === 'combat' && !here.boss && !here.result?.emblem && !here.result?.freed?.length) || phase === 'rest');
+  const goesOn = isIn && isDone && phase !== 'end' && ((here.kind === 'combat' && !here.boss && !emblemsIn(here.result ?? {}).length && !here.result?.freed?.length) || phase === 'rest');
   useEffect(() => {
     if (!goesOn) return undefined;
     const timer = setTimeout(leave, TIMES.won);

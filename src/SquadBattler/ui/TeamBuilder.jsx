@@ -11,7 +11,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { MAX_LEVEL, PICKABLE, adviceFor, moveTo, putIn, setLevel, spotFor, takeOff } from '../rules/builder.js';
+import { MAX_LEVEL, PICKABLE, adviceFor, moveTo, putIn, quarrelOver, setLevel, spotFor, takeOff } from '../rules/builder.js';
 import { aceCellOf, sizeOf } from '../rules/formation.js';
 import { averageLevel } from '../rules/levels.js';
 import { unitDef } from '../rules/simulate.js';
@@ -132,6 +132,8 @@ export default function TeamBuilder({ boards, onChange, actions, status, roster 
   const put = (id, index, cell) => {
     const { team } = boards[index];
     const next = putIn(team, id, cell);
+    const quarrel = quarrelOver(team, id, cell);
+    if (quarrel) { setNotice(`${unitDef(quarrel[0]).name} will not go anywhere with ${unitDef(quarrel[1]).name}.`); return; }
     if (!next) { setNotice(`${upper(calledOf(boards[index]))} already has ${TUNING.MAX_SQUAD} pets. Drop it on one of them to take its place.`); return; }
     change(index, next);
     settle();

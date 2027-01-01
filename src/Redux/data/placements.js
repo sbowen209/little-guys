@@ -34,7 +34,7 @@ const WILD = {
   },
   remielle: {
     who: 'she',
-    why: "Nobody has better defences, and Sorrow's Children stand by her: Cass and Nero, two ghosts who take hits, shield her with every blow and pull enemies over to her side.",
+    why: "Nobody has better defences, and Sorrow's Children stand by her: Cass and Nero, two ghosts who take hits, shield her a little with every blow and pull enemies over to her side.",
     good: 'She hits a whole group with every attack and knocks them into each other. Whoever the ghosts wrap up does nothing for a while and takes the blows that are meant for her.',
     bad: 'Below 100 health she comes down, and loses her rams and her special for the rest of the fight. Burn and Poison do not care about her defences, and specials always hit the ghosts.',
     tip: 'Leave two free squares next to her, or one of the ghosts has nowhere to stand. She is best against enemies who stand close together.',

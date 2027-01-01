@@ -14,7 +14,7 @@ import { Sign } from './Emblems.jsx';
 import Bar from './Bar.jsx';
 import Icon from './Icon.jsx';
 import { amidThem, asShiva, chestAt, picture, thing } from './looks.js';
-import { amount, linesOf, nameOf, pct } from './words.js';
+import { amount, emblemsIn, linesOf, nameOf, pct } from './words.js';
 
 /** In arena units, how tall each of them is drawn. */
 const TALL = { campfire: 215, tent: 168, event: 215, whirlpool: 250, chest: 138, plant: 190, sign: 190, sign_danger: 190, mote: 120, spring: 210, cage: 168, bush: 178, hunny: 150, orb: 172, gate: 372, fire: 176 };
@@ -198,7 +198,7 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
       {here.kind === 'explore' && !result.won && <Carved as="h2" size={size * 1.2}>{EXPLORES[here.id].name}</Carved>}
       {(isEvent || (here.kind === 'explore' && !result.won)) && <p className="is-large">{says}</p>}
       {result.thing && <span className="rx-got"><Icon of={result.thing} /></span>}
-      {result.emblem && <span className="rx-got rx-flag" style={{ '--hex': EMBLEMS[result.emblem].hex }}><Sign id={result.emblem} /></span>}
+      {emblemsIn(result).length > 0 && <div className="rx-gots">{emblemsIn(result).map(([id]) => <span key={id} className="rx-got rx-flag" style={{ '--hex': EMBLEMS[id].hex }}><Sign id={id} /></span>)}</div>}
       {result.loot?.length > 0 && <Found loot={result.loot} after={250} />}
       {lines.map((line) => <p key={line}>{line}</p>)}
       {result.tamed && <Tamed tamed={result.tamed} />}
