@@ -1,0 +1,173 @@
+# One Darkstalkers project: the plan
+
+Written on 1 January 2027. **Online is only the short address, and it forwards. Step 1 of the order below is built and not online yet.** The owner asked for one address with a menu, pets whose levels count in both games, one
+database that can be cleared part by part, and one Codex. What they decided after that is in the next part. Everything else here is a proposal. The rule stays: make up no mechanics, ask first.
+
+## What the owner decided (1 January 2027)
+
+- **League fights give no EXP yet.** It comes from the Adventure, and from food. Build it so that the league can be switched on later.
+- **Tamed swamp pets join the farm and can fight in the league.**
+- **Pet Food gives pets EXP, and Mount Food gives mounts EXP.** How much is not decided.
+- **The front page is four windows**, one for each game: version B of the mockup.
+- **The address is `darkstalkers.pages.dev`**, free at Cloudflare. So the second public repository, which was fine too, is not needed.
+
+## The idea
+
+One farm, and four things to do with it.
+
+| Place | What it is | What it is now |
+|---|---|---|
+| **Adventure** | Heroes and farm pets through the swamp | `src/Redux`, live at `/little-guys/redux/` |
+| **Pet Battling** | The league, single fights, free battles | `src/SquadBattler`, live at `/little-guys/squad-battler/` |
+| **Mount Racing** | Circuits and bets | `src/Racing`, live in two places |
+| **Gil** | His character page | `src/views/CharacterSheet.jsx`, live at `/little-guys/` |
+
+Three places belong to all of them:
+
+- **The Farm**: every pet with its level, tamed ones too, the mounts, what is in store, the runes and the upgrades.
+- **The Codex**: everybody there is, from heroes to poachers, on the same kind of page.
+- **Records**: cycles, league matches, races, the fishing log, and saved fights to watch again.
+
+## One address
+
+- Everything in one build. Today there are four, 88 MB together, with many pictures in them more than once.
+- The old addresses forward to the new one, so nobody is left on an old copy.
+- `feat/swamp-redux` has everything that is in `main` and the newest racing, so it can become `main` without conflicts.
+
+**The address is `darkstalkers.pages.dev`** (the owner). The others that were looked up on 1 January 2027, in case the name turns out to be taken. `darkstalkers.github.io` and the GitHub name `darkstalkers` belong to somebody else.
+
+| Address | Looks free | What it takes |
+|---|---|---|
+| `darkstalkers.pages.dev` | Yes | A free Cloudflare account. At most 20,000 files, and we have a few hundred |
+| `darkstalkers.vercel.app`, `.netlify.app`, `.web.app` | Yes | The same at Vercel, Netlify or Google |
+| `darkstalkersgame.github.io`, `dstalkers.github.io` | Yes | A free GitHub organization with that name |
+| `tinyurl.com/darkstalkersgame` | Yes | Only forwards, and the long address is what you see |
+| `sbowen209.github.io/darkstalkers/` | Yes | A second repository |
+
+Only trying to claim a name shows for certain that it is free.
+
+**What a browser keeps belongs to the address.** All of `sbowen209.github.io` shares it, so a page anywhere on there can read what the games have kept until now. A page on another address cannot. So it goes in two steps:
+
+1. **First it only forwards**, and nothing has to move. It does so since 1 January 2027. What is there is in `hosting/darkstalkers.pages.dev`. It leads to `/little-guys/redux/` until the front page is online, and then to `/little-guys/darkstalkers/`.
+2. **Once everything is in the database (step 4), it becomes the real home.** The old address first sends what only that device has, and then forwards.
+
+It is the Pages project `darkstalkers` in the owner's personal Cloudflare account, on the free plan. To change what is there: change the folder, and in the project press "Create a new deployment" and drop the folder in.
+Dragging takes 1,000 files at most, and Cloudflare's own tool (`wrangler`) 20,000. It is a project for uploads, so it cannot be tied to the GitHub repository later.
+Cloudflare's guide advises its newer Workers for new pages. Those get another kind of address, so this stays with Pages.
+
+## The front page and the bar
+
+Built on 1 January 2027, in `src/Front`. The owner chose it from a mockup with two versions (`roll20-art.local/_mockups/front`): "B: four windows".
+
+- **Four windows side by side**, with slanted gold bars between them: the five in the swamp, the pets in the arena by torchlight, Gil on Plum on the racecourse, and Gil among the thorns. On a phone they are four bands below each other.
+  The one you point at opens wider. Under each name is one line about what waits there, from what the games keep in the browser (`news.js`).
+- **The Adventure has no title of its own there.** Its window goes straight to "Who sets out?", or back into the run that is going on.
+- **The bar**: the tree leads to the front page, then the game you are in and its own pages, and on the right The Farm, the Codex and Records. It is gone during a run, a fight or a race.
+- **The Farm** has its own address, and is open in the middle of a run too. The run waits. "Go fishing" is there now, and shut while a cycle goes on.
+- **The Codex and Records** are only lists for now, of what each game has: unit guide, tier lists, rules, and past cycles, saved fights, past circuits. What Pet Battling and Mount Racing called the Codex is called "Saved fights" and "Past circuits", so "Save to the Codex" says "Save to Records".
+- **The Squad Battler is called Pet Battling** on screen, and "Free build" is "Free battle". From there a link leads to the free battle with swamp creatures. One page for both is step 5.
+- **The old Swamp and the original Pet Battler** are under Records, "From before", and play as they did. Their code has to stay in any case, because the new games use its cards, art and fishing.
+- **Mine, and not confirmed**: Remielle receives you at the Codex and Shiva at Records, as Belle does at The Farm.
+- To try it out: `npm run dev`, and http://test.localhost:5173/little-guys/, where nothing touches a real save. To look at what would go online: `MSYS_NO_PATHCONV=1 npx vite build --base=/little-guys/darkstalkers/ --outDir dist/darkstalkers`. That version has the real shared saves.
+
+## Pets that grow in both games
+
+Both games already have the same 11 pets, the same cards and the same fights. Only the level is kept twice:
+
+- The Adventure keeps EXP for each pet, 50 for a level, in its shared save.
+- Pet Battling has fixed levels in `data/pets.js`: 2 for Fluffy and Fuzzy, 1 for the others.
+
+So there will be one level for each pet, at the Farm, and both games use it. This replaces the older decision that pets level up in the Adventure only.
+
+**Tamed pets** come to the farm at level 1, and then count as farm pets everywhere (the owner). There are 15 who can be tamed, and none is tame yet.
+- Read as: they can be drawn for a league squad like any other farm pet, so the draw gets wider with each one. Not confirmed.
+- The Hemotoxic Hydra and the Vile Wurm take up two cells. They have no place in an army yet, and so none in the league either.
+- The league only knows the 11 pets of `data/pets.js`, and the Adventure adds its creatures as guests. So first there has to be one list of who is on the farm.
+
+**Food** is given at the Farm, to one pet or mount at a time.
+- Pet Food is easy: the store and the EXP of the pets are in the same save already.
+- Mounts have no EXP today. Their level and numbers are typed in by hand. So it takes a price for a level, and a rule for what a level gives. A rival gets 1 more on a random number for each level.
+- The store and the mounts are in two saves. Feeding a mount has to change both at once, so it waits for the one database.
+
+**What it does to the league.** No pet has gained a level yet (the most is 10 of 50 EXP), so nothing changes on the first day. After that the lords stay as strong as they are, and the pets outgrow them.
+How often five random farm pets, seated well, win one game (440 games for each number, on 1 January 2027):
+
+| Lord | Now | Every pet +1 level | +2 | +4 |
+|---|---|---|---|---|
+| Crumb, the easiest | 68% | 88% | 97% | 100% |
+| Weathervane, in the middle | 50% | 77% | 93% | 100% |
+| Storme | 16% | 40% | 65% | 93% |
+| Arshfec, the champion | 10% | 28% | 48% | 86% |
+| All ten together | 43% | 66% | 82% | 96% |
+
+So a level is worth a lot: at two more the champion is a coin flip, and at four the league is beaten. Levels come slowly, though. The first cycle gave a pet 10 EXP at most, a fifth of a level.
+Proposed: leave the lords alone, so that growing in the swamp is how you beat Arshfec, and make a stronger second season once he falls too easily.
+
+**To take care of:**
+- A league match plays its fights again from a seed. It has to keep the levels it was fought at, or a level gained halfway would change a fight that is over.
+- The tier list stays at level 1, because it compares pets and not how far yours are.
+- Single fights and the league use the Farm's levels. In a free battle you set any level, as now.
+
+## One Codex
+
+Today there are two unit guides and two tier lists. They are measured by the same test, and the five heroes are in both guides.
+
+- One page for everybody: the heroes, the farm pets, Konga's pets, the swamp, the poachers and the bosses. With a portrait, the numbers, the special, the passives, the tier, and who it is good with and against.
+- The Adventure's units get all that the pets have now: the large portrait page, comparing two side by side, type matchups, and every status explained.
+- You filter by where you meet somebody. A farm pet also shows its own level and EXP.
+- Pressing a unit in any fight leads to its page.
+- "Codex" now also means saved fights in Pet Battling and old races in Mount Racing. Those go to Records, so that the word means one thing.
+- Fights from the Adventure can be saved and watched again, as league fights can.
+
+## One database
+
+Today:
+
+| What | Where it is kept |
+|---|---|
+| Adventure: cycles, EXP, store | Cloud, with older copies |
+| Pet Battling: wins and squad | Cloud, 4 KB at most |
+| Pet Battling: saved fights, own teams, edited lords, open matches | One browser only |
+| Racing: mounts and about a dozen circuits | Cloud, 4 KB at most |
+| Racing: older circuits, replays | One browser only |
+| Gil's page | One browser only |
+| Runes | A file in the code, and one browser |
+
+It becomes one shared save in parts. Each part is saved on its own, so one person can race while another is in the swamp.
+
+| Part | What is in it | What clearing it does |
+|---|---|---|
+| Farm | Levels and EXP of the pets, tamed pets, store, runes | One button for each of these |
+| Adventure | Cycles, runs, levels of the heroes, fishing log | Back to cycle 1. The Farm stays |
+| Pet Battling | League, matches, squads, own teams, edited lords | The league begins again. Pets keep their levels |
+| Mount Racing | Mounts, circuits | The history, or the mounts too |
+| Gil | Loadouts, counters, allies | Back to how the page begins |
+| Saved fights | Recordings to watch | Gone from Records |
+
+- **Every clear can be undone.** The part is copied first, and the settings have a list of older copies to put back. That matters more than before: whoever has the address can play on the shared save, so they can also press Clear.
+- **EXP remembers where it came from**: one line for each run. Then two devices can never count the same run twice, and a run that is thrown away takes its EXP with it.
+- **Moving in.** The first time a device opens the new page, it sends what only that device has. Saved fights and teams of two devices are put together. Where only one can stay, such as Gil's page, it asks.
+- **The first cycle cannot be played again.** So the old rows and the old browser storage are never written to or removed. At the move the Adventure's save is marked as newer than the old pages, which already makes them stop, and the other old addresses forward. So nobody plays on in an old copy.
+
+## Links that are half there already
+
+- **Runes.** What the Adventure finds goes in its store, and the Runes page has a list of its own. One count for both, no new rules needed. Somebody has to say once which numbers are right.
+- **Free battle** is there twice. It becomes one, with everybody in it and a choice of place: the coliseum's rules or the swamp's.
+- **Money.** The Adventure has Delc, and racing has winnings without a name. Could be one purse. Needs a rule.
+
+## The order
+
+Each step can go online by itself, after the owner's yes.
+
+1. **One address, the front page and the bar.** No save changes. Built on 1 January 2027.
+2. **Shared levels**, tamed pets in the league, and Pet Food. Pet Battling reads the farm from the Adventure's shared save.
+3. **One Codex.**
+4. **One database**: the parts, moving in, clearing and undoing. The most careful step, so it gets a rehearsal on a copy of the real save.
+5. **Mount Food, Records and the one free battle.**
+6. **New links**, such as one purse, once there are rules for them.
+
+## Open questions
+
+1. **How much EXP does one food give?** Proposed: 1. A pet needs 50 for a level, and one find is up to 10 food on the first level of the swamp, and 15, 20 and 40 on the next three.
+2. **What does a level cost a mount, and what does it give?** Proposed: 50 EXP as for a pet, and 1 more on Speed, Jump or Turning. Chosen or at random?
+3. **Is there one purse** for Delc and racing winnings? Only needed for step 6.
