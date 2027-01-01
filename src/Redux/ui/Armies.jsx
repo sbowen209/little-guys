@@ -12,7 +12,8 @@ import { Carved, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES, PET_COST } from '../data/heroes.js';
 import { armyOf, benchOf, boundTo, join, limitOf, place, whyNot } from '../rules/army.js';
-import { farmOf, petLevel, restingOf } from '../rules/book.js';
+import { farmOf, petLevel, restingOf, voidLevelOf } from '../rules/book.js';
+import VoidSign from './Void.jsx';
 import { picture, backOf } from './looks.js';
 
 const NOTHING = { cells: {}, ace: null };
@@ -117,6 +118,7 @@ export function Biomes({ book, onAssign, onStart, onBack }) {
         {BIOMES.map(({ id, name, says }) => (
           <section key={id} className="rx-biome" style={{ backgroundImage: `url(${backOf('poison')})` }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const hero = e.dataTransfer.getData('text/plain'); if (free.includes(hero)) onAssign(hero, id); }}>
             <button type="button" disabled={!chosen} onClick={() => onAssign(chosen, id)}><Carved as="h2" size={size}>{name}</Carved><p>{says}</p></button>
+            <div className="rx-biome__void"><VoidSign level={voidLevelOf(book)} /></div>
             <ul>{Object.keys(book.biomes).filter((hero) => book.biomes[hero] === id).map((hero) => <li key={hero}><button type="button" title={`${HEROES[hero].name}: take back`} onClick={() => onAssign(hero, null)}><img src={picture(HEROES[hero].art)} alt={HEROES[hero].name} /></button></li>)}</ul>
           </section>
         ))}

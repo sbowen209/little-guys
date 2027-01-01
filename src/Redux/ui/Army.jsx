@@ -2,15 +2,18 @@
 import { memo } from 'react';
 import FightUnit, { UnitReadout } from '../../SquadBattler/ui/FightUnit.jsx';
 import { ACE_TEXT } from '../../SquadBattler/ui/describe.js';
-import { ridersOf, shownAs, wornBy } from '../../SquadBattler/ui/poses.js';
+import { WIDEST, ridersOf, shownAs, wornBy } from '../../SquadBattler/ui/poses.js';
 
 const NONE = [];
 /** Over its head, in arena units. A unit of size 1 is as tall as this, if its cell has room for it (FightUnit.jsx). */
 const TALL = 158;
+const SKY = 64;
 function Ace({ arena, unit }) {
   const { x, y, scale, tallest } = arena.unit(unit);
-  const { size = 1 } = shownAs(unit);
-  return <span className="rx-ace" title={unit.side === 0 ? ACE_TEXT : `${ACE_TEXT}, and a level higher`} style={{ left: x, top: y + 30 - Math.min(TALL * size * scale, tallest) }}><i aria-hidden="true">♛</i>Ace</span>;
+  const { size = 1, tall } = shownAs(unit);
+  /** Over the head of one that is drawn taller than its place as well, and never up in the way at the top. */
+  const top = y + 30 - (tall ? WIDEST * tall * scale : Math.min(TALL * size * scale, tallest));
+  return <span className="rx-ace" title={unit.side === 0 ? ACE_TEXT : `${ACE_TEXT}, and a level higher`} style={{ left: x, top: Math.max(SKY, top) }}><i aria-hidden="true">♛</i>Ace</span>;
 }
 /** `acts` is { id: { className, style } } for whoever does something of their own (Visits.jsx). `held` is { id, dx, dy } for one that is being moved by hand, in arena units. `bare` leaves out the bars, for plants that are not there to be fought. An Ace says so over its head: a fight has a crown on its bar instead. */
 function Army({ arena, units, held = null, picks = null, bare = false, acts = null }) {

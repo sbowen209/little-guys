@@ -14,7 +14,8 @@ import { AceTag, AttackChip, RoleChip, ShapeIcon, Sprite, TypeChip } from './Par
 import Badge from './Badge.jsx';
 import { countsOf, shownAs } from './poses.js';
 
-const HIGHEST_LEVEL = 12;
+/** With a high Void Level somebody can be far above what you meet otherwise. */
+const HIGHEST_LEVEL = 40;
 /** A fight's beats do not carry levels, but only one level gives this much health. A pet that was knighted
  * says what it had at first. Old recordings may match none. */
 const levelOf = (def, { maxHp, firstHp = maxHp, ace }) => {

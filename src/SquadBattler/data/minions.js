@@ -11,7 +11,7 @@ const TYPE = { type: 'AIR', kind: 'physical' };
 
 /**
  * The two who come to Remielle's side (Sorrow in passives.js). Their card is the friend's, of 31 December 2026: health low, Attack and physical defence very low, affinity defence
- * medium, special low, tier D-. The numbers are ours, but for their health: "60% what it is now" (the owner), and it was 300. They only differ in their picture and their name: "Cass (Girl) and Nero (boy)" (the owner).
+ * medium, special low, tier D-. The numbers are ours, but for their health: "60% what it is now" (the owner), and it was 300, and half of that since 1 January 2027 ("cut the health in half"). They only differ in their picture and their name: "Cass (Girl) and Nero (boy)" (the owner).
  */
 const MIST = { type: 'SHADOW', kind: 'affinity' };
 const child = (id, name) => ({
@@ -19,7 +19,7 @@ const child = (id, name) => ({
   about: "One of Sorrow's Children, two ghosts summoned to defend Remielle.",
   art: `/images/heroes/${id}.webp`, faces: 'left',
   role: 'AFF_ATTACKER', defenceType: 'SHADOW', attackType: 'SHADOW', kind: 'affinity', reach: 'melee',
-  hp: 180, atk: 66, physDef: 56, affDef: 100, spc: 22, growth: 1,
+  hp: 90, atk: 66, physDef: 56, affDef: 100, spc: 22, growth: 1,
   passives: ['spectral_barrier', 'spectral_link'],
   attack: { name: 'Attack', basic: true, attack: 'melee', shape: 'single', power: TUNING.ATTACK_POWER, vfx: 'mistbutt', tint: '#5fbf8f', ...MIST },
   // Over to Remielle's side, whoever it hits (`wraps` in rules/simulate.js), and the other one of them has to charge anew (`empties`).

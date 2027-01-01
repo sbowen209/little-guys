@@ -2,6 +2,64 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 1 January 2027, in the evening: the Void Level
+
+> some changes:
+> Resting remove all honey stacks
+> Sphynx still says 5% on the mind and we want it to say 10%
+> Corpse flowers can only have max 5 ingrain stacks
+> Scale the hieght of the entropy elemental heigher
+> Cut the health of sorrow's children in half
+> When the entropy elemental rolls to summon lesser elementals, he then makes a basic attack
+>
+> We want to increase the difficulty for the zone for each time it's clear. for each clear on the zone, we increase the Void Level by 1.
+>
+> For each void level on the zone cast a buff on a random enemy at the start of the fight, upping it's level by 1. give this a cool glowing effect at the start so we know who is buffed. for X>1 a unit can be selected more than once if that's the way the random chance goes
+>
+> For each Void Level lower the percentage of easy fights very slightly
+>
+> There should also be bench marks like on Void Level 1 = If there was no fights on zones 1-5 zone 6 is guaranteed to roll fight (unless over events superseed)
+> void level 2 = give a +5% buff to all stats of the boss enemy
+> Void Level 3 = increase the number of enemies for each difficulty level of a fight by 1
+> void level 4 = increase buff to boss by another 5%
+> void level 5 = after every fight your buffs do not carry over
+
+**Asked before it was built, and answered by the owner**
+- "The zone" is the whole Swamp, and a clear is a run that reaches the Temple. **Clears from before count.**
+- **The boss fight does not get one more enemy** at Void Level 3.
+- At Void Level 5 buffs, honey and shields are gone after every fight, "but also at all campfires, honey resets as well".
+
+**What came of it**
+- **The Void Level** stands where you choose who sets out, on the picture of the Swamp, and in the corner of a run. Press it to read what it does.
+- **Honey** is gone at every Rest and at the campfire of "R and R", and every text that said "for the rest of this run" says "until the next campfire".
+- **The Sphinx** offers 10% for her Mind. She gave 10% already, only her own page still said 5%.
+- **A Corpse Flower** has 5 Ingrain after every move, where they used to add up.
+- **The Entropy Elemental** is 1.3 times as tall (the number is ours), and attacks in the same turn in which it calls up two.
+- **Cass and Nero** have 90 Health.
+
+**Mine, and not confirmed**
+- **A run keeps the Void Level it set out at.** A clear counts from the next hero on, in the same cycle too.
+- **The level can be changed by hand** where you choose who sets out, like what is at home and EXP.
+- **Who can be picked**: everybody but Brambles, a cage, and a Viralphage that lives in somebody. In every fight of a run, also against poachers, somebody wild, the Mimic and the boss.
+- **Very slightly** is 2 fights in 100 for each level: 50 in 100 are easy at first, 48 at Void Level 1, 40 at 5.
+- **The fight in zone 6** can be easy, medium or hard like any other.
+- **The fifth enemy** is as strong as the weakest place of that fight.
+- **At Void Level 5** debuffs, emblems, special charge and Heal Charges stay, and so does Shiva once she is transformed. Squash is no Super Simian any more after the fight, and can become one again in the next.
+- **Free battles** have no Void Level.
+
+**How hard it is** (250 runs for each, played by the helper of the tests, heroes and pets two levels up). It plays worse than a person, so only the differences say something:
+
+| Void Level | Past zone 9 | At the boss | Zone it ends in, on average |
+|---|---|---|---|
+| 0 | 42% | 28% | 8.5 |
+| 1 | 34% | 24% | 8.0 |
+| 2 | 35% | 22% | 8.2 |
+| 3 | 17% | 6% | 6.2 |
+| 4 | 14% | 5% | 6.0 |
+| 5 | 15% | 8% | 6.1 |
+
+So levels 1 and 2 are a small step, and **the one more enemy of level 3 is a large one**.
+
 ## 1 January 2027, later: Remielle, champions and Fish Sticks
 
 > lets change remielle

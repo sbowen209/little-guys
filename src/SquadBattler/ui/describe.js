@@ -250,7 +250,7 @@ export const exposure = (cell, named) => {
 /** The most pressing status first. */
 export const STATUS_ORDER = [
   'stun', 'bribed', 'petrify', 'frozen', 'taunt', 'sticky', 'honeycoat', 'tantrum', 'shunt', 'stunt', 'cackled', 'slice', 'dice', 'mortal', 'curse', 'blind', 'weaken', 'distracted', 'paralyzed', 'slow', 'disoriented', 'vulnerable', 'thorned', 'sickened', 'arrowed_well', 'arrowed', 'pricked', 'burn', 'toxic', 'poison', 'bleed', 'spores', 'brood', 'quills', 'rend', 'torn', 'exposed', 'cracked', 'frayed', 'marked', 'sliced', 'damp', 'disadvantage', 'counter',
-  'risen', 'aloft', 'masked', 'warded', 'pure', 'cured', 'stealth', 'concealed', 'forged', 'speared_well', 'speared', 'sipped', 'ingrain', 'dusk', 'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
+  'risen', 'aloft', 'masked', 'warded', 'pure', 'cured', 'stealth', 'concealed', 'forged', 'speared_well', 'speared', 'sipped', 'ingrain', 'void', 'dusk', 'simian', 'swift', 'keen_both', 'keen_slice', 'keen_dice', 'block', 'trap', 'strength', 'fade', 'zaptap', 'lifebloom', 'powerful', 'advantage', 'energized', 'knighted', 'sweet', 'soul', 'heart', 'punch_drunk',
 ];
 
 /** A name for a small space: one too long for it goes by its last word. The two hellhounds do not look alike. */

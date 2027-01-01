@@ -5,6 +5,14 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## The Void Level (1 January 2027, in the evening)
+Word for word, with what is ours in it, in `NOTES.md`. It goes before anything older in these files.
+- **The Void Level is one for every run that has come all the way to the Temple**, whoever it was, in any cycle, and for everybody. Clears from before count (asked), so the canon save began at 1, with Marinska's of cycle 4.
+- **For each level a random enemy is a level higher**, drawn as the fight starts, and the same one can be drawn again. It glows, so that you see who it is. And a few fights fewer are easy.
+- **From level 1 on** there is a fight in zone 6 if there was none in zones 1 to 5, unless an event or a support has decided about it. **From 2** the boss has 5% more of every stat, and **from 4** 10%. **From 3** every easy, medium and hard fight has one more enemy, **but not the boss fight** (asked). **From 5** your buffs, honey **and shields** are gone after every fight (asked).
+- **At every campfire all honey is gone**, at any Void Level.
+- It is `src/Redux/data/void.js`, `voidLevelOf` in `rules/book.js`, and `voids` in `simulate.js`. Tests: `void.test.mjs`. A next biome needs a count of its own: today every clear is one of the Swamp.
+
 ## Remielle, champions and Fish Sticks (1 January 2027)
 Word for word, with what is ours in them, in `NOTES.md`. They go before anything older in these files.
 - **Remielle's ghosts shield her for half of what they do**, 100 at most, and that shield is gone when the fight is over. She has a little more Attack: `HEROES.md`.
@@ -182,7 +190,7 @@ Built: everything the third guide describes but for what is in `GAPS.md`. That i
 - **A free battle** is `src/Redux/rules/battle.js` and `ui/FreeBattle.jsx`, on the Squad Battler's `TeamBuilder.jsx` and `builder.js`: a change there reaches both. Tests: `battle.test.mjs`.
 - **The tier list and the unit guide** of the home screen are `src/Redux/ui/Tiers.jsx`. The marks in `data/tiers.js` are measured by `tools/tiers.mjs --save`, about ten minutes. They are from before the third guide, and the owner does not want them measured now, so `tiers.test.mjs` no longer asks for that. Then look at the words in `data/placements.js` again. After a change to where somebody belongs or what they do, `--seats [name]` comes first.
 - Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for two things: there they still defend as Earth and Air, and here as Shadow, and here they have more Health, and Garou more of everything (`HEROES.md`). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
-- Tests: `node --test src/Redux/tests/*.test.mjs`, about a minute. `stalkers.test.mjs` has the night of 31 December. `guide30.test.mjs` has what is new since 30 December, `notes31.test.mjs` the friend's notes of 31 December, and `guide31.test.mjs` the third guide, with how its creatures look in a fight. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
+- Tests: `node --test src/Redux/tests/*.test.mjs`, about a minute. `void.test.mjs` has the Void Level, and `stalkers.test.mjs` the night of 31 December. `guide30.test.mjs` has what is new since 30 December, `notes31.test.mjs` the friend's notes of 31 December, and `guide31.test.mjs` the third guide, with how its creatures look in a fight. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
 - What the creatures do in a fight is in `src/SquadBattler/rules/simulate.js` too, behind things that no pet has. **A pet must fight as before**: compare thousands of fights beat by beat before and after a change there.
 - Pictures are made by `src/Redux/tools/art.py [name ...]` from `roll20-art.local/redux/originals`.
 - **What the creatures of the third guide have of their own in a fight** is `src/SquadBattler/ui/Mire.jsx` and `mire.css`. The pages it brought are `Riddle.jsx`, `Temple.jsx`, `Visits.jsx` (Vex, and the bear and his honey), `Lineup.jsx`, `Taming.jsx` and `Upgrades.jsx`, with their style in `depths.css`.

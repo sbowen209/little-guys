@@ -103,12 +103,15 @@ const settle = (ids) => { const taken = []; return ids.map((id) => { const cell 
 const nameOf = (id) => (CREATURES[id] ?? ENEMIES[id]).name;
 const titled = (ids) => (ids.length > 2 ? `${nameOf(ids[0])} and friends` : ids[0] === ids[1] ? `Two of a kind: ${nameOf(ids[0])}` : `${nameOf(ids[0])} and ${nameOf(ids[1])}`);
 
-function swampTeam(level, grade, roll) {
+/** The ranks of each place. With `more` of them than usual the others are as strong as the weakest place. */
+const placesFor = (level, grade, more) => { const places = PLACES[level][grade]; return [...places, ...Array.from({ length: more }, () => places.at(-1))]; };
+
+function swampTeam(level, grade, roll, more) {
   const theme = roll(100) <= THEMED ? THEMES[pickFrom(Object.keys(THEMES), roll)] : null;
   const isContagious = level > 2 && grade !== 'easy' && roll(100) <= CONTAGIOUS;
   const hosts = isContagious ? 2 : roll(100) <= (INFECTED[level]?.[grade] ?? 0) ? roll(HOSTS[grade]) : 0;
   const ids = [];
-  const places = [...PLACES[level][grade]];
+  const places = placesFor(level, grade, more);
   // The one that lives in nobody has the last place.
   if (isContagious) places.pop();
   for (const [i, ranks] of places.entries()) {
@@ -133,8 +136,9 @@ const PET_ACE = { times: 9, of: 10 };
 /** Rows, as pairs of front and middle: a tamer and his pet are in one of them. */
 const PAIRS = [[8, 5], [7, 4], [9, 6]];
 /** With a `caged` pet there is a cage as well, in any free square: whoever breaks it has that pet on their side (the friend). */
-export function outlandTeam(level, grade, roll, caged = null) {
-  let size = SIZES[grade];
+export function outlandTeam(level, grade, roll, caged = null, more = 0) {
+  const usual = SIZES[grade] + more;
+  let size = usual;
   const pairs = [...PAIRS];
   const placed = [];
   let left = size;
@@ -149,7 +153,7 @@ export function outlandTeam(level, grade, roll, caged = null) {
       placed.push(...(isBulky(pet) ? [{ id: pet, cell: front }, { ...tamer, cell: middle }] : [{ ...tamer, cell: front }, { id: pet, cell: middle }]));
       left -= 2;
       // With a tamer in an easy fight there is one more of them (the friend).
-      if (grade === 'easy' && !left && size === SIZES.easy) { size += 1; left = 1; }
+      if (grade === 'easy' && size === usual) { size += 1; left += 1; }
     } else { placed.push({ id }); left -= 1; }
   }
   const taken = () => placed.map(({ cell }) => cell);
@@ -189,12 +193,12 @@ export function entropyTeam(level, grade) {
   return { name: 'Entropy Elemental', foes: cells.slice(0, SIZES[grade]).map((cell, i) => (i ? foeOn(level, 'lesser_entropy', cell) : aceOn(level, 'entropy_elemental', cell))) };
 }
 
-/** `cagedBy` is asked for a pet when it is poachers: whoever is in their cage this time, or null. */
-export function teamFor(level, grade, roll, cagedBy = () => null) {
+/** `cagedBy` is asked for a pet when it is poachers: whoever is in their cage this time, or null. `more` is how many there are on top of the usual number (the Void Level). */
+export function teamFor(level, grade, roll, cagedBy = () => null, more = 0) {
   const kinds = Object.entries(KINDS);
   let value = roll(kinds.reduce((n, [, of]) => n + of, 0));
   const [kind] = kinds.find(([, of]) => (value -= of) <= 0);
-  return { ...(kind === 'swamp' ? swampTeam(level, grade, roll) : outlandTeam(level, grade, roll, cagedBy())), kind };
+  return { ...(kind === 'swamp' ? swampTeam(level, grade, roll, more) : outlandTeam(level, grade, roll, cagedBy(), more)), kind };
 }
 
 /** The champions of an event: the type of all they do and are, what their basic attacks add, and what beating one brings (the friend). */
@@ -224,11 +228,12 @@ export function promote(foes, waiting) {
 
 /**
  * How hard a fight is. Three in six are easy, two medium and one hard, and every easy fight there has been in a run makes the next one a sixth less likely, until there
- * are none. Never two easy ones in a row, and none on level 4 (the friend). The sixths that are gone go to the others, two to one.
+ * are none. Never two easy ones in a row, and none on level 4 (the friend). The sixths that are gone go to the others, two to one. `harder` is how many sides of the die fewer are
+ * easy (the Void Level).
  */
-export const GRADE_DIE = 18;
-export const gradeFor = ({ easies = 0, wasEasy = false, level, trouble = false }, roll) => {
-  const easy = wasEasy || trouble || level > 3 ? 0 : 3 * Math.max(0, 3 - easies);
+export const GRADE_DIE = 150;
+export const gradeFor = ({ easies = 0, wasEasy = false, level, trouble = false, harder = 0 }, roll) => {
+  const easy = wasEasy || trouble || level > 3 ? 0 : Math.max(0, (GRADE_DIE / 6) * (3 - easies) - harder);
   return roll(GRADE_DIE) <= easy ? 'easy' : roll(3) <= 2 ? 'medium' : 'hard';
 };
 

@@ -24,7 +24,7 @@ const CLOSE = 46;
 
 /** How tall a pet of size 1 is drawn, if there is room for it, and how wide its picture can be before it is drawn smaller (.sq-unit__art in fight.css). */
 export const HEIGHT = 158;
-const WIDEST = 236;
+export const WIDEST = 236;
 /** And that of somebody who stands in two cells. */
 export const VAST = 2 * WIDEST;
 /** How far off the ground Marinska is in the backline. Keep in step with .is-high in guys.css. */
@@ -43,9 +43,10 @@ export const eyesOf = (arena, unit) => {
   const def = shownAs(unit);
   const { x, y, scale, tallest } = arena.unit(unit);
   if (!def.eyes) return [{ x, y: y - 34 }];
-  const tall = Math.min(heightOf(def, { tallest, scale }), (def.spans ? VAST : WIDEST) / (def.ratio ?? 1)) * scale;
+  const high = Math.min(heightOf(def, { tallest, scale }), (def.spans ? VAST : WIDEST) / (def.ratio ?? 1)) * scale;
+  const tall = high * (def.tall ?? 1);
   const turned = (def.faces === 'right') !== (unit.side === 0) ? -1 : 1;
-  return def.eyes.map(([across, down]) => ({ x: x + (across - 0.5) * tall * (def.ratio ?? 1) * (def.wide ?? 1) * turned, y: y + FEET * scale - (1 - down) * tall }));
+  return def.eyes.map(([across, down]) => ({ x: x + (across - 0.5) * high * (def.ratio ?? 1) * (def.wide ?? 1) * turned, y: y + FEET * scale - (1 - down) * tall }));
 };
 
 /** What a unit looks like right now, for a Sprite: its card, or the form a status has turned it into (`forms` in data/cards.js). */
@@ -173,6 +174,7 @@ export const poseOf = (unit, beat) => {
   if (beat.type === 'impact' && ['ambush', 'mantis'].includes(beat.move.vfx) && beat.target === unit.uid && !hit?.ko && hit && (hit.damage || hit.blocked)) return 'jolted';
   if (beat.name === 'Pool of Blood' && hit && (hit.damage || hit.blocked)) return 'drained';
   if (beat.type === 'impact' && beat.move.scatters && hit && beat.cellSide === unit.side && (hit.damage || hit.blocked)) return 'swept';
+  if (beat.name === 'Void Level' && hit) return 'voided';
   if (beat.actor === unit.uid) {
     if (beat.type === 'windup' && beat.move.pelts) return 'roar';
     // It stays with whoever it bites until that one is down, or until the last bite.

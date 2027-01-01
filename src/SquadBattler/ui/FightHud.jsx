@@ -171,6 +171,7 @@ const TITLES = {
   'Fight Never Ends': () => 'The fight never ends: one last turn',
   Juggernaut: () => 'Juggernaut: he will not go down yet',
   Deadly: () => 'Deadly: that costs a quarter of full health',
+  'Void Level': ({ units, hits }) => `The Void: ${hits.map(({ uid }) => units.find((u) => u.uid === uid)).map(({ id, status }) => `${unitDef(id).name} +${status.void}`).join(', ')}`,
   'Found out': () => 'Found out! The other chests are gone',
   'Springs out': () => 'It was a Mimic all along',
   'First Frost': () => 'First Frost: the whole team goes first',

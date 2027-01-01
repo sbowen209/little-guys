@@ -6,7 +6,8 @@ import { EMBLEMS, SUPPORTS, THINGS } from '../data/things.js';
 import { CHAMPIONS } from '../data/teams.js';
 import { championsIn } from './words.js';
 import { Sign } from './Emblems.jsx';
-import { usableNow } from '../rules/run.js';
+import { usableNow, voidOf } from '../rules/run.js';
+import { VoidOrb, VoidWords } from './Void.jsx';
 import Icon from './Icon.jsx';
 import { picture, thing } from './looks.js';
 
@@ -35,11 +36,13 @@ export default function Belongings({ run, can, using, onUse, isNew = false }) {
           ))}
           {flags.length > 0 && <button type="button" className="rx-flag" style={{ '--hex': EMBLEMS[flags[0][0]].hex }} title="Your emblems" aria-label="Your emblems" aria-expanded={open === 'flags'} onClick={() => toggle('flags')}><Sign id={flags[0][0]} />{emblems.length > 1 && <b>{emblems.length}</b>}</button>}
           {champions.length > 0 && <button type="button" className="rx-flag" style={{ '--hex': EMBLEMS[CHAMPIONS[champions[0]].emblem].hex }} title="A champion waits" aria-label="A champion waits" onClick={() => toggle('champions')}><span aria-hidden="true">♛</span>{champions.length > 1 && <b>{champions.length}</b>}</button>}
+          {voidOf(run) > 0 && <button type="button" className="vd-flag" title={`Void Level ${voidOf(run)}`} aria-label={`Void Level ${voidOf(run)}`} aria-expanded={open === 'void'} onClick={() => toggle('void')}><VoidOrb /><b>{voidOf(run)}</b></button>}
           {omen && <button type="button" className={`is-omen is-${omen}`} title={OMENS[omen][0]} onClick={() => toggle(omen)}><img src={thing('event')} alt={OMENS[omen][0]} /></button>}
         </div>
       </div>
       {read && <Panel className="rx-own__says"><Carved as="h3" size={24}>{read[0]}</Carved><p>{read[1]}</p>{usable.includes(open) ? <Plaque color="green" size={20} onClick={() => { setOpen(null); onUse(open); }}>{open === 'smoke_bomb' ? 'Flee, and end the run' : 'Use it'}</Plaque> : read[2] && <p className="is-note">{read[2]}</p>}</Panel>}
       {open === 'flags' && flags.length > 0 && <Panel className="rx-own__says is-flags"><Carved as="h3" size={24}>Emblems</Carved><ul>{flags.map(([id, n]) => <li key={id}><i className="rx-flag" style={{ '--hex': EMBLEMS[id].hex }}><Sign id={id} /></i><span><b>{EMBLEMS[id].name}{n > 1 && `, ${n} of them`}</b>{EMBLEMS[id].says}</span></li>)}</ul><p className="is-note">They work by themselves, for the rest of this run.</p></Panel>}
+      {open === 'void' && <Panel className="rx-own__says is-void"><Carved as="h3" size={24}>{`Void Level ${voidOf(run)}`}</Carved><VoidWords level={voidOf(run)} isRun /></Panel>}
       {open === 'haul' && <Panel className="rx-own__says is-haul"><Carved as="h3" size={24}>What you have found</Carved><Loot entries={loot} words /><p className="is-note">EXP is never lost.</p></Panel>}
     </aside>
   );

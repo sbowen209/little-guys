@@ -1,0 +1,32 @@
+/* The Void Level of the swamp (Void.jsx). */
+
+.vd-orb { display: inline-block; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #05010c 26%, #3b0a78 46%, #a855f7 64%, #f0d9ff 72%, #7e22ce 80%, transparent 84%); box-shadow: 0 0 0.7em rgb(168 85 247 / 0.85); animation: vdPulse 3.2s ease-in-out infinite alternate; }
+@keyframes vdPulse { to { box-shadow: 0 0 1.15em rgb(200 130 255 / 0.95); filter: brightness(1.2); } }
+.rx-root .vd-sign { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 4px 16px 4px 9px; border: 0; border-radius: 99px; cursor: pointer; font: 700 17px/1.1 "Alegreya Sans", sans-serif; color: #f3e6ff; background: rgb(24 8 44 / 0.88); box-shadow: 0 0 0 1px rgb(190 130 255 / 0.65), 0 3px 12px rgb(0 0 0 / 0.55); text-shadow: 0 1px 3px #000; }
+.rx-root .vd-sign.is-none { opacity: 0.85; } .vd-sign.is-none > .vd-orb { filter: grayscale(0.8); box-shadow: none; animation: none; }
+.rx-root .vd-sign:focus-visible { outline: 2px solid #fff6dc; outline-offset: 4px; }
+@media (hover: hover) { .rx-root .vd-sign:hover { background: rgb(52 18 92 / 0.94); } }
+/* Who sets out: across from which save this is. Where they are sent: on the picture of the place. */
+.tt-stage .vd-sign.is-who { position: absolute; z-index: 30; left: max(14px, 2.2vw); top: max(64px, 9vh); } .is-hub .tt-stage .vd-sign.is-who { top: calc(var(--top-bar) + 4px); }
+.rx-biome > .rx-biome__void { position: absolute; z-index: 3; right: 14px; top: 14px; }
+
+.vd-ask { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgb(3 1 9 / 0.72); overflow: auto; } .is-hub .tt-stage .vd-ask { padding-top: calc(var(--top-bar) + 10px); }
+.vd-ask > div { width: min(560px, 100%); padding: 24px 28px 24px; border-radius: 6px; color: #efe6f8; background: linear-gradient(#1b0a33, #0d0519); box-shadow: 0 0 0 1px #a855f7, 0 0 60px rgb(150 70 240 / 0.4), 0 20px 60px #000; font: 500 18px/1.35 "Alegreya Sans", sans-serif; text-align: left; }
+.rx-root .vd-ask h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font: 400 32px/1.1 "Almendra SC", "Modern Antiqua", Georgia, serif; color: #f4e3ff; }
+.vd-words p { margin: 0; } .vd-words .is-note { margin-top: 12px; font-size: 16px; color: #cdb9e2; }
+.vd-words ol { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.vd-words li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: center; line-height: 1.25; color: #a394b6; }
+.vd-words li > b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; color: #a394b6; box-shadow: 0 0 0 1px #5d4a78; }
+.vd-words li.is-on { color: #fff; } .vd-words li.is-on > b { color: #fff; background: #7e22ce; box-shadow: 0 0 10px rgb(190 120 255 / 0.9); }
+.vd-hand { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgb(190 130 255 / 0.3); font-weight: 700; }
+.vd-ask nav { margin-top: 20px; display: flex; justify-content: center; } .rx-root .vd-ask nav > button { min-height: 46px; padding: 6px 34px; border: 0; border-radius: 4px; cursor: pointer; font: 700 19px/1.1 "Alegreya Sans", sans-serif; color: #fff; background: #7e22ce; } .rx-root .vd-ask nav > button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* In the run, next to what you carry. */
+.rx-root .rx-own__things > .vd-flag { background: rgb(24 8 44 / 0.9) !important; box-shadow: 0 0 0 2px #8b46d6, 0 3px 8px rgb(0 0 0 / 0.6); } .vd-flag > .vd-orb { font-size: 26px; } .rx-own__says .vd-words { text-align: left; } .rx-own__says .vd-words li { color: #a08d6c; } .rx-own__says .vd-words li > b { color: #a08d6c; box-shadow: 0 0 0 1px #6b5636; } .rx-own__says .vd-words li.is-on, .rx-own__says .vd-words li.is-on > b { color: #fff; }
+.rx-end__void { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0; font-weight: 700; color: #ecd6ff; }
+
+/* Upright the question stands under it. */
+@media (max-aspect-ratio: 1/1) { .is-hub .tt-stage[data-at=who] .tt-head { top: calc(var(--top-bar) + 52px); } }
+@media (max-width: 760px) { .rx-biome > .rx-biome__void { right: auto; left: 50%; translate: -50%; top: 76px; } }
+@media (max-width: 600px) { .vd-ask > div { padding: 18px 18px 20px; font-size: 17px; } .rx-root .vd-ask h2 { font-size: 27px; } .rx-root .vd-sign { font-size: 16px; padding-right: 13px; } .tt-stage .vd-sign.is-who { left: 12px; } }
+@media (max-height: 520px) { .vd-ask { place-items: start center; } .vd-ask > div { padding: 14px 20px; font-size: 16px; } .vd-words ol { gap: 5px; } .vd-words li > b { width: 26px; height: 26px; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .vd-orb { animation: none; } }

@@ -94,6 +94,8 @@ const MOMENTS = {
   Handicap: ({ struck }) => struck.map(({ uid, place }) => (
     <svg key={uid} className="fx-heavy" viewBox="0 0 160 260" style={{ left: place.x - 46 + rearOf(uid) * 50, top: place.y - 98 }}><path d="M80 0v150" stroke={INK} strokeWidth="16" strokeDasharray="20 9" /><path d="M80 0v150" stroke="#8d93a8" strokeWidth="8" strokeDasharray="20 9" /><circle cx="80" cy="196" r="46" fill="#3a3f52" stroke={INK} strokeWidth="6" /><path d="M54 178c8-14 18-18 28-18" fill="none" stroke="#a3abc4" strokeWidth="8" strokeLinecap="round" /><text x="80" y="212" textAnchor="middle" fill="#fff">99</text></svg>
   )),
+  /** How many levels the Void gives each of them. */
+  'Void Level': ({ struck, byUid }) => struck.map(({ uid, place }, i) => { const n = byUid.get(uid).status.void; return <Fragment key={uid}><Shout at={place} word={`+${n} LEVEL${n > 1 ? 'S' : ''}`} tone="#e9c8ff" late={0.75 + i * 0.12} /><Petals at={place} tones={['#c084fc', '#f3e8ff', '#7e22ce']} count={12} wide={96} high={130} shape={SPARKLE} edge="#2b0a52" late={0.35 + i * 0.12} /></Fragment>; }),
   /** Balto: ready before anyone else is. */
   'Bulky Beast': ({ at }) => <Shout at={at} word="GRRR!" tone="#fcd34d" small />,
   /** Mosstiff's last gift. */

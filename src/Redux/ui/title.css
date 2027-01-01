@@ -69,7 +69,7 @@
 .tt-stage .tt-head h1 { font: 400 max(31px, calc(var(--u) * 6)) / 1.05 var(--letters); text-shadow: 0 2px 10px #000; }
 .tt-stage .tt-head p { margin-top: 6px; font-size: max(17px, calc(var(--u) * 2.3)); color: var(--soft); text-shadow: 0 1px 5px #000; }
 /* Above the five. */
-[data-at=who] > .tt-view:has(.tt-ask) { z-index: 40; }
+[data-at=who] > .tt-view:has(.tt-ask, .vd-ask) { z-index: 40; }
 .tt-ask { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: rgb(2 9 8 / 0.7); }
 .tt-ask > div { width: min(480px, 100%); padding: 26px 28px 28px; border-radius: 4px; text-align: center; background: #07201b; box-shadow: 0 0 0 1px #d9b265, 0 20px 60px #000; }
 .tt-stage .tt-ask p { font-size: 20px; line-height: 1.35; text-wrap: balance; } .tt-ask nav { margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 24px; }

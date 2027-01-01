@@ -14,7 +14,8 @@ import { Sign } from './Emblems.jsx';
 import Bar from './Bar.jsx';
 import Icon from './Icon.jsx';
 import { amidThem, asShiva, chestAt, picture, thing } from './looks.js';
-import { amount, emblemsIn, linesOf, nameOf, pct } from './words.js';
+import { hasHoney } from '../rules/run.js';
+import { SOBER, amount, emblemsIn, linesOf, nameOf, pct } from './words.js';
 
 /** In arena units, how tall each of them is drawn. */
 const TALL = { campfire: 215, tent: 168, event: 215, whirlpool: 250, chest: 138, plant: 190, sign: 190, sign_danger: 190, mote: 120, spring: 210, cage: 168, bush: 178, hunny: 150, orb: 172, gate: 372, fire: 176 };
@@ -102,7 +103,7 @@ const Tamed = ({ tamed: { id, from, to, need } }) => <Bar src={picture(shownAs({
 
 /** What she can test, what it asks of you, and what it brings (the friend). */
 const RIDDLES = [
-  ['mind', 'Mind', 'Read a meter, and say how much is in it.', '5% more special charge'],
+  ['mind', 'Mind', 'Read a meter, and say how much is in it.', '10% more special charge'],
   ['body', 'Body', 'Stop an arrow that is very quick.', '10% more damage'],
   ['will', 'Will', 'Know when half a minute is over.', '10% more of both defences'],
 ];
@@ -120,11 +121,11 @@ export function Talk({ run, isDone, can, onDo, onLeave, goesOn }) {
   const result = here.result ?? {};
 
   if (phase === 'rest') {
-    if (isDone) return <Panel className="rx-talk is-brief"><Carved as="h2" size={size * 1.3} tone="green">Rested</Carved><p>{`Everyone gets ${pct(result.healed)} of their full health back${Object.keys(result.washed).length ? ', and loses a debuff' : ''}.`}</p></Panel>;
+    if (isDone) return <Panel className="rx-talk is-brief"><Carved as="h2" size={size * 1.3} tone="green">Rested</Carved><p>{`Everyone gets ${pct(result.healed)} of their full health back${Object.keys(result.washed).length ? ', and loses a debuff' : ''}.${result.sobered ? ` ${SOBER}` : ''}`}</p></Panel>;
     return (
       <Panel className={`rx-talk is-rest ${under}`} role="group" aria-label="Rest">
         <Carved as="h2" size={size * 1.2}>Rest</Carved>
-        <p>Continue: everyone loses one debuff and gets some health back, and you go deeper.</p>
+        <p>Continue: everyone loses one debuff and gets some health back, and you go deeper.{hasHoney(run) && ' All honey wears off.'}</p>
         <p>{asked ? 'This ends the run. Go home with everything you found?' : 'Return: the run is over, and you keep everything you found.'}</p>
         <nav>{asked ? <>{button('Not yet', () => setAsked(false), 'slate')}{button('Go home', () => onDo('home'), 'red')}</> : <>{button('Return', () => setAsked(true), 'slate')}{button('Continue', () => onDo('rest'), 'green', { autoFocus: true })}</>}</nav>
       </Panel>

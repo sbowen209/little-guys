@@ -5,7 +5,7 @@
  * The canon game goes to the cloud as well: `onKeep` hears about everything that changes (useCanon.js).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { addExp, addStock, assign, beginCycle, choose, confirmArmies, dealAgain, during, keepHome, letOut, nextCycle, pardon, record, sendOff, setArmies, setExp, setStock, toggleUpgrade } from '../rules/book.js';
+import { addExp, addStock, assign, beginCycle, choose, confirmArmies, dealAgain, during, keepHome, letOut, nextCycle, pardon, record, sendOff, setArmies, setExp, setStock, setVoid, toggleUpgrade, voidLevelOf } from '../rules/book.js';
 import { act } from '../rules/run.js';
 import { fishOn, leavePond, openPond } from '../rules/pond.js';
 import { loadGame, storeGame } from '../save/device.js';
@@ -55,7 +55,7 @@ export function useRedux({ slot = 'own', load = () => loadGame(slot), onKeep = n
     keepHome: useCallback((id) => { const { book: after, ...told } = keepHome(now.current.book, id, roll); if (after) keep(after); return told; }, [keep]),
     setStock: (item, n) => turn(setStock, item, n), addStock: (item, by) => turn(addStock, item, by), setExp: (id, n) => turn(setExp, id, n), addExp: (id, by) => turn(addExp, id, by),
     confirm: () => turn(confirmArmies), assign: (id, biome) => turn(assign, id, biome), pardon: (id) => turn(pardon, id), turnOver: () => turn(nextCycle, roll),
-    toggle: (id, at) => turn(toggleUpgrade, id, at),
+    toggle: (id, at) => turn(toggleUpgrade, id, at), setVoid: (n) => turn(setVoid, n), addVoid: (by) => turn((it) => setVoid(it, voidLevelOf(it) + by)),
     back: (stage) => turn((it) => ({ ...it, stage })),
     /** The next hero sets out. */
     send: useCallback(() => { const { book: after, run: fresh } = sendOff(now.current.book, roll); keep(after, fresh); }, [keep]),

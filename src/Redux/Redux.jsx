@@ -63,7 +63,7 @@ function Game({ canon, isHub, at, setAt, onBack }) {
   if (book.stage === 'armies' && !isOpen) return <Armies book={book} onChange={more.setArmies} onKeep={more.keepHome} onLetOut={more.letOut} onDeal={more.deal} onConfirm={more.confirm} onBack={() => { setAt('who'); more.back('lobby'); }} />;
   if (book.stage === 'biomes' && !isOpen) return <Biomes book={book} onAssign={more.assign} onStart={more.send} onBack={() => more.back('armies')} />;
   if ((book.stage === 'over' || book.stage === 'run') && !isOpen) return <CycleOver book={book} onNext={() => { setAt(isHub ? 'who' : 'title'); more.turnOver(); }} />;
-  return <Lobby book={book} at={at} isHub={isHub} {...(isHub && { onUp: () => window.location.assign(parentOf(at)) })} onGo={setAt} onBegin={more.begin} onChoose={more.choose} onPardon={more.pardon} sign={<Sign canon={canon} />} onFish={more.goFishing} onToggle={more.toggle} onStock={{ set: more.setStock, add: more.addStock }} onExp={{ set: more.setExp, add: more.addExp }} onBattle={battle} onBack={onBack} />;
+  return <Lobby book={book} at={at} isHub={isHub} {...(isHub && { onUp: () => window.location.assign(parentOf(at)) })} onGo={setAt} onBegin={more.begin} onChoose={more.choose} onPardon={more.pardon} sign={<Sign canon={canon} />} onFish={more.goFishing} onToggle={more.toggle} onStock={{ set: more.setStock, add: more.addStock }} onExp={{ set: more.setExp, add: more.addExp }} onVoid={{ set: more.setVoid, add: more.addVoid }} onBattle={battle} onBack={onBack} />;
 }
 
 /** `isHub` is for the page with all games. Without it this is a page of its own (src/swampBeta.jsx), with its own title and no way to the others. */

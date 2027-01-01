@@ -170,5 +170,12 @@ export const AxeWhirl = ({ places: [{ x, y, scale }] }) => <svg className="sw-ax
 export const Inhale = ({ at, places, kind = 'poison' }) => places.map((place, i) => <img key={i} className="sw-inhale" src={assetUrl(`/images/redux/puddle_${kind}.webp`)} alt="" draggable="false" style={{ ...vars({ x: place.x, y: place.y + 40 }, { x: at.x, y: at.y - 20 }, 0), '--k': place.scale, '--late': `${i * 0.09}s` }} />);
 /** The shot of a Bog Bat goes on from whoever it hit. */
 export const Bounce = ({ arena, beat, byUid }) => { const from = beat.from && byUid.get(beat.from); return from ? <HighLob from={arena.unit(from)} to={arena.centre(beat.cellSide, beat.cells[0])} /> : null; };
+/** The Void opens under somebody: a dark whirl in the ground, a shaft of light out of it, and motes that go round and up. */
+export const Rift = ({ at: { x, y, scale }, late = 0 }) => (
+  <span className="sw-rift" style={{ left: x, top: y + 44 * scale, '--k': scale, '--late': `${late}s` }}>
+    <i className="sw-rift__hole" /><i className="sw-rift__shaft" /><i className="sw-rift__ring" /><i className="sw-rift__ring is-late" />
+    {range(14).map((i) => <i key={i} className="sw-rift__mote" style={{ '--turn': `${i * 51}deg`, '--far': `${46 + ((i * 7) % 4) * 15}px`, '--up': `${-110 - ((i * 37) % 90)}px`, '--after': `${(i * 0.06).toFixed(2)}s` }} />)}
+  </span>
+);
 /** Sparks of the Void where something is called up. */
 export const Called = ({ places }) => places.flatMap(({ x, y, scale }, n) => range(8).map((i) => { const { x: dx, y: dy } = around(i, 8, 74 * scale, 0.2); return <svg key={`${n}${i}`} className="sw-void" viewBox="-14 -14 28 28" style={{ left: x, top: y + 24, '--x': `${dx.toFixed(0)}px`, '--y': `${(dy * 0.5 - 30).toFixed(0)}px`, '--late': `${i * 0.03}s` }}><path d={SPARKLE} fill={i % 2 ? RAY.body : RAY.core} stroke={RAY.edge} strokeWidth="2" /></svg>; }));

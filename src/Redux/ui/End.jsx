@@ -4,7 +4,9 @@ import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES } from '../data/heroes.js';
 import { SUPPORTS } from '../data/things.js';
+import { voidLevelOf } from '../rules/book.js';
 import { RunTally } from './Tally.jsx';
+import { VoidOrb } from './Void.jsx';
 import { picture } from './looks.js';
 import { nameOf } from './words.js';
 
@@ -35,6 +37,7 @@ export default function End({ run, book, onOver }) {
         {run.prize && <p className="rx-end__prize">{`The wheel of the Temple stopped at: ${run.prize}`}</p>}
         {run.news?.levels.map((level) => <p key={level} className="rx-end__level">{name} is level {level} now!</p>)}
         {grown.length > 0 && <p className="rx-end__level">{`${grown.slice(0, NAMED).map(({ id, level }) => `${nameOf(id)} is level ${level}`).join(', ')}${grown.length > NAMED ? `, and ${grown.length - NAMED} more` : ''}.`}</p>}
+        {run.isClear && <p className="rx-end__void"><VoidOrb />{`The swamp is at Void Level ${voidLevelOf(book)} now.`}</p>}
         <p className="is-note">{run.isClear ? 'The Temple' : `Zone ${run.zone}`}, {run.wins} {run.wins === 1 ? 'fight' : 'fights'} won.</p>
         <RunTally tally={run.tally} />
       </Panel>

@@ -29,7 +29,8 @@ import { BERRIES, BOUNTY_EACH, CAGE, CAMP, DETOURS, DETOUR_ENDS, DUSTY, DUST_EAC
 import { HEROES } from '../data/heroes.js';
 import { BOSSES, CATCHES, CHAMPIONS, GROUNDS, GROUND_IDS, LEGENDS, PLANT_LEVEL, PUDDLES, aceOn, bossTeam, championsOf, foeOn, gradeFor, outlandTeam, promote, teamFor } from '../data/teams.js';
 import { BRIBE_FADES, EMBLEMS, INVENTED, INVENTED_EMBLEMS, PRIZES, SENTINEL, SUPPORTS, THINGS, TOXINS, emblemsOf, strengthOn } from '../data/things.js';
-import { chargeUp, comeOut, debuffsOf, draw, fullOf, heal, healthOf, hurt, joinArmy, lineUp, muster, raiseBy, slotOf, takesCharge, wash } from './army.js';
+import { FROM, HARDER, liftOf } from '../data/void.js';
+import { chargeUp, comeOut, debuffsOf, draw, fade, fullOf, heal, healthOf, hurt, joinArmy, lineUp, muster, raiseBy, slotOf, sober, takesCharge, wash } from './army.js';
 import { counted, newTally } from './tally.js';
 import * as water from './water.js';
 
@@ -41,14 +42,14 @@ const freeCells = (run) => CELLS.filter((cell) => !living(run).some((one) => one
 /** The level of the zone you stand in. A run from before an Abnormality could raise it goes by the zone. */
 export const levelHere = (run) => run.here?.level ?? levelOf(run.zone);
 
-export function newRun({ hero, level, cells, helpers, taming, log, pity = {}, levelOf: levels }, roll) {
+export function newRun({ hero, level, cells, helpers, taming, log, pity = {}, levelOf: levels, depth = 0 }, roll) {
   const pick = pickFrom(roll);
   const support = pick(helpers);
   const { gives } = SUPPORTS[support];
   const items = {};
   for (const one of gives) items[Array.isArray(one) ? pick(one) : one] = 1;
   return {
-    hero, level, army: muster(cells, hero, level, levels), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fights: {}, fate: {}, pity: { ...pity }, emblems: [], detour: null,
+    hero, level, army: muster(cells, hero, level, levels), support, items, zone: 0, phase: 'start', here: null, next: 1, trail: {}, fights: {}, fate: {}, pity: { ...pity }, emblems: [], detour: null, void: depth,
     fought: [], easies: 0, wasEasy: false, learned: {}, rested: [], marks: {}, haul: {}, exp: 0, wins: 0, taming: { ...taming }, log, tally: newTally(), end: null, count: 0,
   };
 }
@@ -86,7 +87,16 @@ const hasFought = (run, level) => (run.fought ? run.fought.includes(level) : Obj
  * back to it, or skips to it, finds the fight there. It is never an easy one: medium two times out of three, and hard otherwise.
  */
 export const isTrouble = (run, zone) => HEROES[run.hero].trouble && zone % 3 === 0 && zone < LAST && !run.fate[zone] && !isSettled(run, zone) && !hasFought(run, levelOf(zone));
-const kindOf = (run, zone, roll) => (zone === LAST ? 'combat' : null) ?? run.fate[zone] ?? (isSettled(run, zone) ? 'explore' : isTrouble(run, zone) ? 'combat' : pickFrom(roll)(KINDS));
+/** The Void Level it set out at. A run from before there was one has none. */
+export const voidOf = (run) => run.void ?? 0;
+/** From Void Level 1 on: with no fight in zones 1 to 5 there is one in zone 6. What is already known of it goes first, and so does a support who decides about it (the owner). */
+export const isOverdue = (run, zone) => voidOf(run) >= FROM.due && zone === SIXTH && !run.fate[zone] && !isSettled(run, zone) && !hasFought(run, 1) && !hasFought(run, 2);
+/** Whether there is a fight in that zone for sure, though nothing says so yet. */
+export const isCertain = (run, zone) => isTrouble(run, zone) || isOverdue(run, zone);
+const gradeIn = (run, what, roll) => gradeFor({ ...what, harder: HARDER * voidOf(run) }, roll);
+/** How many more enemies there are in every fight than usual. */
+const moreIn = (run) => Number(voidOf(run) >= FROM.crowd);
+const kindOf = (run, zone, roll) => (zone === LAST ? 'combat' : null) ?? run.fate[zone] ?? (isSettled(run, zone) ? 'explore' : isCertain(run, zone) ? 'combat' : pickFrom(roll)(KINDS));
 
 const FIGHT = { stage: 'setup', gifts: {}, against: {}, herrings: [] };
 /** Up to as many puddles or Brambles as the level of the zone (the friend: "1dX, where X = level"). */
@@ -150,7 +160,9 @@ function arrive(before, zone, roll) {
   if (zone === LAST) {
     // The last one is always a boss, and everybody is healed on the way in (the friend). Whoever has met Vex finds one of the three she hunts.
     const id = pick(run.marks.vex ? Object.keys(LEGENDS) : BOSSES);
-    const { name, foes } = bossTeam(id, level, roll);
+    const { name, foes: [chief, ...court] } = bossTeam(id, level, roll);
+    const lift = liftOf(voidOf(run));
+    const foes = [lift ? { ...chief, lift } : chief, ...court];
     const ground = 'poison';
     return { ...each(base, (one) => ({ ...one, hp: null })), ...meets({ kind, level, grade: 'hard', name, boss: id, ...(LEGENDS[id] && { legend: id }), ground, foes, puddles: draw(freeCells(run), roll(level), roll).map((cell) => ({ side: 0, cell, kind: GROUNDS[ground].puddle, ...PUDDLES[level] })), ...FIGHT }) };
   }
@@ -159,11 +171,11 @@ function arrive(before, zone, roll) {
     const waiting = run.marks.champions ?? [];
     const trouble = isTrouble(run, zone);
     // A champion is always met in a medium fight (the friend).
-    const grade = waiting.length ? 'medium' : gradeFor({ easies: run.easies, wasEasy: run.wasEasy, level, trouble }, roll);
+    const grade = waiting.length ? 'medium' : gradeIn(run, { easies: run.easies, wasEasy: run.wasEasy, level, trouble }, roll);
     /** The longer there has been no cage among poachers, the likelier there is one. */
     let hasCage = false;
     const cagedBy = () => { hasCage = roll(100) <= CAGE.begins + CAGE.step * (run.pity?.cage ?? 0); return hasCage ? caughtFor(run, roll) : null; };
-    const { name, foes, kind: sort } = teamFor(level, grade, roll, cagedBy);
+    const { name, foes, kind: sort } = teamFor(level, grade, roll, cagedBy, moreIn(run));
     if (sort === 'outlands') base.pity = { ...run.pity, cage: hasCage ? 0 : (run.pity?.cage ?? 0) + 1 };
     const { foes: met, champions, later } = waiting.length ? promote(foes, waiting) : { foes };
     if (champions) base.marks = { ...run.marks, champions: later };
@@ -183,9 +195,9 @@ function arrive(before, zone, roll) {
   if (what.kind === 'volley') here.foes = planted(what, level, roll);
   if (what.kind === 'fight') {
     if (what.tames) here.who = pick(tamable(run));
-    const grade = gradeFor({ level: what.poachers ? level : 4 }, roll);
+    const grade = gradeIn(run, { level: what.poachers ? level : 4 }, roll);
     if (what.camp || what.poachers) here.grade = grade;
-    const { foes } = what.camp ? outlandTeam(level, grade, roll, caughtFor(run, roll)) : what.poachers ? outlandTeam(level, grade, roll) : { foes: [aceOn(level, what.tames ? here.who : id, what.mimic ? 5 : 8)] };
+    const { foes } = what.camp ? outlandTeam(level, grade, roll, caughtFor(run, roll), moreIn(run)) : what.poachers ? outlandTeam(level, grade, roll, null, moreIn(run)) : { foes: [aceOn(level, what.tames ? here.who : id, what.mimic ? 5 : 8)] };
     // Whoever is alone is its own Ace.
     Object.assign(here, FIGHT, { name: what.tames ? TAMES[here.who].name : what.name, foes, puddles: [], stage: 'waits' });
     // Two stacks to walk on, and with a third one they throw in whoever is in their cage (the friend).
@@ -274,6 +286,9 @@ function after(run, fight) {
 }
 const flagsOf = (run) => [emblemsOf(run.emblems, run.zone), run.here.legend ? emblemsOf([run.here.legend]) : null];
 
+/** Whether any of yours has honey in them that a campfire would take off. */
+export const hasHoney = (run) => living(run).some((one) => sober(one) !== one);
+
 /* ── EXPLORE ─────────────────────────────────────────────────────── */
 
 const EVENTS = {
@@ -323,7 +338,8 @@ const EVENTS = {
     const gone = pickFrom(roll)(living(run).filter((one) => !one.captain));
     return done({ ...run, army: run.army.map((one) => (one === gone ? { ...one, alive: false, hp: 0, shield: 0, status: {}, lost: true } : one)) }, { gone: gone.id });
   },
-  rest_and_relax: (run) => done(each(run, (one) => heal(one, RELAX[levelHere(run)])), { healed: RELAX[levelHere(run)] }),
+  /** A campfire like any other, so the honey wears off here too. */
+  rest_and_relax: (run) => done(each(run, (one) => heal(sober(one), RELAX[levelHere(run)])), { healed: RELAX[levelHere(run)], ...(hasHoney(run) && { sobered: true }) }),
   healthy_herbs: (run) => take(run, 'healthy_herb'),
   sentinel: (run) => take(run, run.here.gives),
   wandering_buddy(run, roll) {
@@ -506,7 +522,7 @@ const ACTS = {
     const level = levelHere(run);
     const teamA = sideOf(run, here.gifts);
     const teamB = here.foes.map((foe) => ({ ...foe, ...(here.against[foe.cell] && { gifts: here.against[foe.cell] }) }));
-    const fight = simulate({ teamA, teamB, seed, puddles: here.puddles, swamp: true, emblems: flagsOf(run) });
+    const fight = simulate({ teamA, teamB, seed, puddles: here.puddles, swamp: true, emblems: flagsOf(run), voids: voidOf(run) });
     const fought = [1, 2, 3, 4].filter((one) => one === levelOf(run.zone) || hasFought(run, one));
     const sight = { ...sightOf(here), ...(fight.winner === 0 && { won: true }) };
     const now = { ...after(run, fight), fought, fights: { ...run.fights, [run.zone]: sight }, here: { ...here, stage: 'done' } };
@@ -514,6 +530,7 @@ const ACTS = {
     const exp = level + (SUPPORTS[run.support].exp ?? 0);
     const result = { won: true, exp };
     let won = { ...now, ...learn(now, exp, living(run)), wins: run.wins + 1 };
+    if (voidOf(run) >= FROM.fades) { const army = won.army.map(fade); if (army.some((one, i) => one !== won.army[i])) { won = { ...won, army }; result.faded = true; } }
     const { poachers, mimic, tames } = EXPLORES[here.id] ?? {};
     // Whoever the poachers had in their cage comes along, and trusts you a little more for it.
     const caged = poachers ? cagedFor(won) : [];
@@ -586,7 +603,7 @@ const ACTS = {
     if (rest) return { run: { ...run, phase: 'rest', here: { kind: 'rest', at: rest, ground: 'poison', stage: 'asks' }, count: run.count + 1 } };
     return { run: arrive(run, run.next, roll) };
   },
-  /** Everyone loses one debuff at random and gets some health back, and then you go on (the friend). */
+  /** Everyone loses one debuff at random and gets some health back, and then you go on (the friend). All honey wears off (the owner, 1 January 2027). */
   rest(run, _, roll) {
     const share = REST_HEALS + (SUPPORTS[run.support].nurse ?? 0);
     const washed = {};
@@ -594,9 +611,9 @@ const ACTS = {
       if (!one.alive) return one;
       const [off] = draw(debuffsOf(one), 1, roll);
       if (off) washed[one.id] = off;
-      return heal(off ? wash(one, [off]) : one, share);
+      return heal(sober(off ? wash(one, [off]) : one), share);
     });
-    return { run: { ...run, army, rested: [...run.rested, run.here.at], here: { ...run.here, stage: 'done', result: { healed: share, washed } } } };
+    return { run: { ...run, army, rested: [...run.rested, run.here.at], here: { ...run.here, stage: 'done', result: { healed: share, washed, ...(hasHoney(run) && { sobered: true }) } } } };
   },
   home: (run) => ({ run: over(run, 'home', run.phase === 'temple' ? { isClear: true } : {}) }),
 

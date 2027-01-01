@@ -44,7 +44,8 @@ export const shownFoe = (foe, against = {}) => {
   const { hp: first } = statsAt(def, foe.level, foe.ace);
   // A champion has more, and so have those Vex hunts and whoever a Viralphage lives in, as in simulate().
   const own = Math.round(first * (foe.champion ? T.CHAMPION_HEALTH : 1) * (foe.boss?.health ?? 1));
-  const hp = own + (foe.phage ? Math.round(own * T.PHAGE_HEALTH) : 0);
+  const grown = foe.lift ? Math.round(own * (1 + foe.lift)) : own;
+  const hp = grown + (foe.phage ? Math.round(grown * T.PHAGE_HEALTH) : 0);
   return { uid: `b-${foe.cell}`, id: foe.id, side: 1, cell: foe.cell, ...(def.spans && { also: footprint(def.spans, foe.cell)[1] }), hp, maxHp: hp, firstHp: first, ...(foe.phage && { phage: foe.phage }), ...(foe.champion && { champion: foe.champion.type }), shield: 0, charge: def.special?.none ? 0 : 30, alive: true, ready: false, odds: 0, ace: Boolean(foe.ace), tallies: {}, swamp: true, decoy: def.decoy, status: against };
 };
 /** A Red Herring you have put down for the next fight. */

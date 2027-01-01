@@ -23,15 +23,18 @@ const acesIn = (list) => (list.length > 1 ? `There are ${list.length} Aces: ${ch
 /** The emblems that something brought, each once with how many of it. A beaten champion can bring several. */
 export const emblemsIn = ({ emblem, emblems = emblem ? [emblem] : [] }) => [...new Set(emblems)].map((id) => [id, emblems.filter((one) => one === id).length]);
 
+/** At a campfire (the owner, 1 January 2027). */
+export const SOBER = 'All honey has worn off.';
+
 /** The heading of a zone, and one line under it. */
 export function headOf(here) {
-  const { kind, id, name, ground, stage, trouble, detour, boss, legend, nth = 1, of = 1 } = here;
+  const { kind, id, name, ground, stage, trouble, detour, boss, foes = [], legend, nth = 1, of = 1 } = here;
   if (isMystery(here) && stage === 'waits') return { title: 'Something is here', line: 'Press it to see what it is.' };
   if (detour) return { title: EXPLORES[id].name, line: `The detour goes on. ${EXPLORES[id].says}` };
   if (isChest(here) && stage === 'waits') return { title: 'Treasure', line: of > 1 ? `There are ${of} chests here! Press the first one to open it.` : 'Press the chest to open it.' };
   if (kind === 'temple') return { title: 'The Temple', line: 'You have come all the way through the swamp.' };
   // The last fight, and everybody is healed on the way in (the friend).
-  if (boss) return { title: name, line: `The end of the path. ${legend ? 'This is what Vex has been hunting. ' : ''}Everyone has all their health back. ${GROUNDS[ground].says}` };
+  if (boss) return { title: name, line: `The end of the path. ${legend ? 'This is what Vex has been hunting. ' : ''}Everyone has all their health back. ${foes.some(({ lift }) => lift) ? `The Void gives it ${pct(Math.max(...foes.map(({ lift = 0 }) => lift)))} more of every stat. ` : ''}${GROUNDS[ground].says}` };
   if (id === 'taming') return { title: name, line: EXPLORES.taming.says };
   if (kind === 'combat') return { title: name, line: `${acesIn(championsOf(here))}${trouble ? 'She was looking for trouble, and here it is. ' : ''}Fight in the ${GROUNDS[ground].name}. ${GROUNDS[ground].says}` };
   if (kind === 'treasure') return { title: 'Treasure', line: of > 1 ? `Chest ${nth} of ${of}` : '' };
@@ -51,12 +54,12 @@ export function linesOf(run) {
     skip_ahead: () => [`On to zone ${next}. Zone ${zone + 1} is behind you.`],
     left_supplies: () => [`${result.cards === 1 ? 'One treasure' : `${result.cards} treasures`}, all yours.`],
     lost_in_woods: () => [`${nameOf(result.gone)} is gone for the rest of this run.${!PET_IDS.includes(result.gone) ? '' : ' It finds its way home before the next cycle.'}`],
-    rest_and_relax: () => [`Everyone gets ${pct(result.healed)} of their full health back.`],
+    rest_and_relax: () => [`Everyone gets ${pct(result.healed)} of their full health back.`, ...(result.sobered ? [SOBER] : [])],
     wandering_buddy: () => [`${article(nameOf(result.joined))[0].toUpperCase()}${article(nameOf(result.joined)).slice(1)} joins your army.`],
     immunity_plant: () => (result.warded ? [`${nameOf(result.warded)} is free of Poison and Toxic, and immune to both now.`] : []),
     sigil_dust: () => (result.mage ? ['A Mech Mage sits beside it, takes a long look at you, and hands you an emblem.'] : []),
     no_rest: () => [`The Rest before zone ${result.overrun} is gone.`],
-    honey: () => (result.bear ? [`Nobody else gets any. ${nameOf(HONEY.eats)} runs right over ${nameOf(run.hero)}, and eats all of it: all his health back, and ${pct(result.bear * T.SWEET)} more of every stat for the rest of this run.`] : [`Everyone has some: ${pct(result.sweetened * T.SWEET)} more of every stat for the rest of this run.`]),
+    honey: () => (result.bear ? [`Nobody else gets any. ${nameOf(HONEY.eats)} runs right over ${nameOf(run.hero)}, and eats all of it: all his health back, and ${pct(result.bear * T.SWEET)} more of every stat until the next campfire.`] : [`Everyone has some: ${pct(result.sweetened * T.SWEET)} more of every stat until the next campfire.`]),
     sphinx: () => [...(result.guess !== undefined ? [`There was ${result.fill.toLocaleString('en')} in it${result.guess === null ? ', and you said nothing' : `, and you said ${result.guess.toLocaleString('en')}`}.`] : []), ...(result.unworthy ? ['She fades away.'] : [])],
     vex: () => [`Zone ${LAST} is a fight now, whatever happens.`],
     taming: () => (result.left ? ['You leave it in peace. It looks after you for a long time.'] : []),
@@ -76,6 +79,7 @@ export function linesOf(run) {
   return [
     ...(result.isEmpty ? ['The curse! The chest is empty.'] : []),
     ...(result.won ? [`${result.exp} EXP for everyone who went into it${SUPPORTS[support].exp ? `, 1 of it thanks to ${SUPPORTS[support].name}` : ''}.`] : []),
+    ...(result.faded ? ['The Void has taken your buffs, honey and shields.'] : []),
     ...(run.here.boss && result.won ? [`${run.here.name} is beaten, and the Temple is open.`] : []),
     ...(result.freed?.length ? [`${result.freed.map(nameOf).join(' and ')} was in the cage, and stays with you for the rest of this run.`] : []),
     ...(result.joined && result.tamed ? [`The cage opens. ${article(TAMES[result.tamed.id].name)[0].toUpperCase()}${article(TAMES[result.tamed.id].name).slice(1)} comes out, and joins you for the rest of this run.`] : []),

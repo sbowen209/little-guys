@@ -10,7 +10,7 @@
  * Importing this file puts them where the engine looks for guests, so the Squad Battler itself knows nothing about them.
  *
  *   barrage   what a plant does in an event, once: the `row` it stands in, `scatter` so many random cells, or `everyone`
- *   towers    it may be taller than its place, and `wide` how much wider than its picture it is drawn (the owner)       eyes   where they are in its picture, for what it shoots out of them, one after the other
+ *   towers    it may be taller than its place, and `wide` and `tall` how much wider and taller than its picture it is drawn (the owner)       eyes   where they are in its picture, for what it shoots out of them, one after the other
  *             and `ratio` how wide that picture is next to its height
  *   brief     its name on its bar, where the last word of it would not say who it is
  *   human     not a beast, for a Beast Tamer       elemental   no Viralphage moves into it
@@ -77,7 +77,7 @@ const SWAMP_PASSIVES = {
     onStruck: ({ self, attacker, move, battle }) => { if (move.attack === 'melee') battle.inflict(self, attacker, { status: 'spores' }); },
   },
   corpse_plant: {
-    name: 'Corpse Plant', text: 'When an ally falls, it moves to the empty cell and gains 5 Ingrain, once a round at most. With several Corpse Flowers, the one with the least health left does. When it leaves that cell again, all Ingrain is gone.',
+    name: 'Corpse Plant', text: 'When an ally falls, it moves to the empty cell and has 5 Ingrain, once a round at most, and never more than those 5. With several Corpse Flowers, the one with the least health left does. When it leaves that cell again, all Ingrain is gone.',
     onAnyKO: ({ self, fallen, battle }) => {
       if (fallen.side !== self.side || self.memo.planted === battle.round() || !battle.freeCells(self.side).includes(fallen.cell)) return;
       // A Corpse Garden always comes first (the friend).
@@ -85,7 +85,7 @@ const SWAMP_PASSIVES = {
       const flowers = battle.alliesOf(self).filter((ally) => ally.passives.includes('corpse_plant'));
       if (flowers.reduce((low, ally) => (share(ally) < share(low) ? ally : low)) !== self) return;
       self.memo.planted = battle.round();
-      battle.effect(self, 'Corpse Plant', () => { self.memo.rooted = fallen.cell; battle.move(self, fallen.cell); battle.inflict(self, self, { status: 'ingrain', amount: 5 }); }, [fallen.cell], self.side);
+      battle.effect(self, 'Corpse Plant', () => { battle.clear(self, 'ingrain'); self.memo.rooted = fallen.cell; battle.move(self, fallen.cell); battle.inflict(self, self, { status: 'ingrain', amount: 5 }); }, [fallen.cell], self.side);
     },
   },
 
@@ -216,13 +216,14 @@ const SWAMP_PASSIVES = {
 
   chaos: { name: 'Chaos', text: 'Starts the fight with its special charged, and goes before everybody else in the first round.', startsCharged: true, opens: true },
   entropy_unleashed: {
-    name: 'Entropy Unleashed', text: `Every turn it has a ${UNLEASHES * 100}% chance to call up two Lesser Entropy Elementals in random free cells of its side instead of attacking. Whenever one of those falls, it gains 1 Energized.`,
+    name: 'Entropy Unleashed', text: `Every turn it has a ${UNLEASHES * 100}% chance to call up two Lesser Entropy Elementals in random free cells of its side before its basic attack. Whenever one of those falls, it gains 1 Energized.`,
     onTurn: ({ self, battle }) => {
       if (battle.rng.float() >= UNLEASHES) return {};
       const cells = anyOf(battle.freeCells(self.side), 2, battle);
       if (!cells.length) return {};
-      battle.effect(self, 'Entropy Unleashed', () => battle.summon(self, 'lesser_entropy', cells), cells, self.side, { turn: true });
-      return { rests: true };
+      // And then it attacks all the same (the owner, 1 January 2027).
+      battle.effect(self, 'Entropy Unleashed', () => battle.summon(self, 'lesser_entropy', cells), cells, self.side);
+      return {};
     },
     onAnyKO: ({ self, fallen, battle }) => { if (fallen.side === self.side && fallen.id === 'lesser_entropy') battle.effect(self, 'Entropy Unleashed', () => battle.inflict(self, self, { status: 'energized' }), [self.cell], self.side, { quick: true }); },
   },
@@ -448,7 +449,7 @@ const CREATURES = {
     stats: numbers(511, 130, 80, 84, 26, 0.8), reach: 'melee', kind: 'physical', size: 1.14, look: { vfx: 'lash', tint: '#a855f7' }, passives: ['thorny_lasher', 'toxic_clusterbomb'],
     special: { name: 'Thorn Bush', attack: 'hybrid', shape: 'row', pick: 'widest', power: 90, inflict: [{ status: 'quills', amount: TO_FOUR }], vfx: 'briars' },
   }),
-  bramble: make('bramble', 'Bramble', ATTACKER, { hpPerLevel: 20, distracts: true }, {
+  bramble: make('bramble', 'Bramble', ATTACKER, { hpPerLevel: 20, distracts: true, scenery: true }, {
     about: 'A frail tangle that shoots thorns at anyone.',
     // The friend: 40 health, 20 more a level, and "low-" damage. What that is in Attack is ours.
     stats: numbers(40, 60, 62, 70, 1), reach: 'hybrid', kind: 'physical', size: 0.86, look: { vfx: 'quills', tint: '#a8814b' }, passives: ['thorny'],
@@ -465,7 +466,7 @@ Object.assign(CREATURES, {
     stats: numbers(580, 118, 99, 96, 19, 0.82), hearts: 20, reach: 'melee', kind: 'physical', size: 1.3, look: { vfx: 'muck', tint: '#a855f7' }, passives: ['man_of_the_mire', 'bursting_boils'],
     special: { name: 'Toxic Barrage', attack: 'hybrid', shape: 'single', flings: 'toxic_cluster', power: 0, vfx: 'clusterlob' },
   }),
-  entropy_elemental: make('entropy_elemental', 'Entropy Elemental', ATTACKER, { elemental: true, heavy: true, stunsAt: 6, towers: true, wide: 1.4, eyes: [[0.34, 0.265], [0.652, 0.27], [0.36, 0.314], [0.536, 0.178], [0.575, 0.322], [0.385, 0.197], [0.7, 0.218], [0.513, 0.278], [0.34, 0.356], [0.593, 0.222]], brief: 'Entropy' }, {
+  entropy_elemental: make('entropy_elemental', 'Entropy Elemental', ATTACKER, { elemental: true, heavy: true, stunsAt: 6, towers: true, wide: 1.4, tall: 1.3, eyes: [[0.34, 0.265], [0.652, 0.27], [0.36, 0.314], [0.536, 0.178], [0.575, 0.322], [0.385, 0.197], [0.7, 0.218], [0.513, 0.278], [0.34, 0.356], [0.593, 0.222]], brief: 'Entropy' }, {
     about: 'A huge thing out of the Void Spheres that nobody wants to run into. It starts with its special, and calls up small ones of its kind.',
     types: [SHADOW, SHADOW], stats: numbers(645, 139, 73, 84, 31, 0.97), reach: 'melee', kind: 'physical', size: 1.9, look: { vfx: 'entropyfist', tint: '#8fe32a' }, passives: ['chaos', 'entropy_unleashed'],
     special: { name: 'Entropy Beams', attack: 'hybrid', shape: 'single', beams: 10, power: 18, vfx: 'entropybeam' },

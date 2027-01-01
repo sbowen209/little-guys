@@ -16,6 +16,7 @@
  *     pity      how long the rarer Explores have stayed away, from run to run and cycle to cycle (PITY in data/finds.js)     pond   the free fishing, see pond.js
  *     battle    the two teams of a free battle, see battle.js
  *     pets      { pet: { exp, gained } } what each pet has learned here, and how many levels that was. The Squad Battler knows nothing of it (the owner)
+ *     deeper    what you have added to the Void Level by hand, or taken off. Without that it is how many runs have come all the way (voidLevelOf)
  *     upgrades  { support: [true, false, ...] } the circles next to each support, for you to switch on and off. They do nothing yet
  *     rows      the runs of this cycle, and past those of the ones before: { hero, end, haul, exp, zone, wins, isLost, tally }. All records are added up from them (tally.js)
  */
@@ -29,10 +30,11 @@ import { SUPPORT_IDS, UPGRADES } from '../data/things.js';
 import { armyOf, dealArmies, draw, sendHome, whyNot, withMate } from './army.js';
 import { cleanBattle, newBattle } from './battle.js';
 import { newRun } from './run.js';
+import { clearsOf } from './tally.js';
 
 export const newBook = () => ({
   made: 2, cycle: 1, stage: 'lobby', out: [], kept: {}, home: [], resting: [], order: READY, armies: null, biomes: {}, went: {}, sits: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
-  haul: {}, taming: {}, log: newLog(), scars: {}, pity: {}, pond: null, battle: newBattle(), pets: {}, upgrades: {}, rows: [], past: [],
+  haul: {}, taming: {}, log: newLog(), scars: {}, pity: {}, pond: null, battle: newBattle(), pets: {}, upgrades: {}, deeper: 0, rows: [], past: [],
 });
 
 /** Every pet you have: the eleven of the farm, and whoever you have tamed. One that needs two cells has no place in an army yet. */
@@ -41,6 +43,11 @@ export const farmOf = ({ taming }) => [...PET_IDS, ...Object.keys(TAMES).filter(
 export const petLevel = ({ pets }, id) => (unitDef(id).level ?? 1) + (pets?.[id]?.gained ?? 0);
 export const isOn = ({ upgrades }, id, at) => Boolean(upgrades?.[id]?.[at]);
 export const toggleUpgrade = (book, id, at) => ({ ...book, upgrades: { ...book.upgrades, [id]: Array.from({ length: UPGRADES }, (_, i) => (i === at ? !isOn(book, id, i) : isOn(book, id, i))) } });
+
+/** The Void Level of the swamp: one for every run that has ever come all the way, in any cycle and whoever it was (the owner, 1 January 2027), and what you changed by hand. */
+export const voidLevelOf = (book) => Math.max(0, clearsOf(book) + (book.deeper ?? 0));
+const DEEPEST = 99;
+export const setVoid = (book, n) => ({ ...book, deeper: Math.max(0, Math.min(DEEPEST, Number(n) || 0)) - clearsOf(book) });
 
 /** Who goes, and in which order, is only up to you at the camp. */
 const canChoose = ({ stage }) => stage === 'lobby';
@@ -116,7 +123,7 @@ export const pardon = (book, id) => (canChoose(book) ? { ...book, kept: Object.f
 export function sendOff(book, roll) {
   const hero = goersOf(book).find((id) => !book.went[id]);
   const helpers = SUPPORT_IDS.filter((id) => !Object.values(book.supported).includes(id));
-  const run = { ...newRun({ hero, level: book.heroes[hero].level, cells: book.armies[hero].cells, helpers, taming: book.taming, log: book.log, pity: book.pity, levelOf: (id) => petLevel(book, id) }, roll), scars: book.scars };
+  const run = { ...newRun({ hero, level: book.heroes[hero].level, cells: book.armies[hero].cells, helpers, taming: book.taming, log: book.log, pity: book.pity, levelOf: (id) => petLevel(book, id), depth: voidLevelOf(book) }, roll), scars: book.scars };
   return { book: { ...book, stage: 'run', supported: { ...book.supported, [hero]: run.support } }, run };
 }
 
@@ -144,7 +151,7 @@ export function record(before, run, roll = null) {
   return {
     book: {
       ...book, went, pets, ...(isLost && roll && { sits: { ...book.sits, [run.hero]: whoSits(book, run.hero, roll) } }), heroes: { ...book.heroes, [run.hero]: hero }, haul: isLost ? book.haul : add(book.haul, run.haul),
-      rows: [...book.rows, { hero: run.hero, end: went[run.hero], haul: run.haul, exp: run.exp, zone: run.zone, wins: run.wins, isLost, ...(run.tally && { tally: run.tally }), ...(run.isClear && { isClear: true, prize: run.prize }) }],
+      rows: [...book.rows, { hero: run.hero, end: went[run.hero], haul: run.haul, exp: run.exp, zone: run.zone, wins: run.wins, isLost, ...(run.tally && { tally: run.tally }), ...(run.void && { void: run.void }), ...(run.isClear && { isClear: true, prize: run.prize }) }],
       stage: goersOf(book).every((id) => went[id]) ? 'over' : 'run',
     },
     news: { exp: run.exp, levels, grown },

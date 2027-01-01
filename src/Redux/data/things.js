@@ -7,7 +7,7 @@
  *     on     'ally', 'foe', 'team' for all of yours, or null
  *     does   what rules/run.js does with it: { heal } a share of full health, { wash: true, or a list of debuffs }, { gifts } statuses for the next fight,
  * *            { charge }, { poison } so many stacks at most for an enemy, { bribe }, { flee }, { foresee } so many zones, { coin }, { herring },
- *            { shield } a share of full health, { sweet } so many times 2% more of every stat for the rest of the run
+ *            { shield } a share of full health, { sweet } so many times 2% more of every stat until the next campfire
  */
 import { ITEMS } from '../../Adventure/data/items.js';
 import { FISH } from '../../Adventure/data/fish.js';
@@ -61,7 +61,7 @@ const MADE_UP = {
   iron_bark: ['Iron Bark', 'ally', 'bark', [0.15, 0.25, 0.35, 0.5], (n) => [`One of yours gets a shield of ${pct(n)} of its full health.`, { shield: n }]],
   thunder_jar: ['Thunder Jar', 'foe', 'jar_thunder', [1, 2, 3, 4], (n) => [`An enemy starts the fight with ${some(n)} Paralyze.`, { gifts: { paralyzed: n } }]],
   fire_jar: ['Fire Jar', 'foe', 'jar_fire', [2, 3, 4, 6], (n) => [`An enemy starts the fight with ${some(n)} Burn.`, { gifts: { burn: n } }]],
-  honey_cake: ['Honey Cake', 'ally', 'cake', [1, 2, 3, 5], (n) => [`One of yours has ${n * 2}% more of every stat for the rest of this run.`, { sweet: n }]],
+  honey_cake: ['Honey Cake', 'ally', 'cake', [1, 2, 3, 5], (n) => [`One of yours has ${n * 2}% more of every stat until the next campfire.`, { sweet: n }]],
   smelling_salts: ['Smelling Salts', 'team', 'salts', [0.05, 0.08, 0.11, 0.15], (n) => [`Clears all debuffs of all of yours, and heals them for ${pct(n)} of their full health.`, { heal: n, wash: true }]],
   spark_bottle: ['Spark Bottle', 'team', 'jar_spark', [10, 20, 30, 45], (n) => [`All of yours gain ${n} special charge.`, { charge: n }]],
   fog_cloak: ['Cloak of Fog', 'ally', 'cloak', [1, 1, 2, 3], (n) => [`One of yours starts the fight with ${some(n)} Concealment: no attack can damage it until it has had ${n === 1 ? 'a turn' : `${n} turns`}.`, { gifts: { stealth: n } }]],

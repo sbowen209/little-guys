@@ -107,7 +107,7 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
         {ascended && <Ascended height={height} />}
         {wrapped && (wrapped === 'mist' ? <Shroud height={height} /> : <Coils height={height} />)}
         {fading && <span className="fm-spite" />}
-        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink, ...(def.wide && { scale: `${def.wide} 1` }), ...(isVast && { maxWidth: VAST }) }} />
+        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink, ...((def.wide || def.tall) && { scale: `${def.wide ?? 1} ${def.tall ?? 1}`, transformOrigin: '50% 100%' }), ...(isVast && { maxWidth: VAST }) }} />
         {before && <Sprite def={before} side={side} shown={height * scale * arena.scale} className="sq-unit__art gy-before" style={{ height: Math.min(HEIGHT * before.size, tallest / scale) }} />}
         {rider?.split(' ').map((id, i) => <Rider key={id} id={id} nth={i} height={height} />)}
         {champion && <Orb type={champion} height={height} />}

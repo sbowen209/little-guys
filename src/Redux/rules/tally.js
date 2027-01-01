@@ -50,9 +50,11 @@ export function careerOf({ rows, past }) {
   const runs = [...past.flatMap((one) => one.rows), ...rows];
   return {
     ...runs.reduce((all, { tally }) => addUp(all, tally), newTally()),
-    runs: runs.length, older: runs.filter(({ tally }) => !tally).length, wins: runs.reduce((n, { wins }) => n + wins, 0), clears: runs.filter(({ isClear }) => isClear).length,
+    runs: runs.length, older: runs.filter(({ tally }) => !tally).length, wins: runs.reduce((n, { wins }) => n + wins, 0), clears: clearsOf({ rows, past }),
   };
 }
+/** How many runs have come all the way to the Temple. */
+export const clearsOf = ({ rows, past }) => [...past.flatMap((one) => one.rows), ...rows].filter(({ isClear }) => isClear).length;
 export const sumOf = (counts) => Object.values(counts).reduce((n, one) => n + one, 0);
 /** Everybody with what they did, whoever did the most damage first. */
 export const ranked = ({ units }) => Object.entries(units).map(([id, did]) => ({ id, ...did })).sort((a, b) => b.damage - a.damage || b.kos - a.kos || b.healing - a.healing);

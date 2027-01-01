@@ -229,6 +229,21 @@ export const raiseBy = (member, status, share, times) => {
   const next = { ...member, raised: [...(member.raised ?? []), ...Array.from({ length: times }, () => [status, share])] };
   return { ...next, hp: lost ? Math.max(1, fullOf(next) - lost) : null };
 };
+/** Takes off what raised its stats in this run, but for what it `keeps`. It is never left with more health than it has room for. */
+const lower = (member, keeps) => {
+  const raised = raisedOf(member).filter(([status]) => keeps(status));
+  if (raised.length === raisedOf(member).length) return member;
+  const next = { ...member, raised };
+  return member.hp === null ? next : { ...next, hp: Math.min(member.hp, fullOf(next)) };
+};
+/** At a campfire all honey wears off (the owner, 1 January 2027). */
+export const sober = (member) => lower(member, (status) => status !== 'sweet');
+/** And from Void Level 5 on so does everything good after a fight: buffs, honey and shields (the owner). Shiva stays transformed, and Heal Charges are no buff, as little as special charge. */
+export const fade = (member) => {
+  const status = Object.fromEntries(Object.entries(member.status).filter(([key]) => !STATUSES[key].good || key === 'heart'));
+  const next = lower(member, (key) => key === 'risen');
+  return next === member && !member.shield && Object.keys(status).length === Object.keys(member.status).length ? member : { ...next, status, shield: 0 };
+};
 /** `what` is true for every debuff, or a list. */
 export const wash = (member, what = true) => ({ ...member, status: Object.fromEntries(Object.entries(member.status).filter(([key]) => (what === true ? !isDebuff(key) : !what.includes(key)))) });
 /** On the way to the next zone, everyone takes the place again that you gave them. */

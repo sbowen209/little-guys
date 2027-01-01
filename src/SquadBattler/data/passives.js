@@ -25,7 +25,7 @@
  *   petrifies      true             whoever it gives a third Stun Counter turns to stone instead of being stunned
  *   lifts          number           how much more every roll for special charge on its squad is worth, while it stands
  *   neverEnds      true             while it is in the fight, everyone knocked out on either side gets one last turn
- *   lasts          true             it raises stats for good, which in the Redux is for the whole run (textOf)
+ *   lasts          true             it raises stats for good, which in the Redux is for the whole run, or 'honey' for until the next campfire (textOf)
  *   takesOff       'status'         a debuff it takes off an ally the moment it lands, always or with a `takesOffChance`.
  *                                   onTakenOff  ({ self, ally, battle })
  *   dealt          ({ self, target, basic, move, battle })  -> multiplier on damage dealt
@@ -349,14 +349,14 @@ export const PASSIVES = {
   },
 
   honeycoat: {
-    name: 'Honeycoat', lasts: true,
+    name: 'Honeycoat', lasts: 'honey',
     text: (n) => `It never hits anyone itself. Basic attacks cover the target in a Honey Coat, and the bees that come for the honey do the damage, with a ${percent(STINGS)} chance to add 1 Poison. The next ally who hits that enemy with a basic attack licks the honey off: it heals ${n(HONEY_HEAL)}, gains 1 Energized, and every stat goes up by ${percent(T.SWEET)} for the rest of the fight.`,
     attack: { inflict: [{ status: 'honeycoat' }, { status: 'poison', chance: STINGS }] },
     onTasted: ({ self, eater, cells, battle }) => battle.effect(self, 'Honeycoat', () => { for (let i = 0; i < cells.length; i += 1) taste(self, eater, battle); }, cells, 1 - self.side),
   },
 
   snack_time: {
-    name: 'Snack Time', lasts: true,
+    name: 'Snack Time', lasts: 'honey',
     text: (n) => `Every turn there is a 1 in ${Math.round(1 / SNACKS)} chance that it does not attack, and snacks on some honey instead: it heals ${n(HONEY_HEAL)}, gains 1 Energized, and every stat goes up by ${percent(T.SWEET)} for the rest of the fight. It always has a snack after its special.`,
     onTurn: ({ self, battle }) => { if (battle.rng.float() >= SNACKS) return {}; snack(self, battle, true); return { rests: true }; },
     onAttacked: ({ self, basic, battle }) => { if (!basic) snack(self, battle); },
@@ -1211,7 +1211,7 @@ export const PASSIVES = {
 export const textOf = (id, might = 1, swamp = false) => {
   const { text, lasts } = PASSIVES[id];
   const said = typeof text === 'function' ? text((n) => flat({ might }, n)) : text;
-  return swamp && lasts ? said.replaceAll('the rest of the fight', 'the rest of the run') : said;
+  return !swamp || !lasts ? said : lasts === 'honey' ? said.replaceAll('for the rest of the fight', 'until the next campfire') : said.replaceAll('the rest of the fight', 'the rest of the run');
 };
 
 /** The passives behind a card's list of ids. They are asked for many thousands of times in a fight, so each list is made once. */

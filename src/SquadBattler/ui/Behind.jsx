@@ -14,7 +14,7 @@ import Twister, { Trail, Whirl } from './Twister.jsx';
 import { Blast, Splash, Wake, Wet } from './Sea.jsx';
 import { Crown, Descent, Wings } from './Blood.jsx';
 import { Horns, Landing, Lift, Streaks } from './Sorrow.jsx';
-import { AxeWhirl, Called, Inhale } from './Swamp.jsx';
+import { AxeWhirl, Called, Inhale, Rift } from './Swamp.jsx';
 import { MIRE_BEHIND, MIRE_GROUNDS } from './Mire.jsx';
 import { Geyser, Pillar, Rays, Rings, Tracks } from './Pieces.jsx';
 import { GREAT, sweepOf, wayOf } from './winds.js';
@@ -323,6 +323,8 @@ const MOMENTS = {
   'Entropy Infusion': ({ places: [place] }) => <><Called places={[place]} /><Rings at={place} tone="#7be021" count={2} /></>,
   Juggernaut: ({ at }) => <><Pillar place={at} tall={1.35} tone={SPITE} slow /><Rings at={at} tone="#ff4d6d" count={3} flat /></>,
   Deadly: ({ places: [place] }) => <><Rings at={place} tone="#a855f7" count={4} /><Pillar place={place} tall={1.1} tone={SPITE} /></>,
+  /** The Void Level: it opens under whoever it has picked. */
+  'Void Level': ({ struck }) => struck.map(({ place }, i) => <Rift key={i} at={place} late={i * 0.12} />),
   'Springs out': ({ at }) => <><Rings at={at} tone="#ffd23f" count={3} flat /><i className="sq-shock sq-shock--pound" style={{ left: at.x, top: at.y + 44, borderColor: '#fff27a' }} /></>,
   'Found out': ({ at }) => <Rings at={at} tone="#ffd23f" count={2} flat />,
   'Dragged away': ({ places: [place], moved }) => moved && <Tracks from={moved} to={place} kind="skid" />,

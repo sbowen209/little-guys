@@ -117,7 +117,8 @@ for (let seed = 1; Date.now() - start < LONG; seed += 1) {
   if (book.stage !== 'biomes') continue;
   for (const id of Object.keys(book.biomes)) book = Book.assign(book, id, 'swamp');
   // With one of everything, so that all of it is used and seen.
-  const { book: sent, run } = Book.sendOff(book, roll);
+  // At one Void Level after the other, so that what it does is drawn as well.
+  const { book: sent, run } = Book.sendOff(Book.setVoid(book, seed % 7), roll);
   const over = play({ ...run, items: Object.fromEntries(Object.keys(THINGS).filter((id) => id !== 'smoke_bomb').map((id) => [id, 2])) }, rng, { stopTired: false, onAct: ({ run: now, show, what }) => {
     if (Date.now() - start > LONG) return;
     const where = `run ${seed}, zone ${now.zone}, after ${what}`;

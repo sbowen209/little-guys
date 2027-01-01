@@ -827,7 +827,7 @@ test('the shield from her ghosts is gone when the fight is over, and any other o
 
 test('Wrap pulls one enemy over to her, who does nothing, takes what is meant for her, and is back at the end of the next round', () => {
   const seen = { pulls: 0, column: 0, front: 0, behind: 0, taken: 0, back: 0, drained: 0 };
-  for (const { beats } of fightsWith('remielle', 260, { against: 3 })) {
+  for (const { beats } of fightsWith('remielle', 400, { against: 3 })) {
     beats.forEach((beat, i) => {
       const at = (uid, now = beat) => now.units.find((u) => u.uid === uid);
       if (beat.type === 'windup' && beat.special && isChild(at(beat.actor))) { seen.drained += 1; for (const kid of beat.units.filter((u) => isChild(u) && u.alive)) assert.equal(kid.charge, 0, 'the other one begins anew as well'); assert.ok(!beat.units.some((u) => u.wrapped), 'one at a time'); }

@@ -7,8 +7,9 @@ import { useState } from 'react';
 import { HEROES, LEVEL_COST, LINEUP } from '../data/heroes.js';
 import { ELSEWHERE, FARM, HUB_FARM, PAGES } from '../data/pages.js';
 import { GAME } from '../data/things.js';
-import { goersOf } from '../rules/book.js';
+import { goersOf, voidLevelOf } from '../rules/book.js';
 import { thing } from './looks.js';
+import VoidSign from './Void.jsx';
 import { nameOf } from './words.js';
 import './title.css';
 
@@ -76,13 +77,14 @@ export function Title({ book, sign, onGo, onBattle, onBack }) {
 }
 
 /** Who sets out, and in which order. `asked` is a hero who fell in the last cycle, and who may go after all if the story allows it. With `isHub` the way back is in the bar above (src/Front/Bar.jsx). */
-export function Who({ book, asked, onAsk, onPardon, onBegin, onGo, isHub, sign }) {
+export function Who({ book, asked, onAsk, onPardon, onBegin, onGo, onVoid, isHub, sign }) {
   const goers = goersOf(book);
   const canCome = LINEUP.some((id) => !goers.includes(id) && !book.out.includes(id));
   const about = !goers.length ? 'Press whoever sets out first.' : canCome ? `Press a hero at home, and they set out ${NTH[goers.length]}.` : 'Press a hero to leave them at home.';
   return (
     <main className="tt-view">
       {isHub ? sign : <Back onClick={() => onGo('title')} />}
+      <VoidSign level={voidLevelOf(book)} onVoid={onVoid} className="is-who" />
       <header className="tt-head"><h1>Who sets out?</h1>{isHub && <strong>Cycle {book.cycle}</strong>}<p role="status">{about}</p></header>
       <div className="tt-menu"><button type="button" className="tt-begin" autoFocus disabled={!goers.length} onClick={onBegin}>Set out</button></div>
       {asked && (
@@ -117,14 +119,14 @@ export function Farm({ book, onGo, isHub }) {
 }
 
 /** The stage they are all on. Who is asked about is kept here, as it is the five who are pressed and the page that asks. */
-export default function Stage({ book, at, onChoose, onPardon, onBegin, onGo, onBattle, onBack, sign, isHub = false, children }) {
+export default function Stage({ book, at, onChoose, onPardon, onBegin, onGo, onBattle, onBack, onVoid, sign, isHub = false, children }) {
   const [asked, setAsked] = useState(null);
   const press = (id) => (book.out.includes(id) ? setAsked(id) : onChoose(id));
   return (
     <div className="tt-stage" data-at={children ? 'page' : at}>
       <Scene book={book} at={at} onPress={press} />
       {at === 'title' && <Title book={book} sign={sign} onGo={onGo} onBattle={onBattle} onBack={onBack} />}
-      {at === 'who' && <Who book={book} asked={asked} onAsk={setAsked} onPardon={onPardon} onBegin={onBegin} onGo={onGo} isHub={isHub} sign={sign} />}
+      {at === 'who' && <Who book={book} asked={asked} onAsk={setAsked} onPardon={onPardon} onBegin={onBegin} onGo={onGo} onVoid={onVoid} isHub={isHub} sign={sign} />}
       {at === 'farm' && <Farm book={book} onGo={onGo} isHub={isHub} />}
       {children}
     </div>

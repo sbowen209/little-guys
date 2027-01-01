@@ -70,6 +70,9 @@
  *   GUESTS    units of its own
  *   emblems   [of the first side, of the second]: { dealt, eases, brands }. `dealt` multiplies all the damage of that side, `eases` is the share of
  *             { poison, toxic } it still takes, and `brands` is what the basic attacks of its captain add
+ *   voids     so many times somebody on the second side is a level higher for this fight, drawn before anything else happens (the Void Level of the Redux). Nobody who is only
+ *             `scenery`. The same one can be drawn again
+ *   lift      on a slot: how much more of every stat it has, as a share
  *   champion  on a slot: { type, brands }. It attacks and defends as that type, has CHAMPION_HEALTH more, and its basic attacks add its brands
  *             ({ status, amount }, or with `own` for itself)
  *   phage     on a slot: the id of a Viralphage that is inside that unit as the fight starts. `host` on the card of a Viralphage says what that one gets.
@@ -158,7 +161,7 @@ const immune = (unit, status) => isImmune(unit, status) || Boolean((unit.status.
 /** What a unit has of its Attack, both defences and its Special charge, after everything that lowers or raises them all. */
 const vigour = ({ status: { spores, thorned, sickened, arrowed, arrowed_well, pricked, forged } }) => (spores ? Math.max(0.1, 1 - spores.amount * T.SPORES) : 1) * (thorned ? 1 - T.THORNED : 1) * (sickened ? 1 - T.SICKENED : 1) * (arrowed ? 1 - T.ARROWED : 1) * (arrowed_well ? 1 - T.ARROWED_WELL : 1) * (pricked ? 1 - T.PRICKED : 1) * (forged ? 1 + T.FORGED : 1);
 
-const createUnit = ({ id, cell, level, ace = false, owner = null, home = null, carry = null, gifts = null, captain = false, champion = null, phage = null, boss = null, holds = null }, side) => {
+const createUnit = ({ id, cell, level, ace = false, owner = null, home = null, carry = null, gifts = null, captain = false, champion = null, phage = null, boss = null, lift = 0, holds = null }, side) => {
   const def = unitDef(id);
   if (!def) throw new Error(`Unknown unit "${id}"`);
   const stats = statsAt(def, level ?? def.level, ace);
@@ -166,6 +169,7 @@ const createUnit = ({ id, cell, level, ace = false, owner = null, home = null, c
   if (champion) stats.hp = Math.round(stats.hp * T.CHAMPION_HEALTH);
   if (boss) stats.hp = Math.round(stats.hp * boss.health);
   if (boss?.spc) stats.spc = boss.spc;
+  if (lift) for (const key of ['hp', 'atk', 'physDef', 'affDef', 'spc']) stats[key] = Math.round(stats[key] * (1 + lift));
   return {
     uid: `${side === 0 ? 'a' : 'b'}${cell}`,
     id, side, cell, ace, home, def_: def, decoy: Boolean(def.decoy), minion: Boolean(def.minion),
@@ -184,7 +188,7 @@ const createUnit = ({ id, cell, level, ace = false, owner = null, home = null, c
   };
 };
 
-export function simulate({ teamA, teamB, seed = 1, record = true, treats = true, puddles: poured = [], volley = false, swamp = false, emblems = null }) {
+export function simulate({ teamA, teamB, seed = 1, record = true, treats = true, puddles: poured = [], volley = false, swamp = false, emblems = null, voids = 0 }) {
   const rng = createRng(seed);
   const teams = [teamA.map((s) => createUnit(s, 0)), teamB.map((s) => createUnit(s, 1))];
   const units = [...teams[0], ...teams[1]];
@@ -719,6 +723,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     unit.raises = { ...unit.raises, [status]: (unit.raises?.[status] ?? 0) + 1 };
     unit.raised = [...(unit.raised ?? []), [status, share]];
     inflict(unit, unit, { status });
+  };
+
+  /** So many levels higher for this fight, on top of all else it has. The health it gains it has at once. */
+  const empower = (unit, by) => {
+    const [was, is] = [unit.level, unit.level + by].map((level) => statsAt(unit.def_, level, unit.ace));
+    const more = Math.round((unit.maxHp * is.hp) / was.hp) - unit.maxHp;
+    Object.assign(unit, { level: unit.level + by, firstHp: is.hp, maxHp: unit.maxHp + more, hp: unit.hp + more, atk: Math.round((unit.atk * is.atk) / was.atk), might: is.might });
+    inflict(unit, unit, { status: 'void', amount: by });
   };
 
   /** Takes back all that raised its stats. */
@@ -2571,6 +2583,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     for (const unit of units) { unit.acted = unit.decoy; unit.hurt = 0; }
     dry = [0, 1].map((s) => !puddles.some(({ side: there, kind, small }) => there === s && kind === 'toxic' && !small));
     beat('round');
+    if (round === 1 && voids) {
+      const able = teams[1].filter((unit) => unit.alive && isPet(unit) && !cellless(unit) && !unit.def_.scenery);
+      const drawn = able.length ? Array.from({ length: voids }, () => rng.pick(able)) : [];
+      const lucky = [...new Set(drawn)];
+      if (lucky.length) battle.effect(lucky[0], 'Void Level', () => lucky.forEach((unit) => empower(unit, drawn.filter((one) => one === unit).length)), lucky.map(({ cell }) => cell), 1);
+    }
     // Whoever is not there yet arrives before anything else happens, and that can be the end of a fight already.
     if (round === 1) for (const unit of [...units].sort((a, b) => Boolean(b.entering) - Boolean(a.entering))) if (!over()) fire(unit, 'onFightStart', { battle });
     // Whoever laid an egg hatches first, so it is there for everything else.

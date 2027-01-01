@@ -18,11 +18,11 @@ import Upgrades from './Upgrades.jsx';
 import { picture } from './looks.js';
 
 const HOW = { home: 'Home safe', lost: 'Defeated', saved: 'Defeated, and carried home' };
-export function Row({ hero, end, haul, exp, zone, wins, isLost, isClear, prize, tally }) {
+export function Row({ hero, end, haul, exp, zone, wins, isLost, isClear, prize, tally, void: depth }) {
   return (
     <li className={isLost ? 'is-lost' : ''}>
       <img src={picture(HEROES[hero].art)} alt="" />
-      <span><b>{HEROES[hero].name}</b><small>{isClear ? 'All the way to the Temple' : `${HOW[end]}. Zone ${zone}`}, {wins} {wins === 1 ? 'fight' : 'fights'} won.</small>{prize && <small className="rx-prize">{`The wheel: ${prize}`}</small>}</span>
+      <span><b>{HEROES[hero].name}</b><small>{isClear ? 'All the way to the Temple' : `${HOW[end]}. Zone ${zone}`}, {wins} {wins === 1 ? 'fight' : 'fights'} won.{depth ? ` Void Level ${depth}.` : ''}</small>{prize && <small className="rx-prize">{`The wheel: ${prize}`}</small>}</span>
       <Loot entries={[['exp', exp]]} /><Loot entries={Object.entries(haul)} crossed={isLost} />
       <RunTally tally={tally} isShort />
     </li>
@@ -33,8 +33,8 @@ export function Row({ hero, end, haul, exp, zone, wins, isLost, isClear, prize, 
  * Everything between two runs. `at` is where you are: on the title, where you choose who sets out, at The Farm, or on one of the pages (data/pages.js, and the pond).
  * `sign` says which save this is. `isHub` is for when all games are on one page: then there is no title here, and `onUp` leads back to where this page belongs.
  */
-export default function Lobby({ book, at = 'title', onGo, onBegin, onChoose, onPardon, onFish, onToggle, onStock, onExp, onBattle, onBack, onUp = () => onGo(at === 'pond' ? 'title' : 'farm'), isHub = false, sign = null }) {
-  const stage = { book, at, onGo, onBegin, onChoose, onPardon, onBattle, onBack, isHub, sign };
+export default function Lobby({ book, at = 'title', onGo, onBegin, onChoose, onPardon, onFish, onToggle, onStock, onExp, onVoid, onBattle, onBack, onUp = () => onGo(at === 'pond' ? 'title' : 'farm'), isHub = false, sign = null }) {
+  const stage = { book, at, onGo, onBegin, onChoose, onPardon, onVoid, onBattle, onBack, isHub, sign };
   if (at !== 'pond' && !PAGES[at]) return <Stage {...stage} />;
   return (
     <Stage {...stage}>
