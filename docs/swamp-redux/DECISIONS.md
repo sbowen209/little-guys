@@ -8,6 +8,7 @@ The owner's rule: **make up no mechanics. Ask before the design stage.**
 ## Remielle washes one debuff (1 January 2027, later that evening)
 Word for word in `NOTES.md`, and how it works now in `HEROES.md`. It goes before anything older in these files.
 - **Head Maid takes one kind of debuff off a turn, with all its stacks**, and a pet next to her goes before herself.
+- **She has 160 Attack for it, and no longer 140** ("increase her dmg slightly to make up for it", the owner, 2 January 2027; the number is mine). What it does is in `HEROES.md`. Online since 2 January 2027 ("Put it live").
 - **Syrup is immune to Poison only, and Toxic sticks** (the owner, once more). It was looked at again, and it was like that already, so nothing changed.
 - **It went online on 2 January 2027** ("Put it to the live site").
 

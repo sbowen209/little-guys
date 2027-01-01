@@ -16,7 +16,11 @@ The owner's notes, word for word, the newest first. What came of each is under i
 - **Cass and Nero are no pets**: they are cleaned only when neither she nor a pet next to her has anything.
 - A stun she still cannot clear.
 
-**What it does to her**: with Fuzzy or another farm pet and Syrup, against Shiva, a Swamp Dragon and a Bog Bug, her side won 38 of 100 fights, and 52 before. Against Garou in the place of Shiva 18, and 34 before. 200 fights for each number. Her numbers were not changed for it.
+**What it does to her**: with Fuzzy or another farm pet and Syrup, against Shiva, a Swamp Dragon and a Bog Bug, her side won 38 of 100 fights, and 52 before. Against Garou in the place of Shiva 18, and 34 before. 200 fights for each number.
+
+> increase her dmg slightly to make up for it
+
+- **She has 160 Attack now**, and had 140. The number is mine. It makes up for about two thirds of what she lost, over 1,200 fights. For all of it she would need 175 to 180, which is more than slightly: `HEROES.md` has the table.
 
 ## 1 January 2027, in the evening: the Void Level
 

@@ -23,7 +23,7 @@ Affinity Attacker, ranged, Shadow. 560 Health (440 until the owner said "up her 
 - Mine: a melee attack on an area counts as an area. The energy comes out of enemies only, because only they are hurt. What the pool heals above full health is lost. Before a fight she cannot be put over a puddle, like anybody else.
 
 ## Remielle
-Affinity Tank ("Tank or Aff Tank. decide whats better"), melee. Attacks as Earth, defends as Shadow. **600 Health, 140 Attack, 190 / 205 defence**, 12 Special charge ("lower her special gain substantially", from 30). By far the best defences of the five. The owner, 31 December 2026: "health like a normal unit with low health but very high def and aff def. Im thinking like 600 hp but ridic high defenses". 190 / 205 are mine: with them she wins about as often as Shiva, and those two the most of the five, as the owner wanted it on 30 December. Before, she had 300 Health and 134 / 146. **140 Attack since 1 January 2027** ("increase her dmg slightly", the owner; the number is mine, and it was 130).
+Affinity Tank ("Tank or Aff Tank. decide whats better"), melee. Attacks as Earth, defends as Shadow. **600 Health, 160 Attack, 190 / 205 defence**, 12 Special charge ("lower her special gain substantially", from 30). By far the best defences of the five. The owner, 31 December 2026: "health like a normal unit with low health but very high def and aff def. Im thinking like 600 hp but ridic high defenses". 190 / 205 are mine: with them she wins about as often as Shiva, and those two the most of the five, as the owner wanted it on 30 December. Before, she had 300 Health and 134 / 146. **160 Attack since 2 January 2027** ("increase her dmg slightly to make up for it", the owner, about the weaker Head Maid; the number is mine, and it was 140, and 130 until 1 January).
 - **Ram Force** (a normal passive since 31 December 2026): she rises as the fight starts. Her attack takes her to the open enemy square where she hits the most, she hits everyone next to it and knocks them away, and then she is back on her own side, in the square that "gives her the highest overall aggro". Below 100 health she is back to her normal picture, and that is over until the next fight, if she starts that one with 100 or more.
 - **Collisions** (the owner): whoever she rams is knocked straight back. If that is over the edge, or into another enemy, that one takes damage once more, and so does whoever is in the way. **Damage only, no stun** (the owner asked). Mine: power 12, that it goes for the rams of Rampage too, and that of squares where she hits as many she takes the one with the most collisions. Before, that was the one with the most room to knock them away.
 - **Sorrow** (legendary, since 31 December 2026): as the fight starts, **Sorrow's Children** come to her side, the ghosts **Cass** (the girl) and **Nero** (the boy), in free squares next to her, as many as there is room for. They are gone when the fight is over. The old Sorrow, an arm that made the first two attacks of the enemies do nothing and carried enemies off, is gone.
@@ -69,7 +69,20 @@ Later that day "a really quick upgrade to garous tornado's and special damage": 
 | Renekton | 65% | 30% | 52% | 9% |
 | Marinska | 74% | 47% | 58% | 23% |
 
-**Remielle since 1 January 2027**, with half the shield and 140 Attack: 87, 55, 71 and 31%, where the version before won 86, 57, 74 and 32% of the very same fights (700 for each number). So she is about as strong as she was. The Remielle before the ghosts won 44, 24, 50 and 13% of the same kind of fights, by the rules of then. **Marinska** is measured as she is since 31 December 2026, at level 5 and with 140 Attack; at level 4 and with 100 she won 35, 11, 23 and 3%. The rest of this part is from before.
+**Remielle since 2 January 2027**, with one debuff a turn and 160 Attack. The same 1,200 fights for every number, each at level 5 with the two pets she was dealt:
+
+| | Hard, level 2 | Hard, level 3 | Medium, level 4 | Hard, level 4 | All |
+|---|---|---|---|---|---|
+| Every debuff at once, 140 Attack (before) | 83% | 46% | 65% | 24% | 55% |
+| One debuff, 140 Attack | 71% | 37% | 55% | 19% | 46% |
+| One debuff, 150 Attack | 76% | 40% | 58% | 22% | 49% |
+| **One debuff, 160 Attack (now)** | **78%** | **42%** | **62%** | **24%** | **51%** |
+| One debuff, 180 Attack | 80% | 47% | 65% | 27% | 55% |
+| Shiva, next to her | 90% | 53% | 78% | 32% | 63% |
+
+So 160 makes up for about two thirds of what she lost, and 175 to 180 would for all of it.
+
+**Remielle on 1 January 2027**, with half the shield and 140 Attack: 87, 55, 71 and 31%, where the version before won 86, 57, 74 and 32% of the very same fights (700 for each number). So she is about as strong as she was. The Remielle before the ghosts won 44, 24, 50 and 13% of the same kind of fights, by the rules of then. **Marinska** is measured as she is since 31 December 2026, at level 5 and with 140 Attack; at level 4 and with 100 she won 35, 11, 23 and 3%. The rest of this part is from before.
 
 The owner, 30 December 2026: Remielle and Shiva win the most fights, all five fairly close together, and Shiva may finish far fewer runs, because Looking for Trouble makes her fight more. No pet was touched.
 

@@ -27,8 +27,8 @@ export const HERO_STATS = {
   renekton: pet(15,  1200, 65,   100, 82, 25),
   /* 140 since 31 December 2026 ("increase marinskas atk but don't do a big balance pass", the owner). */
   marinska: pet(15,  560,  140,  68,  90, 30),
-  /* 140 since 1 January 2027 ("increase her dmg slightly", the owner), with half the shield from her ghosts. It was 130. */
-  remielle: pet(16,  600,  140,  190, 205, 12),
+  /* 160 since 2 January 2027 ("increase her dmg slightly to make up for it", the owner), as she only washes off one debuff a turn now. It was 140, and 130 before that. */
+  remielle: pet(16,  600,  160,  190, 205, 12),
 };
 
 /** What Lovey and Dovey should each be worth side by side: D tier apart, C tier together. */
