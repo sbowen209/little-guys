@@ -2,6 +2,38 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 1 January 2027: a title screen
+
+> please clean up and improve the title screen of the darkstalkers game. It's too busy and not well thought out. make a title screen that looks like a something that would be made by professional game designers with a completeness of vision. show me a mock up before we make anything live
+
+Shown as a mockup first, and after "Build it", while it was being built:
+
+> instead of the camp, call it The Farm. use belle as the image
+
+> put it live when u done
+
+**What came of it**
+- **The title**: the five under their white and gold tree in the swamp at night, the name, and one large button, "Begin cycle 2". Under it only Free battle, Go fishing and The Farm. The eleven tabs, the arrows under every hero, the two banners and the word "Beta" are gone from it.
+- **"Who sets out?"** comes after the large button. Press a hero to leave them at home, and once more to take them along: they set out last then. So pressing one after the other makes the order, in place of the arrows and of dragging.
+- **The Farm**, with Belle, has the other nine pages in three rows: what we have, heroes and pets, what we did.
+- **Which save is open** stands in the corner of the title. It leads to a page about it.
+- **"Start over"** is on the page about the game of this device, and asks once more. The canon save still has none.
+
+**Mine, and not confirmed**
+- **Whoever sits the cycle out** is grey, with the pet who sits out too under the name. Press them to let them go after all.
+- **Belle looks the other way** than in her picture, towards the list, and the small holes in her bell are filled.
+- **The lettering** (Almendra SC) comes from Google Fonts. Without a connection it is that of the rest of the game.
+
+## 31 December 2026, around midnight: a crash in the middle of a fight
+
+> Fix the crash
+
+**What it was**
+- **Celery's X-Saber** always hits the same five squares, and with nobody in them the special goes wrong and Celery throws a fit. Wrapped up by a Blightmaw, knocked out over there and on the last turn that Squash gives everybody, Celery hung in one of those squares, was counted as somebody to hit, and the game stopped with an error.
+- **Whoever hangs there does not count themselves any more**, so it is a fit, as always when the X is empty. One line in `cast` in `src/SquadBattler/rules/simulate.js`, and a test in `stalkers.test.mjs`.
+- **Nothing else fights differently**: of 16,000 fights, half of them by the rules of the Squad Battler, 15,968 were the same as before beat by beat, and the other 32 are those that used to stop.
+- **Online since 1 January 2027**, with the title screen.
+
 ## 31 December 2026, after the canon save: two changes to the Sphinx
 
 > two edits to the game:

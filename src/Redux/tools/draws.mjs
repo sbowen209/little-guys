@@ -13,11 +13,11 @@ import { createServer } from 'vite';
 const LONG = 1000 * (Number(process.argv[2]) || 20);
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 const load = (path) => server.ssrLoadModule(`/src/${path}`);
-const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers, Guide }, { LISTED }, { default: Lobby, CycleOver }, { default: Records, Units }, { default: Stock }, { default: Levels }, { Armies }, { default: CanonPage, Sign, Mark }] = await Promise.all([
+const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers, Guide }, { LISTED }, { default: Lobby, CycleOver }, { default: Records, Units }, { default: Stock }, { default: Levels }, { Armies }, { default: CanonPage, Sign, Mark }, { PAGES }] = await Promise.all([
   'SquadBattler/ui/UnitInfo.jsx', 'SquadBattler/ui/FightHud.jsx', 'SquadBattler/ui/FightUnit.jsx', 'SquadBattler/ui/Fx.jsx', 'SquadBattler/ui/Behind.jsx', 'SquadBattler/ui/poses.js', 'Redux/ui/looks.js', 'Redux/tools/bot.mjs',
   'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js',
   'Redux/ui/Opposite.jsx', 'Redux/ui/Belongings.jsx', 'Redux/ui/Path.jsx', 'Redux/ui/Cards.jsx', 'Redux/ui/End.jsx', 'Redux/rules/run.js',
-  'SquadBattler/ui/SquadBoard.jsx', 'Redux/ui/FreeBattle.jsx', 'Redux/rules/battle.js', 'Redux/ui/Tiers.jsx', 'Redux/data/rated.js', 'Redux/ui/Lobby.jsx', 'Redux/ui/Tally.jsx', 'Redux/ui/Stock.jsx', 'Redux/ui/Levels.jsx', 'Redux/ui/Armies.jsx', 'Redux/ui/Canon.jsx'].map(load));
+  'SquadBattler/ui/SquadBoard.jsx', 'Redux/ui/FreeBattle.jsx', 'Redux/rules/battle.js', 'Redux/ui/Tiers.jsx', 'Redux/data/rated.js', 'Redux/ui/Lobby.jsx', 'Redux/ui/Tally.jsx', 'Redux/ui/Stock.jsx', 'Redux/ui/Levels.jsx', 'Redux/ui/Armies.jsx', 'Redux/ui/Canon.jsx', 'Redux/data/pages.js'].map(load));
 
 /** The bars measure how wide a name is with a canvas. Here every letter is as wide as half its height. */
 globalThis.document = { querySelector: () => null, createElement: () => ({ getContext: () => ({ font: '', measureText: (text) => ({ width: text.length * 8 }) }) }) };
@@ -64,7 +64,7 @@ for (const status of [null, 'there', 'empty', 'saving', 'saved', 'offline', 'mis
   const where = `${status} in ${slot}`;
   draw('the sign of the canon save', Sign, { canon }, where);
   draw('the mark of the canon save', Mark, canon, where);
-  for (const page of ['looking', 'warning', 'make', 'about', 'watching', 'away', 'old', ...(status === 'clash' ? ['clash'] : [])]) draw(`the page ${page} of the canon save`, CanonPage, { canon: { ...canon, page } }, where);
+  for (const page of ['looking', 'warning', 'make', 'about', 'mine', 'watching', 'away', 'old', ...(status === 'clash' ? ['clash'] : [])]) draw(`the page ${page} of the canon save`, CanonPage, { canon: { ...canon, page } }, where);
 }
 
 // The tier list of the home screen, and the page of everybody in its guide.
@@ -143,7 +143,8 @@ for (let seed = 1; Date.now() - start < LONG; seed += 1) {
   const written = Book.record(sent, over).book;
   const after = `after run ${seed}, which ended ${over.end}`;
   draw('how the cycle went', CycleOver, { book: written, onNext: () => {} }, after);
-  draw('the home screen', Lobby, { book: Book.mend(Book.nextCycle(written, () => 1)) }, after);
+  const home = Book.mend(Book.nextCycle(written, () => 1));
+  for (const at of ['title', 'who', 'farm', 'pond', ...Object.keys(PAGES)]) draw(`the home screen, at ${at}`, Lobby, { book: home, at }, after);
   draw('the records', Records, { book: written }, after);
   draw('what everybody did', Units, { tally: over.tally }, after);
 }

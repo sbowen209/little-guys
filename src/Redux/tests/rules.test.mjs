@@ -647,8 +647,11 @@ test('you send whom you like, in the order you like, and the pets of whoever sta
   assert.deepEqual(Object.keys(other.armies), ['remielle', 'shiva', 'renekton']);
   assert.deepEqual(other.armies.shiva, book.armies.shiva);
   assert.notDeepEqual(dealAgain(other, roll).armies, other.armies);
-  assert.deepEqual(goersOf(choose(book, 'garou')), ['shiva', 'garou', 'renekton', 'remielle'], 'also before they have an army');
-  assert.deepEqual(Object.keys(beginCycle(choose(book, 'garou'), roll).armies), ['shiva', 'garou', 'renekton', 'remielle']);
+  // Whoever goes after all sets out last, so pressing one after the other makes the order.
+  assert.deepEqual(goersOf(choose(book, 'garou')), ['shiva', 'renekton', 'remielle', 'garou'], 'also before they have an army');
+  assert.deepEqual(Object.keys(beginCycle(choose(book, 'garou'), roll).armies), ['shiva', 'renekton', 'remielle', 'garou']);
+  const wanted = ['garou', 'remielle', 'marinska', 'shiva', 'renekton'];
+  assert.deepEqual(goersOf(wanted.reduce(choose, READY.reduce(choose, newBook()))), wanted);
   // Everyone who goes has one run, in that order, and then the cycle is over.
   let now = confirmArmies(other);
   assert.deepEqual(Object.keys(now.biomes), ['remielle', 'shiva', 'renekton']);

@@ -144,13 +144,10 @@
 .rx-page { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: linear-gradient(rgb(6 14 6 / 0.55), rgb(6 14 6 / 0.82)), url(/images/adventure/world/fight-a.webp) center / cover; }
 .rx-page > header { display: grid; justify-items: center; gap: 4px; padding: 16px 16px 8px; text-align: center; } .rx-page > header > p { margin: 0; font-weight: 700; font-size: 19px; color: #f3dcb0; text-shadow: 0 1px 3px #000; }
 .rx-page > main { overflow: hidden auto; padding: 8px 18px; display: grid; align-content: safe center; justify-items: center; } .rx-page > footer { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 14px; padding: 10px 16px 18px; } .rx-root .rx-page > footer .is-main { min-width: 240px; min-height: 78px; }
-.rx-lobby nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; } .rx-lobby nav > button { padding: 7px 15px; border-radius: 99px; border: 0; font-weight: 700; color: #e6cf9f; background: rgb(20 30 14 / 0.8); box-shadow: inset 0 0 0 1px #7b6137; } .rx-lobby nav > [aria-pressed=true] { background: #a97c45; color: #1d1208; }
 .rx-lobby main > .kt-panel, .rx-over main > .kt-panel { width: min(980px, 96vw); max-height: 100%; overflow: auto; } .rx-lobby main p { margin: 0; }
 
-.rx-hero { display: block; padding: 0; border: 0; background: none; cursor: pointer; } .rx-root .rx-hero:disabled { opacity: 1; cursor: default; } .rx-hero:focus-visible { outline: 3px solid #ffe9b8; outline-offset: 3px; border-radius: 12px; } @media (hover: hover) { .rx-hero:not(:disabled):hover img { filter: drop-shadow(0 12px 9px rgb(0 0 0 / 0.7)) brightness(1.15); } }
 
 /* Whose turn it is to set out, with a way to change that. */
-.rx-turn { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; } .rx-turn > .kt-round { width: 42px; height: 42px; } .rx-turn > .kt-round:disabled { opacity: 0.3; cursor: default; } .rx-turn > :is(strong, em) { min-width: 40px; } 
 .rx-rows, .rx-taming { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .rx-rows > li { display: grid; grid-template-columns: 64px minmax(150px, 1fr) auto minmax(0, 2fr); align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; background: rgb(0 0 0 / 0.3); } .rx-rows img:not(.ad-loot img) { height: 64px; max-width: 64px; object-fit: contain; } .rx-rows span { display: grid; } .rx-rows b { font-size: 20px; } .rx-rows .ad-loot { --thing: 34px; justify-content: flex-start; } .rx-past h2 { font: 24px/1.2 "Modern Antiqua", serif; margin: 6px 0; color: #ffe2ae; }
 
 /* The grids of the Squad Battler, on moss. */
@@ -188,7 +185,7 @@
 /* Without room on both sides the path must not grow, or its ends are cut off. */
 @media (max-width: 1339px) { .rx-path.is-big { transform: translateY(38cqh); } }
 /* A phone on its side: all five beside each other, and room for them. */
-@media (max-height: 520px) { .rx-turn { margin-top: 3px; gap: 4px; } .rx-turn > .kt-round { width: 36px; height: 36px; } .rx-root .rx-page > footer { padding: 2px 10px 6px; } .rx-root .rx-page > footer .is-main { min-height: 48px; } .rx-page > main { padding: 2px 12px; } .rx-lobby nav { margin-top: 2px; } .rx-lobby nav > button { padding: 4px 12px; }
+@media (max-height: 520px) { .rx-root .rx-page > footer { padding: 2px 10px 6px; } .rx-root .rx-page > footer .is-main { min-height: 48px; } .rx-page > main { padding: 2px 12px; }
   .rx-page > header { padding: 6px 12px 2px; } .rx-armies__grids { gap: 4px 14px; } .rx-armies__grids > section { flex: 1 1 290px; } .rx-armies h2 { margin-bottom: 2px; font-size: 19px; } .rx-armies h2 > img { height: 26px; } .rx-armies h2 > small { font-size: 15px; } .rx-bench .sq-pet { width: 92px; } .rx-bench .sq-pet img { height: 34px; } .rx-bench .sq-pet > span { display: none; }
   .rx-waiting { gap: 6px; } .rx-waiting button { width: 104px; padding: 4px; } .rx-waiting img { height: 68px; } .rx-biome { min-height: 56vh; }
 }
@@ -211,8 +208,7 @@
   .is-under.is-trade > p:not(.is-note) { display: none; } .is-under .rx-offer { grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 0 6px; } .is-under .rx-offer > small { grid-column: 1 / -1; } .is-under .rx-offer > img { height: 38px; } .is-under .rx-offer > b { font-size: 16px; }
   .rx-path > .is-far { display: none; } .rx-path__about { max-width: 250px; font-size: 14.500px; } .rx-path > .is-first > button > .rx-path__about { left: -12px; right: auto; translate: none; } .rx-path > .is-last > button > .rx-path__about { left: auto; right: -12px; translate: none; } .rx-path > li:not(.is-first, .is-last) > button > .rx-path__about { left: 50%; right: auto; translate: -50%; } .rx-root .rx-support { right: 4vw; top: 10.5cqh; } .rx-biomes > main { grid-template-columns: minmax(0, 1fr); } .rx-biome { width: 92vw; } .rx-waiting { display: flex; }
   .rx-dock { grid-template: "middle middle" auto "own go" auto / minmax(0, 1fr) auto; min-height: 150px; align-content: end; } .rx-own { grid-area: own; } .rx-dock__middle { grid-area: middle; } .rx-dock__go { grid-area: go; } .rx-bench .sq-pet { width: 98px; } 
-  /* Three beside each other, so what is under them is no wider than they are. */
-  .rx-lobby > main { padding-inline: 4px; } .rx-turn { gap: 3px; } .rx-turn > .kt-round { width: 38px; height: 38px; } .rx-turn > em { width: 40px; line-height: 1; }
+  .rx-lobby > main { padding-inline: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .rx-army.is-enter, .rx-army.is-leave { animation-duration: 0.01s !important; } }
 

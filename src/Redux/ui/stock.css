@@ -1,8 +1,4 @@
-/* What is at home, with a minus and a plus for everything (Stock.jsx), and the name of the game with its emblem. */
-.rx-name { display: flex; align-items: center; justify-content: center; gap: 14px; } .rx-name > img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.75)); }
-@media (max-width: 760px), (max-height: 520px) { .rx-name { gap: 8px; } .rx-name > img { width: 50px; height: 50px; } }
-@media (max-height: 520px) { .rx-name > img { width: 38px; height: 38px; } }
-.is-reading .rx-name { display: contents; } .is-reading .rx-name > img { display: none; }
+/* What is at home, with a minus and a plus for everything (Stock.jsx). */
 
 .rx-stock { display: grid; gap: 14px; } .rx-stock > p { text-align: center; }
 .rx-stock h2 { margin: 0 0 6px; font: 22px/1.2 "Modern Antiqua", serif; color: #ffe2ae; }

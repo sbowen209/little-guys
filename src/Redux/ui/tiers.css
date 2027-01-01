@@ -62,5 +62,3 @@
   .rx-place__score b { width: 40px; height: 40px; font-size: 27px; } .rx-place__score strong { font-size: 32px; }
 }
 @media (max-height: 520px) { .rx-tiers .rx-tiers__views button { min-height: 34px; font-size: 18px; } .rx-tiers :is(.rx-tiers__lists) button { min-height: 34px; } }
-/* On a phone the page is for reading: the title and the large buttons are back with any other tab. */
-@media (max-width: 760px), (max-height: 520px) { .rx-lobby.is-reading > header > :is(h1, p) { display: none; } .rx-root .rx-lobby.is-reading > footer { display: none; } }

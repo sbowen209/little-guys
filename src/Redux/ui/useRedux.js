@@ -5,7 +5,7 @@
  * The canon game goes to the cloud as well: `onKeep` hears about everything that changes (useCanon.js).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { addExp, addStock, assign, beginCycle, choose, confirmArmies, dealAgain, during, keepHome, letOut, moveTo, newBook, nextCycle, pardon, record, sendOff, setArmies, setExp, setStock, toggleUpgrade } from '../rules/book.js';
+import { addExp, addStock, assign, beginCycle, choose, confirmArmies, dealAgain, during, keepHome, letOut, nextCycle, pardon, record, sendOff, setArmies, setExp, setStock, toggleUpgrade } from '../rules/book.js';
 import { act } from '../rules/run.js';
 import { fishOn, leavePond, openPond } from '../rules/pond.js';
 import { loadGame, storeGame } from '../save/device.js';
@@ -49,7 +49,7 @@ export function useRedux({ slot = 'own', load = () => loadGame(slot), onKeep = n
   return {
     book, run, go, fish,
     goFishing: (mode, choice) => turn((it) => ({ ...it, pond: openPond(it, mode, choice) })), goBack: () => turn(leavePond),
-    begin: () => turn(beginCycle, roll), deal: () => turn(dealAgain, roll), choose: (id) => turn(choose, id), moveTo: (id, at) => turn(moveTo, id, at),
+    begin: () => turn(beginCycle, roll), deal: () => turn(dealAgain, roll), choose: (id) => turn(choose, id),
     setArmies: (armies) => turn(setArmies, armies), letOut: (id) => turn(letOut, id),
     /** Returns why not, or who came in its place. */
     keepHome: useCallback((id) => { const { book: after, ...told } = keepHome(now.current.book, id, roll); if (after) keep(after); return told; }, [keep]),
@@ -62,6 +62,5 @@ export function useRedux({ slot = 'own', load = () => loadGame(slot), onKeep = n
     leave: useCallback(() => keep(now.current.book, null), [keep]),
     /** The teams of a free battle: `how` makes a new book of the old one. */
     battle: turn,
-    startOver: useCallback(() => keep(newBook(), null), [keep]),
   };
 }

@@ -5,6 +5,13 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## The title screen (1 January 2027)
+- **Calm, with one thing to press** (the owner: the page before was "too busy and not well thought out"). The five under their tree, the name, "Begin cycle", and three small ways on: Free battle, Go fishing, The Farm. Whatever is new goes to The Farm or one of its pages, not on the title.
+- **The Farm, with Belle as its picture** (the owner), has everything that is not a game of its own. Its pages are in `src/Redux/data/pages.js`.
+- **Pressing the heroes makes the order**: whoever is taken along again sets out last (the owner saw it in the mockup). It is `choose` in `rules/book.js`.
+- The code is `src/Redux/ui/Title.jsx` and `title.css`, and the pictures come from `tools/title_art.py`. What is ours in it: `NOTES.md`.
+- **It went online on 1 January 2027** ("put it live when u done").
+
 ## The Sphinx (31 December 2026, after the canon save)
 - **Her Mind gives 10% more special charge**, not 5%, and **her hourglass is only over after a minute**, so that somebody can also press too late (the owner). They go before the guide. Online since the same night.
 
@@ -62,7 +69,7 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 
 ## The guide of the night of 30 December 2026: what the owner answered
 - **The Paralisk** is the purple lizard with yellow spikes. Raydin is the Paralisk now, and Centipoison the Blightmaw, everywhere.
-- **Changed on 31 December 2026, see above.** The winged ram skull was a placeholder emblem of the **Darkstalkers, who are our heroes**. Theirs is on two banners on the home screen, and always behind your own army.
+- **Changed on 31 December 2026, see above.** The winged ram skull was a placeholder emblem of the **Darkstalkers, who are our heroes**. Theirs is the tree on the title, and a banner always behind your own army.
 - **The home screen**: the five stand as in the friend's picture (`originals/home-lineup.png`), with Remielle in the place of the rabbit: Remielle, Renekton, Marinska, Garou, Shiva. **Only how they stand is from it** (31 December: "I just wanted the lineup poses to mirror it"), so the background stays the swamp. They always stand in these places, and a number says who sets out when.
 - **Pets level up in Little Guys only**: 50 EXP a level, heroes 100. The Squad Battler and its pets stay exactly as they are. Whoever is tamed joins the farm at level 1.
 - **Made-up items and emblems**: yes, and every one of them is listed for the friend in `GAPS.md`.
@@ -115,7 +122,7 @@ Word for word, with what is ours in them, in `NOTES.md`. They go before anything
 ## What the owner decided (29 December 2026)
 - **All five heroes** can go since 30 December 2026, at **their Swamp level**: 5, and 4 for Marinska. What each does, and what of that is mine: `HEROES.md`. Until then only Shiva and Garou could.
 - **The five are Marinska, Garou, Renekton, Shiva and Remielle**, in that order. Remielle takes the place of Virgil (30 December 2026).
-- **You choose who goes, and in which order** (30 December 2026): on the title page, press a hero to leave them at home, and use the arrows or drag them to change who sets out first. Before, everybody went, in a random order. Mine: at least one has to go; whoever stays at home has no army, so all pets are there for the others; nothing else comes of staying at home; and what you chose stays for the next cycles. Going back to that page leaves the armies as they were, as long as the same heroes go.
+- **You choose who goes, and in which order** (30 December 2026): press a hero to leave them at home. How you change who sets out first: the title screen, at the top. Before, everybody went, in a random order. Mine: at least one has to go; whoever stays at home has no army, so all pets are there for the others; nothing else comes of staying at home; and what you chose stays for the next cycles. Going back to that page leaves the armies as they were, as long as the same heroes go.
 - **All 11 farm pets** of the Squad Battler can join, at their levels there. Some can stay at home.
 - **A pet that falls, or gets lost in the woods,** is gone for that run and back in the next cycle.
 - **Shiva's two comebacks count once each per run.** She stays red until the run ends.

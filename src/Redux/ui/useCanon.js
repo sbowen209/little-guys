@@ -4,7 +4,7 @@
  *
  *   page   'looking'   the cloud has not answered yet             'opening'   the same, after somebody asked for the canon game: what comes in goes straight on screen
  *          'warning'   there is a canon save, and this device did not make it
- *          'make'      make this device's game the canon one         'about'   which game this is, and the way to the other
+ *          'make'      make this device's game the canon one         'about'   which game this is, and the way to the other      'mine'   the same for this device's own
  *          'watching'  another device has played. In a run some things begin by themselves, so nothing is on screen until somebody says to go on here
  *          'clash'     two devices played at once                     'away'    the cloud does not answer        'old'   this page is older than the save
  *          null        the game itself
@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { canonApi, cloudAvailable } from '../../cloud/api.js';
+import { newBook } from '../rules/book.js';
 import { aboutOf, createCanon } from '../save/canon.js';
 import { hasGame, hasRead, loadGame, loadLink, openSlot, readied, setAside, storeGame, storeLink, storeRead, storeSlot } from '../save/device.js';
 
@@ -110,6 +111,8 @@ export function useCanon() {
       setPage(null);
       return true;
     },
+    /** Erases the game of this device. The canon save never is, and has no button for it. */
+    startOver: () => { storeGame('own', { book: newBook(), run: null }); setTurn((n) => n + 1); setPage(null); },
     settle: async (which) => { setCloud({ status: 'saving' }); setPage('opening'); setTurn((n) => n + 1); await canon.settle(which); setPage(unlessWaiting); },
     /** A run that breaks the page is let go, in the game that is open. */
     letRunGo: () => { const game = { ...load(), run: null }; if (slot === 'canon') canon.changed(game, true); storeGame(slot, game); },

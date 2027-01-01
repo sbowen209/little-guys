@@ -1,4 +1,4 @@
-/** All that is said about the canon save: the sign on the home screen, the warning before you open it, and what to do when two devices played at once. The rules are in save/canon.js. */
+/** All that is said about the canon save: the sign on the title, the page about this device's own game, the warning before you open it, and what to do when two devices played at once. The rules are in save/canon.js. */
 import { useState } from 'react';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
@@ -34,16 +34,12 @@ export function Where({ title, about, quiet }) {
   );
 }
 
-/** The sign on the home screen. Nothing shows where there is no canon save to speak of. */
+/** The sign in the corner of the title: which game is open, and the way to the page about it. It says no more than that, unless something is going on. */
 export function Sign({ canon }) {
   const { slot, cloud: { status } } = canon;
-  if (slot === 'canon') {
-    const isAway = status === 'offline' || status === 'missing';
-    return <button type="button" className={`cn-sign is-canon ${isAway ? 'is-away' : ''}`} onClick={() => canon.show('about')}><b>Canon save</b><span role="status">{isAway ? 'Not online. Kept on this device until it is' : status === 'saving' ? 'Saving' : 'Saved for everybody'}</span></button>;
-  }
-  if (status === 'there') return <button type="button" className="cn-sign" onClick={() => canon.show('warning')}><b>Not canon</b><span>This device only. Open the canon save</span></button>;
-  if (status === 'empty' && canon.own()?.runs) return <button type="button" className="cn-sign" onClick={() => canon.show('make')}><b>No canon save yet</b><span>Make this game the canon save</span></button>;
-  return null;
+  if (slot !== 'canon') return <button type="button" className="cn-sign" onClick={() => canon.show('mine')}><i /><b>{status === 'there' ? 'Not canon' : 'This device only'}</b></button>;
+  const isAway = status === 'offline' || status === 'missing';
+  return <button type="button" className={`cn-sign is-canon ${isAway ? 'is-away' : ''}`} onClick={() => canon.show('about')}><i /><b>Canon save</b><span role="status">{isAway ? 'Not online. Kept on this device until it is' : status === 'saving' ? 'Saving' : ''}</span></button>;
 }
 /** In a run and on every page between: a small mark that what happens here counts. */
 export const Mark = ({ cloud: { status } }) => (status === 'offline' || status === 'missing' ? <p className="cn-mark is-away" role="status">Canon, not online</p> : <p className="cn-mark">Canon</p>);
@@ -88,6 +84,28 @@ function About({ canon }) {
       <p>{isAway ? 'It cannot be reached now. What you do is kept on this device, and sent as soon as it can be.' : 'It is saved online after everything you do. When another device plays, this one stops and says so within half a minute.'}</p>
       <p>Take turns: only one device at a time.</p>
       <p className="is-note">&ldquo;This device only&rdquo; opens the game of this device instead, to try things out. Nothing there is canon, and the canon save waits.</p>
+    </Page>
+  );
+}
+
+/** The game of this device: the way from it to the canon save, and the only place to start over. */
+function Mine({ canon }) {
+  const [isSure, setSure] = useState(false);
+  const { cloud: { status } } = canon;
+  const own = canon.own();
+  const next = status === 'there' ? ['warning', 'Open the canon save'] : status === 'empty' && own?.runs ? ['make', 'Make it the canon save'] : null;
+  return (
+    <Page
+      title={isSure ? 'Erase everything?' : 'The game on this device'}
+      actions={isSure
+        ? <><Button color="red" onClick={canon.startOver}>Erase everything</Button><Button isMain onClick={() => setSure(false)}>Keep it</Button></>
+        : <><Button onClick={() => setSure(true)}>Start over</Button><Button autoFocus={!next} onClick={canon.back}>Back</Button>{next && <Button isMain onClick={() => canon.show(next[0])}>{next[1]}</Button>}</>}
+    >
+      {isSure
+        ? <p className="cn-loud">Every cycle, every level and all that is at home on this device is gone then. It cannot be brought back.</p>
+        : <p className="cn-loud">{status === 'there' ? 'Nothing here is canon. It is for trying things out, and only this device has it.' : 'It is kept in this browser, and nowhere else.'}</p>}
+      {own && <Where title="Where it is" about={own} />}
+      {isSure && status === 'there' && <p className="is-note">The canon save stays as it is.</p>}
     </Page>
   );
 }
@@ -138,7 +156,7 @@ function Old() {
 
 const Looking = () => <div className="rx-page cn-page"><header /><main><p className="cn-looking" role="status">Looking for the canon save</p></main><footer /></div>;
 
-const PAGES = { looking: Looking, opening: Looking, warning: Warning, make: Make, about: About, watching: Watching, clash: Clash, away: Away, old: Old };
+const PAGES = { looking: Looking, opening: Looking, warning: Warning, make: Make, about: About, mine: Mine, watching: Watching, clash: Clash, away: Away, old: Old };
 export default function CanonPage({ canon }) {
   const Shown = PAGES[canon.page];
   return <Shown canon={canon} />;

@@ -30,14 +30,16 @@ function Game({ canon, onBack }) {
   /** A free battle lies over everything else, and a run waits for it. Not in the book: if it ever breaks, the way out is always to the rest. */
   const [isBattling, setBattling] = useState(false);
   const battle = () => setBattling(true);
+  /** Where you are between two runs: see Lobby. Kept here, so that whoever comes back from the armies or the pond is where they left from. */
+  const [at, setAt] = useState('title');
   if (isBattling) return <FreeBattle book={book} onChange={more.battle} onBack={() => setBattling(false)} isWaiting={Boolean(run)} />;
   /** Back at the camp while a run goes on: it waits. */
   if (run) return <Zone key={`${run.hero}${run.count}`} run={run} go={go} book={book} onOver={() => { more.leave(); if (book.stage === 'run') more.send(); }} onMenu={onBack} onBattle={battle} />;
   if (book.pond && book.stage === 'lobby') return <Pond book={book} go={more.fish} onAgain={more.goFishing} onBack={more.goBack} />;
-  if (book.stage === 'armies') return <Armies book={book} onChange={more.setArmies} onKeep={more.keepHome} onLetOut={more.letOut} onDeal={more.deal} onConfirm={more.confirm} onBack={() => more.back('lobby')} />;
+  if (book.stage === 'armies') return <Armies book={book} onChange={more.setArmies} onKeep={more.keepHome} onLetOut={more.letOut} onDeal={more.deal} onConfirm={more.confirm} onBack={() => { setAt('who'); more.back('lobby'); }} />;
   if (book.stage === 'biomes') return <Biomes book={book} onAssign={more.assign} onStart={more.send} onBack={() => more.back('armies')} />;
-  if (book.stage === 'over' || book.stage === 'run') return <CycleOver book={book} onNext={more.turnOver} />;
-  return <Lobby book={book} onBegin={more.begin} onChoose={more.choose} onMove={more.moveTo} onPardon={more.pardon} onStartOver={canon.slot === 'canon' ? null : more.startOver} sign={<Sign canon={canon} />} onFish={more.goFishing} onToggle={more.toggle} onStock={{ set: more.setStock, add: more.addStock }} onExp={{ set: more.setExp, add: more.addExp }} onBattle={battle} onBack={onBack} />;
+  if (book.stage === 'over' || book.stage === 'run') return <CycleOver book={book} onNext={() => { setAt('title'); more.turnOver(); }} />;
+  return <Lobby book={book} at={at} onGo={setAt} onBegin={more.begin} onChoose={more.choose} onPardon={more.pardon} sign={<Sign canon={canon} />} onFish={more.goFishing} onToggle={more.toggle} onStock={{ set: more.setStock, add: more.addStock }} onExp={{ set: more.setExp, add: more.addExp }} onBattle={battle} onBack={onBack} />;
 }
 
 export default function Redux({ onBack }) {

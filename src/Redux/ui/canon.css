@@ -1,4 +1,4 @@
-/* The canon save (Canon.jsx): the pages about it, the sign on the home screen, and the mark on all others. */
+/* The canon save (Canon.jsx): the pages about it, the sign on the title, and the mark on all others. */
 .cn-page main > .kt-panel { width: min(720px, 100%); scrollbar-color: #8a6a35 transparent; max-height: 100%; overflow: auto; display: grid; gap: 14px; justify-items: center; text-align: center; padding: 20px 24px; }
 .cn-page main p { margin: 0; font-weight: 700; font-size: 18px; line-height: 1.35; text-wrap: pretty; } .cn-page main .cn-loud { font-size: 21px; color: #ffe08a; } .cn-page main .is-note { font-size: 16px; }
 .cn-where { min-width: min(260px, 100%); padding: 12px 18px; border-radius: 12px; background: rgb(14 9 5 / 0.42); display: grid; gap: 3px; align-content: start; }
@@ -7,14 +7,13 @@
 .cn-page main > .cn-looking { font-size: 22px; color: #f3dcb0; text-shadow: 0 1px 3px #000; }
 .rx-root .cn-page > footer .is-main { min-width: 0; min-height: 64px; }
 
-.cn-sign { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 10px; padding: 6px 16px; border: 0; border-radius: 99px; font-size: 16.5px; font-weight: 700; color: #f3dcb0; background: rgb(20 30 14 / 0.88); box-shadow: inset 0 0 0 2px #a97c45; cursor: pointer; }
-.cn-sign > b { color: #ffd873; } .cn-sign.is-canon { background: #7d1f16; box-shadow: inset 0 0 0 2px #e8b45c; color: #ffe9d2; } .cn-sign.is-away { background: #4a3a12; }
-.cn-sign:focus-visible { outline: 3px solid #ffe9b8; outline-offset: 2px; } @media (hover: hover) { .cn-sign:hover { filter: brightness(1.18); } }
-/* On a wide screen it stands in the corner, where it moves nothing. */
-@media (min-width: 1200px) { .rx-lobby .cn-sign { position: absolute; right: 16px; top: 16px; max-width: 350px; border-radius: 20px; } }
+.tt-stage .cn-sign { position: absolute; z-index: 30; right: max(18px, 2.2vw); top: max(10px, 2.2vh); max-width: min(340px, 60vw); min-height: 44px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; align-content: center; gap: 0 9px; font-size: 17px; line-height: 1.15; text-align: right; color: #cfd8c6; text-shadow: 0 1px 4px #000; transition: color 0.2s; }
+.cn-sign > i { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 1.5px #cfd8c6; } .cn-sign.is-canon > i { background: #e9c878; box-shadow: 0 0 8px #e9c878; } .cn-sign.is-away > i { background: #ff8a5c; box-shadow: 0 0 8px #ff8a5c; }
+.cn-sign > b { color: #fff6dc; } .cn-sign > span { font-size: 15px; } .cn-sign.is-away > span { color: #ffb896; } .cn-sign > span:empty { display: none; }
+@media (hover: hover) { .tt-stage .cn-sign:hover > b { color: #ffdf94; } }
 .cn-mark { position: fixed; left: 50%; bottom: 0; translate: -50% 0; z-index: 60; margin: 0; padding: 1px 14px 2px; border-radius: 9px 9px 0 0; font-weight: 700; font-size: 14px; letter-spacing: 0.04em; color: #ffe9d2; background: rgb(125 31 22 / 0.92); pointer-events: none; } .cn-mark.is-away { background: #6b5312; }
-/* The home screen has the sign. */
-.rx-root:has(.rx-lobby) .cn-mark { display: none; }
+/* The title has the sign. */
+.rx-root:has(.tt-stage[data-at=title]) .cn-mark { display: none; }
 @media (max-width: 760px), (max-height: 520px) {
-  .cn-page main > .kt-panel { padding: 12px 14px; gap: 9px; } .cn-page main p { font-size: 16.5px; } .cn-page main .cn-loud { font-size: 18px; } .cn-page main .is-note { font-size: 15px; } .cn-where { padding: 8px 14px; min-width: 200px; } .rx-root .cn-page > footer .is-main { min-height: 50px; } .cn-sign { padding: 3px 12px; font-size: 14.5px; }
+  .cn-page main > .kt-panel { padding: 12px 14px; gap: 9px; } .cn-page main p { font-size: 16.5px; } .cn-page main .cn-loud { font-size: 18px; } .cn-page main .is-note { font-size: 15px; } .cn-where { padding: 8px 14px; min-width: 200px; } .rx-root .cn-page > footer .is-main { min-height: 50px; }
 }

@@ -50,10 +50,13 @@ export const orderOf = ({ order }) => [...order.filter((id) => READY.includes(id
 export const goersOf = (book) => orderOf(book).filter((id) => !book.out.includes(id) && !book.home.includes(id) && (canChoose(book) || !book.armies || book.armies[id]));
 /** Whoever sits the cycle out has an army too, with the pet who sits it out as well. Whoever you leave at home has none, and all pets are there for the others. */
 const armedOf = (book) => orderOf(book).filter((id) => book.out.includes(id) || !book.home.includes(id));
-/** Leaves a hero at home, or takes them along after all. */
-export const choose = (book, id) => (canChoose(book) && !book.out.includes(id) ? { ...book, home: book.home.includes(id) ? book.home.filter((one) => one !== id) : [...book.home, id] } : book);
 /** Puts a hero in this place in the order, counted from 0. */
 export const moveTo = (book, id, at) => { const others = orderOf(book).filter((one) => one !== id); return canChoose(book) && at >= 0 && at <= others.length ? { ...book, order: others.toSpliced(at, 0, id) } : book; };
+/** Leaves a hero at home. Whoever is at home goes after all, and sets out last: so pressing one after the other makes the order (the owner, 1 January 2027). */
+export function choose(book, id) {
+  if (!canChoose(book) || book.out.includes(id)) return book;
+  return book.home.includes(id) ? { ...moveTo(book, id, orderOf(book).length - 1), home: book.home.filter((one) => one !== id) } : { ...book, home: [...book.home, id] };
+}
 
 export const dealAgain = (book, roll) => (goersOf(book).length ? { ...book, stage: 'armies', armies: dealArmies(book.out, roll, armedOf(book), book.kept, farmOf(book).filter((id) => !restingOf(book).includes(id))), biomes: {} } : book);
 /** Whoever you keep at home this cycle. */
