@@ -2,14 +2,16 @@
 
 import { useState } from 'react';
 import { PASSIVES } from '../data/passives.js';
+import { TOP_LEVEL } from '../rules/levels.js';
 import { percent } from './describe.js';
 import { Money } from './Parts.jsx';
 import { StatRow } from './RaceInfo.jsx';
+import LevelUp from './LevelUp.jsx';
 import Mount from './Mount.jsx';
 import MountEditor from './MountEditor.jsx';
 import RaceIcon from './RaceIcon.jsx';
 
-function MountCard({ mount, onEdit }) {
+function MountCard({ mount, onEdit, onRise }) {
   const races = mount.won + mount.lost;
   return (
     <article className="rc-mount">
@@ -20,6 +22,7 @@ function MountCard({ mount, onEdit }) {
         <button type="button" className="sq-btn sq-btn--quiet" onClick={onEdit}><RaceIcon of="pencil" /> Edit<span className="sq-hidden"> {mount.name}</span></button>
       </header>
       <StatRow stats={mount} />
+      {mount.level < TOP_LEVEL && <button type="button" className="sq-btn rc-mount__rise" onClick={onRise}>Level up<span className="sq-hidden"> {mount.name}</span></button>}
       <dl className="rc-mount__record">
         <div><dt>Won</dt><dd>{mount.won}</dd></div>
         <div><dt>Lost</dt><dd>{mount.lost}</dd></div>
@@ -35,11 +38,13 @@ function MountCard({ mount, onEdit }) {
 
 export default function StableScreen({ mounts, onEdit }) {
   const [editing, setEditing] = useState(null);
+  const [rising, setRising] = useState(null);
   return (
     <main className="sq-page">
       <header className="sq-pagehead"><h1>Stable</h1><p>Circuits count here. Quick races and practice do not.</p></header>
-      <div className="rc-mounts">{Object.entries(mounts).map(([id, mount]) => <MountCard key={id} mount={mount} onEdit={() => setEditing(id)} />)}</div>
+      <div className="rc-mounts">{Object.entries(mounts).map(([id, mount]) => <MountCard key={id} mount={mount} onEdit={() => setEditing(id)} onRise={() => setRising(id)} />)}</div>
       {editing && <MountEditor mount={mounts[editing]} onClose={() => setEditing(null)} onSave={(mount) => { onEdit(editing, mount); setEditing(null); }} />}
+      {rising && <LevelUp mount={mounts[rising]} onClose={() => setRising(null)} onSave={(mount) => onEdit(rising, mount)} />}
     </main>
   );
 }

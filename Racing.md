@@ -38,6 +38,12 @@ The track has 150 spaces.
 
 Bonuses are added to each roll before the better one is chosen, and before halving.
 
+## Levels
+- **Your mounts** get 1 more for every level (the owner, 2 January 2027). At an **even** level it goes on Speed, Jump or Turning at random. At an **odd** level you choose which.
+- At level 5 a mount gets another ability, which you choose, or leave for later.
+- **Level up** in the Stable does this (`rules/levels.js`), up to level 20. It asks for nothing in return. With Edit you can still set everything by hand.
+- **Rivals** always get theirs at random, see below.
+
 ## A wager circuit
 One to three heats, each against a rival made for the circuit. One rival, at random, is the Ace.
 

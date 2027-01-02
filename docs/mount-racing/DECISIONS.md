@@ -47,6 +47,15 @@ How that was done is not confirmed:
   room in the save, and Clear does not touch it. Older circuits that only one device still has show up in the archive there.
 - Records in the Stable still count archived heats, because the bookmaker's odds use them.
 
+### How your mounts level up (the owner, 2 January 2027)
+> our mounts get +1 at random on even levels and +1 chosen at odd levels. on our save file, put beefcake to level 5 and give him +1 jump for his level up. also give him the head strong passive as a second passive he gets for getting to level 5
+
+- **Done in the shared save**: Beefcake went from level 4 to 5, from 19 to 20 Jump, and has Headstrong next to Super Charged. Nothing else in it was changed.
+- Read as: every mount of yours gets an ability at level 5, as rivals do. Which one is up to the owner. Not confirmed. Plum and Fudgedale are level 5 as well, and have one ability each.
+- **The button** (the owner, the same day: "Add the button"): every mount in the Stable has "Level up" (`ui/LevelUp.jsx`). What the dice say is saved at once, so closing the sheet is no second throw.
+- What a level costs is still open (`docs/darkstalkers/PLAN.md`), so the button is free.
+- Mine, and not confirmed: the ability at level 5 is any one it does not have yet, and can wait. Each of the three numbers comes up as often. There is no undo but Edit.
+
 ### Turns, and choosing heats
 Asked for on 2026-12-26: something that shows where a turn starts and ends and when a mount is close to it, "not too obstructive" and "pretty natural", and
 fixes for choosing heats.

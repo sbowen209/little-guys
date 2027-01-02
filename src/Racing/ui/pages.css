@@ -192,6 +192,31 @@
 .rc-toggle > i { margin-top: 1px; background: #6d5a3e; }
 .rc-toggle b { display: block; font-size: 0.98rem; color: var(--text); }
 .sq-sheet .sq-btn--quiet:hover { background: var(--peat-3); }
+
+/* One level more (LevelUp.jsx) */
+.rc-mount__rise { width: 100%; margin-top: 10px; background: color-mix(in srgb, var(--gold) 16%, var(--peat)); border-color: var(--gold); color: #ffe2a0; }
+@media (hover: hover) { .rc-mount .rc-mount__rise:not(:disabled):hover { background: color-mix(in srgb, var(--gold) 30%, var(--peat)); } }
+.rc-rise header h2 { font: 700 1.6rem/1.1 Georgia, serif; } .rc-rise header p { margin-top: 3px; font-size: 1.05rem; color: #e9dcc3; } .rc-rise header p b { color: var(--gold); font-size: 1.25rem; }
+.rc-rise i { margin: 0 7px; font-style: normal; color: var(--gold); }
+.rc-rise__says { margin-top: 14px; font-size: 1.05rem; line-height: 1.4; }
+.rc-rise__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+.rc-rise__stats > * { display: grid; gap: 3px; min-height: 76px; align-content: center; justify-items: center; padding: 9px 4px; border-radius: 12px; border: 2px solid transparent; background: rgb(255 248 230 / 0.08); color: var(--text); text-align: center; }
+.rc-rise__stats span { font-size: 0.92rem; font-weight: 600; color: #e9dcc3; } .rc-rise__stats svg { color: color-mix(in srgb, var(--stat) 75%, #fff); }
+.rc-rise__stats b { font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; } .rc-rise__stats i { margin: 0 4px; }
+.rc-rise__stats button { border-color: color-mix(in srgb, var(--stat) 60%, transparent); cursor: pointer; touch-action: manipulation; } .rc-rise__stats button:disabled { opacity: 0.4; cursor: not-allowed; }
+.rc-rise__stats :is(.is-up, .is-picked) { border-color: var(--gold); background: color-mix(in srgb, var(--stat) 42%, #14100a); } .rc-rise__stats :is(.is-up, .is-picked) :is(span, svg) { color: #fff; }
+@media (hover: hover) { .rc-rise__stats button:not(:disabled, .is-picked):hover { background: color-mix(in srgb, var(--stat) 24%, #14100a); } }
+/* The dice run past all three, and then one of them lights up. What they said is saved already. */
+.rc-rise__stats.is-rolling > * { animation: rcPass 0.36s ease-in-out 3; } .rc-rise__stats.is-rolling > :nth-child(2) { animation-delay: 0.12s; } .rc-rise__stats.is-rolling > :nth-child(3) { animation-delay: 0.24s; }
+.rc-rise__stats > .is-up { animation: rcLand 0.35s ease-out; }
+@keyframes rcPass { 50% { background: color-mix(in srgb, var(--stat) 60%, #14100a); } }
+@keyframes rcLand { 50% { transform: scale(1.07); } }
+.rc-rise__abilities { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.rc-rise__abilities button { display: block; padding: 8px 12px 9px; border-radius: 10px; border: 2px solid transparent; background: rgb(255 248 230 / 0.07); text-align: left; cursor: pointer; font-size: 0.88rem; line-height: 1.38; color: #d9c9a8; }
+.rc-rise__abilities b { display: block; font-size: 0.98rem; color: var(--text); } .rc-rise__abilities button[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 18%, var(--peat)); }
+@media (hover: hover) { .rc-rise__abilities button:not([aria-pressed="true"]):hover { background: rgb(255 248 230 / 0.13); } }
+@media (max-width: 640px) { .rc-rise__abilities { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .rc-rise__stats > * { animation: none; } }
 @media (max-width: 640px) { .rc-edit__columns, .rc-edit__abilities { grid-template-columns: 1fr; } }
 
 /* ── QUICK RACE ──────────────────────────────────────────────────── */
