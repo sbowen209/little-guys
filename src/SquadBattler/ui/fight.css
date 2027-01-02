@@ -66,6 +66,8 @@
 .sq-units { isolation: isolate; }
 .sq-unit { position: absolute; width: 0; height: 0; transition: left calc(0.9s / var(--sp)) ease-in-out, top calc(0.9s / var(--sp)) ease-in-out, transform calc(0.9s / var(--sp)) ease-in-out; }
 .sq-units .sq-unit { transform: scale(var(--k)); }
+/* The bar of whoever stands right above somebody who looms (tuckedBy in poses.js). */
+.sq-units .sq-tucked > .sq-unit { transform: none; z-index: var(--z); }
 .sq-unit__shadow { position: absolute; left: -72px; top: 34px; width: 144px; height: 30px; background: radial-gradient(ellipse at center, rgb(84 58 24 / 0.62), rgb(84 58 24 / 0) 70%); }
 .sq-unit__ring { position: absolute; left: -80px; top: 24px; width: 160px; height: 50px; border-radius: 50%; border: 5px solid var(--side); box-shadow: 0 0 0 3px rgb(255 250 240 / 0.85), inset 0 0 0 3px rgb(255 250 240 / 0.85); }
 .sq-unit--own { --side: #2f8fe0; }

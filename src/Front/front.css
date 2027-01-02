@@ -18,9 +18,9 @@
 /* ── WHO STANDS IN THEM. From the middle and from the ground, how tall, and who is in front ── */
 .fw > nav img { position: absolute; left: calc(50% + var(--x, 0) * var(--u)); top: calc(var(--feet) + var(--y, 0) * var(--u)); height: calc(var(--h) * var(--u)); width: auto; max-width: none; translate: -50% -100%; filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.7)); pointer-events: none; }
 .fw .is-marinska { --y: -25; --h: 50; } .fw .is-garou { --x: 23; --y: -5; --h: 42; } .fw .is-renekton { --x: -17; --y: -5; --h: 41; } .fw .is-remielle { --x: -14; --y: 5; --h: 36; } .fw .is-shiva { --x: 15; --y: 5; --h: 36; }
-/* As large next to each other as in a fight (`size` in SquadBattler/data/pets.js): Peanut above all, and the phoenix no larger than the others. Whoever is further back is a little smaller. */
-.fw .is-phoenix { --x: 1; --y: -50; --h: 27; } .fw .is-lovey { --x: -21; --y: -38; --h: 20; } .fw .is-dovey { --x: 22; --y: -38; --h: 20; } .fw .is-peanut { --x: 0; --y: -13; --h: 42; }
-.fw .is-honey { --x: -20; --y: -6; --h: 29; } .fw .is-punch { --x: 20; --y: -6; --h: 31; } .fw .is-fluffy { --x: -12; --y: 6; --h: 30; } .fw .is-fuzzy { --x: 12; --y: 6; --h: 30; } .fw .is-syrup { --x: 0; --y: 9; --h: 22; }
+/* As large next to each other as in a fight (`size` in SquadBattler/data/pets.js): Squash above all, then Peanut, and the phoenix no larger than the others. Whoever is further back is a little smaller. */
+.fw .is-phoenix { --x: -15; --y: -53; --h: 27; } .fw .is-punch { --x: 1; --y: -14; --h: 54; } .fw .is-lovey { --x: -23; --y: -34; --h: 20; } .fw .is-dovey { --x: 23; --y: -48; --h: 20; } .fw .is-peanut { --x: 15; --y: -8; --h: 42; }
+.fw .is-honey { --x: -19; --y: -6; --h: 29; } .fw .is-fluffy { --x: -12; --y: 6; --h: 30; } .fw .is-fuzzy { --x: 12; --y: 7; --h: 30; } .fw .is-syrup { --x: 0; --y: 9; --h: 22; }
 .fw .is-fudgedale { --x: 11; --y: -27; --h: 38; } .fw .is-beefcake { --x: -7; --y: -12; --h: 36; } .fw .is-plum { --x: 7; --y: 6; --h: 38; } .fw img.is-gil { --y: 6; --h: 66; }
 
 /* ── WHAT IS WRITTEN ───────────────────────────────────────── */
@@ -47,7 +47,7 @@
   .fw b { left: 18px; right: auto; bottom: 38px; font-size: clamp(27px, 7.4vw, 52px); } .fw small { left: 18px; translate: none; bottom: 14px; width: auto; max-width: 66vw; font-size: clamp(16px, 2.6vw, 21px); text-align: left; }
   .fw h1 { top: max(56px, 6.6vh); font-size: min(12.6vw, 9vh); left: 14px; right: auto; text-indent: 0; } .fw > header > img { left: 14px; translate: none; top: 8px; height: 44px; }
   .fw .is-marinska { --y: -9; --h: 50; } .fw .is-garou { --x: 30; --y: 0; --h: 52; } .fw .is-renekton { --x: -32; --y: 0; --h: 52; } .fw .is-remielle { --x: -20; --y: 6; --h: 42; } .fw .is-shiva { --x: 18; --y: 6; --h: 42; }
-  .fw .is-phoenix { --x: 12; --y: -39; --h: 31; } .fw .is-lovey { --x: -13; --y: -33; --h: 23; } .fw .is-dovey { --x: 37; --y: -33; --h: 23; } .fw .is-peanut { --x: 11; --y: -3; --h: 48; } .fw .is-honey { --x: -14; --y: 0; --h: 33; } .fw .is-punch { --x: 38; --y: 0; --h: 36; } .fw .is-fluffy { --x: -2; --y: 7; --h: 34; } .fw .is-fuzzy { --x: 26; --y: 7; --h: 34; } .fw .is-syrup { --x: 12; --y: 8; --h: 25; }
+  .fw .is-phoenix { --x: -6; --y: -43; --h: 31; } .fw .is-punch { --x: 13; --y: -3; --h: 61; } .fw .is-lovey { --x: -15; --y: -28; --h: 23; } .fw .is-dovey { --x: 37; --y: -43; --h: 23; } .fw .is-peanut { --x: 28; --y: 0; --h: 48; } .fw .is-honey { --x: -11; --y: 1; --h: 33; } .fw .is-fluffy { --x: -2; --y: 7; --h: 34; } .fw .is-fuzzy { --x: 26; --y: 7; --h: 34; } .fw .is-syrup { --x: 12; --y: 8; --h: 25; }
   .fw .is-fudgedale { --x: 30; --y: -21; --h: 46; } .fw .is-beefcake { --x: 2; --y: -7; --h: 44; } .fw .is-plum { --x: 20; --y: 7; --h: 46; } .fw img.is-gil { --y: 36; --h: 94; }
 }
 /* A phone on its side. */

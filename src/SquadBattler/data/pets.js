@@ -179,8 +179,8 @@ const KITS = {
   fruit_punch: {
     level: 1,
     about: 'Bulky melee attacker that hits harder for every debuff on it, and turns Super Simian when an ally falls. While it fights, everyone knocked out gets one last turn.',
-    reach: 'melee', passives: ['fight_never_ends', 'peeved_off', 'super_simian'], size: 1.04,
-    forms: { simian: { name: 'Super Simian', art: '/images/pets/SuperSquash.webp', faces: 'left', size: 1.18 } },
+    reach: 'melee', passives: ['fight_never_ends', 'peeved_off', 'super_simian'], size: 1.8, sink: 44, looms: true,
+    forms: { simian: { name: 'Super Simian', art: '/images/pets/SuperSquash.webp', faces: 'left', size: 1.88, sink: 48 } },
     treats: { buffs: ['sweet', 'zaptap', 'block'], debuffs: ['poison', 'slow', 'bleed'] },
     look: { vfx: 'fist', tint: '#8b5cf6' },
     special: { name: 'Big Pawnch', attack: 'melee', shape: 'single', power: 114, pick: 'forward', shove: 'launch', crash: 40, vfx: 'pawnch' },

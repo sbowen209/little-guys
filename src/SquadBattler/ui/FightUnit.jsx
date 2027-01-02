@@ -1,6 +1,6 @@
 /**
  * One unit in the arena. The art and the readout (health, charge, statuses) are separate, so
- * readouts can sit above every sprite and never be covered. Every beat brings ten new units, so
+ * readouts can sit above every sprite and never be covered, but by the head of one that `looms` (tuckedBy in poses.js). Every beat brings ten new units, so
  * both are only drawn again when something about theirs has changed.
  */
 
@@ -9,7 +9,7 @@ import { unitDef } from '../rules/simulate.js';
 import { STATUSES, kindOf, sayOf } from '../data/statuses.js';
 import { TUNING } from '../rules/tuning.js';
 import { ACE_TEXT, STATUS_ORDER, briefName, typeMeta } from './describe.js';
-import { ARMS, HEIGHT, VAST, countsOf, heightOf, REACH, shownAs } from './poses.js';
+import { ARMS, HEIGHT, VAST, countsOf, depthAt, heightOf, REACH, shownAs } from './poses.js';
 import { depthOf } from '../rules/grid.js';
 import Badge from './Badge.jsx';
 import { Sprite } from './Parts.jsx';
@@ -62,20 +62,22 @@ const AMBUSH_EDGE = 165;
  * from the start. `towards` is the enemy cell it charges at. `worn` lists what it wears on its body
  * for its statuses, `flight` is the way it is thrown (flightOf in poses.js), and `fury` is how angry Squash is. `def` is its card, or what a status has made of it (all from
  * poses.js). `out` is the cell of the other grid it is in for a moment. `stone` while it is Petrified, and `ice` while it is Frozen. `fading` while it is on a last turn, or waiting for it, and `egg` when it left one.
+ * `light` is 'alone' for only the light round a Super Simian, and 'without' for everything else: the bar above one that `looms` is between the two.
  * `rider` has the Viralphages that live in it, as 'id id', `champion` the type it is a champion of, and `rooted` while it has Ingrain. `also` is the other cell of somebody who
  * stands in two, `wrapped` while somebody of the other side has it over there ('mist' for one of Sorrow's Children), and `veiled` while nobody can see it.
  */
 /** The picture it had, while it turns from one into another: up into the air, and down again. */
 const beforeOf = (pose, { id }) => (pose === 'levitate' ? unitDef(id) : pose === 'touchdown' ? shownAs({ id, status: { aloft: 1 } }) : null);
 
-function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, ice, fading, egg, rider = null, champion = null, rooted = false, also = null, wrapped = false, veiled = false }) {
-  const { x, y, scale, tallest } = arena.unit({ side, cell, also, out });
+function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, flight, acting, shielded, ready, worn, fury, ascended, stone, ice, fading, egg, rider = null, champion = null, rooted = false, also = null, wrapped = false, veiled = false, light = null }) {
+  const place = arena.unit({ side, cell, also, out });
+  const { x, y, scale, tallest } = place;
   const isVast = Boolean(def.spans);
   const hovers = pose !== 'gone' && (def.hovers === true || (def.hovers === 'backline' && depthOf(cell) === 0));
   const high = hovers && def.hovers === 'backline';
   const before = beforeOf(pose, def);
   const sink = def.sink ?? 0;
-  const height = heightOf(def, { tallest, scale }, high);
+  const height = heightOf(def, place, high);
   const ahead = arena.ahead(side);
 
   const vars = { '--dir': side === 0 ? 1 : -1, '--fx': ahead.x, '--fy': ahead.y, '--k': scale };
@@ -95,8 +97,16 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
   const front = Boolean(towards || flight) || pose === 'charge';
   const raging = worn.includes('tantrum');
 
+  if (light === 'alone') {
+    return (
+      <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${towards ? 'is-out' : ''} ${fading ? 'is-fading' : ''}`} style={{ left: x, top: y, zIndex: flight || front ? 40 : depthAt(y) - 2, ...vars }}>
+        <div key={turn} className="sq-unit__body"><Ascended height={height} /></div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${ice ? 'is-ice' : ''} ${fading ? 'is-fading' : ''} ${hovers ? 'is-hovering' : ''} ${high ? 'is-high' : ''} ${isVast ? 'is-vast' : ''} ${wrapped ? 'is-wrapped' : ''} ${veiled ? 'is-veiled' : ''}`} style={{ left: x, top: y, zIndex: flight || (out && !wrapped) ? 45 : front ? 40 : 10 + Math.round(y / 100), ...vars }}>
+    <div className={`sq-unit sq-unit--${side === 0 ? 'own' : 'foe'} is-${pose} ${raging ? 'is-raging' : ''} ${towards ? 'is-out' : ''} ${stone ? 'is-stone' : ''} ${ice ? 'is-ice' : ''} ${fading ? 'is-fading' : ''} ${hovers ? 'is-hovering' : ''} ${high ? 'is-high' : ''} ${isVast ? 'is-vast' : ''} ${wrapped ? 'is-wrapped' : ''} ${veiled ? 'is-veiled' : ''}`} style={{ left: x, top: y, zIndex: flight || (out && !wrapped) ? 45 : front ? 40 : depthAt(y), ...vars }}>
       {pose !== 'gone' && <span className="sq-unit__shadow" />}
       {ready && <span className="sq-unit__glow" />}
       {acting && <span className="sq-unit__ring" />}
@@ -104,17 +114,17 @@ function FightUnit({ arena, def, side, cell, out = null, pose, turn, towards, fl
       {rooted && <Vines />}
       <div key={turn} className="sq-unit__body">
         {raging && <span className="sq-unit__fury" />}
-        {ascended && <Ascended height={height} />}
+        {ascended && light !== 'without' && <Ascended height={height} />}
         {wrapped && (wrapped === 'mist' ? <Shroud height={height} /> : <Coils height={height} />)}
         {fading && <span className="fm-spite" />}
-        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink, ...((def.wide || def.tall) && { scale: `${def.wide ?? 1} ${def.tall ?? 1}`, transformOrigin: '50% 100%' }), ...(isVast && { maxWidth: VAST }) }} />
+        <Sprite def={def} side={side} shown={height * scale * arena.scale} className="sq-unit__art" style={{ height, marginBottom: -sink, ...((def.wide || def.tall) && { scale: `${def.wide ?? 1} ${def.tall ?? 1}`, transformOrigin: '50% 100%' }), ...(isVast && { maxWidth: VAST }), ...(def.looms && { maxWidth: 'none' }) }} />
         {before && <Sprite def={before} side={side} shown={height * scale * arena.scale} className="sq-unit__art gy-before" style={{ height: Math.min(HEIGHT * before.size, tallest / scale) }} />}
         {rider?.split(' ').map((id, i) => <Rider key={id} id={id} nth={i} height={height} />)}
         {champion && <Orb type={champion} height={height} />}
         {wrapped && (wrapped === 'mist' ? <Shroud height={height} front /> : <Coils height={height} front />)}
         {ice && <IceBlock height={Math.min(height - sink, 172)} />}
         {shielded && <span className="sq-unit__bubble" style={{ '--h': `${Math.max(height - sink, Math.min(height + 6, 166))}px` }} />}
-        {(worn || fury > 0) && <Worn wears={worn} fury={fury} height={height - sink} room={Math.min(16, Math.round(tallest / scale + sink - height))} />}
+        {(worn || fury > 0) && <Worn wears={worn} fury={fury} height={height - sink} room={Math.min(16, Math.round(tallest / scale + sink + (def.looms ? place.over / scale : 0) - height))} />}
       </div>
       {rooted && <Vines front />}
     </div>

@@ -6,7 +6,7 @@
 import { unitDef } from '../rules/simulate.js';
 import { PASSIVES, tagsOf } from '../data/passives.js';
 import { isHit } from './describe.js';
-import { lineOf, skyOver } from './layout.js';
+import { lineOf, readoutEnds, skyOver } from './layout.js';
 import { LOOKS } from './looks.js';
 import { sweepOf, waveAt } from './winds.js';
 
@@ -32,7 +32,7 @@ const HIGH = 40;
 /** How much taller than its place somebody who `towers` over everyone may be: "scaled way up as he is massive" (the friend). Whoever stands behind it is behind it. */
 const TOWERS = 1.5;
 /** Never so tall that its head is behind the bars of whoever stands above it. `high` while it is up in the air. */
-export const heightOf = (def, { tallest, scale }, high = false) => Math.min(HEIGHT * (def.size ?? 1), (tallest / scale + (def.sink ?? 0) - (high ? HIGH : 0)) * (def.towers ? TOWERS : 1));
+export const heightOf = (def, { tallest, scale, over = 0 }, high = false) => Math.min(HEIGHT * (def.size ?? 1), (tallest / scale + (def.sink ?? 0) + (def.looms ? over / scale : 0) - (high ? HIGH : 0)) * (def.towers ? TOWERS : 1));
 /** The feet of a unit are this far below its middle. */
 const FEET = 50;
 /**
@@ -41,9 +41,10 @@ const FEET = 50;
  */
 export const eyesOf = (arena, unit) => {
   const def = shownAs(unit);
-  const { x, y, scale, tallest } = arena.unit(unit);
+  const place = arena.unit(unit);
+  const { x, y, scale } = place;
   if (!def.eyes) return [{ x, y: y - 34 }];
-  const high = Math.min(heightOf(def, { tallest, scale }), (def.spans ? VAST : WIDEST) / (def.ratio ?? 1)) * scale;
+  const high = Math.min(heightOf(def, place), (def.spans ? VAST : WIDEST) / (def.ratio ?? 1)) * scale;
   const tall = high * (def.tall ?? 1);
   const turned = (def.faces === 'right') !== (unit.side === 0) ? -1 : 1;
   return def.eyes.map(([across, down]) => ({ x: x + (across - 0.5) * high * (def.ratio ?? 1) * (def.wide ?? 1) * turned, y: y + FEET * scale - (1 - down) * tall }));
@@ -58,6 +59,29 @@ export const shownAs = ({ id, status = {} }) => {
   const key = `${id} ${form}`;
   if (!FORMS.has(key)) FORMS.set(key, { ...def, ...def.forms[form], name: def.name });
   return FORMS.get(key);
+};
+
+/** Who is in front of whom: whoever stands further down the screen. */
+export const depthAt = (y) => 10 + Math.round(y / 100);
+/** As far as this to either side somebody is still right above or below. */
+const IN_LINE = 90;
+/**
+ * Whose readout is drawn among the units instead of on top of all of them, as { uid: how far in front }: whoever stands right above somebody who `looms`, so that the
+ * head of that one comes in front of it. All others stay on top, and so does that one's own.
+ */
+export const tuckedBy = (arena, units) => {
+  const tucked = {};
+  for (const big of units) {
+    const def = shownAs(big);
+    if (!def.looms || !big.alive || big.away || big.out) continue;
+    const at = arena.unit(big);
+    const head = at.y + (FEET + (def.sink ?? 0) - heightOf(def, at)) * at.scale;
+    for (const unit of units) {
+      const { x, y } = arena.unit(unit);
+      if (y < at.y && Math.abs(x - at.x) < IN_LINE && readoutEnds(arena, y) > head) tucked[unit.uid] = depthAt(at.y) - 1;
+    }
+  }
+  return tucked;
 };
 
 /** What there is to see of a unit: whoever is hidden among decoys (`hides` in simulate.js) is one of them, down to its card. `hidden` says so to whoever draws it. */

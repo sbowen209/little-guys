@@ -22,7 +22,7 @@ import { AttackChip, Sprite, TypeChip } from './Parts.jsx';
 import Coliseum from './Coliseum.jsx';
 import { Bond, Floor, Roads } from './Field.jsx';
 import Terrain from './Terrain.jsx';
-import { flightOf, furyOf, guardsOf, paceOf, poseOf, ridersOf, seenIn, shownAs, towardsOf, wornBy } from './poses.js';
+import { flightOf, furyOf, guardsOf, paceOf, poseOf, ridersOf, seenIn, shownAs, towardsOf, tuckedBy, wornBy } from './poses.js';
 import { Die } from './Dice.jsx';
 import FightUnit, { UnitReadout } from './FightUnit.jsx';
 import { COBWEB, Dock, FightLog, StagnationEffects, TopBar } from './FightHud.jsx';
@@ -235,6 +235,11 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
   const roar = (heavy && beat.type !== 'storm' && (beat.special || beat.type === 'fit' || beat.type === 'effect')) || knockout || beat.rises || beat.type === 'end' ? 'is-roar' : '';
   const stagnant = beat.stagnation?.level > 0;
 
+  const readoutOf = (unit) => <UnitReadout key={keyOf(unit)} arena={arena} unit={unit} pace={paceOf(unit, beat)} falling={beat.hits.some((h) => h.uid === unit.uid && (h.ko || h.statuses.includes('surrendered')))} guards={guardsOf(unit, sides[unit.side])} />;
+  /** The bar that somebody's head comes in front of. One that moves about in a way of its own stays on top. */
+  const tucked = arena ? tuckedBy(arena, beat.units) : {};
+  const isTucked = (unit) => tucked[unit.uid] !== undefined && !paceOf(unit, beat);
+
   return (
     <div ref={frame} className={`sq-fight ${light ? 'is-light' : ''} ${turned ? 'is-turned' : ''} ${logOpen ? 'is-logged' : ''} ${quiet ? 'is-quiet' : ''} ${roar}`} style={{ '--sp': speed }}>
       {arena && (
@@ -257,19 +262,24 @@ export default function FightScreen({ fight, team, title = 'Your squad', startSp
             {effects.map((i) => <Behind key={i} arena={arena} beat={fight.beats[i]} moved={past[i].moved} />)}
             {mines && <Mines arena={arena} of={JSON.stringify(mines)} />}
             <div className="sq-layer sq-units">
-              {beat.units.map((unit) => {
+              {beat.units.flatMap((unit) => {
                 const { uid, side, cell, alive, shield } = unit;
                 const pose = poseOf(unit, beat);
                 const still = ['idle', 'gone', 'felled'].includes(pose);
                 const there = alive && !unit.away && !unit.entering;
-                return <FightUnit key={keyOf(unit)} arena={arena} def={shownAs(unit)} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={Boolean(unit.status.simian)} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} rider={there ? ridersOf(unit) : null} also={unit.also} wrapped={unit.wrapped ?? false} veiled={there && Boolean(unit.status.stealth)} champion={there ? unit.champion : null} rooted={there && Boolean(unit.status.ingrain)} />;
+                const def = shownAs(unit);
+                const isLit = Boolean(unit.status.simian);
+                const pieceOf = (light) => <FightUnit key={light === 'alone' ? `${keyOf(unit)} light` : keyOf(unit)} light={light} arena={arena} def={def} side={side} cell={cell} out={unit.out} pose={pose} turn={still ? pose : index} towards={towardsOf(pose, beat, byUid)} flight={flightOf(unit, pose, beat, byUid, arena)} acting={there && beat.actor === uid} shielded={there && shield > 0} ready={there && unit.ready} worn={there ? wornBy(unit) : ''} fury={furyOf(unit)} ascended={isLit} stone={there && Boolean(unit.status.petrify)} ice={there && Boolean(unit.status.frozen)} fading={Boolean(unit.fading)} egg={Boolean(unit.egg)} rider={there ? ridersOf(unit) : null} also={unit.also} wrapped={unit.wrapped ?? false} veiled={there && Boolean(unit.status.stealth)} champion={there ? unit.champion : null} rooted={there && Boolean(unit.status.ingrain)} />;
+                // His light is behind the bar above him, and he is in front of it.
+                return def.looms && isLit ? [pieceOf('alone'), pieceOf('without')] : [pieceOf(null)];
               })}
+              {beat.units.filter(isTucked).map((unit) => <div key={`${keyOf(unit)} bar`} className="sq-tucked" style={{ '--z': tucked[unit.uid] }}>{readoutOf(unit)}</div>)}
             </div>
             <Bond arena={arena} units={beat.units} heart />
             {beat.weather?.map(({ side, full, blood }) => <Rain key={`${side} ${Boolean(blood)}`} arena={arena} side={side} full={full} blood={blood} />)}
             {effects.map((i) => <Fx key={i} arena={arena} beat={fight.beats[i]} fallen={past[i].fallen} lives={past[i].lives} />)}
             <div className="sq-layer sq-readouts">
-              {beat.units.map((unit) => <UnitReadout key={keyOf(unit)} arena={arena} unit={unit} pace={paceOf(unit, beat)} falling={beat.hits.some((h) => h.uid === unit.uid && (h.ko || h.statuses.includes('surrendered')))} guards={guardsOf(unit, sides[unit.side])} />)}
+              {beat.units.filter((unit) => !isTucked(unit)).map(readoutOf)}
             </div>
           </div>
           {/* The last beat's numbers stay up while the next one starts, or a quick fight is hard to read. */}

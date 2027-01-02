@@ -71,7 +71,7 @@ PICTURES = {
     'dovey': (art.figure, 'dovey', PETS / 'Dovey.webp', 360, 0.5),
     'peanut': (art.figure, 'peanut', PETS / 'Peanut.webp', 660),
     'honey': (art.figure, 'honey', PETS / 'HoneyBuddyBear.webp', 500, 0.7, 1, 0.26, 0.38),
-    'punch': (art.figure, 'punch', PETS / 'FruitPunch.webp', 560),
+    'punch': (art.figure, 'punch', PETS / 'FruitPunch.webp', 830),
     'fluffy': (art.figure, 'fluffy', PETS / 'Fluffy.webp', 520),
     'fuzzy': (turned, 'fuzzy', PETS / 'Fuzzy.webp', 520),
     'syrup': (art.figure, 'syrup', PETS / 'SwampFennec.webp', 400),

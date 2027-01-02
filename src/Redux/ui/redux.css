@@ -26,7 +26,7 @@
 .rx-one.is-held { position: relative; z-index: 60; } .rx-one.is-held .sq-unit { transition: none; filter: brightness(1.15); }
 
 /* What the plants do is no fight: they have no bars, and nothing is said while nothing happens. */
-.rx-root .is-quiet .sq-readouts .sq-unit--foe { display: none; } .rx-root .is-quiet .sq-now.is-plain { visibility: hidden; }
+.rx-root .is-quiet :is(.sq-readouts, .sq-tucked) .sq-unit--foe { display: none; } .rx-root .is-quiet .sq-now.is-plain { visibility: hidden; }
 
 /* In from the left, and out on the right, through where the others stood. */
 .rx-army { position: absolute; inset: 0; pointer-events: none; }

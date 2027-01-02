@@ -7,7 +7,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CELLS, depthOf, rowOf } from '../rules/grid.js';
-import { PLATE, arenaFor } from '../ui/layout.js';
+import { PLATE, arenaFor, readoutEnds } from '../ui/layout.js';
+import { heightOf, tuckedBy } from '../ui/poses.js';
+import { PETS } from '../data/pets.js';
 
 const screen = (name, width, height, top, bottom) => ({ name, width, height, top, bottom });
 const SCREENS = [
@@ -85,5 +87,28 @@ test('frontlines face each other, and rows stay in order', () => {
       }
     });
     for (const row of [7, 8, 9]) assert.ok(forward(0, arena.centre(0, row)) < -forward(1, arena.centre(1, row)), `${size.name}: the frontlines do not cross`);
+  }
+});
+
+test('the head of Squash comes up to the top of the bar right above him, in front of it and of no other', () => {
+  for (const screen of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
+    const arena = arenaFor({ ...screen, top: 60, bottom: 90 });
+    const at = (id, side, cell, status = {}) => ({ uid: `${side}${cell}`, id, side, cell, alive: true, status });
+    // Upright, whoever stands before him is above him on the screen.
+    const [above, others] = arena.tall ? [['18'], [at('fluffy', 0, 7), at('shiva', 0, 5)]] : [['07'], [at('fluffy', 0, 9), at('shiva', 0, 5)]];
+    const team = (status) => [at('fruit_punch', 0, 8, status), at('peanut', ...(arena.tall ? [1, 8] : [0, 7])), ...others];
+    assert.deepEqual(Object.keys(tuckedBy(arena, team({}))), above, `${screen.width}`);
+    const place = arena.unit(team({})[0]);
+    const { y, scale } = place;
+    const squash = PETS.fruit_punch;
+    const head = y + (50 + squash.sink - heightOf(squash, place)) * scale;
+    const ends = readoutEnds(arena, arena.unit(team({})[1]).y);
+    const starts = ends - PLATE.height * arena.readouts;
+    assert.ok(head >= starts - 0.01 && head < starts + 12, `${screen.width}: his head is ${(head - starts).toFixed(1)} below the top of it`);
+    // In gold as well. With nobody above him he does not grow into what is at the top, and without him every bar is on top.
+    assert.deepEqual(Object.keys(tuckedBy(arena, team({ simian: 1 }))), above);
+    const first = arena.centre(arena.tall ? 1 : 0, arena.tall ? 2 : 7);
+    assert.ok(heightOf(squash, first) * first.scale <= first.tallest + squash.sink * first.scale + 0.01);
+    assert.deepEqual(tuckedBy(arena, team({}).slice(1)), {});
   }
 });

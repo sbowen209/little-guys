@@ -22,7 +22,7 @@ import { SEATS } from './seats.js';
 import { bestCells } from './seating.mjs';
 
 /** Functions count by their source. Names, descriptions and looks do not count, nor what Sprinkles likes to give whom: the tier list is measured without that. */
-const SKIP = new Set(['treats', 'about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'sink', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag', 'tally', 'shelved']);
+const SKIP = new Set(['treats', 'about', 'species', 'region', 'level', 'growth', 'LEVEL_HEALTH', 'LEVEL_ATTACK', 'LEVEL_FLAT', 'art', 'faces', 'size', 'sink', 'looms', 'name', 'text', 'icon', 'title', 'vfx', 'tint', 'tag', 'tally', 'shelved']);
 const plain = (key, value) => (SKIP.has(key) ? undefined : typeof value === 'function' ? String(value).replace(/\s+/g, ' ') : value);
 
 /** Nothing is measured with a shelved pet, so its numbers do not count. */

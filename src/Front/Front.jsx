@@ -12,7 +12,7 @@ import './front.css';
 /** `who` stands in this order from the back to the front. Where each of them stands is in front.css. */
 const GAMES = [
   { id: 'adventure', name: 'Adventure', who: ['marinska', 'garou', 'renekton', 'remielle', 'shiva'] },
-  { id: 'pets', name: 'Pet Battling', who: ['phoenix', 'lovey', 'dovey', 'peanut', 'honey', 'punch', 'fluffy', 'fuzzy', 'syrup'] },
+  { id: 'pets', name: 'Pet Battling', who: ['phoenix', 'punch', 'lovey', 'dovey', 'peanut', 'honey', 'fluffy', 'fuzzy', 'syrup'] },
   { id: 'racing', name: 'Mount Racing', who: ['fudgedale', 'beefcake', 'plum'] },
   { id: 'gil', name: 'Gil', who: ['gil'] },
 ];

@@ -36,8 +36,12 @@ const WAIST = 50;
 export const PLATE = { width: 160, height: 29, over: 12, name: 16 };
 /** How far below a unit's feet its readout ends. */
 const hangs = (readouts) => PLATE.height * readouts - PLATE.over;
+/** Where the readout of a unit ends whose middle is at `y`. */
+export const readoutEnds = (arena, y) => y + WAIST + hangs(arena.readouts);
 /** Clear air between a readout and the head of whoever stands below it. */
 const AIR = 3;
+/** From there to the top of that readout, for a head that may come in front of it (`over` of a place). A unit is made larger or smaller from its centre, so its feet are not quite on the ground. */
+const overIt = (readouts, scale) => AIR + PLATE.height * readouts - WAIST * (1 - scale);
 /** Names should be at least this many pixels high, so on a small screen the readouts are drawn larger. */
 const READABLE = 11.5;
 const readoutScale = (scale, most) => clamp(1, READABLE / (PLATE.name * scale), most);
@@ -80,7 +84,7 @@ const wideArena = ({ width, height, top, bottom }) => {
       const above = row ? (feet - ROWS.feet[row - 1]) * long - hangs(readouts) : first + feet * long - roof;
       const [from, to] = COLUMNS[depthOf(cell)];
       const size = depthScale(feet);
-      return { x: across(side, (from + to) / 2, feet), y: first + feet * long - WAIST, scale: size, tallest: above - AIR, plate: Math.min(PLATE.width, ((to - from) * broad * size - 8) / readouts) };
+      return { x: across(side, (from + to) / 2, feet), y: first + feet * long - WAIST, scale: size, tallest: above - AIR, over: row ? overIt(readouts, size) : 0, plate: Math.min(PLATE.width, ((to - from) * broad * size - 8) / readouts) };
     },
     /** The four corners of a cell on the ground. */
     corners: (side, cell) => {
@@ -132,7 +136,8 @@ const tallArena = ({ width, height, top, bottom }) => {
       const { size } = ranks[at];
       const feet = feetOf(ranks[at]);
       const above = feet - (at ? feetOf(ranks[at - 1]) + hangs(readouts) : roof);
-      return { x: across(rowOf(cell) - 1, feet), y: feet - WAIST, scale: size * clamp(0.86, rank / 178, 1.15), tallest: above - AIR, plate: Math.min(PLATE.width, (column * size - 12) / readouts) };
+      const scaled = size * clamp(0.86, rank / 178, 1.15);
+      return { x: across(rowOf(cell) - 1, feet), y: feet - WAIST, scale: scaled, tallest: above - AIR, over: at ? overIt(readouts, scaled) : 0, plate: Math.min(PLATE.width, (column * size - 12) / readouts) };
     },
     corners: (side, cell) => {
       const { from, to } = rankOf(side, cell);

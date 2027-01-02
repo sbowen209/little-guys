@@ -28,7 +28,7 @@ const attackKind = (type) => (type === ELEMENT.PHYSICAL ? 'physical' : 'affinity
  * `defends` and `strikes`, the types it defends and attacks with. Physical attacks have a type here
  * too. Unless the kit says otherwise it is the one the pet defends with.
  * `size` is how tall it is drawn, next to the usual, as far as its cell has room. `sink` lets something that floats hang
- * that much lower, behind its own health bar, and be as much taller.
+ * that much lower, behind its own health bar, and be as much taller. One that `looms` may be taller again by as much as the bar of whoever stands above it: its head comes in front of that one.
  * `hearts` is how much a Healer's Heal Charges heal, at level 1.
  * `art` and `faces` ('left' or 'right') give it a picture of its own, and the Pet Battler keeps its old one.
  * `treats` is what its own Sprinkles picks from for it at the Surprise Party, instead of every buff and debuff. `secrets` are passives that are on no card, and `farm` marks the farm pets, who are yours.
@@ -53,6 +53,7 @@ export const unitFromCard = (card, { name = card.name, about, level, reach, spec
     forms: kit.forms,
     /** Up in the air: true, or 'backline' for whoever only is there. */
     hovers: kit.hovers,
+    looms: kit.looms,
 
     role: kit.role ?? card.role,
     defenceType,
