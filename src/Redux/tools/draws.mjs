@@ -13,11 +13,11 @@ import { createServer } from 'vite';
 const LONG = 1000 * (Number(process.argv[2]) || 20);
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 const load = (path) => server.ssrLoadModule(`/src/${path}`);
-const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers, Guide }, { LISTED }, { default: Lobby, CycleOver }, { default: Records, Units }, { default: Stock }, { default: Levels }, { Armies }, { default: CanonPage, Sign, Mark }, { PAGES }] = await Promise.all([
+const [{ UnitInfo }, Hud, { default: Unit, UnitReadout }, { default: Fx, Numbers }, { default: Behind }, Poses, Looks, { anyBook, play, rollFrom }, Book, { createRng }, { GUESTS, unitDef }, { STATUSES }, { THINGS, SUPPORT_IDS }, { statsAt }, { Opposite, SupportCard, Talk }, { default: Belongings }, { default: Path }, { default: Cards }, { default: End }, { choices }, { UnitCard }, { default: FreeBattle }, Battle, { default: Tiers }, { default: Guide }, { EVERYBODY, GROUPS }, { default: Lobby, CycleOver }, { default: Records, Units }, { default: Stock }, { default: Levels }, { Armies }, { default: CanonPage, Sign, Mark }, { PAGES }] = await Promise.all([
   'SquadBattler/ui/UnitInfo.jsx', 'SquadBattler/ui/FightHud.jsx', 'SquadBattler/ui/FightUnit.jsx', 'SquadBattler/ui/Fx.jsx', 'SquadBattler/ui/Behind.jsx', 'SquadBattler/ui/poses.js', 'Redux/ui/looks.js', 'Redux/tools/bot.mjs',
   'Redux/rules/book.js', 'Pets/engine/rng.js', 'SquadBattler/rules/simulate.js', 'SquadBattler/data/statuses.js', 'Redux/data/things.js', 'SquadBattler/rules/levels.js',
   'Redux/ui/Opposite.jsx', 'Redux/ui/Belongings.jsx', 'Redux/ui/Path.jsx', 'Redux/ui/Cards.jsx', 'Redux/ui/End.jsx', 'Redux/rules/run.js',
-  'SquadBattler/ui/SquadBoard.jsx', 'Redux/ui/FreeBattle.jsx', 'Redux/rules/battle.js', 'Redux/ui/Tiers.jsx', 'Redux/data/rated.js', 'Redux/ui/Lobby.jsx', 'Redux/ui/Tally.jsx', 'Redux/ui/Stock.jsx', 'Redux/ui/Levels.jsx', 'Redux/ui/Armies.jsx', 'Redux/ui/Canon.jsx', 'Redux/data/pages.js'].map(load));
+  'SquadBattler/ui/SquadBoard.jsx', 'Redux/ui/FreeBattle.jsx', 'Redux/rules/battle.js', 'Units/ui/Tiers.jsx', 'Units/ui/Guide.jsx', 'Units/data/everybody.js', 'Redux/ui/Lobby.jsx', 'Redux/ui/Tally.jsx', 'Redux/ui/Stock.jsx', 'Redux/ui/Levels.jsx', 'Redux/ui/Armies.jsx', 'Redux/ui/Canon.jsx', 'Redux/data/pages.js'].map(load));
 
 /** The bars measure how wide a name is with a canvas. Here every letter is as wide as half its height. */
 globalThis.document = { querySelector: () => null, createElement: () => ({ getContext: () => ({ font: '', measureText: (text) => ({ width: text.length * 8 }) }) }) };
@@ -67,9 +67,9 @@ for (const status of [null, 'there', 'empty', 'saving', 'saved', 'offline', 'mis
   for (const page of ['looking', 'warning', 'make', 'about', 'mine', 'watching', 'away', 'old', ...(status === 'clash' ? ['clash'] : [])]) draw(`the page ${page} of the canon save`, CanonPage, { canon: { ...canon, page } }, where);
 }
 
-// The tier list of the home screen, and the page of everybody in its guide.
-draw('the tier list', Tiers, {}, 'on the home screen');
-for (const id of LISTED) { drawn.cards += 1; draw(`the guide to ${id}`, Guide, { id, onOpen: () => {} }, 'on the home screen'); }
+// The tier list and the unit guide of all games: every group, and everybody's page.
+for (const group of [null, ...GROUPS.map(({ id }) => id)]) draw(`the tier list of ${group}`, Tiers, { group, onOpen: () => {} }, 'in the bar');
+for (const { id } of EVERYBODY) { drawn.cards += 1; draw(`the guide to ${id}`, Guide, { place: { view: 'guide', id }, onTurn: () => {}, onOpen: () => {} }, 'in the bar'); }
 
 /** One moment in three is drawn in full, or it would take minutes. Every card that says something new is drawn. */
 const seen = new Set();
