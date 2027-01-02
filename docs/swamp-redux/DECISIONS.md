@@ -5,6 +5,15 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## The friend's list of events, and the Emblem of the Void (2 January 2027)
+Word for word, with what is ours in it and what he still has to say, in `NOTES.md`. It goes before anything older in these files, and before the guide.
+- **Nothing clears a Pricklethorn or Poison Berries**, for the rest of the run. In `statuses.js` that is `lasting` (no cleanse) and `forever` (also on whoever gets up again).
+- **R and R is no campfire any more**, but 2 to 4 med kits for pets. So honey only wears off at a Rest.
+- **Plants come one for each level**, a curse puts two of them where a treasure would be, and a good omen is an emblem that brings one more chest.
+- **The Void Level is an emblem behind the enemies** in every fight, with the level on it (the owner), and the fight takes the extra levels from it: `theirEmblems` in `rules/run.js`.
+- **`made` in `rules/book.js` is 3**, because a page from before cannot read a run with a Med Kit or an Emblem of Plenty in it. Nobody's levels are set back by that. The old page at `/little-guys/redux/` reads the same canon save and is not built anew, so once a new page has written to it, the old one says that it is out of date.
+- **Not online yet.**
+
 ## Remielle washes one debuff (1 January 2027, later that evening)
 Word for word in `NOTES.md`, and how it works now in `HEROES.md`. It goes before anything older in these files.
 - **Head Maid takes one kind of debuff off a turn, with all its stacks**, and a pet next to her goes before herself.
@@ -198,7 +207,7 @@ Built: everything the third guide describes but for what is in `GAPS.md`. That i
 - **A free battle** is `src/Redux/rules/battle.js` and `ui/FreeBattle.jsx`, on the Squad Battler's `TeamBuilder.jsx` and `builder.js`: a change there reaches both. Tests: `battle.test.mjs`.
 - **The tier list and the unit guide** are for all games since 2 January 2027, in `src/Units`. The marks in `data/tiers.js` are measured by `tools/tiers.mjs --save`, about ten minutes. They are from before the third guide, and the owner does not want them measured now, so `tiers.test.mjs` no longer asks for that. Then look at the words in `data/placements.js` again. After a change to where somebody belongs or what they do, `--seats [name]` comes first.
 - Shiva and Garou are the same as on branch `proto/little-guys-units`, which has them as well, with Garou's new Gale and tornadoes and Shiva's higher stats (29 December 2026, 22:54), but for two things: there they still defend as Earth and Air, and here as Shadow, and here they have more Health, and Garou more of everything (`HEROES.md`). What they can do is written down there, in `docs/squad-battler-prototype/LITTLE-GUYS.md`. Whoever merges the two branches keeps one of each.
-- Tests: `node --test src/Redux/tests/*.test.mjs`, about a minute. `void.test.mjs` has the Void Level, and `stalkers.test.mjs` the night of 31 December. `guide30.test.mjs` has what is new since 30 December, `notes31.test.mjs` the friend's notes of 31 December, and `guide31.test.mjs` the third guide, with how its creatures look in a fight. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
+- Tests: `node --test src/Redux/tests/*.test.mjs`, about a minute. `events.test.mjs` has the friend's list of events of 2 January 2027, `void.test.mjs` the Void Level, and `stalkers.test.mjs` the night of 31 December. `guide30.test.mjs` has what is new since 30 December, `notes31.test.mjs` the friend's notes of 31 December, and `guide31.test.mjs` the third guide, with how its creatures look in a fight. `src/Redux/tools/runs.mjs` plays many runs (with `solo` only those who fight alone), and `bot.mjs` is who plays them. `power.mjs [fights] [name ...]` measures the creatures.
 - What the creatures do in a fight is in `src/SquadBattler/rules/simulate.js` too, behind things that no pet has. **A pet must fight as before**: compare thousands of fights beat by beat before and after a change there.
 - Pictures are made by `src/Redux/tools/art.py [name ...]` from `roll20-art.local/redux/originals`.
 - **What the creatures of the third guide have of their own in a fight** is `src/SquadBattler/ui/Mire.jsx` and `mire.css`. The pages it brought are `Riddle.jsx`, `Temple.jsx`, `Visits.jsx` (Vex, and the bear and his honey), `Lineup.jsx`, `Taming.jsx` and `Upgrades.jsx`, with their style in `depths.css`.

@@ -24,9 +24,16 @@
 .rx-root .rx-own__things > .vd-flag { background: rgb(24 8 44 / 0.9) !important; box-shadow: 0 0 0 2px #8b46d6, 0 3px 8px rgb(0 0 0 / 0.6); } .vd-flag > .vd-orb { font-size: 26px; } .rx-own__says .vd-words { text-align: left; } .rx-own__says .vd-words li { color: #a08d6c; } .rx-own__says .vd-words li > b { color: #a08d6c; box-shadow: 0 0 0 1px #6b5636; } .rx-own__says .vd-words li.is-on, .rx-own__says .vd-words li.is-on > b { color: #fff; }
 .rx-end__void { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0; font-weight: 700; color: #ecd6ff; }
 
+/* Its emblem behind the enemies (Emblems.jsx): the orb hangs on the cloth like a hole in it, light runs round its edge, and the level stands in the dark. */
+.rx-banner.is-void > i { filter: drop-shadow(0 0 calc(var(--tall) * 0.05) rgb(168 85 247 / 0.75)); }
+.vd-seal { --orb: calc(var(--tall) * 0.258); position: absolute; left: 50%; top: 46%; translate: -50% -50%; display: grid; place-items: center; width: var(--orb); height: var(--orb); border-radius: 50%; box-shadow: 0 0 calc(var(--orb) * 0.34) rgb(178 96 255 / 0.9); }
+.vd-seal::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, #7e22ce, #f3e0ff 12%, #a855f7 26%, #4c1291 48%, #c084fc 64%, #fff 72%, #9333ea 84%, #7e22ce); animation: vdTurns 7s linear infinite; } @keyframes vdTurns { to { rotate: 1turn; } }
+.vd-seal::after { content: ""; position: absolute; inset: 11%; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #040109 52%, #1d0838 82%, #5b21b6); box-shadow: 0 0 calc(var(--orb) * 0.08) #05010c; }
+.vd-seal > em { position: relative; z-index: 1; font: 700 calc(var(--orb) * 0.58)/1 "Almendra SC", "Modern Antiqua", Georgia, serif; font-variant-numeric: lining-nums; color: #f6eaff; text-shadow: 0 0 calc(var(--orb) * 0.16) #c084fc, 0 0 2px #000; }
+
 /* Upright the question stands under it. */
 @media (max-aspect-ratio: 1/1) { .is-hub .tt-stage[data-at=who] .tt-head { top: calc(var(--top-bar) + 52px); } }
 @media (max-width: 760px) { .rx-biome > .rx-biome__void { right: auto; left: 50%; translate: -50%; top: 76px; } }
 @media (max-width: 600px) { .vd-ask > div { padding: 18px 18px 20px; font-size: 17px; } .rx-root .vd-ask h2 { font-size: 27px; } .rx-root .vd-sign { font-size: 16px; padding-right: 13px; } .tt-stage .vd-sign.is-who { left: 12px; } }
 @media (max-height: 520px) { .vd-ask { place-items: start center; } .vd-ask > div { padding: 14px 20px; font-size: 16px; } .vd-words ol { gap: 5px; } .vd-words li > b { width: 26px; height: 26px; font-size: 15px; } }
-@media (prefers-reduced-motion: reduce) { .vd-orb { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .vd-orb, .vd-seal::before { animation: none; } }

@@ -16,7 +16,7 @@ import { BOSS, BOSSES, CATCHES, CHAMPIONS, GIANTS, LEGENDS, RANKS, asMet, bossTe
 import { emblemsOf } from '../data/things.js';
 import { fullOf, healthOf } from '../rules/army.js';
 import { newBook, record, sendOff, beginCycle, confirmArmies } from '../rules/book.js';
-import { act, captainOf, choices, living, newRun } from '../rules/run.js';
+import { act, captainOf, choices, living, mendRun, newRun } from '../rules/run.js';
 import { fishOn, leavePond, openPond } from '../rules/pond.js';
 import * as water from '../rules/water.js';
 import { anyBook, play, rollFrom } from '../tools/bot.mjs';
@@ -406,7 +406,7 @@ test('an Abnormality makes the next zone one of level 4, and only that one', () 
   assert.equal(act({ ...next, here: { ...next.here, stage: 'done' } }, 'go', {}, dice(4).roll).run.here.level, 1);
 });
 
-test('a detour goes on for one to four places, by 25, 50 and 75%, and the way at the top stands still', () => {
+test('a detour goes on for one to four places, by 20, 40 and 80%, and the way at the top stands still', () => {
   const lengths = {};
   for (let seed = 1; seed < 900; seed += 1) {
     const { roll } = dice(seed);
@@ -416,7 +416,7 @@ test('a detour goes on for one to four places, by 25, 50 and 75%, and the way at
     lengths[n] = (lengths[n] ?? 0) + 1;
     assert.equal(act(run, 'go', {}, () => 1).run.zone, 3);
   }
-  for (const [n, share] of [[1, 0.25], [2, 0.375], [3, 0.28125], [4, 0.09375]]) assert.ok(Math.abs(lengths[n] / 899 - share) < 0.05, `${n}: ${lengths[n]}`);
+  for (const [n, share] of [[1, 0.2], [2, 0.32], [3, 0.384], [4, 0.096]]) assert.ok(Math.abs(lengths[n] / 899 - share) < 0.05, `${n}: ${lengths[n]}`);
 });
 
 test('Doubling Season, a disaster, and all of one stack to double another', () => {
@@ -428,8 +428,8 @@ test('Doubling Season, a disaster, and all of one stack to double another', () =
   const gone = meet(at(runWith({ haul, exp: 4 }), 'disaster', 5));
   assert.deepEqual([gone.haul, gone.exp], [{}, 4], 'EXP is never lost');
   const offer = meet(at(runWith({ haul }), 'merchant_two', 5));
-  assert.deepEqual([offer.here.offer.from, offer.here.offer.n, offer.here.offer.to, offer.here.offer.m], ['motes', 10, 'delc', 5]);
-  assert.deepEqual(act(offer, 'trade', {}, () => 1).run.haul, { delc: 10, red_flower: 3 });
+  assert.deepEqual(offer.here.offers[0], { from: 'motes', n: 10, to: 'delc', m: 5 });
+  assert.deepEqual(act(offer, 'trade', { at: 0 }, () => 1).run.haul, { delc: 10, red_flower: 3 });
   assert.deepEqual(act(offer, 'leave', {}, () => 1).run.haul, haul);
 });
 
@@ -449,7 +449,7 @@ test('poachers: walk on, or fight them for whoever is in the cage', () => {
 test('three Goose Goons join, stand where they like, and cannot be moved', () => {
   const run = meet(at(runWith(), 'goon_squad', 5, { level: 2 }));
   assert.equal(living(run).length, 7);
-  for (const id of GOONS) assert.deepEqual([one(run, id).level, unitDef(id).name], [2, 'Goose Goon']);
+  for (const id of GOONS.slice(0, 3)) assert.deepEqual([one(run, id).level, unitDef(id).name], [2, 'Goose Goon']);
   const ready = setup(run, [foe('bramble', 5, 1)]);
   const goon = one(ready, GOONS[0]);
   assert.equal(act(ready, 'place', { id: GOONS[0], cell: 1 }, () => 1).run, ready);
@@ -548,7 +548,7 @@ test('an old run goes on under the new rules', () => {
   const { emblems, pity, detour, ...old } = runWith({ used: { 1: [], 2: [] } });
   assert.deepEqual([emblems, pity, detour], [[], {}, null]);
   const { rng } = dice(5);
-  const end = play({ ...old, zone: 5, next: 6, rested: [4], phase: 'zone', here: { kind: 'explore', id: 'lucky_coin', ground: 'poison', stage: 'done', result: {} } }, rng, { stopTired: false });
+  const end = play(mendRun({ ...old, zone: 5, next: 6, rested: [4], phase: 'zone', here: { kind: 'explore', id: 'lucky_coin', ground: 'poison', stage: 'done', result: {} } }), rng, { stopTired: false });
   assert.equal(end.phase, 'end');
   assert.ok(captainOf(end));
 });

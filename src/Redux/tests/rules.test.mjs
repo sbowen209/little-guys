@@ -12,7 +12,7 @@ import { READY } from '../data/heroes.js';
 import { BUDDIES, TREASURES } from '../data/finds.js';
 import { GROUNDS, GRADE_DIE, RANKS, gradeFor } from '../data/teams.js';
 import { SUPPORTS, SUPPORT_IDS, THINGS } from '../data/things.js';
-import { armyOf, benchOf, comeOut, dealArmies, draw, fullOf, healthOf, hurt, join, limitOf, muster, place, sendHome, slotOf, statusOf, wash, whyNot, withMate } from '../rules/army.js';
+import { armyOf, benchOf, comeOut, dealArmies, draw, fullOf, healthOf, join, limitOf, muster, place, sendHome, slotOf, statusOf, wash, whyNot, withMate } from '../rules/army.js';
 import { beginCycle, choose, confirmArmies, dealAgain, goersOf, mend, moveTo, nextCycle, newBook, orderOf, pardon, record, sendOff } from '../rules/book.js';
 import { act, captainOf, choices, living, mendRun, newRun } from '../rules/run.js';
 import { anyBook, play, rollFrom } from '../tools/bot.mjs';
@@ -383,10 +383,8 @@ test('health, shields, debuffs, buffs and special charge go along to the next fi
   assert.deepEqual(statusOf(fuzzy), mine.status);
   const [more] = simulate({ teamA: [slotOf(fuzzy, { strength: 3 })], teamB: [{ id: 'bramble', cell: 5, level: 1 }], seed: 3 }).beats[0].units;
   assert.deepEqual([more.status.strength, statusOf(fuzzy, { strength: 3 }).strength], [6, 6]);
-  // A cleanse takes the bad and leaves the good, and a shield takes harm first.
+  // A cleanse takes the bad and leaves the good.
   assert.deepEqual(Object.keys(wash(fuzzy).status).sort(), ['block', 'lifebloom', 'strength']);
-  const scratched = hurt({ ...fuzzy, hp: 100, shield: 10 }, 0.05);
-  assert.deepEqual([scratched.shield, scratched.hp], [0, 110 - Math.round(fullOf(fuzzy) * 0.05)]);
 });
 
 test('Sprinkles survives a fight that is won while she is an egg, and one that is over for good is gone', () => {
@@ -471,14 +469,11 @@ test('the run is over the moment the hero falls, whoever else still stands', () 
   assert.ok(isAlone > 10);
 });
 
-test('a pet that falls is gone for the run, and the hero alone loses it', () => {
-  let { run } = act(at(runWith('belle'), 'lost_in_woods', 5), 'meet', { seed: 1 }, () => 2);
+test('a pet that gets lost is gone for the run, and nothing else comes of it', () => {
+  const { run } = act(at(runWith('belle'), 'lost_in_woods', 5), 'meet', { seed: 1 }, () => 2);
   assert.equal(living(run).length, 3);
   assert.ok(captainOf(run).alive);
   assert.equal(run.phase, 'zone');
-  run = { ...run, army: run.army.map((member) => (member.captain ? { ...member, hp: 5 } : member)) };
-  ({ run } = act(at(run, 'poison_berries', 5), 'meet', { seed: 1 }, () => 1));
-  assert.equal(run.end, 'lost');
 });
 
 test('the plants: a row, three squares, brambles once each, and no fight starts for that', () => {
@@ -511,17 +506,10 @@ test('the Immunity Plant keeps off Poison, Toxic, and all harm from the plants',
   }
 });
 
-test('omens: a curse empties the next chest, a blessing gives two cards, the coin all three', () => {
+test('omens: a curse puts plants where the next treasure would be, and the coin gives all three cards', () => {
   const inZone = (run) => { for (let seed = 1; ; seed += 1) { const { run: now } = act({ ...run, phase: 'start' }, 'embark', {}, dice(seed).roll); if (now.here.kind === 'treasure') return act(now, 'meet', {}, dice(seed).roll).run; } };
-  const cursed = inZone(runWith('belle', { marks: { curse: true } }));
-  assert.equal(cursed.here.stage, 'done');
-  assert.equal(cursed.marks.curse, false);
-  const blessed = inZone(runWith('belle', { marks: { blessing: true } }));
-  assert.equal(blessed.here.cards.length, 3);
-  let next = act(blessed, 'card', { at: 0 }, () => 1).run;
-  assert.equal(next.here.stage, 'asks');
-  next = act(next, 'card', { at: 2 }, () => 1).run;
-  assert.equal(next.here.stage, 'done');
+  const cursed = act({ ...runWith('belle', { marks: { curse: true }, fate: { 1: 'treasure' } }), phase: 'start' }, 'embark', {}, dice(1).roll).run;
+  assert.deepEqual([cursed.here.kind, cursed.here.isCursed, cursed.marks.curse], ['explore', true, false]);
   let coin = inZone(runWith('belle', { items: { lucky_coin: 1 } }));
   coin = act(coin, 'use', { thing: 'lucky_coin' }, () => 1).run;
   for (const card of [0, 1, 2]) coin = act(coin, 'card', { at: card }, () => 1).run;
@@ -559,7 +547,7 @@ test('every thing does what it says', () => {
   // 5% less in every zone after the first: 90 in zone 3.
   assert.deepEqual(use('bribe_bag', 5, () => 90).here.against, { 5: { bribed: 1 } });
   assert.deepEqual(use('bribe_bag', 5, () => 91).here.against, {});
-  for (const [id, { when, on, says }] of Object.entries(THINGS)) assert.ok(['setup', 'rest', 'cards'].includes(when) && says && [null, 'ally', 'foe', 'team'].includes(on), id);
+  for (const [id, { when, on, says }] of Object.entries(THINGS)) assert.ok(['setup', 'rest', 'cards'].includes(when) && says && [null, 'ally', 'pet', 'foe', 'team'].includes(on), id);
   // And what they bring into a fight is there.
   for (const thing of ['forge_hammer', 'potion_strength', 'potion_protection', 'potion_concealment', 'potion_cleansing', 'cure_plant', 'spear']) {
     const run = use(thing, 'fuzzy');

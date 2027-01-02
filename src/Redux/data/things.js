@@ -4,7 +4,7 @@
  *
  *   thing = { name, says, when, on, art, does }
  *     when   'setup' before a fight, 'rest' at a campfire, 'cards' while you choose a treasure
- *     on     'ally', 'foe', 'team' for all of yours, or null
+ *     on     'ally', 'pet' for any of yours but the hero, 'foe', 'team' for all of yours, or null
  *     does   what rules/run.js does with it: { heal } a share of full health, { wash: true, or a list of debuffs }, { gifts } statuses for the next fight,
  * *            { charge }, { poison } so many stacks at most for an enemy, { bribe }, { flee }, { foresee } so many zones, { coin }, { herring },
  *            { shield } a share of full health, { sweet } so many times 2% more of every stat until the next campfire
@@ -15,6 +15,8 @@ import { MEETS } from './finds.js';
 
 const thing = (name, when, on, art, says, does) => ({ name, when, on, art, says, does });
 export const TOXINS = ['poison', 'toxic'];
+/** What one of the med kits gives back (the friend). */
+const KIT = 0.2;
 /** "Restore a small bit of hp" (Healthy Herbs). Ours. */
 const LITTLE = 0.15;
 const item = (id) => `/images/adventure/items/${id}.webp`;
@@ -33,6 +35,7 @@ export const THINGS = {
   potion_concealment: thing('Potion of Concealment', 'setup', 'ally', item('potion_concealment'), 'Nothing can damage one of yours in the first two rounds.', { gifts: { concealed: 2 } }),
   potion_cleansing: thing('Potion of Cleansing', 'setup', 'ally', item('potion_sensing'), 'Clears all debuffs of one of yours, and nothing new sticks to it in this fight, Stun Counters included.', { wash: true, gifts: { pure: 1 } }),
   bandaid: thing('Band-Aid', 'setup', 'team', icon('bandaid'), 'Heals all of yours for 15% of their full health.', { heal: 0.15 }),
+  med_kit: thing('Med Kit', 'setup', 'pet', '/images/redux/kit_1.webp', `Heals one of your pets for ${KIT * 100}% of its full health. Not for the hero.`, { heal: KIT }),
   smoke_bomb: thing('Smoke Bomb', 'setup', null, icon('smoke_bomb'), 'Get away before the fight. The run is over, and you keep everything you found.', { flee: true }),
   itinerary: thing('Itinerary', 'rest', null, icon('itinerary'), 'Shows whether the next two zones are a Fight, an Explore or a Treasure.', { foresee: 2 }),
   lucky_coin: thing('Lucky Coin', 'cards', null, '/images/adventure/badges/coin.webp', 'Take all three treasure cards.', { coin: true }),
@@ -121,9 +124,13 @@ export const EMBLEMS = {
   vex: emblem('Vex\'s Emblem', 'marked', '#3b6ea8', 'All of yours do 10% more damage in zone 12.', { dealt: 0.1, only: 12 }),
   mech: emblem('Emblem of the Mech Mage', 'forged', '#5fb7c9', 'There is a good deal more Sigil Dust in the chests you find.', { dust: true }),
   fish: emblem('Emblem of the Fish', 'own:fish', '#3aa7a0', 'Every round a fish leaps out of it at a random enemy square, and hurts whoever stands there a little.', { flings: FISH.map(({ id }) => id) }),
+  /** It breaks at the next treasure, for one more chest (the friend, 2 January 2027). The name is ours. */
+  plenty: emblem('Emblem of Plenty', 'own:chest', '#b9852a', 'There is one more chest at the next treasure you come to, with orbs of its own. Then the emblem is gone.', {}),
   mind: emblem('The Sphinx\'s Mind', 'special', '#7c6cf0', 'All of yours gain 10% more special charge.', { lifts: 0.1 }),
   body: emblem('The Sphinx\'s Body', 'strength', '#d8703a', 'All of yours do 10% more damage.', { dealt: 0.1 }),
   will: emblem('The Sphinx\'s Will', 'shield', '#3f9f8c', 'All of yours have 10% more of both defences.', { guards: 0.1 }),
+  /** It stands behind the enemies in every fight from Void Level 1 on, once, with the level on it (the owner, 2 January 2027). Each of them in the list is one level. */
+  void: emblem('Emblem of the Void', 'void', '#2c1152', 'As every fight starts, a random one of theirs is a level higher, once for each Void Level.', { voids: 1 }),
   /* What stands behind the three that Vex hunts (the friend). */
   red_death: emblem('Red Death', 'toxic', '#d11f2f', 'Toxic does three times its damage to your army.', { worsens: { toxic: 3 } }),
   end_times: emblem('End Times', 'curse', '#e9e2f5', 'Whenever anybody falls, on either side, End Times has 2% more of every stat for the rest of the fight. Grubs count too, but not those it squashes.', { feasts: { id: 'end_times', status: 'dusk', share: 0.02 } }),
@@ -153,7 +160,7 @@ export const emblemsOf = (list, zone = 0) => {
   const forAll = all.filter((one) => !one.pets);
   const hero = { guards: 1 + sum('guards', forAll), lifts: sum('lifts', forAll), crits: sum('crits', forAll), evades: sum('evades', forAll) };
   const first = (key) => all.find((one) => one[key])?.[key] ?? null;
-  return { dealt: 1 + sum('dealt'), guards: 1 + sum('guards'), lifts: sum('lifts'), crits: sum('crits'), evades: sum('evades'), starts: sum('starts'), thorns: sum('thorns'), leech: sum('leech'), mends: sum('mends'), blocks: sum('blocks'), eases: first('eases'), worsens: first('worsens'), feasts: first('feasts'), banner: Boolean(first('banner')), flings: all.filter((one) => one.flings).map((one) => one.flings), brands: [...brands.values()], ...(forAll.length < all.length && { hero }) };
+  return { dealt: 1 + sum('dealt'), guards: 1 + sum('guards'), lifts: sum('lifts'), crits: sum('crits'), evades: sum('evades'), starts: sum('starts'), thorns: sum('thorns'), leech: sum('leech'), mends: sum('mends'), blocks: sum('blocks'), voids: sum('voids'), eases: first('eases'), worsens: first('worsens'), feasts: first('feasts'), banner: Boolean(first('banner')), flings: all.filter((one) => one.flings).map((one) => one.flings), brands: [...brands.values()], ...(forAll.length < all.length && { hero }) };
 };
 
 /** What a beaten champion leaves. The Swamp that is online does not know them, so they are put with the other items here. */

@@ -21,8 +21,8 @@ export default function Belongings({ run, can, using, onUse, isNew = false }) {
   const loot = [['exp', exp], ...Object.entries(haul)];
   const one = SUPPORTS[support];
   const toggle = (id) => setOpen(open === id ? null : id);
-  const omen = marks.curse ? 'curse' : marks.blessing ? 'blessing' : null;
-  const OMENS = { curse: ['A curse', 'The next treasure chest you find is empty.'], blessing: ['A blessing', 'Take two cards from the next treasure chest you find.'] };
+  const omen = marks.curse ? 'curse' : null;
+  const OMENS = { curse: ['A curse', 'Where you would find the next treasure, two poison plants or two toxic plants wait for you.'] };
   const champions = marks.champions ?? [];
   const read = open === 'champions' && champions.length ? [champions.length > 1 ? `${champions.length} champions wait` : 'A champion waits', champions.length > 1 ? `Your next fight has an Ace for each of them: ${championsIn(champions)}.` : `The Ace of your next fight is ${championsIn(champions)}.`] : open === 'support' ? [one.name, one.says] : OMENS[open] ?? (THINGS[open] && items[open] ? [THINGS[open].name, THINGS[open].says, WHEN[THINGS[open].when]] : null);
   return (

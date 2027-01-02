@@ -37,6 +37,7 @@ const SIP = 1.5;
 const [SIPS, POISONS, BOILED] = [0.33, 0.25, 0.5];
 /** "1-4 quills", "a random amount (1-4 prob)". */
 const TO_FOUR = [1, 2, 3, 4];
+const TO_EIGHT = [4, 5, 6, 7, 8];
 /** "A random amount of poison stacks", where the guide says no more than that. */
 const SOME = [1, 2, 3];
 /** The same for the stench of a Mire Man, who leaves some every round: so often, and so much. */
@@ -599,8 +600,10 @@ for (const [id, from] of Object.entries(TAMED_FROM)) {
   CREATURES[id] = wary(id, CREATURES[from], id === 'sap_sipper' ? 'Sap Sipper' : CREATURES[from].name);
   CREATURES[farmId(id)] = { ...CREATURES[from], id: farmId(id), name: CREATURES[id].name, species: CREATURES[id].name, art: art(id), wild: false, level: 1 };
 }
-/** Goose Goons who come along on their own: the same as those of Royal Grouse, but there is nobody they serve. An army goes by who is in it, so each of the three is one of his own. */
-export const GOONS = ['goon_1', 'goon_2', 'goon_3'];
+/** Goose Goons who come along on their own: the same as those of Royal Grouse, but there is nobody they serve. An army goes by who is in it, so each of them is one of his own. */
+export const GOONS = ['goon_1', 'goon_2', 'goon_3', 'goon_4', 'goon_5'];
+/** Three to five of them come at once (the friend, 2 January 2027). */
+export const SQUAD = [3, 5];
 for (const id of GOONS) CREATURES[id] = { ...MINIONS.goose_goon, id, minion: false, species: 'Goose Goon', region: 'Konga', wild: true, about: 'A frail goose with a leek for a spear, and nobody to serve but you.', traits: [], special: { ...MINIONS.goose_goon.special, name: 'No special', none: true, attack: 'hybrid', shape: 'single' } };
 
 /** Bursts at a touch. It covers others, but a squad with nothing else left has lost. */
@@ -618,7 +621,7 @@ const plant = (id, name, size, barrage, extra = {}) => ({
 export const PLANTS = {
   poison_plant: plant('poison_plant', 'Poison Plant', 1.0, { name: 'Poison Bog', power: 40, inflict: [{ status: 'poison', amount: TO_FOUR }], vfx: 'spoutrow', tint: '#84cc16' }),
   toxic_plant: plant('toxic_plant', 'Toxic Plant', 1.0, { name: 'Toxic Swamp', scatter: 3, power: 40, inflict: [{ status: 'toxic', amount: [1, 2] }], vfx: 'toxrow', tint: '#a855f7' }),
-  windfall_plant: { ...plant('windfall_plant', 'Poison Plant', 1.0, { name: 'Poison Windfall', everyone: true, power: 0, inflict: [{ status: 'poison', amount: TO_FOUR }], vfx: 'spoutrow', tint: '#84cc16' }), art: art('poison_plant') },
+  windfall_plant: { ...plant('windfall_plant', 'Poison Plant', 1.0, { name: 'Poison Windfall', everyone: true, power: 0, inflict: [{ status: 'poison', amount: TO_EIGHT }], vfx: 'spoutrow', tint: '#84cc16' }), art: art('poison_plant') },
   pricklethorn: { ...plant('pricklethorn', 'Pricklethorn', 1.0, null) },
 };
 PLANTS.pricklethorn.attack = { ...PLANTS.pricklethorn.attack, name: 'Thorn', pick: 'anyone', power: 0, inflict: [{ status: 'thorned' }], vfx: 'quills', tint: '#9f1239' };

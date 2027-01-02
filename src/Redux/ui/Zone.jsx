@@ -16,7 +16,7 @@ import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { HEROES } from '../data/heroes.js';
 import { EXPLORES, HONEY } from '../data/finds.js';
 import { THINGS } from '../data/things.js';
-import { choices, isCertain, living, usableNow } from '../rules/run.js';
+import { choices, isCertain, living, theirEmblems, usableNow } from '../rules/run.js';
 import Army from './Army.jsx';
 import Backdrop from './Backdrop.jsx';
 import Belongings from './Belongings.jsx';
@@ -78,9 +78,10 @@ export default function Zone({ run, go, book, onOver, onMenu, onBattle }) {
   const isSetup = isIn && here?.stage === 'setup';
 
   const flags = run.emblems;
-  /** What stands behind those Vex hunts. */
-  const legend = here?.legend ?? null;
-  const theirs = useMemo(() => (legend ? [legend] : NO_FLAGS), [legend]);
+  /** What stands behind whoever there is to fight: what is different about those Vex hunts, and the Void Level. A Mimic does not give itself away by it. */
+  const isFight = phase === 'zone' && step !== 'leave' && (here?.kind === 'combat' || (here?.kind === 'explore' && EXPLORES[here.id].kind === 'fight' && !isChest(here)));
+  const flown = isFight ? theirEmblems(run).join() : '';
+  const theirs = useMemo(() => (flown ? flown.split(',') : NO_FLAGS), [flown]);
   const doIt = useCallback((what, args) => {
     const show = go(what, args);
     // The rules already know how it ends: what winning brings must not show while it is still going on.
@@ -189,7 +190,7 @@ export default function Zone({ run, go, book, onOver, onMenu, onBattle }) {
       setPicked(null);
       return;
     }
-    if (askFor === 'pet') { if (canPick.some(({ id }) => id === now.id)) doIt('pet', { id: now.id }); return; }
+    if (askFor === 'pet') { if (canPick.some(({ id }) => id === now.id)) { if (using) spend(now.id); else doIt('pet', { id: now.id }); } return; }
     if (askFor === 'ally') { if (now.id) { if (using) spend(now.id); else doIt('ally', { id: now.id }); } return; }
     if (askFor === 'foe') { const foe = nearest(at, others); if (foe) spend(foe.cell); return; }
     if (isSetup && picked) {
@@ -207,7 +208,7 @@ export default function Zone({ run, go, book, onOver, onMenu, onBattle }) {
   const use = (thing) => {
     if (using === thing) { setUsing(null); return; }
     setPicked(null);
-    if (['ally', 'foe'].includes(THINGS[thing].on)) setUsing(thing); else doIt('use', { thing, on: null });
+    if (['ally', 'pet', 'foe'].includes(THINGS[thing].on)) setUsing(thing); else doIt('use', { thing, on: null });
   };
 
   /* ── ON SCREEN ────────────────────────────────────────────────── */
@@ -215,7 +216,7 @@ export default function Zone({ run, go, book, onOver, onMenu, onBattle }) {
   const isOver = phase === 'end' && !playing;
   const head = here && step !== 'leave' ? headOf(here) : null;
   const can = choices(run);
-  const hint = askFor === 'ally' ? (using ? `Choose who gets the ${THINGS[using].name}.` : 'Choose one of yours.') : askFor === 'pet' ? 'Choose one of your pets.' : askFor === 'foe' ? `Choose an enemy for the ${THINGS[using].name}.` : picked ? `Choose a square for ${nameOf(picked)}, or somebody to trade places with.` : isSetup ? 'Drag yours to where you want them.' : null;
+  const hint = askFor === 'ally' ? (using ? `Choose who gets the ${THINGS[using].name}.` : 'Choose one of yours.') : askFor === 'pet' ? (using ? `Choose which pet gets the ${THINGS[using].name}.` : 'Choose one of your pets.') : askFor === 'foe' ? `Choose an enemy for the ${THINGS[using].name}.` : picked ? `Choose a square for ${nameOf(picked)}, or somebody to trade places with.` : isSetup ? 'Drag yours to where you want them.' : null;
   const isFishing = isIn && here?.fishing && here.stage === 'asks';
   const isVex = isIn && here?.stage === 'vex';
   const isAsked = isIn && here?.stage === 'asks' && Boolean(here.riddle);

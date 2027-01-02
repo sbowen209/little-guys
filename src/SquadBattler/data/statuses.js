@@ -2,7 +2,8 @@
  * @file data/statuses.js
  * @description How each status looks and reads. What it does is in rules/simulate.js.
  * `counted` shows its number; `good` ones are not blocked by immunity or washed off by a cleanse.
- * Not even a cleanse clears a `lasting` one, and nothing strips a `kept` one from a unit. A `single` one
+ * Not even a cleanse clears a `lasting` one, and nothing strips a `kept` one from a unit. A `forever` one also stays on
+ * whoever gets up again after it was knocked out. A `single` one
  * does not stack. A `plain` one is a change for good that is not a debuff, so nothing that counts or stops those
  * sees it. A `shelved` one comes only from pets that are not in play for now, and a `retired` one is only in old recordings.
  * `inSwamp` is what it says in the Redux, where it does something else (sayOf).
@@ -74,8 +75,8 @@ export const STATUSES = {
   exposed: { label: 'Affinity Exposure', icon: '◬', hex: '#0f766e', single: true, plain: true, lasting: true, shelved: true, text: `It has ${pct(T.EXPOSED)} of its affinity defence, for this fight. It is no debuff, so nothing clears it.` },
   brood:   { label: 'Broodling', icon: '❧', hex: '#ca8a04', counted: true, shelved: true, text: `Loses ${pct(T.BROOD)} of its full health at the end of every round. After as many rounds as there are stacks 1 to ${T.BROOD_HATCHES} Wasplings hatch on the side of whoever laid it. If it falls before that, or is cleansed in the fight, as many hatch as there were stacks left. Taken along to the next fight, ${T.BROOD_LATE} hatch among the enemies as that one starts.` },
   spores:  { label: 'Weaken Spores', icon: '⁂', hex: '#b45309', counted: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.SPORES)} lower per stack, until it is cleansed.` },
-  thorned: { label: 'Thorned', icon: '†', hex: '#9f1239', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.THORNED)} lower, until it is cleansed.` },
-  sickened: { label: 'Poison Berries', icon: '●', hex: '#6b7f1e', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.SICKENED)} lower, until it is cleansed.` },
+  thorned: { label: 'Thorned', icon: '†', hex: '#9f1239', single: true, lasting: true, forever: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.THORNED)} lower for the rest of this run. Nothing clears it.` },
+  sickened: { label: 'Poison Berries', icon: '●', hex: '#6b7f1e', single: true, lasting: true, forever: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.SICKENED)} lower for the rest of this run. Nothing clears it.` },
   arrowed: { label: 'Poison Arrow', icon: '➳', hex: '#4d7c0f', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.ARROWED)} lower for this fight.` },
   arrowed_well: { label: 'Fine Poison Arrow', icon: '➳', hex: '#3f6212', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.ARROWED_WELL)} lower for this fight.` },
   pricked: { label: 'Blackthorn', icon: '✢', hex: '#1f2937', single: true, shelved: true, text: `Attack, both defences and special charge are ${pct(T.PRICKED)} lower for this fight.` },
@@ -112,6 +113,8 @@ const HARM = ['burn', 'poison', 'toxic', 'bleed', 'brood'];
 /** What sort of thing a status is: 'good', 'turn', 'harm' or 'weak'. Its badge has a shape for each (ui/Badge.jsx). */
 export const kindOf = (key) => (STATUSES[key].good ? 'good' : TURN.includes(key) ? 'turn' : HARM.includes(key) ? 'harm' : 'weak');
 export const isDebuff = (key) => !STATUSES[key].good && !STATUSES[key].plain;
+/** What of all that is on a unit is still there when it gets up again. */
+export const scarsOf = (status) => Object.fromEntries(Object.entries(status).filter(([key]) => STATUSES[key]?.forever));
 
 /** What Sprinkles can hand out: the keywords that do something on anyone, and none that would decide a fight by itself, like a stun. */
 export const RANDOM_BUFFS = ['block', 'zaptap', 'strength', 'lifebloom', 'energized', 'sweet'];

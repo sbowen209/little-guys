@@ -28,7 +28,7 @@ export default function Cards({ run, arena, onCard, onCoin, onNext, onLeave }) {
   const from = isTemple ? amidThem(arena) : chestAt(arena, here.nth);
   return (
     <div className={`rx-cards ${isOver ? 'is-over' : ''}`} style={{ '--from': `${from.x * arena.scale - window.innerWidth / 2}px`, '--low': `${from.y * arena.scale - window.innerHeight / 2}px` }}>
-      <p>{isOver ? '' : isTemple ? (left === 1 ? 'And one more.' : 'Four gifts of the Temple. Two of them are yours.') : here.picks === 1 ? 'Turn over one card.' : left === 1 ? 'Turn over one more.' : here.picks === 3 ? 'The coin: all three are yours.' : `The blessing: turn over ${left} cards.`}{!isTemple && here.of > 1 && <small>{`Chest ${here.nth} of ${here.of}`}</small>}</p>
+      <p>{isOver ? '' : isTemple ? (left === 1 ? 'And one more.' : 'Four gifts of the Temple. Two of them are yours.') : here.picks === 1 ? 'Turn over one card.' : left === 1 ? 'Turn over one more.' : here.picks === 3 ? 'The coin: all three are yours.' : `Turn over ${left} cards.`}{!isTemple && here.of > 1 && <small>{`Chest ${here.nth} of ${here.of}`}</small>}</p>
       <div className={here.cards.length > 3 ? 'is-four' : ''}>
         {here.cards.map((_, at) => {
           const taken = here.taken.find((one) => one.at === at);

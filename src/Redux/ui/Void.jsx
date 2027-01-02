@@ -13,7 +13,7 @@ export const VoidOrb = () => <i className="vd-orb" aria-hidden="true" />;
 export function VoidWords({ level, isRun = false }) {
   return (
     <div className="vd-words">
-      <p>{level ? `As every fight starts, a random enemy gains a level${level > 1 ? `, ${level} times over. It can be the same one again` : ''}. And easy fights come a little less often.` : 'Nothing is harder yet. Every run that comes all the way to the Temple makes it one higher.'}</p>
+      <p>{level ? `The Emblem of the Void stands behind them in every fight. As it starts, a random enemy gains a level${level > 1 ? `, ${level} times over. It can be the same one again` : ''}. And easy fights come a little less often.` : 'Nothing is harder yet. Every run that comes all the way to the Temple makes it one higher.'}</p>
       <ol>{MARKS.filter(([from]) => !isRun || level >= from).map(([from, says]) => <li key={from} className={level >= from ? 'is-on' : ''}><b>{from}</b><span>{says}</span></li>)}</ol>
       {!isRun && level < FROM.fades && level > 0 && <p className="is-note">Every run that comes all the way to the Temple makes it one higher.</p>}
     </div>

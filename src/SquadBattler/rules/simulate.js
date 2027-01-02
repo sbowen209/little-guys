@@ -70,7 +70,7 @@
  *   GUESTS    units of its own
  *   emblems   [of the first side, of the second]: { dealt, eases, brands }. `dealt` multiplies all the damage of that side, `eases` is the share of
  *             { poison, toxic } it still takes, and `brands` is what the basic attacks of its captain add
- *   voids     so many times somebody on the second side is a level higher for this fight, drawn before anything else happens (the Void Level of the Redux). Nobody who is only
+ *   voids     in `emblems`, of either side: so many times somebody on that side is a level higher for this fight, drawn before anything else happens (the Emblem of the Void of the Redux). Nobody who is only
  *             `scenery`. The same one can be drawn again
  *   lift      on a slot: how much more of every stat it has, as a share
  *   champion  on a slot: { type, brands }. It attacks and defends as that type, has CHAMPION_HEALTH more, and its basic attacks add its brands
@@ -132,7 +132,7 @@ import { HEROES } from '../data/heroes.js';
 import { DECOYS } from '../data/decoys.js';
 import { MINIONS } from '../data/minions.js';
 import { fire, gather, isImmune, multiply, talliesOf, valueOf } from '../data/passives.js';
-import { RANDOM_AMOUNT, RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES, isDebuff } from '../data/statuses.js';
+import { RANDOM_AMOUNT, RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES, isDebuff, scarsOf } from '../data/statuses.js';
 
 /** Units that belong to another game, by id. It puts them here itself. */
 export const GUESTS = {};
@@ -188,7 +188,7 @@ const createUnit = ({ id, cell, level, ace = false, owner = null, home = null, c
   };
 };
 
-export function simulate({ teamA, teamB, seed = 1, record = true, treats = true, puddles: poured = [], volley = false, swamp = false, emblems = null, voids = 0 }) {
+export function simulate({ teamA, teamB, seed = 1, record = true, treats = true, puddles: poured = [], volley = false, swamp = false, emblems = null }) {
   const rng = createRng(seed);
   const teams = [teamA.map((s) => createUnit(s, 0)), teamB.map((s) => createUnit(s, 1))];
   const units = [...teams[0], ...teams[1]];
@@ -409,7 +409,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   const knockOut = (unit, killer) => {
     const had = unit.status;
     if (unit.captain && !over()) emptied = unit.side;
-    Object.assign(unit, { alive: false, fading: false, hp: 0, shield: 0, status: {} });
+    Object.assign(unit, { alive: false, fading: false, hp: 0, shield: 0, status: {}, scars: scarsOf(had) });
     unit.stats.fellIn = round;
     unit.fell = true;
     if (unit.away?.wrap) { unit.cell = unit.away.home; unit.away = null; pulled = pulled.filter((one) => one !== unit); }
@@ -465,7 +465,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
         // The banner goes, and it is as if this one had just arrived, with every buff gone, honey too.
         banners[unit.side] = false;
         unraise(unit);
-        Object.assign(unit, { hp: unit.maxHp, shield: 0, charge: 0, status: {} });
+        Object.assign(unit, { hp: unit.maxHp, shield: 0, charge: 0, status: scarsOf(unit.status) });
         note(unit, { statuses: ['bannered'] });
         lifted.push(unit);
         return;
@@ -2583,11 +2583,12 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
     for (const unit of units) { unit.acted = unit.decoy; unit.hurt = 0; }
     dry = [0, 1].map((s) => !puddles.some(({ side: there, kind, small }) => there === s && kind === 'toxic' && !small));
     beat('round');
-    if (round === 1 && voids) {
-      const able = teams[1].filter((unit) => unit.alive && isPet(unit) && !cellless(unit) && !unit.def_.scenery);
+    if (round === 1 && emblems) for (const of of [0, 1]) {
+      const { voids = 0 } = flagOf(of) ?? {};
+      const able = !voids ? [] : teams[of].filter((unit) => unit.alive && isPet(unit) && !cellless(unit) && !unit.def_.scenery);
       const drawn = able.length ? Array.from({ length: voids }, () => rng.pick(able)) : [];
       const lucky = [...new Set(drawn)];
-      if (lucky.length) battle.effect(lucky[0], 'Void Level', () => lucky.forEach((unit) => empower(unit, drawn.filter((one) => one === unit).length)), lucky.map(({ cell }) => cell), 1);
+      if (lucky.length) battle.effect(lucky[0], 'Void Level', () => lucky.forEach((unit) => empower(unit, drawn.filter((one) => one === unit).length)), lucky.map(({ cell }) => cell), of);
     }
     // Whoever is not there yet arrives before anything else happens, and that can be the end of a fight already.
     if (round === 1) for (const unit of [...units].sort((a, b) => Boolean(b.entering) - Boolean(a.entering))) if (!over()) fire(unit, 'onFightStart', { battle });
@@ -2596,7 +2597,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
       const free = freeCells(unit.side);
       if (!free.length || over()) continue;
       // Whatever raised its stats still does, and shows.
-      const status = Object.fromEntries(Object.entries(unit.raises ?? {}).map(([key, amount]) => [key, { amount }]));
+      const status = { ...unit.scars, ...Object.fromEntries(Object.entries(unit.raises ?? {}).map(([key, amount]) => [key, { amount }])) };
       Object.assign(unit, { egg: false, alive: true, hp: 1, cell: rng.pick(free), status });
       unit.stats.fellIn = 0;
       fire(unit, 'onHatched', { battle });
@@ -2669,7 +2670,7 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   return {
     seed, winner, rounds: round, actions, beats, puddles, ...(recruits.length && { recruits }), ...(emblems?.some((flag) => flag?.banner) && { bannerUsed: banners.map((left, of) => Boolean(flagOf(of)?.banner) && !left) }),
     /** How everyone came out of it, for a next fight. */
-    after: units.filter((u) => !u.owner && !u.decoy).map((u) => ({ id: u.id, side: u.side, cell: u.cell, alive: u.alive, ...(u.egg && { egg: true }), hp: u.hp, maxHp: u.maxHp, shield: u.shield - passingOf(u), charge: u.charge, status: u.status, memo: u.memo, raised: u.raised ?? [] })),
+    after: units.filter((u) => !u.owner && !u.decoy).map((u) => ({ id: u.id, side: u.side, cell: u.cell, alive: u.alive, ...(u.egg && { egg: true }), hp: u.hp, maxHp: u.maxHp, shield: u.shield - passingOf(u), charge: u.charge, status: u.egg ? { ...u.scars } : u.status, memo: u.memo, raised: u.raised ?? [] })),
     stats: units.filter(isPet).map((u) => ({
       uid: u.uid, id: u.id, side: u.side, cell: u.cell, ace: u.ace, alive: u.alive, hp: u.hp, maxHp: u.maxHp, ...u.stats,
     })),

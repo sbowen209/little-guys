@@ -16,6 +16,10 @@ export const isMystery = ({ kind, id, detour }) => kind === 'explore' && !detour
 export const isChest = ({ kind, id, stage }) => kind === 'treasure' || (id === 'mimic' && stage === 'waits');
 const inWords = (list) => list.reduce((all, one, i, { length }) => (i ? `${all}${i === length - 1 ? ' and ' : ', '}${one}` : one), '');
 const article = (name) => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+const COUNTS = ['None', 'One', 'Two', 'Three', 'Four', 'Five'];
+
+/** Who is in the poachers' cage, and what comes of it if you win: one that stands in two squares has no place in an army. */
+export const poachersSay = ({ who, level, stage }) => (who ? `Poachers, with ${article(nameOf(who))} in a cage. Win, and it trusts you a little more${unitDef(who).spans ? '' : `, and joins you for the rest of this run, at level ${level + 1}`}.${stage === 'setup' ? '' : ' Or walk on.'}` : EXPLORES.poachers.says);
 
 /** "a champion of Fire and a champion of Ice", for a list of them. */
 export const championsIn = (list) => inWords(list.map((one) => `a champion of ${CHAMPIONS[one].name}`));
@@ -28,10 +32,11 @@ export const SOBER = 'All honey has worn off.';
 
 /** The heading of a zone, and one line under it. */
 export function headOf(here) {
-  const { kind, id, name, ground, stage, trouble, detour, boss, foes = [], legend, nth = 1, of = 1 } = here;
+  const { kind, id, name, ground, stage, trouble, detour, boss, foes = [], legend, nth = 1, of = 1, isCursed, isPlenty } = here;
   if (isMystery(here) && stage === 'waits') return { title: 'Something is here', line: 'Press it to see what it is.' };
   if (detour) return { title: EXPLORES[id].name, line: `The detour goes on. ${EXPLORES[id].says}` };
-  if (isChest(here) && stage === 'waits') return { title: 'Treasure', line: of > 1 ? `There are ${of} chests here! Press the first one to open it.` : 'Press the chest to open it.' };
+  if (isCursed) return { title: 'No treasure here', line: `The curse! ${COUNTS[foes.length]} ${nameOf(foes[0].id).toLowerCase()}s stand where it should be. ${EXPLORES[id].says}` };
+  if (isChest(here) && stage === 'waits') return { title: 'Treasure', line: isPlenty ? `Your Emblem of Plenty breaks, and there is one more chest: ${of} of them! Press the first one to open it.` : of > 1 ? `There are ${of} chests here! Press the first one to open it.` : 'Press the chest to open it.' };
   if (kind === 'temple') return { title: 'The Temple', line: 'You have come all the way through the swamp.' };
   // The last fight, and everybody is healed on the way in (the friend).
   if (boss) return { title: name, line: `The end of the path. ${legend ? 'This is what Vex has been hunting. ' : ''}Everyone has all their health back. ${foes.some(({ lift }) => lift) ? `The Void gives it ${pct(Math.max(...foes.map(({ lift = 0 }) => lift)))} more of every stat. ` : ''}${GROUNDS[ground].says}` };
@@ -39,6 +44,7 @@ export function headOf(here) {
   if (kind === 'combat') return { title: name, line: `${acesIn(championsOf(here))}${trouble ? 'She was looking for trouble, and here it is. ' : ''}Fight in the ${GROUNDS[ground].name}. ${GROUNDS[ground].says}` };
   if (kind === 'treasure') return { title: 'Treasure', line: of > 1 ? `Chest ${nth} of ${of}` : '' };
   if (kind === 'rest') return { title: 'Rest', line: 'A campfire, and a moment of peace.' };
+  if (id === 'poachers') return { title: EXPLORES[id].name, line: poachersSay(here) };
   return { title: EXPLORES[id].name, line: EXPLORES[id].says };
 }
 
@@ -54,7 +60,7 @@ export function linesOf(run) {
     skip_ahead: () => [`On to zone ${next}. Zone ${zone + 1} is behind you.`],
     left_supplies: () => [`${result.cards === 1 ? 'One treasure' : `${result.cards} treasures`}, all yours.`],
     lost_in_woods: () => [`${nameOf(result.gone)} is gone for the rest of this run.${!PET_IDS.includes(result.gone) ? '' : ' It finds its way home before the next cycle.'}`],
-    rest_and_relax: () => [`Everyone gets ${pct(result.healed)} of their full health back.`, ...(result.sobered ? [SOBER] : [])],
+    rest_and_relax: () => (result.thing ? [`${COUNTS[result.n ?? 1]} of them, for the next time you set up.`] : []),
     wandering_buddy: () => [`${article(nameOf(result.joined))[0].toUpperCase()}${article(nameOf(result.joined)).slice(1)} joins your army.`],
     immunity_plant: () => (result.warded ? [`${nameOf(result.warded)} is free of Poison and Toxic, and immune to both now.`] : []),
     sigil_dust: () => (result.mage ? ['A Mech Mage sits beside it, takes a long look at you, and hands you an emblem.'] : []),
@@ -64,7 +70,7 @@ export function linesOf(run) {
     vex: () => [`Zone ${LAST} is a fight now, whatever happens.`],
     taming: () => (result.left ? ['You leave it in peace. It looks after you for a long time.'] : []),
     poacher_camp: () => (result.gave ? [`They count it twice, and look the other way. Gone: ${listed(result.gave)}.`, ...(result.bought ? [`They open the cage. ${article(nameOf(result.bought))[0].toUpperCase()}${article(nameOf(result.bought)).slice(1)} comes out, and joins you for the rest of this run.`] : [])] : []),
-    goon_squad: () => ['Honk! They stand where they like, and you cannot move them.'],
+    goon_squad: () => [`Honk! ${COUNTS[result.many]} of them. They stand where they like, and you cannot move them.`],
     abnormality: () => [`Zone ${next} is one of level 4.`],
     detour: () => ['It takes you past something that grows there, once at least and four times at most.'],
     doubling_season: () => [...(result.loot.length ? ['That is what you have twice as much of now.'] : ['Nothing doubled.']), ...(result.taken.length ? [`Gone: ${listed(result.taken)}.`] : ['And nothing is gone.'])],
@@ -75,8 +81,9 @@ export function linesOf(run) {
     merchant: () => (result.isGift ? ['You have nothing he deals in. He feels for you, and gives you something.'] : result.left ? ['Maybe next time.'] : ['He shakes your hand, and packs up.']),
     fishing_hole: () => [result.fished ? `${result.fished} fish came, and you caught ${(result.caught ?? result.loot.reduce((n, one) => n + one.n, 0)) || 'none'}.` : 'No fish came.', result.others ? `${result.fished ? 'And' : 'But'} something else was on the hook${result.others > 1 ? `, ${result.others} times` : ''}.` : null].filter(Boolean),
   }[here.id];
-  const { detour } = here;
+  const { detour, isCursed } = here;
   return [
+    ...(isCursed ? ['That was the curse. It is gone.'] : []),
     ...(result.isEmpty ? ['The curse! The chest is empty.'] : []),
     ...(result.won ? [`${result.exp} EXP for everyone who went into it${SUPPORTS[support].exp ? `, 1 of it thanks to ${SUPPORTS[support].name}` : ''}.`] : []),
     ...(result.faded ? ['The Void has taken your buffs, honey and shields.'] : []),

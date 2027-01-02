@@ -127,6 +127,10 @@ if any(wanted(name) for name in ORBS):
 for name, source in {'bribe_bag': 'item-money-bag', 'smoke_bomb': 'item-smoke-bomb', 'forge_hammer': 'item-forge-hammer', 'bandaid': 'item-medic-bag', 'itinerary': 'item-itinerary'}.items():
     if wanted(name): save(fit(read(source), 300), f'{TO}/items/{name}.webp')
 
+# "2-4 recolorations of the med kit" (the friend, 2 January 2027): his medic bag in green, blue, violet and gold, so that none of them looks like the Band-Aid, which has the bag as he drew it.
+for name, turn, light in (('kit_1', 62, 1.08), ('kit_2', 140, 1.12), ('kit_3', 190, 1.08), ('kit_4', 20, 1.18)):
+    if wanted(name): save(fit(recolour(read('item-medic-bag'), turn, light), 420), f'{TO}/{name}.webp')
+
 for name, (source, side) in THINGS.items():
     if wanted(name): save(fit(read(source), side), f'{TO}/{name}.webp')
 

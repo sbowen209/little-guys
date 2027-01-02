@@ -2,6 +2,97 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 2 January 2027: the friend's list of events, and the Emblem of the Void
+
+The friend (`Events_updates.txt`):
+
+> Events updates
+>
+> Poison Bog - Have a poison plant in a random square on the enemy side for each level of the zone. Once the player is in position, it does moderate dmg in the row it is in, and inflicts 1-4 poison stacks to each target hit. For the purposes of this effect, and effects like it via explore, "start of combat" effects from units never activate. The dmg from this plant should scale higher the higher the level it was encountered
+>
+> Next Treasure lost - Event - The player gets a curse (it will appear with the items in the bottom left). The next time they encounter a treasure chest, the zone instead contains x2 poison plants or x2 toxic plants that attack per their described logic
+>
+> Toxic Swamp - Have a toxic plant waiting in a random square on enemy side for each level of the zone. Once player in position, it selects 3 random squares on player side and shoots a purple toxic sludgeball. Everyone hit takes moderate dmg and gains 1-2 stacks of "toxic" (poison but more dmg). The dmg from this plant should scale higher the higher the level it was encountered
+>
+> ********
+> R and R - replace this with pack supplied - have 2-4 recolroations of the med kit sitting randomly in the enemy zone. Each gives a usable item that be used tor estore 20% max hp during setup to a non-hero unit
+>
+> Brambles - The enemy team has a random amount of brambles (X-6), where X = the level this event was encountered on. Once the player is set up, the brambles all take a turn, attacking a random player unit. This is not considered a battle for start of battle effects, if any. After they all attack, the event is done. The dmg from this plant should scale higher the higher the level it was encountered
+>
+> Lost - Event - The player goes back a level instead of advancing. This cannot be rolled on zone 1. If they pass by the rest station again, it is no longer there, as rest stations are used up when they have been used once
+>
+> Pricklethorn - A prickletorn awaits. It shoots a thorn at a random allies unit. The thorn imposes a 25% all stat reduction debuff. This debuff cannot be clear in ANY WAY by ANY MEANS. That includes campfire, cleanse effects, or even things like Shiva's death resets
+>
+> Detour - Event - The player "advances" to a map that has either a poison shooting plant in a random row, a toxic spewing plant, or 1-6 random brambles. After that, they have a 20% chance to advance on per normal and a 80% to "advance" again to another zone of this type. The probability then goes to 40/60, then 20/80, the finally they escape
+>
+> Poison Berries - Have a bush waiting - The entire player team gets a debuff that lowers all stats by 10%. These debuffs cannot be clear in ANY WAY by ANY MEANS. That includes campfire, cleanse effects, or even things like Shiva's death resets
+>
+> Lost in the woods - Event - a random pet (not the hero) fades away, having got lost in the swamp. Don't have this event be available if the hero is the only unit that remains
+>
+> Poison Windfall - Have a poison plant in the middle of the enemy combat zone. It fires green poison at each ally, giving them 4-8 poison stacks each (roll diff for each unit)
+>
+> Merchant 2 - The merchant again is waiting. He randomly rolls to determine two stacks. He offers a trade - the entirety of the first random stack to double the second random stack. Determine 3 trades using this logic, and at once offer them to the player and they can choose up to 1 of the three offers
+>
+> *for the sphinx, the "body" event should be faster. The will update should count down from 10, not 30, and require being within 0.25 seconds. Make sure when the player clicks to show the timer. If the timer hits 0, have it start counting into the negatives. If they are within 0.25 seconds above or below they win
+>
+> Next Treasure doubled - Event - The player gets a emblem. The next time they encounter a treasure space the emblem is destroyed and they get a second chest, complete with more red and blue orbs
+>
+> Poachers - Have a fight of poachers waiting in the enemy grid. The player can decide to fight them, or keep moving on. If they fight them, their level is based on the level this is encountered. If defeated, have a cage appear and a random tamable animal comes out. The player then gets 1d10 points towards taming that animal, and it joins their part for the rest of the run (at the level of this encounter + 1). Display the tameable pet on the enemy zone when the player is deciding
+>
+> Goon Squad - The player encounters 3-5 Goose Goons of the level of this zone. They are all aligned in the middle row. They join the players squad in random unoccupied squares. They cannot be moved during the set up of a battle
+
+The owner, while it was being built:
+
+> Also, the increased stats for the void level enemies should be tied to an emblem. So there should be a void emblem for the swamp now that it's been cleared, and it should show that it's level 1. So we want that clearly prominent, or not prominent, but we want that in the emblem slot in the back for the enemies. On fights now.
+
+> I think the void emblem needs a little bit of polish. It looks a little silly right now.
+
+**What came of it.** All of it is built, with a test for every event in `events.test.mjs`.
+- **Poison Bog and Toxic Swamp** have one plant for each level, each with a turn of its own. **Brambles** are from as many as the level up to six.
+- **The curse** puts two poison plants or two toxic ones where the next treasure would be.
+- **R and R is called Supply Packs now**: 2 to 4 of his medic bags lie about, in green, blue, violet and gold. Each is a Med Kit, which gives one pet 20% of its full health while you set up.
+- **Pricklethorn and Poison Berries** stay for the rest of the run. No Rest, spring, Vex, potion, cleanse or Head Maid takes them off, and they are still there on Shiva after both comebacks, on Sprinkles out of her egg, and on whoever the banner picks up.
+- **The Detour** is over after 20, 40 and 80% of the places.
+- **Poison Windfall** is 4 to 8 Poison.
+- **The gambling merchant** has three trades at once, and you take one or none.
+- **The Sphinx**: the arrow of Body is one and a half times as fast. Will counts from 10, and has to be pressed within 0.25 seconds. When you press, it shows what it stood at, and below nothing when that was too late.
+- **A good omen** is an emblem. It breaks at the next treasure, and there is one more chest, with its own orbs.
+- **Poachers**: who is in their cage can be seen behind its bars while you decide, and that is who you get.
+- **Goon Squad**: three to five.
+- **Already so, and only tested once more**: Lost goes back one zone, never comes in zone 1, and a Rest that has been used is gone. Nobody gets lost in the woods when only the hero is left. Plants set off nothing that starts a fight.
+- **The Emblem of the Void** stands behind the enemies in every fight: a glowing orb on dark violet cloth, like a hole in it, with the level in the dark of the orb. At first it was a flat ring with a number under it. It is what raises them: the fight takes the levels from the emblem (`voids`), and of 1,300 fights, two thirds of them with a Void Level, every one is the same as before.
+
+**Read one way, and could be another. For the friend to say:**
+- **The Detour**: he wrote "20% chance to advance", "then goes to 40/60, then 20/80". The last one was read as 80% to get out. The other way round it would get harder again the third time.
+- **Poison Berries** do no damage any more. His guide had "a minor amount of dmg", and the new text has not.
+- **Renekton** is immune to debuffs, so no thorn sticks to him. The berries do, because "the entire player team" gets those. Both were like that before.
+
+**Mine, and not confirmed**
+- **The names** Supply Packs, Med Kit, Emblem of Plenty and Emblem of the Void. "Pack supplied" was read as what the event is called now.
+- **All stats** are Attack, both defences and special charge, as before. Health stays.
+- **Getting the same one twice** does not make it worse: 25% and 10% at most.
+- **One more chest** comes on top of what was rolled, so it can be three or more on higher levels. With two of these emblems one breaks at each treasure. A curse goes first, and the emblem waits for a real treasure.
+- **The three trades** are never twice the same. With only two stacks there are two.
+- **No more goons than there are free squares**, and no event with fewer than three.
+- **The large ones who can be tamed** only give their points, because they have no place in an army yet.
+- **How fast the arrow is**: 0.55 seconds from one end to the other.
+- **The hourglass still ends by itself after a minute**, as the owner wanted it.
+
+**Tried**: every new event on a wide screen, and those with a page of their own on a phone, upright and sideways. One run played by pressing what is on the page, from zone 1 to the Temple, with a hero far above any normal level. No errors. Not tried on a real phone.
+
+**Repaired on the way**: `draws.mjs`, which draws every card and page before anything goes online, had stopped working when the tier list moved to `src/Units`. It draws the new tier list and unit guide now.
+
+**How hard the plants are now** (1,500 tries each, four in an army). What everybody loses of their health on average, and how often anybody falls:
+
+| Level | Poison Bog before | Poison Bog now | Toxic Swamp before | Toxic Swamp now | Brambles before | Brambles now |
+|---|---|---|---|---|---|---|
+| 1 | 3% | 3% | 3% | 3% | 4% | 4% |
+| 2 | 4% | 7% | 4% | 7% | 5% | 6% |
+| 3 | 4% | 13% | 4% | 13% | 6% | 8% |
+| 4 | 5% | 21% | 5% | 21% | 7% | 10% |
+
+Somebody falls in about 1 of 100 Toxic Swamps on level 4, and hardly ever otherwise. That is for an army at full health.
+
 ## 1 January 2027, later that evening: what Remielle washes off
 
 > No, Remiel's passive should remove one stack of a debuff. So if she has like 4 toxic, it removes all the toxic on her, but it doesn't remove a different debuff as well. She can only remove one type of debuff at a time. Also, if she's next to a pet with a debuff, she prioritizes the pet over herself. Also, check what Syrup's core passive is. They're only immune to poison, not toxic as well. Make those changes. Put it to the live site.

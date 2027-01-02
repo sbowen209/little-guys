@@ -3,7 +3,7 @@
  * @description What stays between runs, and where a cycle is. In a cycle every hero you send has one run, in the order you put them in (the owner, 30 December 2026).
  *
  *   book = { made, cycle, stage, out, kept, home, order, armies, biomes, went, supported, heroes, haul, taming, log, scars, pity, pond, battle, rows, past }
- *     made      which kind of book it is. One from before 2 has its heroes set back to where they begin, once (see mend)
+ *     made      which kind of book it is. One from before 2 has its heroes set back to where they begin, once (see mend). 3 only says that there are things in a run that a page from before cannot read
  *     stage     'lobby', then 'armies', 'biomes', 'run', and 'over' when everybody has been
  *     out       heroes who sit this cycle out, because they fell in the last one     went   { hero: 'home', 'lost' or 'saved' }
  *     kept      { hero: [pet] } for each of those: one random pet of the squad they fell with sits out with them, and the others can go (the owner, 31 December 2026)
@@ -36,7 +36,7 @@ import { newRun } from './run.js';
 import { clearsOf } from './tally.js';
 
 export const newBook = () => ({
-  made: 2, cycle: 1, stage: 'lobby', out: [], kept: {}, home: [], resting: [], order: READY, armies: null, biomes: {}, went: {}, sits: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
+  made: 3, cycle: 1, stage: 'lobby', out: [], kept: {}, home: [], resting: [], order: READY, armies: null, biomes: {}, went: {}, sits: {}, supported: {}, heroes: Object.fromEntries(READY.map((id) => [id, { level: HEROES[id].level, exp: 0 }])),
   haul: {}, taming: {}, log: newLog(), scars: {}, pity: {}, pond: null, battle: newBattle(), pets: {}, upgrades: {}, deeper: 0, rows: [], past: [],
 });
 
@@ -118,6 +118,8 @@ function withSigils(book) {
   }
   return { ...book, haul, sigils: true };
 }
+/** A book from before this one has its heroes set back. */
+const RESET = 2;
 /**
  * A book from before, brought up to date: heroes who were not ready then get their page in it. Armies from before two pets were drawn for everybody are dealt anew, unless
  * somebody has set out already, and whoever sits out with one Ace still does. And every hero begins at level 5 again, without any EXP (the owner, 31 December 2026): that happens
@@ -125,7 +127,7 @@ function withSigils(book) {
  */
 export function mend(book) {
   const fresh = newBook();
-  const isReset = (book?.made ?? 0) < fresh.made;
+  const isReset = (book?.made ?? 0) < RESET;
   const had = Object.entries(book?.kept ?? {}).map(([hero, pets]) => [hero, Array.isArray(pets) ? pets : withMate(pets)]);
   const kept = Object.fromEntries(had.map(([hero, pets]) => [hero, isReset ? pets.filter((id) => withMate(pets[0]).includes(id)) : pets]));
   const isOld = book?.armies && book.stage !== 'run' && book.stage !== 'over' && (Object.values(book.armies).some(({ fixed }) => !fixed) || had.some(([hero, pets]) => kept[hero].length < pets.length));

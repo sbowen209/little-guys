@@ -86,3 +86,17 @@
   .is-four { display: grid !important; grid-template-columns: auto auto; } .is-four > .rx-card { --wide: min(38cqw, 24cqh); } .is-sphinx ul { grid-template-columns: 1fr; gap: 5px; } .is-sphinx li { grid-template-columns: 118px 1fr; justify-items: start; align-items: center; gap: 0 10px; text-align: left; } .is-sphinx li > .kt-plaque { grid-row: span 2; } .rx-root .rx-talk.is-sphinx { gap: 5px; } .rx-tiers ul { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .rx-banner > i, .rx-glass__heap, .rx-one.is-bowled .sq-unit__body, .rx-one.is-rushing .sq-unit__body, .rx-crumb, .rx-pot.is-eaten > img, .rx-wheel__pin, .rx-vex > img { animation: none !important; } .rx-one.is-rushing { animation-duration: 0.01s; } }
+
+/* The friend's list of 2 January 2027. What the hourglass stood at as it was pressed, and three trades to choose from. */
+.rx-riddle__glass.is-right > strong, .rx-riddle__glass.is-wrong > strong { animation: rxStopped 0.28s both cubic-bezier(0.3, 1.6, 0.5, 1); transition: none; font-variant-numeric: tabular-nums; } @keyframes rxStopped { from { transform: scale(1.5); opacity: 0; } }
+.rx-riddle__glass.is-right > strong { color: #b6f27a; } .rx-riddle__glass.is-wrong > strong { color: #ff8f74; } .rx-riddle__glass:is(.is-right, .is-wrong) { cursor: default; } .rx-riddle__glass:is(.is-right, .is-wrong) .rx-glass__grain { animation-play-state: paused; }
+.rx-stands.is-caught { max-width: 150px; object-fit: contain; object-position: 50% 100%; filter: brightness(1.25) drop-shadow(0 0 7px rgb(255 226 150 / 0.75)); } .rx-stands.is-bars { filter: none; opacity: 0.2; animation: none; }
+.rx-swaps { display: grid; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.rx-swaps button { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; padding: 2px 12px; border: 2px solid rgb(190 146 86 / 0.55); border-radius: 12px; background: rgb(0 0 0 / 0.34); color: #fff3d8; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.rx-swaps button:hover, .rx-swaps button:focus-visible { background: rgb(96 138 44 / 0.5); border-color: #ffd98f; outline: none; }
+.rx-swaps span { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 9px; } .rx-swaps span > img { grid-row: span 2; width: 42px; height: 42px; object-fit: contain; filter: drop-shadow(2px 3px 3px rgb(0 0 0 / 0.7)); }
+.rx-swaps b { align-self: end; font-size: 19px; line-height: 1.05; } .rx-swaps small { align-self: start; font-size: 14.500px; line-height: 1.15; color: #e5cfa4; } .rx-swaps i { height: 22px; background: #ffd98f; clip-path: polygon(0 32%, 62% 32%, 62% 0, 100% 50%, 62% 100%, 62% 68%, 0 68%); }
+@media (max-width: 600px) and (orientation: portrait), (max-height: 520px) {
+  .rx-swaps { gap: 4px; } .rx-swaps button { grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); gap: 5px; padding: 3px 7px; } .rx-swaps span > img { width: 30px; height: 30px; } .rx-swaps b { font-size: 15.500px; } .rx-swaps small { font-size: 12.500px; } .rx-swaps i { height: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .rx-riddle__glass > strong { animation: none !important; } }

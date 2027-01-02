@@ -4,7 +4,7 @@
  * can come up, if that is not everywhere, and PITY how much likelier some of them get the longer they stay away. The words are ours, what happens is his.
  *
  *   explore = { name, says, kind, ... }
- *     volley   plants do their thing once, and that is no fight. `who` stands there: { id: how many, or [least, most] }. `middle` stands in the middle
+ *     volley   plants do their thing once, and that is no fight. `who` stands there: { id: how many, or [least, most], or what makes either of those from the level }. `middle` stands in the middle
  *     event    a floating question mark that has to be pressed, large words, and a button
  *     sight    someone or something stands in the middle: `art`
  *     fight    set up as for any other fight. `mimic` looks like a chest first, and with `poachers` or `tames` you can walk past
@@ -12,7 +12,7 @@
  *     asks     what you have to answer: 'ally', 'pet' (never the hero) or 'take'
  *     needs    ({ run, free, pets }) -> whether it can come up at all right now
  */
-import { GOONS, TAMED_FROM } from './creatures.js';
+import { GOONS, SQUAD, TAMED_FROM } from './creatures.js';
 
 export const levelOf = (zone) => Math.ceil(zone / 3);
 export const ZONES = 12;
@@ -29,13 +29,16 @@ export const KINDS = ['combat', 'explore', 'treasure'];
 const event = (name, says, more = {}) => ({ kind: 'event', name, says, ...more });
 const volley = (name, says, who, more = {}) => ({ kind: 'volley', name, says, who, ...more });
 const sight = (name, says, art, more = {}) => ({ kind: 'sight', name, says, art, ...more });
+/** One plant for each level, and from as many Brambles as the level up to six (the friend, 2 January 2027). */
+const EACH_LEVEL = (level) => level;
+const UP_TO_SIX = (level) => [level, 6];
 /** A champion waits in the next fight, and that must not be the last one: a boss is enough. */
 const CHAMPION_ENDS = LAST - 2;
 export const EXPLORES = {
-  poison_bog: volley('Poison Bog', 'A poison plant sprays the row in front of it.', { poison_plant: 1 }, { ground: 'poison' }),
-  toxic_swamp: volley('Toxic Swamp', 'A toxic plant spits at three squares.', { toxic_plant: 1 }, { ground: 'toxic' }),
-  brambles: volley('Brambles', 'Each of them attacks once.', { bramble: [1, 6] }, { ground: 'bramble' }),
-  pricklethorn: volley('Pricklethorn', 'It shoots a thorn at one of yours: 25% less of its stats until it is cleansed.', {}, { middle: 'pricklethorn', ground: 'bramble' }),
+  poison_bog: volley('Poison Bog', 'Every poison plant sprays the row in front of it.', { poison_plant: EACH_LEVEL }, { ground: 'poison' }),
+  toxic_swamp: volley('Toxic Swamp', 'Every toxic plant spits at three squares.', { toxic_plant: EACH_LEVEL }, { ground: 'toxic' }),
+  brambles: volley('Brambles', 'Each of them attacks once.', { bramble: UP_TO_SIX }, { ground: 'bramble' }),
+  pricklethorn: volley('Pricklethorn', 'It shoots a thorn at one of yours: 25% less of its stats for the rest of this run. Nothing clears that.', {}, { middle: 'pricklethorn', ground: 'bramble' }),
   poison_poppy: volley('Poison Poppy', 'A poppy, and a poison plant that guards it.', { poison_plant: 1 }, { middle: 'poison_poppy', loot: 'poison_poppy', ground: 'poison', levels: [1, 2] }),
   bramble_bush: volley('Bramble Bush', 'A bush worth taking home, and the brambles around it.', { bramble: [1, 6] }, { middle: 'bramble_bush', loot: 'bramble_bush', ground: 'bramble', levels: [1, 2] }),
   tox_spewer: volley('Tox Spewer', 'A tox spewer, and a toxic plant that guards it.', { toxic_plant: 1 }, { middle: 'tox_spewer', loot: 'tox_spewer', ground: 'toxic', levels: [1, 2] }),
@@ -43,10 +46,10 @@ export const EXPLORES = {
   face_melter: volley('Face Melter', 'A flower that nobody should look at for long, and three poison plants that guard it.', { poison_plant: 3 }, { middle: 'face_melter', loot: 'face_melter', ground: 'poison', levels: [4] }),
   toxic_thistlevine: volley('Toxic Thistlevine', 'A thistlevine, and two toxic plants that guard it.', { toxic_plant: 2 }, { middle: 'toxic_thistlevine', loot: 'toxic_thistlevine', ground: 'toxic', levels: [2, 3, 4] }),
   purple_death: volley('Purple Death', 'It is as bad as it sounds, and three toxic plants guard it.', { toxic_plant: 3 }, { middle: 'purple_death', loot: 'purple_death', ground: 'toxic', levels: [4] }),
-  poison_windfall: volley('Poison Windfall', 'One poison plant, and enough for all of you: everyone gains 1 to 4 Poison.', {}, { middle: 'windfall_plant', ground: 'poison' }),
+  poison_windfall: volley('Poison Windfall', 'One poison plant, and enough for all of you: everyone gains 4 to 8 Poison.', {}, { middle: 'windfall_plant', ground: 'poison' }),
 
-  treasure_lost: event('A bad omen', 'A curse. The next treasure chest you find is empty.'),
-  treasure_doubled: event('A good omen', 'A blessing. You can take two cards from the next treasure chest you find.'),
+  treasure_lost: event('A bad omen', 'A curse. Where you would find the next treasure, two plants of the swamp wait for you.'),
+  treasure_doubled: event('A good omen', 'Somebody means well with you.', { emblem: 'plenty' }),
   lucky_coin: event('Lucky Coin', 'You find a Lucky Coin. Use it at a treasure chest, and all three cards are yours.'),
   usable_item: event('Something useful', 'Somebody has left something here that you can use.'),
   found_emblem: event('An emblem', 'An emblem stands in the mud, and nobody is left to carry it. Now it stands behind you.'),
@@ -69,7 +72,7 @@ export const EXPLORES = {
   doubling_season: event('Doubling Season', 'Everything you have found doubles, or it is gone. Each stack has a roll of its own.', { levels: [2, 3, 4], needs: ({ run }) => Object.keys(run.haul).length > 0 }),
   disaster: event('Disaster', 'Your bag is torn open, and everything you have found is gone.'),
 
-  rest_and_relax: sight('R and R', 'A campfire. Everyone gets some health back.', 'campfire'),
+  rest_and_relax: sight('Supply Packs', 'Somebody has left their medicine here. You take it along.', 'kits'),
   healthy_herbs: sight('Healthy Herbs', 'A healthy herb. You take it along.', 'units/healthy_herb'),
   sentinel: sight('Friendly Sentinel', 'A friendly sentinel has something for you.', 'sentinel'),
   wandering_buddy: sight('Wandering Buddy', 'It would like to come along, and stays with you until it falls.', null, { needs: ({ run, free }) => free > 0 && buddiesFor(run).length > 0 }),
@@ -78,7 +81,7 @@ export const EXPLORES = {
   battys_blessing: sight('Batty\'s Blessing', 'The Bat Bard plays you a song, and gives you an emblem.', 'batty', { emblem: 'bat' }),
   weasels_blessing: sight('Weasel\'s Blessing', 'A weasel you had not seen until now gives you an emblem.', 'weasel', { emblem: 'weasel' }),
   left_supplies: sight('Left Supplies', 'A tent and a warm fire, and nobody there. Somebody left their supplies behind.', 'camp'),
-  poison_berries: sight('Poison Berries', 'A bush full of berries. Everyone ate some. It hurts a little, and every stat is 10% lower until it is cleansed.', 'bush'),
+  poison_berries: sight('Poison Berries', 'A bush full of berries. Everyone ate some, and every stat is 10% lower for the rest of this run. Nothing clears that.', 'bush'),
   honey: sight('Honey', 'A pot full of honey, and nobody there to say whose it is.', 'hunny'),
   vex: sight('Vex', '"Something terrible lives at the end of this path, and I am hunting it. Take this. If you get that far, I will be there."', 'vex', { emblem: 'vex', needs: ({ run, zone }) => !run.marks.vex && zone < LAST }),
   sphinx: { kind: 'sphinx', name: 'The Sphinx\'s Riddle', says: '"Mind, body or will. Which of them shall I test?"' },
@@ -87,7 +90,7 @@ export const EXPLORES = {
   danger_ahead: sight('Danger Ahead', 'A sign: danger ahead. The next two zones are fights.', 'sign_danger', { marks: 'combat' }),
   thicket_ahead: sight('Thicket Ahead', 'A sign: a thicket ahead. The next two zones are for exploring.', 'sign', { marks: 'explore' }),
   treasure_ahead: sight('Treasure Ahead', 'A sign: treasure ahead. There is some in both of the next two zones.', 'sign', { marks: 'treasure' }),
-  goon_squad: sight('Goon Squad', 'Three Goose Goons have nobody to serve, and join you. They stand wherever they like.', null, { needs: ({ run, free }) => free >= GOONS.length && !run.army.some((one) => one.alive && GOONS.includes(one.id)) }),
+  goon_squad: sight('Goon Squad', 'Goose Goons with nobody to serve. They join you.', null, { needs: ({ run, free }) => free >= SQUAD[0] && !run.army.some((one) => one.alive && GOONS.includes(one.id)) }),
   secret_spring: sight('Secret Spring', 'A sacred spring. One of your pets can bathe in it: all its health back, and no more debuffs.', 'spring', { asks: 'pet', needs: ({ pets }) => pets > 0 }),
   natures_bounty: sight('Nature\'s Bounty', 'A green mote hangs in the air, and there are more where that came from.', 'mote'),
   merchant: { kind: 'merchant', name: 'Merchant', says: 'A merchant looks at what you carry.', art: 'trader' },
@@ -98,9 +101,14 @@ export const EXPLORES = {
   fishing_hole: { kind: 'fishing', name: 'Fishing Hole', says: 'Something moves under the water.', art: 'whirlpool', ground: 'poison' },
   taming: { kind: 'fight', name: 'Somebody wild', says: 'It is on its own, and in no hurry. Win, and it runs off, but trusts you a little more.', tames: true, needs: ({ run }) => tamable(run).length > 0 },
 };
-/** What a detour leads past, and the chances that it is over after each of them (the friend). */
-export const DETOURS = ['poison_bog', 'toxic_swamp', 'brambles'];
-export const DETOUR_ENDS = [0.25, 0.5, 0.75, 1];
+/**
+ * What a detour leads past, and who stands there: one plant or up to six Brambles on any level, as the friend has it. And the chances that it is over after each of them. He wrote "20% chance to
+ * advance", then "40/60, then 20/80", and the last of those is read the other way round, or it would get harder to get out the longer it goes on.
+ */
+export const DETOURS = { poison_bog: { poison_plant: 1 }, toxic_swamp: { toxic_plant: 1 }, brambles: { bramble: [1, 6] } };
+export const DETOUR_ENDS = [0.2, 0.4, 0.8, 1];
+/** What stands where a treasure would be, once there is a curse on it: two plants of one kind, which do what they always do (the friend, 2 January 2027). */
+export const CURSED = { poison_bog: { poison_plant: 2 }, toxic_swamp: { toxic_plant: 2 } };
 
 /**
  * "Pity timers" (the friend, 30 December 2026): every time an Explore is none of these, all of them get this much likelier (`step`), up to `most` times as
@@ -155,9 +163,10 @@ export const CAMP = { wants: 2, sells: 3 };
 /** Whoever may sit in the poachers' cage: somebody you could tame by now. */
 export const cagedFor = (run) => newTo(run, tamable(run));
 
-/** Shares of full health: what R and R gives back (20% is the friend's, "a bit" on level 1 is ours), and what Poison Berries take, ours. */
-export const RELAX = { 1: 0.1, 2: 0.2, 3: 0.2, 4: 0.2 };
-export const BERRIES = 0.05;
+/** So many med kits lie about, each in a colour of its own (the friend, 2 January 2027: in the place of the campfire of R and R), and so many pictures of them there are. */
+export const KITS = { many: [2, 4], colours: 4 };
+/** So many trades the merchant offers at once when he swaps one stack to double another, and you can take one of them (the friend). */
+export const SWAPS = 3;
 /** The friend's: what a Rest gives back, the die for Sigil Dust and the Motes of Nature's Bounty for each zone you have come, and how many treasures somebody left behind. */
 export const REST_HEALS = 0.2;
 export const DUST_EACH = 10;
@@ -167,12 +176,14 @@ export const DUSTY = 35;
 /** Honey for everybody, or all of it for the bear (the friend). */
 export const HONEY = { all: 2, bear: 10, eats: 'honey_buddy_bear' };
 /**
- * The Sphinx: how close a guess has to be, how large the meter can be, and how many seconds there are (the friend). The hourglass of Will goes on after those, so that
- * somebody can also press too late, and is over by itself when it `ends` (the owner, 31 December 2026).
+ * The Sphinx: how close a guess for her Mind has to be, how large the meter can be, and how many `seconds` there are for it (the friend). Her Will is an hourglass of `counts` seconds, and it has to
+ * be pressed `within` so much of its end (the friend, 2 January 2027). It goes on below nothing, so that somebody can also press too late, and is over by itself when it `ends` (the owner).
  */
-export const RIDDLE = { near: 0.03, most: 2000, seconds: 30, within: 1, ends: 60 };
-/** Whether the hourglass was pressed in time, so many seconds after it began. */
-export const isInTime = (seconds) => Math.abs(RIDDLE.seconds - seconds) <= RIDDLE.within;
+export const RIDDLE = { near: 0.03, most: 2000, seconds: 30, counts: 10, within: 0.25, ends: 60 };
+/** What the hourglass stands at, so many seconds after it began, as it is shown: in hundredths, and below nothing once it is late. */
+export const leftAt = (seconds) => Math.round((RIDDLE.counts - seconds) * 100) / 100;
+/** Whether it was pressed in time. What is shown is what counts. */
+export const isInTime = (left) => Math.abs(left) <= RIDDLE.within;
 export const BOUNTY_EACH = 50;
 export const LEFT_BEHIND = [3, 5];
 /** What flies out of a chest: up to so many red and blue orbs, the health and the charge in each. */

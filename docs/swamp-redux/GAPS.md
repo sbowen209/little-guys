@@ -9,6 +9,9 @@ The friend: "Please make a note of the gaps, but ultimately ignore what u cant d
 4. **How do a tame Hydra and a tame Wurm fit into an army?** Each needs two squares, and an army is put together square by square. They are on the Taming page once they are tame, and cannot be sent along yet.
 5. **What does the Corpse Garden leave behind?** He names the Hydra and the Wurm for the golden skull. Here the Corpse Garden leaves one too.
 6. **Is there a picture of the Mech Mage and of the Temple?** See below for what stands there now.
+7. **The Detour: "20/80" the third time.** Is that 80% to get out (built), or 80% to go round again?
+8. **Do Poison Berries still hurt a little?** Your new text leaves that out, so they do not.
+9. **Can a thorn stick to Renekton?** He is immune to debuffs, so it does not. The berries do stick to him.
 
 ## Pictures that are missing
 - **The Mech Mage**: a question mark stands there, for the Sigil and for the one who sits beside Sigil Dust.
@@ -50,13 +53,14 @@ Everything here can be changed: a name, what it does, how strong it is, or the w
 ### Numbers he left to us
 - **All stats of the creatures**, by his words and for the tiers he gave them, on the scale of the pets of Konga: `BALANCE.md`, with how often an army beats each boss, and the four places where a number was hard to fit to what he wrote.
 - **How often things come**: the pity timers, poachers with a cage (12 in 100, and 12 more every time there was none), Viralphages, and teams that are all insects or all lizards (60 in 100).
-- **The Sphinx's Body**: the arrow takes 0.8 seconds from one end to the other, and the red part is 6% of the bar.
-- **Poison Berries** take 5% of everybody's full health.
+- **The Sphinx's Body**: the arrow takes 0.55 seconds from one end to the other (0.8 until 2 January 2027), and the red part is 6% of the bar.
 
 ## Where the guide says two things
 | | One place | The other | Built |
 |---|---|---|---|
-| R and R | "a bit of hp", more on higher levels | 20% | 10% on level 1, 20% from level 2 |
+| R and R | a campfire, twice, with different numbers | med kits (his list of 2 January 2027) | The med kits |
+| Poison Bog, Toxic Swamp | one plant | one for each level (the same list) | One for each level, and one on a detour |
+| "Cannot be cleared in any way" | Pricklethorn and Poison Berries, in the same list | until cleansed (the guide) | In no way |
 | Friendly Sentinel | weaker things | better things | The weaker ones on level 1, the better ones from level 2 |
 | Puddles and Brambles in a fight | as many as the level | 1dX, X is the level | 1dX, "so, there will always be one" |
 | Points to tame somebody | 50 for each animal | 25, 30, 50 and 100 by tier ("as law") | By tier |

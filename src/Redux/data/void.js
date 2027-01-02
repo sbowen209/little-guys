@@ -2,7 +2,8 @@
  * @file data/void.js
  * @description The Void Level of the swamp (the owner, 1 January 2027): one for every run that has come all the way to the Temple, whoever it was. A run keeps the level it set out at.
  *
- *   always     as many times as the level, somebody on the other side is a level higher, drawn as the fight starts (simulate() does that). And a few fights fewer are easy
+ *   always     as many times as the level, somebody on the other side is a level higher, drawn as the fight starts. That is the Emblem of the Void, which stands behind them (data/things.js).
+ *              And a few fights fewer are easy
  *   MARKS      what comes on top from a level on, and stays
  */
 import { GRADE_DIE } from './teams.js';

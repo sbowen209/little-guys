@@ -1,21 +1,21 @@
 /**
  * What the Sphinx plays with you (the friend). Mind: a meter that is filled so far, of so much, and thirty seconds to say how far. Body: an arrow that runs over a bar, and has to be stopped on
- * the small red part of it. Will: an hourglass whose number fades, and a press within a second of the end. It goes on after that, up to a minute, so a press can also come too late. What
- * came of it is told to the rules, and she says the rest.
+ * the small red part of it. Will: an hourglass of ten seconds whose number fades, and a press within a quarter of a second of the end. It goes on below nothing, up to a minute, so a press can also
+ * come too late, and then it shows what it stands at. What came of it is told to the rules, and she says the rest.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
-import { RIDDLE, isInTime } from '../data/finds.js';
+import { RIDDLE, isInTime, leftAt } from '../data/finds.js';
 
-/** The number of the hourglass begins to fade when so many seconds are left, and is gone a second later. */
-const FADES = 27;
-/** How long the arrow takes from one end of the bar to the other, in milliseconds. "VERY QUICKLY" (the friend); the number is ours. */
-const SWEEP = 820;
+/** The number of the hourglass begins to fade when so many seconds are left, three after it began, and is gone a second later. */
+const FADES = RIDDLE.counts - 3;
+/** How long the arrow takes from one end of the bar to the other, in milliseconds. "VERY QUICKLY", and "should be faster" when it was 820 (the friend). The number is ours: one and a half times as fast. */
+const SWEEP = 550;
 /** How wide the red part is, of a hundred, as `spot` in rules/run.js counts it. Ours. */
 export const RED = 6;
-/** To see where it stopped, before she speaks. */
-const SEES = 1000;
+/** To see where it stopped, before she speaks, and to read what the hourglass stood at. */
+const [SEES, READS] = [1000, 1900];
 
 /** An hourglass that never says how far it is: its sand runs all the time. */
 export const Hourglass = ({ size }) => (
@@ -99,20 +99,27 @@ function Body({ riddle: { spot }, size, onAnswer }) {
 
 function Will({ size, onAnswer }) {
   const [start] = useState(() => performance.now());
-  const [left, setLeft] = useState(RIDDLE.seconds);
-  const isOver = useRef(false);
-  const answer = useCallback((value) => { if (isOver.current) return; isOver.current = true; onAnswer(value); }, [onAnswer]);
+  const [left, setLeft] = useState(RIDDLE.counts);
+  /** What it stood at when it was pressed: below nothing when that was too late. */
+  const [stopped, setStopped] = useState(null);
+  const isStopped = stopped !== null;
+  const isRight = isStopped && isInTime(stopped);
+  /** The page around it can be drawn again at any time, and that must not set the clock back. */
+  const told = useRef(onAnswer);
+  useEffect(() => { told.current = onAnswer; }, [onAnswer]);
   useEffect(() => {
+    if (isStopped) { const timer = setTimeout(() => told.current(isRight), READS); return () => clearTimeout(timer); }
     // The number is only there for as long as it can be read.
-    const ticks = Array.from({ length: RIDDLE.seconds - FADES + 1 }, (_, i) => setTimeout(() => setLeft(RIDDLE.seconds - i - 1), (i + 1) * 1000));
-    const late = setTimeout(() => answer(false), RIDDLE.ends * 1000);
+    const ticks = Array.from({ length: RIDDLE.counts - FADES + 1 }, (_, i) => setTimeout(() => setLeft(RIDDLE.counts - i - 1), (i + 1) * 1000));
+    const late = setTimeout(() => setStopped(leftAt(RIDDLE.ends)), RIDDLE.ends * 1000);
     return () => { ticks.forEach(clearTimeout); clearTimeout(late); };
-  }, [answer]);
-  const press = () => answer(isInTime((performance.now() - start) / 1000));
+  }, [isStopped, isRight]);
+  /** A quarter of a second is little, so what counts is when a finger or a key comes down, and not when it is lifted again. */
+  const press = (e) => { const at = Math.max(start, Math.min(e.timeStamp || Infinity, performance.now())); setStopped((old) => old ?? leftAt((at - start) / 1000)); };
   return (
     <>
-      <button type="button" className="rx-riddle__glass" aria-label="The hourglass" autoFocus onClick={press}><Hourglass size={size * 8} /><strong className={left <= FADES ? 'is-fading' : ''}>{left}</strong></button>
-      <Panel><Carved as="h2" size={size}>Will</Carved><p>{`${RIDDLE.seconds} seconds. Press the hourglass when they are over, and not a second too soon or too late.`}</p></Panel>
+      <button type="button" className={`rx-riddle__glass ${isStopped ? (isRight ? 'is-right' : 'is-wrong') : ''}`} aria-label="The hourglass" autoFocus onPointerDown={press} onKeyDown={(e) => { if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); press(e); } }} onClick={(e) => { if (!e.detail) press(e); }}><Hourglass size={size * 8} />{isStopped ? <strong key="stopped" role="status">{stopped.toFixed(2).replace('-', '−')}</strong> : <strong className={left <= FADES ? 'is-fading' : ''}>{left}</strong>}</button>
+      <Panel><Carved as="h2" size={size}>Will</Carved><p>{isStopped ? (isRight ? 'Just in time.' : stopped > 0 ? 'Too soon.' : 'Too late.') : `${RIDDLE.counts} seconds. Press the hourglass the moment they are over. A quarter of a second too soon or too late still counts.`}</p></Panel>
     </>
   );
 }

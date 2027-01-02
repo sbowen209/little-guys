@@ -193,7 +193,9 @@ export const statusOf = (member, gifts = {}) => {
   for (const [status] of raisedOf(member)) all[status] = (all[status] ?? 0) + 1;
   return all;
 };
-export const debuffsOf = ({ status }) => Object.keys(status).filter((key) => STATUSES[key] && isDebuff(key));
+/** What a cleanse can take off: every debuff but the ones that nothing clears (the friend, 2 January 2027). */
+const isWashable = (key) => isDebuff(key) && !STATUSES[key].lasting;
+export const debuffsOf = ({ status }) => Object.keys(status).filter((key) => STATUSES[key] && isWashable(key));
 
 /** How a member goes into a fight: a slot of simulate(). */
 export const slotOf = (member, gifts = {}) => ({
@@ -245,14 +247,8 @@ export const fade = (member) => {
   return next === member && !member.shield && Object.keys(status).length === Object.keys(member.status).length ? member : { ...next, status, shield: 0 };
 };
 /** `what` is true for every debuff, or a list. */
-export const wash = (member, what = true) => ({ ...member, status: Object.fromEntries(Object.entries(member.status).filter(([key]) => (what === true ? !isDebuff(key) : !what.includes(key)))) });
+export const wash = (member, what = true) => ({ ...member, status: Object.fromEntries(Object.entries(member.status).filter(([key]) => (what === true ? !isWashable(key) : !what.includes(key)))) });
+/** Something that stays on all of them for the rest of the run, whatever they do about it. */
+export const scar = (member, status) => (member.alive ? { ...member, status: { ...member.status, [status]: { amount: 1, power: 1 } } } : member);
 /** On the way to the next zone, everyone takes the place again that you gave them. */
 export const lineUp = (army) => army.map((member) => { const { ended, ...rest } = member; return ended === undefined ? member : rest; });
-
-/** Takes health off outside a fight. A shield takes it first, as in one. */
-export const hurt = (member, share) => {
-  const harm = Math.round(fullOf(member) * share);
-  const blocked = Math.min(member.shield ?? 0, harm);
-  const hp = healthOf(member) - (harm - blocked);
-  return hp > 0 ? { ...member, hp, shield: (member.shield ?? 0) - blocked } : { ...member, alive: false, hp: 0, shield: 0, status: {} };
-};

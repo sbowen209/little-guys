@@ -10,7 +10,7 @@ import { flightOf, poseOf, ridersOf, towardsOf } from '../../SquadBattler/ui/pos
 import { holdFor, waitOf } from '../../SquadBattler/ui/timing.js';
 import { LURE } from '../../Adventure/data/fish.js';
 import { CREATURES, FIGHTERS, LEGENDS as HUNTED, TAMED_FROM, farmId } from '../data/creatures.js';
-import { EXPLORES, HONEY, LAST, LURE_BAR, MEETS, RIDDLE, SPHINX, TAMES, TAME_TIERS, chestsOn, isInTime, isTame, tamable } from '../data/finds.js';
+import { EXPLORES, HONEY, LAST, LURE_BAR, MEETS, RIDDLE, SPHINX, TAMES, TAME_TIERS, chestsOn, isInTime, isTame, leftAt, tamable } from '../data/finds.js';
 import { LINEUP, PET_COST, READY } from '../data/heroes.js';
 import { BOSS, LEGENDS, asMet } from '../data/teams.js';
 import { EMBLEMS, INVENTED, INVENTED_EMBLEMS, PRIZES, SUPPORT_IDS, THINGS, UPGRADES, emblemsOf } from '../data/things.js';
@@ -213,12 +213,13 @@ test('the Sphinx: within 3% for the mind, and an emblem and 1d10 of her trust fo
   }
 });
 
-test('her Mind is worth 10% more special charge, for the hero too, and her hourglass can also be pressed too late, up to a minute (the owner)', () => {
+test('her Mind is worth 10% more special charge, for the hero too, and her hourglass can also be pressed too late, up to a minute (the owner, and the friend for its ten seconds)', () => {
   // Only with an emblem for the pets alone is there something else for the hero.
   const { lifts, hero } = emblemsOf(['mind']);
   assert.deepEqual([lifts, hero, emblemsOf(['mind', 'bat']).hero.lifts], [0.1, undefined, 0.1]);
   assert.match(EMBLEMS.mind.says, /10% more special charge/);
-  assert.deepEqual([3, 28.9, 29, 30, 31, 31.1, 45, 59.9].map(isInTime), [false, false, true, true, true, false, false, false]);
+  assert.deepEqual([3, 9.7, 9.75, 10, 10.25, 10.3, 11, 59.9].map((seconds) => isInTime(leftAt(seconds))), [false, false, true, true, true, false, false, false]);
+  assert.deepEqual([9.5, 10, 10.254, 60].map(leftAt), [0.5, 0, -0.25, -50], 'below nothing once it is late');
   assert.equal(RIDDLE.ends, 60);
 });
 

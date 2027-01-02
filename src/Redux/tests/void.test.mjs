@@ -13,7 +13,8 @@ import { BOSSES, GRADE_DIE, gradeFor } from '../data/teams.js';
 import { BOSS_LIFT, FROM, HARDER, liftOf } from '../data/void.js';
 import { fullOf, healthOf, raiseBy } from '../rules/army.js';
 import { beginCycle, mend, newBook, record, sendOff, setVoid, voidLevelOf, confirmArmies, assign } from '../rules/book.js';
-import { act, captainOf, isOverdue, newRun, voidOf } from '../rules/run.js';
+import { emblemsOf } from '../data/things.js';
+import { act, captainOf, isOverdue, newRun, theirEmblems, voidOf } from '../rules/run.js';
 import { headOf, linesOf } from '../ui/words.js';
 import { shownFoe } from '../ui/looks.js';
 import { anyBook, play, rollFrom } from '../tools/bot.mjs';
@@ -41,10 +42,6 @@ test('every campfire takes all honey off, and the health that came with it', () 
   }
   assert.ok(healthOf(rested.army[0]) > 40 && healthOf(rested.army[0]) < fullOf(rested.army[0]), 'and it heals as before');
   assert.equal(rested.here.result.sobered, true);
-  // The one you come across is a campfire too.
-  const found = { ...run, phase: 'zone', here: { kind: 'explore', id: 'rest_and_relax', level: 1, ground: 'poison', stage: 'waits' } };
-  const { run: relaxed } = act(found, 'meet', { seed: 1 }, () => 1);
-  assert.ok(relaxed.army.every((one) => !honeyOf(one)) && linesOf(relaxed).some((line) => /honey has worn off/.test(line)));
   // Nothing is said where there was none, and a Shiva who has come back transformed stays so.
   assert.equal(act({ ...run, army: runWith().army }, 'rest', {}, () => 1).run.here.result.sobered, undefined);
   const shiva = sweetened({ ...run, army: runWith({}, 'shiva').army.map((one) => (one.captain ? { ...one, falls: 2, raised: [['risen', T.RISEN]] } : one)) }, 3);
@@ -131,6 +128,18 @@ test('as many times as the level somebody on the other side is a level higher, a
   assert.deepEqual(Object.keys(picks).sort(), ['bog_bat', 'bog_bug', 'mire_man'], 'no Bramble, no cage, and nobody who lives in somebody');
   const even = Object.values(picks).reduce((a, b) => a + b) / 3;
   assert.ok(twice > 50 && Object.values(picks).every((n) => Math.abs(n / even - 1) < 0.15), JSON.stringify(picks));
+});
+
+test('what the Void Level does is an emblem behind the other side, once for each level, and only in a fight (the owner, 2 January 2027)', () => {
+  assert.deepEqual([0, 1, 3].map((level) => theirEmblems(runWith({ void: level }))), [[], ['void'], ['void', 'void', 'void']]);
+  assert.deepEqual(theirEmblems({ ...runWith({ void: 1 }), here: { legend: 'decay' } }), ['decay', 'void'], 'next to that of one Vex hunts');
+  const [teamA, teamB] = [[{ id: 'garou', cell: 8, level: 6, captain: true }], [foe('bog_bug', 8, 2), foe('mire_man', 7, 2)]];
+  const raised = (emblems) => simulate({ teamA, teamB, seed: 4, swamp: true, emblems }).beats.find(({ name }) => name === 'Void Level')?.units.filter(({ status }) => status.void).map(({ side }) => side) ?? [];
+  // It is the emblem that does it: without one nobody is raised, and whoever it stands behind is.
+  assert.deepEqual([raised(null), raised([emblemsOf(['ram']), null]), raised([null, emblemsOf(['void'])]), raised([emblemsOf(['void']), null])], [[], [], [1], [0]]);
+  // Plants are no fight.
+  const bog = { ...runWith({ void: 3 }), phase: 'zone', zone: 2, next: 3, here: { kind: 'explore', id: 'poison_bog', level: 1, ground: 'poison', stage: 'waits', foes: [{ id: 'poison_plant', cell: 5, level: 2 }] } };
+  assert.ok(!act(bog, 'meet', { seed: 1 }, () => 1).show.fight.beats.some(({ name, units }) => name === 'Void Level' || units.some(({ status }) => status.void)));
 });
 
 test('a few fights fewer are easy with every level', () => {
