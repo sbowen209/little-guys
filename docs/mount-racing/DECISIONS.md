@@ -52,7 +52,7 @@ How that was done is not confirmed:
 
 - **Done in the shared save**: Beefcake went from level 4 to 5, from 19 to 20 Jump, and has Headstrong next to Super Charged. Nothing else in it was changed.
 - Read as: every mount of yours gets an ability at level 5, as rivals do. Which one is up to the owner. Not confirmed. Plum and Fudgedale are level 5 as well, and have one ability each.
-- **The button** (the owner, the same day: "Add the button"): every mount in the Stable has "Level up" (`ui/LevelUp.jsx`). What the dice say is saved at once, so closing the sheet is no second throw.
+- **The button** (the owner, the same day: "Add the button"), online since that day: every mount in the Stable has "Level up" (`ui/LevelUp.jsx`). What the dice say is saved at once, so closing the sheet is no second throw.
 - What a level costs is still open (`docs/darkstalkers/PLAN.md`), so the button is free.
 - Mine, and not confirmed: the ability at level 5 is any one it does not have yet, and can wait. Each of the three numbers comes up as often. There is no undo but Edit.
 

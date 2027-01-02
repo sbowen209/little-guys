@@ -13,7 +13,7 @@ database that can be cleared part by part, and one Codex. What they decided afte
 
 ## One home for everything (2 January 2027)
 
-The owner: "a lot of the menus between all of the projects in the little guys project on GitHub are very unclear and sometimes redundant and not routed well", "the big things that I'm looking at are like the unit guide and the tier list. We want to try to fix those, combine them, streamline them", "I like things like differentiating tabs on the tier list", and "the sigils and runes are essentially the same thing. We call them sigils". **Built, and not online yet.** It goes before what is written further down.
+The owner: "a lot of the menus between all of the projects in the little guys project on GitHub are very unclear and sometimes redundant and not routed well", "the big things that I'm looking at are like the unit guide and the tier list. We want to try to fix those, combine them, streamline them", "I like things like differentiating tabs on the tier list", and "the sigils and runes are essentially the same thing. We call them sigils". **Online since the same day** ("Put it all live", commit a52e99c). It goes before what is written further down.
 
 What was there more than once, and where it is now:
 
@@ -87,7 +87,7 @@ The owner wanted to see the short one in the address bar right away ("and not th
 
 It is the Pages project `darkstalkers` in the owner's personal Cloudflare account, on the free plan. To change `_worker.js`: in the project press "Create deployment", choose Production, and drop in the folder `hosting/darkstalkers.pages.dev`, or a zip of what is in it.
 
-**Putting a new version online** (only when the owner asks), in Git Bash, from a commit that is pushed:
+**Putting a new version online** (only when the owner asks), in Git Bash, from a commit that is pushed. The repo belongs to `sbowen209`, and a plain `git push` from this computer goes out as another account and is refused.
 1. `MSYS_NO_PATHCONV=1 npx vite build --base=/little-guys/darkstalkers/ --outDir dist/darkstalkers`. To try it: `darkstalkers-built` in `.claude/launch.json`. It has the real shared saves, so finish nothing there.
 2. Check out `origin/gh-pages` in a separate worktree with `core.autocrlf=false`, and copy `dist/darkstalkers` over the folder `darkstalkers`. **Delete nothing in its `assets`**: a page that is open somewhere still asks for the files of its own version, and without them it was a black screen (1 January 2027). Files older than a month can go. Commit.
 3. Check that nothing outside that folder changed, and push to `gh-pages`, never with force. The page follows after about a minute. Never `npm run deploy`.
@@ -199,7 +199,7 @@ Each step can go online by itself, after the owner's yes.
 
 1. **One address, the front page and the bar.** No save changes. Online since 1 January 2027, but for the old addresses: they do not forward yet.
 2. **Shared levels**, tamed pets in the league, and Pet Food. Pet Battling reads the farm from the Adventure's shared save.
-3. **One Codex.** Built on 2 January 2027 as one tier list and one unit guide. Left of it: pressing a unit in a fight, and a pet's own level on its page.
+3. **One Codex.** Online since 2 January 2027 as one tier list and one unit guide. Left of it: pressing a unit in a fight, and a pet's own level on its page.
 4. **One database**: the parts, moving in, clearing and undoing. The most careful step, so it gets a rehearsal on a copy of the real save.
 5. **Mount Food, Records and the one free battle.**
 6. **New links**, such as one purse, once there are rules for them.
