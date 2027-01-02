@@ -226,5 +226,12 @@ const BY_ART = new Map([...LOOKS.values()].map((look) => [look.art, look.id]));
 export const lookOf = (id) => LOOKS.get(id);
 export const lookByArt = (art) => BY_ART.get(art);
 
+/** Yours carry Gil in a race. This is how they look by themselves, as on the title screens (the owner, 2 January 2027). */
+export const ALONE = {
+  'buoffolaunt.plum': { art: '/images/mounts/Plum.webp', faces: 'right' },
+  'mudsdale.fudgedale': lookOf('mudsdale'),
+  'bolt_bison.beefcake': lookOf('bolt_bison'),
+};
+
 /** A mount as it is, for a quick race. */
 export const entrantOf = (mountId) => ({ look: mountId, name: lookOf(mountId).name, level: 1, racingStats: { ...MOUNTS[mountId].baseStats }, passives: [] });

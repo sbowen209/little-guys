@@ -75,27 +75,13 @@ export function Stepper({ label, value, min = 0, max = 99999, step = 1, onChange
 
 export const Money = ({ of, plain = false }) => <b className={`rc-money ${of > 0 ? 'is-won' : of < 0 ? 'is-lost' : ''}`}>{plain ? money(of) : signed(of)}</b>;
 
-/** Two faces and who won, for a heat in a list. `won` is null before it is run. */
-export function Pair({ own, rival, won = null }) {
+/** Two faces and who won, for a heat in a list. `won` is null before it is run, and `alone` as in looks.js. */
+export function Pair({ own, rival, won = null, alone }) {
   return (
     <span className="rc-pair">
-      <span className={won === false ? 'is-beaten' : ''}><Mount look={own} /></span>
+      <span className={won === false ? 'is-beaten' : ''}><Mount look={own} alone={alone} /></span>
       <i>{won === null ? 'against' : won ? 'beat' : 'lost to'}</i>
       <span className={won ? 'is-beaten' : ''}><Mount look={rival} faces={-1} /></span>
     </span>
-  );
-}
-
-/** Two shares of one bar. A name that does not fit in its share is left out. `share` is the first one's, from 0 to 1, or null while it is worked out. */
-export function OddsBar({ share, names }) {
-  const known = share !== null;
-  const whole = known ? Math.round(share * 100) : 50;
-  // Even a slim chance leaves room for its number.
-  const wide = Math.min(82, Math.max(18, whole));
-  return (
-    <div className={`rc-odds ${known ? '' : 'is-counting'}`}>
-      <span style={{ width: `${wide}%` }}><b>{known ? `${whole}%` : '…'}</b><i>{names[0]}</i></span>
-      <span><b>{known ? `${100 - whole}%` : '…'}</b><i>{names[1]}</i></span>
-    </div>
   );
 }

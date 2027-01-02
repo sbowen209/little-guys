@@ -56,6 +56,14 @@ How that was done is not confirmed:
 - What a level costs is still open (`docs/darkstalkers/PLAN.md`), so the button is free.
 - Mine, and not confirmed: the ability at level 5 is any one it does not have yet, and can wait. Each of the three numbers comes up as often. There is no undo but Edit.
 
+### No expected win percentages, and nobody rides on the title (the owner, 2 January 2027)
+> I don't want you to show the win percentages, or expected win percentages, I mean, for the mount racing.
+
+- **Gone from the screen**: the bookmaker's bar on a heat, the bar of a quick race, "wins in X% of Umbra timelines" after a race, and Umbra in Past circuits. This goes before what is written further down.
+- **Still there**: win rates of what was really run, in the Stable and in Past circuits, and what a bet wins or loses. The odds behind the bets are the same.
+- The Umbra chance of each heat still goes into the save, unseen, so nothing is lost if it is wanted again. Mine, and not confirmed.
+- **Plum, Fudgedale and Beefcake are without Gil** on the front page and on the first page of Mount Racing (`ALONE` in `data/mounts.js`). Plum's picture by itself is `Plum.webp`, made by `tools/plum_alone.py`. In a race, in the Stable and when you plan a circuit Gil still rides.
+
 ### Turns, and choosing heats
 Asked for on 2026-12-26: something that shows where a turn starts and ends and when a mount is close to it, "not too obstructive" and "pretty natural", and
 fixes for choosing heats.

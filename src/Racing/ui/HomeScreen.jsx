@@ -1,4 +1,4 @@
-/** The front page: the course with mounts on it, and the way to everything else. */
+/** The front page: the course with mounts on it, and the way to everything else. Nobody rides here (the owner, 2 January 2027). */
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SharedStatus } from '../../SquadBattler/ui/Basics.jsx';
@@ -54,7 +54,7 @@ function Cover({ course, mounts }) {
       <Course course={course} />
       {field.map(([look, step, lane]) => {
         const { x, y, size, faces } = course.spot(step, lane);
-        return <span key={look} className="rc-cover__mount" style={{ left: x, top: y, zIndex: Math.round(y), '--k': size }}><i /><Mount look={look} faces={faces} style={{ height: heightOf(look) * 1.1 }} /></span>;
+        return <span key={look} className="rc-cover__mount" style={{ left: x, top: y, zIndex: Math.round(y), '--k': size }}><i /><Mount look={look} faces={faces} alone style={{ height: heightOf(look, true) * 1.1 }} /></span>;
       })}
     </div>
   );
@@ -80,7 +80,7 @@ export default function HomeScreen({ saved, mounts: kept, open, onGo, cloudStatu
       <div className="rc-home__space" />
       <div className="sq-menu rc-menu" ref={menu}>
         <section className="sq-next">
-          <span className="rc-menu__art"><Mount look={(heat?.player ?? mounts[0]).look} /></span>
+          <span className="rc-menu__art"><Mount look={(heat?.player ?? mounts[0]).look} alone /></span>
           <div className="sq-next__text">
             <span>{open ? `Circuit in play, ${open.results.length} of ${open.heats.length} heats run` : 'Up to three heats, with bets'}</span>
             <h2>{heat ? `${heat.player.name} against ${heat.rival.name}` : 'Wager circuit'}</h2>
@@ -93,11 +93,11 @@ export default function HomeScreen({ saved, mounts: kept, open, onGo, cloudStatu
           <span>Any two of {Object.keys(MOUNTS).length} mounts, with any numbers</span>
         </Tile>
         <Tile page="stable" onGo={onGo} title="Stable">
-          <span className="sq-faces">{mounts.map((m) => <span key={m.look}><Mount look={m.look} /></span>)}</span>
+          <span className="sq-faces">{mounts.map((m) => <span key={m.look}><Mount look={m.look} alone /></span>)}</span>
           <span>{mounts.map((m) => `${m.name} ${m.won}–${m.lost}`).join(', ')}</span>
         </Tile>
         <Tile page="codex" onGo={onGo} title="Past circuits">
-          {last ? <><Pair own={last.heats.at(-1)[0]} rival={last.heats.at(-1)[3]} won={last.heats.at(-1)[2] === 150} /><span>Last circuit <Money of={total(last)} />. {percent(rateOf(tally))} of {plural(heatsIn(tally), 'heat')} won</span></> : <span>Every circuit you run is saved here</span>}
+          {last ? <><Pair own={last.heats.at(-1)[0]} rival={last.heats.at(-1)[3]} won={last.heats.at(-1)[2] === 150} alone /><span>Last circuit <Money of={total(last)} />. {percent(rateOf(tally))} of {plural(heatsIn(tally), 'heat')} won</span></> : <span>Every circuit you run is saved here</span>}
         </Tile>
       </div>
     </main>

@@ -2,14 +2,14 @@
 
     python src/Front/tools/front_art.py [name ...]      all of them, or only those you name. Writes public/images/front
 
-The arena and the racecourse are the games' own, drawn alone and large by roll20-art.local/_mockups/front/plates.html, and kept next to it in shots/.
+All four places are the friend's painted swamps in another light. The pets and the mounts stand on sand, and nobody watches: the owner wants no stands there (2 January 2027).
 """
 import sys
 from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'src/Redux/tools'))
@@ -17,32 +17,36 @@ import title_art as art  # noqa: E402
 
 PUBLIC = ROOT / 'public/images'
 OUT = PUBLIC / 'front'
-SHOTS = ROOT / 'roll20-art.local/_mockups/front/shots'
+SWAMPS = ROOT / 'roll20-art.local/backdrops'
+SAND = ROOT / 'roll20-art.local/guild-hall/from-roll20/ALL-S174-Temple/pieces/032_402287302.png'
 art.OUT = OUT
 
 
-def place(name, source, tint, grey, glow, gamma, low, torches=(), stars=0):
-    """A place at night: dark but for the middle, in one colour, with torches or stars."""
-    im = Image.open(source).convert('RGB').resize((1672, 941), Image.LANCZOS)
+def sanded(a, x, y, line):
+    """Sand instead of water from `line` down, and it gets smaller towards the trees."""
+    sand = np.asarray(Image.open(SAND).convert('RGB'), float) / 255
+    near = np.clip(y - line + 0.012, 0.012, None)
+    a_sand = sand[(70 / near).astype(int) % sand.shape[0], ((x - 0.5) / near * 286 + sand.shape[1] / 2).astype(int) % sand.shape[1]]
+    a_sand = np.asarray(Image.fromarray((a_sand * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(0.6)), float) / 255
+    # Far away the grains run together.
+    a_sand = art.mix(a_sand.mean(), a_sand, 0.35 + 0.65 * art.smooth(y, line, line + 0.10)[..., None])
+    edge = line + 0.008 * np.sin(x * 37) + 0.006 * np.sin(x * 91 + 1)
+    return art.mix(a, a_sand, art.smooth(y, edge - 0.012, edge + 0.03)[..., None])
+
+
+def place(name, source, tint, grey, glow, gamma, low, sand=None):
+    """A painted swamp at night: dark but for the middle, in one colour. With `sand` it is turned round as well, and dry from there down."""
+    im = Image.open(SWAMPS / source).convert('RGB').resize((1672, 941), Image.LANCZOS)
+    im = ImageOps.mirror(im) if sand else im
     h, w = im.height, im.width
     y, x = np.mgrid[0:h, 0:w] / np.array([h, w]).reshape(2, 1, 1)
     a = np.asarray(im, float) / 255
+    a = sanded(a, x, y, sand) if sand else a
     a = art.mix(a, (a @ [0.3, 0.55, 0.15])[..., None], grey) ** gamma * np.array(tint)
     away = np.hypot((x - 0.5) * 1.5, (y - 0.34) * 1.05)
     a = a * (low + 1.15 * np.exp(-(away / 0.42) ** 2))[..., None] + np.exp(-(away / 0.30) ** 2)[..., None] * np.array(glow)
-    for tx, ty in torches:
-        d = np.hypot((x - tx) * w / h, y - ty)
-        a = a * (1 + 0.8 * np.exp(-(d / 0.10) ** 2))[..., None]
-        a += (0.55 * np.exp(-(d / 0.014) ** 2) + 0.10 * np.exp(-(d / 0.06) ** 2))[..., None] * np.array([1.0, 0.62, 0.22])
-    rng = np.random.default_rng(4)
-    for _ in range(stars):
-        sx, sy, size = rng.random(), rng.random() ** 1.3 * 0.25, 0.5 + rng.random() ** 3 * 1.3
-        px, py = int(sx * w), int(sy * h)
-        box = (slice(max(0, py - 5), py + 6), slice(max(0, px - 5), px + 6))
-        d = np.hypot((x[box] - sx) * w, (y[box] - sy) * h)
-        a[box] += (np.exp(-(d / size) ** 2) * (0.35 + 0.5 * rng.random()))[..., None] * np.array([0.9, 0.95, 1.0])
     a += np.random.default_rng(1).normal(0, 0.006, (h, w, 1))
-    Image.fromarray((np.clip(a, 0, 1) * 255).astype('uint8')).save(OUT / f'{name}.webp', quality=82, method=4)
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype('uint8')).save(OUT / f'{name}.webp', quality=70, method=6)
 
 
 def turned(name, source, high, *light):
@@ -57,18 +61,23 @@ def smaller(name, source, high):
     im.resize((round(im.width * high / im.height), high), Image.LANCZOS).save(OUT / f'{name}.webp', quality=86, method=4)
 
 
-PETS, TITLE = PUBLIC / 'pets', PUBLIC / 'redux/title'
-TORCHES = [(x, 0.30) for x in (0.204, 0.400, 0.596, 0.793)]
+PETS, MOUNTS, TITLE = PUBLIC / 'pets', PUBLIC / 'mounts', PUBLIC / 'redux/title'
 PICTURES = {
-    'arena': (place, 'arena', SHOTS / 'arena.png', (0.74, 0.52, 0.34), 0.35, (0.10, 0.07, 0.035), 1.5, 0.30, TORCHES),
-    'course': (place, 'course', SHOTS / 'course.png', (0.34, 0.47, 0.68), 0.50, (0.06, 0.075, 0.085), 1.6, 0.34, (), 90),
-    'thorns': (place, 'thorns', ROOT / 'roll20-art.local/backdrops/woods.png', (0.86, 0.34, 0.40), 0.70, (0.12, 0.05, 0.045), 1.35, 0.36),
-    'phoenix': (art.figure, 'phoenix', PETS / 'BirthdayPhoenix.webp', 560, 0.8),
+    'clearing': (place, 'clearing', 'bog.png', (1.0, 0.60, 0.27), 0.80, (0.12, 0.065, 0.02), 1.35, 0.32, 0.52),
+    'track': (place, 'track', 'swamp.png', (0.40, 0.58, 0.95), 0.80, (0.05, 0.075, 0.12), 1.4, 0.34, 0.50),
+    'thorns': (place, 'thorns', 'woods.png', (0.86, 0.34, 0.40), 0.70, (0.12, 0.05, 0.045), 1.35, 0.36),
+    'phoenix': (art.figure, 'phoenix', PETS / 'BirthdayPhoenix.webp', 460, 0.8),
+    'lovey': (art.figure, 'lovey', PETS / 'Lovey.webp', 360, 0.5),
+    'dovey': (art.figure, 'dovey', PETS / 'Dovey.webp', 360, 0.5),
+    'peanut': (art.figure, 'peanut', PETS / 'Peanut.webp', 660),
+    'honey': (art.figure, 'honey', PETS / 'HoneyBuddyBear.webp', 500, 0.7, 1, 0.26, 0.38),
     'punch': (art.figure, 'punch', PETS / 'FruitPunch.webp', 560),
     'fluffy': (art.figure, 'fluffy', PETS / 'Fluffy.webp', 520),
     'fuzzy': (turned, 'fuzzy', PETS / 'Fuzzy.webp', 520),
-    'peanut': (art.figure, 'peanut', PETS / 'Peanut.webp', 500),
-    'plum': (art.figure, 'plum', PUBLIC / 'mounts/Buoffolaunt_Gil.webp', 640),
+    'syrup': (art.figure, 'syrup', PETS / 'SwampFennec.webp', 400),
+    'plum': (art.figure, 'plum', MOUNTS / 'Plum.webp', 640),
+    'beefcake': (turned, 'beefcake', MOUNTS / 'BoltBison.webp', 620),
+    'fudgedale': (art.figure, 'fudgedale', MOUNTS / 'Mudsdale.webp', 600),
     'gil': (art.figure, 'gil', PUBLIC / 'characters/Gil.webp', 800, 0.9),
     'crest': (smaller, 'crest', TITLE / 'tree.webp', 240),
     **{name: (smaller, name, TITLE / f'{name}.webp', high) for name, high in {'marinska': 600, 'renekton': 520, 'garou': 520, 'remielle': 460, 'shiva': 460}.items()},

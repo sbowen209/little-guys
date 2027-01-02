@@ -8,7 +8,7 @@ import { ConfirmButton } from '../../SquadBattler/ui/Basics.jsx';
 import { lookOf } from '../data/mounts.js';
 import { TRACK } from '../rules/track.js';
 import { watchAgain } from '../rules/circuit.js';
-import { heatsIn, likelyOf, netOf, rateOf, tallyOf } from '../rules/tally.js';
+import { heatsIn, netOf, rateOf, tallyOf } from '../rules/tally.js';
 import { startedAt } from '../save/shared.js';
 import { percent, plural } from './describe.js';
 import { withArrows } from './withArrows.js';
@@ -26,14 +26,12 @@ const whenOf = ({ id, when }) => (/^\d{13}/.test(id) ? new Date(startedAt(id)).t
 const Sum = ({ label, note, children }) => <div><span>{label}</span>{children}<small>{note}</small></div>;
 
 function Sums({ tally }) {
-  const likely = likelyOf(tally);
   return (
     <section className="rc-sums" aria-label="All of it added up">
       <Sum label="In all" note={plural(tally.circuits, 'circuit')}><Money of={netOf(tally)} /></Sum>
       <Sum label="Won" note={plural(tally.won, 'heat')}><Money of={tally.gained} /></Sum>
       <Sum label="Lost" note={plural(tally.lost, 'heat')}><Money of={-tally.spent} /></Sum>
       <Sum label="Win rate" note={`${tally.won} of ${plural(heatsIn(tally), 'heat')}`}><b>{percent(rateOf(tally))}</b></Sum>
-      {likely !== null && <Sum label="Umbra expected" note={tally.rated < heatsIn(tally) ? `from ${tally.rated} of them` : 'in the same heats'}><b>{percent(likely)}</b></Sum>}
     </section>
   );
 }
@@ -74,11 +72,11 @@ function Circuit({ race, replays, example, onWatch, onRemove }) {
         <span className="rc-past__total"><Money of={total} /></span>
       </header>
       <ol>
-        {race.heats.map(([own, level, at, rival, rivalLevel, rivalAt, profit, umbra], i) => (
+        {race.heats.map(([own, level, at, rival, rivalLevel, rivalAt, profit], i) => (
           <li key={i}>
             <Pair own={own} rival={rival} won={at > rivalAt} />
             <span className="rc-past__who"><b>{lookOf(own).name}</b> <small><span>Lv {level}, </span>space {at}</small><br /><b>{lookOf(rival).name}</b> <small><span>Lv {rivalLevel}, </span>space {rivalAt}</small></span>
-            <span className="rc-past__paid"><Money of={profit} />{umbra !== undefined && <small title={`This exact matchup wins in ${umbra}% of Umbra timelines`}>Umbra {umbra}%</small>}</span>
+            <span className="rc-past__paid"><Money of={profit} /></span>
             {again[i] && <button type="button" className="rc-past__watch" title="Watch this race again" onClick={() => onWatch({ ...again[i], note: race.heats.length > 1 ? `Heat ${i + 1} of ${race.heats.length}` : null })}><RaceIcon of="again" size={19} /><span className="sq-hidden">Watch again</span></button>}
           </li>
         ))}

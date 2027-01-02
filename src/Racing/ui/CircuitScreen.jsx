@@ -5,7 +5,7 @@ import { TRACK } from '../rules/track.js';
 import { money, signed } from './describe.js';
 import { MOST_BET } from '../save/device.js';
 import { withArrows } from './withArrows.js';
-import { Abilities, OddsBar, Stepper, Versus } from './Parts.jsx';
+import { Abilities, Stepper, Versus } from './Parts.jsx';
 import HowItWorks from './HowItWorks.jsx';
 import Mount from './Mount.jsx';
 import RaceIcon from './RaceIcon.jsx';
@@ -14,8 +14,7 @@ const BETS = [50, 100, 200, 500];
 
 function HeatCard({ index, rival, pick, mounts, onPick }) {
   const mount = mounts[pick.mount];
-  const odds = oddsFor(mount, rival);
-  const returns = returnsOf(pick.stake, odds);
+  const returns = returnsOf(pick.stake, oddsFor(mount, rival));
   const races = rival.won + rival.lost;
   return (
     <section className="rc-heat" aria-label={`Heat ${index + 1}`}>
@@ -41,14 +40,10 @@ function HeatCard({ index, rival, pick, mounts, onPick }) {
         ))}
       </div>
       <Versus own={mount} rival={rival} />
-      <div className="rc-heat__odds" title="From levels and records only. The bookmaker does not look at Speed, Jump, Turning or abilities, and keeps a tenth.">
-        <span>The bookmaker's odds, from level and record only</span>
-        <OddsBar share={odds.chance} names={[mount.name, rival.name]} />
-      </div>
       <div className="rc-heat__bet">
         <Stepper label={`Bet on heat ${index + 1}`} prefix="$" value={pick.stake} step={50} max={MOST_BET} onChange={(stake) => onPick({ stake })} />
         <span className="rc-heat__amounts" role="group" aria-label="Quick amounts">{BETS.map((n) => <button key={n} type="button" aria-pressed={n === pick.stake} className={n === pick.stake ? 'is-on' : ''} onClick={() => onPick({ stake: n })}>${n}</button>)}</span>
-        <p><span className="is-won">Win <b>{signed(returns - pick.stake)}</b></span><span className="is-lost">Lose <b>{signed(-pick.stake)}</b></span></p>
+        <p title="What a win pays goes by level and record only. The bookmaker does not look at Speed, Jump, Turning or abilities, and keeps a tenth."><span className="is-won">Win <b>{signed(returns - pick.stake)}</b></span><span className="is-lost">Lose <b>{signed(-pick.stake)}</b></span></p>
       </div>
     </section>
   );

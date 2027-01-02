@@ -3,12 +3,11 @@
 import { useEffect } from 'react';
 import { nextHeat, profitOf } from '../rules/circuit.js';
 import { ConfirmButton } from '../../SquadBattler/ui/Basics.jsx';
-import { money, percent, spaces } from './describe.js';
+import { money, spaces } from './describe.js';
 import { recapRows } from './recap.js';
 import { Money, Pair } from './Parts.jsx';
 import Mount from './Mount.jsx';
 import RaceIcon from './RaceIcon.jsx';
-import { useUmbra } from './useUmbra.js';
 
 /** Enter goes on to the next race, from anywhere but a button, which does what it says. */
 function useEnter(goOn) {
@@ -22,13 +21,6 @@ function useEnter(goOn) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [goOn]);
-}
-
-/** How often this mount would beat this rival. Worked out after the race, so it never helps with a bet. */
-function Umbra({ racers }) {
-  const odds = useUmbra(racers);
-  if (odds === null) return <p className="sq-odds is-counting" role="status">Counting Umbra timelines…</p>;
-  return <p className="sq-odds">This exact matchup wins in <strong>{percent(odds)}</strong> of Umbra timelines.</p>;
 }
 
 /** Both mounts and what they did, side by side. */
@@ -66,7 +58,6 @@ function Verdict({ last, line, children }) {
       <div>
         <p className="sq-headline">{racers[0].name} {won ? 'beat' : 'lost to'} {racers[1].name} by {spaces(gap)}. {line}</p>
         <p>{race.rounds} rounds. {racers[race.first].name} went first.</p>
-        <Umbra racers={racers} />
       </div>
       <div className="sq-verdict__actions">{children}</div>
     </header>
