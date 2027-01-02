@@ -172,6 +172,9 @@
 .rc-mount h2 { font-size: 1.7rem; }
 .rc-mount header .sq-btn { margin-left: auto; }
 .rc-mount .sq-btn--quiet:hover { background: var(--peat-3); }
+/* On a narrow card the level goes under the name, or Edit sticks out. */
+.rc-mount { container-type: inline-size; }
+@container (max-width: 375px) { .rc-mount header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; } .rc-mount h2 { font-size: 1.5rem; } .rc-mount header .rc-badge { grid-area: 2 / 1; justify-self: start; } .rc-mount header .sq-btn { grid-area: 1 / 2 / 3 / 3; } }
 .rc-mount__record { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; margin-top: 14px; padding: 9px 0; border-block: 1px solid var(--peat-3); }
 .rc-mount__record dt { font-size: 0.82rem; color: var(--text-dim); }
 .rc-mount__record dd { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
