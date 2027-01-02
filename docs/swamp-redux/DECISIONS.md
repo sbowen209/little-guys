@@ -11,8 +11,8 @@ Word for word, with what is ours in it and what he still has to say, in `NOTES.m
 - **R and R is no campfire any more**, but 2 to 4 med kits for pets. So honey only wears off at a Rest.
 - **Plants come one for each level**, a curse puts two of them where a treasure would be, and a good omen is an emblem that brings one more chest.
 - **The Void Level is an emblem behind the enemies** in every fight, with the level on it (the owner), and the fight takes the extra levels from it: `theirEmblems` in `rules/run.js`.
-- **`made` in `rules/book.js` is 3**, because a page from before cannot read a run with a Med Kit or an Emblem of Plenty in it. Nobody's levels are set back by that. The old page at `/little-guys/redux/` reads the same canon save and is not built anew, so once a new page has written to it, the old one says that it is out of date.
-- **Not online yet.**
+- **`made` in `rules/book.js` is 3**, because a page from before cannot read a run with a Med Kit or an Emblem of Plenty in it. Nobody's levels are set back by that. The old page at `/little-guys/redux/` reads the same canon save and was not built anew, so once the new page has written to that save, the old one says that it is out of date.
+- **It went online on 2 January 2027** ("Put it live"), from commit b3be42f. The friend's three answers are still to come (`GAPS.md`, questions 7 to 9).
 
 ## Remielle washes one debuff (1 January 2027, later that evening)
 Word for word in `NOTES.md`, and how it works now in `HEROES.md`. It goes before anything older in these files.
