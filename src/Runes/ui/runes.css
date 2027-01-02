@@ -1,20 +1,17 @@
-/* The Runes tab. The stone and the letters are the ones of the Swamp. Light in a stone: we have it. Dark and dashed: we do not. */
+/* The page of Sigils (Runes.jsx). The stone and the letters are the ones of the Swamp. Light in a stone: we have it. Dark and dashed: we do not. */
 @font-face { font-family: "Modern Antiqua"; src: url(/fonts/adventure/ModernAntiqua-400.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url(/fonts/adventure/AlegreyaSans-500.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url(/fonts/adventure/AlegreyaSans-700.woff2) format("woff2"); font-display: swap; }
 
 .rn-root {
   --ground: #131211; --slab: #1f1d1b; --edge: #3a3530; --ink: #e6ddcd; --soft: #a99f8f; --gold: #d9b56c; --light: #6fd0f5; --lack: #e08b6d;
-  min-height: 100vh; min-height: 100dvh; padding: 20px clamp(14px, 3vw, 40px) 60px; background: var(--ground); color: var(--ink);
+  width: min(1240px, 96vw); padding: 16px clamp(12px, 2vw, 28px) 28px; border: 1px solid #7b6137; border-radius: 9px; background: var(--ground); color: var(--ink);
   font: 500 17px/1.35 "Alegreya Sans", "Segoe UI", sans-serif; font-variant-numeric: lining-nums;
 }
 .rn-root > * { max-width: 1280px; margin-inline: auto; }
-/* A tab of the Swamp Redux: that page scrolls, and its picture shows round it */
-.rn-root.is-inside { width: min(1240px, 96vw); min-height: auto; padding: 16px clamp(12px, 2vw, 28px) 28px; border: 1px solid #7b6137; border-radius: 9px; } .is-inside > section:first-child { margin-top: 0; }
-.rn-root section { margin-top: 34px; }
+.rn-root section { margin-top: 34px; } .rn-root > section:first-child { margin-top: 0; }
 /* Twice, because .av-root and .sq-root have letters of their own for these */
 .rn-root.rn-root :is(h1, h2, h3) { font-family: "Modern Antiqua", Georgia, serif; font-weight: 400; line-height: 1.15; }
-.rn-root h1 { font-size: 34px; color: var(--gold); }
 .rn-root h2 { font-size: 25px; } .rn-root h2 small { font: 700 17px "Alegreya Sans", sans-serif; font-variant-numeric: lining-nums; color: var(--soft); margin-left: 4px; }
 .rn-root h3 { font-size: 21px; color: var(--gold); }
 .rn-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -28,14 +25,13 @@
 .rn-root :is(footer button, .is-quiet, .rn-open, .rn-choice button, .rn-next button, .rn-tile):hover:not(:disabled) { border-color: var(--gold); color: var(--ink); }
 .rn-root .rn-link { min-height: 32px; padding: 0 4px; color: var(--light); text-decoration: underline; text-underline-offset: 3px; }
 
-.rn-top { display: flex; align-items: center; gap: 18px; }
 .rn-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-bottom: 12px; min-height: 44px; }
 .rn-empty { padding: 22px; border: 1px dashed var(--edge); border-radius: 8px; color: var(--soft); text-align: center; }
 .rn-hint { color: var(--soft); }
 .rn-root .rn-state { font-weight: 700; color: var(--lack); } .rn-root .is-ready .rn-state { color: var(--light); }
 
 /* A rune */
-.rn-stone { flex: none; display: inline-block; width: 26px; height: 26px; background: url(/images/adventure/items/sigil_dust.webp) center / contain no-repeat; }
+.rn-stone { flex: none; display: inline-block; width: 26px; height: 26px; background: url(/images/adventure/items/sigil_stone.webp) center / contain no-repeat; }
 .rn-stone.is-dark { filter: grayscale(1) brightness(.5); }
 .rn-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .rn-row > li { display: flex; align-items: center; gap: 5px; padding: 3px 10px 3px 5px; border: 1px solid #5a5148; border-radius: 6px; background: #2b2723; font-weight: 700; }

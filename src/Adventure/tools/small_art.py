@@ -29,7 +29,9 @@ ITEMS = {
     'part_small': 223, 'part_medium': 225, 'part_large': 224, 'motes': 72, 'delc': 22, 'red_flower': 63, 'blue_flower': 64, 'green_flower': 65,
     'yellow_flower': 66, 'black_flower': 101, 'bramble_bush': 155, 'poison_sludge': 267, 'toxic_sludge': 266, 'mount_food': 269,
     'potion_rage': 285, 'potion_protection': 286, 'potion_intuition': 289, 'potion_sensing': 288, 'potion_concealment': 287, 'milk': 257,
-    'pet_food': 268, 'sigil_dust': 270, 'sigil': 317, 'exp': 261, 'prize': 305, 'heart': 51,
+    'pet_food': 268,
+    # Every Sigil is his rune stone (the owner, 2 January 2027). Before that it was the skull in a purple orb, 317, which was a guess. Sigil Dust is made of the same stone, see dust().
+    'sigil_stone': 270, 'exp': 261, 'prize': 305, 'heart': 51,
     # The flower of each kind of zone, as he has them beside his maps.
     'poison_poppy': 9, 'tox_spewer': 147, 'poison_thistlevine': 326, 'toxic_thistlevine': 325, 'pink_iris': 327, 'face_melter': 328, 'purple_death': 324,
 }
@@ -113,6 +115,44 @@ def fish(name):
     return save(big, f'items/{name}', 84)
 
 
+def dust(stone, n=208):
+    """Sigil Dust: his rune stone in pieces, as a small heap. He has no picture of it."""
+    image = Image.open(stone).convert('RGBA')
+    image = image.crop(image.getchannel('A').point(lambda a: 255 if a > 12 else 0).getbbox())
+    image.thumbnail((n * 2, n * 2), Image.LANCZOS)
+    a = np.asarray(image).astype(np.float32)
+    high, wide = a.shape[:2]
+    rng = np.random.default_rng(11)
+    spots = np.column_stack([rng.uniform(.1, .9, 26) * wide, rng.uniform(.06, .94, 26) * high])
+    y, x = np.mgrid[0:high, 0:wide].astype(np.float32)
+    far = np.stack([np.hypot(x - sx, y - sy) for sx, sy in spots])
+    near = np.sort(far, axis=0)
+    whose, rim = far.argmin(0), np.clip((near[1] - near[0]) / 9, 0, 1)
+    big = Image.new('RGBA', (n * 4, n * 4), (0, 0, 0, 0))
+    # The pieces with the most light in them lie on top.
+    glow = [float((a[..., 2] - a[..., 0])[whose == i].clip(0).mean()) for i in range(len(spots))]
+    # From the back to the front: across the heap, up from the ground, how large.
+    places = [(.5, .44, .8), (.36, .52, .8), (.64, .52, .8), (.22, .64, .75), (.79, .64, .75), (.5, .58, .9), (.1, .75, .6), (.91, .75, .6), (.34, .7, .9), (.66, .7, .9), (.5, .76, 1), (.2, .8, .7), (.8, .8, .7), (.36, .84, .7), (.64, .85, .7)]
+    for (across, down, size), i in zip(places, np.argsort(glow)[-len(places):]):
+        mask = (whose == i) & (a[..., 3] > 200)
+        if not mask.any():
+            continue
+        ys, xs = np.nonzero(mask)
+        box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+        lit = .45 + .75 * rim[..., None]
+        piece = Image.fromarray(np.clip(np.dstack([a[..., :3] * lit, mask * 255.]), 0, 255).astype(np.uint8), 'RGBA').crop(box)
+        scale = 2.7 * size
+        piece = piece.resize((max(1, int(piece.width * scale)), max(1, int(piece.height * scale))), Image.LANCZOS).rotate(float(rng.uniform(-50, 50)), Image.BICUBIC, expand=True)
+        at = (int((.5 + (across - .5) * .72) * n * 4 - piece.width / 2), int(down * n * 4 - piece.height / 2))
+        shade = Image.new('RGBA', piece.size, (6, 9, 14, 0))
+        shade.putalpha(piece.getchannel('A').point(lambda v: int(v * .7)))
+        big.alpha_composite(shade, (max(0, at[0] + 5), max(0, at[1] + 9)))
+        big.alpha_composite(piece, (max(0, at[0]), max(0, at[1])))
+    big = big.crop(big.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox())
+    big.thumbnail((n, n), Image.LANCZOS)
+    return save(big, 'items/sigil_pieces', 86)
+
+
 def sapphire(n=208):
     """The Seres Sapphire: a cut blue stone in a silver setting, with a hook under it. The sheet has its name, and no picture."""
     big = Image.new('RGBA', (n * 4, n * 4), (0, 0, 0, 0))
@@ -183,7 +223,7 @@ def main():
     # A trader stands there as large as the screen allows.
     jobs += [(cut, files[n], (900, 900) if i.startswith('trader') else (560, 560), f'folk/{i}') for i, n in FOLK.items()]
     jobs += [(fish, i) for i in FISH]
-    jobs += [(seed, i, *colors) for i, colors in SEEDS.items()] + [(lure, 208), (sapphire, 208)]
+    jobs += [(seed, i, *colors) for i, colors in SEEDS.items()] + [(lure, 208), (sapphire, 208), (dust, files[270])]
     jobs += [(zone, name) for name in ZONES]
     only = sys.argv[1:]
     if only:

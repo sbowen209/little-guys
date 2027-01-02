@@ -13,6 +13,7 @@
  *     order     all heroes, as they stand at the camp: whoever comes first sets out first
  *     supported { hero: support }, nobody supports twice in a cycle                  heroes { hero: { level, exp } }
  *     haul      everything that came home, and you can change it by hand (setStock)     log   the fishing log and the rods, see src/Adventure/rules/angler.js
+ *     sigils    true once the Sigils from before the swamp have been added to the haul, which happens once (withSigils)
  *     pity      how long the rarer Explores have stayed away, from run to run and cycle to cycle (PITY in data/finds.js)     pond   the free fishing, see pond.js
  *     battle    the two teams of a free battle, see battle.js
  *     pets      { pet: { exp, gained } } what each pet has learned here, and how many levels that was. The Squad Battler knows nothing of it (the owner)
@@ -20,7 +21,9 @@
  *     upgrades  { support: [true, false, ...] } the circles next to each support, for you to switch on and off. They do nothing yet
  *     rows      the runs of this cycle, and past those of the ones before: { hero, end, haul, exp, zone, wins, isLost, tally }. All records are added up from them (tally.js)
  */
+import { ALL_SIGILS } from '../../Adventure/data/sigils.js';
 import { newLog } from '../../Adventure/rules/angler.js';
+import { OWNED } from '../../Runes/data/saved.js';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
 import { farmId } from '../data/creatures.js';
@@ -100,6 +103,21 @@ export function beginCycle(book, roll) {
   const isSame = book.armies && Object.keys(book.armies).length === ids.length && ids.every((id) => book.armies[id] && Boolean(book.armies[id].locked) === book.out.includes(id));
   return isSame ? { ...book, stage: 'armies', armies: Object.fromEntries(ids.map((id) => [id, book.armies[id]])), biomes: {} } : dealAgain(book, roll);
 }
+/** How many of each Sigil are at home, by name: { El: 1, ... }. */
+export const sigilsOf = ({ haul }) => Object.fromEntries(Object.entries(ALL_SIGILS).filter(([id]) => haul[id] > 0).map(([id, name]) => [name, haul[id]]));
+/**
+ * Sigils and runes are one thing (the owner, 2 January 2027), and used to be counted twice: here, and on a list of their own that no run ever added to. Now they are only counted here.
+ * So what was on that list is added once, and every Sigil that a run brought home is there, even if somebody took it out of the store to write it down on the other list.
+ */
+function withSigils(book) {
+  const rows = [...(book.past ?? []).flatMap((cycle) => cycle.rows), ...(book.rows ?? [])].filter(({ isLost }) => !isLost);
+  const haul = { ...book.haul };
+  for (const [id, name] of Object.entries(ALL_SIGILS)) {
+    const n = Math.max(haul[id] ?? 0, rows.reduce((sum, row) => sum + (row.haul?.[id] ?? 0), 0)) + (OWNED[name] ?? 0);
+    if (n) haul[id] = n;
+  }
+  return { ...book, haul, sigils: true };
+}
 /**
  * A book from before, brought up to date: heroes who were not ready then get their page in it. Armies from before two pets were drawn for everybody are dealt anew, unless
  * somebody has set out already, and whoever sits out with one Ace still does. And every hero begins at level 5 again, without any EXP (the owner, 31 December 2026): that happens
@@ -111,7 +129,8 @@ export function mend(book) {
   const had = Object.entries(book?.kept ?? {}).map(([hero, pets]) => [hero, Array.isArray(pets) ? pets : withMate(pets)]);
   const kept = Object.fromEntries(had.map(([hero, pets]) => [hero, isReset ? pets.filter((id) => withMate(pets[0]).includes(id)) : pets]));
   const isOld = book?.armies && book.stage !== 'run' && book.stage !== 'over' && (Object.values(book.armies).some(({ fixed }) => !fixed) || had.some(([hero, pets]) => kept[hero].length < pets.length));
-  return { ...fresh, ...book, made: fresh.made, kept, heroes: { ...fresh.heroes, ...(!isReset && book.heroes) }, battle: cleanBattle(book?.battle), ...(isOld && { stage: 'lobby', armies: null, biomes: {} }) };
+  const now = { ...fresh, ...book, made: fresh.made, kept, heroes: { ...fresh.heroes, ...(!isReset && book.heroes) }, battle: cleanBattle(book?.battle), ...(isOld && { stage: 'lobby', armies: null, biomes: {} }) };
+  return now.sigils ? now : withSigils(now);
 }
 export const confirmArmies = (book) => (whyNot(book.armies) ? book : { ...book, stage: 'biomes', biomes: Object.fromEntries(goersOf(book).map((id) => [id, null])) });
 export const assign = (book, id, biome) => ({ ...book, biomes: { ...book.biomes, [id]: biome } });

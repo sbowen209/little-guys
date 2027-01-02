@@ -1,6 +1,6 @@
 # Little Guys
 
-**All games are on one page, called Dark Stalkers:** the front page and the bar are in `src/Front`, and every address is in `src/Front/routes.js`. What it is growing into, what the owner decided and what comes next: `docs/darkstalkers/PLAN.md`. Read it first.
+**All games are on one page, called Dark Stalkers:** the front page and the bar are in `src/Front`, and every address is in `src/Front/routes.js`. The one tier list and the one unit guide are in `src/Units`. Every page has one home: put nothing in two menus. What it is growing into, what the owner decided and what comes next: `docs/darkstalkers/PLAN.md`. Read it first.
 
 A Vite and React game. Current work is the **Squad Battler** (the auto battler), in `src/SquadBattler`
 on branch `proto/squad-battler`. It is not merged into `main`.

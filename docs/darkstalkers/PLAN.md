@@ -11,6 +11,37 @@ database that can be cleared part by part, and one Codex. What they decided afte
 - **The front page is four windows**, one for each game: version B of the mockup.
 - **The address is `darkstalkers.pages.dev`**, free at Cloudflare. So the second public repository, which was fine too, is not needed.
 
+## One home for everything (2 January 2027)
+
+The owner: "a lot of the menus between all of the projects in the little guys project on GitHub are very unclear and sometimes redundant and not routed well", "the big things that I'm looking at are like the unit guide and the tier list. We want to try to fix those, combine them, streamline them", "I like things like differentiating tabs on the tier list", and "the sigils and runes are essentially the same thing. We call them sigils". **Built, and not online yet.** It goes before what is written further down.
+
+What was there more than once, and where it is now:
+
+| It was in | Now |
+|---|---|
+| Two tier lists, and two unit guides with the five heroes in both | One of each, `src/Units`, with everybody in the same tabs on both: farm, Konga, variants, swamp, poachers, Dark Stalkers |
+| Every pet a third time, on the rules page | Only in the unit guide. The rules link to it |
+| The Codex, a page of links to those | Gone. **Tier list** and **Unit guide** are in the bar on top of every page, by name |
+| "Tiers and units" at The Farm too | Gone from there, for the same reason |
+| Past cycles and the best of all runs, at The Farm and in Records | Only in Records |
+| The fishing log, at The Farm and in Records | Only at The Farm, next to "Go fishing" |
+| Runes, and a list of Sigils in the store, with two counts | One page, **Sigils**, and one count, in the shared save |
+| A link in small print from one free battle to the other | Two tabs on both: Coliseum and Swamp. The Adventure has "Free battle" on its bar as well |
+
+- **Every page has one home, and Back leads there.** Before, Back and the gold line in the bar went by the last list you had looked at, so the tier list could say it was in Records.
+- **Every unit has an address**, such as `#unit-swamp_dragon`, and so has every tab, and every page of Gil. Old addresses lead to the new ones (`OLD` in `src/Front/routes.js`).
+- **On a unit's page** is all that was in either guide: the large portrait, its numbers, every move and every word explained, and why it is in its tier. Whoever it does best or worst against can be pressed.
+- **Nothing was measured again, and no mark has changed.** Both lists were on one scale already. Ranks are still counted apart: pets among pets, variants among variants, the Adventure by itself.
+- **What stays in two places on purpose**: "Saved fights" and "Past circuits" are in the menus of their games (the owner: every page of a game stays there) and in Records, which collects them. "Mounts" at The Farm leads to the stable in Mount Racing.
+- **The old page of the Adventure alone** (`redux.html`) has no tier list any more. The copy that is online is not touched.
+
+**Sigils**
+- **The picture of every Sigil is the friend's rune stone** (the owner: "Don't use like the whole skull thingy"). Sigil Dust had that stone, so it has the same stone in pieces now. That picture is made from his (`dust` in `src/Adventure/tools/small_art.py`), and not confirmed.
+- **The ten from before are added to the shared save once**, by `withSigils` in `src/Redux/rules/book.js`. With the Gul that Marinska brought home in cycle 4 that makes eleven: El, Eld, Nef, Ral, Amn, Dol, Lum, Fal, Gul, Ohm and Lo. The Gul was no longer in the store on 2 January. It is counted because the owner said it is another rune.
+- On screen only what they make is still called a runeword, as in the friend's guide.
+
+**Mine, and not confirmed**: that the word Codex is gone, where each page's one home is, and the names of the tabs.
+
 ## The idea
 
 One farm, and four things to do with it.
@@ -68,7 +99,8 @@ Built on 1 January 2027, in `src/Front`, and online since the same day ("Put it 
 - **Four windows side by side**, with slanted gold bars between them: the five in the swamp, the pets in the arena by torchlight, Gil on Plum on the racecourse, and Gil among the thorns. On a phone they are four bands below each other.
   The one you point at opens wider. Under each name is one line about what waits there, from what the games keep in the browser (`news.js`).
 - **The Adventure has no title of its own there.** Its window goes straight to "Who sets out?", or back into the run that is going on.
-- **The bar**: the tree leads to the front page, then the game you are in and its own pages, and on the right The Farm, the Codex and Records. It is gone during a run, a fight or a race.
+- **Changed on 2 January 2027**, see "One home for everything": what is said here about the Codex no longer holds.
+- **The bar**: the tree leads to the front page, then the game you are in and its own pages, and on the right The Farm, the tier list, the unit guide and Records. It is gone during a run, a fight or a race.
 - **The Farm** has its own address, and is open in the middle of a run too. The run waits. "Go fishing" is there now, and shut while a cycle goes on.
 - **Every page of a game stays in that game's own menu** (the owner, after the unit guide and the tier list had gone from it: "I can't see the unit guide or the tier list"). The Codex and Records only collect them. A test looks after that.
 - **The Codex and Records** are only lists for now, of what each game has: unit guide, tier lists, rules, and past cycles, saved fights, past circuits. What Pet Battling and Mount Racing called the Codex is called "Saved fights" and "Past circuits", so "Save to the Codex" says "Save to Records".
@@ -93,7 +125,7 @@ So there will be one level for each pet, at the Farm, and both games use it. Thi
 
 **Food** is given at the Farm, to one pet or mount at a time.
 - Pet Food is easy: the store and the EXP of the pets are in the same save already.
-- Mounts have no EXP today. Their level and numbers are typed in by hand. So it takes a price for a level, and a rule for what a level gives. A rival gets 1 more on a random number for each level.
+- Mounts have no EXP today. Their level and numbers are typed in by hand. What a level gives is decided (2 January 2027): 1 more at random at even levels, and 1 more that you choose at odd ones (`Racing.md`). So it only takes a price for a level.
 - The store and the mounts are in two saves. Feeding a mount has to change both at once, so it waits for the one database.
 
 **What it does to the league.** No pet has gained a level yet (the most is 10 of 50 EXP), so nothing changes on the first day. After that the lords stay as strong as they are, and the pets outgrow them.
@@ -158,7 +190,6 @@ It becomes one shared save in parts. Each part is saved on its own, so one perso
 
 ## Links that are half there already
 
-- **Runes.** What the Adventure finds goes in its store, and the Runes page has a list of its own. One count for both, no new rules needed. Somebody has to say once which numbers are right.
 - **Free battle** is there twice. It becomes one, with everybody in it and a choice of place: the coliseum's rules or the swamp's.
 - **Money.** The Adventure has Delc, and racing has winnings without a name. Could be one purse. Needs a rule.
 
@@ -168,7 +199,7 @@ Each step can go online by itself, after the owner's yes.
 
 1. **One address, the front page and the bar.** No save changes. Online since 1 January 2027, but for the old addresses: they do not forward yet.
 2. **Shared levels**, tamed pets in the league, and Pet Food. Pet Battling reads the farm from the Adventure's shared save.
-3. **One Codex.**
+3. **One Codex.** Built on 2 January 2027 as one tier list and one unit guide. Left of it: pressing a unit in a fight, and a pet's own level on its page.
 4. **One database**: the parts, moving in, clearing and undoing. The most careful step, so it gets a rehearsal on a copy of the real save.
 5. **Mount Food, Records and the one free battle.**
 6. **New links**, such as one purse, once there are rules for them.
@@ -176,5 +207,5 @@ Each step can go online by itself, after the owner's yes.
 ## Open questions
 
 1. **How much EXP does one food give?** Proposed: 1. A pet needs 50 for a level, and one find is up to 10 food on the first level of the swamp, and 15, 20 and 40 on the next three.
-2. **What does a level cost a mount, and what does it give?** Proposed: 50 EXP as for a pet, and 1 more on Speed, Jump or Turning. Chosen or at random?
+2. **What does a level cost a mount?** Proposed: 50 EXP as for a pet. What it gives is decided, see Food.
 3. **Is there one purse** for Delc and racing winnings? Only needed for step 6.

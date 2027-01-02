@@ -1,47 +1,25 @@
 /**
- * The unit guide: every farm pet and Kongan pet, the Little Guys themselves, and those still in the works, one at a time or side by side. The look
- * is the Little Guys main menu (src/views/MainMenu.jsx), where Heroes and Bestiary
- * live: a big portrait in its affinity glow, stat badges, and a picker underneath.
- * Every number and sentence is read from the same data the fights use.
+ * The unit guide: everybody there is, one at a time or side by side. A big portrait in its affinity glow, stat badges, all it can do, why it is where it is on the tier list, and a
+ * picker underneath. Every number and sentence is read from the same data the fights use.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TUNING } from '../rules/tuning.js';
-import { ELEMENT_META, typeMultiplier } from '../rules/types.js';
-import { PETS } from '../data/pets.js';
-import { ENEMIES, SHELVED_IDS, VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
-import { HEROES } from '../data/heroes.js';
-import { PASSIVES, textOf } from '../data/passives.js';
-import { ROLES, roleText } from '../data/roles.js';
-import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES } from '../data/statuses.js';
-import { ATTACK_LABEL, chargeText, moveEffects, pickText, powerText, shapeText, typeMeta, percent } from './describe.js';
-import { AttackIcon, ShapeIcon, Sprite } from './Parts.jsx';
-import Sheet from './Sheet.jsx';
+import { TUNING } from '../../SquadBattler/rules/tuning.js';
+import { ELEMENT_META, typeMultiplier } from '../../SquadBattler/rules/types.js';
+import { PASSIVES, textOf } from '../../SquadBattler/data/passives.js';
+import { ROLES, roleText } from '../../SquadBattler/data/roles.js';
+import { RANDOM_BUFFS, RANDOM_DEBUFFS, STATUSES, sayOf } from '../../SquadBattler/data/statuses.js';
+import { ATTACK_LABEL, chargeText, moveEffects, pickText, powerText, shapeText, typeMeta, percent } from '../../SquadBattler/ui/describe.js';
+import { AttackIcon, ShapeIcon, Sprite } from '../../SquadBattler/ui/Parts.jsx';
+import Sheet from '../../SquadBattler/ui/Sheet.jsx';
+import { GROUP, GROUPS, IN_PLAY, UNIT, inGroup, markText, rankOf, variantOf } from '../data/everybody.js';
+import { guideLink, tiersLink } from '../routes.js';
+import Head from './Head.jsx';
+import { Why } from './Place.jsx';
 
 /* ── DATA ────────────────────────────────────────────────────────── */
 
-/** Everyone is shown at level 1, so pets can be compared. What a level adds is in rules/levels.js. */
-const asEntry = (def, wild) => ({ ...def, def, wild });
-const OWN = Object.values(PETS).map((def) => asEntry(def, false));
-const WILD = WILD_IDS.map((id) => asEntry(ENEMIES[id], true));
-const VARIANTS = VARIANT_IDS.map((id) => asEntry(ENEMIES[id], true));
-const SHELVED = SHELVED_IDS.map((id) => asEntry(ENEMIES[id], true));
-const LITTLE_GUYS = Object.values(HEROES).map((def) => asEntry(def, false));
-const ROSTERS = { own: OWN, wild: WILD, variant: VARIANTS, hero: LITTLE_GUYS, shelved: SHELVED };
-/** The tab a pet is on. */
-const homeOf = (unit) => (unit.hero ? 'hero' : unit.shelved ? 'shelved' : unit.variantOf ? 'variant' : unit.wild ? 'wild' : 'own');
-/** Everyone in play, to compare. */
-const EVERYONE = [...OWN, ...WILD, ...VARIANTS, ...LITTLE_GUYS];
-/** What a picked pet is ringed in, on its tab. */
-const RINGS = {
-  own: 'border-amber-400 shadow-[0_0_22px_-2px_rgba(251,191,36,0.55)]',
-  wild: 'border-rose-500 shadow-[0_0_22px_-2px_rgba(244,63,94,0.55)]',
-  variant: 'border-violet-400 shadow-[0_0_22px_-2px_rgba(167,139,250,0.6)]',
-  hero: 'border-emerald-400 shadow-[0_0_22px_-2px_rgba(52,211,153,0.55)]',
-  shelved: 'border-stone-400 shadow-[0_0_22px_-2px_rgba(168,162,158,0.5)]',
-};
-const EYEBROWS = { own: 'text-amber-500', wild: 'text-rose-400', variant: 'text-violet-300', hero: 'text-emerald-300', shelved: 'text-stone-300' };
-
+/** Everyone is shown at level 1, so they can be compared. What a level adds is in rules/levels.js. */
 const STATS = [
   { key: 'hp', label: 'Health', icon: '♥', tone: '#34d399' },
   { key: 'atk', label: 'Attack', icon: '⚔', tone: '#e2e8f0' },
@@ -50,7 +28,7 @@ const STATS = [
   { key: 'spc', label: 'Special charge', icon: '★', tone: '#fbbf24' },
 ];
 /** The boss is left out, or its health would flatten everyone else's bar. */
-const HIGHEST = Object.fromEntries(STATS.map(({ key }) => [key, Math.max(...EVERYONE.filter((u) => !u.boss).map((u) => u[key]))]));
+const HIGHEST = Object.fromEntries(STATS.map(({ key }) => [key, Math.max(...IN_PLAY.filter((u) => !u.boss).map((u) => u[key]))]));
 
 const TYPES = Object.keys(ELEMENT_META);
 const labels = (types) => types.map((t) => typeMeta(t).label).join(' and ');
@@ -75,12 +53,15 @@ const EXPLAIN = {
   risen: /\btransformed\b/i, burn: /burn/i, poison: /poison/i, bleed: /bleed/i, mortal: /Mortal Wound/, quills: /\d Quills|Quills:|with Quills/, curse: /\bcurse/i, damp: /Damp/, stun: /\bstun(s|ned)?\b(?! counter)/i,
   blind: /\d Blind/, marked: /\bMarked\b/, torn: /\d Torn/, slow: /\d Slow\b|\bSlowed\b/, frozen: /\bFrozen\b/, sticky: /\bSticky\b/, disoriented: /\d Disoriented/, vulnerable: /\d Vulnerable/, paralyzed: /paraly/i, weaken: /Weaken/, distracted: /Distracted/, shunt: /\d Shunt/, block: /\d Block|\bBlock\b/, strength: /\d Strength/, lifebloom: /\d Lifebloom/, energized: /\d Energized/, counter: /\d Stun Counter/,
 };
+/** In the swamp there are more of them, and they go by their names. */
+const NAMED = Object.entries(STATUSES).filter(([key, { retired }]) => !retired && !EXPLAIN[key]).map(([key, { label }]) => [key, new RegExp(`\\b${label}s?\\b`)]);
 /** Whoever hands out random ones needs all of those explained. */
 const RANDOM = [...RANDOM_BUFFS, ...RANDOM_DEBUFFS].filter((key) => STATUSES[key]);
 const keywords = (unit) => {
-  const said = [...(unit.specials ?? [unit.special]).flatMap((move) => moveEffects(move)), ...unit.passives.map((id) => textOf(id)), roleText(unit)].join(' ');
-  const keys = Object.keys(EXPLAIN).filter((key) => EXPLAIN[key].test(said));
-  return [...new Set([...(unit.special.buffs ? RANDOM : []), ...keys])].map((key) => STATUSES[key]);
+  const swamp = unit.isSwamp;
+  const said = [...(unit.specials ?? [unit.special]).flatMap((move) => moveEffects(move)), ...unit.passives.map((id) => textOf(id, 1, swamp)), roleText(unit)].join(' ');
+  const keys = [...Object.entries(EXPLAIN), ...(swamp ? NAMED : [])].filter(([, word]) => word.test(said)).map(([key]) => key);
+  return [...new Set([...(unit.special.buffs ? RANDOM : []), ...keys])].map((key) => ({ ...STATUSES[key], text: sayOf(key, { swamp }) }));
 };
 
 /* ── PIECES ──────────────────────────────────────────────────────── */
@@ -135,7 +116,7 @@ function SpecialCard({ unit, move = unit.special }) {
       <p className="mt-1.5 flex items-center gap-2.5 text-sm text-stone-300">
         {move.attack === 'wild'
           ? <span className="shrink-0" style={{ color: hex }}><AttackIcon attack="wild" size={30} /></span>
-          : <ShapeIcon shape={move.shape} own={help !== unit.wild} help={help} size={34} />}
+          : <ShapeIcon shape={move.shape} own={help === unit.isHome} help={help} size={34} />}
         <span><strong className="text-white">{ATTACK_LABEL[move.attack]}.</strong> {pickText(move)}.<br />{shapeText(move)}.</span>
       </p>
       {moveEffects(move).length > 0 && (
@@ -147,7 +128,7 @@ function SpecialCard({ unit, move = unit.special }) {
   );
 }
 
-function Passive({ id }) {
+function Passive({ id, swamp }) {
   const { name, legendary } = PASSIVES[id];
   return (
     <li className={CARD}>
@@ -156,7 +137,7 @@ function Passive({ id }) {
         <span className="font-serif font-bold tracking-wide text-stone-100">{name}</span>
         {legendary && <span className="rounded border border-orange-400/50 bg-orange-400/10 px-1.5 text-xs font-semibold text-orange-300">Legendary</span>}
       </div>
-      <p className="mt-0.5 pl-6 text-sm leading-snug text-stone-300">{textOf(id)}</p>
+      <p className="mt-0.5 pl-6 text-sm leading-snug text-stone-300">{textOf(id, 1, swamp)}</p>
     </li>
   );
 }
@@ -180,7 +161,8 @@ function PickerCard({ unit, selected, onSelect }) {
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`group relative h-24 min-w-25 max-w-44 flex-1 shrink-0 overflow-hidden rounded-xl border-2 bg-gradient-to-b from-stone-600 to-stone-900 transition-all duration-200 lg:[@media(max-height:800px)]:h-20 ${selected ? `${RINGS[homeOf(unit)]} -translate-y-1` : 'border-stone-800 hover:-translate-y-1 hover:border-stone-600'}`}
+      className={`group relative h-24 min-w-25 max-w-44 flex-1 shrink-0 overflow-hidden rounded-xl border-2 bg-gradient-to-b from-stone-600 to-stone-900 transition-all duration-200 lg:[@media(max-height:800px)]:h-20 ${selected ? 'un-ring -translate-y-1' : 'border-stone-800 hover:-translate-y-1 hover:border-stone-600'}`}
+      style={{ '--list': GROUP[unit.group].hex }}
     >
       <Sprite def={unit.def} side={1} className={`absolute inset-x-0 top-1 mx-auto h-3/4 w-full object-contain transition-opacity duration-200 ${selected ? '' : 'opacity-75 group-hover:opacity-100'}`} />
       <span className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/20 to-transparent" />
@@ -197,16 +179,16 @@ function Browser({ roster, unit, onSelect }) {
   const alone = roster.length < 2;
   return (
     <nav aria-label="Choose a unit" className="sticky bottom-0 z-30 grid grid-cols-[56px_minmax(0,1fr)_56px] gap-2 border-t border-stone-700 bg-stone-950/95 px-3 pb-2.5 pt-2 lg:hidden">
-      <button type="button" aria-label="The pet before" disabled={alone} className={button} onClick={() => step(-1)}>‹</button>
+      <button type="button" aria-label="The one before" disabled={alone} className={button} onClick={() => step(-1)}>‹</button>
       <button type="button" className={`${button} gap-2 px-3 font-serif`} onClick={() => setOpen(true)}>
         <Sprite def={unit.def} side={0} className="h-9 w-10 object-contain" />
         <span className="truncate">{unit.name}</span>
         <span className="shrink-0 font-sans text-xs font-semibold text-stone-400">{roster.indexOf(unit) + 1} of {roster.length}</span>
       </button>
-      <button type="button" aria-label="The next pet" disabled={alone} className={button} onClick={() => step(1)}>›</button>
+      <button type="button" aria-label="The next one" disabled={alone} className={button} onClick={() => step(1)}>›</button>
       {open && (
-        <Sheet label="Choose a pet" onClose={() => setOpen(false)}>
-          <h2>Choose a pet</h2>
+        <Sheet label="Choose somebody" onClose={() => setOpen(false)}>
+          <h2>{GROUP[unit.group].label}</h2>
           <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2">
             {roster.map((entry) => (
               <button
@@ -214,7 +196,8 @@ function Browser({ roster, unit, onSelect }) {
                 type="button"
                 aria-pressed={entry === unit}
                 onClick={() => { onSelect(entry); setOpen(false); }}
-                className={`flex flex-col items-center rounded-xl border-2 bg-gradient-to-b from-stone-600 to-stone-900 px-1 pb-1.5 pt-1 transition active:scale-95 ${entry === unit ? RINGS[homeOf(entry)] : 'border-stone-800'}`}
+                className={`flex flex-col items-center rounded-xl border-2 bg-gradient-to-b from-stone-600 to-stone-900 px-1 pb-1.5 pt-1 transition active:scale-95 ${entry === unit ? 'un-ring' : 'border-stone-800'}`}
+                style={{ '--list': GROUP[entry.group].hex }}
               >
                 <Sprite def={entry.def} side={0} className="h-12 w-full object-contain" />
                 <span className="mt-1 font-serif text-xs font-bold leading-tight text-white">{entry.name}</span>
@@ -229,16 +212,31 @@ function Browser({ roster, unit, onSelect }) {
 
 /* ── ONE UNIT ────────────────────────────────────────────────────── */
 
-function Showcase({ unit }) {
+/** Its tier, next to its name, and on the way to everybody in that list. */
+function Score({ unit }) {
+  const { mark, planned, group } = unit;
+  if (!mark) return group === 'shelved' ? null : <p className="un-score is-none">No mark yet</p>;
+  return (
+    <a className="un-score" href={tiersLink(group)} style={{ '--tier': mark.tier.colour }} title="To the tier list">
+      <b>{mark.tier.name}</b><strong>{markText(mark.power)}</strong><span>{rankOf(unit)}<br />wins {Math.round(mark.wins)}%{planned && `, planned ${planned}`}</span>
+    </a>
+  );
+}
+
+const eyebrowOf = (unit) => {
+  const { group, level } = unit;
+  if (group === 'shelved') return 'In the works, and not in the game for now';
+  const who = { hero: 'Dark Stalker', swamp: 'Lives in the swamp', poacher: 'Poacher', wild: 'Kongan pet', variant: `Variant of ${variantOf(unit)}`, own: `Farm pet: ${unit.species}, level ${level}` }[group];
+  return group === 'own' && level === 1 ? who : `${who}, shown at level 1`;
+};
+
+function Showcase({ unit, onOpen }) {
   const role = ROLES[unit.role];
   /** Another picture of it, for a pet that can turn into something else in a fight. */
   const [form] = Object.values(unit.forms ?? {});
   const [turned, setTurned] = useState(false);
   const shown = form && turned ? { ...unit.def, ...form } : unit.def;
   const attack = typeMeta(unit.attackType);
-  const eyebrow = unit.hero ? 'Dark Stalker, shown at level 1' : unit.shelved ? 'In the works, and not in the game for now' : unit.variantOf ? `Variant of ${ENEMIES[unit.variantOf].name}, shown at level 1` : unit.wild
-    ? 'Kongan pet, shown at level 1'
-    : `Farm pet: ${unit.species}, level ${unit.level}${unit.level > 1 ? ', shown at level 1' : ''}`;
   const words = keywords(unit);
   return (
     <main className="relative z-10 grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_36%]">
@@ -256,8 +254,11 @@ function Showcase({ unit }) {
 
       <div className="sq-scroll sq-scroll--fade flex min-h-0 flex-col px-4 pb-6 sm:px-5 lg:pb-4 lg:overflow-y-auto lg:px-10">
         <div className="lg:my-auto">
-          <p className={`font-mono text-sm uppercase tracking-[0.2em] ${EYEBROWS[homeOf(unit)]}`}>{eyebrow}</p>
-          <h2 className="font-serif text-4xl font-black leading-tight tracking-tight text-white drop-shadow-xl sm:text-5xl lg:text-6xl">{unit.name}</h2>
+          <p className="font-mono text-sm uppercase tracking-[0.2em]" style={{ color: GROUP[unit.group].hex }}>{eyebrowOf(unit)}</p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <h2 className="font-serif text-4xl font-black leading-tight tracking-tight text-white drop-shadow-xl sm:text-5xl">{unit.name}</h2>
+            <Score unit={unit} />
+          </div>
           <div className="mt-2 flex flex-wrap gap-2">
             <Pill hex={role.hex}>{role.label}</Pill>
             <Pill hex={typeMeta(unit.defenceType).hex}><span aria-hidden="true">{typeMeta(unit.defenceType).icon}</span>{typeMeta(unit.defenceType).label} defence</Pill>
@@ -291,9 +292,11 @@ function Showcase({ unit }) {
             </section>}
             <section>
               <h3 className={HEADING}>{unit.passives.length > 1 ? 'Passives' : 'Passive'}</h3>
-              <ul className="flex flex-col gap-2">{unit.passives.map((id) => <Passive key={id} id={id} />)}</ul>
+              <ul className="flex flex-col gap-2">{unit.passives.map((id) => <Passive key={id} id={id} swamp={unit.isSwamp} />)}</ul>
             </section>
           </div>
+
+          {unit.mark && <section className="un-why" style={{ '--tier': unit.mark.tier.colour }}><Why unit={unit} onOpen={onOpen} /></section>}
 
           <dl className="mt-3 max-w-5xl space-y-1 border-t border-stone-800 pt-3 text-sm leading-snug text-stone-400">
             <div>
@@ -322,23 +325,26 @@ const SORTS = {
   attackType: (u) => typeMeta(u.attackType).label,
   reach: (u) => u.reach,
   special: (u) => u.special.name,
+  // Whoever has no mark comes after everybody who has.
+  power: (u) => u.mark?.power ?? -99,
 };
 const COLUMNS = [
-  { key: 'name', label: 'Unit' }, { key: 'role', label: 'Role', wide: true }, { key: 'defenceType', label: 'Defends as', wide: true },
+  { key: 'name', label: 'Unit' }, { key: 'power', label: 'Tier', number: true, wide: true }, { key: 'role', label: 'Role', wide: true }, { key: 'defenceType', label: 'Defends as', wide: true },
   { key: 'hp', label: 'Health', number: true }, { key: 'atk', label: 'Attack', number: true },
   { key: 'attackType', label: 'Type', wide: true }, { key: 'reach', label: 'Range', wide: true },
   { key: 'physDef', label: 'Phys. def.', number: true }, { key: 'affDef', label: 'Aff. def.', number: true },
-  { key: 'spc', label: 'Charge', number: true }, { key: 'special', label: 'Special', wide: true },
+  { key: 'spc', label: 'Charge', number: true }, { key: 'special', label: 'Special', widest: true },
 ];
 /** Columns with words in them wait for a wide screen. The pet's card has them all. */
 const WIDE_ONLY = 'max-xl:hidden';
+const WIDEST_ONLY = 'max-2xl:hidden';
 
 function CompareTable({ onOpen }) {
   const [sort, setSort] = useState({ key: null, down: true });
   const rows = useMemo(() => {
-    if (!sort.key) return EVERYONE;
+    if (!sort.key) return IN_PLAY;
     const value = SORTS[sort.key] ?? ((u) => u[sort.key]);
-    return [...EVERYONE].sort((a, b) => {
+    return [...IN_PLAY].sort((a, b) => {
       const [x, y] = [value(a), value(b)];
       return (typeof x === 'number' ? x - y : x.localeCompare(y)) * (sort.down ? -1 : 1);
     });
@@ -352,7 +358,7 @@ function CompareTable({ onOpen }) {
         <thead className="sticky top-14 z-10 bg-stone-900 lg:top-0">
           <tr>
             {COLUMNS.map((column) => (
-              <th key={column.key} scope="col" aria-sort={sort.key !== column.key ? 'none' : sort.down ? 'descending' : 'ascending'} className={`border-b border-stone-700 ${column.number ? 'text-right' : 'text-left'} ${column.wide ? WIDE_ONLY : ''}`}>
+              <th key={column.key} scope="col" aria-sort={sort.key !== column.key ? 'none' : sort.down ? 'descending' : 'ascending'} className={`border-b border-stone-700 ${column.number ? 'text-right' : 'text-left'} ${column.wide ? WIDE_ONLY : column.widest ? WIDEST_ONLY : ''}`}>
                 <button type="button" onClick={() => press(column)} className={`px-1 py-3 font-bold transition hover:text-white max-sm:text-xs sm:whitespace-nowrap sm:px-3 ${sort.key === column.key ? 'text-amber-400' : 'text-stone-400'}`}>
                   {column.label}<span aria-hidden="true" className="inline-block sm:w-4">{sort.key === column.key ? (sort.down ? '↓' : '↑') : ''}</span>
                 </button>
@@ -372,16 +378,17 @@ function CompareTable({ onOpen }) {
                   <button type="button" className="flex min-h-11 items-center gap-1.5 text-left font-serif text-sm font-bold leading-tight text-white sm:gap-3 sm:whitespace-nowrap sm:text-base">
                     <Sprite def={unit.def} side={0} className="h-8 w-9 shrink-0 object-contain sm:h-10 sm:w-11" />
                     {unit.name}
-                    {unit.wild && <span className="rounded border border-rose-500/40 max-sm:hidden bg-rose-500/10 px-1.5 font-sans text-xs font-semibold text-rose-300">{unit.variantOf ? 'Variant' : unit.boss ? 'Boss' : 'Kongan'}</span>}
+                    <span className="un-chip max-sm:hidden" style={{ '--list': GROUP[unit.group].hex }}>{GROUP[unit.group].short}</span>
                   </button>
                 </th>
+                <td className={`${WIDE_ONLY} whitespace-nowrap px-3 pr-7 text-right font-mono text-base tabular-nums text-stone-100`}>{unit.mark && <><b className="mr-2 font-serif" style={{ color: unit.mark.tier.colour }}>{unit.mark.tier.name}</b>{markText(unit.mark.power)}</>}</td>
                 <td className={`${WIDE_ONLY} whitespace-nowrap px-3 font-semibold`} style={{ color: ROLES[unit.role].hex }}>{ROLES[unit.role].label}</td>
                 <td className={`${WIDE_ONLY} px-3`}>{type('defenceType')}</td>
                 {number('hp')}{number('atk')}
                 <td className={`${WIDE_ONLY} px-3`}>{type('attackType')}</td>
                 <td className={`${WIDE_ONLY} px-3 text-stone-200`}>{ATTACK_LABEL[unit.reach]}</td>
                 {number('physDef')}{number('affDef')}{number('spc')}
-                <td className={`${WIDE_ONLY} whitespace-nowrap px-3 text-stone-200`}>{unit.special.name}</td>
+                <td className={`${WIDEST_ONLY} whitespace-nowrap px-3 text-stone-200`}>{unit.special.name}</td>
               </tr>
             );
           })}
@@ -393,69 +400,37 @@ function CompareTable({ onOpen }) {
 
 /* ── THE PAGE ────────────────────────────────────────────────────── */
 
-const TABS = [
-  { id: 'own', label: 'Farm pets', on: 'border-amber-400 text-amber-400 shadow-[0_4px_20px_-5px_rgba(251,191,36,0.4)]' },
-  { id: 'wild', label: 'Kongan pets', on: 'border-rose-500 text-rose-400 shadow-[0_4px_20px_-5px_rgba(244,63,94,0.4)]' },
-  { id: 'variant', label: 'Variants', on: 'border-violet-400 text-violet-300 shadow-[0_4px_20px_-5px_rgba(167,139,250,0.45)]' },
-  { id: 'hero', label: 'Dark Stalkers', on: 'border-emerald-400 text-emerald-300 shadow-[0_4px_20px_-5px_rgba(52,211,153,0.45)]' },
-  { id: 'shelved', label: 'In the works', on: 'border-stone-400 text-stone-200 shadow-[0_4px_20px_-5px_rgba(168,162,158,0.4)]' },
-  { id: 'compare', label: 'Compare', on: 'border-sky-400 text-sky-300 shadow-[0_4px_20px_-5px_rgba(56,189,248,0.4)]' },
-];
+const TABS = [...GROUPS, { id: 'compare', label: 'Compare', hex: '#5cc0f2' }].map((tab) => ({ ...tab, href: guideLink(tab.id) }));
 
-/** `first` is the pet to start on, when you came here for one. */
-export default function UnitsScreen({ first }) {
-  const asked = [...EVERYONE, ...SHELVED].find((u) => u.id === first);
-  const [tab, setTab] = useState(asked ? homeOf(asked) : 'own');
-  const [picked, setPicked] = useState({ own: OWN[0], wild: WILD[0], variant: VARIANTS[0], hero: LITTLE_GUYS[0], shelved: SHELVED[0], ...(asked && { [homeOf(asked)]: asked }) });
-  const roster = ROSTERS[tab] ?? OWN;
-  const unit = picked[tab];
+/** `place` says who is open, or which group (routes.js). `onTurn(id)` goes to the next one, and `onOpen(id)` to somebody else from here. */
+export default function Guide({ place, onTurn, onOpen }) {
+  const asked = UNIT[place.id];
+  const tab = asked?.group ?? place.group ?? 'own';
+  const isComparing = tab === 'compare';
+  const roster = useMemo(() => inGroup(tab), [tab]);
+  const unit = asked ?? roster[0];
 
   useEffect(() => {
-    if (tab === 'compare') return undefined;
+    if (isComparing) return undefined;
     const onKey = (e) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (!step) return;
+      if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
       e.preventDefault();
-      setPicked((p) => ({ ...p, [tab]: roster[(roster.indexOf(p[tab]) + step + roster.length) % roster.length] }));
+      onTurn(roster[(roster.indexOf(unit) + step + roster.length) % roster.length].id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tab, roster]);
-
-  const open = (entry) => {
-    const home = homeOf(entry);
-    setPicked((p) => ({ ...p, [home]: entry }));
-    setTab(home);
-  };
+  }, [isComparing, roster, unit, onTurn]);
 
   return (
-    <div className="sq-units relative flex min-h-screen w-full flex-col overflow-clip bg-[#1c1308] pt-3 font-sans text-stone-200 lg:h-[calc(100dvh-58px)] lg:min-h-0">
-      <div className="pointer-events-none absolute left-[-10%] top-[-20%] h-[60%] w-[60%] rounded-full bg-teal-800/20 mix-blend-screen blur-[150px]" />
-      <div className="pointer-events-none absolute bottom-[-20%] right-[-10%] h-[70%] w-[70%] rounded-full bg-amber-900/10 mix-blend-screen blur-[150px]" />
-
-      <header className="relative z-20 order-first flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2 px-4 pb-2 pt-4 sm:px-5 sm:py-4 lg:px-8 lg:[@media(max-height:800px)]:py-2">
-        <h1 className="bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 bg-clip-text font-serif text-2xl font-black tracking-tighter text-transparent sm:text-3xl lg:text-4xl">UNIT GUIDE</h1>
-        <nav className="flex flex-wrap gap-2 sm:gap-3">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`min-h-11 rounded-lg border-b-2 px-3 py-2 text-sm font-bold uppercase tracking-wide transition-all duration-200 active:scale-95 max-sm:whitespace-nowrap max-sm:px-2 max-sm:text-xs max-sm:tracking-normal sm:px-5 sm:tracking-wider ${tab === t.id ? `bg-stone-800/80 ${t.on}` : 'border-transparent bg-stone-900/50 text-stone-400 hover:bg-stone-800/50 hover:text-stone-200'}`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-      </header>
-
-      {tab === 'compare' ? <CompareTable onOpen={open} /> : (
+    <div className="sq-units un-guide">
+      <Head title="Unit guide" tabs={TABS} now={tab} />
+      {isComparing ? <CompareTable onOpen={(entry) => onOpen(entry.id)} /> : (
         <>
-          <Showcase key={unit.id} unit={unit} />
-          <Browser key={tab} roster={roster} unit={unit} onSelect={(entry) => setPicked((p) => ({ ...p, [tab]: entry }))} />
+          <Showcase key={unit.id} unit={unit} onOpen={onOpen} />
+          <Browser key={tab} roster={roster} unit={unit} onSelect={(entry) => onTurn(entry.id)} />
           <nav aria-label="Choose a unit" className="sq-scroll relative z-20 hidden shrink-0 gap-2 overflow-x-auto px-8 pb-5 pt-2 lg:flex">
-            {roster.map((entry) => <PickerCard key={entry.id} unit={entry} selected={entry === unit} onSelect={() => setPicked((p) => ({ ...p, [tab]: entry }))} />)}
+            {roster.map((entry) => <PickerCard key={entry.id} unit={entry} selected={entry === unit} onSelect={() => onTurn(entry.id)} />)}
           </nav>
         </>
       )}

@@ -3,7 +3,7 @@ import { countOf, missing, needed } from '../rules/match.js';
 import { Does, RuneRow, Stone } from './Parts.jsx';
 import { listed, oddsOf } from './words.js';
 
-/** What we save for, and the runes still to find for all of it together. */
+/** What we save for, and the Sigils still to find for all of it together. */
 export default function Targets({ owned, targets, onToggle, onBuild }) {
   const all = Object.entries(needed(targets)).flatMap(([rune, n]) => Array(n).fill(rune));
   const find = Object.entries(countOf(missing(all, owned)));
@@ -11,7 +11,7 @@ export default function Targets({ owned, targets, onToggle, onBuild }) {
     <section aria-labelledby="rn-targets">
       <div className="rn-head">
         <h2 id="rn-targets">Saving for</h2>
-        {targets.length > 0 && !find.length && <p>You have every rune for {targets.length > 1 ? 'all of these' : 'this one'}.</p>}
+        {targets.length > 0 && !find.length && <p>You have every Sigil for {targets.length > 1 ? 'all of these' : 'this one'}.</p>}
         {find.length > 0 && (
           <p className="rn-find">Still to find:
             {find.map(([rune, n]) => <span key={rune}><Stone />{n > 1 && `${n} `}<b>{rune}</b> {oddsOf(rune)}</span>)}

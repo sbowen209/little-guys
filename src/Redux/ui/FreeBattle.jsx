@@ -8,6 +8,7 @@ import { shiftLevels } from '../../SquadBattler/rules/builder.js';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
 import FightScreen from '../../SquadBattler/ui/FightScreen.jsx';
 import TeamBuilder, { Stepper } from '../../SquadBattler/ui/TeamBuilder.jsx';
+import Grounds from '../../Front/Grounds.jsx';
 import { Carved } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
 import { ENCOUNTERS, FIGHT_IDS, canLead, change, clear, drawFoes, drawOwn, fight as begin, isReady, kindOf } from '../rules/battle.js';
@@ -26,8 +27,8 @@ const GROUPS = [...new Set(ENCOUNTERS.map(({ group }) => group))];
 /** Those Vex hunts have an emblem of their own behind them. */
 const swampWith = ([own, theirs]) => function Swamp({ arena }) { return <Backdrop arena={arena} ground="poison" emblems={own} theirs={theirs} />; };
 
-/** `onChange` gets a function that makes a new book of the old one. */
-export default function FreeBattle({ book, onChange, onBack, isWaiting = false }) {
+/** `onChange` gets a function that makes a new book of the old one. `isPage` is for when it has an address of its own, and does not lie over a run. */
+export default function FreeBattle({ book, onChange, onBack, isWaiting = false, isPage = false }) {
   const { isNarrow, isLow } = useScreen();
   const [fight, setFight] = useState(null);
   const [speed, setSpeed] = useState(1);
@@ -68,7 +69,7 @@ export default function FreeBattle({ book, onChange, onBack, isWaiting = false }
     : `Anybody, at any level, on both sides. Nothing here counts.${isWaiting ? ' Your run waits.' : ''}`;
   return (
     <div className="rx-page rx-battle">
-      <header><Carved as="h1" size={isLow ? 24 : isNarrow ? 30 : 42}>Free battle</Carved><p role="status">{said}</p></header>
+      <header><Carved as="h1" size={isLow ? 24 : isNarrow ? 30 : 42}>Free battle</Carved>{isPage && <Grounds now="swamp" />}<p role="status">{said}</p></header>
       <main>
         <TeamBuilder
           swamp

@@ -1,18 +1,19 @@
-/** Between cycles: the title, who sets out, and every page of The Farm, from what has been brought home to the tier list. And how a cycle went, once it is over. */
+/** Between cycles: the title, who sets out, and every page of The Farm and of Records. And how a cycle went, once it is over. */
 import { Loot } from '../../Adventure/ui/Parts.jsx';
 import FishLog from '../../Adventure/ui/FishLog.jsx';
 import { Carved, Panel, Plaque } from '../../Adventure/ui/kit/Kit.jsx';
 import { useScreen } from '../../Adventure/ui/kit/screen.js';
+import { idOf } from '../../Adventure/data/sigils.js';
 import { Runes } from '../../Runes/index.js';
 import { HEROES } from '../data/heroes.js';
 import { PAGES } from '../data/pages.js';
 import { SUPPORTS } from '../data/things.js';
+import { sigilsOf } from '../rules/book.js';
 import FreeFishing from './FreeFishing.jsx';
 import Levels from './Levels.jsx';
 import Stock from './Stock.jsx';
 import Records, { RunTally } from './Tally.jsx';
 import Taming from './Taming.jsx';
-import Tiers from './Tiers.jsx';
 import Stage, { Back } from './Title.jsx';
 import Upgrades from './Upgrades.jsx';
 import { picture } from './looks.js';
@@ -42,14 +43,13 @@ export default function Lobby({ book, at = 'title', onGo, onBegin, onChoose, onP
         <Back autoFocus onClick={onUp} />
         <header><h1>{at === 'pond' ? 'Go fishing' : PAGES[at][0]}</h1></header>
         <main>
-          {at === 'loot' && <Panel><Stock haul={book.haul} onStock={onStock} /></Panel>}
+          {at === 'loot' && <Panel><Stock haul={book.haul} onStock={onStock} onGo={onGo} /></Panel>}
           {at === 'levels' && <Panel><Levels book={book} onExp={onExp} /></Panel>}
           {at === 'past' && <Panel>{book.past.length ? book.past.toReversed().map(({ cycle, rows }) => <section key={cycle} className="rx-past"><h2>Cycle {cycle}</h2><ul className="rx-rows">{rows.map((row) => <Row key={row.hero} {...row} />)}</ul></section>) : <p>The first cycle has not been yet.</p>}</Panel>}
           {at === 'records' && <Panel><Records book={book} /></Panel>}
           {at === 'pond' && (book.stage === 'lobby' ? <FreeFishing onFish={onFish} /> : <Panel><p>Nobody fishes here in the middle of a cycle. Come back when it is over.</p></Panel>)}
           {at === 'fish' && <Panel><FishLog log={book.log} haul={book.haul} /></Panel>}
-          {at === 'tiers' && <Tiers />}
-          {at === 'runes' && <Runes isInside />}
+          {at === 'sigils' && <Runes owned={sigilsOf(book)} onAdd={(name, by) => onStock.add(idOf(name), by)} />}
           {at === 'pets' && <Panel><Taming book={book} /></Panel>}
           {at === 'upgrades' && <Panel><p className="is-note">Switch on what you have. What each of them does is still to come.</p><Upgrades book={book} onToggle={onToggle} /></Panel>}
         </main>

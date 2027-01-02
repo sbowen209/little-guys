@@ -13,6 +13,7 @@ and `NEXT.md` wins over both. Mark a choice of your own as not confirmed when yo
 - A friend of the owner wrote notes for the unit types, the keywords and 16 of the wild pets. The owner asked for them to be built on 2026-12-25. They are in the game as "Konga's pets" (`data/enemies.js`, `data/passives.js`), and where the notes and the older lines here differ, the notes win. A second version of the notes came on 2026-12-26: see "The second notes".
 - Types: a good type adds 20% to an affinity attack and 10% to a physical one, and a bad type takes off as much. In the game they are always called "Super effective" and "Resisted", for both kinds of attack (the owner, 2026-12-25). Physical attacks have a type too: the one the pet defends with, except Cerberus (Fire) and Mad Cat (Earth).
 - Tanks cover who stands next to them: when an enemy could pick either, the tank takes over half of its neighbour's chance (75 to 25 next to one ally).
+- The tier list and the unit guide are for all games since 2 January 2027, in `src/Units` (`docs/darkstalkers/PLAN.md`).
 - There is a rules page in the game (`ui/RulesScreen.jsx`). Its numbers and keywords come from the data, so only its explanations need changing when a rule does.
 - Roles should feel like their names: tanks feel like tanks, supports support. Fights should be fairly long, not bursty.
 - The engine (`rules/simulate.js`) never names a pet. Passives and specials are data with generic hooks.

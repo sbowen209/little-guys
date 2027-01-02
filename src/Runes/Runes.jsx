@@ -1,7 +1,8 @@
 /**
  * @file Runes.jsx
- * @description The Runes tab: what we save for, a builder, our runes, and all runewords. What we own and save for is in data/saved.js.
- * Only a helper: it changes nothing in the games.
+ * @description The page of Sigils at The Farm: what we save for, a builder, our Sigils, and all runewords. Sigils are the runes of Diablo 2 under our own name (the owner), so on screen
+ * they are always called Sigils, and only what they make is called a runeword. They are counted in the store of the Adventure, where every one a run brings home goes. What a runeword
+ * does in our games is not decided, so nothing here changes anything in them.
  */
 import { useRef, useState } from 'react';
 import './ui/runes.css';
@@ -9,11 +10,11 @@ import Builder from './ui/Builder.jsx';
 import Recipes from './ui/Recipes.jsx';
 import Stash from './ui/Stash.jsx';
 import Targets from './ui/Targets.jsx';
-import { useRunes } from './ui/useRunes.js';
+import { useTargets } from './ui/useTargets.js';
 
-/** On a page of its own, or `isInside`: as a tab of the Swamp Redux, which has its own title and way back. */
-export default function Runes({ onBack, isInside = false }) {
-  const mine = useRunes();
+/** `owned` is { El: 1, ... }, and `onAdd(name, by)` makes it more or less. */
+export default function Runes({ owned, onAdd }) {
+  const { targets, toggle } = useTargets();
   const [row, setRow] = useState([]);
   const builder = useRef(null);
   const build = (word) => {
@@ -21,21 +22,14 @@ export default function Runes({ onBack, isInside = false }) {
     const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     builder.current?.scrollIntoView({ block: 'nearest', behavior: isCalm ? 'auto' : 'smooth' });
   };
-  const Page = isInside ? 'div' : 'main';
   return (
-    <Page className={`rn-root${isInside ? ' is-inside' : ''}`}>
-      {!isInside && (
-        <header className="rn-top">
-          <button type="button" className="is-quiet" onClick={onBack}>← Menu</button>
-          <h1>Runes</h1>
-        </header>
-      )}
-      <Targets owned={mine.owned} targets={mine.targets} onToggle={mine.toggle} onBuild={build} />
+    <div className="rn-root">
+      <Targets owned={owned} targets={targets} onToggle={toggle} onBuild={build} />
       <div className="rn-bench">
-        <Builder row={row} setRow={setRow} owned={mine.owned} onBuild={build} place={builder} />
-        <Stash owned={mine.owned} add={mine.add} row={row} setRow={setRow} isChanged={mine.isChanged} putBack={mine.putBack} />
+        <Builder row={row} setRow={setRow} owned={owned} onBuild={build} place={builder} />
+        <Stash owned={owned} add={onAdd} row={row} setRow={setRow} />
       </div>
-      <Recipes owned={mine.owned} targets={mine.targets} onToggle={mine.toggle} onBuild={build} />
-    </Page>
+      <Recipes owned={owned} targets={targets} onToggle={toggle} onBuild={build} />
+    </div>
   );
 }

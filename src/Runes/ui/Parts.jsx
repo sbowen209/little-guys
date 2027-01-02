@@ -1,6 +1,6 @@
 import { haveEach } from '../rules/match.js';
 
-/** The friend's rune stone. Without a light in it, it is one we do not have. */
+/** The friend's rune stone, as everywhere else. Without a light in it, it is one we do not have. */
 export const Stone = ({ has }) => <i className={`rn-stone${has ? '' : ' is-dark'}`} aria-hidden="true" />;
 
 /** The runes of a runeword in their order, the ones we lack dark and dashed. */

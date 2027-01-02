@@ -1,10 +1,9 @@
 /**
- * The tier list and the unit guide of the home screen, and that the Squad Battler's own list is what it was. The marks are from before the third guide, and whoever is newer has
+ * The marks of the swamp and the heroes, for the tier list and the unit guide of all games (src/Units), and that the Squad Battler's own marks are what they were. The marks are from before the third guide, and whoever is newer has
  * none: the owner does not want it measured now (31 December 2026).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { MEASURED } from '../../SquadBattler/data/measured.js';
 import { PET_STATS } from '../../SquadBattler/data/stats.js';
 import { unitDef } from '../../SquadBattler/rules/simulate.js';
@@ -40,9 +39,8 @@ test('every mark comes from enough fights, on the scale of the pets', () => {
   }
 });
 
-test('the tiers begin where they do on the list of the Squad Battler', () => {
-  const page = readFileSync(new URL('../../SquadBattler/ui/TierScreen.jsx', import.meta.url), 'utf8');
-  for (const { name, from, colour } of TIERS) assert.ok(page.includes(`{ name: '${name}', from: ${from}, colour: '${colour}' }`), name);
+test('the tiers begin where they always did', () => {
+  assert.deepEqual(TIERS.map(({ name, from }) => [name, from]), [['S', 9], ['A', 7], ['B', 5], ['C', 4], ['D', 0]]);
   assert.equal(tierOf(9).name, 'S');
   assert.equal(tierOf(8.9).name, 'A');
   assert.equal(tierOf(-6).name, 'D');

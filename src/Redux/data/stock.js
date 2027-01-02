@@ -5,7 +5,7 @@
  */
 import { FISH } from '../../Adventure/data/fish.js';
 import { ITEMS, SEXES, caughtAs } from '../../Adventure/data/items.js';
-import { SIGILS } from '../../Adventure/data/sigils.js';
+import { ALL_SIGILS } from '../../Adventure/data/sigils.js';
 import { EXPLORES } from './finds.js';
 import { CHAMPIONS } from './teams.js';
 import './things.js';
@@ -17,7 +17,8 @@ export const STOCK = [
   { name: 'Plants', of: plants },
   { name: 'Monster parts and orbs', of: ['part_small', 'part_medium', 'part_large', 'part_legendary', ...Object.values(CHAMPIONS).map(({ orb }) => orb)] },
   { name: 'Fish', of: FISH.flatMap(({ id }) => [id, ...Object.keys(SEXES).map((sex) => caughtAs(id, sex))]) },
-  { name: 'Sigils', of: Object.keys(SIGILS) },
+  // Counted on their own page, next to what they make (src/Runes). The store only shows what there is.
+  { name: 'Sigils', of: Object.keys(ALL_SIGILS), page: 'sigils' },
 ];
 const KNOWN = new Set(STOCK.flatMap(({ of }) => of));
 /** The groups, and at the end whatever you have from before that is in none of them. */

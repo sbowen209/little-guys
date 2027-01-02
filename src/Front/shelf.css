@@ -1,4 +1,4 @@
-/* The Codex and Records (Shelf.jsx), in the manner of The Farm. */
+/* Records (Shelf.jsx), in the manner of The Farm. */
 .fs { position: relative; min-height: 100dvh; color: #fff6dc; font: 500 18px/1.3 "Alegreya Sans", "Segoe UI", sans-serif; background: linear-gradient(90deg, rgb(3 13 11 / 0.86), rgb(3 13 11 / 0.5)), url(/images/redux/title/night.webp) 50% 60% / cover fixed #04100e; }
 .fs-host { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(34vw 60vh at 77% 46%, rgb(214 236 190 / 0.16), transparent); } .fs-host > img { position: absolute; left: 77%; bottom: 4vh; height: min(80vh, 62vw); translate: -50%; filter: drop-shadow(0 8px 22px rgb(1 10 8 / 0.8)); }
 .fs > main { position: relative; width: min(900px, 62%); min-height: 100dvh; padding: calc(var(--top-bar) + 20px) 22px 32px max(22px, 7vw); display: grid; align-content: center; gap: clamp(22px, 4.4vh, 44px); }

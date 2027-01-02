@@ -4,6 +4,7 @@
 // components/gil/gil.css, the drawn parts in components/gil/art.jsx.
 import { useEffect, useState } from 'react';
 import { Shared, Tree } from '../Front/Bar.jsx';
+import { GIL, gilPageOf } from '../Front/routes.js';
 import { useGilSheet } from '../hooks/useGilSheet';
 import PlayTab from '../components/gil/PlayTab';
 import SchoolsTab from '../components/gil/SchoolsTab';
@@ -38,11 +39,17 @@ function NewFight({ onReset }) {
 
 export default function CharacterSheet() {
   const gil = useGilSheet();
-  const [tab, setTab] = useState('play');
+  // Which tab is open is in the address, so Back and a refresh work here as everywhere else.
+  const [tab, setTab] = useState(() => gilPageOf(window.location.hash));
+  useEffect(() => {
+    const follow = () => setTab(gilPageOf(window.location.hash));
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
   const [allyId, setAllyId] = useState(ALLIES[0].id);
   const [full, setFull] = useState(() => localStorage.getItem('gil-sheet-rules') !== 'names');
 
-  const go = (id) => { setTab(id); window.scrollTo(0, 0); };
+  const go = (id) => { window.location.assign(GIL[id]); window.scrollTo(0, 0); };
   const setRules = (on) => {
     setFull(on);
     try { localStorage.setItem('gil-sheet-rules', on ? 'full' : 'names'); } catch { /* ignore */ }

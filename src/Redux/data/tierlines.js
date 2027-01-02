@@ -1,4 +1,4 @@
-/** Where each tier begins, and its colour: as on the Squad Battler's own tier list (TIERS in src/SquadBattler/ui/TierScreen.jsx), or the marks would not compare. A test holds them next to each other. */
+/** Where each tier begins, and its colour, for the one tier list there is (src/Units/ui/Tiers.jsx). */
 export const TIERS = [
   { name: 'S', from: 9, colour: '#f2b632' },
   { name: 'A', from: 7, colour: '#e8793a' },

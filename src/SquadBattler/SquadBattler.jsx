@@ -18,9 +18,7 @@ import League from './League.jsx';
 import NavBar from './ui/NavBar.jsx';
 import HomeScreen from './ui/HomeScreen.jsx';
 import CodexScreen from './ui/CodexScreen.jsx';
-import TierScreen from './ui/TierScreen.jsx';
 import RulesScreen from './ui/RulesScreen.jsx';
-import UnitsScreen from './ui/UnitsScreen.jsx';
 import './ui/squad.css';
 import './ui/pages.css';
 import './ui/mvp.css';
@@ -52,7 +50,7 @@ export default function SquadBattler() {
   const [saved, setSaved] = useState(load);
   const league = useLeagueStore();
   const codex = useCodex();
-  /** `visit` changes on every move, so each page starts fresh. `about` is what it should open: a lord, a Codex entry or a pet. */
+  /** `visit` changes on every move, so each page starts fresh. `about` is what it should open: a lord or a saved fight. */
   const [place, setPlace] = useState(() => ({ page: pageOf(window.location.hash), visit: 0, about: null }));
 
   const adopt = useCallback((next) => { setSaved(next); save(next); }, []);
@@ -98,8 +96,6 @@ export default function SquadBattler() {
   const { page, visit, about } = place;
   const nav = <NavBar page={page} onGo={go} cloudStatus={cloudStatus} openMatches={Object.keys(league.open).length} />;
 
-  // The unit guide has its own look, borrowed from the Little Guys menu, so it sits outside .sq-root.
-  if (page === 'units') return <>{nav}<UnitsScreen key={visit} first={about} /></>;
   return (
     <>
       {nav}
@@ -109,8 +105,7 @@ export default function SquadBattler() {
         {page === 'build' && <FreeBuild workshop={workshop} />}
         {page === 'league' && <League store={league} workshop={workshop} results={saved.league} entries={codex.entries} challenge={about} onSave={saveMatch} onReset={reset} onRecap={openRecap} shared={Boolean(cloudStatus)} />}
         {page === 'codex' && <CodexScreen codex={codex} first={about} />}
-        {page === 'tiers' && <TierScreen onOpen={(id) => go('units', id)} />}
-        {page === 'rules' && <RulesScreen onOpen={(id) => go('units', id)} />}
+        {page === 'rules' && <RulesScreen />}
       </div>
     </>
   );

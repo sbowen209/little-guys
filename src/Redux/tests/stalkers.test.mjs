@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createRng } from '../../Pets/engine/rng.js';
 import { ITEMS } from '../../Adventure/data/items.js';
+import { ALL_SIGILS } from '../../Adventure/data/sigils.js';
 import { PET_IDS } from '../../SquadBattler/data/pets.js';
 import { cellOf, sizeOf } from '../../SquadBattler/rules/formation.js';
 import { isApart } from '../../SquadBattler/rules/builder.js';
@@ -214,6 +215,7 @@ test('everything that can come home is on the list, with a picture, and nothing 
   for (const id of listed) { assert.ok(ITEMS[id], id); assert.ok(existsSync(`public/images/adventure/items/${ITEMS[id].art}.webp`), ITEMS[id].art); }
   const finds = [...Object.values(TREASURES).flat(2), ...TEMPLE.flat(), ...Object.keys(CREATURES).flatMap((id) => [1, 2, 3, 4].flatMap((level) => dropsOf({ id, level, phage: 'phage_apocalypse' })))].flatMap(({ loot, oneOf }) => loot ?? oneOf);
   for (const item of new Set(finds)) if (!['exp', 'sigil', 'high_sigil'].includes(item)) assert.ok(listed.includes(item), item);
+  for (const id of Object.keys(ALL_SIGILS)) assert.deepEqual([listed.includes(id), ITEMS[id].art], [true, 'sigil_stone'], 'every Sigil is the same stone');
   // Whole runs, whatever the bot comes home with.
   assert.deepEqual(stockOf({ delc: 3 }), STOCK);
   assert.deepEqual(stockOf({ green_flower: 3, exp: 2 }).at(-1), { name: 'From before', of: ['green_flower'] });
@@ -253,7 +255,7 @@ test('EXP can be changed by hand for every hero and pet, and the level goes alon
 
 test('every hero begins at level 5, and a book from before has them set back to that, once', () => {
   for (const id of READY) assert.deepEqual([HEROES[id].level, newBook().heroes[id]], [5, { level: 5, exp: 0 }], id);
-  const { made, ...before } = setExp(setStock(newBook(), 'delc', 40), 'fuzzy', 70);
+  const { made, ...before } = setExp(setStock({ ...newBook(), sigils: true }, 'delc', 40), 'fuzzy', 70);
   for (const old of [before, { ...before, made: 1 }]) {
     const now = mend({ ...old, cycle: 4, heroes: { ...before.heroes, shiva: { level: 8, exp: 60 }, marinska: { level: 4, exp: 12 } } });
     for (const id of READY) assert.deepEqual([levelOf(now, id), expOf(now, id)], [5, 0], id);

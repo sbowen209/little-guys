@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import Bar from '../Front/Bar.jsx';
-import { LINKS, PLACES, parentOf, placeOf } from '../Front/routes.js';
+import { PLACES, parentOf, partOf, placeOf } from '../Front/routes.js';
 import { ELSEWHERE } from './data/pages.js';
 import Net from './ui/Net.jsx';
 import { useCanon } from './ui/useCanon.js';
@@ -30,9 +30,9 @@ import './ui/canon.css';
 import './ui/hub.css';
 
 /** What belongs to all games is open in the middle of a run too, and the run waits. */
-const isShared = (at) => at !== 'who' && at !== 'title' && at !== 'battle';
-/** Which of the three places for all games you are in. */
-const partOf = (at) => (isShared(at) ? Object.keys(LINKS).find((id) => LINKS[id] === (at === 'farm' ? LINKS.farm : parentOf(at))) : undefined);
+const isShared = (at) => Boolean(partOf(at));
+/** What the Adventure has on its bar. */
+const OWN = [['Free battle', PLACES.battle]];
 
 /**
  * Where you are between two runs: see Lobby. On the page of this game alone it begins with the title. Where all games are on one page every place has an address
@@ -56,7 +56,7 @@ function Game({ canon, isHub, at, setAt, onBack }) {
   const [isBattling, setBattling] = useState(false);
   const battle = () => setBattling(true);
   const isOpen = isHub && isShared(at);
-  if (isBattling || at === 'battle') return <FreeBattle book={book} onChange={more.battle} onBack={() => (isBattling ? setBattling(false) : window.location.assign(parentOf('battle')))} isWaiting={Boolean(run)} />;
+  if (isBattling || at === 'battle') return <FreeBattle book={book} onChange={more.battle} onBack={() => (isBattling ? setBattling(false) : window.location.assign(parentOf('battle')))} isWaiting={Boolean(run)} isPage={at === 'battle'} />;
   /** Back at the camp while a run goes on: it waits. */
   if (run && !isOpen) return <Zone key={`${run.hero}${run.count}`} run={run} go={go} book={book} onOver={() => { more.leave(); if (book.stage === 'run') more.send(); }} onMenu={onBack} onBattle={battle} />;
   if (book.pond && book.stage === 'lobby') return <Pond book={book} go={more.fish} onAgain={more.goFishing} onBack={more.goBack} />;
@@ -75,7 +75,7 @@ export default function Redux({ isHub = false, onBack }) {
     <div className={`av-root sq-root rx-root ${isHub ? 'is-hub' : ''}`}>
       <Net isShared={slot === 'canon'} onLetGo={canon.letRunGo}>
         {page ? <CanonPage canon={canon} /> : <Game key={`${slot}${turn}`} canon={canon} isHub={isHub} at={at} setAt={setAt} onBack={onBack} />}
-        {isHub && <Bar name={isShared(at) ? null : 'Adventure'} now={partOf(at)} isClear />}
+        {isHub && <Bar name={isShared(at) ? null : 'Adventure'} pages={isShared(at) ? [] : OWN} now={partOf(at)} isClear />}
         {!page && slot === 'canon' && <Mark cloud={canon.cloud} />}
       </Net>
     </div>

@@ -1,6 +1,6 @@
 /**
  * @file data/runes.js
- * @description The 33 runes, from the most common to the rarest, and how likely one Sigil roll brings each. In the Swamp they are called Sigils:
+ * @description The 33 runes, from the most common to the rarest, and how likely one Sigil roll brings each. On screen they are called Sigils:
  * the two tables are the friend's, and they are only kept in Adventure/data/sigils.js. Zod is in neither, so no roll brings it.
  */
 import { COMMON, RARE, SIGIL_DIE } from '../../Adventure/data/sigils.js';

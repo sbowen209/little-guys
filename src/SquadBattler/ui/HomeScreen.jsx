@@ -2,12 +2,11 @@
 
 import { unitDef } from '../rules/simulate.js';
 import { isOver, nextChallenge, scoreOf } from '../rules/league.js';
-import { VARIANT_IDS, WILD_IDS } from '../data/enemies.js';
-import { HERO_IDS } from '../data/heroes.js';
-import { PETS, SUGGESTED } from '../data/pets.js';
+import { SUGGESTED } from '../data/pets.js';
 import { LORDS, LORD_TEAMS, recordOf } from '../data/lords.js';
 import { scoreOfEntry } from '../codex/entries.js';
 import { sizeOf } from '../rules/formation.js';
+import { guideLink } from '../../Units/routes.js';
 import { PAGES } from '../routes.js';
 import Coliseum from './Coliseum.jsx';
 import { SharedStatus } from './Basics.jsx';
@@ -89,10 +88,11 @@ export default function HomeScreen({ saved, open, entries, onGo, onChallenge, cl
           })}
           <span>{entries.length ? `${entries.length} saved` : 'Save a fight to read its recap and watch it again'}</span>
         </Tile>
-        <Tile page="units" onGo={onGo} title="Unit guide">
+        <a className="sq-tilecard" href={guideLink()}>
+          <strong>Unit guide</strong>
           <Faces cells={GUIDE} side={0} />
-          <span>{Object.keys(PETS).length} farm pets, {WILD_IDS.length} Kongan ones, {VARIANT_IDS.length} variants and {HERO_IDS.length} Dark Stalkers</span>
-        </Tile>
+          <span>What everybody can do, and how strong they are</span>
+        </a>
       </div>
     </main>
   );

@@ -3,31 +3,28 @@
  * is right after any change to them. Only the explanations are written here.
  */
 
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
 import { CELLS, COLUMN_LABEL, COLUMNS, SHAPES, canReach, columnOf } from '../rules/grid.js';
 import { averageShare, damageShare } from '../rules/dice.js';
 import { ELEMENT_META } from '../rules/types.js';
 import { TUNING as T } from '../rules/tuning.js';
+import { guideLink } from '../../Units/routes.js';
 import { AFFINITY_CHART } from '../../Pets/data/constants.js';
-import { ENEMIES } from '../data/enemies.js';
-import { HEROES } from '../data/heroes.js';
 import { GROUND } from '../data/ground.js';
-import { PASSIVES, textOf } from '../data/passives.js';
 import { PETS } from '../data/pets.js';
-import { REGIONS } from '../data/regions.js';
 import { ROLES } from '../data/roles.js';
 import { STATUSES, kindOf } from '../data/statuses.js';
-import { ATTACK_LABEL, STATUS_ORDER, isHit, moveEffects, percent, powerText, shapeText } from './describe.js';
+import { ATTACK_LABEL, STATUS_ORDER, percent } from './describe.js';
 import { Die } from './Dice.jsx';
 import { SCREEN_ORDER } from './layout.js';
-import { AttackChip, AttackIcon, RoleChip, ShapeIcon, Sprite, TypeChip } from './Parts.jsx';
+import { AttackIcon, ShapeIcon } from './Parts.jsx';
 import Badge, { StatusBadge } from './Badge.jsx';
 import { MvpRules } from './Mvp.jsx';
 import './badge.css';
 import './rules.css';
 
 const SECTIONS = [
-  ['field', 'The field'], ['home', 'Home field'], ['round', 'A round'], ['damage', 'Damage'], ['dice', 'Dice'], ['roles', 'Unit types'], ['keywords', 'Keywords'], ['special', 'Specials'], ['long', 'Long fights and levels'], ['mvp', 'Match MVP'], ['pets', 'Pets'],
+  ['field', 'The field'], ['home', 'Home field'], ['round', 'A round'], ['damage', 'Damage'], ['dice', 'Dice'], ['roles', 'Unit types'], ['keywords', 'Keywords'], ['special', 'Specials'], ['long', 'Long fights and levels'], ['mvp', 'Match MVP'],
 ];
 
 function Section({ id, title, children }) {
@@ -64,43 +61,15 @@ const Keywords = ({ keys }) => (
 /** The bad ones, by the shape of their badge. */
 const BAD = [['turn', 'Can cost it a turn'], ['harm', 'Hurts it every round'], ['weak', 'Makes it weaker, or easier to hurt']];
 
-function Pet({ def, onOpen }) {
-  const { special } = def;
-  return (
-    <article className="sq-rule__pet">
-      <header>
-        <Sprite def={def} side={0} />
-        <h3><button type="button" onClick={() => onOpen(def.id)}>{def.name}</button></h3>
-        <p className="sq-move__chips"><RoleChip role={def.role} /><AttackChip attack={def.reach} /><TypeChip type={def.attackType} kind={def.kind} prefix="Attacks as" /><TypeChip type={def.defenceType} prefix="Defends as" /></p>
-      </header>
-      {def.passives.map((id) => <p key={id}><strong>{PASSIVES[id].name}{PASSIVES[id].name.endsWith('!') ? '' : '.'}</strong> {textOf(id)}</p>)}
-      <p className="is-special">
-        <strong>{special.name}</strong> <span>Special{powerText(special) ? `, ${powerText(special)}` : ''}</span><br />
-        {isHit(special) ? `${ATTACK_LABEL[special.attack]}. ` : ''}{[shapeText(special), ...moveEffects(special)].join('. ')}.
-      </p>
-    </article>
-  );
-}
-
-const byName = (a, b) => a.name.localeCompare(b.name);
-/** The pets of each region that a lord can have, the largest region first, and the farm pets. */
-const GROUPS = [
-  ...REGIONS.map((region) => ({ key: region, label: region, pets: Object.values(ENEMIES).filter((def) => def.region === region && !def.shelved).sort(byName) }))
-    .filter(({ pets }) => pets.length).sort((a, b) => b.pets.length - a.pets.length),
-  { key: 'own', label: 'Farm pets', pets: Object.values(PETS).sort(byName) },
-  { key: 'hero', label: 'Dark Stalkers', pets: Object.values(HEROES).sort(byName) },
-];
-
-/** `onOpen(id)` shows a pet in the unit guide. */
-export default function RulesScreen({ onOpen }) {
-  const [group, setGroup] = useState(GROUPS[0].key);
+/** The rules. What each pet does is in the unit guide, and only there. */
+export default function RulesScreen() {
   const jump = (id) => document.getElementById(`rules-${id}`).scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const { affinity, physical } = T.TYPE_EDGE;
   const { SIDES, EVEN, STEP } = T.DAMAGE_ROLL;
   return (
     <main className="sq-page sq-rules">
       <header className="sq-pagehead"><h1>Rules</h1></header>
-      <p className="sq-rules__lead">Two squads of up to {T.MAX_SQUAD} fight on 3 by 3 grids. You choose who fights and where they stand, then the fight plays out by itself. The last squad with a pet standing wins.</p>
+      <p className="sq-rules__lead">Two squads of up to {T.MAX_SQUAD} fight on 3 by 3 grids. You choose who fights and where they stand, then the fight plays out by itself. The last squad with a pet standing wins. What each pet can do is in the <a href={guideLink()}>unit guide</a>.</p>
       <nav className="sq-rules__jump" aria-label="Parts of the rules">{SECTIONS.map(([id, label]) => <button key={id} type="button" onClick={() => jump(id)}>{label}</button>)}</nav>
 
       <Section id="field" title="The field">
@@ -241,14 +210,6 @@ export default function RulesScreen({ onOpen }) {
       <Section id="mvp" title="Match MVP">
         <p>When a league match is over, the pet with the most points is its most valuable pet. It can be from either side.</p>
         <MvpRules />
-      </Section>
-
-      <Section id="pets" title="Pets">
-        <div className="sq-tabs" role="radiogroup" aria-label="Which pets to show">
-          {GROUPS.map(({ key, label, pets }) => <button key={key} type="button" role="radio" aria-checked={group === key} onClick={() => setGroup(key)}>{label}<b>{pets.length}</b></button>)}
-        </div>
-        <p>Numbers are for level 1. Press a name for its stats in the unit guide.</p>
-        <div className="sq-rule__pets">{GROUPS.find(({ key }) => key === group).pets.map((def) => <Pet key={def.id} def={def} onOpen={onOpen} />)}</div>
       </Section>
     </main>
   );

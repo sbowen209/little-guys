@@ -6,10 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { NEW, OLD, collect, isBrought, isOurs, packed, takeIn, unpacked, whereIs } from '../address.js';
 import { isMissingPart, mayReload } from '../parts.js';
 import worker from '../../../hosting/darkstalkers.pages.dev/_worker.js';
-import { LINKS, PLACES, parentOf, passBy, placeOf, shellOf } from '../routes.js';
+import { GIL, GROUNDS, LINKS, PLACES, gilPageOf, nowAt, parentOf, partOf, placeOf, shellOf } from '../routes.js';
 import { newsOf } from '../news.js';
 import { PAGES as SQUAD } from '../../SquadBattler/routes.js';
 import { PAGES as RACING } from '../../Racing/routes.js';
+import { guideLink, placeOf as unitsAt, tiersLink, unitLink } from '../../Units/routes.js';
+import { GROUPS, UNIT } from '../../Units/data/everybody.js';
 import { ELSEWHERE, FARM, HUB_FARM, PAGES } from '../../Redux/data/pages.js';
 import { HEROES } from '../../Redux/data/heroes.js';
 import { KEYS, OPEN } from '../../Redux/save/keys.js';
@@ -21,38 +23,54 @@ test('every address shows what it should', () => {
   for (const hash of Object.values(SQUAD)) assert.equal(shellOf(hash), 'pets', hash);
   for (const hash of Object.values(RACING)) assert.equal(shellOf(hash), 'racing', hash);
   for (const [at, hash] of Object.entries(PLACES)) { assert.equal(shellOf(hash), 'redux', hash); assert.equal(placeOf(hash), at); }
-  for (const id of ['gil', 'codex', 'records', 'oldSwamp', 'oldPets']) assert.equal(shellOf(LINKS[id]), id);
-  for (const hash of ['', '#', '#nobody-knows']) assert.equal(shellOf(hash), 'front');
+  for (const id of ['gil', 'records', 'oldSwamp', 'oldPets']) assert.equal(shellOf(LINKS[id]), id);
+  for (const [page, hash] of Object.entries(GIL)) { assert.equal(shellOf(hash), 'gil', hash); assert.equal(gilPageOf(hash), page); }
+  for (const hash of [LINKS.tiers, LINKS.units, guideLink('compare'), ...GROUPS.flatMap(({ id }) => [tiersLink(id), guideLink(id)]), ...Object.keys(UNIT).map(unitLink)]) assert.equal(shellOf(hash), 'units', hash);
+  for (const hash of ['', '#', '#nobody-knows', '#unity', '#gilbert']) assert.equal(shellOf(hash), 'front');
   assert.equal(new Set([...Object.values(LINKS), ...Object.values(PLACES)]).size, Object.keys(LINKS).length + Object.keys(PLACES).length - 2, 'no address is used twice, but for the two that are in both lists');
 });
 test('old addresses still lead somewhere', () => {
   assert.deepEqual([shellOf('#redux'), placeOf('#redux')], ['redux', 'who']);
-  assert.deepEqual([shellOf('#runes'), placeOf('#runes')], ['redux', 'runes']);
+  for (const hash of ['#runes', '#farm-runes']) assert.deepEqual([shellOf(hash), placeOf(hash)], ['redux', 'sigils']);
+  assert.deepEqual([shellOf('#swamp-battle'), placeOf('#swamp-battle')], ['redux', 'battle']);
   assert.equal(shellOf('#racing-history'), 'racing');
+  const led = (hash) => { assert.equal(shellOf(hash), 'units', hash); const { view, group } = unitsAt(nowAt(hash)); return [view, group]; };
+  assert.deepEqual(['#codex', '#squad-battler-tiers', '#codex-swamp', '#squad-battler-units'].map(led), [['tiers', null], ['tiers', null], ['tiers', 'swamp'], ['units', null]]);
 });
-test('every page of The Farm can be reached, and leads back', () => {
-  const reached = new Set(Object.values(HUB_FARM).flat());
-  for (const id of Object.values(FARM).flat()) assert.ok(reached.has(id), `${id} is nowhere`);
-  for (const id of reached) { assert.ok(PAGES[id] ?? ELSEWHERE[id], id); assert.notEqual(shellOf(ELSEWHERE[id]?.[2] ?? PLACES[id]), 'front', id); }
-  for (const at of Object.keys(PLACES)) assert.notEqual(shellOf(parentOf(at)), 'front', at);
-});
-test('the way back leads to the list you came from', () => {
-  assert.equal(parentOf('tiers'), LINKS.codex);
-  for (const hash of [LINKS.farm, LINKS.records, LINKS.codex]) { passBy(hash); passBy(PLACES.tiers); assert.equal(parentOf('tiers'), hash); assert.equal(parentOf('levels'), LINKS.farm); }
+test('every page of The Farm and of Records can be reached from one place, and leads back there', () => {
+  const farm = Object.values(HUB_FARM).flat();
+  const shelf = source('Front/Shelf.jsx');
+  for (const id of farm) { assert.ok(PAGES[id] ?? ELSEWHERE[id], id); assert.notEqual(shellOf(ELSEWHERE[id]?.[2] ?? PLACES[id]), 'front', id); }
+  for (const id of new Set([...Object.values(FARM).flat(), ...Object.keys(PAGES)])) {
+    const isListed = new RegExp(`PLACES\\.${id}\\b`).test(shelf);
+    assert.notEqual(farm.includes(id), isListed, `${id} is in one of the two, and not in both`);
+    assert.deepEqual([partOf(id), parentOf(id)], isListed ? ['records', LINKS.records] : ['farm', LINKS.farm], id);
+  }
+  assert.deepEqual([partOf('who'), partOf('battle'), parentOf('battle')], [undefined, undefined, LINKS.adventure]);
 });
 test('every page of a game is in its own menu (the owner, 1 January 2027: "I can\'t see the unit guide or the tier list")', () => {
   for (const [file, pages] of [['SquadBattler/ui/NavBar.jsx', SQUAD], ['Racing/Racing.jsx', RACING]]) for (const page of Object.keys(pages)) if (page !== 'home') assert.match(source(file), new RegExp(`(\\[|page: )'${page}', `), `${page} is not in ${file}`);
 });
-test('every link on the two lists leads somewhere, and they have what the games have of their own', () => {
+test('the tier list and the unit guide are on top of every page, by these names, and nowhere under another', () => {
+  const bar = source('Front/Bar.jsx');
+  assert.match(bar, /\['tiers', 'Tier list', /); assert.match(bar, /\['units', 'Unit guide', /);
+  for (const file of ['Front/Front.jsx', 'Front/Bar.jsx', 'SquadBattler/ui/TopNav.jsx', 'views/CharacterSheet.jsx']) assert.match(source(file), /<Shared/, file);
+  for (const file of ['Front/Shelf.jsx', 'Redux/data/pages.js', 'SquadBattler/ui/NavBar.jsx']) assert.doesNotMatch(source(file).replaceAll(/\/\*[\s\S]*?\*\//g, ''), /tier|unit guide|codex'?, 'Codex/i, file);
+});
+test('both free battles lead to each other', () => {
+  for (const [file, ground] of [['SquadBattler/FreeBuild.jsx', 'coliseum'], ['Redux/ui/FreeBattle.jsx', 'swamp']]) assert.match(source(file), new RegExp(`<Grounds now="${ground}"`), file);
+  assert.deepEqual(Object.values(GROUNDS).map(shellOf), ['pets', 'redux']);
+});
+test('every link in Records leads somewhere, and it has what the games have written down', () => {
   const shelf = source('Front/Shelf.jsx');
   for (const [hash] of shelf.matchAll(/#[a-z]+(-[a-z]+)*/g)) assert.notEqual(shellOf(hash), 'front', hash);
-  for (const hash of [SQUAD.codex, SQUAD.tiers, SQUAD.units, RACING.codex]) assert.ok(shelf.includes(hash), hash);
+  for (const hash of [SQUAD.codex, RACING.codex]) assert.ok(shelf.includes(hash), hash);
 });
 test('the front page has all its pictures, and loads no game', () => {
   const pictures = new Set(readdirSync(`${ROOT}public/images/front`));
   for (const [, list] of source('Front/Front.jsx').matchAll(/who: \[([^\]]+)\]/g)) for (const [, name] of list.matchAll(/'(\w+)'/g)) assert.ok(pictures.has(`${name}.webp`), name);
   for (const [, path] of source('Front/front.css').matchAll(/url\((\/[^)]+)\)/g)) assert.ok(existsSync(`${ROOT}public${path}`), path);
-  for (const file of ['Front.jsx', 'Bar.jsx', 'Shelf.jsx', 'news.js', 'routes.js']) for (const [, from] of source(`Front/${file}`).matchAll(/from '(\.\.\/[^']+)'/g)) assert.ok(['../utils/assets.js', '../Redux/save/keys.js'].includes(from), `${file} loads ${from}`);
+  for (const file of ['Front.jsx', 'Bar.jsx', 'Shelf.jsx', 'Grounds.jsx', 'news.js', 'routes.js']) for (const [, from] of source(`Front/${file}`).matchAll(/from '(\.\.\/[^']+)'/g)) assert.ok(['../utils/assets.js', '../Redux/save/keys.js', '../Units/routes.js'].includes(from), `${file} loads ${from}`);
 });
 
 const news = (stored) => newsOf((key) => stored[key] ?? null);
@@ -88,7 +106,7 @@ const storage = (items = {}, room = Infinity) => {
   return new Proxy(store, { ownKeys: () => [...kept.keys()], getOwnPropertyDescriptor: (_, key) => (kept.has(key) ? { enumerable: true, configurable: true, value: kept.get(key) } : undefined) });
 };
 test('every save of every game moves, and nothing of anybody else', () => {
-  const files = ['Adventure/save/device.js', 'Redux/save/device.js', 'Redux/save/keys.js', 'Racing/save/device.js', 'Racing/save/useRacing.js', 'SquadBattler/SquadBattler.jsx', 'SquadBattler/useLeagueStore.js', 'SquadBattler/useWorkshop.js', 'SquadBattler/codex/useCodex.js', 'SquadBattler/cloud/useCloudSave.js', 'SquadBattler/ui/fullScreen.js', 'Runes/ui/useRunes.js', 'hooks/useGilSheet.js', 'Pets/hooks/useMatchHistory.js', 'Pets/hooks/useSavedTeams.js'];
+  const files = ['Adventure/save/device.js', 'Redux/save/device.js', 'Redux/save/keys.js', 'Racing/save/device.js', 'Racing/save/useRacing.js', 'SquadBattler/SquadBattler.jsx', 'SquadBattler/useLeagueStore.js', 'SquadBattler/useWorkshop.js', 'SquadBattler/codex/useCodex.js', 'SquadBattler/cloud/useCloudSave.js', 'SquadBattler/ui/fullScreen.js', 'Runes/ui/useTargets.js', 'hooks/useGilSheet.js', 'Pets/hooks/useMatchHistory.js', 'Pets/hooks/useSavedTeams.js'];
   const keys = files.flatMap((file) => { const found = [...source(file).matchAll(/'([a-zA-Z]+[_-][a-zA-Z_-]*(?:v\d+|history|teams|view|fight_)|playerProfiles|raceHistory)'/g)].map(([, key]) => key); assert.ok(found.length, `no key in ${file}`); return found; });
   assert.ok(keys.length >= 25, String(keys.length));
   for (const key of [...keys, 'gil-sheet-rules']) assert.ok(isOurs(key), key);

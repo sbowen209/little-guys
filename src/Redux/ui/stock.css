@@ -17,3 +17,9 @@
 .rx-levels li { grid-template-columns: 56px minmax(0, 1fr) auto; } .rx-levels .rx-stock__what img { width: 54px; height: 52px; } .rx-levels li > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
 .rx-levels small { font-size: 14.5px; line-height: 1.15; color: #d8bf95; } .rx-levels i { height: 5px; border-radius: 9px; background: linear-gradient(90deg, #ffd23f var(--to), rgb(0 0 0 / 0.55) var(--to)); }
 .rx-levels ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+/* What is counted on a page of its own (Sigils): only what there is, and the way there. */
+.rx-stock .rx-stock__other { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 8px 10px; border-radius: 10px; background: rgb(14 9 5 / 0.42); }
+.rx-stock__other ul { flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 6px 16px; } .rx-stock__other p { flex: 1; } .rx-stock .rx-stock__other li { display: flex; gap: 6px; padding: 0; background: none; }
+.rx-stock__other img { width: 32px; height: 32px; object-fit: contain; } .rx-stock__other small { font-weight: 700; font-size: 16px; color: #6fd0f5; }
+.rx-stock__other button { min-height: 44px; padding: 4px 18px; border: 0; border-radius: 9px; font: 700 18px/1.1 "Alegreya Sans", sans-serif; color: #1d1208; background: #cfa467; cursor: pointer; } .rx-stock__other button:focus-visible { outline: 3px solid #ffe9b8; outline-offset: 2px; }
+@media (hover: hover) { .rx-stock__other button:hover { background: #e8c088; } }

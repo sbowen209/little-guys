@@ -6,7 +6,7 @@ export const MOST = 6;
 const SHOWN = 8;
 
 function Result({ row, owned, onBuild }) {
-  if (!row.length) return <p className="rn-hint">Press runes to put them in, first to last. The order counts.</p>;
+  if (!row.length) return <p className="rn-hint">Press Sigils to put them in, first to last. The order counts.</p>;
   const { made, next, mixed } = readRow(row);
   const lacks = missing(row, owned);
   return (
@@ -20,7 +20,7 @@ function Result({ row, owned, onBuild }) {
         </div>
       ))}
       {!made.length && mixed.map((word) => (
-        <p key={word.name} className="rn-hint">Right runes, wrong order. <button type="button" className="rn-link" onClick={() => onBuild(word)}>{word.name}</button> is {word.runes.join(' ')}.</p>
+        <p key={word.name} className="rn-hint">Right Sigils, wrong order. <button type="button" className="rn-link" onClick={() => onBuild(word)}>{word.name}</button> is {word.runes.join(' ')}.</p>
       ))}
       {!made.length && !mixed.length && !next.length && <p className="rn-hint">No runeword starts with {row.join(' ')}.</p>}
       {next.length > 0 && (
@@ -38,7 +38,7 @@ function Result({ row, owned, onBuild }) {
   );
 }
 
-/** Six sockets. What is in them comes from the runes next to it, or from a runeword's button. */
+/** Six sockets. What is in them comes from the Sigils next to it, or from a runeword's button. */
 export default function Builder({ row, setRow, owned, onBuild, place }) {
   const has = haveEach(row, owned);
   return (

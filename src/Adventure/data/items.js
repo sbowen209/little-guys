@@ -1,10 +1,11 @@
 /**
- * What can be in a haul: [one, more than one], and its picture in public/images/adventure/items. Which picture is which is a guess for parts, Delc and Sigil Dust.
+ * What can be in a haul: [one, more than one], and its picture in public/images/adventure/items. Which picture is which is a guess for parts and Delc.
+ * Every Sigil is the friend's rune stone (the owner, 2 January 2027), and Sigil Dust is the same stone in pieces.
  * `tag` is for things that share a picture: which Sigil it is, and whether a fish is male or female. It lies on the picture where there is no room for words.
  */
 
 import { FISH } from './fish.js';
-import { SIGILS } from './sigils.js';
+import { ALL_SIGILS } from './sigils.js';
 
 const item = (one, many, art, tag = null) => ({ one, many, art, ...(tag ? { tag } : {}) });
 /** A catch is written like in the sheet: "Goop Guppy (F)". */
@@ -31,8 +32,8 @@ export const ITEMS = {
   toxic_sludge: item('Toxic Sludge', 'Toxic Sludge', 'toxic_sludge'),
   mount_food: item('Mount Food', 'Mount Food', 'mount_food'),
   pet_food: item('Pet Food', 'Pet Food', 'pet_food'),
-  sigil_dust: item('Sigil Dust', 'Sigil Dust', 'sigil_dust'),
-  sigil: item('Sigil', 'Sigils', 'sigil'),
+  sigil_dust: item('Sigil Dust', 'Sigil Dust', 'sigil_pieces'),
+  sigil: item('Sigil', 'Sigils', 'sigil_stone'),
   exp: item('EXP', 'EXP', 'exp'),
   poison_poppy: item('Poison Poppy', 'Poison Poppies', 'poison_poppy'),
   tox_spewer: item('Tox Spewer', 'Tox Spewers', 'tox_spewer'),
@@ -60,7 +61,7 @@ export const ITEMS = {
   rare_pet: item('Rare Pet', 'Rare Pets', 'prize'),
 };
 // Those without a name or a sex above are from before the friend's notes of 29 December 2026, and stay in the hauls that have them.
-for (const [id, name] of Object.entries(SIGILS)) ITEMS[id] = item(`${name} Sigil`, `${name} Sigils`, 'sigil', name);
+for (const [id, name] of Object.entries(ALL_SIGILS)) ITEMS[id] = item(`${name} Sigil`, `${name} Sigils`, 'sigil_stone', name);
 for (const { id } of FISH) for (const [sex, letter] of Object.entries(SEXES)) ITEMS[caughtAs(id, sex)] = item(`${ITEMS[id].one} (${letter})`, `${ITEMS[id].many} (${letter})`, id, letter);
 
 export const amount = (id, n) => `${n.toLocaleString('en')} ${n === 1 ? ITEMS[id].one : ITEMS[id].many}`;

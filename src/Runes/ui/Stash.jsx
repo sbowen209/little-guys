@@ -4,17 +4,16 @@ import { readRow } from '../rules/match.js';
 import { MOST } from './Builder.jsx';
 import { Stone } from './Parts.jsx';
 
-/** All 33 runes with how many we have. A press puts one in the builder; while editing, each has a minus and a plus. */
-export default function Stash({ owned, add, row, setRow, isChanged, putBack }) {
+/** All 33 Sigils with how many we have. A press puts one in the builder; while editing, each has a minus and a plus. */
+export default function Stash({ owned, add, row, setRow }) {
   const [isEditing, setIsEditing] = useState(false);
-  const [isSure, setIsSure] = useState(false);
   const goesOn = new Set(row.length ? readRow(row).next.map((word) => word.runes[row.length]) : []);
   const total = Object.values(owned).reduce((sum, n) => sum + n, 0);
   return (
     <section aria-labelledby="rn-stash">
       <div className="rn-head">
-        <h2 id="rn-stash">Our runes <small>{total}</small></h2>
-        <button type="button" className="is-quiet" aria-pressed={isEditing} onClick={() => { setIsEditing(!isEditing); setIsSure(false); }}>{isEditing ? 'Done' : 'Change'}</button>
+        <h2 id="rn-stash">Our Sigils <small>{total}</small></h2>
+        <button type="button" className="is-quiet" aria-pressed={isEditing} onClick={() => setIsEditing(!isEditing)}>{isEditing ? 'Done' : 'Change'}</button>
       </div>
       <ul className={`rn-stash${isEditing ? ' is-editing' : ''}`}>
         {RUNES.map((rune) => {
@@ -41,10 +40,7 @@ export default function Stash({ owned, add, row, setRow, isChanged, putBack }) {
         })}
       </ul>
       <p className="rn-hint">
-        {goesOn.size > 0 && !isEditing ? 'A gold edge marks runes that continue a runeword.' : 'Changes to runes and targets stay in this browser.'}
-        {isChanged && isEditing && (
-          <button type="button" className="rn-link" onClick={() => { if (isSure) putBack(); setIsSure(!isSure); }}>{isSure ? 'Press again to lose your changes' : 'Go back to the saved list'}</button>
-        )}
+        {goesOn.size > 0 && !isEditing ? 'A gold edge marks Sigils that continue a runeword.' : 'Every Sigil a run brings home is added here.'}
       </p>
     </section>
   );

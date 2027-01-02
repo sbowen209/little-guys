@@ -1,7 +1,7 @@
 /**
  * @file data/rated.js
- * @description Who is on the tier list and in the unit guide of the home screen: the five heroes, everyone who waits in the swamp, and those that can be tamed.
- * The same as the lists of a free battle (rules/battle.js), without the pets of the Squad Battler: those have a tier list of their own there.
+ * @description Who of the Adventure is on the tier list and in the unit guide (src/Units): the five heroes, everyone who waits in the swamp, and those that can be tamed.
+ * The same as the lists of a free battle (rules/battle.js), without the pets of the Squad Battler, which have marks of their own.
  *
  * Not in it: whatever only stands there or is called up, such as a Toxic Cluster, a plant or a Goose Goon.
  */
@@ -14,7 +14,7 @@ import { TIERS_MEASURED } from './tiers.js';
 export const POACHERS = ['poacher_bruiser', 'beast_tamer', 'beast_master', 'sharpshooter'];
 const TAME = Object.keys(TAMES);
 export const RATED = [...HERO_IDS, ...FIGHTERS.toReversed(), ...TAME];
-/** Those who have been measured. Whoever is newer than that has no mark yet, and is only counted on the page. */
+/** Those who have been measured. Whoever is newer than that has no mark yet, and the page says who that is. */
 export const MARKED = RATED.filter((id) => TIERS_MEASURED.units[id] && PLACEMENTS[id]);
 /** Those that can be tamed are the same as these in everything but that nobody can stun them (creatures.js). */
 export const WILD_ONE = TAMED_FROM;

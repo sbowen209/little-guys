@@ -1,6 +1,6 @@
 /**
  * @file routes.js
- * @description The pages of the Squad Battler, as links. The browser's Back button works, a
+ * @description The pages of the Squad Battler, as links. Its tier list and its unit guide are everybody's now (src/Units/routes.js). The browser's Back button works, a
  * refresh stays where you were, and every page can be shared.
  */
 
@@ -10,8 +10,6 @@ export const PAGES = {
   fights: '#squad-battler-fights',
   build: '#squad-battler-build',
   codex: '#squad-battler-codex',
-  tiers: '#squad-battler-tiers',
-  units: '#squad-battler-units',
   rules: '#squad-battler-rules',
 };
 

@@ -111,7 +111,7 @@ test('anybody can fight anybody, on either side, and somebody always wins', () =
 });
 
 test('the teams stay in the book, nothing else in it changes, and whoever is gone from the game leaves a gap', () => {
-  const before = newBook();
+  const before = mend(newBook());
   const book = drawFoes(drawOwn(before, dice(3)), '2-hard', dice(4));
   const { battle, ...rest } = book;
   const { battle: old, ...was } = before;

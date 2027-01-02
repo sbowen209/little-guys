@@ -8,7 +8,7 @@ import Front from './Front/Front.jsx';
 import { HandOver, MoveIn } from './Front/Move.jsx';
 import Shelf from './Front/Shelf.jsx';
 import { hasMoved, isBrought, whereIs } from './Front/address.js';
-import { passBy, shellOf } from './Front/routes.js';
+import { nowAt, shellOf } from './Front/routes.js';
 
 // Each game is loaded when you open it, so a phone does not wait for the others.
 const CharacterSheet = lazy(() => import('./views/CharacterSheet'));
@@ -16,6 +16,7 @@ const PetBattler = lazy(() => import('./Pets').then((game) => ({ default: game.P
 const Racing = lazy(() => import('./Racing').then((game) => ({ default: game.Racing })));
 const Adventure = lazy(() => import('./Adventure').then((game) => ({ default: game.Adventure })));
 const Redux = lazy(() => import('./Redux').then((game) => ({ default: game.Redux })));
+const Units = lazy(() => import('./Units').then((game) => ({ default: game.Units })));
 const SquadBattler = lazy(() => import('./SquadBattler').then((game) => ({ default: game.SquadBattler })));
 
 /** What shows for the moment a game takes to arrive: the same as index.html shows before it. */
@@ -24,8 +25,8 @@ const home = () => { window.location.hash = ''; };
 
 const SHELLS = {
   front: () => <Front />,
-  codex: () => <Shelf of="codex" />,
-  records: () => <Shelf of="records" />,
+  units: () => <Units />,
+  records: () => <Shelf />,
   redux: () => <Redux isHub onBack={home} />,
   pets: () => <SquadBattler />,
   racing: () => <Racing />,
@@ -42,10 +43,17 @@ export default function App() {
   return <Catch>{WHERE === 'old' ? <HandOver /> : isHere ? <Games /> : <MoveIn onDone={() => setHere(true)} />}</Catch>;
 }
 
+/** An address from before becomes the one of today, without a step for Back. */
+function arrive() {
+  const { hash } = window.location;
+  if (nowAt(hash) !== hash) window.history.replaceState(null, '', nowAt(hash));
+  return shellOf(hash);
+}
+
 function Games() {
-  const [shell, setShell] = useState(() => { passBy(window.location.hash); return shellOf(window.location.hash); });
+  const [shell, setShell] = useState(arrive);
   useEffect(() => {
-    const follow = () => { passBy(window.location.hash); setShell(shellOf(window.location.hash)); window.scrollTo(0, 0); };
+    const follow = () => { setShell(arrive()); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
   }, []);

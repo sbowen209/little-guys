@@ -1,7 +1,7 @@
 /** The free build page: any pets on either side, at any level, to try things out. Nothing here counts for your record. */
 
 import { useCallback, useState } from 'react';
-import { PLACES } from '../Front/routes.js';
+import Grounds from '../Front/Grounds.jsx';
 import { simulate } from './rules/simulate.js';
 import { emptyTeam, shiftLevels } from './rules/builder.js';
 import { sizeOf } from './rules/formation.js';
@@ -90,7 +90,7 @@ export default function FreeBuild({ workshop }) {
       <header className="sq-pagehead">
         <h1>Free battle</h1>
         <p>Any pets, any levels, on both sides. Nothing here counts for your record.</p>
-        <p className="sq-pagehead__end"><a className="sq-link" href={PLACES.battle}>With swamp creatures, by the swamp's rules</a></p>
+        <div className="sq-pagehead__end"><Grounds now="coliseum" /></div>
       </header>
       <TeamBuilder
         boards={[board(0), board(1)]}

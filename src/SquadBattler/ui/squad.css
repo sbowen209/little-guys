@@ -343,7 +343,7 @@ html.sq-gutter { scrollbar-gutter: stable; }
   .sq-peek > p { font-size: 0.84rem; line-height: 1.22; }
 }
 
-/* ── UNIT GUIDE: laid out in UnitsScreen.jsx; these are the parts utilities cannot say. ── */
+/* ── UNIT GUIDE: laid out in src/Units/ui/Guide.jsx; these are the parts utilities cannot say. ── */
 
 .sq-aura { position: absolute; left: 5%; bottom: 6%; width: 90%; height: 80%; border-radius: 50%; filter: blur(80px); opacity: 0.38; pointer-events: none; }
 .sq-aura--turn { animation: sqAura 9s linear infinite; }
