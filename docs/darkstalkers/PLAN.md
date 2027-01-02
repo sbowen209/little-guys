@@ -98,7 +98,7 @@ Built on 1 January 2027, in `src/Front`, and online since the same day ("Put it 
 
 - **Four windows side by side**, with slanted gold bars between them: the five in the swamp, the pets in the arena by torchlight, Gil on Plum on the racecourse, and Gil among the thorns. On a phone they are four bands below each other.
   The one you point at opens wider. Under each name is one line about what waits there, from what the games keep in the browser (`news.js`).
-- **Changed on 2 January 2027** (the owner: "The phoenix is way too big. The elephant needs to be bigger. Add a few more pets", "Don't use the image of Virgil", "I also don't like the stands"): nine pets, as large next to each other as in a fight,
+- **Changed on 2 January 2027**, and online since that day (the owner: "The phoenix is way too big. The elephant needs to be bigger. Add a few more pets", "Don't use the image of Virgil", "I also don't like the stands"): nine pets, as large next to each other as in a fight,
   with Peanut the largest. Plum, Beefcake and Fudgedale without Gil. Instead of the arena and the racecourse there are two of the friend's painted swamps, in amber and in blue, with sand to stand on. Which four pets came along, and the two places, are mine and not confirmed.
 - **The Adventure has no title of its own there.** Its window goes straight to "Who sets out?", or back into the run that is going on.
 - **Changed on 2 January 2027**, see "One home for everything": what is said here about the Codex no longer holds.

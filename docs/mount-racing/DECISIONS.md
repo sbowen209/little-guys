@@ -56,7 +56,7 @@ How that was done is not confirmed:
 - What a level costs is still open (`docs/darkstalkers/PLAN.md`), so the button is free.
 - Mine, and not confirmed: the ability at level 5 is any one it does not have yet, and can wait. Each of the three numbers comes up as often. There is no undo but Edit.
 
-### No expected win percentages, and nobody rides on the title (the owner, 2 January 2027)
+### No expected win percentages, and nobody rides on the title (the owner, 2 January 2027). Online since that day
 > I don't want you to show the win percentages, or expected win percentages, I mean, for the mount racing.
 
 - **Gone from the screen**: the bookmaker's bar on a heat, the bar of a quick race, "wins in X% of Umbra timelines" after a race, and Umbra in Past circuits. This goes before what is written further down.
