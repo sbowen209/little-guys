@@ -17,12 +17,13 @@ const pet = (power, hp, atk, physDef, affDef, spc, growth = 1) => ({ power, stat
 /**
  * The Little Guys (heroes.js). A team with one wins about 9 in 10 of its fights against pets, so their power is far off the
  * scale of 10. They are measured apart, with tests/heroes.mjs. How much a level gives them has not been measured. The owner gave both 50% more Health
- * after that (29 December 2026), and wants no measuring for it. Garou was raised once more on 30 December ("u can buff him a bit then"), from 750, 103, 101 and 87.
+ * after that (29 December 2026), and wants no measuring for it. Garou was raised once more on 30 December ("u can buff him a bit then"), from 750, 103, 101 and 87,
+ * and had 20 taken off each defence on 2 January 2027 (the owner): they were 112 and 98.
  */
 export const HERO_STATS = {
   /*          power  health attack phys.  aff.   charge */
   shiva: pet(15,     660,  140,  95,  81, 31),
-  garou: pet(15,     1000, 115,  112, 98, 27),
+  garou: pet(15,     1000, 115,  92, 78, 27),
   /* The owner, 30 December 2026: Renekton at least 1200 Health, Remielle little (600 since 31 December, with "ridic high defenses" and Sorrow's Children) and the best defences, all five closer together and a bit weaker than they were, and Remielle and then Shiva win the most fights. How they do: docs/swamp-redux/HEROES.md. */
   renekton: pet(15,  1200, 65,   100, 82, 25),
   /* 140 since 31 December 2026 ("increase marinskas atk but don't do a big balance pass", the owner). */

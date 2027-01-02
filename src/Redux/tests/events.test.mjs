@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRng } from '../../Pets/engine/rng.js';
 import { simulate, unitDef } from '../../SquadBattler/rules/simulate.js';
-import { CELLS, rowOf } from '../../SquadBattler/rules/grid.js';
+import { CELLS, footprint, rowOf } from '../../SquadBattler/rules/grid.js';
 import { GOONS } from '../data/creatures.js';
 import { CURSED, EXPLORES, KITS, RESTS, SWAPS, poolFor } from '../data/finds.js';
 import { PLANT_LEVEL, asMet } from '../data/teams.js';
@@ -305,6 +305,17 @@ test('a detour leads past one plant, or one to six Brambles, on any level', () =
 });
 
 /* ── FROM BEFORE ─────────────────────────────────────────────────── */
+
+test('a fight that waited from before the Entropy Elemental stood in two squares makes room for its other half', () => {
+  const foes = [{ id: 'entropy_elemental', cell: 8, level: 5, ace: true }, { id: 'lesser_entropy', cell: 5, level: 4 }, { id: 'bramble', cell: 7, level: 4 }, { id: 'bramble', cell: 9, level: 4 }, { id: 'lesser_entropy', cell: 4, level: 4 }];
+  const cellsOf = (run) => run.here.foes.flatMap(({ id, cell }) => footprint(unitDef(id).spans, cell));
+  const mended = mendRun(setup(runWith({ zone: 12 }), foes));
+  assert.deepEqual([mended.here.foes.length, mended.here.foes[0].cell, new Set(cellsOf(mended)).size], [5, 8, 6]);
+  assert.deepEqual(mended.here.foes.filter((one_) => !foes.some(({ id, cell }) => id === one_.id && cell === one_.cell)).map(({ id }) => id), ['bramble'], 'and only who was in the way has moved');
+  // One that has room for everybody stays as it is.
+  const fine = setup(runWith({ zone: 12 }), foes.filter(({ cell }) => cell !== 7));
+  assert.equal(mendRun(fine).here, fine.here);
+});
 
 test('a run that was stored before today goes on, and nobody loses a level over it', () => {
   const blessed = mendRun(at(runWith({ marks: { blessing: true, curse: false }, emblems: ['ram'] }), 'honey'));

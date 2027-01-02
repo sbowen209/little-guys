@@ -67,7 +67,8 @@ test('the Entropy Elemental attacks in the same turn in which it calls up two', 
     beats.forEach((beat, i) => {
       if (beat.name !== 'Entropy Unleashed' || !beat.hits.some(({ statuses }) => statuses.includes('summoned') || statuses.includes('joined'))) return;
       const next = beats.slice(i + 1).find(({ type }) => ['windup', 'stunned', 'roundEnd', 'end', 'miss'].includes(type));
-      if (next.type === 'end') return;
+      // It can be over before that: whoever it calls up can land on a mine of Renekton's, and that knocks it out.
+      if (next.type === 'end' || !next.units.find(({ uid }) => uid === beat.actor).alive) return;
       calls += 1;
       assert.deepEqual([next.type, next.actor, Boolean(next.special)], ['windup', beat.actor, false]);
     });

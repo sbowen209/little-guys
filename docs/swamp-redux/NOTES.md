@@ -2,6 +2,50 @@
 
 The owner's notes, word for word, the newest first. What came of each is under it.
 
+## 2 January 2027, later: the Entropy Elemental and Garou
+
+> we want to buff the entropy elemental. we want to make it a 2x1 unit passive the hydra has. also when it uses its beams attack special the first and last beans are guaranteed to target occupied squares.
+
+> also drop both of garous defenses by 20.
+
+**The Entropy Elemental**
+- "The 2x1 passive the Hydra has" was read as what the guide calls its Core, "large 2x1": two squares, one above the other. An attack on an area hits it once, one on random squares can find it in either, and nobody can swap it or blow it about. It had the 6 Stun Counters already. It did not get the Hydra's bite, breath or thirst.
+- Decay has the same kit, so it has both changes too.
+- Mine: a Bramble stood where its other half is now, and stands in the middle of the bottom row instead. A fight that was saved before this moves only whoever is in the way.
+- An occupied square is one with anybody in it, a Red Herring too.
+
+**What the two squares and the beams did by themselves**, 2,000 fights each, a hero with two pets against it, before and after:
+
+| | Won before | Won now | Pets lost | Rounds |
+|---|---|---|---|---|
+| With two small ones, level 3 | 60.0% | 62.5% | 1.84, now 1.93 | 9.4, now 8.7 |
+| At the end of the path | 63.0% | 64.6% | 1.94, now 2.00 | 9.6, now 8.8 |
+| Decay, at the end of the path | 58.3% | 52.7% | 2.16, now 2.30 | 10.6, now 9.7 |
+
+Give or take 2%. So Decay is harder, and the Elemental itself is not: its beams do more, and being twice as easy to find costs it about as much.
+
+**As one of five pets it is weaker now**, by the quick look of `tiers.mjs`: 7.3, where it was 10.0 (give or take 0.4). It wins 58% of those fights and not 69%, and falls after 6 rounds and not 7.7. That is an A and no longer an S. The tier list still shows the old mark of 9.6, as nothing was saved. So the owner was asked whether it should get more health.
+
+> Yes, more Health
+
+It has 730 as a pet and not 645, and 1.4 times that where you meet it and not 1.25. The numbers are mine. 2,000 of the same fights for each, with Garou as he is now:
+
+| An army wins | As it was this morning | Now |
+|---|---|---|
+| With two small ones, level 3 | 58.8% | 49.1% |
+| At the end of the path | 60.5% | 52.9% |
+| Decay, at the end of the path | 56.5% | 35.3% |
+
+- **Decay is far harder**, as the friend's 30% and 15% come on top of all of it, and the two sure beams curse as well.
+- **As a pet it is still below what it was**: 8.2, where it was 9.8, in 2,500 of the same fights (give or take 0.3). It cannot be tamed, so that is only for a free battle on your own side, and for the tier list. To get there with health alone it would need more than 900, and the friend wants the Wurm to have the most (735, `balance.test.mjs`).
+
+**Garou**: 112 / 98 defence is 92 / 78, 20 points off each. At level 5 with the two pets he was dealt, 1,200 of the very same fights for each number:
+
+| | Hard, level 2 | Hard, level 3 | Medium, level 4 | Hard, level 4 |
+|---|---|---|---|---|
+| Before | 75% | 43% | 57% | 23% |
+| **Now** | **67%** | **34%** | **49%** | **17%** |
+
 ## 2 January 2027: the friend's list of events, and the Emblem of the Void
 
 The friend (`Events_updates.txt`):

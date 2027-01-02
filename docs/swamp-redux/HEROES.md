@@ -54,6 +54,7 @@ Attacker, melee. Attacks as Earth, defends as Shadow. 660 Health, 140 Attack, 95
 
 ## Garou
 Buffed on 30 December ("u can buff him a bit then"): 1000 Health, 115 Attack, 112 / 98 defence. It was 750, 103 and 101 / 87.
+**92 / 78 defence since 2 January 2027** ("drop both of garous defenses by 20", the owner). He wins about 8 fights in 100 fewer for it. The numbers are in `NOTES.md`, and the tables below are from before that.
 **His tornadoes and whoever dies in them** ("it does some weird stuff when things die or spawn in it like the corpse flower"): what a knockout in the special sets off, such as Corpse Plant, now waits until everyone is down again. It used to come first, so they were all back in their squares for a moment, and then in the air again. Nobody comes down where somebody has just fallen, so a Corpse Flower still finds that square free. Whoever the wind knocks out is carried off by it.
 Later that day "a really quick upgrade to garous tornado's and special damage": a sweep of Master of the Winds has power 16 (12 before), and his special Tornado 64 (48 before). The numbers are mine.
 **One Stun Counter a round from his tornadoes** (the friend, 31 December 2026), also when both hit somebody. Nobody has measured him since.

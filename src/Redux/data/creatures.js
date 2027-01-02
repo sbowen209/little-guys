@@ -467,10 +467,10 @@ Object.assign(CREATURES, {
     stats: numbers(580, 118, 99, 96, 19, 0.82), hearts: 20, reach: 'melee', kind: 'physical', size: 1.3, look: { vfx: 'muck', tint: '#a855f7' }, passives: ['man_of_the_mire', 'bursting_boils'],
     special: { name: 'Toxic Barrage', attack: 'hybrid', shape: 'single', flings: 'toxic_cluster', power: 0, vfx: 'clusterlob' },
   }),
-  entropy_elemental: make('entropy_elemental', 'Entropy Elemental', ATTACKER, { elemental: true, heavy: true, stunsAt: 6, towers: true, wide: 1.4, tall: 1.3, eyes: [[0.34, 0.265], [0.652, 0.27], [0.36, 0.314], [0.536, 0.178], [0.575, 0.322], [0.385, 0.197], [0.7, 0.218], [0.513, 0.278], [0.34, 0.356], [0.593, 0.222]], brief: 'Entropy' }, {
-    about: 'A huge thing out of the Void Spheres that nobody wants to run into. It starts with its special, and calls up small ones of its kind.',
-    types: [SHADOW, SHADOW], stats: numbers(645, 139, 73, 84, 31, 0.97), reach: 'melee', kind: 'physical', size: 1.9, look: { vfx: 'entropyfist', tint: '#8fe32a' }, passives: ['chaos', 'entropy_unleashed'],
-    special: { name: 'Entropy Beams', attack: 'hybrid', shape: 'single', beams: 10, power: 18, vfx: 'entropybeam' },
+  entropy_elemental: make('entropy_elemental', 'Entropy Elemental', ATTACKER, { spans: { row: -1, depth: 0 }, elemental: true, heavy: true, stunsAt: 6, towers: true, wide: 1.4, tall: 1.3, eyes: [[0.34, 0.265], [0.652, 0.27], [0.36, 0.314], [0.536, 0.178], [0.575, 0.322], [0.385, 0.197], [0.7, 0.218], [0.513, 0.278], [0.34, 0.356], [0.593, 0.222]], brief: 'Entropy' }, {
+    about: 'A huge thing out of the Void Spheres that nobody wants to run into. It is so large that it stands in two cells. It starts with its special, and calls up small ones of its kind.',
+    types: [SHADOW, SHADOW], stats: numbers(730, 139, 73, 84, 31, 0.97), reach: 'melee', kind: 'physical', size: 1.9, look: { vfx: 'entropyfist', tint: '#8fe32a' }, passives: ['chaos', 'entropy_unleashed'],
+    special: { name: 'Entropy Beams', attack: 'hybrid', shape: 'single', beams: 10, sureEnds: true, power: 18, vfx: 'entropybeam' },
   }),
   lesser_entropy: make('lesser_entropy', 'Lesser Entropy Elemental', HEALER, { elemental: true, eyes: [[0.28, 0.396], [0.651, 0.369], [0.369, 0.282], [0.61, 0.449], [0.579, 0.285], [0.249, 0.491], [0.689, 0.557]], brief: 'Lesser Entropy' }, {
     about: 'A small thing that lives for its Entropy Elemental: it heals it, shields it and hurries it along.',

@@ -277,8 +277,8 @@ test('every move of theirs has a look, and every beat of theirs a time', () => {
   for (const fight of ['hydra', 'vile_wurm', 'corpse_garden', 'blightmaw', 'willow_wasp', 'snapdragon'].flatMap((id) => fights([{ id, cell: 8, level: 5, ace: true }], 6))) for (const beat of fight.beats) { const ms = holdFor(beat); assert.ok(ms >= 100 && ms < 4000, `${beat.type} ${beat.name ?? beat.move?.vfx}: ${ms}`); }
 });
 
-test('the Hydra and the Wurm stand between their two squares, on a wide screen and upright', () => {
-  for (const [id, step] of [['hydra', 1], ['vile_wurm', 3]]) for (const screen of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+test('the Hydra, the Wurm and the Entropy Elemental stand between their two squares, on a wide screen and upright', () => {
+  for (const [id, step] of [['hydra', 1], ['vile_wurm', 3], ['entropy_elemental', 1], ['decay', 1]]) for (const screen of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     const arena = arenaFor({ ...screen, top: 100, bottom: 100 });
     for (const { beats } of fights([{ id, cell: 8, level: 5 }], 5)) for (const { units } of beats) {
       const it = units.find((unit) => unit.id === id);

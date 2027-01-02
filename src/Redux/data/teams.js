@@ -29,11 +29,13 @@ export const PLANT_LEVEL = { 1: 2, 2: 5, 3: 8, 4: 11 };
  * On 31 December 2026 the friend wanted three of them far worse, "ridiculous dmg and in no way balanced": the Hydra twice as hard (it was 1.33), the Garden by half (1.9), the
  * Wurm by "maybe not double, but substantial" (3.5, and 1.6 times that is ours), and its rain of Grubs by half again on top (`casts`, ours). `spc` is his "medium minus"
  * for all three of them, and `calls` is for what they call up, ours. The three Vex hunts have all of it too.
+ *
+ * On 2 January 2027 the owner wanted the Entropy Elemental stronger, with more health: 1.4 (it was 1.25), and 730 as a pet (645). The Wurm still has the most of all. The numbers are ours.
  */
 const MEDIUM_MINUS = 25;
 export const GIANTS = {
   mimic: { health: 2.2, dealt: 2.6 },
-  entropy_elemental: { health: 1.25, dealt: 2.6 },
+  entropy_elemental: { health: 1.4, dealt: 2.6 },
   hydra: { health: 1.25, dealt: 2.66, spc: MEDIUM_MINUS },
   vile_wurm: { health: 1.65, dealt: 5.6, casts: 1.5, calls: 1.5, spc: MEDIUM_MINUS },
   corpse_garden: { health: 1, dealt: 2.85, calls: 1.5, spc: MEDIUM_MINUS },
@@ -173,7 +175,7 @@ const LIZARDS = ['swamp_dragon', 'viralmander', 'snapdragon'];
 const INSECTS = ['bog_bug', 'mire_mantis', 'willow_wasp'];
 const COURTS = {
   hydra: { cell: 8, with: [[LIZARDS, 5], [LIZARDS, 9], [LIZARDS, 4]] },
-  entropy_elemental: { cell: 8, with: [[['lesser_entropy'], 5], [['bramble'], 7], [['bramble'], 9], [['lesser_entropy'], 4]] },
+  entropy_elemental: { cell: 8, with: [[['lesser_entropy'], 5], [['bramble'], 9], [['bramble'], 6], [['lesser_entropy'], 4]] },
   corpse_garden: { cell: 5, with: [[['corpse_flower'], 8], [['corpse_flower'], 7], [['corpse_flower'], 9]] },
   vile_wurm: { cell: 8, with: [[INSECTS, 7], [INSECTS, 9], [INSECTS, 4]] },
 };

@@ -5,6 +5,14 @@ A beta of the big overhaul: a hero leads an army of farm pets along a path of 12
 
 The owner's rule: **make up no mechanics. Ask before the design stage.**
 
+## The Entropy Elemental takes two squares, and Garou has less defence (2 January 2027, later)
+Word for word, with what it does to the fights, in `NOTES.md`. It goes before anything older in these files, and before the guide.
+- **The Entropy Elemental stands in two squares, one above the other**, like the Hydra ("large 2x1" in the guide). So does Decay, who has the same kit.
+- **The first and the last of its ten beams go for a square with somebody in it** (`sureEnds` on the special). The Lesser one's two beams are as before.
+- **It has more health** ("Yes, more Health", the owner; the numbers are mine): 730 as a pet and not 645, and 1.4 times that where you meet it and not 1.25. So 1022 and not 806 before its level. The Vile Wurm still has the most, 735 and 1213.
+- **Garou has 92 / 78 defence**, and no longer 112 / 98.
+- Not online yet.
+
 ## The friend's list of events, and the Emblem of the Void (2 January 2027)
 Word for word, with what is ours in it and what he still has to say, in `NOTES.md`. It goes before anything older in these files, and before the guide.
 - **Nothing clears a Pricklethorn or Poison Berries**, for the rest of the run. In `statuses.js` that is `lasting` (no cleanse) and `forever` (also on whoever gets up again).

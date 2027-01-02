@@ -77,7 +77,7 @@
  *             ({ status, amount }, or with `own` for itself)
  *   phage     on a slot: the id of a Viralphage that is inside that unit as the fight starts. `host` on the card of a Viralphage says what that one gets.
  *             The phage is `away` in its host, has no cell and counts as standing. When the host falls it comes out, in the same cell
- * What its creatures can do (src/Redux/data/creatures.js), on a special: `slurps` puddles for power, `beams` on random cells, `flings` whatever it has
+ * What its creatures can do (src/Redux/data/creatures.js), on a special: `slurps` puddles for power, `beams` on random cells (with `sureEnds` the first and the last go for a cell with somebody in it), `flings` whatever it has
  * lying around (which is `swept` off the field, and was not knocked out), `commands` a beast, `incubates` in somebody, `hides` among decoys, `volleys` a basic attack at several, and `hastens` an ally to a turn.
  * Someone can be dragged under (`drags` on a special). The two are `away` until the end of the next round, and what hurts or heals
  * them every round still does. If the ones who drag are all that is left of a side, they are gone, and the other side has won. Whoever they took with them gets
@@ -2008,12 +2008,14 @@ export function simulate({ teamA, teamB, seed = 1, record = true, treats = true,
   /* What the creatures of the swamp do (src/Redux/data/creatures.js). */
 
   /** One random cell after another, and whoever is in it. */
-  const beam = (unit, { beams, hastens, curses = 0, ...move }) => {
+  const beam = (unit, { beams, hastens, curses = 0, sureEnds = false, ...move }) => {
     const foeSide = 1 - unit.side;
     const shot = { actor: unit.uid, move, special: true, cellSide: foeSide };
     beat('windup', { ...shot, target: null, cells: CELLS });
     for (let i = 0; i < beams && unit.alive && !over(); i += 1) {
-      const cell = rng.pick(CELLS);
+      // With nobody to be found any cell will do.
+      const taken = sureEnds && (i === 0 || i === beams - 1) ? CELLS.filter((one) => at(foeSide, one)) : [];
+      const cell = rng.pick(taken.length ? taken : CELLS);
       const foe = at(foeSide, cell);
       const body = foe && strike(unit, foe, move);
       if (body?.alive && curses) battle.randomDebuffs(unit, body, curses);

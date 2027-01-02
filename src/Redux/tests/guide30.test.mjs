@@ -221,6 +221,7 @@ test('on the field nothing tells a hidden Mimic from the chests round it, whoeve
 
 test('the Entropy Elemental opens with ten beams, and small ones look after it', () => {
   let shields = 0;
+  const aimed = [[], []];
   // Where you meet him his basic attack is twice the 180 it began with (the owner), and his beams do no more than they did then.
   const { atk, special } = CREATURES.entropy_elemental;
   const met = atk * GIANTS.entropy_elemental.dealt;
@@ -231,9 +232,13 @@ test('the Entropy Elemental opens with ten beams, and small ones look after it',
     const at_ = beats.indexOf(first);
     const beams = beats.slice(at_).filter((beat) => beat.beam && beat.round === 1 && beat.actor === first.actor);
     assert.ok(beams.length === 10 || beats.at(-1).round === 1);
+    // The first and the last go for a square with somebody in it (the owner, 2 January 2027), and those in between for any.
+    for (const beat of beats) if (beat.beam && beat.move.name === 'Entropy Beams') { const isEnd = beat.swing === 0 || beat.swing === 9; aimed[Number(isEnd)].push(Boolean(beat.target)); }
     for (const beat of beats) if (beat.type === 'hearts') { assert.equal(beat.units.find(({ uid }) => uid === beat.target).id, beat.units.some(({ id, alive }) => id === 'entropy_elemental' && alive) ? 'entropy_elemental' : beat.units.find(({ uid }) => uid === beat.target).id); shields += Number(beat.hits.some(({ shield }) => shield > 0)); }
   }
   assert.ok(shields > 0);
+  const hit = aimed.map((all) => all.filter(Boolean).length / all.length);
+  assert.ok(aimed[1].length > 100 && hit[1] === 1 && hit[0] < 0.6, hit.join());
 });
 
 test('a tamer has his beast attack twice, and without one he only attacks', () => {

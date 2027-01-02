@@ -2,6 +2,8 @@
 
 **Changed later that day** by the friend's notes (`NOTES.md`), and not measured again on purpose: where you meet them the Hydra does 2.66 times the damage of the pet (it was 1.33), the Vile Wurm 5.6 (3.5) and the Corpse Garden 2.85 (1.9), all three roll up to 25 for special charge, the Hydra bites a column and drinks puddles, and the Poacher has 494 health (520). The tables below are from before that.
 
+**And on 2 January 2027** the Entropy Elemental got a second square, two beams that always find somebody, and more health, 730 and 1.4 times that where you meet it: `NOTES.md`.
+
 The owner: "a big balance pass on the little guy's adventure on all of the units in the swamp. Base this very strongly on my friend's notes and guide", "in line with the pets from the squad battler, specifically the Konga pets", and "these pets will be able to play against each other pretty easily". No pet of Konga, no farm pet and no hero was changed: 2,100 of their fights are the same as before, beat by beat.
 
 **The rules are the friend's, and every number here is ours.** What he spelled out (5% of full health, 1 Stun Counter, 5/6, 150%) is as he wrote it.

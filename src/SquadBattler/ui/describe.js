@@ -106,7 +106,7 @@ export const moveEffects = (move, might = 1) => {
   const out = [];
   const n = (amount) => flat({ might }, amount);
   if (move.slurps) out.push(`First breathes in every ${STATUSES[move.slurps.kind].label} puddle on the enemy grid: ${move.slurps.power} more power for each, and 1 ${STATUSES[move.slurps.kind].label} for everyone it hits`);
-  if (move.beams) out.push(`${move.beams} beams, one after the other, each on a random cell of the enemy grid, and it can be the same one again`, ...(move.curses ? ['Everyone they hit gains a random debuff'] : []));
+  if (move.beams) out.push(`${move.beams} beams, one after the other, each on a random cell of the enemy grid, and it can be the same one again`, ...(move.sureEnds ? ['The first and the last always go for a cell with somebody in it'] : []), ...(move.curses ? ['Everyone they hit gains a random debuff'] : []));
   if (move.hastens) out.push('Then an Entropy Elemental on its side takes a turn at once, on top of its own');
   if (move.flings) out.push('Puts a Toxic Cluster in every free cell next to it, and then throws all of them on its side at one random enemy, one after the other. Each does its damage and adds its Toxic', 'With none to throw it loses its turn');
   if (move.commands) out.push(`${move.emboldens ? `A random beast on its side gains ${move.emboldens} Strength and` : 'A random beast on its side'} attacks ${move.commands} times at once. It gains charge for it, but does not use its special. Without a beast it only attacks`);

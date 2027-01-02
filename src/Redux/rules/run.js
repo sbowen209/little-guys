@@ -30,6 +30,7 @@ import { HEROES } from '../data/heroes.js';
 import { BOSSES, CATCHES, CHAMPIONS, GROUNDS, GROUND_IDS, LEGENDS, PLANT_LEVEL, PUDDLES, aceOn, bossTeam, championsOf, foeOn, gradeFor, outlandTeam, promote, teamFor } from '../data/teams.js';
 import { BRIBE_FADES, EMBLEMS, INVENTED, INVENTED_EMBLEMS, PRIZES, SENTINEL, SUPPORTS, THINGS, TOXINS, emblemsOf, strengthOn } from '../data/things.js';
 import { FROM, HARDER, liftOf } from '../data/void.js';
+import { seated } from './battle.js';
 import { chargeUp, comeOut, debuffsOf, draw, fade, fullOf, heal, healthOf, joinArmy, lineUp, muster, raiseBy, scar, slotOf, sober, takesCharge, wash } from './army.js';
 import { counted, newTally } from './tally.js';
 import * as water from './water.js';
@@ -67,7 +68,15 @@ function modern(run) {
 function current(run) {
   const { marks: { blessing, ...marks } = {}, here } = run;
   const next = blessing === undefined && run.emblems ? run : { ...run, marks, emblems: [...(run.emblems ?? []), ...(blessing ? ['plenty'] : [])] };
-  return here?.id === 'merchant_two' && here.offer ? { ...next, here: { ...here, offer: undefined, offers: [here.offer] } } : next;
+  return spaced(here?.id === 'merchant_two' && here.offer ? { ...next, here: { ...here, offer: undefined, offers: [here.offer] } } : next);
+}
+/** From before the Entropy Elemental stood in two squares (2 January 2027): whoever waits where the other half of somebody is now moves to the nearest free one. */
+function spaced(run) {
+  const { foes } = run.here ?? {};
+  const cells = foes?.flatMap(({ id, cell }) => footprint(unitDef(id).spans, cell)) ?? [];
+  if (new Set(cells).size === cells.length) return run;
+  const isInTheWay = ({ id, cell }) => !unitDef(id).spans && cells.filter((one) => one === cell).length > 1;
+  return { ...run, here: { ...run.here, foes: seated([...foes.filter((foe) => !isInTheWay(foe)), ...foes.filter(isInTheWay)]) } };
 }
 /**
  * A run that was stored before the third guide goes on: the end of the beta is a Rest like any other, and where something waits that is not in the game any more, there are

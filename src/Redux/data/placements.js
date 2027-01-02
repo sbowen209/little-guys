@@ -103,9 +103,9 @@ const WILD = {
     tip: 'Knock out the ones it looks after, and it is no danger any more. A blow on an area clears its copies.',
   },
   entropy_elemental: {
-    why: 'Its special goes off before anybody has moved: ten beams at once. This is what it would be as one of five. Where you meet it, it has more health and hits far harder.',
+    why: 'Its special goes off before anybody has moved: ten beams at once, and the first and the last always find somebody. This is what it would be as one of five. Where you meet it, it has more health and hits far harder.',
     good: 'As much health as the toughest pets, and it calls up Lesser Entropy Elementals that heal it and hurry it along.',
-    bad: 'Its beams land on random squares, empty ones too. A turn in which it calls for help is one without an attack.',
+    bad: 'The eight beams in between land on random squares, empty ones too. It fills two squares, so blows on a random square find it twice as often.',
     tip: 'Be spread out and in full health before the first round. Knock out the small ones only when you can do it in passing, because each that falls speeds up its next special.',
   },
   mimic: {
